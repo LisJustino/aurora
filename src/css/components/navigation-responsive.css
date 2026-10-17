@@ -1,0 +1,78 @@
+.fab {
+  position: fixed;
+  z-index: 15;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--btn);
+  color: var(--on-btn);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+.main > .fab {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .fab { right: max(28px, calc((100vw - 1200px) / 2)); bottom: 28px; }
+  .topbar { gap: 24px; }
+  .topbar .nav {
+    position: static;
+    width: auto;
+    min-width: 0;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow-x: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    scrollbar-width: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .topbar .nav::-webkit-scrollbar { display: none; }
+  .topbar .nav a {
+    min-height: 40px;
+    flex-direction: row;
+    gap: 6px;
+    padding-inline: 9px;
+    border-radius: var(--r-pill);
+    font-size: .8125rem;
+    white-space: nowrap;
+  }
+  .topbar .nav a:hover { background: var(--soft); }
+  .topbar .nav a[aria-current="page"] { background: var(--soft2); }
+  .topbar .nav .ni { width: 24px; height: 24px; background: transparent; }
+  .topbar .nav .nav-area { display: flex; }
+  .topbar .header-actions { gap: 4px; margin-left: auto; }
+  .topbar .header-actions .iconbtn {
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    color: var(--muted);
+  }
+  .topbar .header-actions .iconbtn:hover { background: var(--soft); color: var(--accent); }
+  .topbar .profile-link {
+    min-height: 40px;
+    padding-inline: 10px;
+    border-radius: var(--r-pill);
+    color: var(--ink);
+    font-size: .8125rem;
+  }
+  .topbar .profile-link:hover { background: var(--soft); }
+}

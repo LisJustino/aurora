@@ -1,0 +1,118 @@
+/* Page-specific hierarchy layered on shared components */
+.main[data-route="agua"] > section.card:first-of-type {
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
+  background: var(--hero);
+}
+.main[data-route="agua"] > section.card:first-of-type .timer {
+  font-size: clamp(2.5rem, 11vw, 3.5rem);
+  font-variant-numeric: tabular-nums;
+}
+.main[data-route="agua"] > section.card:first-of-type .head > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.main[data-route="ciclo"] .sym h3 { min-height: 32px; }
+.main[data-route="ciclo"] .cal button { min-height: 44px; }
+.main[data-route="ciclo"] .notice { line-height: 1.55; }
+
+.focus-timer {
+  gap: var(--space-4);
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
+  background: var(--hero);
+}
+.focus-timer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.focus-eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--accent);
+  font-size: .6875rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.focus-timer-head h2 { font-size: clamp(1.2rem, 3vw, 1.5rem); }
+.focus-phase {
+  display: inline-flex;
+  min-height: 34px;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: .8125rem;
+  font-weight: 700;
+}
+.focus-phase::before { width: 7px; height: 7px; border-radius: 50%; background: currentColor; content: ""; }
+.focus-subject { max-width: 360px; }
+.focus-timer-body {
+  display: grid;
+  grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  padding: 10px 0;
+}
+.focus-dial { position: relative; width: min(100%, 224px); aspect-ratio: 1; justify-self: center; }
+.focus-dial svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.focus-dial circle { fill: none; stroke-width: 4; }
+.focus-dial-track { stroke: var(--soft2); }
+.focus-dial-progress {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset .4s ease;
+}
+.focus-clock {
+  position: absolute;
+  inset: 13%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  border-radius: 50%;
+  background: var(--surface-strong);
+}
+.focus-clock .timer {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.focus-clock .small { text-align: center; }
+.focus-timer-actions { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.focus-prompt { max-width: 34ch; color: var(--muted); }
+.focus-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.focus-pomo-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: var(--r-group);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .875rem;
+}
+.focus-pomo-note .ic { margin-top: 2px; color: var(--accent); }
+
+.main[data-route="financas"] [role="tabpanel"] {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .main[data-route="agua"] > section.card:first-of-type .head { align-items: flex-start; }
+  .focus-timer { gap: 16px; }
+  .focus-timer-head { align-items: flex-start; }
+  .focus-phase { max-width: 46%; white-space: normal; }
+  .focus-timer-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .focus-dial { width: min(100%, 204px); }
+  .focus-timer-actions { align-items: center; text-align: center; }
+  .focus-prompt { max-width: 36ch; }
+  .focus-controls { justify-content: center; }
+}

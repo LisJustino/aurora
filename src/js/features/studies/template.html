@@ -1,0 +1,22 @@
+<section class="card focus-timer" aria-labelledby="tm">
+  <header class="focus-timer-head"><div><span class="focus-eyebrow">SEU TEMPO, NO SEU RITMO</span><h2 id="tm">Sessão de foco<i>.</i></h2></div><span class="focus-phase" id="pomo-phase">{{phase-label}}</span></header>
+  <label class="f focus-subject">Matéria<select id="subj" data-change="timer-subject" {{subject-disabled}}><option value="">{{subject-prompt}}</option>{{subject-options}}</select></label>
+  <div class="focus-timer-body">
+    <div class="focus-dial" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="focus-dial-track" cx="56" cy="56" r="50"/><circle class="focus-dial-progress" cx="56" cy="56" r="50" style="stroke-dasharray:314.2;stroke-dashoffset:{{timer-progress}}"/></svg><div class="focus-clock"><div class="timer" id="clock" role="timer" aria-live="off">{{clock}}</div><span class="small muted" id="tstate">{{timer-state}}</span></div></div>
+    <div class="focus-timer-actions"><p class="focus-prompt">Uma sessão de cada vez. Comece quando estiver pronta(o).</p><div class="focus-controls">{{timer-controls}}</div></div>
+  </div>
+  {{pomodoro-notice}}
+  <p class="err" id="terr" role="alert"></p>
+</section>
+<section class="card"><div class="head"><h2>Meta de hoje<i>.</i></h2><span class="small muted">{{goal-label}}</span></div>
+  <div class="bar" role="progressbar" aria-valuenow="{{goal-progress}}" aria-valuemin="0" aria-valuemax="100" aria-label="Meta diária de estudo"><span style="width:{{goal-progress}}%"></span></div>
+  {{study-chart}}
+</section>
+<details class="card" id="d-subj" {{subjects-open}}><summary>{{subjects-icon}}<span class="grow">Matérias ({{subjects-count}})</span>{{chevron-icon}}</summary>
+  <form class="form inline" data-form="subject"><label class="f">Nova matéria<input type="text" name="name" id="sn" data-keep maxlength="60" placeholder="Ex.: Biologia" autocomplete="off"></label><button class="btn primary" type="submit">{{add-icon}}Adicionar</button></form>
+  {{subjects-list}}
+</details>
+<details class="card" id="d-man" {{manual-open}}><summary>{{manual-icon}}<span class="grow">Registrar sessão manual</span>{{chevron-icon}}</summary>
+  <form class="form" data-form="manual-session"><label class="f">Matéria<select name="subjectId">{{manual-subject-options}}</select></label><label class="f">Minutos<input type="number" name="min" min="1" max="1440" inputmode="numeric" required></label><label class="f">Data<input type="date" name="date" value="{{today}}" max="{{today}}"></label><button class="btn primary" type="submit" {{manual-submit-disabled}}>Registrar</button></form>
+</details>
+<section class="card"><h2>Histórico<i>.</i></h2>{{session-history}}</section>
