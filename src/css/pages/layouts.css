@@ -80,15 +80,33 @@
 .settings-link[aria-current="page"] .settings-link-arrow { color: var(--accent); }
 .settings-content { display: flex; min-width: 0; flex-direction: column; gap: var(--space-4); }
 .settings-content > .card { width: 100%; margin: 0; }
+.settings-content h2 { scroll-margin-top: 96px; }
 .settings-content .card .f,
 .settings-content .card .form { max-width: 760px; }
+.profile-settings-heading { display: grid; gap: var(--space-2); }
+.profile-settings-heading > p { max-width: 62ch; color: var(--muted); line-height: 1.5; }
+.profile-settings-group {
+  display: grid;
+  max-width: 760px;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.profile-settings-group > div:first-child { display: grid; gap: 4px; }
+.profile-settings-group h3 { font-size: 1rem; }
+.profile-settings-group > div:first-child p { max-width: 62ch; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.profile-settings-group > .f { max-width: 520px; }
+.profile-settings-fields { width: 100%; }
+.profile-settings-actions,
+.settings-save-actions { justify-content: flex-end; flex-wrap: wrap; }
+.profile-water-suggestion { display: grid; justify-items: start; gap: var(--space-3); }
+.profile-water-suggestion .notice { max-width: 760px; }
 .profile-page {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: var(--space-4);
 }
-.profile-page > .pagehead,
 .profile-intro { grid-column: 1 / -1; }
 .profile-intro {
   display: flex;
@@ -212,4 +230,27 @@
 
 @media (max-width: 360px) {
   .profile-intro-badge { margin-left: 0; }
+}
+
+.main[data-route="planejar"] > .focus-entry {
+  padding: var(--space-4) var(--space-5);
+  border-color: var(--line);
+  background: var(--surface-soft);
+  box-shadow: none;
+}
+.main[data-route="planejar"] > .focus-entry h2 { font-size: 1.125rem; }
+.main[data-route="planejar"] > .qa-card {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+.main[data-route="planejar"] > .card.plain {
+  gap: var(--space-4);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.main[data-route="planejar"] > .card.plain > .seg { align-self: flex-start; }
+
+@media (max-width: 480px) {
+  .main[data-route="planejar"] > .focus-entry { padding: var(--space-3); }
 }

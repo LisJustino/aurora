@@ -24,5 +24,4 @@
     --gut-l: max(12px, env(safe-area-inset-left, 0px));
     --gut-r: max(12px, env(safe-area-inset-right, 0px));
   }
-  .topbar .profile-link { display: none; }
 }

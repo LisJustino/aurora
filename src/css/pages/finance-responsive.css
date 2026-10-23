@@ -24,6 +24,10 @@
   .fin-filter-row .search { grid-column: 1 / -1; }
 }
 
+@media (max-width: 899px) {
+  .fab-clearance { height: calc(160px + env(safe-area-inset-bottom, 0px)); }
+}
+
 .imp > li { flex-direction: column; align-items: stretch; gap: 6px; }
 .impcat { min-height: 40px; padding: 6px 10px; font-size: .875rem; }
 .ellip { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aurora-static-v1';
+const CACHE_NAME = 'aurora-static-v2';
 const API_PATH = /\/api(?:\/|$)/;
 
 self.addEventListener('install', (event) => {
@@ -6,7 +6,13 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const cacheNames = await caches.keys();
+    await Promise.all(cacheNames
+      .filter((name) => name.startsWith('aurora-static-') && name !== CACHE_NAME)
+      .map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -16,7 +22,7 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith((async () => {
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, { cache: 'no-cache' });
       if (response.ok && response.type === 'basic') {
         await caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone())).catch((error) => {
           console.warn('O Aurora não conseguiu atualizar o cache offline.', error);

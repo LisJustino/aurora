@@ -19,15 +19,15 @@
   padding: 24px var(--gut-r) calc(var(--nav-h) + 36px + env(safe-area-inset-bottom, 0px)) var(--gut-l);
 }
 
-.main.route-enter { animation: route-enter .15s ease both; }
+.main.route-enter { animation: route-enter var(--duration-fast) var(--ease-standard) both; }
 @keyframes route-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .topbar {
   position: sticky;
-  z-index: 30;
+  z-index: var(--z-header);
   top: 0;
   display: flex;
   align-items: center;
@@ -40,10 +40,29 @@
   background: var(--surface-strong);
 }
 
+.app > .topbar {
+  margin-inline: 0;
+  padding-inline: var(--gut-l) var(--gut-r);
+}
+
 .main > :not(.topbar, .notification-panel, .fab) {
   width: 100%;
-  max-width: 1160px;
+  max-width: var(--content-width);
   margin-inline: auto;
+}
+
+.main > h1.sr {
+  width: 1px;
+  max-width: 1px;
+  margin-inline: 0;
+}
+
+.app-footer {
+  width: 100%;
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding: var(--space-3) var(--gut-r) calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px)) var(--gut-l);
+  text-align: center;
 }
 
 .brand {
@@ -75,7 +94,7 @@
 .pill.err { background: var(--bad-soft); color: var(--bad); }
 .nav {
   position: fixed;
-  z-index: 20;
+  z-index: var(--z-nav);
   right: 0;
   bottom: 0;
   left: 0;
@@ -120,12 +139,12 @@
 
 @media (min-width: 900px) {
   .main { padding: 0 clamp(20px, 4vw, 52px) 80px; }
+  .app-footer { padding: 12px clamp(20px, 4vw, 52px) 24px; }
   .topbar {
     min-height: 68px;
     justify-content: flex-start;
-    margin-inline: calc(-1 * clamp(20px, 4vw, 52px));
-    padding-inline: clamp(20px, 4vw, 52px);
   }
+  .app > .topbar { padding-inline: clamp(20px, 4vw, 52px); }
   .topbar .nav {
     display: flex;
     flex: 0 1 auto;

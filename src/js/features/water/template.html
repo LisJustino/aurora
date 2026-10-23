@@ -1,7 +1,18 @@
-<section class="card"><div class="head"><div><span class="timer">{{water-total}}</span> <span class="muted">ml de {{water-goal}} ml</span></div><span class="badge {{goal-state}}">{{progress-label}}</span></div>
-  <div class="bar" role="progressbar" aria-valuenow="{{progress-value}}" aria-valuemin="0" aria-valuemax="100" aria-label="Meta de água"><span style="width:{{progress-value}}%"></span></div>
-  <div class="chips">{{water-actions}}</div>
-  <form class="form inline" data-form="water"><label class="f">Outra quantidade (ml)<input type="number" name="ml" min="10" max="3000" inputmode="numeric"></label><button class="btn" type="submit">Adicionar</button></form></section>
-{{water-explanation}}
+<p class="water-note">{{water-explanation}}</p>
+<form class="card water-goal-settings" data-form="settings-save" aria-labelledby="water-goal-title" novalidate>
+  <div class="water-entry-heading"><h2 id="water-goal-title">Meta diária<i>.</i></h2><p class="small muted">Ajuste o volume que você quer acompanhar por dia.</p></div>
+  <label class="f">Meta de água (ml)<input type="number" id="wg" data-change="goal-water" min="500" max="10000" step="50" value="{{water-goal}}"></label>
+  <div class="row settings-save-actions"><button class="btn back" type="button" data-action="discard-settings" data-settings-discard-button {{settings-discard-disabled}}>Descartar alterações</button><button class="btn primary" type="submit" data-settings-save-button {{settings-save-disabled}}>Salvar</button></div>
+</form>
+<section class="card water-entry" aria-labelledby="water-entry-title">
+  <div class="water-entry-heading">
+    <h2 id="water-entry-title">Outro volume<i>.</i></h2>
+    <p class="small muted">Registre uma quantidade diferente das opções rápidas.</p>
+  </div>
+  <form class="form inline water-custom" data-form="water">
+    <label class="f">Quantidade em ml<input type="number" name="ml" min="10" max="3000" inputmode="numeric" placeholder="Ex.: 250"></label>
+    <button class="btn" type="submit">Registrar</button>
+  </form>
+</section>
 <section class="card"><h2>Últimos 7 dias<i>.</i></h2>{{weekly-chart}}</section>
 <section class="card"><h2>Hoje<i>.</i></h2>{{water-history}}</section>

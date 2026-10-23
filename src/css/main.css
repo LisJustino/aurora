@@ -7,6 +7,7 @@
 @import url("./components/tasks.css");
 @import url("./components/modals.css");
 @import url("./components/navigation.css");
+@import url("./components/accessibility.css");
 @import url("./pages/finance.css");
 @import url("./components/preferences.css");
 @import url("./pages/home.css");
@@ -17,3 +18,5 @@
 @import url("./pages/finance-responsive.css");
 @import url("./pages/areas.css");
 @import url("./pages/layouts.css");
+@import url("./components/visual-refresh.css");
+@import url("./pages/habits.css");

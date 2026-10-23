@@ -53,7 +53,8 @@
 .task .m-bad, .task .m-hi { color: var(--bad); font-weight: 600; }
 .task .m-warn { color: var(--warn); font-weight: 600; }
 .task .m-hi { display: inline-flex; align-items: center; gap: 3px; }
-.task.done .ttl { color: var(--muted); text-decoration: line-through; }
+.task .ttl { transition: color var(--duration-fast) var(--ease-standard), text-decoration-color var(--duration-fast) var(--ease-standard); }
+.task.done .ttl { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--accent) 70%, var(--muted)); text-decoration-thickness: 2px; }
 .task .ibtn { opacity: 1; }
 .task .ibtn:hover, .task .ibtn:focus-visible { background: var(--bad-soft); color: var(--bad); }
 
@@ -152,20 +153,23 @@ details.card:not([open]) { gap: 0; }
 .chart .b.today { fill: var(--pd); }
 .chart .g { stroke: var(--accent); stroke-dasharray: 4 4; }
 
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
-.cal b { color: var(--muted); font-size: .75rem; font-weight: 600; }
+.cal {
+  display: grid;
+  width: min(100%, 420px);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-inline: auto;
+  text-align: center;
+}
+.cal b { color: var(--muted); font-size: .75rem; font-weight: 500; text-transform: lowercase; }
 .cal span, .cal button {
   display: grid;
   min-width: 0;
-  min-height: 44px;
-  aspect-ratio: 1;
+  min-height: 48px;
   place-items: center;
   border-radius: var(--r-control);
   font-size: .875rem;
 }
-.cal .m { background: var(--soft2); color: var(--ink); font-weight: 700; }
-.cal .t { outline: 2px solid var(--accent); outline-offset: -2px; }
-.cal .p { background: repeating-linear-gradient(45deg, var(--soft2), var(--soft2) 4px, transparent 4px, transparent 8px); }
 
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .tile {
@@ -239,19 +243,18 @@ details.card:not([open]) { gap: 0; }
 .dchip b { color: var(--ink); font: 650 1rem var(--font-h); }
 .dchip i { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
 .dchip i.on { background: var(--accent); }
-.dchip.per { border-style: dashed; border-color: var(--bad); }
-.dchip.per span { color: var(--bad); }
+.dchip.per { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.dchip.per span { color: var(--accent); }
 .dchip.on { border-color: var(--btn); background: var(--btn); color: var(--on-btn); }
 .dchip.on span, .dchip.on b { color: var(--on-btn); }
 .dchip.on i.on { background: currentColor; }
 
 .tcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
-.tcal em { padding: 4px 0; color: var(--muted); font-size: .75rem; font-style: normal; font-weight: 600; text-transform: capitalize; }
+.tcal em { padding: 4px 0; color: var(--muted); font-size: .75rem; font-style: normal; font-weight: 500; text-transform: lowercase; }
 .tc {
   display: flex;
   min-width: 0;
-  min-height: 44px;
-  aspect-ratio: 1 / 1.05;
+  min-height: 48px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -264,15 +267,26 @@ details.card:not([open]) { gap: 0; }
   cursor: pointer;
 }
 .tc b { font-size: .875rem; font-weight: 600; }
-.tc i { display: flex; height: 6px; gap: 3px; }
-.tc u { display: block; width: 6px; height: 6px; border-radius: 50%; }
+.tc i { display: flex; height: 6px; align-items: center; gap: 3px; }
+.tc u { display: block; width: 5px; height: 5px; flex: none; border-radius: 50%; }
 .tc u.has-tasks { background: var(--accent); }
 .tc u.dn { background: var(--line-strong); }
-.tc.t b { color: var(--accent); font-weight: 750; }
+.tc.t { border-color: var(--line-strong); background: var(--soft); }
+.tc.t b { color: var(--accent); font-weight: 700; }
 .tc.s { border-color: var(--accent); background: var(--soft2); }
 .tc.od { border-color: var(--bad); }
 .tc:disabled { color: var(--muted); opacity: .55; cursor: default; }
 .tc:focus-visible, .dchip:focus-visible { z-index: 1; outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .cal, .tcal {
+    width: calc(100% + 2 * var(--space-4));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    margin-inline: calc(-1 * var(--space-4));
+  }
+  .cal span, .cal button, .tc { min-height: 44px; }
+}
 
 .tgchip { display: inline-flex; align-items: center; gap: 2px; padding-right: 4px; }
 .tgchip .ibtn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }

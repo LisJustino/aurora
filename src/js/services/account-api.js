@@ -18,6 +18,14 @@ async function request(path, options = {}) {
     body = await response.json();
   } catch (error) {
     if (response.status !== 204) {
+      if (!response.ok) {
+        const message = response.status === 404
+          ? 'O backend da Aurora não está disponível neste endereço.'
+          : `A API da Aurora retornou erro (${response.status}).`;
+        const apiError = new Error(message, { cause: error });
+        apiError.status = response.status;
+        throw apiError;
+      }
       throw new Error('A API da Aurora respondeu em um formato inválido.', { cause: error });
     }
   }
@@ -32,7 +40,10 @@ async function request(path, options = {}) {
       calendar_not_connected: 'Conecte novamente a conta Google para autorizar o calendário.',
       calendar_sync_failed: 'Não foi possível sincronizar o Google Calendar agora.',
     };
-    throw new Error(errors[body.code] || `A API da Aurora retornou erro (${response.status}).`);
+    const error = new Error(errors[body.code] || `A API da Aurora retornou erro (${response.status}).`);
+    error.code = body.code;
+    error.status = response.status;
+    throw error;
   }
   return { body, response };
 }
@@ -42,7 +53,12 @@ export async function getAccountOptions() {
 }
 
 export async function getCurrentAccount() {
-  return (await request('/api/auth/me')).body.user;
+  try {
+    return (await request('/api/auth/me')).body.user;
+  } catch (error) {
+    if (error.code === 'authentication_required') return null;
+    throw error;
+  }
 }
 
 export async function logoutAccount() {
