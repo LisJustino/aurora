@@ -24,6 +24,7 @@ export function weeklyReview(
   today,
   weekStart = 1,
   isHabitComplete = (habit, day) => habit.completions.includes(day),
+  isHabitSkipped = () => false,
 ) {
   const days = weekDays(today, weekStart);
   const weekStartDay = days[0];
@@ -40,7 +41,9 @@ export function weeklyReview(
   let habitCompleted = 0;
   for (const habit of activeHabits) {
     for (const day of days) {
-      if (day > today || !habit.days.includes(new Date(`${day}T12:00:00`).getDay())) continue;
+      if (day > today
+        || !habit.days.includes(new Date(`${day}T12:00:00`).getDay())
+        || isHabitSkipped(habit, day)) continue;
       habitScheduled++;
       if (isHabitComplete(habit, day)) habitCompleted++;
     }

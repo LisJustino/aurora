@@ -30,7 +30,7 @@ try {
   check(appDocument.querySelector('#toast')?.textContent.includes('tasks'), 'O aviso identifica a fatia inválida');
   check(localStorage.getItem('aurora.app.tasks') === JSON.stringify(malformedTasks), 'A fatia bruta não é sobrescrita ao iniciar');
 
-  frame.contentWindow.location.hash = '#config';
+  frame.contentWindow.location.hash = '#config?section=data';
   await new Promise((resolve) => setTimeout(resolve, 100));
   check(Boolean(appDocument.querySelector('[data-action="recovery-export"]')), 'Ajustes oferece cópia de recuperação');
   appDocument.querySelector('[data-action="look-cycle"]')?.click();

@@ -1,8 +1,8 @@
 /* Task entry and grouping */
-.list > li { padding: var(--space-4) 0; }
-.task .ttl { font-size: 1rem; font-weight: 600; line-height: 1.35; }
+.task .ttl { font-size: var(--text-base); font-weight: 600; line-height: 1.35; }
 .task .meta { margin-top: 2px; gap: 4px 10px; }
 .task .tt { padding: 2px 0; }
+.task .task-focus-button:hover, .task .task-focus-button:focus-visible { background: var(--soft2); color: var(--accent); }
 .grp {
   gap: 4px;
   padding: var(--space-4) var(--space-4) 6px;
@@ -10,9 +10,11 @@
   border-radius: var(--r);
   background: var(--surface);
 }
+.grp .list { gap: 0; }
 .grp .list > li:first-child { border-top: 0; }
 .grp .list > li {
   margin-top: 0;
+  padding-inline: 0;
   border: 0;
   border-radius: 0;
   background: transparent;

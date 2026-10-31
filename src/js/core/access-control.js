@@ -1,15 +1,15 @@
-const PROFILE_ACCESS_ACTIONS = new Set([
-  'toggle-timer', 'finish-timer',
-  'discard-timer', 'arch-subject', 'del-subject', 'edit-session', 'del-session',
-  'import-apply',
+const PROFILE_SETUP_EXEMPT_ACTIONS = new Set(['wipe-home']);
+const PROFILE_SETUP_ACTIONS = new Set([
+  'ob-next',
+  'ob-back',
+  'ob-theme',
+  'ob-need',
+  'ob-area',
+  'ob-skip',
+  'ob-finish',
 ]);
 
-export const PROFILE_ACCESS_FORMS = new Set([
-  'subject', 'manual-session', 'dlg-session',
-]);
-
-export const PROFILE_ACCESS_CHANGES = new Set(['timer-subject', 'import']);
-
-export function actionNeedsProfileSetup(action) {
-  return PROFILE_ACCESS_ACTIONS.has(action);
+export function actionNeedsProfileSetup(action, onboardingActive = false) {
+  return !PROFILE_SETUP_EXEMPT_ACTIONS.has(action)
+    && !(onboardingActive && PROFILE_SETUP_ACTIONS.has(action));
 }
