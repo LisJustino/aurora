@@ -399,6 +399,38 @@ begin
     0, 'Registro válido A', 'cycle_periods', now()
   );
 
+  insert into public.cycle_days (
+    user_id, log_date, sexual_activity, masturbation_activity, orgasm_count
+  )
+  values (
+    'd7c0d0e7-fb7a-4a3f-9f72-151d6768a101',
+    '2026-03-01', true, true, 2
+  );
+
+  select count(*) into visible_count
+  from public.cycle_days
+  where user_id = 'd7c0d0e7-fb7a-4a3f-9f72-151d6768a101'
+    and log_date = '2026-03-01'
+    and sexual_activity is true
+    and masturbation_activity is true
+    and orgasm_count = 2;
+  if visible_count <> 1 then
+    raise exception 'User A could not insert cycle intimacy fields';
+  end if;
+
+  begin
+    insert into public.cycle_days (
+      user_id, log_date, sexual_activity, masturbation_activity, orgasm_count
+    )
+    values (
+      'd7c0d0e7-fb7a-4a3f-9f72-151d6768a101',
+      '2026-03-02', true, true, 100
+    );
+    raise exception 'The orgasm count constraint accepted 100';
+  exception
+    when check_violation then null;
+  end;
+
   begin
     insert into public.trash_records (
       user_id, legacy_id, entry_legacy_id, collection, record_key,
@@ -412,6 +444,46 @@ begin
     raise exception 'User A inserted trash for User B';
   exception
     when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+do $$
+declare
+  target_id constant uuid := 'e7c0d0e7-fb7a-4a3f-9f72-151d6768a101';
+  stale_updated_at timestamptz;
+  error_message text;
+begin
+  select updated_at
+  into stale_updated_at
+  from public.tasks
+  where id = target_id;
+
+  if stale_updated_at is null then
+    raise exception 'The concurrency regression task is missing';
+  end if;
+
+  update public.tasks
+  set title = 'Tarefa atualizada por outra sessão'
+  where id = target_id;
+
+  begin
+    perform public.apply_relational_changes(jsonb_build_array(jsonb_build_object(
+      'table', 'tasks',
+      'rows', '[]'::jsonb,
+      'expected_versions', jsonb_build_array(jsonb_build_object(
+        'id', target_id,
+        'expected_updated_at', stale_updated_at
+      )),
+      'replace_missing', false
+    )));
+    raise exception 'The relational apply function accepted a stale version';
+  exception
+    when others then
+      get stacked diagnostics error_message = message_text;
+      if error_message not like 'version_conflict:%' then
+        raise;
+      end if;
   end;
 end;
 $$;

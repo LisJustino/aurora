@@ -2,6 +2,10 @@
 
 Aurora é uma aplicação web responsiva de organização pessoal. A interface usa HTML, CSS próprio e JavaScript em módulos ES; Vite é usado apenas para empacotar a SPA, sem React ou TypeScript.
 
+## Aplicativos para Android e iOS
+
+O site continua sendo publicado normalmente no Cloudflare Pages. Capacitor adiciona projetos nativos que empacotam o mesmo build web; `npm run build` continua sendo o fluxo exclusivo do site e `npm run build:native` gera o build e sincroniza os arquivos para Android/iOS. Consulte [docs/native-apps.md](./docs/native-apps.md) para configurar e validar os projetos. Os ícones e telas de abertura nativos já usam a marca Aurora; ainda faltam validar OAuth no Supabase, configurar e testar FCM/APNs, adaptar Google Calendar nativo, finalizar políticas/metadados das lojas e testar em aparelhos antes da submissão.
+
 ## Executar
 
 No PowerShell, na raiz do repositório, instale as dependências e crie o arquivo local de ambiente:
@@ -48,7 +52,7 @@ Os dados da conta são carregados e gravados no Supabase; fora da sessão gerenc
 
 - `index.html` é a entrada canônica.
 - `pages/` contém entradas HTML leves com metadados específicos para abrir cada rota da SPA, sem cópias da navegação ou da lógica.
-- As páginas compartilham o mesmo aplicativo e a mesma conta online. A navegação interna continua usando hashes (`#planejar`, `#financas` etc.).
+- As páginas compartilham o mesmo aplicativo e a mesma conta online. As rotas usam caminhos legíveis (`/planejar`, `/financas` etc.); hashes antigos continuam redirecionando para os caminhos canônicos.
 - Pomodoro é a única ferramenta de foco e pode ser usada para qualquer atividade. Não há área de Estudos, cadastro de matérias ou registro de sessões. Backups que contenham os dados removidos não são aceitos; as exclusões locais e do Supabase são efetivadas, respectivamente, ao entrar na aplicação e ao aplicar a migration `20261029050000_remove_studies.sql`.
 - O conteúdo interativo das telas é composto em `src/js/main.js`. As entradas em `pages/` não são páginas HTML estáticas independentes.
 
@@ -78,7 +82,7 @@ O app exige login antes de exibir ou alterar dados, mas novos cadastros não pre
 
 RLS restringe as linhas ao `auth.uid()` da sessão autenticada. Apenas URL do projeto e chave pública Supabase podem estar no build cliente; `service_role`/secret nunca deve ser usada no navegador. Os dados ficam somente em memória durante o uso e no banco, sem cache local de dados. Exceções de persistência no navegador: sessão gerenciada pelo supabase-js; cache do service worker de recursos estáticos; inscrição mantida pelo PushManager do navegador. A credencial do Worker Push é movida para `push_subscriptions`; qualquer chave antiga do Push é migrada quando possível.
 
-Backups exportados e cópias de recuperação são JSON sem criptografia e podem conter dados financeiros e de saúde; proteja os arquivos e confirme antes de exportar.
+Backups e cópias de recuperação são arquivos JSON sem criptografia. Eles podem conter dados financeiros e de saúde; guarde-os em local privado.
 
 ### Configurar contas Supabase
 
@@ -93,11 +97,11 @@ Antes de publicar, revise a configuração de autenticação, as migrations e as
 
 Os avisos de mudança de fase e os lembretes de hábitos podem ser ativados explicitamente nas respectivas áreas. Sem ativação, nenhuma permissão é solicitada; o horário de um hábito continua sendo apenas uma preferência para avisos enquanto o app está aberto.
 
-Para publicar o backend separado no Cloudflare e conectar o front do Cloudflare Pages, siga [docs/pomodoro-push.md](./docs/pomodoro-push.md). O deploy requer uma conta Cloudflare, Node.js/npm e configuração manual do endereço da API, da origem CORS e de secrets VAPID. Nenhum segredo deve ser incluído no repositório. As configurações do front estão em [docs/cloudflare-pages.md](./docs/cloudflare-pages.md).
+Para publicar o backend separado no Cloudflare e conectar o front do Cloudflare Pages, siga [docs/pomodoro-push.md](./docs/pomodoro-push.md). O deploy requer uma conta Cloudflare, Node.js/npm e configuração manual do endereço da API, das origens CORS e dos secrets VAPID. Os apps nativos também exigem Firebase/APNs, `FCM_PROJECT_ID` e secrets FCM no Worker, conforme [docs/native-apps.md](./docs/native-apps.md). Nenhum segredo deve ser incluído no repositório. As configurações do front estão em [docs/cloudflare-pages.md](./docs/cloudflare-pages.md).
 
-Quando ativado, o Supabase guarda a inscrição Push e a credencial exclusiva desta instalação sob RLS por usuário; o Worker armazena a programação mínima da próxima fase ou os dias, horários e fuso dos lembretes de Hábitos. Nenhum nome de tarefa/hábito, perfil, histórico, dados de outras áreas ou conteúdo do backup é enviado ao Worker. A inscrição é compartilhada neste dispositivo; desativá-la interrompe os avisos de ambos. A entrega depende do navegador, do sistema operacional, da rede e do serviço Push; não é garantida.
+Quando ativado, o Supabase guarda a inscrição Push e a credencial exclusiva desta instalação sob RLS por usuário; o Worker armazena o endpoint Web Push ou token FCM e a programação mínima da próxima fase ou os dias, horários e fuso dos lembretes de Hábitos. No app nativo, Firebase Cloud Messaging entrega os avisos; no iOS, o Firebase encaminha pela APNs. Nenhum nome de tarefa/hábito, perfil, histórico, dados de outras áreas ou conteúdo do backup é enviado ao Worker. A inscrição é compartilhada neste dispositivo; desativá-la interrompe os avisos de ambos. A entrega depende do navegador, do sistema operacional, da rede e do serviço Push; não é garantida.
 
-Em iPhone, Push requer iOS/iPadOS 16.4 ou posterior e o Aurora instalado na Tela de Início, aberto como PWA independente. A origem precisa ser HTTPS e a permissão deve ser concedida após tocar em **Ativar avisos**. O iOS pode suspender páginas e áudio; Push é uma notificação do sistema, mas a execução/entrega não é um alarme garantido. O som existente do Pomodoro não é garantido com o app em segundo plano ou a tela bloqueada.
+Para Web Push em iPhone/iPad, use iOS/iPadOS 16.4 ou posterior e o Aurora instalado na Tela de Início, aberto como PWA independente. No app da loja, o Push usa FCM/APNs e exige a configuração nativa documentada; a permissão continua sendo solicitada somente após tocar em **Ativar avisos**. A entrega não é um alarme garantido e o som do Pomodoro não é garantido com o app em segundo plano ou a tela bloqueada.
 
 ## Testes e limitações
 

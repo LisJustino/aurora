@@ -20,16 +20,24 @@ const check = (passed, name, detail = '') => {
   const taskSearch = page.getByRole('searchbox', { name: 'Buscar tarefas' });
   await taskSearch.fill('nao-existe-aurora');
   await page.locator('#task-results .empty').waitFor({ state: 'visible' });
+  check(await page.locator('#task-results .empty').getAttribute('role') === 'status'
+    && await page.locator('#task-results .empty').getAttribute('aria-live') === 'polite', 'estado vazio de Planejar é anunciado sem interromper');
   check(await page.locator('#task-results').getByRole('button', { name: 'Limpar filtros' }).count() === 1, 'tarefas sem resultados oferecem limpar filtros');
   await page.locator('#task-results').getByRole('button', { name: 'Limpar filtros' }).click();
   check(await page.locator('#task-results .task').count() > 0 && await taskSearch.inputValue() === '', 'limpar filtros restaura tarefas e busca');
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Planejar não tem overflow horizontal em 390 px');
 
   await page.goto(`${BASE}/?preview#financas`);
-  await page.getByRole('button', { name: 'Lançamentos' }).click();
+  await page.getByRole('button', { name: 'Lançamentos', exact: true }).click();
   const transactionSearch = page.getByRole('searchbox', { name: 'Buscar lançamentos' });
+  await transactionSearch.fill('Conta principal');
+  const accountMatches = await page.locator('#tx-results .fr').allTextContents();
+  check(accountMatches.length > 0 && accountMatches.every((row) => row.includes('Conta principal')),
+    'busca financeira encontra lançamentos pela conta associada');
   await transactionSearch.fill('nao-existe-aurora');
   await page.locator('#tx-results .empty').waitFor({ state: 'visible' });
+  check(await page.locator('#tx-results .empty').getAttribute('role') === 'status'
+    && await page.locator('#tx-results .empty').getAttribute('aria-live') === 'polite', 'estado vazio de Finanças é anunciado sem interromper');
   check(await page.locator('#tx-results').getByRole('button', { name: 'Limpar filtros' }).count() === 1, 'lançamentos sem resultados oferecem limpar filtros');
   await page.locator('#tx-results').getByRole('button', { name: 'Limpar filtros' }).click();
   check(await page.locator('#tx-results .grp').count() > 0 && await transactionSearch.inputValue() === '', 'limpar filtros restaura lançamentos e busca');

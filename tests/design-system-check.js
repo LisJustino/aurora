@@ -30,7 +30,11 @@ const offenders = (regex, filter = () => true) => outsideTokens.flatMap(({ file,
 ));
 
 // Variáveis definidas só por JavaScript (estilos inline) ficam de fora da checagem.
-const SET_BY_SCRIPT = new Set(['--c', '--category-tone', '--cycle-progress']);
+const SET_BY_SCRIPT = new Set([
+  '--c', '--category-tone', '--cycle-progress',
+  '--profile-avatar-color', '--preset-color',
+  '--scroll-lock-offset-x', '--scroll-lock-offset-y',
+]);
 const allText = files.map((item) => strip(item.text)).join('\n');
 const defined = new Set([...allText.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
 const missing = [...new Set([...allText.matchAll(/var\((--[\w-]+)\s*\)/g)].map((match) => match[1]))]
@@ -38,15 +42,38 @@ const missing = [...new Set([...allText.matchAll(/var\((--[\w-]+)\s*\)/g)].map((
 check(files.length > 20, 'main.css importa as folhas esperadas', `${files.length} arquivos`);
 check(!files.some((item) => item.file === 'components/visual-refresh.css'), 'Regras visuais estão nas folhas de origem');
 check(files.some((item) => item.file === 'design-system/lists.css'), 'O padrão de listas está no design system');
+const pageTitleStyles = files.find((item) => item.file === 'design-system/page-titles.css');
+const pageTitleOverrides = offenders(/\.main\[data-route=["'][^"']+["']\]\s*>\s*\.page-title/g);
+check(Boolean(pageTitleStyles) && pageTitleStyles.text.includes('.main > .page-title') && !pageTitleOverrides.length, 'Cabeçalhos de página usam o componente compartilhado', pageTitleOverrides.join(', '));
 check(files.some((item) => item.file === 'design-system/cards.css' && item.text.includes('.compact-card-grid') && item.text.includes('.shortcut-grid') && item.text.includes('.shortcut-card')), 'O padrão de cartões compactos está no design system');
 const modalStyles = files.find((item) => item.file === 'components/modals.css');
 check(Boolean(modalStyles) && !strip(modalStyles.text).includes('!important'), 'Modais não dependem de !important');
 check(!missing.length, 'Toda var(--token) usada existe', missing.join(', '));
+const buttonStyles = files.find((item) => item.file === 'design-system/buttons.css');
+check(Boolean(buttonStyles)
+  && buttonStyles.text.includes('.btn:hover')
+  && buttonStyles.text.includes('.btn:active')
+  && buttonStyles.text.includes('.btn:disabled')
+  && buttonStyles.text.includes('.btn[aria-disabled="true"]'), 'Botões cobrem hover, active e indisponibilidade');
+check(Boolean(buttonStyles)
+  && buttonStyles.text.includes('.btn[aria-busy="true"]:not(.is-loading)::before')
+  && buttonStyles.text.includes('@keyframes button-spin'), 'Botões ocupados exibem progresso sem spinner duplicado');
+check(Boolean(buttonStyles)
+  && buttonStyles.text.includes('max-width: 100%')
+  && buttonStyles.text.includes('overflow-wrap: anywhere'), 'Rótulos de botões podem quebrar em telas estreitas');
+check(allText.includes(':focus-visible'), 'O foco de teclado tem estilo visível');
+check(allText.includes('prefers-reduced-motion: reduce'), 'Movimento reduzido tem suporte');
 
 // base.css fixa 16 px no elemento raiz: é a base de todos os rem, por isso é a única exceção.
-const fontLiterals = offenders(/font-size:\s*(?:\d*\.?\d+(?:rem|px)|\d+\.\d+em)\s*[;}]/g)
-  .filter((item) => item !== 'base.css: font-size: 16px;');
-check(!fontLiterals.length, 'Tamanhos de fonte usam --text-* (exceto clamp e o mínimo de 16 px dos campos)', fontLiterals.slice(0, 6).join(' | '));
+const fontSizeLiterals = offenders(/font-size:\s*[^;{}]*\b\d*\.?\d+(?:rem|px|em|vw|vh)\b[^;{}]*[;}]/g)
+  .filter((item) => ![
+    'base.css: font-size: 16px;',
+    'design-system/fields.css: font-size: max(16px, var(--text-base));',
+    'design-system/custom-selects.css: font-size: max(16px, var(--text-base));',
+  ].includes(item));
+check(!fontSizeLiterals.length, 'Tamanhos de fonte usam tokens --text-* (com mínimo de 16 px nos campos)', fontSizeLiterals.slice(0, 6).join(' | '));
+const fontShorthandLiterals = offenders(/font:\s*[^;{}]*\b\d*\.?\d+(?:rem|px|em)\b[^;{}]*[;}]/g);
+check(!fontShorthandLiterals.length, 'Atalhos font usam tokens tipográficos', fontShorthandLiterals.slice(0, 6).join(' | '));
 
 const radiusLiterals = offenders(/border-radius:\s*[^;{}]*\d+(?:\.\d+)?px[^;{}]*[;}]/g);
 check(!radiusLiterals.length, 'Raios usam tokens --r-*', radiusLiterals.slice(0, 6).join(' | '));
@@ -57,11 +84,13 @@ check(!heightLiterals.length, 'Alturas mínimas de controle usam --control-*', h
 const hexLiterals = offenders(/(?:color|background|border-color|fill|stroke):\s*#(?:fff|ffffff|000|000000)(?![\w])/gi);
 check(!hexLiterals.length, 'Cores sólidas em branco/preto usam --on-solid ou tokens de tema (misturas com color-mix são permitidas)', hexLiterals.slice(0, 6).join(' | '));
 
-const scale = new Set([...allText.matchAll(/--text-(2xs|xs|meta|sm|md|base|lg|xl|title|2xl|3xl)\s*:/g)].map((match) => match[1]));
-check(scale.size === 11, 'A escala de tipografia tem os 11 degraus', [...scale].join(', '));
+const scale = new Set([...allText.matchAll(/--text-(2xs|xs|meta|sm|md|base|lg|xl|title|2xl|3xl|4xl)\s*:/g)].map((match) => match[1]));
+check(scale.size === 12, 'A escala de tipografia tem os 12 degraus', [...scale].join(', '));
 for (const name of [
   '--control-sm', '--control-md', '--control-field', '--control-lg',
   '--r-xs', '--r-sm', '--r-control', '--r-group', '--r', '--r-large', '--r-pill', '--on-solid',
+  '--priority-low',
+  '--text-4xl', '--text-timer',
   '--card-padding', '--card-padding-compact', '--card-content-gap',
   '--card-compact-min-width', '--card-compact-max-width', '--card-compact-gap',
   '--shadow-sm',
@@ -70,6 +99,8 @@ for (const name of [
 ]) {
   check(defined.has(name), `Token ${name} definido`);
 }
+const buttonRadius = allText.match(/--button-radius\s*:\s*var\((--[\w-]+)\)/);
+check(buttonRadius?.[1] === '--r-group', 'Botões usam o raio arredondado --r-group');
 
 const failed = results.filter((item) => !item.passed).length;
 document.querySelector('#status').textContent = failed

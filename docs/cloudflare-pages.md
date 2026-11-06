@@ -42,6 +42,23 @@ Configure também as URLs de redirecionamento no Supabase para cada origem
 publicada e para os ambientes de desenvolvimento necessários.
 Alterações de variáveis só entram em vigor no próximo build/deploy do Pages.
 
+## Domínio próprio
+
+O domínio principal do site é `https://aurora-rotinas.com.br/`. No projeto
+Cloudflare Pages, abra **Settings → Custom domains** e adicione
+`aurora-rotinas.com.br`; conclua também os registros DNS indicados pelo
+Cloudflare no provedor que administra o domínio. Não substitua o domínio
+`pages.dev` durante a transição: ele continua disponível como origem legada
+até a validação do novo endereço. O domínio `www` não está configurado como
+alias.
+
+Depois que o domínio estiver ativo, publique um novo deploy e valide HTTPS,
+rotas e autenticação. Se os avisos Push estiverem ativos, publique também o
+Worker a partir de `worker/` com `npm run deploy`; o deploy do Pages não
+atualiza o Worker. As URLs permitidas no Supabase e as origens autorizadas no
+Google OAuth também precisam incluir o novo endereço; consulte
+[`supabase/README.md`](../supabase/README.md).
+
 ## Banco e autenticação
 
 Antes de liberar o app, revise e aplique as migrations de
@@ -70,26 +87,33 @@ variáveis `VITE_*` ou no bundle do frontend.
 Não considere o site pronto para divulgação ampla até concluir e registrar estes
 itens:
 
-- **Revisão dos documentos:** obtenha revisão jurídica dos Termos e da Política
+- [ ] **Revisão dos documentos:** obtenha revisão jurídica dos Termos e da Política
   de Privacidade, especialmente sobre dados de ciclo/saúde e financeiros,
   operadores e região de hospedagem, retenção, exclusão, backups e Push. A
   revisão técnica do repositório não substitui essa validação.
-- **Configuração de produção:** confirme no projeto Supabase de produção a
+- [ ] **Configuração de produção:** confirme no projeto Supabase de produção a
   autoconfirmação de novos cadastros, as URLs de retorno permitidas, a região,
   as políticas RLS e a publicação/configuração da Edge Function de exclusão.
   A configuração de desenvolvimento não comprova a de produção.
-- **Fluxos com conta de teste:** em Preview e, depois, em Production, valide
+- [ ] **Fluxos com conta de teste:** em Preview e, depois, em Production, valide
   cadastro, login, recuperação de senha, leitura/gravação após recarregar e
   exclusão definitiva usando somente contas e dados fictícios. Não faça
   testes destrutivos em contas reais.
-- **Entrega e acessibilidade:** confira a landing e a demonstração em mobile e
+- [ ] **RLS e concorrência:** execute `supabase/tests/rls_isolation.sql` em um
+  projeto isolado, depois de aplicar as migrations; valide também duas sessões
+  autenticadas que tentem salvar a mesma linha e confirme que a segunda recebe
+  conflito recuperável, sem sobrescrever a primeira. Não use Production.
+- [ ] **Entrega e acessibilidade:** confira a landing e a demonstração em mobile e
   desktop, navegação por teclado, links dos documentos, rotas diretas, erros no
   console, cabeçalhos, links quebrados e os arquivos do PWA. Registre problemas
   conhecidos antes de divulgar.
-- **Analytics:** métricas comportamentais estão adiadas. Não adicionar scripts
-  ou eventos de terceiros por enquanto; qualquer adoção futura exige revisar a
-  Política de Privacidade, a CSP e o fluxo de aceite antes de publicar.
+- **Analytics (restrição vigente):** métricas comportamentais estão adiadas.
+  Não adicionar scripts ou eventos de terceiros por enquanto; qualquer adoção
+  futura exige revisar a Política de Privacidade, a CSP e o fluxo de aceite
+  antes de publicar.
 
-Os documentos legais ainda registram pendências de revisão e confirmação
-operacional. Esses itens não são cobertos pelo build local nem pelos testes
-automatizados.
+Registre cada conclusão com data, responsável, ambiente e evidência em local
+aprovado pelo projeto. Neste repositório, revisão jurídica e configuração/
+validação de Production permanecem pendentes: não são cobertas pelo build local
+nem pelos testes automatizados e não devem ser marcadas como concluídas por
+este checklist técnico.

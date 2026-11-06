@@ -1,145 +1,156 @@
 import { iconSvg as demoIcon } from '../../utils/icons.js';
-import { prefersReducedMotion } from '../../utils/motion.js';
 import { renderPublicHeader } from '../appearance/public-controls.js';
-import { renderFooterContent } from '../footer/view.js';
+import { initializeFaqDisclosure, renderFooterContent } from '../footer/view.js';
+import { renderLandingDemo, stopLandingDemo } from './demo.js';
+
+export { renderLandingDemo };
 
 function publicHeader() {
   return renderPublicHeader();
 }
 
 function publicFooter({ demoAvailable = false } = {}) {
-  return `<footer class="app-footer public-footer site-footer">${renderFooterContent({ demoAvailable })}</footer>`;
-}
-
-const demoControllers = new WeakMap();
-
-function stopDemo(root) {
-  const controller = demoControllers.get(root);
-  if (!controller) return;
-  clearInterval(controller.interval);
-  root.removeEventListener('click', controller.onClick);
-  demoControllers.delete(root);
-}
-
-function demoHomeHeading(prefix = 'demo') {
-  return `
-    <header class="home-head" aria-labelledby="${prefix}-title">
-      <div>
-        <p class="date">Um exemplo de dia</p>
-        <h1 id="${prefix}-title">Bom dia, pessoa<i>.</i></h1>
-        <p class="lead">Escolha uma coisa de cada vez. Seu plano pode mudar — tudo bem.</p>
-        <button type="button" class="home-action" data-demo-action="focus-task">${demoIcon('calendarCheck', 18)}Ver tarefas de exemplo${demoIcon('chevRight', 16)}</button>
-      </div>
-      <div class="ringw demo-ring" role="img" aria-label="Duas de três tarefas de exemplo concluídas" data-demo-progress>
-        <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ring-bg" cx="40" cy="40" r="34" fill="none" stroke-width="7"/><circle class="ring-fg" data-demo-ring-progress cx="40" cy="40" r="34" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="142 214" transform="rotate(-90 40 40)"/></svg>
-        <span class="rt" data-demo-task-count>2/3</span>
-      </div>
-    </header>`;
-}
-
-function demoTodayCard(prefix = 'demo') {
-  return `
-    <section class="card home-today-card" aria-labelledby="${prefix}-today-title">
-      <div class="head">
-        <div><p class="section-kicker">Seu plano</p><h2 id="${prefix}-today-title">Hoje<i>.</i></h2></div>
-        <span class="pill" data-demo-task-summary aria-live="polite">2 de 3 feitos</span>
-      </div>
-      <div class="home-task-groups">
-        <section class="home-task-group" aria-labelledby="${prefix}-task-group">
-          <h3 id="${prefix}-task-group">${demoIcon('calendarCheck', 16)}Para hoje <span>3</span></h3>
-          <ul class="list">
-            <li class="task done"><span class="chk" role="checkbox" aria-checked="true" aria-disabled="true" aria-label="Concluída: Organizar a semana"><span>${demoIcon('check', 15)}</span></span><div class="tt"><span class="ttl">Organizar a semana</span><span class="meta">Concluída · exemplo</span></div></li>
-            <li class="task demo-example-task"><button type="button" class="chk" role="checkbox" aria-checked="false" aria-label="Concluir: Ler por alguns minutos" data-demo-action="task-toggle"><span>${demoIcon('check', 15)}</span></button><div class="tt"><span class="ttl">Ler por alguns minutos</span><span class="meta" data-demo-task-status>Sem horário marcado · exemplo</span></div></li>
-            <li class="task"><span class="chk" role="checkbox" aria-checked="false" aria-disabled="true" aria-label="Pendente: Fazer uma pausa"><span>${demoIcon('check', 15)}</span></span><div class="tt"><span class="ttl">Fazer uma pausa longe da tela</span><span class="meta">Quando puder</span></div></li>
-          </ul>
-        </section>
-      </div>
-    </section>`;
-}
-
-function demoFocusCard(prefix = 'demo') {
-  return `
-    <section class="card demo-focus-card" aria-labelledby="${prefix}-focus-title">
-      <div class="head"><div><p class="section-kicker">Foco</p><h2 id="${prefix}-focus-title">Um tempo para você<i>.</i></h2></div>${demoIcon('clock', 20)}</div>
-      <div class="timer" aria-label="Exemplo: 25 minutos" data-demo-timer aria-live="off">25:00</div>
-      <p class="demo-muted">Uma sessão curta também conta.</p>
-      <button class="btn" type="button" data-demo-action="timer-toggle" aria-pressed="false">Iniciar foco de exemplo</button>
-    </section>`;
+  return `<footer class="app-footer public-footer site-footer">${renderFooterContent({ demoAvailable, includeFaq: false, pwaInstall: true, suggestionForm: true })}</footer>`;
 }
 
 export function renderLanding(root) {
-  stopDemo(root);
-  root.innerHTML = `
+  stopLandingDemo(root);
+  document.title = 'aurora. — planner semanal, hábitos e finanças em um só lugar';
+  const prerendered = Boolean(root.querySelector?.('.public-site[data-prerendered]'));
+  root.innerHTML = landingMarkup();
+  if (prerendered) {
+    // Evita repetir a animação de entrada sobre o conteúdo já exibido.
+    root.querySelector('.public-main')?.classList.add('is-hydrated');
+  }
+  initializeFaqDisclosure(root);
+}
+
+export function landingMarkup() {
+  return `
     <div class="public-site">
       <a class="skip" href="#landing-main" data-public-action="skip">Pular para o conteúdo principal</a>
       ${publicHeader()}
       <main class="public-main" id="landing-main" tabindex="-1">
         <section class="public-hero public-hero-card" aria-labelledby="landing-title">
           <div class="public-copy">
-            <p class="public-eyebrow"><span aria-hidden="true"></span> Organização pessoal para a rotina real</p>
-            <h1 id="landing-title">Mais clareza para a sua semana<span>.</span></h1>
-            <p class="public-lead">Planeje tarefas, acompanhe hábitos e registre suas finanças manualmente em um só lugar. Comece pela demonstração com exemplos fictícios ou crie uma conta para guardar seus próprios registros.</p>
+            <p class="public-eyebrow"><span aria-hidden="true"></span> Planner pessoal para quem vive com a cabeça cheia</p>
+            <h1 id="landing-title">Menos ruído. Mais clareza no dia<span>.</span></h1>
+            <p class="public-subtitle">Planner de tarefas, hábitos, foco e finanças em um só lugar.</p>
+            <p class="public-lead">Abra uma tela, veja o que importa hoje e dê o próximo passo em segundos — sem lista infinita e sem culpa.</p>
             <div class="public-actions">
-              <button class="btn primary large" type="button" data-public-action="signup">Criar conta e começar</button>
-              <button class="btn large" type="button" data-public-action="demo">Explorar a demonstração</button>
+              <a class="btn primary large" href="/criar-conta" data-public-action="signup">Começar grátis</a>
+              <a class="btn large" href="#public-features">Ver demo em 1 minuto</a>
             </div>
-            <ul class="public-proof" aria-label="Informações práticas sobre o Aurora">
-              <li><strong>Teste sem conta</strong><span>com exemplos fictícios</span></li>
-              <li><strong>Finanças manuais</strong><span>sem conexão bancária</span></li>
-              <li><strong>Seus registros</strong><span>na sua conta Aurora</span></li>
-            </ul>
-            <p class="public-reassurance">${demoIcon('lock', 17)}<span>Na demonstração, tarefas, hábitos e Pomodoro usam exemplos fictícios; suas alterações não são salvas nem sincronizadas.</span></p>
+            <p class="public-price-note"><strong>Totalmente grátis.</strong> Sem cartão de crédito.</p>
           </div>
-          <figure class="product-preview" role="img" aria-label="Capturas da interface do aurora. em computador e celular">
-            <div class="preview-device preview-device--desktop" aria-hidden="true">
-              <div class="preview-device-screen">
-                <img class="preview-capture preview-capture--desktop" src="./src/assets/landing-desktop.png" alt="" width="1440" height="900" decoding="async">
-              </div>
-              <span class="preview-device-base"></span>
+          <figure class="product-preview" aria-label="Prévia visual das áreas do Aurora">
+            <div class="preview-float preview-tasks" aria-hidden="true">
+              <span class="preview-task-heading">Para hoje <b>3</b><small>2 de 3 feitas</small></span>
+              <span class="preview-task-progress"><i></i></span>
+              <span class="preview-task-row is-done"><i>✓</i><span><b>Organizar a semana</b><small>Concluída</small></span></span>
+              <span class="preview-task-row is-done"><i>✓</i><span><b>Responder uma mensagem</b><small>Concluída</small></span></span>
+              <span class="preview-task-row is-current"><i></i><span><b>Ler por alguns minutos</b><small>Seu próximo passo</small></span></span>
             </div>
-            <div class="preview-device preview-device--mobile" aria-hidden="true">
-              <span class="preview-device-side-button"></span>
-              <div class="preview-device-screen">
-                <span class="preview-device-notch"></span>
-                <img class="preview-capture preview-capture--mobile" src="./src/assets/landing-mobile.png" alt="" width="390" height="844" decoding="async">
-              </div>
-              <span class="preview-device-home-indicator"></span>
+            <div class="preview-float preview-focus" aria-hidden="true">
+              <span class="preview-float-label">${demoIcon('clock', 15)} Foco</span>
+              <strong>25:00</strong>
+              <span class="preview-float-note">Pomodoro</span>
+            </div>
+            <div class="preview-float preview-habits" aria-hidden="true">
+              <span class="preview-float-label">${demoIcon('leaf', 15)} Hábitos <b>5/7</b></span>
+              <span class="preview-habit-caption">Beber água</span>
+              <span class="preview-habit-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="preview-float preview-finance" aria-hidden="true">
+              <span class="preview-float-label">${demoIcon('wallet', 15)} Finanças</span>
+              <span class="preview-float-note">Saldo do mês</span>
+              <strong>R$ 1.240</strong>
+              <span class="preview-finance-bars"><i></i><i></i><i></i><i></i><i></i></span>
             </div>
           </figure>
+          <div class="public-hero-support">
+            <ul class="public-proof" aria-label="Informações práticas sobre o Aurora">
+              <li><strong>Veja funcionando em 1 minuto</strong><span>demonstração sem cadastro</span></li>
+                            <li><strong>Tudo em um app só</strong><span>tarefas, hábitos, foco, finanças e ciclo</span></li>
+                            <li><strong>Finanças manuais</strong><span>sem conexão bancária, você registra o que quiser</span></li>
+            </ul>
+          </div>
         </section>
-        <section class="public-features" aria-labelledby="public-features-title">
-          <div class="public-section-heading"><p class="public-eyebrow">Conheça o produto</p><h2 id="public-features-title">O que você pode organizar</h2></div>
-          <div class="public-values">
+        <section class="public-maker" aria-labelledby="public-maker-title">
+          <span class="public-value-icon" aria-hidden="true">${demoIcon('heart', 22)}</span>
+          <div>
+            <h2 id="public-maker-title">Feito por uma pessoa só, com cuidado</h2>
+            <p>O Aurora é criado e mantido por Elisa da Silva Justino. É grátis, está em evolução e as sugestões chegam direto a ela — use o formulário no rodapé.</p>
+          </div>
+        </section>
+        <section class="public-features" id="public-features" aria-labelledby="public-features-title">
+          <div class="public-section-heading"><p class="public-eyebrow">Da cabeça cheia a um próximo passo possível</p><h2 id="public-features-title">Cinco áreas, no seu ritmo</h2><p class="public-section-lead">Veja como Planejar, Foco, Hábitos, Finanças e Ciclo se encaixam na sua rotina. Comece por uma área e explore as outras quando quiser.</p></div>
+          <ol class="public-journey-grid" aria-label="Como o Aurora ajuda no dia a dia">
+            <li class="public-journey-step"><span class="public-journey-number" aria-hidden="true">01</span><div><h3>Despeje tudo</h3><p>Anote como vier; o que não tem data fica guardado.</p></div></li>
+            <li class="public-journey-step"><span class="public-journey-number" aria-hidden="true">02</span><div><h3>Veja só o que cabe hoje</h3><p>Dia puxado? Reduza o plano em vez de abandonar tudo.</p></div></li>
+            <li class="public-journey-step"><span class="public-journey-number" aria-hidden="true">03</span><div><h3>Perceba o que avançou</h3><p>Veja conclusões, hábitos e para onde foi o dinheiro.</p></div></li>
+          </ol>
+          <div class="public-values" aria-label="Demonstração visual das cinco áreas">
           <article class="card public-value">
             <span class="public-value-icon" aria-hidden="true">${demoIcon('calendarCheck', 22)}</span>
             <div><h3>Planejar</h3><p>Organize tarefas por dia, defina prazos e acompanhe o que já foi concluído.</p></div>
+            <div class="public-value-preview preview-area-planner" aria-hidden="true">
+              <span class="preview-mini-heading">HOJE <b>3</b><small>2 de 3 feitas</small></span>
+              <span class="preview-mini-progress"><i></i></span>
+              <span class="preview-mini-task is-done"><i>✓</i>Organizar a semana</span>
+              <span class="preview-mini-task is-done"><i>✓</i>Responder uma mensagem</span>
+              <span class="preview-mini-task"><i></i>Ler por alguns minutos</span>
+            </div>
           </article>
           <article class="card public-value">
             <span class="public-value-icon" aria-hidden="true">${demoIcon('clock', 22)}</span>
             <div><h3>Foco</h3><p>Personalize os períodos de foco e pausa; use o Pomodoro com ou sem uma tarefa.</p></div>
+            <div class="public-value-preview preview-area-focus" aria-hidden="true">
+              <div class="preview-focus-dial"><strong>25:00</strong></div>
+              <span class="preview-focus-caption">Foco · 25 min</span>
+              <span class="preview-focus-caption is-muted">Pausa · 5 min</span>
+            </div>
           </article>
           <article class="card public-value">
             <span class="public-value-icon" aria-hidden="true">${demoIcon('leaf', 22)}</span>
             <div><h3>Hábitos</h3><p>Registre check-ins e metas semanais com espaço para ajustar o plano à sua rotina.</p></div>
+            <div class="public-value-preview preview-area-habits" aria-hidden="true">
+              <span class="preview-mini-heading">Beber água <small>5/7</small></span>
+              <span class="preview-habit-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="preview-mini-heading">Ler 10 minutos <small>3/5</small></span>
+              <span class="preview-habit-dots is-short"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
           </article>
           <article class="card public-value">
             <span class="public-value-icon" aria-hidden="true">${demoIcon('wallet', 22)}</span>
             <div><h3>Finanças</h3><p>Registre receitas, despesas e cartões manualmente. O Aurora não se conecta a bancos.</p></div>
+            <div class="public-value-preview preview-area-finance" aria-hidden="true">
+              <div><small>Receitas</small><strong>R$ 3.200</strong></div>
+              <div><small>Despesas</small><strong>R$ 1.960</strong></div>
+              <span class="preview-finance-bars"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
           </article>
           <article class="card public-value">
             <span class="public-value-icon" aria-hidden="true">${demoIcon('heart', 22)}</span>
             <div><h3>Ciclo</h3><p>Acompanhe períodos e sintomas. As informações são gerais e não substituem orientação profissional.</p></div>
+            <div class="public-value-preview preview-area-cycle" aria-hidden="true">
+              <span class="preview-cycle-week"><i>S</i><i>T</i><i>Q</i><i>Q</i><i>S</i><i>S</i><i>D</i></span>
+              <span class="preview-cycle-days"><i>2</i><i class="is-period">3</i><i class="is-period">4</i><i class="is-period">5</i><i>6</i><i>7</i><i>8</i></span>
+              <span class="preview-cycle-note">${demoIcon('lock', 13)} Dados privados da sua conta</span>
+            </div>
           </article>
           </div>
         </section>
         <section class="public-cta-panel" aria-labelledby="public-cta-title">
-          <div>
-            <p class="public-eyebrow">Seus registros, no seu espaço</p>
-            <h2 id="public-cta-title">Crie uma conta para começar a organizar a sua rotina.</h2>
+          <div class="public-cta-copy">
+            <p class="public-eyebrow">Grátis, sem cartão de crédito</p>
+            <h2 id="public-cta-title">Escolha como quer começar</h2>
+            <p>Sinta o Aurora na prática com a demonstração (exemplos fictícios, sem cadastro e sem salvar alterações) ou crie sua conta e comece com os seus próprios registros.</p>
+            <p class="public-install-note">${demoIcon('download', 16)}<span>Instale no celular: adicione o Aurora à tela inicial e use como um app.</span></p>
           </div>
           <div class="public-actions">
-            <button class="btn primary large" type="button" data-public-action="signup">Começar agora</button>
-            <button class="btn large" type="button" data-public-action="demo">Ver demonstração</button>
+            <a class="btn primary large" href="/criar-conta" data-public-action="signup">Criar minha conta grátis</a>
+            <a class="btn large" href="#public-features">Ver a demonstração</a>
           </div>
         </section>
         <section class="public-faq" aria-labelledby="public-faq-title">
@@ -149,147 +160,57 @@ export function renderLanding(root) {
           </div>
           <div class="public-faq-list compact-card-grid">
             <details class="card public-faq-item">
-              <summary>Como meus dados são protegidos?${demoIcon('chevDown', 16)}</summary>
-                <p>Os registros salvos pelo app ficam associados à sua conta. Consulte a Política de Privacidade para detalhes sobre o tratamento dos dados e como solicitar a exclusão.</p>
+              <summary>O Aurora é grátis?${demoIcon('chevDown', 16)}</summary>
+              <p>Sim. O Aurora é totalmente grátis e não pede cartão de crédito.</p>
             </details>
             <details class="card public-faq-item">
-              <summary>Preciso confirmar meu e-mail?${demoIcon('chevDown', 16)}</summary>
-              <p>Não. O acesso é liberado assim que a conta é criada. Confira o endereço antes: um erro de digitação pode impedir a recuperação da senha.</p>
+              <summary>Funciona no celular?${demoIcon('chevDown', 16)}</summary>
+              <p>Sim. A página se adapta a telas pequenas e pode ser instalada como app: no navegador, use “Baixar o app” no rodapé ou “Adicionar à tela inicial”. Ela abre em tela cheia, mas precisa de conexão para gravar seus dados.</p>
+            </details>
+            <details class="card public-faq-item">
+              <summary>Posso exportar meus dados?${demoIcon('chevDown', 16)}</summary>
+              <p>Sim. Em Ajustes você baixa um backup em JSON com seus registros, com opção de proteger o arquivo com senha. As Finanças também exportam em CSV.</p>
+            </details>
+            <details class="card public-faq-item">
+              <summary>Como meus dados são protegidos?${demoIcon('chevDown', 16)}</summary>
+              <p>Os registros salvos ficam associados à sua conta, e as regras de acesso do banco restringem os dados à conta autenticada. Eles não são criptografados de ponta a ponta. Leia a <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> para conhecer detalhes e limitações.</p>
             </details>
             <details class="card public-faq-item">
               <summary>O Aurora se conecta ao meu banco?${demoIcon('chevDown', 16)}</summary>
               <p>Não. Receitas, despesas e cartões são registrados manualmente; o Aurora não se conecta a contas bancárias.</p>
             </details>
-            <details class="card public-faq-item">
-              <summary>Posso apagar minha conta?${demoIcon('chevDown', 16)}</summary>
-              <p>Sim. Você pode iniciar a exclusão permanente nas configurações; aurora. pede confirmação antes de apagar a conta e os dados associados.</p>
+            <details class="public-faq-more">
+              <summary>Ver todas as perguntas${demoIcon('chevDown', 16)}</summary>
+              <div class="public-faq-extra">
+                <details class="card public-faq-item">
+                  <summary>Preciso confirmar meu e-mail?${demoIcon('chevDown', 16)}</summary>
+                  <p>Não. O acesso é liberado assim que a conta é criada. Confira o endereço antes: um erro de digitação pode impedir a recuperação da senha.</p>
+                </details>
+                <details class="card public-faq-item">
+                  <summary>Posso apagar minha conta?${demoIcon('chevDown', 16)}</summary>
+                  <p>Sim. Você pode iniciar a exclusão permanente nas configurações; o Aurora pede confirmação antes de apagar a conta e os dados associados.</p>
+                </details>
+                <details class="card public-faq-item">
+                  <summary>A demonstração usa meus dados?${demoIcon('chevDown', 16)}</summary>
+                  <p>Não. Ela usa apenas informações fictícias, não acessa sua conta e não salva alterações.</p>
+                </details>
+                <details class="card public-faq-item">
+                  <summary>Preciso de uma conta?${demoIcon('chevDown', 16)}</summary>
+                  <p>Você pode explorar a demonstração sem cadastro. Para guardar seus próprios registros, crie uma conta.</p>
+                </details>
+                <details class="card public-faq-item">
+                  <summary>O que acontece sem conexão?${demoIcon('chevDown', 16)}</summary>
+                  <p>O Aurora avisa quando está sem conexão e bloqueia novas gravações. Alterações offline não são sincronizadas automaticamente.</p>
+                </details>
+                <details class="card public-faq-item">
+                  <summary>Como entro em contato com quem criou o Aurora?${demoIcon('chevDown', 16)}</summary>
+                  <p>Elisa da Silva Justino: <a href="mailto:lisjustino@gmail.com">lisjustino@gmail.com</a>. Você também pode enviar uma sugestão pelo formulário no rodapé.</p>
+                </details>
+              </div>
             </details>
           </div>
         </section>
       </main>
       ${publicFooter({ demoAvailable: true })}
     </div>`;
-}
-
-export function renderLandingDemo(root) {
-  stopDemo(root);
-  root.innerHTML = `
-    <div class="app demo-app">
-      <a class="skip" href="#demo-main" data-public-action="skip">Pular para o conteúdo principal</a>
-      ${renderPublicHeader({ demo: true })}
-      <main class="main demo-main" id="demo-main" data-route="inicio" tabindex="-1">
-        <p class="demo-disclaimer" role="note" aria-label="Demonstração com dados fictícios">${demoIcon('info', 17)} demonstração com dados fictícios</p>
-        ${demoHomeHeading()}
-        <div class="home-dashboard demo-dashboard">
-          <div class="home-primary">
-            ${demoTodayCard()}
-            <section class="card home-habit-checkins" aria-labelledby="demo-habits-title">
-              <div class="head"><div><h2 id="demo-habits-title">Hábitos<i>.</i></h2></div><span class="pill">Esta semana</span></div>
-              <ul class="list">
-                <li class="home-habit-row"><span class="home-next-mark">${demoIcon('leaf', 19)}</span><span class="grow"><b>Alongar um pouquinho</b><span class="meta" data-demo-habit-status aria-live="polite">2 dias nesta semana</span></span><span class="demo-habit-dots" aria-hidden="true"><i class="is-complete"></i><i class="is-complete"></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="btn sm" data-demo-action="habit-toggle" aria-pressed="false">Marcar hoje</button></li>
-              </ul>
-            </section>
-          </div>
-          <aside class="home-primary demo-side" aria-label="Outras áreas do aurora.">
-            ${demoFocusCard()}
-            <section class="card demo-area-card" aria-labelledby="demo-areas-title">
-              <div class="head"><div><p class="section-kicker">Outras ferramentas</p><h2 id="demo-areas-title">Áreas<i>.</i></h2></div></div>
-              <div class="tiles">
-                <div class="tile"><span class="mk">${demoIcon('calendarCheck', 20)}</span><h3>Planejar</h3><span class="s">Tarefas e ideias</span></div>
-                <div class="tile"><span class="mk">${demoIcon('heart', 20)}</span><h3>Hábitos</h3><span class="s">Registro semanal</span></div>
-              </div>
-            </section>
-          </aside>
-        </div>
-        <section class="demo-cta"><div><h2>Acesse seus próprios registros</h2><p>Aqui você pode testar uma tarefa, um hábito e o Pomodoro. Finanças, ciclo e os demais recursos estão disponíveis ao criar uma conta.</p></div><div class="public-actions"><button class="btn primary" type="button" data-public-action="signup">Criar minha conta</button><button class="btn" type="button" data-public-action="landing">Voltar</button></div></section>
-      </main>
-      <footer class="app-footer public-footer demo-footer site-footer">${renderFooterContent()}</footer>
-    </div>`;
-
-  const state = {
-    taskDone: false,
-    habitDone: false,
-    remainingMs: 25 * 60 * 1000,
-    startedAt: 0,
-    interval: null,
-  };
-  const update = () => {
-    const task = root.querySelector('[data-demo-action="task-toggle"]');
-    const count = state.taskDone ? 3 : 2;
-    if (task) {
-      task.setAttribute('aria-checked', String(state.taskDone));
-      task.setAttribute('aria-label', `${state.taskDone ? 'Reabrir' : 'Concluir'}: Ler por alguns minutos`);
-      task.closest('.task')?.classList.toggle('done', state.taskDone);
-      root.querySelector('[data-demo-task-status]').textContent = state.taskDone ? 'Concluída · exemplo' : 'Sem horário marcado · exemplo';
-    }
-    root.querySelector('[data-demo-task-count]').textContent = `${count}/3`;
-    root.querySelector('[data-demo-task-summary]').textContent = `${count} de 3 feitos`;
-    root.querySelector('[data-demo-progress]').setAttribute('aria-label', `${count} de três tarefas de exemplo concluídas`);
-    const circumference = 2 * Math.PI * 34;
-    root.querySelector('[data-demo-ring-progress]').setAttribute('stroke-dasharray', `${(circumference * count / 3).toFixed(1)} ${circumference.toFixed(1)}`);
-
-    const habit = root.querySelector('[data-demo-action="habit-toggle"]');
-    if (habit) {
-      habit.setAttribute('aria-pressed', String(state.habitDone));
-      habit.textContent = state.habitDone ? 'Desmarcar hoje' : 'Marcar hoje';
-      root.querySelector('[data-demo-habit-status]').textContent = `${state.habitDone ? 3 : 2} dias nesta semana`;
-      root.querySelectorAll('.demo-habit-dots i')[2]?.classList.toggle('is-complete', state.habitDone);
-    }
-
-    const remaining = state.startedAt
-      ? Math.max(0, state.remainingMs - (Date.now() - state.startedAt))
-      : state.remainingMs;
-    const totalSeconds = Math.ceil(remaining / 1000);
-    const timer = root.querySelector('[data-demo-timer]');
-    timer.textContent = `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
-    timer.setAttribute('aria-label', `Cronômetro de exemplo: ${timer.textContent}`);
-    const timerButton = root.querySelector('[data-demo-action="timer-toggle"]');
-    const running = Boolean(state.startedAt);
-    timerButton.textContent = running
-      ? 'Pausar foco de exemplo'
-      : state.remainingMs === 0 ? 'Foco de exemplo concluído' : 'Iniciar foco de exemplo';
-    timerButton.disabled = state.remainingMs === 0 && !running;
-    timerButton.setAttribute('aria-pressed', String(running));
-  };
-  const onClick = (event) => {
-    if (!(event.target instanceof Element)) return;
-    const button = event.target.closest('[data-demo-action]');
-    if (!button || button.disabled) return;
-    if (button.dataset.demoAction === 'focus-task') {
-      root.querySelector('.demo-example-task')?.scrollIntoView({
-        behavior: prefersReducedMotion(document.documentElement.dataset.motion === 'reduce') ? 'auto' : 'smooth',
-        block: 'center',
-      });
-      root.querySelector('[data-demo-action="task-toggle"]')?.focus({ preventScroll: true });
-    } else if (button.dataset.demoAction === 'task-toggle') {
-      state.taskDone = !state.taskDone;
-      update();
-    } else if (button.dataset.demoAction === 'habit-toggle') {
-      state.habitDone = !state.habitDone;
-      update();
-    } else if (button.dataset.demoAction === 'timer-toggle') {
-      if (state.startedAt) {
-        state.remainingMs = Math.max(0, state.remainingMs - (Date.now() - state.startedAt));
-        state.startedAt = 0;
-        clearInterval(state.interval);
-        state.interval = null;
-      } else if (state.remainingMs > 0) {
-        state.startedAt = Date.now();
-        state.interval = setInterval(() => {
-          if (Date.now() - state.startedAt >= state.remainingMs) {
-            state.remainingMs = 0;
-            state.startedAt = 0;
-            clearInterval(state.interval);
-            state.interval = null;
-          }
-          update();
-        }, 250);
-      }
-      update();
-    }
-  };
-  state.onClick = onClick;
-  demoControllers.set(root, state);
-  root.addEventListener('click', onClick);
-  update();
 }

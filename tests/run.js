@@ -3,12 +3,19 @@ import { readFileSync } from 'node:fs';
 import { filterValidRecords, isPlainObject, validateFinanceReferences } from '../src/js/core/data-integrity.js';
 import { runStorageTransaction } from '../src/js/core/backup-transaction.js';
 import { formatMoneyInput, parseMoney } from '../src/js/utils/currency.js';
-import { isDay } from '../src/js/utils/dates.js';
+import { addMonths, isDay, normalizeDay } from '../src/js/utils/dates.js';
 import {
+  accountModeFromLocation,
+  accountPathForMode,
+  canonicalPublicPath,
+  isDemoLocation,
   isPublicLandingHash,
+  isPublicLandingLocation,
   postSignOutPath,
   redirectToPublicLanding,
   resolveRoute,
+  routeFromLocation,
+  routePathFor,
   settingsRootPath,
 } from '../src/js/core/router.js';
 import { actionNeedsProfileSetup } from '../src/js/core/access-control.js';
@@ -26,6 +33,7 @@ import {
   accountBalance,
   byCategory as summarizeByCategory,
   monthStats,
+  monthlyCloseSummary,
   netAccountBalance,
   netAccountBalanceOn,
   reportMonthStats,
@@ -45,20 +53,24 @@ import {
   normalizeAreaTutorialsSeen,
 } from '../src/js/features/area-guides.js';
 
-import { LOOK_DEFAULT, PALETTES, darkenFor, hexOk, lum, paletteColors } from '../src/js/features/appearance/palettes.js';
+import { APPEARANCE_PRESETS, LOOK_DEFAULT, PALETTES, darkenFor, hexOk, lum, paletteColors } from '../src/js/features/appearance/palettes.js';
 import { nextDue } from '../src/js/features/planning/recurrence.js';
 import {
   createSuggestedHabits,
   habitColor,
   habitIconKey,
+  habitSuggestionTags,
+  featuredHabitSuggestions,
   habitIsComplete,
   habitIsSkipped,
   filterSuggestedHabits,
+  remainingHabitSuggestions,
   isWaterHabit,
   HABIT_COLORS,
   HABIT_ICON_KEYS,
   SUGGESTED_HABITS,
   SUGGESTED_HABIT_CATEGORIES,
+  SUGGESTED_HABIT_TAGS,
   habitStats,
   habitWeekReview,
   habitWeekOverview,
@@ -84,11 +96,41 @@ import {
   formatBirthday,
   isValidBirthdayReference,
 } from '../src/js/features/profile/birthday.js';
+import {
+  normalizeProfileAppearance,
+  PROFILE_APPEARANCE_DEFAULT,
+  PROFILE_AVATARS,
+  PROFILE_AVATAR_COLORS,
+  PROFILE_GREETING_STYLES,
+} from '../src/js/features/profile/model.js';
+import {
+  defaultHomeLayout,
+  HOME_AREA_COLORS,
+  HOME_MESSAGE_MAX_LENGTH,
+  HOME_MODES,
+  normalizeHomeAreaColors,
+  normalizeHomeLayout,
+  normalizeHomeMessage,
+  normalizeHomeMode,
+  normalizeHomeModes,
+  normalizeHomeShortcuts,
+  defaultHomeShortcuts,
+  homeAreaColorValue,
+} from '../src/js/features/home/personalization.js';
 import { weeklyReview } from '../src/js/features/planning/week.js';
+import {
+  buildDayPlan,
+  checkinFor,
+  isValidCheckin,
+  reduceDay,
+  upsertCheckin,
+} from '../src/js/features/home/day-plan.js';
+import { homeBills } from '../src/js/features/home/bills.js';
 import {
   isTrashExpired,
   isValidTrashEntry,
   normalizeTrash,
+  sortTrashEntriesByExpiry,
   trashDaysRemaining,
   TRASH_RETENTION_MS,
 } from '../src/js/features/trash/model.js';
@@ -148,7 +190,7 @@ test('inicia os alertas antes de aguardar o service worker', () => {
   if (start < 0 || end <= start) throw new Error('Não foi possível localizar a inicialização dos dados autenticados.');
   const startup = source.slice(start, end);
   const timer = startup.indexOf('setInterval(tick, 1000)');
-  const serviceWorker = startup.indexOf('await navigator.serviceWorker.ready');
+  const serviceWorker = startup.indexOf('await registerPwaSupport()');
   if (timer < 0 || serviceWorker <= timer) throw new Error('O timer precisa iniciar antes do service worker.');
 });
 
@@ -175,23 +217,53 @@ test('confirmações nativas foram substituídas e o feedback de persistência n
 });
 
 test('landing comunica valor, demonstração e privacidade financeira com precisão', () => {
-  const root = { innerHTML: '' };
-  renderLanding(root);
+  const root = { innerHTML: '', querySelectorAll: () => [] };
+  const previousDocument = globalThis.document;
+  const documentStub = { title: '' };
+  globalThis.document = documentStub;
+  try {
+    renderLanding(root);
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+  if (documentStub.title !== 'aurora. — planner semanal, hábitos e finanças em um só lugar') {
+    throw new Error('A landing deve atualizar o título da aba.');
+  }
   const entryHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const expectedContent = [
-    'Mais clareza para a sua semana',
-    'registre suas finanças manualmente',
-    'Criar conta e começar',
-    'Explorar a demonstração',
-    'não são salvas nem sincronizadas',
+    'Menos ruído. Mais clareza no dia',
+    'Da cabeça cheia a um próximo passo possível',
+    'Registre receitas, despesas e cartões manualmente',
+    'Criar conta',
+    'Explorar demonstração',
+    'Começar grátis',
+    'Ver demo em 1 minuto',
+    'Planner de tarefas, hábitos, foco e finanças em um só lugar.',
+    'Totalmente grátis',
+    'Feito por uma pessoa só, com cuidado',
+    'preview-area-cycle',
+    'Cinco áreas, no seu ritmo',
+    'Posso exportar meus dados?',
+    'data-footer-suggestion',
+    'Escolha como quer começar',
+    'sem cadastro e sem salvar alterações',
     'Finanças manuais',
     'O Aurora não se conecta a bancos',
     'associados à sua conta',
+    'não são criptografados de ponta a ponta',
+    'href="./privacy.html"',
     'Acompanhe períodos e sintomas',
   ];
   expectedContent.forEach((text) => {
     if (!root.innerHTML.includes(text)) throw new Error(`Conteúdo ausente na landing: ${text}`);
   });
+  if (root.innerHTML.includes('É o dado mais sensível do app')) {
+    throw new Error('O aviso de privacidade não deve aparecer no cartão Ciclo da landing.');
+  }
+  if (root.innerHTML.includes('Na demonstração, tarefas, hábitos e Pomodoro')) {
+    throw new Error('O aviso sobre dados fictícios da demonstração não deve aparecer no hero da landing.');
+  }
   if (root.innerHTML.includes('public-testimonial')
     || root.innerHTML.includes('profissional e mãe')
     || root.innerHTML.includes('estudante e freelancer')
@@ -201,20 +273,33 @@ test('landing comunica valor, demonstração e privacidade financeira com precis
   if (root.innerHTML.includes('Sem cobrança') || root.innerHTML.includes('Privacidade</strong>')) {
     throw new Error('A landing não deve prometer condições de cobrança ou privacidade sem especificá-las.');
   }
-  if (root.innerHTML.indexOf('data-public-action="signup"') > root.innerHTML.indexOf('data-public-action="demo"')) {
-    throw new Error('O cadastro deve aparecer antes da demonstração como ação principal.');
+  if (root.innerHTML.indexOf('data-public-action="signup"') > root.innerHTML.indexOf('href="#public-features"')) {
+    throw new Error('O cadastro deve aparecer antes do link interno para a demonstração.');
   }
   if (root.innerHTML.includes('Um passo de cada vez') || root.innerHTML.includes('public-onboarding')) {
     throw new Error('A landing não deve repetir a apresentação das áreas com uma seção de onboarding separada.');
   }
-  if (!entryHtml.includes('<title>aurora. — mais clareza para a sua rotina</title>')
-    || !entryHtml.includes('property="og:title" content="aurora. — mais clareza para a sua rotina"')
-    || !entryHtml.includes('name="twitter:title" content="aurora. — mais clareza para a sua rotina"')) {
+  const landingTitle = 'aurora. — planner de tarefas, hábitos, foco e finanças';
+  if (!entryHtml.includes(`<title>${landingTitle}</title>`)
+    || !entryHtml.includes(`property="og:title" content="${landingTitle}"`)
+    || !entryHtml.includes(`name="twitter:title" content="${landingTitle}"`)) {
     throw new Error('Os metadados de busca e compartilhamento precisam acompanhar a promessa atual da landing.');
   }
-  const landingView = readFileSync(new URL('../src/js/features/landing/view.js', import.meta.url), 'utf8');
-  if (!landingView.includes('Finanças, ciclo e os demais recursos estão disponíveis ao criar uma conta.')) {
-    throw new Error('A demonstração precisa informar quais recursos não são interativos.');
+  if (!entryHtml.includes('id="app"') || !entryHtml.includes('app-skeleton')
+    || !entryHtml.includes('account-loading-indicator')
+    || !entryHtml.includes('/landing-guard.js')) {
+    throw new Error('A entrada precisa exibir o carregamento animado e carregar o guard externo.');
+  }
+  const prerenderScript = readFileSync(new URL('../scripts/prerender-landing.mjs', import.meta.url), 'utf8');
+  if (!prerenderScript.includes('data-prerendered') || !prerenderScript.includes('file://')) {
+    throw new Error('O build precisa pré-renderizar a landing sem URLs file://.');
+  }
+  const demoView =  readFileSync(new URL('../src/js/features/landing/demo.js', import.meta.url), 'utf8');
+  if (!demoView.includes("['today', 'Hoje', 'home']")
+    || !demoView.includes("['finance', 'Finanças', 'wallet']")
+    || !demoView.includes('nada é salvo')
+    || !demoView.includes("state.tasks.push")) {
+    throw new Error('A demonstração precisa apresentar navegação e interações locais com dados fictícios.');
   }
 });
 
@@ -414,6 +499,16 @@ test('a lixeira mantém itens por 30 dias e calcula os dias restantes', () => {
   equal(isTrashExpired({ deletedAt: now - TRASH_RETENTION_MS }, now), true);
 });
 
+test('a lixeira prioriza os itens que vencem primeiro sem alterar a lista original', () => {
+  const newest = { id: 'newest', deletedAt: 3000 };
+  const oldest = { id: 'oldest', deletedAt: 1000 };
+  const entries = [newest, oldest];
+  const ordered = sortTrashEntriesByExpiry(entries);
+
+  equal(ordered.map((entry) => entry.id).join(','), 'oldest,newest');
+  equal(entries[0], newest);
+});
+
 test('transação de backup persiste todas as chaves em caso de sucesso', () => {
   const storage = new Map([['a', 'antigo-a'], ['b', 'antigo-b']]);
   const result = runStorageTransaction({
@@ -471,6 +566,12 @@ test('transação identifica quando o próprio rollback falha', () => {
 
   equal(result.ok, false);
   equal(result.rollbackFailed, true);
+});
+
+test('o backup preserva o tema personalizado em vez de reverter para a paleta base', () => {
+  const source = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
+  ok(source.includes("theme: s.theme"), 'o backup precisa manter a seleção de tema atual');
+  ok(!source.includes("theme: s.theme === 'custom' ? 'rose' : s.theme"), 'não pode forçar a cor personalizada de volta para a paleta rosé');
 });
 
 test('reconhece objetos simples e rejeita formatos incompatíveis', () => {
@@ -545,13 +646,26 @@ test('valida datas civis incluindo anos bissextos', () => {
   equal(isDay('2024-13-01'), false);
 });
 
+test('parcelas mensais preservam o dia de origem e ajustam meses curtos', () => {
+  equal(addMonths('2026-01-31', 1), '2026-02-28');
+  equal(addMonths('2026-01-31', 2), '2026-03-31');
+  equal(addMonths('2028-01-31', 1), '2028-02-29');
+  equal(addMonths('2026-03-31', -1), '2026-02-28');
+});
+
 test('valida atividade sexual e métodos contraceptivos do diário do ciclo', () => {
   truthy(isValidCycleSexualLog({}));
   truthy(isValidCycleSexualLog({ sexualActivity: true }));
   truthy(isValidCycleSexualLog({ sexualActivity: true, contraceptionMethods: ['condom', 'pill'] }));
   truthy(isValidCycleSexualLog({ sexualActivity: true, contraceptionMethods: ['none'] }));
   truthy(isValidCycleSexualLog({ sexualActivity: true, contraceptionMethods: ['undisclosed'] }));
+  truthy(isValidCycleSexualLog({ masturbationActivity: true, orgasmCount: 0 }));
+  truthy(isValidCycleSexualLog({ sexualActivity: true, masturbationActivity: true, orgasmCount: 2 }));
   falsy(isValidCycleSexualLog({ sexualActivity: 'sim' }));
+  falsy(isValidCycleSexualLog({ masturbationActivity: 'sim' }));
+  falsy(isValidCycleSexualLog({ orgasmCount: -1 }));
+  falsy(isValidCycleSexualLog({ orgasmCount: 100 }));
+  falsy(isValidCycleSexualLog({ orgasmCount: 1.5 }));
   falsy(isValidCycleSexualLog({ contraceptionMethods: ['condom'] }));
   falsy(isValidCycleSexualLog({ sexualActivity: true, contraceptionMethods: ['unknown'] }));
   falsy(isValidCycleSexualLog({ sexualActivity: true, contraceptionMethods: ['pill', 'pill'] }));
@@ -618,8 +732,13 @@ test('rejeita datas com formato incorreto ou dias inexistentes', () => {
   falsy(isDay(null));
 });
 
+test('normaliza datas legadas sem aceitar dias inexistentes', () => {
+  equal(normalizeDay('2024/4/30'), '2024-04-30');
+  equal(normalizeDay('2024/04/31'), '');
+});
+
 test('mantém aliases legados, redireciona Água para Hábitos e limita rotas desconhecidas', () => {
-  const routes = new Set(['inicio', 'planejar', 'pomodoro', 'habitos', 'config']);
+  const routes = new Set(['inicio', 'planejar', 'pomodoro', 'financas', 'habitos', 'config']);
 
   truthy(MENU_ITEMS.some((item) => item.id === 'pomodoro'));
   equal(resolveRoute('estudos', routes).route, 'inicio');
@@ -636,6 +755,32 @@ test('mantém aliases legados, redireciona Água para Hábitos e limita rotas de
   equal(resolveRoute('invalida', routes).route, 'inicio');
 });
 
+test('usa caminhos legíveis e converte hashes antigos sem perder query ou âncoras', () => {
+  const routes = new Set(['inicio', 'planejar', 'pomodoro', 'financas', 'habitos', 'config']);
+  equal(routePathFor('financas'), '/financas');
+  equal(routePathFor('perfil'), '/config');
+  equal(routePathFor('config?section=calendars'), '/config?section=calendars');
+  equal(routeFromLocation(new URL('https://aurora.local/financas'), routes).route, 'financas');
+  equal(routeFromLocation(new URL('https://aurora.local/pages/inicio.html#main'), routes).replacePath, '/inicio#main');
+  equal(routeFromLocation(new URL('https://aurora.local/#agua'), routes).replacePath, '/habitos');
+  equal(routeFromLocation(new URL('https://aurora.local/#config?section=data'), routes).replacePath, '/config?section=data');
+  equal(routeFromLocation(new URL('https://aurora.local/?source=pwa#config?section=data'), routes).replacePath, '/config?source=pwa&section=data');
+  equal(routeFromLocation(new URL('https://aurora.local/agua'), routes).route, 'habitos');
+  equal(canonicalPublicPath(new URL('https://aurora.local/#inicio')), '/inicio');
+  equal(canonicalPublicPath(new URL('https://aurora.local/#criar-conta?etapa=acesso')), '/criar-conta?etapa=acesso');
+});
+
+test('resolve rotas públicas por caminho e preserva as âncoras da landing', () => {
+  equal(accountPathForMode('login'), '/entrar');
+  equal(accountPathForMode('signup-access'), '/criar-conta?etapa=acesso');
+  equal(accountModeFromLocation(new URL('https://aurora.local/criar-conta?etapa=acesso')), 'signup-access');
+  truthy(isPublicLandingLocation(new URL('https://aurora.local/')));
+  truthy(isPublicLandingLocation(new URL('https://aurora.local/#landing-main')));
+  truthy(isDemoLocation(new URL('https://aurora.local/demonstracao')));
+  falsy(isPublicLandingLocation(new URL('https://aurora.local/inicio')));
+  falsy(isPublicLandingLocation(new URL('https://aurora.local/#financas')));
+});
+
 test('descarta opções de menu desconhecidas ao normalizar preferências', () => {
   const oldOrder = ['inicio', 'planejar', 'pomodoro', 'financas', 'retired', 'agua', 'ciclo', 'habitos'];
   const oldVisibleItems = ['pomodoro', 'financas', 'retired', 'agua', 'ciclo', 'habitos'];
@@ -643,7 +788,7 @@ test('descarta opções de menu desconhecidas ao normalizar preferências', () =
   truthy(isValidMenuOrder(oldOrder));
   truthy(isValidVisibleMenuItems(oldVisibleItems));
   equal(normalizeMenuOrder(oldOrder).join(','), 'inicio,planejar,pomodoro,financas,agua,ciclo,habitos');
-  equal(normalizeVisibleMenuItems(oldVisibleItems).join(','), 'pomodoro,financas,agua,ciclo,habitos');
+  equal(normalizeVisibleMenuItems(oldVisibleItems).join(','), 'pomodoro,financas,ciclo,habitos,agua');
   falsy(isValidMenuOrder([...oldOrder, 'retired']));
   falsy(isValidVisibleMenuItems([...oldVisibleItems, 'retired']));
 });
@@ -685,11 +830,11 @@ test('ao excluir a conta, navega para a landing pública', () => {
 
 test('ao sair de Ajustes, prepara o retorno na aba Seu perfil', () => {
   equal(
-    settingsRootPath({ href: 'https://aurora.local/pages/ajustes.html?source=pwa#config?section=data' }),
-    '/pages/ajustes.html?source=pwa#config',
+    settingsRootPath({ href: 'https://aurora.local/config?source=pwa&section=data' }),
+    '/config?source=pwa',
   );
-  equal(settingsRootPath({ href: 'https://aurora.local/pages/inicio.html#inicio' }), null);
-  equal(settingsRootPath({ href: 'https://aurora.local/pages/ajustes.html#config' }), null);
+  equal(settingsRootPath({ href: 'https://aurora.local/inicio' }), null);
+  equal(settingsRootPath({ href: 'https://aurora.local/config' }), null);
 });
 
 test('normaliza contas Dinheiro antigas para corrente e reconhece investimentos', () => {
@@ -872,6 +1017,37 @@ test('resume mensal distingue transferência e compra no cartão', () => {
   equal(summary.outPaid, 2500);
   equal(summary.cardOut, 1500);
   equal(summary.tx.length, 3);
+});
+
+test('fechamento mensal resume pendências, fixas e cartão em centavos', () => {
+  const accounts = [
+    { id: 'checking', type: 'checking' },
+    { id: 'card', type: 'credit' },
+  ];
+  const transactions = [
+    { type: 'in', date: '2026-10-01', cents: 10000, paid: true, accountId: 'checking' },
+    { type: 'out', date: '2026-10-02', cents: 2500, paid: true, accountId: 'checking', category: 'Mercado' },
+    { type: 'out', date: '2026-10-03', cents: 1000, paid: false, accountId: 'checking', category: 'Moradia', recId: 'rent' },
+    { type: 'out', date: '2026-10-04', cents: 750, paid: false, accountId: 'card', category: 'Transporte' },
+    { type: 'out', date: '2026-10-05', cents: 2000, paid: true, accountId: 'checking', category: 'Moradia', recId: 'utilities' },
+    { type: 'tr', date: '2026-10-06', cents: 7000, paid: true, accountId: 'checking' },
+    { type: 'out', date: '2026-09-30', cents: 9000, paid: false, accountId: 'checking', category: 'Fora do mês' },
+  ];
+  const summary = monthlyCloseSummary(
+    transactions,
+    '2026-10',
+    (id) => accounts.find((account) => account.id === id),
+  );
+
+  equal(summary.resultCents, 3750);
+  equal(summary.inPaid, 10000);
+  equal(summary.outPaid, 4500);
+  equal(summary.pendingInCents, 0);
+  equal(summary.pendingOutCents, 1000);
+  equal(summary.recurringCents, 3000);
+  equal(summary.recurringCount, 2);
+  equal(summary.cardOut, 750);
+  equal(summary.topExpense.join(':'), 'Moradia:3000');
 });
 
 test('notificações incluem apenas contas fixas pendentes com vencimento hoje', () => {
@@ -1152,35 +1328,61 @@ test('ícone e cor de exibição têm padrão seguro', () => {
 });
 
 test('catálogo de ideias tem ids únicos, ícones e cores válidos', () => {
-  ok(SUGGESTED_HABITS.length >= 20);
+  equal(SUGGESTED_HABITS.length, 100);
   equal(new Set(SUGGESTED_HABITS.map((item) => item.id)).size, SUGGESTED_HABITS.length);
-  for (const id of ['water', 'reading', 'training', 'pause']) ok(SUGGESTED_HABITS.some((item) => item.id === id), id);
+  for (const id of ['water', 'reading', 'training', 'pause', 'dental-care', 'active-break', 'study', 'connect', 'mindful-meal', 'make-bed', 'five-minute-tidy', 'plan-rest', 'walk-with-dog', 'learn-language', 'weekly-reflection', 'try-new-recipe', 'clear-desk', 'weekly-reset', 'wash-face', 'yoga-at-home', 'brain-dump', 'prepare-lunch', 'check-daily-budget']) {
+    ok(SUGGESTED_HABITS.some((item) => item.id === id), id);
+  }
   ok(SUGGESTED_HABIT_CATEGORIES.some((category) => category.title === 'Cuidados pessoais'));
   ok(SUGGESTED_HABIT_CATEGORIES.some((category) => category.title === 'Cuidados com a mente'));
   ok(SUGGESTED_HABITS.some((item) => item.id === 'skincare' && item.category === 'personal-care'));
   ok(SUGGESTED_HABITS.some((item) => item.id === 'gym' && item.category === 'movement'));
   for (const item of SUGGESTED_HABITS) {
+    ok(SUGGESTED_HABIT_CATEGORIES.some(({ id }) => id === item.category), `categoria de ${item.id}`);
     ok(HABIT_ICON_KEYS.includes(item.icon), `ícone de ${item.id}`);
     ok(HABIT_COLORS.includes(item.color), `cor de ${item.id}`);
+    const tags = habitSuggestionTags(item);
+    ok(tags.length > 0, `ao menos um contexto para ${item.id}`);
+    for (const tag of tags) ok(SUGGESTED_HABIT_TAGS.some(({ id }) => id === tag.id), `tag ${tag.id} de ${item.id}`);
   }
+  const featured = featuredHabitSuggestions(SUGGESTED_HABITS);
+  equal(featured.map(({ id }) => id).join(','), 'water,stretch,reading,fruit');
+  equal(new Set(featured.map(({ category }) => category)).size, 4);
+  const fallback = featuredHabitSuggestions(SUGGESTED_HABITS.filter(({ id }) => !['water', 'stretch', 'reading', 'fruit'].includes(id)));
+  equal(fallback.length, 4);
+  equal(new Set(fallback.map(({ category }) => category)).size, 4);
   const created = createSuggestedHabits(['sleep'], [], () => 'n1');
   equal(created[0].icon, 'moon');
   ok(isValidHabit(created[0]));
 });
 
-test('ideias de hábitos filtram por texto sem diferenciar acentos ou categoria', () => {
-  const water = filterSuggestedHabits(SUGGESTED_HABITS, 'AGUA');
-  equal(water.length, 1);
-  equal(water[0].id, 'water');
-  const reading = filterSuggestedHabits(SUGGESTED_HABITS, '10 minutos');
-  equal(reading.length, 1);
-  equal(reading[0].id, 'reading');
-  const movement = filterSuggestedHabits(SUGGESTED_HABITS, '', 'movement');
+test('ideias de hábitos filtram por categoria e contexto', () => {
+  const movement = filterSuggestedHabits(SUGGESTED_HABITS, 'movement');
   ok(movement.length > 0);
   ok(movement.every((idea) => idea.category === 'movement'));
-  const mind = filterSuggestedHabits(SUGGESTED_HABITS, 'mente');
-  ok(mind.length > 0);
-  ok(mind.some((idea) => idea.category === 'mind'));
+  const quick = filterSuggestedHabits(SUGGESTED_HABITS, 'all', 'quick');
+  ok(quick.length > 0);
+  ok(quick.every((idea) => habitSuggestionTags(idea).some(({ id }) => id === 'quick')));
+  const movementWithoutEquipment = filterSuggestedHabits(SUGGESTED_HABITS, 'movement', 'no-equipment');
+  ok(movementWithoutEquipment.length > 0);
+  ok(movementWithoutEquipment.every((idea) => idea.category === 'movement'
+    && habitSuggestionTags(idea).some(({ id }) => id === 'no-equipment')));
+});
+
+test('ideias de hábitos também podem ser buscadas por texto sem diferenciar acentos', () => {
+  const matchingIdeas = filterSuggestedHabits(SUGGESTED_HABITS, 'all', 'all', 'saude bucal');
+  ok(matchingIdeas.some(({ id }) => id === 'dental-care'));
+  ok(filterSuggestedHabits(SUGGESTED_HABITS, 'movement', 'all', 'idioma').length === 0);
+});
+
+test('ideias de hábitos omitem hábitos já existentes sem diferenciar acentos e água', () => {
+  const remaining = remainingHabitSuggestions([
+    { name: 'LER POR 10 MINUTOS', status: 'archived' },
+    { name: 'Hidratação personalizada', tracking: 'water' },
+  ]);
+  ok(!remaining.some((idea) => idea.id === 'reading'));
+  ok(!remaining.some((idea) => idea.id === 'water'));
+  ok(remaining.some((idea) => idea.id === 'sleep'));
 });
 
 /* ---- Pomodoro ---- */
@@ -1415,7 +1617,181 @@ test('cor personalizada inválida volta ao padrão e válida é escurecida até 
   equal(darkenFor('#000000'), '#000000');
 });
 
+test('presets de aparência apontam para paletas e opções válidas de leitura', () => {
+  truthy(Object.keys(APPEARANCE_PRESETS).length >= 3);
+  Object.values(APPEARANCE_PRESETS).forEach((preset) => {
+    truthy(Object.hasOwn(PALETTES, preset.theme));
+    truthy(['comfy', 'compact'].includes(preset.density));
+    truthy(['s', 'm', 'l'].includes(preset.font));
+  });
+});
+
+test('aparência de perfil valida opções sem descartar preferências futuras', () => {
+  equal(JSON.stringify(normalizeProfileAppearance(null)), JSON.stringify(PROFILE_APPEARANCE_DEFAULT));
+  equal(JSON.stringify(normalizeProfileAppearance({
+    avatar: 'flower',
+    avatarColor: 'sage',
+    greeting: 'oi',
+    futureOption: true,
+  })), JSON.stringify({
+    avatar: 'flower',
+    avatarColor: 'sage',
+    greeting: 'oi',
+    futureOption: true,
+  }));
+  const invalid = normalizeProfileAppearance({ avatar: 'missing', avatarColor: '#ffffff', greeting: 'unknown' });
+  equal(invalid.avatar, PROFILE_APPEARANCE_DEFAULT.avatar);
+  equal(invalid.avatarColor, PROFILE_APPEARANCE_DEFAULT.avatarColor);
+  equal(invalid.greeting, PROFILE_APPEARANCE_DEFAULT.greeting);
+  truthy(PROFILE_AVATARS.length >= 4);
+  truthy(PROFILE_AVATAR_COLORS.length >= 6);
+  truthy(PROFILE_GREETING_STYLES.some(([id]) => id === 'dynamic'));
+});
+
+test('preferências do Início normalizam modos, layouts, atalhos, mensagem e cores', () => {
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'invalid'], visible: ['today', 'today', 'invalid'] })), JSON.stringify({
+    order: ['today', 'quick', 'habits', 'summary'],
+    visible: ['today'],
+  }));
+  equal(JSON.stringify(normalizeHomeLayout(null)), JSON.stringify(defaultHomeLayout()));
+  equal(JSON.stringify(normalizeHomeShortcuts(['task', 'missing', 'task'])), JSON.stringify(['task']));
+  equal(JSON.stringify(normalizeHomeShortcuts(null)), JSON.stringify(defaultHomeShortcuts()));
+  equal(normalizeHomeMode('focus'), 'focus');
+  equal(normalizeHomeMode('invalid'), 'overview');
+  equal(JSON.stringify(Object.keys(normalizeHomeModes(null))), JSON.stringify(Object.keys(HOME_MODES)));
+  equal(JSON.stringify(normalizeHomeModes({
+    focus: {
+      layout: { order: ['quick'], visible: ['quick'] },
+      shortcuts: ['habit', 'invalid', 'habit'],
+    },
+  }).focus), JSON.stringify({
+    layout: { order: ['today', 'quick', 'habits', 'summary'], visible: ['quick'] },
+    shortcuts: ['habit'],
+  }));
+  equal(normalizeHomeMessage(`  mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH)}  `), `mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH - 9)}`);
+  equal(normalizeHomeMessage(null), '');
+  equal(JSON.stringify(normalizeHomeAreaColors({ planning: 'coral', water: '#ffffff', unknown: 'rose' })), JSON.stringify({ planning: 'coral' }));
+  truthy(HOME_AREA_COLORS.length >= 5);
+});
+
+test('cores escolhidas para áreas mantêm contraste nos temas claro e escuro', () => {
+  const luminance = (hex) => lum(hex);
+  const ratio = (foreground, background) => {
+    const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+    return (values[0] + 0.05) / (values[1] + 0.05);
+  };
+  Object.keys(PALETTES).forEach((paletteId) => {
+    ok(ratio(homeAreaColorValue(paletteId, 'light'), '#ffffff') >= 4.5, `${paletteId} em tema claro`);
+    ok(ratio(homeAreaColorValue(paletteId, 'dark'), '#17151b') >= 4.5, `${paletteId} em tema escuro`);
+  });
+});
+
 const failures = results.filter((result) => !result.passed);
+const eq = (actual, expected) => {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`Esperado ${JSON.stringify(expected)}, recebido ${JSON.stringify(actual)}.`);
+  }
+};
+const planTask = (id, extra = {}) => ({ id, title: id, done: false, dueDate: null, priority: 'normal', ...extra });
+const planIds = (tasks) => tasks.map((task) => task.id);
+
+test('Dia possível sem tarefas devolve listas vazias e limite da energia', () => {
+  const plan = buildDayPlan([], { energy: 'low' }, '2026-11-05');
+  eq(planIds(plan.sugeridas), []);
+  eq(planIds(plan.adiadas), []);
+  eq(plan.limit, 3);
+});
+
+test('Dia possível com só tarefas anteriores as trata como sugeridas, recentes primeiro', () => {
+  const tasks = [
+    planTask('a', { dueDate: '2026-11-01' }),
+    planTask('b', { dueDate: '2026-11-04' }),
+    planTask('c', { dueDate: '2026-11-03', done: true }),
+  ];
+  const plan = buildDayPlan(tasks, { energy: 'medium' }, '2026-11-05');
+  eq(planIds(plan.sugeridas), ['b', 'a']);
+  eq(planIds(plan.adiadas), []);
+});
+
+test('Dia possível com energia baixa sugere no máximo 3 e ordena hoje > anteriores > sem data', () => {
+  const tasks = [
+    planTask('sem-data'),
+    planTask('antiga', { dueDate: '2026-11-02' }),
+    planTask('hoje-tarde', { dueDate: '2026-11-05', time: '18:00' }),
+    planTask('hoje-cedo', { dueDate: '2026-11-05', time: '08:00' }),
+    planTask('futura', { dueDate: '2026-11-09' }),
+  ];
+  const plan = buildDayPlan(tasks, { energy: 'low' }, '2026-11-05');
+  eq(planIds(plan.sugeridas), ['hoje-cedo', 'hoje-tarde', 'antiga']);
+  eq(planIds(plan.adiadas), ['sem-data']);
+});
+
+test('Dia possível limita 5 na energia média e 7 na alta com muitas tarefas, de forma determinística', () => {
+  const tasks = Array.from({ length: 12 }, (_, index) => planTask(`t${index}`, { dueDate: '2026-11-05' }));
+  const medium = buildDayPlan(tasks, { energy: 'medium' }, '2026-11-05');
+  const high = buildDayPlan(tasks, { energy: 'high' }, '2026-11-05');
+  eq(medium.sugeridas.length, 5);
+  eq(medium.adiadas.length, 7);
+  eq(high.sugeridas.length, 7);
+  eq(planIds(high.sugeridas), ['t0', 't1', 't2', 't3', 't4', 't5', 't6']);
+  eq(planIds(buildDayPlan([...tasks].reverse(), { energy: 'high' }, '2026-11-05').sugeridas).length, 7);
+  eq(JSON.stringify(buildDayPlan(tasks, { energy: 'low' }, '2026-11-05')), JSON.stringify(buildDayPlan(tasks, { energy: 'low' }, '2026-11-05')));
+});
+
+test('Reduzir o dia guarda o excedente e é idempotente; desfazer devolve o plano original', () => {
+  const tasks = Array.from({ length: 6 }, (_, index) => planTask(`t${index}`, { dueDate: '2026-11-05' }));
+  let checkins = upsertCheckin([], '2026-11-05', { energy: 'low' });
+  const before = buildDayPlan(tasks, checkinFor(checkins, '2026-11-05'), '2026-11-05');
+  checkins = upsertCheckin(checkins, '2026-11-05', { deferred: reduceDay(checkinFor(checkins, '2026-11-05'), before) });
+  const reduced = buildDayPlan(tasks, checkinFor(checkins, '2026-11-05'), '2026-11-05');
+  eq(planIds(reduced.sugeridas), planIds(before.sugeridas));
+  eq(planIds(reduced.adiadas), ['t3', 't4', 't5']);
+  eq(checkinFor(checkins, '2026-11-05').deferred, ['t3', 't4', 't5']);
+  checkins = upsertCheckin(checkins, '2026-11-05', { deferred: [] });
+  eq(planIds(buildDayPlan(tasks, checkinFor(checkins, '2026-11-05'), '2026-11-05').adiadas), ['t3', 't4', 't5']);
+  eq(checkinFor(checkins, '2026-11-05').deferred, []);
+});
+
+test('check-in valida energia, tempo e data, e mantém uma entrada por dia', () => {
+  ok(isValidCheckin({ date: '2026-11-05', energy: 'low', time: '30m', dismissed: false, deferred: [] }));
+  ok(isValidCheckin({ date: '2026-11-05', energy: null, time: null, dismissed: true, deferred: [] }));
+  falsy(isValidCheckin({ date: '2026-13-45', energy: 'low' }));
+  falsy(isValidCheckin({ date: '2026-11-05', energy: 'extrema' }));
+  falsy(isValidCheckin(null));
+  const list = upsertCheckin(upsertCheckin([], '2026-11-05', { energy: 'high' }), '2026-11-05', { time: '2h' });
+  eq(list.length, 1);
+  eq(list[0].energy, 'high');
+  eq(list[0].time, '2h');
+});
+
+test('contas do Hoje listam hoje e os próximos 3 dias e calculam o livre até o fim do mês', () => {
+  const finance = {
+    accounts: [
+      { id: 'cc', type: 'checking', initialCents: 100000 },
+      { id: 'cartao', type: 'credit', initialCents: 0, closingDay: 5, dueDay: 8, limitCents: 500000 },
+    ],
+    tx: [
+      { id: 'x1', recId: 'r1', type: 'out', date: '2026-11-05', cents: 10000, paid: false, accountId: 'cc', desc: 'Aluguel', createdAt: 1 },
+      { id: 'x2', recId: 'r2', type: 'out', date: '2026-11-08', cents: 5000, paid: false, accountId: 'cc', desc: 'Internet', createdAt: 2 },
+      { id: 'x3', recId: 'r3', type: 'out', date: '2026-11-09', cents: 7000, paid: false, accountId: 'cc', desc: 'Academia', createdAt: 3 },
+      { id: 'x4', recId: 'r4', type: 'out', date: '2026-11-06', cents: 9000, paid: true, accountId: 'cc', desc: 'Paga', createdAt: 4 },
+      { id: 'x5', type: 'out', date: '2026-11-20', cents: 4000, paid: true, accountId: 'cartao', createdAt: 5 },
+    ],
+  };
+  const helpers = {
+    shiftMonth: (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; },
+    parseDate: (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); },
+    accountBalance: (account) => account.initialCents,
+  };
+  const summary = homeBills(finance, '2026-11-05', helpers);
+  eq(summary.upcoming.map((item) => item.id), ['bill:x1', 'bill:x2']);
+  eq(summary.dueCents, 22000);
+  eq(summary.freeCents, 91000 - 22000);
+  eq(summary.daysLeft, 26);
+  eq(summary.perDayCents, Math.floor(69000 / 26));
+  eq(homeBills({ accounts: [], tx: [] }, '2026-11-05', helpers).upcoming, []);
+});
+
 if (typeof document !== 'undefined') {
   const summary = document.querySelector('#summary');
   const list = document.querySelector('#results');

@@ -1,31 +1,22 @@
-import { RelationalAccountStore } from './data/relational-account-store.js';
-import {
-  clearImportedBrowserStorage,
-  containsRemovedStudyData,
-  inspectLegacySources,
-  purgeRemovedStudyDataFromBrowserStorage,
-  scanLegacyBrowserStorage,
-  unlockLegacySources,
-} from './data/legacy-import.js';
-import {
-  hasAllExpectedRecords,
-  prepareLegacyImport,
-} from './data/legacy-import-model.js';
 import { $, $$, esc, h, raw } from './utils/dom.js';
 import { icon } from './utils/icons.js';
 import { brl, formatMoneyInput, parseMoney } from './utils/currency.js';
 import {
-  addDays, clock, dayDiff, DIAS, dk, dur, isoDay, isDay, longDate,
-  MESES, MESES_L, pad, pk, shortDate, today,
+  addDays, addMonths, clock, dayDiff, DIAS, dk, dur, isoDay, isDay, longDate,
+  MESES, MESES_L, normalizeDay, pad, pk, shortDate, today,
 } from './utils/dates.js';
 import { newId } from './utils/ids.js';
-import { lockPageScroll } from './utils/scroll-lock.js';
+import { getPageScrollPosition, lockPageScroll } from './utils/scroll-lock.js';
 import { filterValidRecords, isPlainObject } from './core/data-integrity.js';
 import {
-  isPublicLandingHash,
+  accountModeFromLocation,
+  accountPathForMode,
+  isDemoLocation,
+  isPublicLandingLocation,
   postSignOutPath,
   redirectToPublicLanding,
-  resolveRoute,
+  routeFromLocation,
+  routePathFor,
   settingsRootPath,
 } from './core/router.js';
 import {
@@ -37,6 +28,7 @@ import {
   isCreditAccount,
   isPaid as transactionIsPaid,
   monthStats as summarizeMonth,
+  monthlyCloseSummary as summarizeMonthlyClose,
   netAccountBalance,
   reportMonthStats,
   recurringBillsDueOn,
@@ -47,7 +39,6 @@ import {
   isValidAccountType,
   normalizeAccountType,
 } from './features/finance/accounts.js';
-import { parseStatement } from './features/finance/statement.js';
 import {
   AREA_GUIDES,
   FINANCE_PRIVACY_NOTICE,
@@ -55,7 +46,12 @@ import {
   normalizeAreaTutorialsSeen,
 } from './features/area-guides.js';
 import { loadHabitsTemplate, renderHabitsTemplate } from './features/habits/template.js';
+import { renderHabitsView } from './features/habits/view.js';
+import { isTaskIconKey, TASK_ICONS, taskIconKey } from './features/planning/task-icons.js';
+import { createCycleDialogViews } from './features/cycle/dialogs.js';
+import { createFinanceDialogViews } from './features/finance/dialogs.js';
 import { backupReminderStatus } from './features/backup/reminder.js';
+import { containsRemovedStudyData } from './features/backup/validation.js';
 import {
   advancePomodoro,
   customPomodoroSettings,
@@ -87,8 +83,57 @@ import {
   schedulePomodoroPush,
 } from './services/pomodoro-push.js';
 import { renderLanding, renderLandingDemo } from './features/landing/view.js';
-import { renderFooterContent } from './features/footer/view.js';
-import { showLegalDocument } from './features/footer/legal-dialog.js';
+import { stopLandingDemo } from './features/landing/demo.js';
+import {
+  initializeFaqDisclosure,
+  renderFooterContent,
+  renderLegalDialog,
+} from './features/footer/view.js';
+
+let googleCalendarServiceFactory = null;
+let googleCalendarServicePromise = null;
+function loadGoogleCalendarServiceFactory() {
+  if (!googleCalendarServicePromise) {
+    googleCalendarServicePromise = import('./services/google-calendar.js')
+      .then(({ createGoogleCalendarService }) => {
+        googleCalendarServiceFactory = createGoogleCalendarService;
+        return googleCalendarServiceFactory;
+      })
+      .catch((error) => {
+        googleCalendarServicePromise = null;
+        throw error;
+      });
+      window.addEventListener('aurora:push-notification', (event) => {
+        const kind = event.detail?.kind;
+        if (kind === 'habit-reminder') toast('Um horário de hábito chegou. Abra Hábitos para conferir sua rotina.');
+        else if (kind === 'pomodoro') toast('Uma nova fase do Pomodoro começou.');
+      });
+  }
+  return googleCalendarServicePromise;
+}
+let googleCalendarPendingService = null;
+let googleCalendarConnectionSequence = 0;
+const googleCalendar = {
+  isConfigured: () => Boolean(import.meta.env?.VITE_GOOGLE_CALENDAR_CLIENT_ID?.trim()),
+  isConnected: () => ui.googleCalendar.accounts.some((account) => account.service.isConnected()),
+  isPrepared: () => googleCalendarPendingService?.isPrepared() || false,
+  clear: () => {
+    googleCalendarPendingService?.clear();
+    googleCalendarPendingService = null;
+    ui.googleCalendar.accounts.forEach((account) => account.service.clear());
+  },
+  prepare: async () => {
+    const createService = await loadGoogleCalendarServiceFactory();
+    googleCalendarPendingService = createService();
+    await googleCalendarPendingService.prepare();
+  },
+  authorize: () => {
+    if (!googleCalendarPendingService) throw new Error('Prepare a conexão com o Google antes de autorizar.');
+    return googleCalendarPendingService.authorize({ prompt: 'select_account' });
+  },
+  getEvents: async (account, ...args) => account.service.getEvents(...args),
+};
+import { initializeLegalDialogEvents } from './features/footer/legal-dialog.js';
 import { createSuggestionMailto } from './features/footer/suggestions.js';
 import { handlePublicControl, handlePublicKeydown, initializePublicAppearance } from './features/appearance/public-controls.js';
 import { prefersReducedMotion } from './utils/motion.js';
@@ -105,13 +150,44 @@ import {
   isValidBirthdayReference,
 } from './features/profile/birthday.js';
 import { filterWeightInput } from './features/profile/weight.js';
-import { PROFILE_SEX } from './features/profile/model.js';
+import {
+  normalizeProfileAppearance,
+  PROFILE_APPEARANCE_DEFAULT,
+  PROFILE_AVATARS,
+  PROFILE_AVATAR_COLORS,
+  PROFILE_GREETING_STYLES,
+  PROFILE_SEX,
+  timeBasedGreeting,
+} from './features/profile/model.js';
+import {
+  defaultHomeLayout as defaultHomeLayoutModel,
+  defaultHomeModes,
+  defaultHomeShortcuts,
+  HOME_AREA_COLORS,
+  HOME_BLOCKS,
+  HOME_BLOCK_IDS,
+  HOME_MESSAGE_MAX_LENGTH,
+  HOME_MODES,
+  HOME_SHORTCUTS,
+  HOME_SHORTCUT_IDS,
+  normalizeHomeAreaColors,
+  normalizeHomeLayout,
+  normalizeHomeMessage,
+  normalizeHomeMode,
+  normalizeHomeModes,
+  normalizeHomeShortcuts,
+  homeAreaColorValue,
+} from './features/home/personalization.js';
 import { initializeCustomSelects } from './features/selects/custom-select.js';
+import { showPwaInstallPrompt, startPwaInstallPrompt } from './services/pwa-install.js';
+import { isNativeApp } from './utils/platform.js';
 import {
   habitWeeklyTarget,
   habitWeekReview,
   habitIsComplete,
   filterSuggestedHabits,
+  featuredHabitSuggestions,
+  habitSuggestionTags,
   habitMonthDays,
   habitMonthStats,
   habitStats,
@@ -119,8 +195,10 @@ import {
   isWaterHabit,
   isValidHabit,
   normalizeHabits,
+  remainingHabitSuggestions,
   SUGGESTED_HABITS,
   SUGGESTED_HABIT_CATEGORIES,
+  SUGGESTED_HABIT_TAGS,
   HABIT_ICONS,
   HABIT_ICON_KEYS,
   HABIT_COLORS,
@@ -139,7 +217,7 @@ import {
   waterGoalReached,
   waterMlForDay,
 } from './features/habits/water-goal.js';
-import { hexOk, LOOK_DEFAULT, PALETTES, paletteColors } from './features/appearance/palettes.js';
+import { APPEARANCE_PRESETS, hexOk, LOOK_DEFAULT, PALETTES, paletteColors } from './features/appearance/palettes.js';
 import {
   DEFAULT_VISIBLE_MENU_ITEMS,
   DEFAULT_MENU_ORDER,
@@ -162,11 +240,45 @@ import {
   isTrashExpired,
   isValidTrashEntry as isValidTrashEntryModel,
   normalizeTrash,
+  sortTrashEntriesByExpiry,
   trashDaysRemaining,
 } from './features/trash/model.js';
 import { estimatedCyclePhase } from './features/cycle/phases.js';
 import { CYCLE_CONTRACEPTION_METHODS, isValidCycleSexualLog } from './features/cycle/log.js';
 'use strict';
+
+function setupKeyboardViewportSafety() {
+  if (typeof window === 'undefined' || !('visualViewport' in window)) return;
+  if (window.__auroraKeyboardViewportSafety) return;
+
+  const updateKeyboardInset = () => {
+    const viewport = window.visualViewport;
+    const keyboardInset = Math.max(0, window.innerHeight - viewport.height - (viewport.offsetTop || 0));
+    document.documentElement.style.setProperty('--keyboard-offset', `${keyboardInset}px`);
+
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return;
+    if (!active.matches('input, textarea, select, [contenteditable="true"]')) return;
+    if (keyboardInset > 100) {
+      active.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  };
+
+  window.visualViewport.addEventListener('resize', updateKeyboardInset);
+  window.visualViewport.addEventListener('scroll', updateKeyboardInset);
+  document.addEventListener('focusin', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    if (!target.matches('input, textarea, select, [contenteditable="true"]')) return;
+    if (!window.visualViewport || window.visualViewport.height >= window.innerHeight) return;
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }, true);
+
+  window.__auroraKeyboardViewportSafety = true;
+}
+
+setupKeyboardViewportSafety();
+
 /* ========== Núcleo: templates, datas, estado e persistência ========== */
 const weekStartDay = () => { try { return settingsView().look.weekStart === 0 ? 0 : 1; } catch (e) { return 1; } };
 const REPEATS = { none: 'Nunca', day: 'Todo dia', weekday: 'Dias úteis', week: 'Toda semana', month: 'Todo mês', year: 'Todo ano' };
@@ -184,6 +296,12 @@ const plural = (n, a, b) => n === 1 ? a : b;
 
 const LIST_COLORS = ['#c97994', '#e07a5f', '#d9a05b', '#a3b55a', '#5fa68a', '#5aa5b8', '#7c8fd4', '#8a7ac4', '#a24f9e', '#d6455d', '#8b8b95', '#ad8c76'];
 const CAT_ICONS = ['utensils', 'home', 'car', 'heart', 'book', 'sparkles', 'bag', 'repeat', 'user', 'tag', 'wallet', 'plus', 'trendUp', 'calendar', 'card', 'bank'];
+const CATEGORY_ICON_LABELS = {
+  utensils: 'Alimentação', home: 'Casa', car: 'Transporte', heart: 'Saúde',
+  book: 'Educação', sparkles: 'Brilho', bag: 'Compras', repeat: 'Recorrência',
+  user: 'Pessoa', tag: 'Etiqueta', wallet: 'Carteira', plus: 'Mais',
+  trendUp: 'Rendimentos', calendar: 'Calendário', card: 'Cartão', bank: 'Banco',
+};
 const DEF_LISTS = [{ name: 'Pessoal', color: '#c97994' }];
 const DEF_CATS = {
   out: [['Alimentação', '#c97994', 'utensils'], ['Moradia', '#7c8fd4', 'home'], ['Transporte', '#5fa68a', 'car'], ['Saúde', '#d9a05b', 'heart'], ['Educação', '#8a7ac4', 'book'], ['Lazer', '#d27a6a', 'sparkles'], ['Compras', '#5aa5b8', 'bag'], ['Assinaturas', '#a3b55a', 'repeat'], ['Cuidados pessoais', '#b78a6e', 'user'], ['Outros', '#8b8b95', 'tag']],
@@ -266,6 +384,17 @@ const BANKS = {
   sicredi: { name: 'Sicredi', logo: new URL('../assets/bank-logos/01181521.svg', import.meta.url).href },
   sicoob: { name: 'Sicoob', logo: new URL('../assets/bank-logos/02038232.svg', import.meta.url).href },
 };
+const findBankByName = (value, allowPrefix = false) => {
+  const query = norm(String(value || '').trim());
+  if (!query) return null;
+  const entries = Object.entries(BANKS);
+  return entries.find(([key, bank]) => norm(key) === query || norm(bank.name) === query)
+    || (allowPrefix ? entries.find(([, bank]) => norm(bank.name).startsWith(query)) : null)
+    || null;
+};
+const bankFieldValue = (value) => value === OTHER_BANK
+  ? 'Outro / não listado'
+  : Object.hasOwn(BANKS, value) ? BANKS[value].name : value || '';
 const AREAS = { pomodoro: ['Pomodoro', 'Timer para alternar blocos de foco e pausa'], finances: ['Finanças', 'Contas, entradas e saídas'], cycle: ['Ciclo', 'Registro e estimativas'], habits: ['Hábitos', 'Rotinas e histórico semanal'] };
 const SEX = PROFILE_SEX;
 const hasRequiredProfile = (profile) => typeof profile?.name === 'string'
@@ -275,21 +404,12 @@ const preserveCopyTerms = (text) => h`${String(text).split(/\b(Android|CSV|Googl
   return CASE_TERMS.has(part) ? h`<span class="case-preserve">${part}</span>` : part;
 })}`;
 const PRIO = { low: 'Baixa', normal: 'Normal', high: 'Alta' };
-const HOME_BLOCKS = [
-  ['summary', 'Resumo do dia', 'Tarefas de hoje, atrasadas, sem data e dados das áreas ativas.'],
-  ['quick', 'Adicionar tarefa', 'Campo rápido para registrar o próximo passo.'],
-  ['habits', 'Hábitos de hoje', 'Check-ins e acompanhamento da rotina.'],
-  ['today', 'Plano de hoje', 'Tarefas pendentes, atrasadas e concluídas.'],
-];
-const HOME_BLOCK_IDS = HOME_BLOCKS.map(([id]) => id);
-const defaultHomeLayout = () => ({ order: [...HOME_BLOCK_IDS], visible: [...HOME_BLOCK_IDS] });
-function normalizeHomeLayout(value) {
-  const layout = isPlainObject(value) ? value : {};
-  const order = Array.isArray(layout.order) ? layout.order.filter((id) => HOME_BLOCK_IDS.includes(id)) : [];
-  const visible = Array.isArray(layout.visible) ? layout.visible.filter((id) => HOME_BLOCK_IDS.includes(id)) : HOME_BLOCK_IDS;
-  return {
-    order: [...new Set(order), ...HOME_BLOCK_IDS.filter((id) => !order.includes(id))],
-    visible: [...new Set(visible)],
+const defaultHomeLayout = defaultHomeLayoutModel;
+function saveActiveHomeMode(settings) {
+  const { homeMode, homeLayout, homeShortcuts } = settings.prefs;
+  settings.prefs.homeModes[homeMode] = {
+    layout: { order: [...homeLayout.order], visible: [...homeLayout.visible] },
+    shortcuts: [...homeShortcuts],
   };
 }
 
@@ -298,18 +418,41 @@ const defaults = () => ({
   tasks: [],
   habits: [],
   pomodoro: { elapsedSeconds: 0, startedAt: null, phase: 'focus', phaseElapsedSeconds: 0, completedPomodoros: 0, dailyCompletedPomodoros: 0, dailyCompletedOn: '', focusTaskId: '' },
-  settings: { profile: { name: '', preferredName: '', sex: '', age: null, weightKg: null, heightCm: null }, areas: { pomodoro: false, finances: false, gym: false, water: false, cycle: false, habits: false }, theme: 'rose', look: { ...LOOK_DEFAULT }, lists: DEF_LISTS.map((x) => ({ ...x })), cats: defCats(), weightTracking: false, onboardingComplete: false, introSeen: false, prefs: { waterGoalMl: 2000, birthday: null, birthdayCorrectionUsed: false, areaTutorialsSeen: [], firstStepsDismissed: false, menuOrder: [...DEFAULT_MENU_ORDER], visibleMenuItems: [...DEFAULT_VISIBLE_MENU_ITEMS], homeLayout: defaultHomeLayout(), pomodoro: { on: false, preset: 'classic', focusMin: 25, breakMin: 5, longBreakMin: 15, cyclesPerLongBreak: 4, autoAdvance: true, soundTone: 'classic', soundVolume: DEFAULT_POMODORO_SOUND_VOLUME }, lastBackup: null, sample: false, weeklyReflection: null, trash: [] } },
+  settings: { profile: { name: '', preferredName: '', sex: '', age: null, weightKg: null, heightCm: null }, areas: { pomodoro: false, finances: false, gym: false, water: false, cycle: false, habits: false }, theme: 'rose', look: { ...LOOK_DEFAULT }, lists: DEF_LISTS.map((x) => ({ ...x })), cats: defCats(), weightTracking: false, onboardingComplete: false, introSeen: false, prefs: { waterGoalMl: 2000, birthday: null, birthdayCorrectionUsed: false, areaTutorialsSeen: [], firstStepsDismissed: false, menuOrder: [...DEFAULT_MENU_ORDER], visibleMenuItems: [...DEFAULT_VISIBLE_MENU_ITEMS], homeLayout: defaultHomeLayout(), homeMode: 'overview', homeModes: defaultHomeModes(), homeShortcuts: defaultHomeShortcuts(), homeMessage: '', areaColors: {}, profileAppearance: { ...PROFILE_APPEARANCE_DEFAULT }, pomodoro: { on: false, preset: 'classic', focusMin: 25, breakMin: 5, longBreakMin: 15, cyclesPerLongBreak: 4, autoAdvance: true, soundTone: 'classic', soundVolume: DEFAULT_POMODORO_SOUND_VOLUME }, vibrationEnabled: false, lastBackup: null, sample: false, weeklyReflection: null, trash: [] } },
   water: [], gym: { templates: [], logs: [] }, finance: { accounts: [], tx: [], budgets: {}, goals: [], recurring: [] }, cycle: [], cycleLog: {}, weight: [],
 });
 const SLICES = Object.keys(defaults());
 let S = defaults();
 let accountSession = null;
+let pwaRegistration = null;
+let pwaReloading = false;
+let pwaSupportPromise = null;
 const syncState = {
   pending: new Set(),
   failed: new Set(),
   conflicts: new Set(),
 };
-const ui = { preview: false, dragId: null, alerts: {}, fired: {}, snooze: {}, notificationsOpen: false, accessibilityOpen: false, navigationOpen: false, planView: 'lista', taskCal: dk().slice(0, 7), taskWeek: today(), taskDay: dk(), habitMonth: today().slice(0, 7), habitSuggestions: null, habitIdeaQuery: '', habitIdeaCategory: 'all', profileDraft: null, settingsDraft: null, settingsDraftBase: null, route: 'inicio', status: 'local', toast: null, dlg: null, dlgPending: null, confirmPrevious: null, confirmResolver: null, confirmedAction: null, returnDialog: null, focusActive: false, settingsTab: 'profile', pushBusy: false, pushNotice: '', habitPushNotice: '', exploreNoticeDismissed: false, filters: { f: 'todas', q: '', sort: 'prazo' }, finMonth: dk().slice(0, 7), finTab: 'resumo', finFilter: 'todos', finAcc: '', finQ: '', finView: 'lista', finDay: '', finCat: '', repKind: 'out', repBasis: 'competence', calMonth: dk().slice(0, 7), openDetails: {}, persistFailed: new Set(), persistError: '', persistBlocked: new Set(), integrityIssues: {}, legacyImport: { step: 'start', browserData: null, discovery: null, preview: null, error: '', busy: false, completed: false, cleanup: null, cleanupConfirmed: false } };
+const SIDEBAR_COLLAPSED_KEY = 'aurora.ui.sidebar-collapsed';
+const readSidebarCollapsed = () => {
+  try { return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1'; } catch { return false; }
+};
+const writeSidebarCollapsed = (collapsed) => {
+  try {
+    if (collapsed) localStorage.setItem(SIDEBAR_COLLAPSED_KEY, '1');
+    else localStorage.removeItem(SIDEBAR_COLLAPSED_KEY);
+  } catch { /* storage indisponível */ }
+};
+const ui = { preview: false, dragId: null, alerts: {}, fired: {}, snooze: {}, remindersPausedUntil: 0, notificationsOpen: false, navigationOpen: false, quickActionsOpen: false, sidebarCollapsed: readSidebarCollapsed(), planView: 'lista', taskCal: dk().slice(0, 7), taskWeek: today(), taskDay: dk(), googleCalendar: { status: 'disconnected', accounts: [], error: '', requestId: 0 }, habitMonth: today().slice(0, 7), habitSuggestions: null, habitIdeaCategory: 'all', habitIdeaTag: 'all', habitIdeasExpanded: false, profileDraft: null, profileSaving: false, settingsDraft: null, settingsDraftBase: null, settingsSaving: false, route: 'inicio', status: 'local', toast: null, dlg: null, dlgPending: null, confirmPrevious: null, confirmResolver: null, confirmedAction: null, returnDialog: null, focusActive: false, settingsTab: 'profile', pushBusy: false, pushNotice: '', habitPushNotice: '', pwaUpdateAvailable: false, pwaUpdateDismissed: false, exploreNoticeDismissed: false, filters: { f: 'todas', q: '', sort: 'prazo' }, finMonth: dk().slice(0, 7), finTab: 'resumo', finFilter: 'todos', finAcc: '', finQ: '', finView: 'lista', finDay: '', finCat: '', repKind: 'out', repBasis: 'competence', calMonth: dk().slice(0, 7), openDetails: {}, persistFailed: new Set(), persistError: '', persistBlocked: new Set(), integrityIssues: {}, legacyImport: { step: 'start', browserData: null, discovery: null, preview: null, error: '', busy: false, completed: false, cleanup: null, cleanupConfirmed: false } };
+const notificationAnnouncer = document.getElementById('notification-announcer') || (() => {
+  const announcer = document.createElement('div');
+  announcer.id = 'notification-announcer';
+  announcer.className = 'sr';
+  announcer.setAttribute('role', 'status');
+  announcer.setAttribute('aria-live', 'polite');
+  announcer.setAttribute('aria-atomic', 'true');
+  document.body.append(announcer);
+  return announcer;
+})();
 const stamps = {};
 const cloneSettings = (settings) => JSON.parse(JSON.stringify(settings));
 function sameJsonValue(a, b) {
@@ -352,11 +495,32 @@ function withoutRemovedStudyTrash(entries) {
 }
 function refreshSettingsSaveControls() {
   const dirty = settingsDraftDirty();
-  document.querySelectorAll('[data-settings-save-button]').forEach((button) => { button.disabled = !dirty; });
+  const saving = ui.settingsSaving || ui.profileSaving;
+  document.querySelectorAll('[data-settings-save-button]').forEach((button) => {
+    button.disabled = !dirty || saving;
+    button.textContent = saving ? 'Salvando...' : button.dataset.settingsSaveLabel || 'Salvar alterações';
+    button.setAttribute('aria-busy', String(saving));
+  });
   document.querySelectorAll('[data-settings-discard-button]').forEach((button) => {
-    button.disabled = !dirty;
+    button.disabled = !dirty || saving;
     button.hidden = !dirty;
   });
+  refreshUnsavedSettingsBanner();
+}
+function refreshUnsavedSettingsBanner() {
+  const banner = document.querySelector('.settings-unsaved-bar');
+  if (!banner) return;
+  const dirty = Boolean(ui.profileDraft || settingsDraftDirty());
+  const saving = ui.profileSaving || ui.settingsSaving;
+  banner.hidden = !dirty;
+  const discardButton = banner.querySelector('[data-action="profile-discard"]');
+  if (discardButton) discardButton.disabled = !dirty || saving;
+  const saveButton = banner.querySelector('[data-action="profile-save"]');
+  if (saveButton) {
+    saveButton.disabled = !dirty || saving;
+    saveButton.textContent = saving ? 'Salvando...' : 'Salvar alterações';
+    saveButton.setAttribute('aria-busy', String(saving));
+  }
 }
 function updateSettingsDraft(update, shouldRender = true) {
   if (!ui.settingsDraft) {
@@ -371,27 +535,90 @@ function settingsDraftDirty() {
   return Boolean(ui.settingsDraft && JSON.stringify(settingsView()) !== JSON.stringify(S.settings));
 }
 async function saveSettingsDraft() {
-  if (!settingsDraftDirty()) return;
-  const previousSettings = S.settings;
-  S.settings = normalizeSettings(settingsView());
-  if (!saveSlices('settings')) {
+  if (!settingsDraftDirty() || ui.settingsSaving || ui.profileSaving) return;
+  const previousSettings = cloneSettings(S.settings);
+  const draft = settingsView();
+  ui.settingsSaving = true;
+  render();
+  try {
+    S.settings = normalizeSettings(draft);
+    if (!saveSlices('settings')) {
+      S.settings = previousSettings;
+      return;
+    }
+    if (!ui.preview && !(await Persist.flush())) {
+      S.settings = previousSettings;
+      return;
+    }
+    ui.settingsDraft = null;
+    ui.settingsDraftBase = null;
+    toast(ui.preview
+      ? 'Alterações aplicadas nesta demonstração; elas não serão salvas após sair.'
+      : 'Configurações salvas.');
+  } catch (error) {
+    console.error('Aurora: não foi possível preparar os ajustes para salvar.', error);
     S.settings = previousSettings;
+    toast('Não foi possível salvar os ajustes. Suas alterações continuam na tela; tente novamente.');
+  } finally {
+    ui.settingsSaving = false;
     render();
+  }
+}
+async function saveProfileDraft() {
+  if (ui.profileSaving || ui.settingsSaving) return;
+  const draft = ui.profileDraft || profileDraftFromSettings(S.settings);
+  const ageInput = String(draft.age ?? '').trim();
+  const age = ageInput ? Number(ageInput) : null;
+  if (!draft.name.trim()) { toast('Informe seu nome.'); $('#pname')?.focus(); return; }
+  if (!draft.preferredName.trim()) { toast('Informe como prefere ser chamado(a).'); $('#ppreferred')?.focus(); return; }
+  if (ageInput && (!Number.isInteger(age) || age < 0 || age > 120)) {
+    toast('A idade deve ser um número inteiro entre 0 e 120 anos.');
+    $('#page')?.focus();
     return;
   }
-  ui.settingsDraft = null;
-  ui.settingsDraftBase = null;
+  const previousSettings = cloneSettings(S.settings);
+  ui.profileSaving = true;
   render();
-  if (await Persist.flush()) toast('Configurações salvas.');
+  try {
+    Object.assign(S.settings.profile, {
+      name: draft.name.trim().slice(0, 50),
+      preferredName: draft.preferredName.trim().slice(0, 50),
+      sex: draft.sex,
+      age,
+    });
+    S.settings.prefs.profileAppearance = normalizeProfileAppearance(draft.appearance);
+    if (!saveSlices('settings')) {
+      S.settings = previousSettings;
+      toast('Não foi possível salvar as alterações. Tente novamente.');
+      return;
+    }
+    if (!ui.preview && !(await Persist.flush())) {
+      S.settings = previousSettings;
+      return;
+    }
+    ui.profileDraft = null;
+    toast(ui.preview
+      ? 'Alterações aplicadas nesta demonstração; elas não serão salvas após sair.'
+      : 'Perfil salvo.');
+  } catch (error) {
+    S.settings = previousSettings;
+    console.error('Aurora: não foi possível salvar o perfil.', error);
+    toast('Não foi possível salvar o perfil. Suas alterações continuam na tela; tente novamente.');
+  } finally {
+    ui.profileSaving = false;
+    render();
+  }
 }
-function settingsSaveButton(label = 'Salvar') {
+function settingsSaveButton(label = 'Salvar alterações') {
   const dirty = settingsDraftDirty();
-  return h`<div class="row settings-save-actions"><button class="btn back" type="button" data-settings-discard-button data-action="discard-settings" ${dirty ? '' : raw('disabled hidden')}>Descartar alterações</button><button class="btn primary" type="submit" data-settings-save-button ${dirty ? '' : raw('disabled')}>${label}</button></div>`;
+  const saving = ui.settingsSaving || ui.profileSaving;
+  return h`<div class="row settings-save-actions${dirty ? ' is-dirty' : ''}"><button class="btn back" type="button" data-settings-discard-button data-action="discard-settings" ${dirty && !saving ? '' : raw('disabled hidden')}>Descartar alterações</button><button class="btn primary" type="submit" data-settings-save-button data-settings-save-label="${label}" aria-busy="${String(saving)}" ${dirty && !saving ? '' : raw('disabled')}>${saving ? 'Salvando...' : label}</button></div>`;
 }
 let habitsTemplate = null;
 let habitsTemplatePromise = null;
 let habitsTemplateError = false;
 let renderedRoute = null;
+const routeScrollPositions = new Map();
 
 function normalizeSettings(s) {
   const d = defaults().settings;
@@ -418,6 +645,18 @@ function normalizeSettings(s) {
   o.prefs.visibleMenuItems = normalizeVisibleMenuItems(prefs.visibleMenuItems);
   o.prefs.areaTutorialsSeen = normalizeAreaTutorialsSeen(prefs.areaTutorialsSeen);
   o.prefs.homeLayout = normalizeHomeLayout(prefs.homeLayout);
+  o.prefs.homeMode = normalizeHomeMode(prefs.homeMode);
+  o.prefs.homeShortcuts = normalizeHomeShortcuts(prefs.homeShortcuts);
+  o.prefs.homeModes = normalizeHomeModes(prefs.homeModes);
+  if (!isPlainObject(prefs.homeModes)) {
+    o.prefs.homeModes[o.prefs.homeMode] = {
+      layout: { order: [...o.prefs.homeLayout.order], visible: [...o.prefs.homeLayout.visible] },
+      shortcuts: [...o.prefs.homeShortcuts],
+    };
+  }
+  o.prefs.homeMessage = normalizeHomeMessage(prefs.homeMessage);
+  o.prefs.areaColors = normalizeHomeAreaColors(prefs.areaColors);
+  o.prefs.profileAppearance = normalizeProfileAppearance(prefs.profileAppearance);
   o.prefs.pomodoro = { ...d.prefs.pomodoro, ...pomodoro };
   o.prefs.pomodoro.on = typeof pomodoro.on === 'boolean' ? pomodoro.on : d.prefs.pomodoro.on;
   o.prefs.pomodoro.preset = (Object.hasOwn(POMODORO_PRESETS, pomodoro.preset) || pomodoro.preset === 'custom')
@@ -444,6 +683,7 @@ function normalizeSettings(s) {
   o.prefs.birthday = isValidBirthdayReference(prefs.birthday) ? { ...prefs.birthday } : null;
   o.prefs.birthdayCorrectionUsed = prefs.birthdayCorrectionUsed === true;
   o.prefs.firstStepsDismissed = prefs.firstStepsDismissed === true;
+  o.prefs.vibrationEnabled = prefs.vibrationEnabled === true;
   o.prefs.sample = typeof prefs.sample === 'boolean' ? prefs.sample : d.prefs.sample;
   o.prefs.lastBackup = typeof prefs.lastBackup === 'string' && Number.isFinite(Date.parse(prefs.lastBackup)) ? prefs.lastBackup : null;
   o.prefs.weeklyReflection = isPlainObject(prefs.weeklyReflection)
@@ -495,6 +735,7 @@ const isValidTask = (record) => isPlainObject(record)
   && optional(record, 'tag', isText)
   && optional(record, 'dueDate', (value) => value === null || isDay(value))
   && optional(record, 'priority', (value) => ['low', 'normal', 'high'].includes(value))
+  && optional(record, 'icon', isTaskIconKey)
   && optional(record, 'createdAt', isFiniteValue)
   && optional(record, 'focusSeconds', (value) => Number.isSafeInteger(value) && value >= 0)
   && optional(record, 'doneAt', (value) => value === undefined || isIsoTimestamp(value))
@@ -537,12 +778,17 @@ const isValidTransaction = (record) => isPlainObject(record)
   && isNonEmptyText(record.accountId) && isSafeInteger(record.cents) && record.cents > 0
   && isDay(record.date)
   && optional(record, 'settledDate', isDay)
+  && optional(record, 'interestCents', (value) => isSafeInteger(value) && value >= 0 && value <= record.cents)
+  && optional(record, 'anticipatedDate', isDay)
+  && optional(record, 'groupId', isText)
+  && optional(record, 'invoiceInstallment', (value) => typeof value === 'boolean')
   && optional(record, 'category', isText)
   && optional(record, 'desc', isText)
   && optional(record, 'paid', (value) => typeof value === 'boolean')
   && optional(record, 'createdAt', isFiniteValue)
   && optional(record, 'toAccountId', isNonEmptyText)
-  && (record.type !== 'tr' || isNonEmptyText(record.toAccountId));
+  && (record.type !== 'tr' || isNonEmptyText(record.toAccountId))
+  && (record.invoiceInstallment !== true || (record.type === 'tr' && isNonEmptyText(record.groupId)));
 const isValidGoal = (record) => isPlainObject(record)
   && isNonEmptyText(record.id) && isText(record.name)
   && isSafeInteger(record.targetCents) && record.targetCents > 0
@@ -561,6 +807,7 @@ const isValidRecurring = (record) => isPlainObject(record)
 const isValidCycleLog = (record) => isPlainObject(record)
   && ['flow', 'energy', 'sleep', 'discharge', 'note'].every((key) => optional(record, key, isText))
   && ['pain', 'mood', 'digestion', 'skin'].every((key) => optional(record, key, (value) => Array.isArray(value) && value.every(isText)))
+  && optional(record, 'orgasmCount', (value) => Number.isInteger(value) && value >= 0 && value <= 99)
   && isValidCycleSexualLog(record);
 const isValidCycleEntry = (record) => isPlainObject(record)
   && isDay(record.start)
@@ -774,10 +1021,19 @@ function normalizeSlice(k, v) {
       }
       else invalidCount++;
     });
+    const financeTx = tx.records.map((transaction) => {
+      const date = normalizeDay(transaction.date) || transaction.date;
+      const settledDate = transaction.settledDate ? normalizeDay(transaction.settledDate) || transaction.settledDate : undefined;
+      return {
+        ...transaction,
+        date,
+        ...(settledDate ? { settledDate } : {}),
+      };
+    });
     return {
       value: {
         accounts: accounts.records.map((account) => ({ ...account, type: normalizeAccountType(account.type) })),
-        tx: tx.records,
+        tx: financeTx,
         budgets,
         goals: goals.records,
         recurring: recurring.records,
@@ -813,6 +1069,16 @@ function normalizeSlice(k, v) {
 
 /* ---------- Persistência local ---------- */
 /* ---------- Persistencia relacional ---------- */
+function cacheLoadingAppearance(settings) {
+  const [primary, accent] = paletteColors(settings.theme, settings.look);
+  window.auroraLoadingAppearance?.save({
+    palette: settings.theme === 'rose' ? 'rose' : 'customized',
+    mode: settings.look.mode,
+    reduceMotion: settings.look.reduceMotion,
+    primary,
+    accent,
+  });
+}
 const Persist = {
   userId: '',
   store: null,
@@ -821,7 +1087,8 @@ const Persist = {
   confirmedState: null,
   rawTables: null,
   replacing: false,
-  attach({ client, user }) {
+  async attach({ client, user }) {
+    const { RelationalAccountStore } = await import('./data/relational-account-store.js');
     this.userId = user.id;
     this.store = new RelationalAccountStore(client, user.id);
     this.confirmedState = null;
@@ -879,8 +1146,17 @@ const Persist = {
         const snapshot = this.pendingSnapshot;
         this.pendingSnapshot = null;
         try {
-          await this.store.save(snapshot, this.confirmedState);
+          let saveTimer = 0;
+          const saveTimeout = new Promise((_, reject) => {
+            saveTimer = setTimeout(() => reject(new Error('A nuvem não respondeu a tempo. Verifique sua conexão e tente novamente.')), 30000);
+          });
+          try {
+            await Promise.race([this.store.save(snapshot, this.confirmedState), saveTimeout]);
+          } finally {
+            clearTimeout(saveTimer);
+          }
           this.confirmedState = JSON.parse(JSON.stringify(snapshot));
+          cacheLoadingAppearance(snapshot.settings);
           syncState.pending.clear();
           syncState.failed.clear();
           syncState.conflicts.clear();
@@ -942,6 +1218,7 @@ const Persist = {
     if (this.inFlight) await this.inFlight;
     await this.store.save(JSON.parse(JSON.stringify(S)));
     this.confirmedState = JSON.parse(JSON.stringify(S));
+    cacheLoadingAppearance(S.settings);
     this.pendingSnapshot = null;
     syncState.pending.clear();
     syncState.failed.clear();
@@ -956,11 +1233,13 @@ const Persist = {
     this.pendingSnapshot = null;
     this.rawTables = null;
     this.confirmedState = JSON.parse(JSON.stringify(defaults()));
+    cacheLoadingAppearance(this.confirmedState.settings);
     syncState.pending.clear();
     syncState.failed.clear();
     syncState.conflicts.clear();
   },
   wipe() {
+    window.auroraLoadingAppearance?.clear();
     this.pendingSnapshot = null;
     this.rawTables = null;
     this.store = null;
@@ -993,6 +1272,7 @@ async function loadAccountData() {
   syncState.failed.clear();
   persistFailed.forEach((slice) => syncState.failed.add(slice));
   Persist.confirmedState = JSON.parse(JSON.stringify(S));
+  if (!persistBlocked.has('settings')) cacheLoadingAppearance(S.settings);
 }
 function initializeBirthdayFromMetadata(user) {
   const prefs = S.settings.prefs;
@@ -1039,6 +1319,7 @@ function saveSlicesWithRollback(slices, snapshot, shouldRender = true, context =
     if (shouldRender) render();
     return false;
   }
+  if (!ui.preview && slices.includes('habits')) syncHabitReminderSchedule();
   if (shouldRender) render();
   return true;
 }
@@ -1165,9 +1446,9 @@ function purgeExpiredTrash() {
 }
 
 /* Ícones: src/js/utils/icons.js */
-const GRAD = raw('<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="auroraGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D991AA"/><stop offset="1" stop-color="#8D4665"/></linearGradient></defs></svg>');
+const GRAD = raw('<svg class="app-definitions" width="0" height="0" aria-hidden="true"><defs><linearGradient id="auroraGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D991AA"/><stop offset="1" stop-color="#8D4665"/></linearGradient></defs></svg>');
 const brandIcon = (size = 40) => raw(`<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="url(#auroraGrad)"/><path d="M32 14 46 48h-7.5l-2.600-6.800H28.100L25.5 48H18zm0 12.5-3.200 8.5h6.400z" fill="#fff"/><circle cx="46.5" cy="17.5" r="4" fill="#FBE7D3"/></svg>`);
-const configLink = () => h`<a class="inline-link" href="#config?weight" aria-label="Abrir Ajustes e editar o peso">Ajustes</a>`;
+const configLink = () => h`<a class="inline-link" href="/config?weight" aria-label="Abrir Ajustes e editar o peso">Ajustes</a>`;
 
 /* ========== Casca, roteamento e componentes comuns ========== */
 const ROUTE_TITLES = { inicio: 'Início', planejar: 'Planejar', pomodoro: 'Pomodoro', financas: 'Finanças', ciclo: 'Ciclo', habitos: 'Hábitos', config: 'Ajustes' };
@@ -1175,7 +1456,7 @@ const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const money = (cents) => h`<span class="money">${brl(cents)}</span>`;
 const expenseTitle = (name) => String(name ?? '').replace(/^(\s*\p{L})/u, (first) => first.toLocaleUpperCase('pt-BR'));
 const tabLabel = (label) => h`<span class="tab-label-group"><span class="tab-label">${label}</span><i class="tab-period" aria-hidden="true">.</i></span>`;
-const brandLink = h`<a class="brand" href="#inicio" aria-label="aurora., início">${brandIcon(36)}<span class="wordmark">aurora<i>.</i></span></a>`;
+const brandLink = h`<a class="brand" href="/inicio" aria-label="aurora., início">${brandIcon(36)}<span class="wordmark">aurora<i>.</i></span></a>`;
 
 const notificationCount = () => Object.keys(ui.alerts).length;
 function updateDocumentTitle() {
@@ -1218,9 +1499,16 @@ function upcomingReminders() {
 function notificationsHtml() {
   const items = Object.entries(ui.alerts).sort(([, a], [, b]) => (b.at || b.due || 0) - (a.at || a.due || 0));
   const upcoming = ui.notificationsOpen ? upcomingReminders() : [];
+  const remindersPaused = ui.remindersPausedUntil > Date.now();
+  const canPauseReminders = remindersPaused
+    || S.tasks.some((task) => !task.done && task.dueDate && task.time && task.remind != null)
+    || S.habits.some((habit) => (habit.status || 'active') === 'active' && habit.remind)
+    || items.some(([, alert]) => alert.kind !== 'pomodoro')
+    || upcoming.some((reminder) => reminder.kind === 'task' || reminder.kind === 'habit');
   const kindLabel = (a) => a.kind === 'pomodoro' ? 'Pomodoro' : a.kind === 'habit' ? 'Hábito' : 'Tarefa';
   return h`<section class="notification-panel" id="notification-panel" role="dialog" aria-modal="false" aria-labelledby="notification-title" ${ui.notificationsOpen ? raw('') : raw('hidden')}>
     <header class="notification-head"><div><h2 id="notification-title">Notificações</h2><span class="small muted">${items.length ? `${items.length} ${plural(items.length, 'pendente', 'pendentes')}` : 'Tudo em dia'}</span></div>${items.length > 1 ? h`<button type="button" class="btn ghost sm notification-clear" data-action="rem-dismiss-all">Dispensar todas</button>` : ''}<button type="button" class="ibtn dlg-close" id="notification-close" data-action="close-notifications" aria-label="Fechar notificações">${icon('close', 18)}</button></header>
+    ${canPauseReminders ? h`<div class="notification-controls"><div><b>${remindersPaused ? 'Lembretes pausados' : 'Controle de lembretes'}</b><small>${remindersPaused ? `Pausa nesta sessão até ${new Date(ui.remindersPausedUntil).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Avisos do sistema não são afetados.` : 'Pause por uma hora nesta sessão do app; avisos do sistema não são alterados.'}</small></div><button type="button" class="btn sm" data-action="reminders-pause" aria-pressed="${String(remindersPaused)}">${remindersPaused ? 'Retomar lembretes' : 'Pausar por 1 hora'}</button></div>` : ''}
     ${items.length ? h`<h3 class="notification-section-title">Agora</h3><div class="notification-list" aria-live="polite">${items.map(([k, a]) => {
       const habit = a.kind === 'habit' ? S.habits.find((item) => item.id === a.id) : null;
       return h`<article class="notification-item is-${a.kind || 'task'}" ${habit ? raw(`style="--nc:${habitColor(habit)}"`) : ''}>
@@ -1233,6 +1521,7 @@ function notificationsHtml() {
           : h`<button class="btn sm primary" data-action="rem-done" data-k="${k}" data-id="${a.id}">Concluir</button><button class="btn sm" data-action="rem-snooze" data-k="${k}">+10 min</button><button class="btn sm" data-action="rem-snooze" data-k="${k}" data-min="60">+1 h</button>`}</div>
     </article>`; })}</div>` : h`<div class="notification-empty">${icon('check', 20)}<b>Nenhuma notificação por enquanto</b><span>Lembretes de tarefas e hábitos e avisos do Pomodoro aparecem aqui.</span></div>`}
     ${upcoming.length ? h`<section class="notification-upcoming" aria-labelledby="notification-upcoming-title"><h3 id="notification-upcoming-title">Ainda hoje</h3><ul>${upcoming.map((u) => h`<li><time class="nu-time">${u.time}</time><span class="grow user-value">${u.kind === 'finance' ? `${u.title} · ${u.detail}` : u.title}</span><small>${u.kind === 'habit' ? 'hábito' : u.kind === 'finance' ? 'conta fixa' : 'tarefa'}</small></li>`)}</ul></section>` : ''}
+    ${canPauseReminders && (areaOn('habits') || areaOn('pomodoro')) ? h`<a class="notification-settings-link" href="${areaOn('habits') ? '/habitos' : '/pomodoro'}">${icon('sliders', 16)}Gerenciar horários e avisos do sistema</a>` : ''}
   </section>`;
 }
 function closeNotifications(restoreFocus = true) {
@@ -1243,29 +1532,8 @@ function closeNotifications(restoreFocus = true) {
     if (trigger) trigger.focus({ preventScroll: true });
   }
 }
-function closeAccessibility(restoreFocus = true) {
-  ui.accessibilityOpen = false;
-  render();
-  if (restoreFocus) $('#accessibility-trigger')?.focus({ preventScroll: true });
-}
-let releaseNotificationScroll = null;
-let releaseAccessibilityScroll = null;
-function syncPanelScrollLocks() {
-  if (ui.notificationsOpen && !releaseNotificationScroll) releaseNotificationScroll = lockPageScroll();
-  else if (!ui.notificationsOpen && releaseNotificationScroll) {
-    releaseNotificationScroll();
-    releaseNotificationScroll = null;
-  }
-  if (ui.accessibilityOpen && !releaseAccessibilityScroll) releaseAccessibilityScroll = lockPageScroll();
-  else if (!ui.accessibilityOpen && releaseAccessibilityScroll) {
-    releaseAccessibilityScroll();
-    releaseAccessibilityScroll = null;
-  }
-}
 function acquireActiveScrollLocks() {
   if (ui.dlg && !releaseDialogScroll) releaseDialogScroll = lockPageScroll();
-  if (ui.notificationsOpen && !releaseNotificationScroll) releaseNotificationScroll = lockPageScroll();
-  if (ui.accessibilityOpen && !releaseAccessibilityScroll) releaseAccessibilityScroll = lockPageScroll();
 }
 /* Erro junto ao campo: marca o campo, escreve a mensagem logo abaixo e leva o foco até ele.
    Só mexe no DOM do diálogo aberto; some quando a pessoa volta a digitar. Cai para o aviso se não achar o campo. */
@@ -1307,7 +1575,16 @@ function clearPomodoroNotifications() {
 }
 function shell(body) {
   const overdue = S.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today()).length;
-  const saveStatus = ui.persistBlocked.size || ui.persistFailed.size ? 'warning' : 'saved';
+  const timer = S.pomodoro;
+  const timerNow = Date.now();
+  const timerElapsed = phaseElapsedSeconds(timer, timerNow);
+  const timerDuration = phaseDurationSeconds(pomodoroSettingsForTimer(), timer.phase);
+  const timerRunning = timer.startedAt !== null;
+  const timerHasProgress = timer.elapsedSeconds > 0 || timer.completedPomodoros > 0 || timerElapsed > 0;
+  const miniTimerVisible = ui.route !== 'pomodoro' && (timerRunning || timerHasProgress);
+  const miniFocusTask = S.tasks.find((task) => task.id === timer.focusTaskId);
+  const miniFocusLabel = miniFocusTask?.title || timer.focusLabel || 'Seu bloco atual';
+  const saveStatus = ui.persistBlocked.size || ui.persistFailed.size || navigator.onLine === false ? 'warning' : 'saved';
   const saveLabel = ui.preview
     ? ''
     : ui.persistBlocked.size
@@ -1316,26 +1593,56 @@ function shell(body) {
         ? 'Falha ao salvar; tente novamente'
         : syncState.pending.size
           ? 'Salvando…'
-          : '';
+          : navigator.onLine === false
+            ? 'Sem conexão; alterações não serão salvas'
+            : '';
   const menuItems = orderMenuItems(S.settings.prefs.menuOrder, S.settings.areas, false, S.settings.prefs.visibleMenuItems, HIDDEN_MENU_IDS);
   const compactItems = menuItems.slice(0, 4);
   const secondaryItems = menuItems.slice(4);
   const hasActiveArea = Object.values(S.settings.areas).some(Boolean);
   const isCurrent = (id) => id === ui.route;
-  const navLink = ({ id, label, icon: iconName, area }, className = '') => h`<a class="${area ? 'nav-area ' : ''}${className}" href="#${id}" ${isCurrent(id) ? raw('aria-current="page"') : ''}><span class="ni">${icon(iconName, area ? 20 : 22)}${id === 'planejar' && overdue ? h`<span class="dot" aria-label="${overdue} tarefas atrasadas"></span>` : ''}</span>${tabLabel(label)}</a>`;
+  const navLink = ({ id, label, icon: iconName, area }, className = '') => h`<a class="${area ? 'nav-area ' : ''}${className}" href="/${id}" data-tip="${label}" title="${ui.sidebarCollapsed ? '' : label}" ${isCurrent(id) ? raw('aria-current="page"') : ''}><span class="ni">${icon(iconName, area ? 20 : 22)}${id === 'planejar' && overdue ? h`<span class="dot" aria-label="${overdue} tarefas atrasadas"></span>` : ''}</span>${tabLabel(label)}</a>`;
   const currentInMore = secondaryItems.some(({ id }) => isCurrent(id));
-  const navItems = h`${compactItems.map((item) => navLink(item, 'nav-primary'))}${secondaryItems.map((item) => navLink(item, 'nav-secondary'))}${secondaryItems.length ? h`<button type="button" class="nav-more-trigger" data-action="nav-more-toggle" aria-expanded="${String(ui.navigationOpen)}" aria-controls="nav-more-menu" ${currentInMore ? raw('aria-current="page"') : ''}><span class="ni">${icon('more', 22)}</span><span>Mais</span></button><div class="nav-more-menu" id="nav-more-menu" ${ui.navigationOpen ? '' : raw('hidden')}>${secondaryItems.map((item) => navLink(item, 'nav-more-link'))}</div>` : ''}${!hasActiveArea ? h`<a class="nav-enable-areas" href="#config?section=areas-navigation" data-action="areas-nav-open"><span class="ni">${icon('plus', 22)}</span><span>Ativar áreas</span></a>` : ''}`;
-  return h`${GRAD}<a class="skip" href="#main" data-action="skip">Pular para o conteúdo principal</a><div class="app${ui.preview ? ' preview-shell' : ''}">
+  const currentSecondaryItem = secondaryItems.find(({ id }) => isCurrent(id));
+  const financeQuickActions = !areaOn('finances') ? '' : !S.finance.accounts.length
+    ? h`<button type="button" data-action="quick-action-account"><span class="ni">${icon('wallet', 18)}</span><span>Criar conta financeira</span></button>`
+    : ui.route === 'financas'
+      ? h`
+        ${S.finance.accounts.length > 1 ? h`<button type="button" data-action="quick-action-finance" data-kind="tr"><span class="ni">${icon('repeat', 18)}</span><span>Transferência</span></button>` : ''}
+        <button type="button" data-action="quick-action-finance" data-kind="in"><span class="ni">${icon('plus', 18)}</span><span>Receita</span></button>
+        <button type="button" data-action="quick-action-finance" data-kind="out"><span class="ni">${icon('arrowDown', 18)}</span><span>Despesa</span></button>
+        ${S.finance.accounts.some(isCredit) ? h`<button type="button" data-action="quick-action-finance" data-kind="card"><span class="ni">${icon('card', 18)}</span><span>Despesa cartão</span></button>` : ''}`
+      : h`<button type="button" data-action="quick-action-transaction"><span class="ni">${icon('wallet', 18)}</span><span>Lançamento</span></button>`;
+  const quickActionItems = h`
+    <button type="button" data-action="quick-action-task"><span class="ni">${icon('calendarCheck', 18)}</span><span>Nova tarefa</span></button>
+    ${areaOn('habits') ? h`<button type="button" data-action="quick-action-habit"><span class="ni">${icon('check', 18)}</span><span>Novo hábito</span></button>` : ''}
+    ${financeQuickActions}
+    ${areaOn('pomodoro') ? h`<button type="button" data-action="quick-action-pomodoro"><span class="ni">${icon('clock', 18)}</span><span>Abrir Pomodoro</span></button>` : ''}`;
+  const quickActions = h`<div class="nav-quick-control">
+    <button type="button" class="nav-quick-trigger" data-action="quick-actions-toggle" data-tip="Criar" aria-label="Ações rápidas" aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu"><span class="ni">${icon('plus', 20)}</span><span class="tab-label-group"><span class="tab-label">Criar</span></span></button>
+    <div class="quick-actions-menu" id="quick-actions-menu" role="group" aria-label="Criar rapidamente" ${ui.quickActionsOpen ? '' : raw('hidden')}><p class="quick-actions-heading">Criar rapidamente</p>${quickActionItems}</div>
+  </div>`;
+  const navItems = h`${compactItems.map((item) => navLink(item, 'nav-primary'))}${secondaryItems.map((item) => navLink(item, 'nav-secondary'))}${secondaryItems.length ? h`<button type="button" class="nav-more-trigger" data-action="nav-more-toggle" title="${currentSecondaryItem ? `Mais áreas · atual: ${currentSecondaryItem.label}` : 'Mais áreas'}" aria-label="${currentSecondaryItem ? `Mais áreas; rota atual: ${currentSecondaryItem.label}` : 'Mais áreas'}" aria-expanded="${String(ui.navigationOpen)}" aria-controls="nav-more-menu" ${currentInMore ? raw('aria-current="page"') : ''}><span class="ni">${icon('more', 22)}</span><span>Mais</span></button><div class="nav-more-menu" id="nav-more-menu" ${ui.navigationOpen ? '' : raw('hidden')}>${secondaryItems.map((item) => navLink(item, 'nav-more-link'))}<button type="button" class="nav-more-create" data-action="quick-actions-toggle" aria-label="Criar" aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu"><span class="ni">${icon('plus', 20)}</span><span>Criar</span></button></div>` : ''}${quickActions}${!hasActiveArea ? h`<a class="nav-enable-areas" href="/config?section=areas-navigation" data-action="areas-nav-open"><span class="ni">${icon('plus', 22)}</span><span>Ativar áreas</span></a>` : ''}`;
+  return h`${GRAD}<a class="skip" href="#main" data-action="skip">Pular para o conteúdo principal</a><div class="app${ui.preview ? ' preview-shell' : ''}${ui.sidebarCollapsed ? ' sidebar-collapsed' : ''}">
     <!-- aria-expanded and aria-controls announce the popover state and its relationship to assistive technology. -->
-    ${ui.navigationOpen ? h`<div class="nav-scrim" data-action="nav-more-toggle" aria-hidden="true"></div>` : ''}<header class="topbar">${brandLink}<nav class="nav" aria-label="Principal">${navItems}</nav><span class="header-actions">${modeBtn('iconbtn theme-trigger')}<button class="iconbtn global-search-trigger" data-action="search-open" aria-label="Busca global" title="Buscar (Ctrl+K)">${icon('search', 20)}</button>${notificationButton('iconbtn', 'notification-top')}<button type="button" class="iconbtn" data-action="reload-app" aria-label="Atualizar app" title="Atualizar app">${icon('refresh', 20)}</button><span class="accessibility-control"><button type="button" id="accessibility-trigger" class="iconbtn accessibility-trigger" data-action="accessibility-toggle" aria-label="Tema e acessibilidade" aria-expanded="${String(ui.accessibilityOpen)}" aria-controls="accessibility-panel" title="Tema e acessibilidade">${icon('accessibility', 20)}<span class="accessibility-trigger-label">Acessibilidade</span></button>${accessibilityPanel()}</span><a class="profile-link iconbtn" href="#config" ${ui.route === 'config' ? raw('aria-current="page"') : ''} aria-label="Perfil e configurações" title="Perfil e configurações">${icon('user', 20)}</a></span></header>
-    <div class="sr" id="notification-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
+    ${ui.navigationOpen || ui.quickActionsOpen ? h`<div class="nav-scrim" data-action="${ui.quickActionsOpen ? 'quick-actions-toggle' : 'nav-more-toggle'}" aria-hidden="true"></div>` : ''}<header class="topbar"><div class="sidebar-brand-row">${brandLink}<button type="button" class="sidebar-toggle" data-action="sidebar-toggle" aria-label="${ui.sidebarCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}" aria-expanded="${String(!ui.sidebarCollapsed)}" aria-controls="primary-navigation" title="${ui.sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'}">${icon(ui.sidebarCollapsed ? 'chevRight' : 'chevLeft', 18)}</button></div><nav class="nav" id="primary-navigation" aria-label="Principal">${navItems}</nav><span class="header-actions">${modeBtn('iconbtn theme-trigger')}${notificationButton('iconbtn', 'notification-top')}<button type="button" class="iconbtn" data-action="reload-app" aria-label="Atualizar app" title="Atualizar app">${icon('refresh', 20)}</button><a class="profile-link iconbtn" href="/config" ${ui.route === 'config' ? raw('aria-current="page"') : ''} aria-label="Perfil e configurações" title="Perfil e configurações">${icon('user', 20)}</a></span></header>
     <main class="main" id="main" data-route="${ui.route}" tabindex="-1">
+      <section class="pomodoro-mini" id="pomodoro-mini" data-phase="${timer.phase}" aria-label="Pomodoro em andamento" ${miniTimerVisible ? raw('') : raw('hidden')}>
+        <a class="pomodoro-mini-open" id="pomodoro-mini-open" href="/pomodoro" aria-label="Abrir Pomodoro: ${standalonePomodoroPhaseName(timer.phase)} ${timerRunning ? 'em andamento' : 'pausado'}, ${clock(Math.max(0, timerDuration - timerElapsed))} restantes">
+          <span class="pomodoro-mini-indicator" aria-hidden="true"></span>
+          <span class="pomodoro-mini-copy"><b id="pomodoro-mini-phase">${standalonePomodoroPhaseName(timer.phase)} · ${timerRunning ? 'em andamento' : 'pausado'}</b><small id="pomodoro-mini-focus">${miniFocusLabel}</small></span>
+          <span class="pomodoro-mini-clock" id="pomodoro-mini-clock" role="timer" aria-live="off">${clock(Math.max(0, timerDuration - timerElapsed))}</span>
+        </a>
+        <button type="button" class="pomodoro-mini-toggle" id="pomodoro-mini-toggle" data-action="pomodoro-mini-toggle" aria-label="${timerRunning ? 'Pausar Pomodoro' : 'Retomar Pomodoro'}">${timerRunning ? 'Pausar' : 'Retomar'}</button>
+      </section>
       ${persistenceNotice()}
       ${notificationsHtml()}
       ${navigator.onLine === false ? h`<div class="notice warn offline-banner" role="status">${icon('alert', 18)}<span>Sem conexão com a internet. Alterações feitas offline não serão salvas; conecte-se e tente novamente.</span></div>` : ''}
       ${body}
+      ${saveLabel ? h`<div class="app-status save-indicator" data-status="${ui.persistFailed.size || saveStatus === 'warning' ? 'warning' : saveStatus}" role="status" aria-live="polite">${saveLabel}</div>` : ''}
+      ${raw(renderLegalDialog())}
     </main>
-    <footer class="app-footer site-footer">${raw(renderFooterContent({ authenticated: !ui.preview, preview: ui.preview }))}${saveLabel ? h`<span class="save-indicator" data-status="${ui.persistFailed.size || saveStatus === 'warning' ? 'warning' : saveStatus}" role="status" aria-live="polite">${saveLabel}</span>` : ''}</footer>
+    ${ui.preview ? h`<footer class="app-footer site-footer">${raw(renderFooterContent({ authenticated: false, preview: true, includeLegalDialog: false }))}</footer>` : ''}
   </div>`;
 }
 function persistenceNotice() {
@@ -1344,7 +1651,7 @@ function persistenceNotice() {
   let action;
   if (ui.persistBlocked.size || Object.keys(ui.integrityIssues).length) {
     message = 'Alguns dados precisam de revisão; alterações estão bloqueadas para evitar perda.';
-    action = h`<a class="btn sm" href="#config?section=data">Revisar dados</a>`;
+    action = h`<a class="btn sm" href="/config?section=data">Revisar dados</a>`;
   } else if (syncState.conflicts.size) {
     message = 'Sua conta foi alterada em outro dispositivo. Recarregue os dados para continuar.';
     action = h`<button type="button" class="btn sm" data-action="reload-app">Recarregar app</button>`;
@@ -1353,7 +1660,7 @@ function persistenceNotice() {
     action = h`<button type="button" class="btn sm" data-action="persist-retry" ${navigator.onLine ? '' : raw('disabled')}>Tentar novamente</button>`;
   } else {
     message = 'Alguns dados não puderam ser carregados ou salvos. Confira Dados e backup.';
-    action = h`<a class="btn sm" href="#config?section=data">Ver dados e backup</a>`;
+    action = h`<a class="btn sm" href="/config?section=data">Ver dados e backup</a>`;
   }
   return h`<div class="notice warn save-problem-banner" role="alert">${icon('alert', 18)}<span class="save-problem-copy">${message}</span>${action}</div>`;
 }
@@ -1401,14 +1708,23 @@ function weeklyReviewView() {
     <div class="weekly-review-grid">${overdue.length ? h`<section class="card weekly-review-alert"><div class="head"><div><p class="section-kicker">Precisa de atenção</p><h2>${overdue.length} ${plural(overdue.length, 'tarefa atrasada', 'tarefas atrasadas')}<i>.</i></h2></div><button class="btn ghost sm" data-action="weekly-open-overdue">Organizar</button></div><ul class="list">${overdue.slice(0, 3).map(taskRow)}</ul></section>` : h`<section class="card weekly-review-clear"><span>${icon('check', 20)}</span><div><h2>Sem tarefas atrasadas<i>.</i></h2><p>Você pode entrar na próxima semana com mais clareza.</p></div></section>`}
     <section class="card"><div class="head"><div><p class="section-kicker">Olhando à frente</p><h2>Prioridades da próxima semana<i>.</i></h2></div><span class="small muted">${nextFirst.getDate()}–${nextLast.getDate()} ${MESES_L[nextLast.getMonth()]}</span></div>
       ${review.nextWeek.tasks.length
-        ? h`<ul class="list">${review.nextWeek.tasks.map(taskRow)}</ul>`
+        ? h`<p class="small muted weekly-plan-guidance">Para cada tarefa, mantenha a data, ajuste os detalhes ou adie por uma semana. O adiamento pode ser desfeito.</p><ul class="list">${review.nextWeek.tasks.map((task) => taskRow(task, true))}</ul>`
         : empty('Semana livre por enquanto', 'Adicione uma tarefa para organizar a próxima semana.', h`<button class="btn" data-action="task-new">${icon('plus', 16)}Nova tarefa</button>`, 'calendar')}
     </section></div>
-    <section class="review-discovery" aria-label="Atalhos úteis"><span>Próximos passos</span><a class="btn sm" href="#pomodoro">${icon('clock', 16)}Usar Pomodoro</a><button type="button" data-action="weekly-open-habits">${icon('check', 16)}Revisar hábitos</button><button type="button" data-action="weekly-open-finances">${icon('wallet', 16)}Conferir gastos</button></section>
+    <section class="review-discovery" aria-label="Atalhos úteis"><span>Próximos passos</span><a class="btn sm" href="/pomodoro">${icon('clock', 16)}Usar Pomodoro</a><button type="button" data-action="weekly-open-habits">${icon('check', 16)}Revisar hábitos</button><button type="button" data-action="weekly-open-finances">${icon('wallet', 16)}Conferir gastos</button></section>
   </div>`;
 }
 
-const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Boa madrugada' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite'; };
+function profileGreeting(style) {
+  if (style === 'hello') return 'Olá';
+  if (style === 'oi') return 'Oi';
+  return timeBasedGreeting();
+}
+function profileAvatarMarkup(appearance, className = 'profile-greeting-avatar') {
+  const profileAppearance = normalizeProfileAppearance(appearance);
+  const color = PALETTES[profileAppearance.avatarColor]?.[1] || PALETTES.rose[1];
+  return h`<span class="${className}" style="--profile-avatar-color:${color}" aria-hidden="true">${icon(profileAppearance.avatar, 22)}</span>`;
+}
 const PAGE_CONTEXT = {
   Planejar: ['Tarefas e prazos', 'Crie tarefas, organize a semana e acompanhe itens atrasados.'],
   Pomodoro: ['Foco e pausas', 'Configure blocos Pomodoro e associe tarefas ao timer.'],
@@ -1421,7 +1737,7 @@ const pageTitle = (title, action = '') => {
   const [eyebrow, description] = PAGE_CONTEXT[title] || [];
   return h`<header class="page-title"><div class="page-title-copy">${eyebrow ? h`<span class="page-title-eyebrow">${eyebrow}</span>` : ''}<h1>${title}<i>.</i></h1>${description ? h`<p>${description}</p>` : ''}</div>${action}</header>`;
 };
-const empty = (title, text, action = '', iconName = 'sparkles') => h`<section class="empty" aria-label="${title}"><span class="eic" aria-hidden="true">${icon(iconName, 28)}</span><div class="empty-copy"><b>${title}</b><span>${text}</span></div>${action ? h`<div class="empty-action">${action}</div>` : ''}</section>`;
+const empty = (title, text, action = '', iconName = 'sparkles') => h`<section class="empty" role="status" aria-live="polite" aria-label="${title}"><span class="eic" aria-hidden="true">${icon(iconName, 28)}</span><div class="empty-copy"><b>${title}</b><span>${text}</span></div>${action ? h`<div class="empty-action">${action}</div>` : ''}</section>`;
 const ring = (done, total) => { const c = 2 * Math.PI * 32, pc = total ? done / total : 0; return h`<div class="ringw" role="img" aria-label="${done} de ${total} tarefas de hoje concluídas"><svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle class="ring-bg" cx="38" cy="38" r="32" fill="none" stroke-width="7"/><circle class="ring-fg" cx="38" cy="38" r="32" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - pc)).toFixed(1)}" transform="rotate(-90 38 38)"/></svg><div class="rt">${done}/${total}</div></div>`; };
 const areaOn = (a) => S.settings.areas[a];
 function setAreaEnabled(settings, area, enabled) {
@@ -1445,11 +1761,14 @@ function gate(area, name) {
 function areaNav(cur) {
   const items = orderMenuItems(S.settings.prefs.menuOrder, S.settings.areas, false, S.settings.prefs.visibleMenuItems, HIDDEN_MENU_IDS).filter(({ area }) => area);
   if (items.length < 2) return '';
-  return h`<nav class="areanav scroll-x" aria-label="Áreas">${items.map(({ id, label, icon: iconName }) => h`<a href="#${id}" ${id === cur ? raw('aria-current="page"') : ''}>${icon(iconName, 16)}${tabLabel(label)}</a>`)}</nav>`;
+  return h`<nav class="areanav scroll-x" aria-label="Áreas">${items.map(({ id, label, icon: iconName }) => h`<a href="/${id}" ${id === cur ? raw('aria-current="page"') : ''}>${icon(iconName, 16)}${tabLabel(label)}</a>`)}</nav>`;
 }
 function areaGuideButton(route) {
   if (!AREA_GUIDES[route]) return '';
-  return h`<div class="area-guide-control"><button type="button" class="btn ghost" data-action="area-guide-open" data-area-guide="${route}">${icon('play', 16)}Como usar?</button></div>`;
+  return h`<button type="button" class="btn ghost area-guide-button" data-action="area-guide-open" data-area-guide="${route}">${icon('play', 16)}Como usar?</button>`;
+}
+function areaPageTitle(route, title, action = '') {
+  return pageTitle(title, h`<div class="area-page-actions">${action}${areaGuideButton(route)}</div>`);
 }
 function financePrivacyNotice() {
   return h`<aside class="notice finance-privacy-note" role="note"><span><strong>Sem conexão bancária</strong><span>${FINANCE_PRIVACY_NOTICE}</span></span></aside>`;
@@ -1465,17 +1784,21 @@ function dueBadge(t) {
   if (d === 1) return h`<span class="badge">Amanhã</span>`;
   return h`<span class="badge">${shortDate(t.dueDate)}</span>`;
 }
-function taskRow(t) {
+function taskRow(t, reviewNextWeek = false, homeNextStep = false) {
+  const isReviewNextWeek = reviewNextWeek === true;
+  const isHomeNextStep = homeNextStep === true;
   const d = t.dueDate ? dayDiff(t.dueDate, today()) : null;
   const tm = t.time ? ' ' + t.time : '', subs = t.subtasks || [], sd = subs.filter((x) => x.done).length;
   const due = !t.dueDate ? '' : (!t.done && d < 0) ? h`<span class="m-bad">Atrasada · ${shortDate(t.dueDate)}${tm}</span>` : d === 0 ? h`<span class="m-warn">Hoje${tm}</span>` : d === 1 ? h`<span>Amanhã${tm}</span>` : h`<span>${shortDate(t.dueDate)}${tm}</span>`;
   const man = ui.route === 'planejar' && ui.filters.sort === 'manual' && !t.done;
-  return h`<li class="task ${t.done ? 'done' : ''}" data-k="${t.id}" ${man ? raw('draggable="true"') : ''}>${man ? h`<span class="mvc"><button type="button" class="ibtn mv" data-action="mv-up" data-id="${t.id}" aria-label="Mover para cima: ${t.title}">${icon('arrowUp', 16)}</button><button type="button" class="ibtn mv" data-action="mv-down" data-id="${t.id}" aria-label="Mover para baixo: ${t.title}">${icon('arrowDown', 16)}</button></span>` : ''}
-    <button class="chk p-${t.priority}" role="checkbox" aria-checked="${t.done}" aria-label="${t.done ? 'Reabrir' : 'Concluir'}: ${t.title}" data-action="toggle" data-id="${t.id}"><span>${icon('check', 15)}</span></button>
-    <button class="tt" data-action="edit-task" data-id="${t.id}" aria-label="Editar: ${t.title}"><span class="ttl">${t.title}</span>
+  const taskIcon = taskIconKey(t.icon);
+  return h`<li class="task ${t.done ? 'done' : ''}${isReviewNextWeek ? ' weekly-plan-task' : ''}${isHomeNextStep ? ' home-next-task' : ''}" data-k="${t.id}" ${man ? raw('draggable="true"') : ''}>${man ? h`<span class="mvc"><button type="button" class="ibtn mv" data-action="mv-up" data-id="${t.id}" aria-label="Mover para cima: ${t.title}">${icon('arrowUp', 16)}</button><button type="button" class="ibtn mv" data-action="mv-down" data-id="${t.id}" aria-label="Mover para baixo: ${t.title}">${icon('arrowDown', 16)}</button></span>` : ''}
+    <button class="chk p-${t.priority}" role="checkbox" aria-checked="${String(t.done)}" aria-label="${t.done ? 'Reabrir' : 'Concluir'}: ${t.title}" data-action="toggle" data-id="${t.id}"><span>${icon('check', 15)}</span></button>
+    <button class="tt" data-action="edit-task" data-id="${t.id}" aria-label="${isHomeNextStep ? 'Próximo passo. ' : ''}Editar: ${t.title}"><span class="task-title-line">${taskIcon ? icon(taskIcon, 17, 'task-title-icon') : ''}<span class="ttl">${t.title}</span>${isHomeNextStep ? h`<span class="home-next-step-label">Próximo passo</span>` : ''}</span>
       <span class="meta">${due}${t.focusSeconds ? h`<span class="mi">${icon('clock', 12)}Foco ${dur(t.focusSeconds)}</span>` : ''}${t.priority === 'high' ? h`<span class="m-hi">${icon('flag', 12)}Alta</span>` : t.priority === 'low' ? h`<span>Prioridade baixa</span>` : ''}${t.repeat && t.repeat !== 'none' ? h`<span class="mi" title="${REPEATS[t.repeat]}">${icon('repeat', 12)}${REPEATS[t.repeat]}</span>` : ''}${t.remind != null && t.time ? h`<span class="mi" title="Lembrete">${icon('bell', 12)}</span>` : ''}${subs.length ? h`<span class="mi">${icon('list', 12)}${sd}/${subs.length}</span>` : ''}${t.notes ? h`<span class="mi" title="Tem notas">${icon('note', 12)}</span>` : ''}${(t.tags || []).map((g) => h`<span class="tgx">#${g}</span>`)}${t.groupTitle ? h`<span>${icon('list', 12)} <span class="user-value">${t.groupTitle}</span></span>` : ''}${t.sample ? h`<span>Exemplo</span>` : ''}</span></button>
     ${!t.done && areaOn('pomodoro') ? h`<button type="button" class="ibtn task-focus-button" data-action="task-focus" data-id="${t.id}" aria-label="Iniciar Pomodoro para: ${t.title}" title="Focar nesta tarefa">${icon('play', 16)}</button>` : ''}
     <button class="ibtn" data-action="del-task" data-id="${t.id}" aria-label="Excluir ${t.title}">${icon('trash', 18)}</button>
+    ${isReviewNextWeek ? h`<div class="weekly-plan-actions" role="group" aria-label="Decisão para ${t.title}"><button type="button" class="btn ghost sm" data-action="weekly-keep-task" data-id="${t.id}">Manter</button><button type="button" class="btn ghost sm" data-action="edit-task" data-id="${t.id}">Ajustar</button><button type="button" class="btn ghost sm" data-action="weekly-defer-task" data-id="${t.id}">Adiar uma semana</button></div>` : ''}
   </li>`;
 }
 const prioOptions = (cur) => Object.entries(PRIO).map(([k, v]) => h`<option value="${k}" ${k === cur ? raw('selected') : ''}>${v}</option>`);
@@ -1500,13 +1823,19 @@ function applyTheme(theme) {
   r.setAttribute('data-palette', th); r.style.setProperty('--p', p); r.style.setProperty('--pd', pd);
   const effectiveMode = L.mode === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : L.mode;
   r.setAttribute('data-theme', effectiveMode);
+  const areaColors = normalizeHomeAreaColors(settings.prefs.areaColors);
+  HOME_AREA_COLORS.forEach(({ id, css }) => {
+    const color = areaColors[id] ? homeAreaColorValue(areaColors[id], effectiveMode) : '';
+    if (color) r.style.setProperty(`--area-${css}`, color);
+    else r.style.removeProperty(`--area-${css}`);
+  });
   r.setAttribute('data-density', L.density); r.setAttribute('data-fs', L.font);
   r.setAttribute('data-contrast', L.contrast ? 'high' : 'normal');
   r.setAttribute('data-readable', L.readable ? 'true' : 'false');
   r.setAttribute('data-links', L.highlightLinks ? 'highlight' : 'normal');
   r.setAttribute('data-motion', L.reduceMotion ? 'reduce' : 'normal');
-  const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.content = getComputedStyle(r).getPropertyValue('--bg').trim();
+  const themeColor = getComputedStyle(r).getPropertyValue('--bg').trim();
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = themeColor; });
 }
 const systemThemeQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 let headerScrollFrame = 0;
@@ -1543,35 +1872,9 @@ function setThemeMode(mode) {
     ui.settingsDraft.look.mode = mode;
   }
   render();
-  toast(`Tema ${MODE_NAME[mode]} aplicado e salvo.`);
 }
-function accessibilityPanel() {
-  const look = settingsView().look;
-  const effectiveDark = look.mode === 'dark' || (look.mode === 'auto' && systemThemeQuery?.matches);
-  const fonts = ['s', 'm', 'l'];
-  const fontIndex = fonts.indexOf(look.font);
-  const toggle = (id, action, label, description, pressed) => h`<button type="button" id="${id}" class="accessibility-option" data-action="${action}" aria-pressed="${String(pressed)}"><span class="accessibility-option-copy"><b>${label}</b><small>${description}</small></span><span class="accessibility-state" aria-hidden="true">${pressed ? 'Ativado' : 'Desativado'}</span></button>`;
-  return h`<form class="accessibility-panel" id="accessibility-panel" data-form="settings-save" aria-labelledby="accessibility-title" ${ui.accessibilityOpen ? raw('') : raw('hidden')}>
-    <header class="accessibility-head"><div><h2 id="accessibility-title">Tema e acessibilidade</h2><p>As preferências são sincronizadas com sua conta.</p></div><button type="button" class="ibtn dlg-close" id="accessibility-close" data-action="accessibility-close" aria-label="Fechar tema e acessibilidade">${icon('close', 18)}</button></header>
-    <div class="accessibility-font" role="group" aria-label="Tamanho do texto">
-      <span class="accessibility-group-label">Tamanho do texto</span>
-      <div class="accessibility-font-controls"><button type="button" class="btn sm" id="accessibility-font-down" data-action="accessibility-font" data-step="-1" aria-label="A− Diminuir tamanho do texto" ${fontIndex <= 0 ? raw('disabled') : ''}>A−</button><button type="button" class="btn sm" id="accessibility-font-reset" data-action="accessibility-font-reset" aria-label="Restaurar tamanho padrão do texto" ${look.font === 'm' ? raw('disabled') : ''}>Padrão</button><button type="button" class="btn sm" id="accessibility-font-up" data-action="accessibility-font" data-step="1" aria-label="A+ Aumentar tamanho do texto" ${fontIndex >= fonts.length - 1 ? raw('disabled') : ''}>A+</button></div>
-    </div>
-    <div class="accessibility-font" role="group" aria-label="Tema">
-      <span class="accessibility-group-label">Tema (salvo ao tocar)</span>
-      <div class="seg">${[['auto', 'Automático', 'monitor'], ['light', 'Claro', 'sun'], ['dark', 'Escuro', 'moon']].map(([value, text, ic]) => h`<button type="button" id="accessibility-mode-${value}" aria-pressed="${String(look.mode === value)}" data-action="accessibility-mode" data-v="${value}">${icon(ic, 16)}<span>${text}</span></button>`)}</div>
-    </div>
-    <div class="accessibility-options">
-      ${toggle('accessibility-contrast', 'accessibility-contrast', 'Alto contraste', 'Reforça textos, bordas e foco.', look.contrast)}
-      ${toggle('accessibility-readable', 'accessibility-readable', 'Legibilidade aprimorada', 'Usa fonte simples e aumenta o espaçamento entre linhas.', look.readable)}
-      ${toggle('accessibility-links', 'accessibility-links', 'Destacar links', 'Sublinha os links para identificá-los com mais facilidade.', look.highlightLinks)}
-      ${toggle('accessibility-spacing', 'accessibility-spacing', 'Espaçamento confortável', 'Aumenta o respiro e as áreas para toque.', look.density === 'comfy')}
-      ${toggle('accessibility-motion', 'accessibility-motion', 'Reduzir movimento', 'Evita rolagens animadas e reduz animações da interface.', look.reduceMotion)}
-    </div>
-    <a class="btn accessibility-more" id="accessibility-more" href="#config?section=personalization" data-action="accessibility-more">Mais opções de aparência</a>
-    <button type="button" class="btn accessibility-reset" id="accessibility-reset" data-action="accessibility-reset">Restaurar configurações visuais</button>
-    ${settingsSaveButton('Salvar configurações')}
-  </form>`;
+function accessibilityOption(id, action, label, description, pressed) {
+  return h`<button type="button" id="${id}" class="accessibility-option" data-action="${action}" aria-pressed="${String(pressed)}"><span class="accessibility-option-copy"><b>${label}</b><small>${description}</small></span><span class="accessibility-state" aria-hidden="true">${pressed ? 'Ativado' : 'Desativado'}</span></button>`;
 }
 function describeDialogOpener(target) {
   if (!(target instanceof HTMLElement) || target === document.body || target === document.documentElement) return null;
@@ -1614,6 +1917,7 @@ function render() {
   const page = (ROUTES[ui.route] || ROUTES.inicio)();
   const app = $('#app');
   app.innerHTML = shell(page).s;
+  initializeFaqDisclosure(app);
   if (routeChanged) {
     const main = app.querySelector('.main');
     if (main) main.classList.add('route-enter');
@@ -1625,10 +1929,118 @@ function render() {
   const dc = $('.dchip.on'); if (dc && dc.parentElement) { const sx = dc.parentElement; sx.scrollLeft = dc.offsetLeft - sx.clientWidth / 2 + dc.offsetWidth / 2; }
   $$('.habit-year-grid').forEach((grid) => { grid.scrollLeft = grid.scrollWidth; });
   renderDialog();
-  syncPanelScrollLocks();
   $('#app').inert = Boolean(ui.dlg);
   renderToast();
+  renderPwaUpdateNotice();
   tick();
+}
+function renderPwaUpdateNotice() {
+  let notice = $('#pwa-update-notice');
+  if (!ui.pwaUpdateAvailable || ui.pwaUpdateDismissed || ui.dlg) {
+    notice?.remove();
+    return;
+  }
+  if (notice) return;
+  notice = document.createElement('section');
+  notice.id = 'pwa-update-notice';
+  notice.className = 'pwa-update-notice';
+  notice.setAttribute('role', 'status');
+  notice.setAttribute('aria-label', 'Atualização do Aurora disponível');
+  const message = document.createElement('p');
+  message.textContent = 'Nova versão disponível — atualizar quando terminar o que estiver fazendo.';
+  const actions = document.createElement('div');
+  actions.className = 'pwa-update-actions';
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.className = 'btn back';
+  dismiss.dataset.action = 'pwa-update-dismiss';
+  dismiss.textContent = 'Agora não';
+  const apply = document.createElement('button');
+  apply.type = 'button';
+  apply.className = 'btn primary';
+  apply.dataset.action = 'pwa-update-apply';
+  apply.textContent = 'Atualizar';
+  actions.append(dismiss, apply);
+  notice.append(message, actions);
+  document.body.append(notice);
+}
+function watchPwaRegistration(registration) {
+  pwaRegistration = registration;
+  let announcedWorker = null;
+  const announceWaitingWorker = () => {
+    const waiting = registration.waiting;
+    if (!waiting || !navigator.serviceWorker.controller || waiting === announcedWorker) return;
+    announcedWorker = waiting;
+    ui.pwaUpdateAvailable = true;
+    ui.pwaUpdateDismissed = false;
+    renderPwaUpdateNotice();
+  };
+  registration.addEventListener('updatefound', () => {
+    const installing = registration.installing;
+    installing?.addEventListener('statechange', () => {
+      if (installing.state === 'installed') announceWaitingWorker();
+    });
+  });
+  announceWaitingWorker();
+  const checkForUpdate = () => {
+    if (document.visibilityState !== 'hidden') {
+      void registration.update().catch((error) => {
+        console.warn('O Aurora não conseguiu verificar se há uma atualização disponível.', error);
+      });
+    }
+  };
+  window.addEventListener('focus', checkForUpdate);
+  document.addEventListener('visibilitychange', checkForUpdate);
+}
+function registerPwaSupport() {
+  if (!import.meta.env.PROD
+    || import.meta.env.VITE_PWA_ENABLED === 'false'
+    || isNativeApp()
+    || !('serviceWorker' in navigator)) return Promise.resolve(null);
+  if (!pwaSupportPromise) {
+    pwaSupportPromise = (async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('/service-worker.js');
+        watchPwaRegistration(registration);
+        await navigator.serviceWorker.ready;
+        return registration;
+      } catch (error) {
+        pwaSupportPromise = null;
+        console.error('O Aurora não conseguiu iniciar o suporte offline.', error);
+        ui.pushNotice = pomodoroPushErrorMessage(error);
+        if (ui.route === 'pomodoro') render();
+        return null;
+      }
+    })();
+  }
+  return pwaSupportPromise;
+}
+async function applyPwaUpdate() {
+  const waiting = pwaRegistration?.waiting;
+  if (!waiting) {
+    ui.pwaUpdateAvailable = false;
+    renderPwaUpdateNotice();
+    toast('Não há uma atualização aguardando. Tente recarregar o app mais tarde.');
+    return;
+  }
+  const hasUnsavedChanges = settingsDraftDirty()
+    || Boolean(ui.profileDraft)
+    || Boolean(ui.dlg)
+    || ui.persistFailed.size > 0;
+  if (hasUnsavedChanges
+    && !await confirmInDialog('Há alterações que ainda não foram salvas. Aplicar a atualização pode descartá-las. Deseja continuar?')) return;
+  if (Persist.store && !await Persist.flush()) {
+    toast('A atualização foi adiada porque não foi possível confirmar os dados salvos. Tente novamente.');
+    return;
+  }
+  if (pwaReloading) return;
+  pwaReloading = true;
+  const button = $('[data-action="pwa-update-apply"]');
+  if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    window.location.reload();
+  }, { once: true });
+  waiting.postMessage({ type: 'SKIP_WAITING' });
 }
 function setToast(msg, undo) {
   clearTimeout(ui.toastT);
@@ -1656,31 +2068,91 @@ function renderToast() {
   if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
   const icons = { success: 'check', warning: 'alert', error: 'alert', action: 'repeat', info: 'info' };
   const labels = { success: 'Concluído', warning: 'Atenção', error: 'Não foi possível concluir', action: 'Alteração feita', info: 'Informação' };
-  el.className = `toast toast-${ui.toast.tone}${ui.dlg || ui.navigationOpen ? ' toast-top' : ''}`;
+  el.className = `toast toast-${ui.toast.tone}${ui.dlg || ui.navigationOpen || ui.quickActionsOpen ? ' toast-top' : ''}`;
   el.setAttribute('role', ui.toast.tone === 'error' ? 'alert' : 'status');
   const toastMessage = typeof ui.toast.msg === 'string' ? preserveCopyTerms(ui.toast.msg) : ui.toast.msg;
   el.innerHTML = h`<span class="toast-icon" aria-hidden="true">${icon(icons[ui.toast.tone], 18)}</span><span class="toast-content"><span class="toast-label">${labels[ui.toast.tone]}</span><span class="toast-message">${toastMessage}</span></span>${ui.toast.undo ? h`<button data-action="undo">Desfazer</button>` : ''}<i class="toast-timer" aria-hidden="true"></i>`.s;
 }
 function resetSettingsTabBeforeLeaving() {
   const path = settingsRootPath(location);
-  if (path) history.replaceState(null, '', path);
+  if (!path) return;
+  history.replaceState(null, '', path);
+  const url = new URL(path, location.href);
+  activeRouteLocationKey = `config?${url.search.slice(1)}`;
 }
 document.addEventListener('click', (event) => {
   if (ui.route !== 'config' || event.defaultPrevented || event.button !== 0
     || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
     || !(event.target instanceof Element)) return;
-  const link = event.target.closest('a[href^="#"]');
+  const link = event.target.closest('a[href^="/"]');
   if (!link || (link.target && link.target !== '_self')) return;
-  const targetRoute = link.hash.slice(1).split('?')[0];
-  if (Object.hasOwn(ROUTES, targetRoute) && targetRoute !== 'config') {
+  const targetRoute = routeFromLocation(new URL(link.href), new Set(Object.keys(ROUTES))).route;
+  if (targetRoute !== 'config') {
     resetSettingsTabBeforeLeaving();
   }
 }, true);
-function nav(route) {
-  if (ui.route === 'config' && route.split('?')[0] !== 'config') resetSettingsTabBeforeLeaving();
-  if (location.hash.slice(1) !== route) location.hash = route;
-  else render();
+let routeRenderFrame = null;
+let activeRouteLocationKey = null;
+function scheduleRouteRender() {
+  if (routeRenderFrame !== null) return;
+  routeRenderFrame = requestAnimationFrame(() => {
+    routeRenderFrame = null;
+    onRoute();
+  });
 }
+function hasUnsavedSettingsChanges() {
+  return Boolean(ui.profileDraft || settingsDraftDirty());
+}
+async function confirmLeavingSettingsRoute(route) {
+  if (!hasUnsavedSettingsChanges()) return true;
+  const next = routeFromLocation(new URL(route.startsWith('/') ? route : routePathFor(route), location.href), new Set(Object.keys(ROUTES))).route;
+  if (ui.route === 'config' && next === 'config') return true;
+  return await confirmInDialog('Sair sem salvar?');
+}
+function nav(route) {
+  const requestedPath = route.startsWith('/') ? route : routePathFor(route);
+  const requestedUrl = new URL(requestedPath, location.href);
+  const nextRoute = routeFromLocation(requestedUrl, new Set(Object.keys(ROUTES))).route;
+  if (ui.route === 'config' && nextRoute !== 'config') resetSettingsTabBeforeLeaving();
+  const destinationUrl = new URL(requestedPath, location.href);
+  const preservedParams = new URLSearchParams(location.search);
+  ['section', 'weight', 'etapa'].forEach((key) => preservedParams.delete(key));
+  new URLSearchParams(destinationUrl.search).forEach((value, key) => preservedParams.set(key, value));
+  destinationUrl.search = preservedParams.toString();
+  const destination = `${destinationUrl.pathname}${destinationUrl.search}${destinationUrl.hash}`;
+  const currentPath = `${location.pathname}${location.search}`;
+  const nextPath = `${destinationUrl.pathname}${destinationUrl.search}`;
+  if (hasUnsavedSettingsChanges() && nextRoute !== ui.route) {
+    void confirmLeavingSettingsRoute(route).then((confirmed) => {
+      if (!confirmed) return;
+      if (ui.profileDraft) ui.profileDraft = null;
+      if (settingsDraftDirty()) {
+        ui.settingsDraft = null;
+        ui.settingsDraftBase = null;
+      }
+      history.pushState(null, '', destination);
+      onRoute();
+    });
+    return;
+  }
+  if (currentPath !== nextPath) {
+    history.pushState(null, '', destination);
+    onRoute();
+    return;
+  }
+  scheduleRouteRender();
+}
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0
+    || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+    || !(event.target instanceof Element)) return;
+  const link = event.target.closest('a[href^="/"]');
+  if (!link || link.dataset.action || link.download || (link.target && link.target !== '_self')) return;
+  const destinationUrl = new URL(link.href);
+  if (destinationUrl.origin !== location.origin) return;
+  event.preventDefault();
+  nav(`${destinationUrl.pathname}${destinationUrl.search}${destinationUrl.hash}`);
+}, true);
 function focusRouteTarget(id) {
   const target = document.getElementById(id);
   if (!target) return;
@@ -1688,18 +2160,22 @@ function focusRouteTarget(id) {
   target.scrollIntoView({ block: 'start' });
 }
 function onRoute() {
+  const wasBooted = ui.booted;
+  const previousRoute = ui.route;
+  const previousScroll = window.scrollY;
   ui.navigationOpen = false;
-  let r = location.hash.slice(1);
-  const queryIndex = r.indexOf('?');
-  const query = queryIndex >= 0 ? r.slice(queryIndex + 1) : '';
-  if (queryIndex >= 0) r = r.slice(0, queryIndex);
-  if (!r && !ui.booted) {
-    r = document.querySelector('meta[name="aurora-route"]')?.content || 'inicio';
-    if (r !== 'inicio') history.replaceState(null, '', '#' + r);
-  }
+  ui.quickActionsOpen = false;
+  const fallbackRoute = document.querySelector('meta[name="aurora-route"]')?.content || 'inicio';
+  const resolved = routeFromLocation(location, new Set(Object.keys(ROUTES)), fallbackRoute);
+  if (resolved.replacePath) history.replaceState(null, '', resolved.replacePath);
+  const routeLocationKey = `${resolved.route}?${resolved.query}`;
+  if (wasBooted && routeLocationKey === activeRouteLocationKey) return;
+  activeRouteLocationKey = routeLocationKey;
   ui.booted = true;
-  const resolved = resolveRoute(r, new Set(Object.keys(ROUTES)));
+  const { query } = resolved;
   ui.route = resolved.route;
+  const routeChanged = wasBooted && previousRoute !== ui.route;
+  if (routeChanged) routeScrollPositions.set(previousRoute, previousScroll);
   const targetFocus = query === 'weight' ? 'pk' : null;
   const requestedSettingsTab = settingsTabId(new URLSearchParams(query).get('section'));
   if (ui.route === 'config') {
@@ -1707,7 +2183,6 @@ function onRoute() {
       ? requestedSettingsTab
       : 'profile';
   }
-  if (resolved.replaceHash) history.replaceState(null, '', '#' + resolved.replaceHash);
   render();
   if (resolved.scrollTarget) requestAnimationFrame(() => focusRouteTarget(resolved.scrollTarget));
   if (targetFocus) {
@@ -1719,7 +2194,17 @@ function onRoute() {
       }
     });
   }
-  window.scrollTo(0, 0);
+  if (routeChanged) {
+    requestAnimationFrame(() => {
+      const heading = $('#app .main h1:not(.sr)');
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+      window.scrollTo(0, routeScrollPositions.get(ui.route) || 0);
+      syncHeaderScrollState();
+    });
+  }
 }
 
 /* ========== Páginas: Início, Planejar, Foco ========== */
@@ -1750,6 +2235,49 @@ const pomodoroSettingsForTimer = () => ({
 
 let pomodoroAudioContext = null;
 let pomodoroAudioUnavailable = false;
+let pomodoroWakeLock = null;
+let pomodoroWakeLockPending = null;
+let pomodoroWakeLockFailed = false;
+function vibrateFeedback() {
+  if (!S.settings.prefs.vibrationEnabled || typeof navigator.vibrate !== 'function') return;
+  try { navigator.vibrate(15); } catch { /* A vibração é opcional. */ }
+}
+async function syncPomodoroWakeLock() {
+  const shouldHold = S.pomodoro.startedAt !== null && document.visibilityState === 'visible';
+  if (!shouldHold) {
+    pomodoroWakeLockFailed = false;
+    const lock = pomodoroWakeLock;
+    pomodoroWakeLock = null;
+    if (lock) {
+      try { await lock.release(); } catch { /* O bloqueio de tela é opcional. */ }
+    }
+    return;
+  }
+  const wakeLock = navigator.wakeLock;
+  if (!wakeLock || typeof wakeLock.request !== 'function' || pomodoroWakeLock || pomodoroWakeLockPending || pomodoroWakeLockFailed) return;
+  pomodoroWakeLockPending = wakeLock.request('screen').then(async (lock) => {
+    if (S.pomodoro.startedAt === null || document.visibilityState !== 'visible') {
+      try { await lock.release(); } catch { /* O bloqueio de tela é opcional. */ }
+      return;
+    }
+    pomodoroWakeLock = lock;
+    lock.addEventListener('release', () => {
+      if (pomodoroWakeLock === lock) pomodoroWakeLock = null;
+      if (!pomodoroWakeLockFailed && S.pomodoro.startedAt !== null && document.visibilityState === 'visible') {
+        void syncPomodoroWakeLock();
+      }
+    }, { once: true });
+  }).catch(() => {
+    pomodoroWakeLockFailed = true;
+  }).finally(() => {
+    pomodoroWakeLockPending = null;
+  });
+  await pomodoroWakeLockPending;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') pomodoroWakeLockFailed = false;
+  void syncPomodoroWakeLock();
+});
 function activatePomodoroAudio() {
   if (pomodoroAudioUnavailable) return;
   const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
@@ -1828,7 +2356,7 @@ async function syncHabitReminderSchedule() {
     if (reminders.length) await scheduleHabitPushReminders(reminders);
     else await cancelHabitPushReminders();
     ui.habitPushNotice = reminders.length
-      ? 'Lembretes atualizados. A entrega depende da rede, do serviço e das permissões do navegador.'
+      ? `Lembretes atualizados. A entrega depende da rede, do serviço e das permissões ${getPomodoroPushStatus().native ? 'do dispositivo' : 'do navegador'}.`
       : 'Não há horários de lembrete ativos para enviar ao serviço.';
     return true;
   } catch (error) {
@@ -1923,8 +2451,10 @@ function togglePomodoroTimer() {
     timer = { ...timer, startedAt: now };
   }
   S.pomodoro = timer;
+  void syncPomodoroWakeLock();
   commit('pomodoro');
   syncPomodoroPushSchedule(timer);
+  updatePomodoroMiniTimer(now);
 }
 function skipPomodoroBreak() {
   const now = Date.now(), advanced = advancePomodoro(S.pomodoro, pomodoroSettingsForTimer(), now);
@@ -1951,6 +2481,7 @@ function finishPomodoro() {
   const focusedSeconds = timer.elapsedSeconds + (timer.phase === 'focus' ? phaseElapsedSeconds(timer) : 0);
   if (focusTask && focusedSeconds > 0) focusTask.focusSeconds = (focusTask.focusSeconds || 0) + focusedSeconds;
   S.pomodoro = standaloneTimerReset(timer);
+  void syncPomodoroWakeLock();
   commit(...(timer.focusTaskId ? ['pomodoro', 'tasks'] : ['pomodoro']));
   syncPomodoroPushSchedule(S.pomodoro);
   toast('Sessão encerrada.');
@@ -1959,6 +2490,7 @@ function discardPomodoro() {
   const previous = S.pomodoro;
   clearPomodoroNotifications();
   S.pomodoro = standaloneTimerReset(previous);
+  void syncPomodoroWakeLock();
   commit('pomodoro');
   syncPomodoroPushSchedule(S.pomodoro);
   toast('Pomodoro descartado.', () => {
@@ -1968,7 +2500,7 @@ function discardPomodoro() {
   });
 }
 const habitCompletedFor = (habit, day) => habitIsComplete(habit, day);
-const sampleBanner = () => S.settings.prefs.sample ? h`<div class="notice warn" role="note">${icon('info', 18)}<div class="grow">Você está vendo dados de exemplo. Eles ajudam a conhecer o app, mas não são seus.</div><button class="btn sm" data-action="clear-sample">Limpar exemplos</button></div>` : '';
+const sampleBanner = () => S.settings.prefs.sample ? h`<div class="notice warn sample-banner" role="note">${icon('info', 18)}<div class="grow">Você está vendo dados de exemplo. Eles ajudam a conhecer o app, mas não são seus.</div><button class="btn sm" data-action="clear-sample">Limpar exemplos</button></div>` : '';
 function backupReminderStatusForApp(now = Date.now()) {
   if (S.settings.prefs.sample || ui.backupReminderHidden) return null;
   const activityAt = [
@@ -1994,77 +2526,70 @@ const backupReminder = () => {
     : S.settings.prefs.lastBackup
       ? `Seu último backup foi há ${status.days} dias.`
       : `Você usa o Aurora há ${status.days} dias e ainda não exportou um backup.`;
-  return h`<div class="notice backup-reminder" role="note">${icon('archive', 18)}<div class="grow"><b>Hora de guardar uma cópia</b><br><span class="small">${text} Os dados são sincronizados com sua conta; o backup é uma cópia independente.</span></div><a class="btn sm primary" href="#config?section=data">Fazer backup</a><button type="button" class="btn sm ghost" data-action="backup-reminder-dismiss">Agora não</button></div>`;
+  return h`<div class="notice backup-reminder" role="note">${icon('archive', 18)}<div class="grow"><b>Hora de guardar uma cópia</b><br><span class="small">${text} Os dados são sincronizados com sua conta; o backup é uma cópia independente.</span></div><a class="btn sm primary" href="/config?section=data">Fazer backup</a><button type="button" class="btn sm ghost" data-action="backup-reminder-dismiss">Agora não</button></div>`;
 };
 
-function homeNextAction() {
-  const now = Date.now(), todayKey = today(), candidates = [];
-  S.tasks.filter((task) => !task.done && (task.dueDate || task.time)).forEach((task) => {
-    const day = task.dueDate || todayKey;
-    const time = isTime(task.time) ? task.time : '12:00';
-    const dueAt = new Date(`${day}T${time}:00`).getTime();
-    if (Number.isFinite(dueAt)) candidates.push({ type: 'task', task, at: dueAt, rank: 0 });
-  });
-  if (areaOn('habits')) {
-    S.habits.filter((habit) => (
-      (habit.status || 'active') === 'active'
-      && habit.days.includes(pk(todayKey).getDay())
-      && !habitCompletedFor(habit, todayKey)
-      && !habitIsSkipped(habit, todayKey, todayKey)
-    )).forEach((habit) => {
-      const reminderAt = isTime(habit.remind) ? new Date(`${todayKey}T${habit.remind}:00`).getTime() : now;
-      candidates.push({ type: 'habit', habit, at: Number.isFinite(reminderAt) ? reminderAt : now, rank: 1 });
-    });
-  }
-  if (areaOn('finances')) {
-    S.finance.accounts.filter((account) => account.type === 'credit').forEach((account) => {
-      const info = cardInfo(account);
-      if (!info.due || info.total <= 0 || info.used <= 0 || info.due > addDays(todayKey, 7)) return;
-      const dueAt = new Date(`${info.due}T12:00:00`).getTime();
-      candidates.push({ type: 'account', account, due: info.due, at: dueAt, rank: 2 });
-    });
-  }
-  candidates.sort((a, b) => {
-    const aOverdue = a.at < now, bOverdue = b.at < now;
-    if (aOverdue && bOverdue) return b.at - a.at || a.rank - b.rank;
-    if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
-    return a.at - b.at || a.rank - b.rank;
-  });
-  const next = candidates[0];
+function homeUpcomingBill() {
+  if (!areaOn('finances')) return '';
+  const todayKey = today();
+  const next = S.finance.accounts
+    .filter((account) => account.type === 'credit')
+    .map((account) => ({ account, info: cardInfo(account) }))
+    .filter(({ info }) => info.due && info.total > 0 && info.used > 0 && info.due <= addDays(todayKey, 7))
+    .sort((left, right) => left.info.due.localeCompare(right.info.due))[0];
   if (!next) return '';
-  if (next.type === 'task') {
-    const task = next.task;
-    const label = task.dueDate && task.dueDate < todayKey ? `Atrasada · ${shortDate(task.dueDate)}`
-      : task.dueDate === todayKey ? task.time ? `Hoje às ${task.time}` : 'Para hoje'
-        : task.dueDate ? `${shortDate(task.dueDate)}${task.time ? ` às ${task.time}` : ''}` : `Hoje às ${task.time}`;
-    return h`<section class="card home-next-action" aria-labelledby="home-next-title"><div class="home-next-mark">${icon('calendarCheck', 19)}</div><div class="grow"><span class="section-kicker">Próxima ação</span><h2 id="home-next-title">${task.title}</h2><p>${label}${task.priority === 'high' ? ' · prioridade alta' : ''}</p></div>${areaOn('pomodoro') ? h`<button type="button" class="btn primary" data-action="task-focus" data-id="${task.id}">${icon('play', 16)}Começar foco</button>` : h`<button type="button" class="btn primary" data-action="edit-task" data-id="${task.id}">Abrir tarefa</button>`}</section>`;
-  }
-  if (next.type === 'habit') {
-    const habit = next.habit;
-    return h`<section class="card home-next-action" aria-labelledby="home-next-title"><div class="home-next-mark" style="--hc:${habitColor(habit)}">${icon(habitIconKey(habit), 19)}</div><div class="grow"><span class="section-kicker">Próxima ação</span><h2 id="home-next-title">${habit.name}</h2><p>Este hábito ainda falta hoje.</p></div><button type="button" class="btn primary" data-action="habit-check" data-id="${habit.id}">Marcar como feito</button></section>`;
-  }
-  const days = dayDiff(next.due, todayKey);
+  const { account } = next;
+  const due = next.info.due;
+  const days = dayDiff(due, todayKey);
   const dueLabel = days < 0 ? `Vencida há ${Math.abs(days)} ${plural(Math.abs(days), 'dia', 'dias')}`
     : days === 0 ? 'Vence hoje' : `Vence em ${days} ${plural(days, 'dia', 'dias')}`;
-  return h`<section class="card home-next-action" aria-labelledby="home-next-title"><div class="home-next-mark">${icon('card', 19)}</div><div class="grow"><span class="section-kicker">Próxima ação</span><h2 id="home-next-title">Fatura de ${accountDisplayName(next.account)}</h2><p>${dueLabel} · ${shortDate(next.due)}</p></div><a class="btn primary" href="#financas">Ver Finanças</a></section>`;
+  return h`<section class="card home-next-action home-bill-reminder" aria-labelledby="home-bill-title"><div class="home-next-mark">${icon('card', 19)}</div><div class="grow"><span class="section-kicker">Lembrete financeiro</span><h2 id="home-bill-title">Fatura de ${accountDisplayName(account)}</h2><p>${dueLabel} · ${shortDate(due)}</p></div><a class="btn ghost sm" href="/financas">Ver Finanças</a></section>`;
 }
 
-function homeHabitCheckins() {
+function homeInboxReminder(tasks) {
+  if (!tasks.length) return '';
+  return h`<section class="notice home-inbox-reminder" aria-labelledby="home-inbox-title">
+    ${icon('inbox', 18)}
+    <div class="grow"><b id="home-inbox-title">${tasks.length} ${plural(tasks.length, 'tarefa sem data', 'tarefas sem data')}</b><span>Escolha o que você quer planejar agora; o restante pode esperar.</span></div>
+    <a class="btn ghost sm" href="/planejar" data-action="filter-inbox">Organizar tarefas</a>
+  </section>`;
+}
+
+function homeUpcomingTasks() {
+  const endDate = addDays(today(), 7);
+  const upcoming = S.tasks
+    .filter((task) => !task.done && task.dueDate > today() && task.dueDate <= endDate)
+    .sort((left, right) => left.dueDate.localeCompare(right.dueDate)
+      || (left.time || '99:99').localeCompare(right.time || '99:99'));
+  if (!upcoming.length) return '';
+  const preview = upcoming.slice(0, 3);
+  const remaining = upcoming.length - preview.length;
+  return h`<section class="card home-upcoming-card" aria-labelledby="home-upcoming-title">
+    <div class="head"><div><p class="section-kicker">Depois de hoje</p><h2 id="home-upcoming-title">Próximos 7 dias<i>.</i></h2></div><a class="btn ghost sm" href="/planejar">Ver planejamento</a></div>
+    <ul class="list">${preview.map((task) => taskRow(task))}</ul>
+    ${remaining ? h`<p class="home-upcoming-more">+ ${remaining} ${plural(remaining, 'tarefa', 'tarefas')} na lista completa.</p>` : ''}
+  </section>`;
+}
+
+function homeHabitCheckins(highlightNext = false) {
   if (!areaOn('habits')) return '';
   const scheduled = S.habits.filter((habit) => (
     (habit.status || 'active') === 'active'
     && habit.days.includes(pk(today()).getDay())
   ));
   if (!scheduled.length) return '';
+  const nextHabit = highlightNext ? scheduled.find((habit) => (
+    !habitCompletedFor(habit, today()) && !habitIsSkipped(habit, today(), today())
+  )) : null;
   return h`<section class="card home-habit-checkins" aria-labelledby="home-habits-title">
-    <div class="head"><h2 id="home-habits-title">Hábitos de hoje<i>.</i></h2><a class="btn ghost sm" href="#habitos">Ver hábitos</a></div>
+    <div class="head"><h2 id="home-habits-title">Hábitos de hoje<i>.</i></h2><a class="btn ghost sm" href="/habitos">Ver hábitos</a></div>
     <ul class="list">${scheduled.map((habit) => {
       const completed = habitCompletedFor(habit, today());
       const skipped = habitIsSkipped(habit, today(), today());
-      return h`<li class="home-habit-row">
+      return h`<li class="home-habit-row${habit.id === nextHabit?.id ? ' is-next' : ''}">
         <span class="home-habit-icon" style="--hc:${habitColor(habit)}">${icon(habitIconKey(habit), 18)}</span>
-        <span class="grow"><b>${habit.name}</b><span class="small muted">${completed ? 'Concluído hoje' : skipped ? 'Dia pulado hoje' : 'Ainda não marcado'}</span></span>
-        <button type="button" class="btn sm ${completed || skipped ? 'back' : 'primary'}" data-action="${skipped ? 'habit-skip' : 'habit-check'}" data-id="${habit.id}" aria-pressed="${completed || skipped}">${icon(completed ? 'check' : skipped ? 'close' : 'plus', 16)}${completed ? 'Concluído' : skipped ? 'Desfazer pulo' : 'Marcar'}</button>
+        <span class="grow"><b>${habit.name}</b><span class="small muted">${completed ? 'Concluído hoje' : skipped ? 'Dia pulado hoje' : 'Ainda não marcado'}</span>${habit.id === nextHabit?.id ? h`<span class="home-next-step-label">Próximo passo</span>` : ''}</span>
+        <button type="button" class="btn sm ${completed || skipped ? 'back' : 'primary'}" data-action="${skipped ? 'habit-skip' : 'habit-check'}" data-id="${habit.id}" aria-pressed="${String(completed || skipped)}">${icon(completed ? 'check' : skipped ? 'close' : 'plus', 16)}${completed ? 'Concluído' : skipped ? 'Desfazer pulo' : 'Marcar'}</button>
       </li>`;
     })}</ul>
   </section>`;
@@ -2072,25 +2597,38 @@ function homeHabitCheckins() {
 
 function homeFirstSteps() {
   if (S.settings.prefs.firstStepsDismissed) return '';
+  const hasActiveHabit = S.habits.some((habit) => (habit.status || 'active') === 'active');
   const steps = [
     ['Criar uma tarefa', '#planejar', 'calendarCheck', S.tasks.length > 0],
-    ...(areaOn('habits') ? [['Marcar um hábito', '#habitos', 'leaf', S.habits.some((habit) => habitCompletedFor(habit, today()))]] : []),
+    ...(areaOn('habits') ? [[
+      hasActiveHabit ? 'Marcar um hábito' : 'Criar seu primeiro hábito',
+      '#habitos',
+      'leaf',
+      hasActiveHabit
+        ? S.habits.some((habit) => habitCompletedFor(habit, today()))
+        : false,
+    ]] : []),
     ...(areaOn('pomodoro') ? [['Iniciar um foco', '#pomodoro', 'clock', S.pomodoro.startedAt !== null || S.pomodoro.completedPomodoros > 0]] : []),
     ...(areaOn('finances') ? [['Cadastrar uma conta financeira', '#financas', 'wallet', S.finance.accounts.length > 0]] : []),
   ];
   if (steps.every(([, , , complete]) => complete)) return '';
-  return h`<section class="card home-first-steps" aria-labelledby="home-first-steps-title">
-    <header class="head"><div><p class="section-kicker">Comece com uma ação pequena</p><h2 id="home-first-steps-title">Primeiros passos<i>.</i></h2></div>
-      <button type="button" class="btn ghost sm" data-action="first-steps-dismiss">Dispensar</button>
-    </header>
-    <ol class="home-first-steps-list">${steps.map(([label, href, iconName, complete]) => h`<li class="${complete ? 'is-complete' : ''}">
-      <a href="${href}"><span class="home-first-steps-mark" aria-hidden="true">${icon(complete ? 'check' : iconName, 18)}</span><span class="home-first-steps-copy"><b>${label}</b><small>${complete ? 'Concluído' : 'Começar'}</small></span>${icon('chevRight', 16, 'home-first-steps-arrow')}</a>
-    </li>`)}</ol>
-  </section>`;
+  const completedSteps = steps.filter(([, , , complete]) => complete).length;
+  const nextStepIndex = steps.findIndex(([, , , complete]) => !complete);
+  return h`<details class="card home-first-steps" aria-labelledby="home-first-steps-title">
+    <summary class="home-first-steps-summary"><span><span class="section-kicker">Comece com uma ação pequena</span><h2 id="home-first-steps-title">Primeiros passos<i>.</i></h2><small class="home-first-steps-progress">${completedSteps} de ${steps.length} ações concluídas</small></span><span class="home-first-steps-toggle" aria-hidden="true">${icon('chevDown', 18)}</span></summary>
+    <div class="home-first-steps-content">
+      <ol class="home-first-steps-list">${steps.map(([label, href, iconName, complete], index) => h`<li class="${complete ? 'is-complete' : ''}${index === nextStepIndex ? ' is-next' : ''}">
+      <a href="${href}"><span class="home-first-steps-mark" aria-hidden="true">${icon(complete ? 'check' : iconName, 18)}</span><span class="home-first-steps-copy"><b>${label}</b><small>${complete ? 'Concluído' : index === nextStepIndex ? 'Sugestão para você' : 'Começar'}</small></span>${icon('chevRight', 16, 'home-first-steps-arrow')}</a>
+      </li>`)}</ol>
+      <button type="button" class="btn ghost sm home-first-steps-dismiss" data-action="first-steps-dismiss">Dispensar</button>
+    </div>
+  </details>`;
 }
 
 function viewInicio() {
   const name = (S.settings.profile.preferredName || S.settings.profile.name).trim();
+  const profileAppearance = normalizeProfileAppearance(settingsView().prefs.profileAppearance);
+  const greeting = profileGreeting(profileAppearance.greeting);
   const tt = todayTasks(), pend = tt.filter((t) => !t.done), doneN = tt.length - pend.length;
   const overdue = pend.filter((t) => t.dueDate < today());
   const dueToday = pend.filter((t) => t.dueDate === today());
@@ -2098,62 +2636,77 @@ function viewInicio() {
   const completed = tt.filter((t) => t.done);
   const inbox = S.tasks.filter((t) => !t.dueDate && !t.done);
   const optionalAreas = areaTiles();
-  const activeAreaItems = MENU_ITEMS.filter(({ id, area }) => area && areaOn(area) && !HIDDEN_MENU_IDS.includes(id));
-  const homeLayout = settingsView().prefs.homeLayout;
+  const homePrefs = settingsView().prefs;
+  const homeLayout = homePrefs.homeLayout;
+  const homeMessage = homePrefs.homeMessage;
   const sundayReview = pk(today()).getDay() === 0;
   const showHomeBlock = (id) => homeLayout.visible.includes(id);
   const homeBlockStyle = (id) => `style="order:${homeLayout.order.indexOf(id)}"`;
+  const taskShortcutVisible = homePrefs.homeShortcuts.includes('task');
+  const homeShortcuts = HOME_SHORTCUTS.filter(({ id, area }) => (
+    homePrefs.homeShortcuts.includes(id)
+    && (!area || areaOn(area))
+    && !(id === 'task' && showHomeBlock('quick'))
+  ));
+  const nextTask = showHomeBlock('today') ? overdue[0] || dueToday[0] : null;
   const habitsToday = areaOn('habits') ? S.habits.filter((hb) => (hb.status || 'active') === 'active' && hb.days.includes(pk(today()).getDay())) : [];
   const habitsLeft = habitsToday.filter((hb) => !habitCompletedFor(hb, today())
     && !habitIsSkipped(hb, today(), today())).length;
   const habitNote = habitsToday.length ? (habitsLeft ? ` Faltam ${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')}.` : ' Hábitos de hoje em dia.') : '';
   const lead = (!tt.length ? 'Seu dia está livre por enquanto. Que tal planejar algo?' : pend.length ? `Você tem ${pend.length} ${plural(pend.length, 'tarefa pendente', 'tarefas pendentes')} para hoje.` : 'Tudo concluído por hoje. Aproveite o resto do dia.') + habitNote;
   return h`
-    <header class="home-head" aria-labelledby="hi"><div><p class="date">${cap(longDate(today()))}</p><h1 id="hi">${greet()}${name ? h`, <span class="proper-name">${name}</span>` : ''}<i>.</i></h1><p class="lead">${lead}</p><div class="home-head-actions"><button type="button" class="home-action" data-action="home-quick-focus">${icon('plus', 18)}Adicionar tarefa para hoje${icon('chevRight', 16)}</button><a class="home-customize" href="#config?section=areas-navigation">${icon('sliders', 17)}Personalizar início</a></div></div>${tt.length ? ring(doneN, tt.length) : ''}</header>
-    ${areaGuideButton('inicio')}
-    ${homeFirstSteps()}
+    <header class="home-head" aria-labelledby="hi"><div><p class="date">${cap(longDate(today()))}</p><h1 id="hi">${profileAvatarMarkup(profileAppearance, 'home-profile-avatar')}${greeting}${name ? h`, <span class="proper-name">${name}</span>` : ''}<i>.</i></h1>${homeMessage ? h`<p class="home-personal-message">${homeMessage}</p>` : ''}<p class="lead">${lead}</p><div class="home-head-actions">${!showHomeBlock('quick') && !taskShortcutVisible ? h`<button type="button" class="home-action" data-action="home-quick-focus">${icon('plus', 18)}Nova tarefa${icon('chevRight', 16)}</button>` : ''}${areaGuideButton('inicio')}</div></div>${tt.length ? ring(doneN, tt.length) : ''}</header>
     ${sampleBanner()}
-    ${backupReminder()}
     ${sundayReview ? h`<section class="card home-next-action home-weekly-review" aria-labelledby="home-weekly-review-title"><div class="home-next-mark">${icon('chart', 19)}</div><div class="grow"><span class="section-kicker">Domingo · revisão da semana</span><h2 id="home-weekly-review-title">Um minuto para reconhecer seu progresso</h2><p>Veja hábitos, tarefas concluídas e gastos antes de começar uma nova semana.</p></div><button type="button" class="btn primary" data-action="home-weekly-review">Fazer revisão</button></section>` : ''}
     <div class="home-dashboard${optionalAreas ? '' : ' no-optional-areas'}">
       <div class="home-primary">
-        ${homeNextAction()}
         ${showHomeBlock('summary') ? h`<section class="strip" aria-label="Resumo do dia" ${raw(homeBlockStyle('summary'))}>
-          <a href="#planejar"><b>${todayCount}</b><span>Tarefas hoje</span></a>
-          <a href="#planejar" data-action="filter-overdue"><b>${overdue.length}</b><span>Atrasadas</span></a>
-          <a href="#planejar" data-action="filter-inbox"><b>${inbox.length}</b><span>Tarefas sem data</span></a>
+          <a href="/planejar"><b>${todayCount}</b><span>Tarefas hoje</span></a>
+          <a href="/planejar" data-action="filter-overdue"><b>${overdue.length}</b><span>Atrasadas</span></a>
         </section>` : ''}
         ${showHomeBlock('quick') ? h`<section class="card home-quick-card" aria-labelledby="home-quick-title" ${raw(homeBlockStyle('quick'))}>
           <div class="home-quick-copy"><span class="home-quick-mark" aria-hidden="true">${icon('plus', 18)}</span><div><h2 id="home-quick-title">Qual é o próximo passo<i>?</i></h2><p>Registre uma tarefa para hoje sem sair da sua rotina.</p></div></div>
           <form class="home-quick-form" data-form="home-quick-task"><label class="sr" for="home-quick-title-input">Nova tarefa para hoje</label><input id="home-quick-title-input" name="title" type="text" maxlength="120" autocomplete="off" placeholder="Ex.: revisar a apresentação" required><button class="btn primary" type="submit">${icon('plus', 16)}Adicionar</button></form>
         </section>` : ''}
-        ${showHomeBlock('habits') ? h`<div ${raw(homeBlockStyle('habits'))}>${homeHabitCheckins()}</div>` : ''}
-        ${showHomeBlock('today') ? h`<section class="card home-today-card" aria-labelledby="th" ${raw(homeBlockStyle('today'))}><div class="head"><div><p class="section-kicker">Seu plano</p><h2 id="th">Hoje<i>.</i></h2></div><div class="row"><a class="btn ghost sm" href="#planejar">Ver planejamento</a></div></div>
+        ${showHomeBlock('habits') ? h`<div ${raw(homeBlockStyle('habits'))}>${homeHabitCheckins(!nextTask)}</div>` : ''}
+        ${showHomeBlock('today') ? h`        <section class="card home-today-card" aria-labelledby="th" ${raw(homeBlockStyle('today'))}><div class="head"><div><p class="section-kicker">Seu plano</p><h2 id="th">Hoje<i>.</i></h2></div><div class="row"><a class="btn ghost sm" href="/planejar">Ver planejamento</a></div></div>
           ${tt.length ? h`<div class="home-task-groups">
-            ${overdue.length ? h`<section class="home-task-group is-overdue" aria-label="Tarefas atrasadas"><h3>${icon('alert', 15)}Atrasadas <span>${overdue.length}</span></h3><ul class="list">${overdue.map(taskRow)}</ul></section>` : ''}
-            ${dueToday.length ? h`<section class="home-task-group" aria-label="Tarefas para hoje"><h3>${icon('calendarCheck', 15)}Para hoje <span>${dueToday.length}</span></h3><ul class="list">${dueToday.map(taskRow)}</ul></section>` : ''}
+            ${overdue.length ? h`<section class="home-task-group is-overdue" aria-label="Tarefas atrasadas"><h3>${icon('alert', 15)}Atrasadas <span>${overdue.length}</span></h3><ul class="list">${overdue.map((task) => taskRow(task, false, task.id === nextTask?.id))}</ul></section>` : ''}
+            ${dueToday.length ? h`<section class="home-task-group" aria-label="Tarefas para hoje"><h3>${icon('calendarCheck', 15)}Para hoje <span>${dueToday.length}</span></h3><ul class="list">${dueToday.map((task) => taskRow(task, false, task.id === nextTask?.id))}</ul></section>` : ''}
             ${completed.length ? h`<details class="home-completed"><summary>${icon('check', 15)}Concluídas hoje <span class="home-completed-count">${completed.length}</span><span class="home-disclosure-indicator" aria-hidden="true">${icon('chevDown', 16)}</span></summary><ul class="list">${completed.map(taskRow)}</ul></details>` : ''}
-          </div>` : empty('Seu dia está aberto', 'Inclua a primeira prioridade acima ou crie uma tarefa completa.', h`<a class="btn" href="#planejar">Ver tarefas no Planejar</a>`, 'calendarCheck')}
+          </div>` : empty('Seu dia está aberto', 'Inclua a primeira prioridade acima ou crie uma tarefa completa.', h`<a class="btn" href="/planejar">Ver tarefas no Planejar</a>`, 'calendarCheck')}
         </section>` : ''}
+        ${homeUpcomingTasks()}
+        ${homeInboxReminder(inbox)}
+        ${homeUpcomingBill()}
       </div>
       ${optionalAreas ? h`<section class="home-areas" aria-labelledby="ar">${optionalAreas}</section>` : ''}
     </div>
-    ${activeAreaItems.length >= 2 ? h`<section class="home-tools" aria-labelledby="home-tools-title">
-      <div class="head"><h2 id="home-tools-title">O que você pode fazer<i>.</i></h2></div>
+    ${homeFirstSteps()}
+    ${backupReminder()}
+    ${homeShortcuts.length ? h`<section class="home-tools" aria-labelledby="home-tools-title">
+      <div class="head"><h2 id="home-tools-title">Ações favoritas<i>.</i></h2></div>
       <div class="home-tool-grid compact-card-grid">
-        <a class="home-tool" href="#planejar"><span class="home-tool-icon">${icon('calendarCheck', 20)}</span><span><b>Planejar</b><small>Tarefas, prazos e calendário.</small></span>${icon('chevRight', 18, 'home-tool-go')}</a>
-        ${activeAreaItems.map(({ id, area, label, icon: iconName }) => h`<a class="home-tool" href="#${id}"><span class="home-tool-icon">${icon(iconName, 20)}</span><span><b>${AREAS[area]?.[0] || label}</b><small>${AREAS[area]?.[1] || label}</small></span>${icon('chevRight', 18, 'home-tool-go')}</a>`)}
+        ${homeShortcuts.map((shortcut) => {
+          const action = shortcut.id === 'finance' && !S.finance.accounts.length ? 'quick-action-account' : shortcut.action;
+          const label = shortcut.id === 'finance'
+            ? S.finance.accounts.length ? 'Novo lançamento' : 'Criar conta financeira'
+            : shortcut.label;
+          return h`<button class="home-tool" type="button" data-action="${action}"><span class="home-tool-icon">${icon(shortcut.icon, 20)}</span><span><b>${label}</b><small>${shortcut.description}</small></span>${icon('chevRight', 18, 'home-tool-go')}</button>`;
+        })}
       </div>
     </section>` : ''}`;
 }
 
-const FILTERS = [['todas', 'Todas'], ['pendentes', 'Pendentes'], ['atrasadas', 'Atrasadas'], ['caixa', 'Sem data'], ['concluidas', 'Concluídas']];
+const FILTERS = [['todas', 'Todas'], ['pendentes', 'Pendentes'], ['atrasadas', 'Atrasadas'], ['proximas', 'Próximos 7 dias'], ['caixa', 'Sem data'], ['concluidas', 'Concluídas']];
 function filteredTasks() {
   const { f, q, sort } = ui.filters, tdy = today(), nq = norm(q.trim());
+  const nextWeek = addDays(tdy, 7);
   let r = S.tasks.filter((t) => {
     if (f === 'pendentes' && t.done) return false;
     if (f === 'concluidas' && !t.done) return false;
     if (f === 'atrasadas' && (t.done || !t.dueDate || t.dueDate >= tdy)) return false;
+    if (f === 'proximas' && (t.done || !t.dueDate || t.dueDate <= tdy || t.dueDate > nextWeek)) return false;
     if (f === 'caixa' && (t.done || t.dueDate)) return false;
     if (f.startsWith('etq:') && !(t.tags || []).includes(f.slice(4))) return false;
     return !nq || norm(t.title).includes(nq) || (t.tags || []).some((g) => norm(g).includes(nq)) || norm(t.notes || '').includes(nq) || norm(t.groupTitle || '').includes(nq);
@@ -2166,7 +2719,7 @@ function taskListHtml() {
   const r = filteredTasks(), { f, sort } = ui.filters, tdy = today();
   if (!r.length) {
     const hasTasks = S.tasks.length > 0;
-    const hasFilters = f !== 'todas' || ui.filters.q.trim() !== '';
+      const hasFilters = f !== 'todas' || ui.filters.q.trim() !== '';
     const actions = hasTasks
       ? hasFilters ? h`<button type="button" class="btn" data-action="task-filters-clear">Limpar filtros</button>` : ''
       : hasFilters
@@ -2181,26 +2734,48 @@ function taskListHtml() {
   }
   if (!(sort === 'prazo' && (f === 'todas' || f === 'pendentes' || f.startsWith('etq:')))) return h`<ul class="list">${r.map(taskRow)}</ul>`;
   const G = [['Atrasadas', 'bad', (t) => !t.done && t.dueDate && t.dueDate < tdy], ['Hoje', '', (t) => !t.done && t.dueDate === tdy], ['Próximas', '', (t) => !t.done && t.dueDate && t.dueDate > tdy], ['Sem data', '', (t) => !t.done && !t.dueDate], ['Concluídas', '', (t) => t.done]];
-  return raw('<div style="display:flex;flex-direction:column;gap:16px">' + G.map(([l, c, fn]) => { const it = r.filter(fn); return it.length ? h`<section class="grp"><h3 class="gh ${c}">${l}<span class="n">${it.length}</span></h3><ul class="list">${it.map(taskRow)}</ul></section>`.s : ''; }).join('') + '</div>');
+  return raw('<div class="task-results-groups">' + G.map(([l, c, fn]) => { const it = r.filter(fn); return it.length ? h`<section class="grp"><h3 class="gh ${c}">${l}<span class="n">${it.length}</span></h3><ul class="list">${it.map(taskRow)}</ul></section>`.s : ''; }).join('') + '</div>');
 }
 function plansHtml() {
   const g = {};
   S.tasks.forEach((t) => { if (t.groupId) (g[t.groupId] ||= { title: t.groupTitle, items: [] }).items.push(t); });
   const plans = Object.entries(g); if (!plans.length) return '';
-  return h`<section class="card"><h2>Planos<i>.</i></h2><ul class="list">${plans.map(([id, p]) => { const d = p.items.filter((t) => t.done).length, pc = Math.round(d / p.items.length * 100); return h`<li><div class="grow"><div class="ttl">${p.title}</div><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${p.title}" style="margin:6px 0 2px"><span style="width:${pc}%"></span></div><span class="small muted">${d} de ${p.items.length} concluídas</span></div><button class="ibtn" data-action="del-plan" data-id="${id}" aria-label="Excluir plano ${p.title}">${icon('trash', 18)}</button></li>`; })}</ul></section>`;
+  return h`<section class="card"><h2>Planos<i>.</i></h2><ul class="list">${plans.map(([id, p]) => { const d = p.items.filter((t) => t.done).length, pc = Math.round(d / p.items.length * 100); return h`<li><div class="grow"><div class="ttl">${p.title}</div><div class="bar plan-progress" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${p.title}"><span style="width:${pc}%"></span></div><span class="small muted">${d} de ${p.items.length} concluídas</span></div><button class="ibtn" data-action="del-plan" data-id="${id}" aria-label="Excluir plano ${p.title}">${icon('trash', 18)}</button></li>`; })}</ul></section>`;
 }
 function taskCalendar() {
   const ym = ui.taskCal, [y, m] = ym.split('-').map(Number), ws = weekStartDay(), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate(), tdy = today();
+  const eventsByDay = new Map();
+  connectedGoogleCalendarAccounts().forEach((account) => account.events.forEach((event) => {
+    const dayEvents = eventsByDay.get(event.day) || [];
+    dayEvents.push(event);
+    eventsByDay.set(event.day, dayEvents);
+  }));
   const wd = Array.from({ length: 7 }, (_, i) => DIAS[(ws + i) % 7]);
   const by = {}; S.tasks.forEach((t) => { if (t.dueDate && t.dueDate.startsWith(ym) && !(t.done && ui.filters.f === 'pendentes')) (by[t.dueDate] = by[t.dueDate] || []).push(t); });
   const cells = []; for (let i = 0; i < (first.getDay() + 7 - ws) % 7; i++) cells.push('<span></span>');
   for (let d = 1; d <= n; d++) {
-    const k = `${ym}-${pad(d)}`, ts = by[k] || [], pend = ts.filter((t) => !t.done);
-    cells.push(`<button type="button" class="tc ${k === tdy ? 't' : ''} ${k === ui.taskDay ? 's' : ''} ${pend.some((t) => k < tdy) ? 'od' : ''}" data-action="tcal-day" data-d="${k}" aria-label="${d} de ${MESES_L[m - 1]}, ${pend.length} ${pend.length === 1 ? 'tarefa pendente' : 'tarefas pendentes'}"><b>${d}</b><i>${pend.length ? '<u class="has-tasks"></u>'.repeat(Math.min(pend.length, 3)) : ts.length ? '<u class="dn"></u>' : ''}</i></button>`);
+    const k = `${ym}-${pad(d)}`, ts = by[k] || [], pend = ts.filter((t) => !t.done), dayEvents = eventsByDay.get(k) || [];
+    const labels = [
+      `${pend.length} ${pend.length === 1 ? 'tarefa pendente' : 'tarefas pendentes'}`,
+      ...(dayEvents.length ? [`${dayEvents.length} ${dayEvents.length === 1 ? 'evento' : 'eventos'} das agendas conectadas`] : []),
+    ];
+    const markers = [
+      pend.length ? '<u class="has-tasks"></u>'.repeat(Math.min(pend.length, 3)) : ts.length ? '<u class="dn"></u>' : '',
+      dayEvents.length ? '<u class="google-event-dot"></u>' : '',
+    ].join('');
+    cells.push(`<button type="button" class="tc ${k === tdy ? 't' : ''} ${k === ui.taskDay ? 's' : ''} ${pend.some((t) => k < tdy) ? 'od' : ''}" data-action="tcal-day" data-d="${k}" aria-label="${d} de ${MESES_L[m - 1]}, ${labels.join(', ')}"><b>${d}</b><i>${markers}</i></button>`);
   }
   const day = S.tasks.filter((t) => t.dueDate === ui.taskDay).sort((a, b) => a.done - b.done || (a.time || '99:99').localeCompare(b.time || '99:99'));
+  const selectedEvents = eventsByDay.get(ui.taskDay) || [];
   return h`<div class="tcal-wrap"><div class="mnav"><button class="ibtn" data-action="tcal-month" data-n="-1" aria-label="Mês anterior">${icon('chevLeft', 20)}</button><b>${cap(ymLabel(ym))}</b><button class="ibtn" data-action="tcal-month" data-n="1" aria-label="Próximo mês">${icon('chevRight', 20)}</button></div>
-    <div class="tcal" role="group" aria-label="Calendário de tarefas">${wd.map((w) => h`<em>${w}</em>`)}${raw(cells.join(''))}</div></div>
+    ${googleCalendarPlanPanel()}
+    <div class="tcal" role="group" aria-label="Calendário de tarefas e eventos das agendas conectadas">${wd.map((w) => h`<em>${w}</em>`)}${raw(cells.join(''))}</div></div>
+    ${connectedGoogleCalendarAccounts().length ? h`<section class="card google-calendar-day" aria-labelledby="google-calendar-day-title">
+      <div class="head"><h3 id="google-calendar-day-title">Eventos · ${cap(longDate(ui.taskDay))}</h3><span class="badge">Somente leitura</span></div>
+      ${selectedEvents.length
+        ? h`<ul class="google-calendar-events">${selectedEvents.map((event) => h`<li><time>${event.time}</time><span class="grow"><b>${event.title}</b><small>${event.calendarName} · ${event.accountLabel}</small></span></li>`)}</ul>`
+        : h`<p class="small muted">Nenhum evento das agendas conectadas neste dia.</p>`}
+    </section>` : ''}
     <section class="card"><div class="head"><h3>${ui.taskDay === tdy ? 'Hoje' : cap(longDate(ui.taskDay))}</h3><span class="small muted">${day.filter((t) => !t.done).length} pendente(s)</span></div>
       ${day.length ? h`<ul class="list">${day.map(taskRow)}</ul>` : h`<p class="small muted">Nada marcado para este dia.</p>`}
       <button type="button" class="btn sm" data-action="task-new" data-due="${ui.taskDay}">${icon('plus', 16)}Adicionar tarefa neste dia</button></section>`;
@@ -2221,6 +2796,230 @@ function taskWeek() {
     </section>`)}</div>
   </div>`;
 }
+function googleCalendarPlanPanel() {
+  const accounts = connectedGoogleCalendarAccounts();
+  return h`<section class="card google-calendar-panel" aria-labelledby="google-calendar-title">
+    <div class="head"><div><h3 id="google-calendar-title">Agendas conectadas</h3><span class="badge">Somente leitura</span></div><a class="btn sm" href="/config?section=calendars">Gerenciar agendas</a></div>
+    <p class="small muted">${accounts.length
+      ? `${accounts.length} ${accounts.length === 1 ? 'conta Google conectada' : 'contas Google conectadas'}. Os eventos ficam disponíveis junto às tarefas enquanto esta aba estiver aberta.`
+      : 'Conecte uma ou mais contas Google em Ajustes para ver os eventos junto às suas tarefas.'}</p>
+  </section>`;
+}
+function googleCalendarSettingsPanel() {
+  const state = ui.googleCalendar;
+  const configured = googleCalendar.isConfigured();
+  const prepared = googleCalendar.isPrepared();
+  const busy = ['loading-sdk', 'authorizing', 'loading-calendars'].includes(state.status);
+  const statusText = {
+    'loading-sdk': 'Preparando a autorização segura do Google…',
+    authorizing: 'Aguardando sua autorização do Google…',
+    'loading-calendars': 'Carregando seus calendários…',
+  }[state.status];
+  return h`<section class="card google-calendar-panel" aria-labelledby="google-calendar-settings-title">
+    <div class="head">
+      <div><h2 id="google-calendar-settings-title">Google Calendar<i>.</i></h2><span class="badge">Somente leitura</span></div>
+    </div>
+    <p class="small muted">Conecte várias contas Google e escolha quais calendários aparecem em Planejar. O Aurora não cria nem altera eventos. Autorizações e eventos ficam somente nesta aba e precisam ser conectados novamente depois de recarregar ou fechar a página.</p>
+    ${!configured ? h`<p class="small" role="alert">Integração indisponível: configure <code>VITE_GOOGLE_CALENDAR_CLIENT_ID</code> neste ambiente.</p>` : ''}
+    ${configured && !prepared && !busy ? h`<button type="button" class="btn" data-action="google-calendar-prepare">${state.status === 'error' ? 'Tentar novamente' : 'Adicionar conta Google'}</button>` : ''}
+    ${configured && prepared && !busy ? h`<button type="button" class="btn primary" data-action="google-calendar-authorize">Autorizar acesso do Google Calendar</button>` : ''}
+    ${statusText ? h`<p class="small muted" role="status" aria-live="polite">${statusText}</p>` : ''}
+    ${state.error ? h`<p class="small google-calendar-error" role="alert">${state.error}</p>` : ''}
+    ${state.accounts.length ? h`<div class="google-calendar-accounts" aria-label="Contas Google conectadas">${state.accounts.map((account) => {
+      const selected = new Set(account.selectedIds);
+      const connected = account.service.isConnected();
+      return h`<section class="google-calendar-account" aria-labelledby="google-calendar-account-${account.id}">
+        <div class="head"><div><h3 id="google-calendar-account-${account.id}">${account.label}</h3><span class="badge">${connected ? 'Conectada' : 'Acesso expirado · remova e adicione novamente'}</span></div>
+          <div class="row"><button type="button" class="btn sm" data-action="google-calendar-refresh" data-account-id="${account.id}" ${!connected || account.status === 'loading-events' ? raw('disabled') : ''}>Atualizar</button><button type="button" class="btn sm ghost" data-action="google-calendar-disconnect" data-account-id="${account.id}">Desconectar</button></div>
+        </div>
+        ${account.error ? h`<p class="small google-calendar-error" role="alert">${account.error}</p>` : ''}
+        ${account.status === 'loading-events' ? h`<p class="small muted" role="status">Buscando eventos deste mês…</p>` : ''}
+        ${account.calendars.length ? h`<div class="google-calendar-sources" aria-label="Calendários de ${account.label}">
+          <span class="small muted">Calendários exibidos</span>
+          ${account.calendars.map((calendar) => h`<button type="button" class="google-calendar-source" data-action="google-calendar-toggle" data-account-id="${account.id}" data-calendar-id="${calendar.id}" aria-pressed="${selected.has(calendar.id)}" ${!connected || busy || account.status === 'loading-events' ? raw('disabled') : ''}>${selected.has(calendar.id) ? icon('check', 15) : icon('plus', 15)}<span>${calendar.name}${calendar.primary ? ' · principal' : ''}</span></button>`)}
+        </div>` : ''}
+      </section>`;
+    })}</div>` : ''}
+    <p class="fine">Para remover uma permissão concedida ao Aurora, gerencie o acesso nas <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">permissões da sua Conta Google</a>.</p>
+  </section>`;
+}
+function googleCalendarRange(month) {
+  const [year, monthNumber] = month.split('-').map(Number);
+  return {
+    start: new Date(year, monthNumber - 1, 1),
+    end: new Date(year, monthNumber, 1),
+  };
+}
+function resetGoogleCalendarState() {
+  googleCalendar.clear();
+  ui.googleCalendar.requestId += 1;
+  ui.googleCalendar = { status: 'disconnected', accounts: [], error: '', requestId: ui.googleCalendar.requestId };
+}
+function connectedGoogleCalendarAccounts() {
+  const accounts = [];
+  ui.googleCalendar.accounts.forEach((account) => {
+    if (account.service.isConnected()) accounts.push(account);
+    else if (account.events.length) {
+      account.events = [];
+      account.loadedMonth = '';
+      account.status = 'disconnected';
+    }
+  });
+  return accounts;
+}
+async function loadGoogleCalendarEvents(accountIds = connectedGoogleCalendarAccounts().map((account) => account.id)) {
+  const state = ui.googleCalendar;
+  const month = ui.taskCal;
+  const requestId = ++state.requestId;
+  const accounts = connectedGoogleCalendarAccounts().filter((account) => accountIds.includes(account.id));
+  accounts.forEach((account) => {
+    account.events = [];
+    account.loadedMonth = '';
+    account.error = '';
+    account.status = 'loading-events';
+  });
+  render();
+  const range = googleCalendarRange(month);
+  const results = await Promise.all(accounts.map(async (account) => {
+    if (!account.selectedIds.length) return { account, events: [] };
+    try {
+      const events = await googleCalendar.getEvents(account, account.selectedIds, range);
+      return { account, events };
+    } catch (error) {
+      return {
+        account,
+        error: error instanceof Error ? error.message : 'Não foi possível carregar os eventos deste calendário.',
+      };
+    }
+  }));
+  if (state !== ui.googleCalendar || state.requestId !== requestId || ui.taskCal !== month) return;
+  results.forEach(({ account, events, error }) => {
+    if (error) {
+      account.status = account.service.isConnected() ? 'error' : 'disconnected';
+      account.error = error;
+      account.events = [];
+      return;
+    }
+    const names = new Map(account.calendars.map((calendar) => [calendar.id, calendar.name]));
+    account.events = events.map((event) => ({
+      ...event,
+      accountLabel: account.label,
+      calendarName: names.get(event.calendarId) || 'Google Calendar',
+    }));
+    account.loadedMonth = month;
+    account.status = 'connected';
+  });
+  render();
+}
+async function loadGoogleCalendarList() {
+  const state = ui.googleCalendar;
+  const service = googleCalendarPendingService;
+  if (!service) throw new Error('A autorização do Google foi perdida. Inicie a conexão novamente.');
+  const requestId = ++state.requestId;
+  state.status = 'loading-calendars';
+  state.error = '';
+  render();
+  try {
+    const calendars = await service.getCalendars();
+    if (ui.googleCalendar !== state || state.requestId !== requestId || googleCalendarPendingService !== service) return;
+    if (!calendars.length) throw new Error('Nenhum calendário com permissão de leitura foi encontrado.');
+    const primary = calendars.find((calendar) => calendar.primary);
+    const accountIdentity = primary?.id || '';
+    if (accountIdentity && state.accounts.some((account) => account.identity === accountIdentity)) {
+      throw new Error('Esta conta Google já está conectada nesta aba.');
+    }
+    const primaryIds = calendars.filter((calendar) => calendar.primary).map((calendar) => calendar.id);
+    const selectedIds = primaryIds.length
+      ? primaryIds
+      : calendars.filter((calendar) => calendar.selected).map((calendar) => calendar.id);
+    if (!selectedIds.length) selectedIds.push(calendars[0].id);
+    const account = {
+      id: String(++googleCalendarConnectionSequence),
+      identity: accountIdentity,
+      label: accountIdentity.includes('@') ? accountIdentity : `Conta Google ${state.accounts.length + 1}`,
+      service,
+      calendars,
+      selectedIds,
+      events: [],
+      error: '',
+      status: 'connected',
+      loadedMonth: '',
+    };
+    state.accounts.push(account);
+    googleCalendarPendingService = null;
+    state.status = 'connected';
+    state.error = '';
+    render();
+    await loadGoogleCalendarEvents([account.id]);
+  } catch (error) {
+    if (ui.googleCalendar !== state || state.requestId !== requestId) return;
+    state.status = 'error';
+    state.error = error instanceof Error ? error.message : 'Não foi possível carregar seus calendários do Google.';
+    service.clear();
+    if (googleCalendarPendingService === service) googleCalendarPendingService = null;
+    render();
+  }
+}
+function prepareGoogleCalendar() {
+  if (!googleCalendar.isConfigured()) return toast('A conexão com o Google Calendar ainda não foi configurada neste ambiente.');
+  const state = ui.googleCalendar;
+  state.status = 'loading-sdk';
+  state.error = '';
+  render();
+  void googleCalendar.prepare().then(() => {
+    if (ui.googleCalendar !== state) return;
+    state.status = 'ready';
+    render();
+  }).catch((error) => {
+    if (ui.googleCalendar !== state) return;
+    state.status = 'error';
+    state.error = error instanceof Error ? error.message : 'Não foi possível preparar a conexão com o Google Calendar.';
+    render();
+  });
+}
+function authorizeGoogleCalendar() {
+  const state = ui.googleCalendar;
+  const requestId = ++state.requestId;
+  let authorization;
+  try {
+    authorization = googleCalendar.authorize();
+  } catch (error) {
+    ui.googleCalendar.status = 'error';
+    ui.googleCalendar.error = error instanceof Error ? error.message : 'Não foi possível iniciar a autorização do Google Calendar.';
+    render();
+    return;
+  }
+  state.status = 'authorizing';
+  state.error = '';
+  render();
+  void authorization.then(() => {
+    if (ui.googleCalendar !== state || state.requestId !== requestId) return;
+    return loadGoogleCalendarList();
+  }).catch((error) => {
+    if (ui.googleCalendar !== state || state.requestId !== requestId) return;
+    state.status = googleCalendar.isPrepared() ? 'ready' : 'error';
+    state.error = error instanceof Error ? error.message : 'Não foi possível autorizar a leitura do Google Calendar.';
+    render();
+  });
+}
+function toggleGoogleCalendar(accountId, calendarId) {
+  const account = ui.googleCalendar.accounts.find((item) => item.id === accountId);
+  if (!account?.service.isConnected() || !account.calendars.some((calendar) => calendar.id === calendarId)) return;
+  account.selectedIds = account.selectedIds.includes(calendarId)
+    ? account.selectedIds.filter((id) => id !== calendarId)
+    : [...account.selectedIds, calendarId];
+  void loadGoogleCalendarEvents([account.id]);
+}
+function disconnectGoogleCalendar(accountId) {
+  const index = ui.googleCalendar.accounts.findIndex((account) => account.id === accountId);
+  if (index < 0) return;
+  const [account] = ui.googleCalendar.accounts.splice(index, 1);
+  account.service.clear();
+  ui.googleCalendar.requestId += 1;
+  render();
+  void loadGoogleCalendarEvents();
+  toast('A conta foi desconectada desta aba.');
+}
 function viewPlanejar() {
   const f = ui.filters;
   const todayKey = today();
@@ -2229,32 +3028,41 @@ function viewPlanejar() {
   const todayPending = pendingTasks.filter((task) => task.dueDate === todayKey).length;
   const overdueCount = pendingTasks.filter((task) => task.dueDate && task.dueDate < todayKey).length;
   const upcomingCount = pendingTasks.filter((task) => task.dueDate > todayKey && task.dueDate <= nextWeek).length;
+  const inboxCount = pendingTasks.filter((task) => !task.dueDate).length;
   const todaySummary = todayPending
     ? `${todayPending} ${plural(todayPending, 'tarefa marcada', 'tarefas marcadas')} para hoje`
     : 'Nenhuma tarefa com prazo para hoje';
   const overdueSummary = overdueCount
     ? `${overdueCount} ${plural(overdueCount, 'tarefa atrasada', 'tarefas atrasadas')}`
     : 'Nenhuma tarefa atrasada';
-  return h`${pageTitle('Planejar')}${areaGuideButton('planejar')}
+  const planningSummary = overdueCount
+    ? `${overdueSummary}. Comece pelo que já passou do prazo.`
+    : todayPending
+      ? `${todaySummary}. Veja o que vem depois e ajuste sua semana.`
+      : upcomingCount
+        ? `${upcomingCount} ${plural(upcomingCount, 'tarefa nos próximos dias', 'tarefas nos próximos dias')}. Seu dia está livre para organizar.`
+        : 'Seu plano está em dia. Adicione uma tarefa ou organize os próximos dias.';
+  return h`${areaPageTitle('planejar', 'Planejar')}
     <section class="card qa-card planning-overview" aria-labelledby="planning-overview-title">
       <div class="planning-overview-copy">
-        <span class="section-kicker">Resumo de tarefas</span>
-        <h2 id="planning-overview-title">Tarefas por prazo<i>.</i></h2>
-        <p>${todaySummary}. ${overdueSummary}.</p>
+        <span class="section-kicker">Seu próximo passo</span>
+        <h2 id="planning-overview-title">${overdueCount ? 'Vamos reorganizar o que passou.' : 'Seu plano, com clareza.'}<i>.</i></h2>
+        <p>${planningSummary}</p>
         <div class="planning-overview-actions"><button type="button" class="btn primary" data-action="task-new">${icon('plus', 16)}Nova tarefa</button></div>
       </div>
-      <dl class="planning-overview-stats" aria-label="Resumo das tarefas pendentes">
-        <div><dt>Para hoje</dt><dd>${todayPending}</dd></div>
-        <div><dt>Atrasadas</dt><dd>${overdueCount}</dd></div>
-        <div><dt>Próximos 7 dias</dt><dd>${upcomingCount}</dd></div>
-      </dl>
+      <div class="planning-overview-stats" role="group" aria-label="Filtrar tarefas por prazo">
+        <button type="button" class="planning-overview-stat" data-action="planning-filter" data-f="pendentes" aria-pressed="${ui.planView === 'lista' && f.f === 'pendentes' && !f.q}"><span>Pendentes</span><b>${pendingTasks.length}</b></button>
+        <button type="button" class="planning-overview-stat" data-action="planning-filter" data-f="atrasadas" aria-pressed="${ui.planView === 'lista' && f.f === 'atrasadas' && !f.q}"><span>Atrasadas</span><b>${overdueCount}</b></button>
+        <button type="button" class="planning-overview-stat" data-action="planning-filter" data-f="proximas" aria-pressed="${ui.planView === 'lista' && f.f === 'proximas' && !f.q}"><span>Próximos 7 dias</span><b>${upcomingCount}</b></button>
+        <button type="button" class="planning-overview-stat" data-action="planning-filter" data-f="caixa" aria-pressed="${ui.planView === 'lista' && f.f === 'caixa' && !f.q}"><span>Sem data</span><b>${inboxCount}</b></button>
+      </div>
     </section>
-    <section class="planning-shortcuts" aria-label="Atalhos de planejamento"><span>Atenção ao seu plano</span><button type="button" data-action="plan-view" data-v="semana">${icon('calendarCheck', 16)}Organizar a semana</button><button type="button" data-action="plan-view" data-v="revisao">${icon('chart', 16)}Fazer revisão semanal</button><a href="#pomodoro">${icon('clock', 16)}Usar Pomodoro</a></section>
+    <section class="planning-shortcuts" aria-label="Atalhos de planejamento"><span>Atenção ao seu plano</span><button type="button" data-action="plan-view" data-v="semana">${icon('calendarCheck', 16)}Organizar a semana</button><button type="button" data-action="plan-view" data-v="revisao">${icon('chart', 16)}Fazer revisão semanal</button><a href="/pomodoro">${icon('clock', 16)}Usar Pomodoro</a></section>
     <section class="card plain" aria-labelledby="mt"><h2 id="mt" class="sr">Minhas tarefas</h2>
       <div class="seg" role="group" aria-label="Modo de visualização"><button type="button" aria-pressed="${ui.planView === 'lista'}" data-action="plan-view" data-v="lista">${icon('list', 16)}Lista</button><button type="button" aria-pressed="${ui.planView === 'calendario'}" data-action="plan-view" data-v="calendario">${icon('calendar', 16)}Calendário</button><button type="button" aria-pressed="${ui.planView === 'semana'}" data-action="plan-view" data-v="semana">${icon('calendarCheck', 16)}Semana</button><button type="button" aria-pressed="${ui.planView === 'revisao'}" data-action="plan-view" data-v="revisao">${icon('chart', 16)}Revisão</button></div>
       ${ui.planView === 'calendario' ? taskCalendar() : ui.planView === 'semana' ? taskWeek() : ui.planView === 'revisao' ? weeklyReviewView() : h`<div class="scroll-x" role="group" aria-label="Filtrar tarefas">${FILTERS.map(([k, l]) => h`<button class="chip" aria-pressed="${f.f === k}" data-action="set-filter" data-f="${k}">${l}</button>`)}${allTags().map((g) => h`<button class="chip" aria-pressed="${f.f === 'etq:' + g}" data-action="set-filter" data-f="${'etq:' + g}">#${g}</button>`)}</div>
       <div class="row"><label class="search"><span class="sr">Buscar tarefas</span>${icon('search', 18)}<input type="search" id="q" data-keep value="${f.q}" placeholder="Buscar tarefas" data-input="search"></label>
-        <label style="flex:0 0 132px"><span class="sr">Ordenar</span><select id="sortsel" data-change="sort">${[['prazo', 'Por prazo'], ['prioridade', 'Prioridade'], ['recentes', 'Recentes'], ['manual', 'Manual']].map(([k, l]) => h`<option value="${k}" ${f.sort === k ? raw('selected') : ''}>${l}</option>`)}</select></label></div>
+        <label class="task-sort-field"><span class="sr">Ordenar</span><select id="sortsel" data-change="sort">${[['prazo', 'Por prazo'], ['prioridade', 'Prioridade'], ['recentes', 'Recentes'], ['manual', 'Manual']].map(([k, l]) => h`<option value="${k}" ${f.sort === k ? raw('selected') : ''}>${l}</option>`)}</select></label></div>
       <div id="task-results" aria-live="polite">${taskListHtml()}</div>`}</section>
     ${plansHtml()}`;
 }
@@ -2311,34 +3119,42 @@ function habitYearHeat(habit) {
     <p class="habit-year-legend small muted"><span class="habit-year-cell"></span>não programado <span class="habit-year-cell is-missed"></span>não feito <span class="habit-year-cell is-skipped"></span>pulado <span class="habit-year-cell is-done"></span>feito</p>
   </details>`;
 }
-function remainingHabitSuggestions() {
-  const names = new Set(S.habits.map((habit) => norm(habit.name)));
-  const hasWaterHabit = S.habits.some(isWaterHabit);
-  return SUGGESTED_HABITS.filter((suggestion) => (
-    !names.has(norm(suggestion.name))
-    && !(suggestion.id === 'water' && hasWaterHabit)
-  ));
-}
 function updateHabitIdeaFilters() {
+  const remaining = remainingHabitSuggestions(S.habits);
   const suggestions = filterSuggestedHabits(
-    remainingHabitSuggestions(),
-    ui.habitIdeaQuery,
+    remaining,
     ui.habitIdeaCategory,
+    ui.habitIdeaTag,
+    ui.habitIdeaQuery,
   );
   const visibleIds = new Set(suggestions.map((suggestion) => suggestion.id));
+  const defaultView = ui.habitIdeaCategory === 'all'
+    && ui.habitIdeaTag === 'all'
+    && !String(ui.habitIdeaQuery || '').trim();
+  const previewOnly = defaultView && !ui.habitIdeasExpanded;
+  const firstUsePreview = S.habits.length === 0 && previewOnly;
   document.querySelectorAll('[data-habit-idea]').forEach((button) => {
-    button.hidden = !visibleIds.has(button.dataset.id);
+    button.hidden = !visibleIds.has(button.dataset.id) || (previewOnly && button.dataset.preview === 'true');
   });
+  const ideaTools = document.querySelector('.habit-idea-tools');
+  if (ideaTools) ideaTools.hidden = firstUsePreview;
+  const ideaCategories = document.querySelector('.habit-idea-categories');
+  if (ideaCategories) ideaCategories.classList.toggle('is-preview', firstUsePreview);
   document.querySelectorAll('.habit-idea-section').forEach((section) => {
     section.hidden = !section.querySelector('[data-habit-idea]:not([hidden])');
-  });
-  document.querySelectorAll('[data-habit-idea-filter]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.id === ui.habitIdeaCategory));
   });
   const count = document.querySelector('[data-habit-idea-count]');
   if (count) count.textContent = `${suggestions.length} ${plural(suggestions.length, 'ideia encontrada', 'ideias encontradas')}`;
   const emptyState = document.querySelector('[data-habit-idea-empty]');
   if (emptyState) emptyState.hidden = suggestions.length > 0;
+  const clearButton = document.querySelector('[data-action="habit-ideas-clear"]');
+  if (clearButton) clearButton.hidden = defaultView;
+  const expandButton = document.querySelector('[data-action="habit-ideas-expand"]');
+  if (expandButton) {
+    expandButton.hidden = !defaultView || suggestions.length <= 4;
+    expandButton.setAttribute('aria-expanded', String(ui.habitIdeasExpanded));
+    expandButton.textContent = ui.habitIdeasExpanded ? 'Mostrar menos ideias' : `Ver todas as ${suggestions.length} ideias`;
+  }
 }
 const HABIT_COLOR_NAMES = ['Rosa', 'Coral', 'Âmbar', 'Verde-claro', 'Verde', 'Azul-claro', 'Azul', 'Lilás', 'Roxo', 'Vermelho', 'Cinza', 'Marrom'];
 function habitWaterTracker(habit) {
@@ -2377,150 +3193,32 @@ function habitRow(habit) {
   const orderIndex = orderList.indexOf(habit);
   const circleLabel = `${skipped ? 'Dia pulado' : done ? 'Desmarcar' : 'Marcar como feito'}: ${habit.name}`;
   return h`<li class="habit-row${done ? ' is-done' : ''}${pending ? ' is-pending' : ''}${canCheck ? '' : ' is-off'}" data-habit-id="${habit.id}" style="--hc:${color}">
-    <button type="button" class="habit-circle" data-action="habit-check" data-id="${habit.id}" aria-pressed="${done}" aria-label="${circleLabel}" ${canCheck ? '' : raw('disabled')}>
+    <button type="button" class="habit-circle" data-action="habit-check" data-id="${habit.id}" aria-pressed="${String(done)}" aria-label="${circleLabel}" ${canCheck ? '' : raw('disabled')}>
       <span class="habit-circle-icon">${icon(habitIconKey(habit), 22)}</span><span class="habit-circle-check">${icon('check', 22)}</span>
     </button>
     <details class="habit-more" id="d-hab-${habit.id}" ${open}>
       <summary><span class="habit-main"><span class="habit-title">${habit.name}${status === 'paused' ? h` <span class="badge">Pausado</span>` : ''}</span><span class="habit-sub">${canCheck && stats.goalMet ? h`${icon('sparkles', 13)}Meta da semana cumprida · ` : ''}${sub}</span></span>${icon('chevDown', 18, 'chev')}</summary>
       <div class="habit-more-body">
         ${habitWaterTracker(habit)}
-        <div class="habit-week" role="group" aria-label="Esta semana: ${stats.completedThisWeek} de ${target} dias. Toque num dia que passou para marcar ou desmarcar.">${stats.week.map((w) => {
-          const stateLabel = `${longDate(w.day)}: ${w.skipped ? 'dia pulado' : w.completed ? 'concluído' : w.scheduled ? (w.day > today() ? 'programado' : 'não concluído') : 'não programado'}`;
-          const editable = saved && status === 'active' && w.scheduled && w.day <= today();
-          return h`<button type="button" class="habit-dot${w.completed ? ' is-done' : ''}${w.skipped ? ' is-skipped' : ''}${!w.scheduled ? ' is-off' : ''}${w.day === today() ? ' is-today' : ''}" data-action="habit-day" data-id="${habit.id}" data-d="${w.day}" aria-pressed="${w.completed}" aria-label="${stateLabel}" ${editable ? '' : raw('disabled')}><i aria-hidden="true">${DIAS[pk(w.day).getDay()].slice(0, 1)}</i></button>`;
-        })}</div>
         <p class="small muted">${habitDaysLabel(habit)}${habit.remind ? ` · lembrete ${habit.remind}` : ''}<br>${stats.completedThisWeek} de ${target} nesta semana</p>
         ${habitMonthlyHistory(habit)}${saved ? habitYearHeat(habit) : ''}
-        ${saved ? h`<div class="row habit-actions">${status !== 'archived' ? h`<button type="button" class="ibtn" data-action="habit-move" data-dir="-1" data-id="${habit.id}" aria-label="Mover ${habit.name} para cima" ${orderIndex <= 0 ? raw('disabled') : ''}>${icon('arrowUp', 18)}</button><button type="button" class="ibtn" data-action="habit-move" data-dir="1" data-id="${habit.id}" aria-label="Mover ${habit.name} para baixo" ${orderIndex < 0 || orderIndex >= orderList.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 18)}</button>` : ''}${status === 'active' && dayOn && !done ? h`<button type="button" class="btn sm ghost" data-action="habit-skip" data-id="${habit.id}" aria-pressed="${skipped}">${skipped ? 'Desfazer pulo' : 'Pular hoje'}</button>` : ''}<button type="button" class="btn sm" data-action="habit-edit-open" data-id="${habit.id}">${icon('pencil', 15)}Editar</button><button type="button" class="btn sm" data-action="habit-toggle-pause" data-id="${habit.id}">${icon(status === 'active' ? 'pause' : 'play', 15)}${status === 'active' ? 'Pausar' : 'Retomar'}</button><button type="button" class="btn sm ghost" data-action="habit-archive" data-id="${habit.id}">${icon('archive', 15)}Arquivar</button></div>` : ''}
+        ${saved ? h`<details class="habit-management"><summary>Gerenciar hábito${icon('chevDown', 16, 'habit-management-indicator')}</summary><div class="row habit-actions">${status !== 'archived' ? h`<button type="button" class="ibtn" data-action="habit-move" data-dir="-1" data-id="${habit.id}" aria-label="Mover ${habit.name} para cima" ${orderIndex <= 0 ? raw('disabled') : ''}>${icon('arrowUp', 18)}</button><button type="button" class="ibtn" data-action="habit-move" data-dir="1" data-id="${habit.id}" aria-label="Mover ${habit.name} para baixo" ${orderIndex < 0 || orderIndex >= orderList.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 18)}</button>` : ''}${status === 'active' && dayOn && !done ? h`<button type="button" class="btn sm ghost" data-action="habit-skip" data-id="${habit.id}" aria-pressed="${skipped}">${skipped ? 'Desfazer pulo' : 'Pular hoje'}</button>` : ''}<button type="button" class="btn sm" data-action="habit-edit-open" data-id="${habit.id}">${icon('pencil', 15)}Editar</button><button type="button" class="btn sm" data-action="habit-toggle-pause" data-id="${habit.id}">${icon(status === 'active' ? 'pause' : 'play', 15)}${status === 'active' ? 'Pausar' : 'Retomar'}</button><button type="button" class="btn sm ghost" data-action="habit-archive" data-id="${habit.id}">${icon('archive', 15)}Arquivar</button><button type="button" class="btn sm danger" data-action="habit-delete" data-id="${habit.id}">${icon('trash', 15)}Excluir</button></div></details>` : ''}
       </div>
     </details>
+    <div class="habit-week" role="group" aria-label="Esta semana: ${stats.completedThisWeek} de ${target} dias. Toque num dia que passou para marcar ou desmarcar.">${stats.week.map((w) => {
+      const stateLabel = `${longDate(w.day)}: ${w.skipped ? 'dia pulado' : w.completed ? 'concluído' : w.scheduled ? (w.day > today() ? 'programado' : 'não concluído') : 'não programado'}`;
+      const editable = saved && status === 'active' && w.scheduled && w.day <= today();
+      return h`<button type="button" class="habit-dot${w.completed ? ' is-done' : ''}${w.skipped ? ' is-skipped' : ''}${!w.scheduled ? ' is-off' : ''}${w.day === today() ? ' is-today' : ''}" data-action="habit-day" data-id="${habit.id}" data-d="${w.day}" aria-pressed="${w.completed}" aria-label="${stateLabel}" ${editable ? '' : raw('disabled')}><i aria-hidden="true">${DIAS[pk(w.day).getDay()].slice(0, 1)}</i></button>`;
+    })}</div>
   </li>`;
 }
 function viewHabits() {
-  if (!areaOn('habits')) return h`${pageTitle('Hábitos')}${areaGuideButton('habitos')}${gate('habits', 'Hábitos')}`;
-  if (!habitsTemplate) {
-    if (!habitsTemplatePromise && !habitsTemplateError) requestHabitsTemplate();
-    return habitsTemplateError
-      ? h`${pageTitle('Hábitos')}${areaGuideButton('habitos')}<section class="card" role="alert"><p>Não foi possível carregar a área de Hábitos.</p><button class="btn" data-action="retry-habits-template">Tentar novamente</button></section>`
-      : h`${pageTitle('Hábitos')}${areaGuideButton('habitos')}<section class="card" role="status">Carregando Hábitos…</section>`;
-  }
-  const suggestions = remainingHabitSuggestions();
-  const live = S.habits.filter((habit) => (habit.status || 'active') !== 'archived');
-  const archived = S.habits.filter((habit) => habit.status === 'archived');
-  const overview = habitWeekOverview(
-    live,
-    today(),
-    weekStartDay(),
-    habitCompletedFor,
-    (habit, day) => habitIsSkipped(habit, day, today()),
-  );
-  const weekReview = habitWeekReview(
-    live,
-    today(),
-    weekStartDay(),
-    habitCompletedFor,
-    (habit, day) => habitIsSkipped(habit, day, today()),
-  );
-  const hasReminders = live.some((habit) => habit.status === 'active' && habit.remind);
-  const pushStatus = hasReminders ? getPomodoroPushStatus() : null;
-  const pushButtonDisabled = ui.pushBusy || (pushStatus && !pushStatus.enabled
-    && (!pushStatus.configured || !pushStatus.supported || pushStatus.permission === 'denied'));
-  const dow = pk(today()).getDay();
-  const todays = live.filter((habit) => (habit.status || 'active') === 'active' && habit.days.includes(dow));
-  const others = live.filter((habit) => !todays.includes(habit));
-  const skippedN = todays.filter((habit) => habitIsSkipped(habit, today(), today())).length;
-  const eligibleToday = todays.length - skippedN;
-  const doneN = todays.filter((habit) => !habitIsSkipped(habit, today(), today()) && habitCompletedFor(habit, today())).length;
-  const pct = eligibleToday ? Math.round(doneN / eligibleToday * 100) : 0;
-  const todaySummary = eligibleToday
-    ? `${doneN} de ${eligibleToday} ${plural(eligibleToday, 'hábito', 'hábitos')} ${doneN === eligibleToday ? '— tudo feito!' : 'feitos'}${skippedN ? ` · ${skippedN} ${plural(skippedN, 'dia pulado', 'dias pulados')}` : ''}`
-    : skippedN ? `${skippedN} ${plural(skippedN, 'dia pulado hoje', 'dias pulados hoje')}` : 'Nenhum hábito programado para hoje.';
-  const ideasOpen = ui.openDetails.ideas ?? S.habits.length === 0 ? raw('open') : '';
-  const suggestionGroups = SUGGESTED_HABIT_CATEGORIES
-    .map((category) => ({
-      ...category,
-      habits: suggestions.filter((suggestion) => suggestion.category === category.id),
-    }))
-    .filter((category) => category.habits.length);
-  const matchingIdeaIds = new Set(filterSuggestedHabits(
-    suggestions,
-    ui.habitIdeaQuery,
-    ui.habitIdeaCategory,
-  ).map((suggestion) => suggestion.id));
-  const ideaCategoryFilters = [
-    { id: 'all', title: 'Todas', count: suggestions.length },
-    ...suggestionGroups.map((category) => ({
-      id: category.id,
-      title: category.title,
-      count: category.habits.length,
-    })),
-  ];
-  const slots = {
-    'page-title': h`${pageTitle('Hábitos')}`.s,
-    'area-guide-button': areaGuideButton('habitos').s,
-    'today-summary': h`${todaySummary}`.s,
-    'add-icon': icon('plus', 16).s,
-    'today-progress': eligibleToday
-      ? h`<div class="habit-today-bar" role="progressbar" aria-label="Hábitos concluídos hoje, sem contar dias pulados" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>`.s
-      : '',
-    'todays-habits': todays.length
-      ? h`<ul class="habit-list" aria-label="Hábitos de hoje">${todays.map((habit) => habitRow(habit))}</ul>`.s
-      : empty('Dia livre', 'Crie um hábito ou escolha uma ideia abaixo.', h`<button type="button" class="btn" data-action="habit-new">${icon('plus', 16)}Novo hábito</button>`, 'check').s,
-    'reminder-note': hasReminders
-      ? h`<div class="habit-reminder-note">
-        <p>O horário é uma preferência. Com autorização, você também pode receber avisos do sistema fora do app; a entrega depende da rede e do serviço de notificações.</p>
-        <button type="button" class="btn sm" data-action="habit-push-toggle" aria-pressed="${pushStatus.enabled ? 'true' : 'false'}" ${pushButtonDisabled ? raw('disabled') : ''}>${ui.pushBusy ? 'Atualizando…' : pushStatus.enabled ? 'Desativar avisos neste dispositivo' : 'Ativar avisos fora do app'}</button>
-        <p class="small muted" role="status" aria-live="polite">${preserveCopyTerms(ui.habitPushNotice || pushStatus.message)}</p>
-        <p class="small muted">A inscrição é compartilhada com o Pomodoro neste dispositivo; desativá-la interrompe os avisos de ambos. O serviço recebe somente dias, horários e fuso, sem nomes de hábitos.</p>
-      </div>`.s
-      : '',
-    'week-overview': h`<section class="card habit-week-overview" aria-labelledby="habit-week-overview-title">
-      <div><h2 id="habit-week-overview-title">Sua semana até agora<i>.</i></h2><p class="small muted">${overview.planned
-        ? `Você marcou ${overview.completed} de ${overview.planned} dias programados até hoje.`
-        : 'Ainda não há dias ativos programados nesta semana.'}</p></div>
-      ${overview.planned ? h`<progress value="${overview.completed}" max="${overview.planned}" aria-label="Consistência dos hábitos nesta semana"></progress>` : ''}
-      ${weekReview.length ? h`<details class="habit-review" id="d-habit-review" ${ui.openDetails['habit-review'] ? raw('open') : ''}>
-        <summary><span><b>Revisar cada hábito</b><small>Veja seu ritmo e ajuste o plano quando precisar.</small></span><span class="habit-count">${weekReview.length}</span>${icon('chevDown', 16, 'habit-disclosure-indicator')}</summary>
-        <ul aria-label="Resumo semanal por hábito">${weekReview.map(({ habit, completed, planned, weeklyTarget, goalMet }) => {
-          const target = weeklyTarget ?? planned;
-          const progress = target ? Math.min(completed, target) : 0;
-          const summary = weeklyTarget !== null
-            ? `${completed} de ${weeklyTarget} na meta semanal · ${planned} ${plural(planned, 'dia programado', 'dias programados')} até hoje`
-            : planned
-              ? `${completed} de ${planned} ${plural(planned, 'dia programado', 'dias programados')} até hoje`
-              : 'Ainda sem dias programados nesta semana.';
-          return h`<li style="--hc:${habitColor(habit)}">
-            <span class="home-habit-icon">${icon(habitIconKey(habit), 18)}</span>
-            <div class="habit-review-copy"><b>${habit.name}</b><p>${summary}</p>
-              ${target ? h`<progress value="${progress}" max="${target}" aria-label="Progresso de ${habit.name} na meta semanal"></progress>` : ''}
-              ${goalMet ? h`<small>Meta semanal alcançada</small>` : ''}
-            </div>
-            <button type="button" class="btn sm" data-action="habit-edit-open" data-id="${habit.id}" aria-label="Ajustar ${habit.name}">Ajustar</button>
-          </li>`;
-        })}</ul>
-      </details>` : ''}
-      ${overview.paused.length ? h`<details class="habit-resume-list"><summary>Hábitos que você pode retomar <span class="habit-count">${overview.paused.length}</span>${icon('chevDown', 16, 'habit-disclosure-indicator')}</summary><ul>${overview.paused.map((habit) => h`<li><span class="user-value">${habit.name}</span><button type="button" class="btn sm" data-action="habit-toggle-pause" data-id="${habit.id}">Retomar</button></li>`)}</ul></details>` : ''}
-    </section>`.s,
-    'other-habits': others.length
-      ? h`<details class="card habit-others" id="d-others" ${ui.openDetails.others ? raw('open') : ''}><summary><b>Fora de hoje</b><span class="habit-count">${others.length}</span>${icon('chevDown', 18, 'chev')}</summary><ul class="habit-list">${others.map((habit) => habitRow(habit))}</ul></details>`.s
-      : '',
-    'habit-ideas': suggestions.length
-      ? h`<details class="card habit-ideas" id="d-ideas" ${ideasOpen}>
-        <summary><span><b>Ideias de hábitos</b><small>Encontre uma ideia e personalize antes de adicionar.</small></span><span class="habit-count">${suggestions.length}</span>${icon('chevDown', 18, 'chev')}</summary>
-        <div class="habit-idea-tools">
-          <label class="search habit-idea-search"><span class="sr">Buscar ideias de hábitos</span>${icon('search', 18)}<input type="search" data-input="habit-ideas" value="${ui.habitIdeaQuery}" placeholder="Buscar por nome ou objetivo"></label>
-          <div class="habit-idea-filters" role="group" aria-label="Filtrar ideias por categoria">${ideaCategoryFilters.map((category) => h`<button type="button" class="habit-idea-filter" data-action="habit-idea-filter" data-id="${category.id}" aria-pressed="${ui.habitIdeaCategory === category.id}">${category.title}<span>${category.count}</span></button>`)}</div>
-          <p class="small muted" data-habit-idea-count role="status" aria-live="polite">${matchingIdeaIds.size} ${plural(matchingIdeaIds.size, 'ideia encontrada', 'ideias encontradas')}</p>
-        </div>
-        <p class="habit-idea-empty small muted" data-habit-idea-empty ${matchingIdeaIds.size ? raw('hidden') : ''}>Nenhuma ideia encontrada. Tente outra busca ou categoria.</p>
-        <div class="habit-idea-categories">${suggestionGroups.map((category) => h`<section class="habit-idea-section" aria-labelledby="habit-ideas-${category.id}" ${category.habits.some((idea) => matchingIdeaIds.has(idea.id)) ? '' : raw('hidden')}><h3 id="habit-ideas-${category.id}">${category.title}</h3><div class="habit-idea-grid">${category.habits.map((idea) => h`<button type="button" class="habit-idea" data-habit-idea data-action="habit-idea" data-id="${idea.id}" ${matchingIdeaIds.has(idea.id) ? '' : raw('hidden')} style="--hc:${habitColor(idea)}"><span class="habit-idea-icon">${icon(habitIconKey(idea), 22)}</span><span class="habit-idea-copy"><b>${idea.name}</b><small>${idea.description}</small><span class="habit-idea-cta">${icon('plus', 14)}Personalizar</span></span></button>`)}</div></section>`)}</div>
-      </details>`.s
-      : '',
-    'archived-habits': archived.length
-      ? h`<details class="card habit-archived" id="d-archived" ${ui.openDetails.archived ? raw('open') : ''}><summary><b>Arquivados</b><span class="habit-count">${archived.length}</span>${icon('chevDown', 18, 'chev')}</summary><ul class="habit-list">${archived.map((habit) => h`<li class="habit-row is-off" style="--hc:${habitColor(habit)}"><span class="habit-circle is-static">${icon(habitIconKey(habit), 22)}</span><div class="habit-main"><span class="habit-title">${habit.name}</span><span class="habit-sub">${habitDaysLabel(habit)}</span></div><button type="button" class="btn sm" data-action="habit-restore" data-id="${habit.id}">Restaurar</button><button type="button" class="ibtn" data-action="habit-edit-open" data-id="${habit.id}" aria-label="Editar hábito arquivado ${habit.name}">${icon('pencil', 18)}</button></li>`)}</ul></details>`.s
-      : '',
-  };
-  return raw(renderHabitsTemplate(habitsTemplate, slots));
+  return renderHabitsView({
+    S, ui, areaOn, areaPageTitle, gate, habitsTemplate,
+    habitsTemplatePromise, habitsTemplateError, requestHabitsTemplate,
+    weekStartDay, habitCompletedFor, getPomodoroPushStatus, plural, habitRow,
+    preserveCopyTerms, habitColor, habitIconKey, habitDaysLabel, renderHabitsTemplate,
+  });
 }
 
 function requestHabitsTemplate() {
@@ -2542,7 +3240,7 @@ function requestHabitsTemplate() {
 }
 function viewPomodoro() {
   const g = gate('pomodoro', 'Pomodoro');
-  if (g) return h`${areaNav('pomodoro')}${pageTitle('Pomodoro')}${areaGuideButton('pomodoro')}${g}`;
+  if (g) return h`${areaNav('pomodoro')}${areaPageTitle('pomodoro', 'Pomodoro')}${g}`;
   const timer = S.pomodoro, preferences = settingsView().prefs.pomodoro;
   const pom = effectivePomodoroSettings(preferences);
   const presetLabels = { short: 'Rápido', classic: 'Clássico', extended: 'Estendido', deep: 'Foco profundo' };
@@ -2553,11 +3251,12 @@ function viewPomodoro() {
   const duration = phaseDurationSeconds(pom, timer.phase);
   const remaining = Math.max(0, duration - elapsed);
   const hasProgress = timer.elapsedSeconds > 0 || timer.completedPomodoros > 0 || elapsed > 0;
+  const completedToday = timer.dailyCompletedOn === today() ? timer.dailyCompletedPomodoros : 0;
   const circumference = 2 * Math.PI * 50;
   const presetDisabled = running || hasProgress;
   const pushStatus = getPomodoroPushStatus();
   const pushButtonDisabled = ui.pushBusy || (!pushStatus.enabled && (!pushStatus.configured || !pushStatus.supported || pushStatus.permission === 'denied'));
-  return h`${areaNav('pomodoro')}${pageTitle('Pomodoro')}${areaGuideButton('pomodoro')}
+  return h`${areaNav('pomodoro')}${areaPageTitle('pomodoro', 'Pomodoro')}
     <section class="card focus-timer free-pomodoro" data-phase="${timer.phase}" aria-labelledby="standalone-pomodoro-title">
       <header class="focus-timer-head"><div><span class="focus-eyebrow">${standalonePomodoroPhaseName(timer.phase)}</span><h2 id="standalone-pomodoro-title">Foque em uma coisa por vez<i>.</i></h2><p class="free-pomodoro-subtitle">${focusTask ? h`Tarefa vinculada: <b class="user-value">${focusTask.title}</b> · ${dur(focusedSeconds)} focados` : timer.focusLabel ? h`Foco em: <b class="user-value">${timer.focusLabel}</b>` : 'Defina um foco opcional e comece seu primeiro bloco.'}</p></div></header>
       <div class="focus-timer-body">
@@ -2575,6 +3274,11 @@ function viewPomodoro() {
         </div>
       </div>
       <p class="err" id="standalone-pomo-error" role="alert"></p>
+    </section>
+    <section class="card pomodoro-session-summary" aria-label="Resumo do seu foco">
+      <div class="pomodoro-session-stat"><span>Hoje</span><strong>${completedToday}</strong><small>${plural(completedToday, 'bloco concluído', 'blocos concluídos')}</small></div>
+      <div class="pomodoro-session-stat"><span>Nesta sessão</span><strong>${timer.completedPomodoros}</strong><small>${plural(timer.completedPomodoros, 'bloco concluído', 'blocos concluídos')}</small></div>
+      <div class="pomodoro-session-stat"><span>Tempo em foco</span><strong>${dur(focusedSeconds)}</strong><small>nesta sessão</small></div>
     </section>
     <details class="card free-pomodoro-settings" id="d-pomodoro-options" ${ui.openDetails['pomodoro-options'] ? raw('open') : ''}>
             <summary class="free-pomodoro-settings-summary"><span><b>Tempos e som</b><small>Ajuste o ritmo do seu Pomodoro</small></span><b>${pom.focusMin} min de foco · ${pom.breakMin} min de pausa</b><span class="pomodoro-disclosure-indicator" aria-hidden="true">${icon('chevDown', 16)}</span></summary>
@@ -2602,15 +3306,16 @@ function viewPomodoro() {
               </label>
               <button type="button" class="btn" data-action="preview-pomodoro-sound">Ouvir toque</button>
             </div>
+            <label class="check free-pomodoro-auto"><input type="checkbox" data-change="vibration-enabled" ${settingsView().prefs.vibrationEnabled ? raw('checked') : ''}><span><b>Vibração leve</b><small class="muted">Ao concluir uma tarefa ou terminar um bloco de foco. Desativada por padrão.</small></span></label>
           </form>
     </details>
     <details class="card pomodoro-push-settings" id="d-pomodoro-push" ${ui.openDetails['pomodoro-push'] ? raw('open') : ''}>
-        <summary><span>Avisos quando o app estiver fechado</span><small>${pushStatus.enabled ? 'Ativos' : 'Opcionais'}</small><span class="pomodoro-disclosure-indicator" aria-hidden="true">${icon('chevDown', 16)}</span></summary>
+        <summary><span>Avisos quando o app estiver fechado</span><small>${pushStatus.enabled ? 'Ativos nos dois' : 'Opcionais · compartilhados'}</small><span class="pomodoro-disclosure-indicator" aria-hidden="true">${icon('chevDown', 16)}</span></summary>
         <div class="pomodoro-push-content">
-          <div><h3 id="pomodoro-push-title">Avisos fora do app</h3><p>Receba uma notificação do sistema a cada mudança de fase enquanto este Pomodoro estiver rodando.</p></div>
-          <button type="button" class="btn" data-action="pomodoro-push-toggle" aria-pressed="${pushStatus.enabled ? 'true' : 'false'}" ${pushButtonDisabled ? raw('disabled') : ''}>${ui.pushBusy ? 'Atualizando…' : pushStatus.enabled ? 'Desativar avisos' : 'Ativar avisos'}</button>
+          <div><h3 id="pomodoro-push-title">Avisos fora do app</h3><p>Receba uma notificação do sistema a cada mudança de fase enquanto este Pomodoro estiver rodando.</p><p class="small muted">A inscrição é compartilhada com Hábitos: este controle ativa ou desativa os avisos de ambos neste dispositivo.</p></div>
+          <button type="button" class="btn" data-action="pomodoro-push-toggle" aria-pressed="${pushStatus.enabled ? 'true' : 'false'}" ${pushButtonDisabled ? raw('disabled') : ''}>${ui.pushBusy ? 'Atualizando…' : pushStatus.enabled ? 'Desativar avisos dos dois' : 'Ativar avisos dos dois'}</button>
           <p class="pomodoro-push-status" role="status" aria-live="polite">${preserveCopyTerms(ui.pushNotice || pushStatus.message)}</p>
-          <details class="pomodoro-push-details"><summary>Quando usar e como funciona<span class="pomodoro-disclosure-indicator" aria-hidden="true">${icon('chevDown', 16)}</span></summary><p class="pomodoro-push-privacy">A autorização é opcional. Seus dados e nomes de tarefas/hábitos ficam neste dispositivo; o serviço recebe a inscrição <span class="case-preserve">Push</span> e apenas os horários e fases necessários ao timer e aos lembretes, sem nomes de hábitos. A inscrição é compartilhada com Hábitos; desativar interrompe os avisos de ambos.</p>${!pushStatus.enabled ? h`<p class="notice pomo-background-notice" role="note">Sem alertas <span class="case-preserve">Push</span>, o navegador pode suspender o cronômetro quando o Aurora fica em segundo plano ou com a tela bloqueada.</p>` : ''}</details>
+          <details class="pomodoro-push-details"><summary>Quando usar e como funciona<span class="pomodoro-disclosure-indicator" aria-hidden="true">${icon('chevDown', 16)}</span></summary><p class="pomodoro-push-privacy">A autorização é opcional. Seus dados e nomes de tarefas/hábitos ficam neste dispositivo; o serviço recebe o token de notificação e apenas os horários e fases necessários ao timer e aos lembretes, sem nomes de hábitos. A inscrição é compartilhada com Hábitos; desativar interrompe os avisos de ambos.</p>${!pushStatus.enabled ? h`<p class="notice pomo-background-notice" role="note">Sem alertas <span class="case-preserve">Push</span>, o sistema pode suspender o cronômetro quando o Aurora fica em segundo plano ou com a tela bloqueada.</p>` : ''}</details>
         </div>
     </details>
     ${pomodoroHistoryCard(timer)}`;
@@ -2630,7 +3335,7 @@ function areaTiles() {
   const defs = [['pomodoro', 'clock'], ['finances', 'wallet'], ['cycle', 'heart']]
     .filter(([a]) => !areaOn(a));
   if (!defs.length) return '';
-  return h`<div class="head"><h2 id="ar">Áreas opcionais<i>.</i></h2><a class="btn ghost sm" href="#config">Gerenciar</a></div><div class="tiles">${defs.map(([a, ic]) => h`<button class="tile off" data-action="enable-area" data-area="${a}"><span class="mk" data-area="${a}">${icon(ic, 22)}</span><h3>${AREAS[a][0]}</h3><span class="v">Ativar</span><span class="s">${AREAS[a][1]}</span></button>`)}</div>`;
+  return h`<div class="head"><h2 id="ar">Áreas opcionais<i>.</i></h2><a class="btn ghost sm" href="/config">Gerenciar</a></div><div class="tiles">${defs.map(([a, ic]) => h`<button class="tile off" data-action="enable-area" data-area="${a}"><span class="mk" data-area="${a}">${icon(ic, 22)}</span><h3>${AREAS[a][0]}</h3><span class="v">Ativar</span><span class="s">${AREAS[a][1]}</span></button>`)}</div>`;
 }
 
 /* ---------- Ciclo ---------- */
@@ -2664,7 +3369,7 @@ const CYC_SHORT_LABEL = {
 const cycLabel = (cat, v) => (CYC.find((c) => c.id === cat)?.opts.find((o) => o[0] === v) || [, v])[1];
 const dayLog = (k) => S.cycleLog[k] || {};
 const isBleeding = (l) => ['light', 'medium', 'heavy'].includes(l.flow);
-const hasAnyLog = (l) => !!l && (l.flow || l.energy || l.sleep || l.discharge || l.note || l.sexualActivity || ['pain', 'mood', 'digestion', 'skin'].some((c) => (l[c] || []).length));
+const hasAnyLog = (l) => !!l && (l.flow || l.energy || l.sleep || l.discharge || l.note || l.sexualActivity || l.masturbationActivity || Number.isInteger(l.orgasmCount) || ['pain', 'mood', 'digestion', 'skin'].some((c) => (l[c] || []).length));
 function cycleLogDraft(log = {}) {
   return Object.fromEntries(Object.entries(log).map(([key, value]) => [key, Array.isArray(value) ? [...value] : value]));
 }
@@ -2677,7 +3382,9 @@ function cycleLogSummary(log) {
   return [
     log.flow ? `Fluxo: ${cycLabel('flow', log.flow)}` : '',
     log.sexualActivity ? 'Relação sexual registrada' : '',
+    log.masturbationActivity ? 'Masturbação registrada' : '',
     log.contraceptionMethods?.length ? 'método contraceptivo registrado' : '',
+    Number.isInteger(log.orgasmCount) ? `${log.orgasmCount} ${plural(log.orgasmCount, 'orgasmo', 'orgasmos')}` : '',
     symptomCount ? `${symptomCount} ${plural(symptomCount, 'sintoma', 'sintomas')}` : '',
     log.note ? 'com anotação' : '',
   ].filter(Boolean).join(' · ');
@@ -2713,7 +3420,7 @@ function topSymptoms() {
   });
 }
 function viewCiclo() {
-  const g = gate('cycle', 'Ciclo');   if (g) return h`${areaNav('ciclo')}${pageTitle('Ciclo')}${areaGuideButton('ciclo')}${g}`;
+  const g = gate('cycle', 'Ciclo');   if (g) return h`${areaNav('ciclo')}${areaPageTitle('ciclo', 'Ciclo')}${g}`;
   const st = cycleStats(), tdy = today(), sel = ui.cycDay && ui.cycDay <= tdy ? ui.cycDay : tdy, log = dayLog(sel);
   const ym = ui.calMonth, [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1), nDays = new Date(y, m, 0).getDate();
   const strip = Array.from({ length: 14 }, (_, i) => addDays(tdy, i - 13));
@@ -2742,7 +3449,7 @@ function viewCiclo() {
   }
   const top = topSymptoms();
   const cycleProgress = st.avg && dn ? clamp(Math.round(dn / st.avg * 100), 0, 100) : 0;
-  return h`${areaNav('ciclo')}${pageTitle('Ciclo')}${areaGuideButton('ciclo')}
+  return h`${areaNav('ciclo')}${areaPageTitle('ciclo', 'Ciclo')}
     ${!hasCycleHistory && !hasCycleRecords
       ? h`<section class="card cycle-start-empty">${empty('Comece pelo primeiro registro', 'Registre o início de um período ou anote como você está para começar a acompanhar seu ciclo.', h`<button type="button" class="btn primary" data-action="cyc-period-open">${icon('calendar', 16)}Registrar primeiro período</button>`, 'calendar')}<div class="cycle-empty-actions"><button type="button" class="btn" data-action="cyc-start-today">${icon('plus', 16)}Começou hoje</button><button type="button" class="btn ghost" data-action="cyc-period-past">Período anterior</button></div></section>`
       : h`<section class="cycle-overview" aria-labelledby="cycle-overview-title"><header class="cycle-overview-head"><div><span>${hasCycleHistory ? 'Seu ciclo' : 'Primeiros passos'}</span><h2 id="cycle-overview-title">${cycleMoment[0]}<i>.</i></h2><p>${cycleMoment[1]}</p></div><div class="cycle-overview-actions"><button type="button" class="btn primary" data-action="cyc-start-today">${icon('plus', 16)}Começou hoje</button><button type="button" class="btn" data-action="cyc-period-open">${icon('calendar', 16)}Registrar período</button><button type="button" class="btn" data-action="cyc-period-past">Período anterior</button></div></header>${hasCycleHistory ? h`<div class="stats cycle-overview-stats">${dn ? h`<div class="cycle-day-ring ${st.avg ? '' : 'is-unestimated'}" ${st.avg ? `style="--cycle-progress:${cycleProgress}%"` : ''}><span><b>${dn}</b><small>Dia do ciclo</small></span></div>` : ''}${st.avg ? h`<div class="stat"><b>${st.avg} dias</b><span>Duração média · ${st.observedIntervals} ${plural(st.observedIntervals, 'intervalo observado', 'intervalos observados')}</span></div><div class="stat"><b>${shortDate(st.next)}</b><span>Próximo início estimado</span></div>` : h`<p class="cycle-next-step">Registre o próximo início da menstruação para calcular a duração média e mostrar estimativas.</p>`}</div>` : ''}</section>`}
@@ -2794,6 +3501,11 @@ function viewCiclo() {
 function settingsSegment(look, key, label, options, action = 'look') {
   return h`<div class="seg" role="group" aria-label="${label}">${options.map(([value, text, ic, sample]) => h`<button type="button" aria-pressed="${String(look[key]) === String(value)}" data-action="${action}" data-k="${key}" data-v="${value}">${ic ? icon(ic, 16) : ''}${sample ? h`<span class="appearance-font-sample appearance-font-sample-${value}" aria-hidden="true">Aa</span>` : ''}<span class="appearance-segment-label">${text}</span></button>`)}</div>`;
 }
+function activeAppearancePreset(settings) {
+  return Object.entries(APPEARANCE_PRESETS).find(([, preset]) => settings.theme === preset.theme
+    && settings.look.density === preset.density
+    && settings.look.font === preset.font)?.[0] || '';
+}
 function aparencia(s) {
   s = settingsView();
   const L = s.look;
@@ -2804,6 +3516,7 @@ function aparencia(s) {
     && !L.contrast && !L.readable && !L.highlightLinks && !L.reduceMotion;
   return h`<form class="card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
     <div class="appearance-settings-heading"><div><h2 id="appearance-settings-title">Personalização<i>.</i></h2><p>Ajuste o tema, as cores, o tamanho do texto, o espaçamento e o calendário. Use Salvar para manter as alterações.</p></div><button type="button" class="btn sm" data-action="appearance-reset" ${defaultAppearance ? raw('disabled') : ''}>Restaurar padrão visual</button></div>
+    ${group('appearance-presets-title', 'Estilos prontos', 'Escolha uma combinação inicial; você pode ajustar cada opção depois.', h`<div class="appearance-preset-grid" role="group" aria-label="Estilos prontos">${Object.entries(APPEARANCE_PRESETS).map(([id, preset]) => h`<button type="button" class="appearance-preset" data-action="appearance-preset" data-v="${id}" aria-pressed="${String(activeAppearancePreset(s) === id)}"><span class="appearance-preset-swatch" style="--preset-color:${PALETTES[preset.theme][1]}" aria-hidden="true">${icon('check', 14)}</span><span><b>${preset.label}</b><small>${preset.description}</small></span></button>`)}</div>`) }
     ${group('appearance-mode-title', 'Tema', 'Claro, escuro ou o mesmo do seu aparelho. O tema é salvo ao tocar.', h`<div class="seg" role="group" aria-label="Tema">${[['auto', 'Automático', 'monitor'], ['light', 'Claro', 'sun'], ['dark', 'Escuro', 'moon']].map(([value, text, ic]) => h`<button type="button" id="personalization-mode-${value}" aria-pressed="${String(L.mode === value)}" data-action="accessibility-mode" data-v="${value}">${icon(ic, 16)}<span>${text}</span></button>`)}</div>`)}
     ${group('appearance-color-title', 'Cor de destaque', `Paleta atual: ${currentPalette}.`, h`<div class="swatches appearance-swatches" role="group" aria-label="Paletas de cor">${Object.entries(PALETTES).map(([k, [n, c]]) => h`<button type="button" class="swatch" aria-label="Cor ${n}" aria-pressed="${String(s.theme === k)}" data-action="set-theme" data-v="${k}"><i style="background:${c}" aria-hidden="true"></i><span>${n}</span></button>`)}
       <label class="swatch appearance-custom-color${s.theme === 'custom' ? ' is-selected' : ''}" title="Escolher cor personalizada">
@@ -2815,67 +3528,124 @@ function aparencia(s) {
       <div class="appearance-settings-option"><span class="appearance-settings-label">Tamanho do texto</span>${settingsSegment(L, 'font', 'Tamanho do texto', [['s', 'Pequeno', '', 'sample'], ['m', 'Médio', '', 'sample'], ['l', 'Grande', '', 'sample']])}</div>
       <div class="appearance-settings-option"><span class="appearance-settings-label">Espaçamento</span>${settingsSegment(L, 'density', 'Espaçamento', [['comfy', 'Confortável'], ['compact', 'Compacto']])}</div>
     </div>`)}
-    ${group('appearance-calendar-title', 'Calendário', 'Escolha o dia em que a semana começa nas visualizações do Aurora.', h`<div class="appearance-settings-controls"><div class="appearance-settings-option"><span class="appearance-settings-label">A semana começa na</span>${settingsSegment(s.look, 'weekStart', 'Primeiro dia da semana', [[1, 'Segunda'], [0, 'Domingo']], 'preferences-week-start')}</div></div>`)}
+    ${group('appearance-accessibility-title', 'Acessibilidade', 'Personalize contraste, leitura, links e movimento para todas as telas.', h`<div class="accessibility-options accessibility-settings-options">
+      ${accessibilityOption('settings-accessibility-contrast', 'accessibility-contrast', 'Alto contraste', 'Reforça textos, bordas e foco.', L.contrast)}
+      ${accessibilityOption('settings-accessibility-readable', 'accessibility-readable', 'Legibilidade aprimorada', 'Usa uma fonte simples e aumenta o espaçamento entre linhas.', L.readable)}
+      ${accessibilityOption('settings-accessibility-links', 'accessibility-links', 'Destacar links', 'Sublinha os links para identificá-los com mais facilidade.', L.highlightLinks)}
+      ${accessibilityOption('settings-accessibility-motion', 'accessibility-motion', 'Reduzir movimento', 'Reduz animações e rolagens suaves.', L.reduceMotion)}
+    </div>`)}
+    ${group('appearance-calendar-title', 'Calendário', 'Escolha o dia em que a semana começa nas visualizações do Aurora.', h`<div class="appearance-settings-controls"><div class="appearance-settings-option"><span class="appearance-settings-label">A semana começa na</span>${settingsSegment(s.look, 'weekStart', 'Primeiro dia da semana', [[1, 'Segunda'], [0, 'Domingo']], 'preferences-week-start')}</div></div>`) }
+    ${group('appearance-area-colors-title', 'Cores por área', 'Escolha uma cor para cada área. O Aurora ajusta o tom para manter a leitura nos temas claro e escuro.', h`<div class="appearance-area-colors">${HOME_AREA_COLORS.map(({ id, label }) => h`<label class="appearance-area-color"><span>${label}</span><select data-change="home-area-color" data-home-area-color="${id}" aria-label="Cor da área ${label}"><option value="">Padrão da área</option>${Object.entries(PALETTES).map(([paletteId, [name]]) => h`<option value="${paletteId}" ${s.prefs.areaColors[id] === paletteId ? raw('selected') : ''}>${name}</option>`)}</select></label>`)}</div>`) }
+    ${group('appearance-routine-title', 'Rotina', 'Encontre rapidamente os ajustes de foco e lembretes que já fazem parte do Aurora.', h`<div class="routine-settings-links">
+      <a class="btn" href="${areaOn('pomodoro') ? '/pomodoro' : '/config?section=areas-navigation'}">${icon('clock', 17)}${areaOn('pomodoro') ? 'Foco e notificações' : 'Ativar Pomodoro'}</a>
+      <a class="btn" href="${areaOn('habits') ? '/habitos' : '/config?section=areas-navigation'}">${icon('check', 17)}${areaOn('habits') ? 'Hábitos e lembretes' : 'Ativar Hábitos'}</a>
+    </div>`) }
     ${settingsSaveButton()}
   </form>`;
 }
+function firstName(value) {
+  const normalized = String(value || '').trim();
+  if (!normalized) return '';
+  return normalized.split(/\s+/)[0];
+}
+function profileDraftFromSettings(settings) {
+  const baseName = String(settings.profile.name || '');
+  const preferred = settings.profile.preferredName && settings.profile.preferredName.trim()
+    ? settings.profile.preferredName
+    : firstName(baseName);
+  return {
+    name: baseName,
+    preferredName: preferred,
+    sex: settings.profile.sex || '',
+    age: settings.profile.age == null ? '' : String(settings.profile.age),
+    appearance: normalizeProfileAppearance(settings.prefs.profileAppearance),
+  };
+}
 function profileSettings(s) {
   s = settingsView();
-  const p = ui.profileDraft || {
-    name: s.profile.name,
-    preferredName: s.profile.preferredName || s.profile.name,
-    sex: s.profile.sex || '',
-    age: s.profile.age == null ? '' : String(s.profile.age),
-  };
-  const profileDirty = profileDraftHasChanges(p, s.profile);
+  const p = ui.profileDraft || profileDraftFromSettings(s);
+  const appearance = normalizeProfileAppearance(p.appearance);
+  const profileDirty = profileDraftHasChanges(p, s.profile, s.prefs.profileAppearance);
+  const defaultProfileAppearance = sameJsonValue(appearance, PROFILE_APPEARANCE_DEFAULT);
   return h`<div class="profile-settings-container">
     <form id="profile-settings-form" class="card profile-settings" aria-labelledby="settings-profile-title" data-form="settings-profile" novalidate>
-    <div class="profile-settings-heading"><h2 id="settings-profile-title">Seu perfil<i>.</i></h2><p>Você pode alterar seu nome, como prefere ser chamado(a), sua identidade de gênero e sua idade. A idade é usada somente para estimar a meta ao adicionar o hábito de água.</p></div>
-    <div class="profile-greeting-preview" aria-live="polite"><span class="profile-greeting-avatar" aria-hidden="true">${icon('user', 22)}</span><span class="profile-greeting-copy"><span>Prévia na tela inicial</span><b>${greet()}, <span id="profile-preview-name" class="proper-name">${p.preferredName.trim() || p.name.trim() || 'Seu nome'}</span>.</b></span></div>
+    <div class="profile-settings-heading"><h2 id="settings-profile-title">Seu perfil<i>.</i></h2><p>É assim que o Aurora se apresenta para você. Mude quando quiser.</p></div>
+    <div class="profile-greeting-preview" aria-live="polite">${profileAvatarMarkup(appearance)}<span class="profile-greeting-copy"><span>Prévia na tela Início</span><b><span id="profile-preview-greeting">${profileGreeting(appearance.greeting)}</span>, <span id="profile-preview-name" class="proper-name">${p.preferredName.trim() || p.name.trim() || 'Seu nome'}</span>.</b></span></div>
     <section class="profile-settings-group" aria-labelledby="profile-name-title">
-      <div><h3 id="profile-name-title">Informações do perfil</h3><p>Você pode alterar estas informações quando quiser. Não perguntamos sua orientação sexual.</p></div>
+      <div><h3 id="profile-name-title">Informações do perfil</h3></div>
       <div class="form profile-settings-fields">
         <label class="f" for="pname">Nome<input type="text" id="pname" data-profile-field="name" value="${p.name}" maxlength="50" autocomplete="name" required></label>
-        <label class="f" for="ppreferred">Como prefere ser chamado(a)?<input type="text" id="ppreferred" data-profile-field="preferredName" value="${p.preferredName}" maxlength="50" autocomplete="nickname" required></label>
-        <label class="f" for="psex">Identidade de gênero<select id="psex" data-profile-field="sex" required aria-describedby="profile-sex-help"><option value="">Selecione uma opção</option>${Object.entries(SEX).map(([key, label]) => h`<option value="${key}" ${p.sex === key ? raw('selected') : ''}>${label}</option>`)}</select><span class="profile-field-help" id="profile-sex-help">Inclui opções para pessoas cis, trans e não binárias. Você também pode preferir não informar.</span></label>
+        <label class="f" for="ppreferred">Como prefere ser chamada?<input type="text" id="ppreferred" data-profile-field="preferredName" value="${p.preferredName}" maxlength="50" autocomplete="nickname" aria-describedby="profile-preferred-help" placeholder="${firstName(p.name) || 'Elisa'}"><span class="profile-field-help" id="profile-preferred-help">É o nome que aparece na saudação.</span></label>
+        <label class="f" for="psex">Identidade de gênero · opcional<select id="psex" data-profile-field="sex" aria-describedby="profile-sex-help"><option value="">Selecione uma opção</option>${Object.entries(SEX).map(([key, label]) => h`<option value="${key}" ${p.sex === key ? raw('selected') : ''}>${label}</option>`)}</select><span class="profile-field-help" id="profile-sex-help">Só você vê. Pode deixar em branco.</span></label>
+        <label class="f" for="page">Idade · opcional<input type="number" id="page" data-profile-field="age" min="0" max="120" step="1" inputmode="numeric" aria-describedby="profile-age-help" value="${p.age}" placeholder="Opcional"><span class="profile-field-help" id="profile-age-help">Usamos só para sugerir a meta de água nos Hábitos.</span></label>
       </div>
     </section>
-    <section class="profile-settings-group" aria-labelledby="profile-estimate-title">
-      <div><h3 id="profile-estimate-title">Idade</h3><p>Informe sua idade para usá-la na estimativa ao adicionar o hábito de água. Você pode deixar em branco.</p></div>
-      <div class="form profile-settings-fields">
-        <label class="f" for="page">Idade (anos)<input type="number" id="page" data-profile-field="age" min="0" max="120" step="1" inputmode="numeric" aria-describedby="profile-age-help" value="${p.age}" placeholder="Opcional"><span class="profile-field-help" id="profile-age-help">Informe um número inteiro entre 0 e 120 anos.</span></label>
+    <section class="profile-settings-group" aria-labelledby="profile-appearance-title">
+      <div class="profile-appearance-heading"><div><h3 id="profile-appearance-title">Identidade visual.</h3><p>Escolha um símbolo, uma cor e a forma de saudação que aparece no Início.</p></div><button type="button" class="btn sm" data-action="profile-appearance-reset" ${defaultProfileAppearance ? raw('disabled') : ''}>Restaurar padrão</button></div>
+      <div class="profile-appearance-controls">
+        <div class="profile-appearance-option"><span class="appearance-settings-label">Símbolo</span><div class="profile-avatar-options" role="group" aria-label="Símbolo do perfil">${PROFILE_AVATARS.map(([id, label]) => h`<button type="button" class="profile-avatar-option" data-action="profile-appearance" data-k="avatar" data-v="${id}" aria-label="${label}" title="${label}" aria-pressed="${String(appearance.avatar === id)}">${icon(id, 20)}</button>`)}</div></div>
+        <div class="profile-appearance-option"><span class="appearance-settings-label">Cor</span><div class="profile-avatar-colors" role="group" aria-label="Cor do símbolo">${PROFILE_AVATAR_COLORS.map(([id, label]) => h`<button type="button" class="profile-avatar-color" data-action="profile-appearance" data-k="avatarColor" data-v="${id}" aria-label="${label}" title="${label}" aria-pressed="${String(appearance.avatarColor === id)}"><span style="--profile-avatar-color:${PALETTES[id][1]}" aria-hidden="true">${appearance.avatarColor === id ? icon('check', 12) : ''}</span></button>`)}</div></div>
+        <div class="profile-appearance-option"><span class="appearance-settings-label">Saudação</span>${settingsSegment(appearance, 'greeting', 'Saudação no Início', PROFILE_GREETING_STYLES.map(([id, label]) => [id, label]), 'profile-appearance')}</div>
       </div>
     </section>
-      <div class="row profile-settings-actions"><button class="btn primary" type="submit" ${profileDirty ? '' : raw('disabled')}>Salvar</button></div>
-      </form>
+  </form>
+  </div>`;
+}
+function accountSettings(s) {
+  return h`<div class="settings-account-list">
     <section class="card settings-section-card account-session-card" aria-labelledby="account-session-title">
-      <div class="settings-section-heading account-session-heading"><h2 id="account-session-title">Acesso à conta<i>.</i></h2><button type="button" class="btn sm back" data-account-signout>Sair da conta</button></div>
+      <div class="settings-section-heading account-session-heading"><h2 id="account-session-title">Conta e ajuda<i>.</i></h2><button type="button" class="btn sm back" data-account-signout>Sair da conta</button></div>
+    </section>
+    <section class="card settings-section-card account-delete-card danger-zone" aria-labelledby="account-delete-title">
+      <div class="settings-section-heading account-delete-heading"><div><h2 id="account-delete-title">Excluir conta<i>.</i></h2><p>A exclusão apaga a conta e todos os dados e não pode ser desfeita.</p></div><button type="button" class="btn danger" data-action="account-delete-open">Excluir conta</button></div>
+    </section>
+    <section class="card settings-section-card account-resources-card" aria-labelledby="account-resources-title">
+      <div class="settings-section-heading"><div><h2 id="account-resources-title">Ajuda e documentos<i>.</i></h2><p>Termos de Uso, Política de Privacidade e contato com o Aurora.</p></div></div>
+      <div class="row account-resource-actions"><button type="button" class="btn sm" data-legal-document="terms">Termos de Uso</button><button type="button" class="btn sm" data-legal-document="privacy">Política de Privacidade</button><a class="btn ghost sm" href="mailto:lisjustino@gmail.com">Falar com o Aurora</a></div>
     </section>
   </div>`;
 }
-function profileDraftHasChanges(draft, profile) {
+function profileDraftHasChanges(draft, profile, savedAppearance = PROFILE_APPEARANCE_DEFAULT) {
   return draft.name !== (profile.name || '')
     || draft.preferredName !== (profile.preferredName || profile.name || '')
     || draft.sex !== (profile.sex || '')
-    || draft.age !== (profile.age == null ? '' : String(profile.age));
+    || draft.age !== (profile.age == null ? '' : String(profile.age))
+    || !sameJsonValue(normalizeProfileAppearance(draft.appearance), normalizeProfileAppearance(savedAppearance));
 }
 
 const LEGACY_SETTINGS_TABS = { appearance: 'personalization', preferences: 'personalization', calendar: 'personalization', areas: 'areas-navigation', navigation: 'areas-navigation' };
 const settingsTabId = (id) => LEGACY_SETTINGS_TABS[id] || id;
 const SETTINGS_SECTIONS = [
-  ['profile', 'Seu perfil', 'user', 'Nome, identidade de gênero e idade'],
-  ['personalization', 'Personalização', 'sun', 'Tema, cores, leitura e calendário'],
-  ['areas-navigation', 'Áreas e navegação', 'grid', 'Ativar áreas e organizar os menus'],
-  ['data', 'Dados e backup', 'archive', 'Importação e cópias de segurança'],
+  ['profile', 'Seu perfil', 'user', 'Nome, saudação e idade'],
+  ['personalization', 'Aparência e leitura', 'sun', 'Tema, cores e acessibilidade'],
+  ['home', 'Tela inicial', 'home', 'Modo, blocos e ações rápidas'],
+  ['areas-navigation', 'Áreas e menu', 'grid', 'Ativar áreas e organizar o menu'],
+  ['data', 'Dados e backup', 'archive', 'Importar e exportar'],
+  ['calendars', 'Agendas', 'calendar', 'Conectar contas e escolher calendários'],
+  ['account', 'Conta e ajuda', 'info', 'Sair, excluir e documentos'],
+];
+const SETTINGS_SECTION_GROUPS = [
+  { label: 'Perfil', items: ['profile'] },
+  { label: 'Aplicativo', items: ['personalization', 'home', 'areas-navigation'] },
+  { label: 'Dados', items: ['data'] },
+  { label: 'Conexões', items: ['calendars'] },
+  { label: 'Conta', items: ['account'] },
 ];
 function homeLayoutSettings(s) {
+  const activeMode = s.prefs.homeMode;
+  const modeDefaults = defaultHomeModes()[activeMode];
   const layout = s.prefs.homeLayout;
+  const shortcuts = s.prefs.homeShortcuts;
   const ordered = layout.order.map((id) => HOME_BLOCKS.find(([blockId]) => blockId === id)).filter(Boolean);
+  const isDefault = sameJsonValue(layout, modeDefaults.layout) && sameJsonValue(shortcuts, modeDefaults.shortcuts);
   return h`<section class="home-layout-settings" aria-labelledby="home-layout-title">
-    <div class="settings-section-heading"><h3 id="home-layout-title">Tela inicial<i>.</i></h3><p>Escolha os blocos que aparecem na Home e deixe os mais importantes no topo.</p></div>
+    <div class="settings-section-heading"><div><h3 id="home-layout-title">Tela inicial<i>.</i></h3><p>Escolha um modo e personalize os blocos e ações que aparecem no Início. O plano de hoje fica fixo no topo.</p></div><button type="button" class="btn sm" data-action="home-layout-reset" ${isDefault ? raw('disabled') : ''}>Restaurar modo</button></div>
+    <div class="home-mode-grid" role="group" aria-label="Modos da tela inicial">${Object.entries(HOME_MODES).map(([id, mode]) => h`<button type="button" class="home-mode-option" data-action="home-mode" data-home-mode="${id}" aria-pressed="${String(activeMode === id)}"><b>${mode.label}</b><small>${mode.description}</small></button>`)}</div>
+    <fieldset class="home-shortcut-settings"><legend>Ações favoritas</legend><p class="small muted">Escolha quais ações rápidas aparecem na Home. O atalho Nova tarefa fica oculto quando o formulário rápido está visível; áreas desativadas ficam guardadas e aparecem quando você as ativar.</p><div class="home-shortcut-options">${HOME_SHORTCUTS.map(({ id, label, description, area }) => h`<label class="home-layout-toggle"><input type="checkbox" data-change="home-shortcut-visible" data-home-shortcut="${id}" aria-label="${shortcuts.includes(id) ? 'Ocultar' : 'Mostrar'} ${label} na Home" ${shortcuts.includes(id) ? raw('checked') : ''}><span><b>${label}</b><small>${area && !s.areas[area] ? 'Ative esta área para exibir. ' : ''}${description}</small></span></label>`)}</div></fieldset>
+    <label class="home-message-field"><span>Mensagem pessoal <small>Opcional · até ${HOME_MESSAGE_MAX_LENGTH} caracteres</small></span><textarea data-keep data-change="home-message" maxlength="${HOME_MESSAGE_MAX_LENGTH}" rows="2" placeholder="Ex.: Um passo de cada vez." aria-describedby="home-message-count">${s.prefs.homeMessage}</textarea><small id="home-message-count" class="home-message-count" aria-live="polite">${s.prefs.homeMessage.length}/${HOME_MESSAGE_MAX_LENGTH}</small></label>
     <ol class="home-layout-list" aria-label="Blocos da tela inicial">${ordered.map(([id, label, description], index) => h`<li class="home-layout-item">
       <label class="home-layout-toggle"><input type="checkbox" data-change="home-block-visible" data-home-block="${id}" aria-label="${layout.visible.includes(id) ? 'Ocultar' : 'Mostrar'} ${label} na tela inicial" ${layout.visible.includes(id) ? raw('checked') : ''}><span><b>${label}</b><small>${description}</small></span></label>
-      <span class="home-layout-controls"><span>${index + 1}º</span><button type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="-1" aria-label="Mover ${label} para cima" ${index === 0 ? raw('disabled') : ''}>${icon('arrowUp', 16)}</button><button type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="1" aria-label="Mover ${label} para baixo" ${index === ordered.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 16)}</button></span>
+      <span class="home-layout-controls"><span>${id === 'today' ? '1º · fixo' : `${index + 1}º`}</span>${id === 'today' ? '' : h`<button type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="-1" aria-label="Mover ${label} para cima" ${index === 1 ? raw('disabled') : ''}>${icon('arrowUp', 16)}</button><button type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="1" aria-label="Mover ${label} para baixo" ${index === ordered.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 16)}</button>`}</span>
     </li>`)}</ol>
   </section>`;
 }
@@ -2888,7 +3658,7 @@ function areasNavigationSettings(s) {
   const defaultPreferences = defaultMenuPreferences();
   const isDefaultMenuSettings = isDefaultMenuPreferences(s.prefs);
   return h`<form class="card areas-navigation-settings" data-form="settings-save">
-    <div class="head areas-navigation-head"><h2>Áreas e navegação<i>.</i></h2><button type="button" class="btn sm" data-action="menu-reset" ${isDefaultMenuSettings ? raw('disabled') : ''}>Restaurar padrão</button></div>
+    <div class="head areas-navigation-head"><h2>Áreas e menu<i>.</i></h2><button type="button" class="btn sm" data-action="menu-reset" ${isDefaultMenuSettings ? raw('disabled') : ''}>Restaurar padrão</button></div>
     <p class="settings-section-intro">Escolha quais áreas aparecem e organize o acesso pelo menu. Desativar ou ocultar uma área não apaga seus dados.</p>
     <p class="small muted">Início fica sempre primeiro. Beber água é uma sugestão de hábito em Hábitos. Restaurar o padrão não ativa áreas nem altera registros.</p>
     <ol class="areas-navigation-list compact-card-grid" aria-label="Áreas e menus principais">${items.map((item) => {
@@ -2914,6 +3684,12 @@ function areasNavigationSettings(s) {
         </span>
       </li>`;
     })}</ol>
+    ${settingsSaveButton()}
+  </form>`;
+}
+function homeSettings(s) {
+  s = settingsView();
+  return h`<form class="card home-settings" data-form="settings-save">
     ${homeLayoutSettings(s)}
     ${settingsSaveButton()}
   </form>`;
@@ -2933,7 +3709,22 @@ function setLegacyImportError(message) {
   ui.legacyImport.busy = false;
   render();
 }
-function prepareLegacyImportPreview(migration, sources, vaultCount) {
+let legacyImportModulesPromise;
+function loadLegacyImportModules() {
+  if (!legacyImportModulesPromise) {
+    legacyImportModulesPromise = Promise.all([
+      import('./data/legacy-import.js'),
+      import('./data/legacy-import-model.js'),
+    ]).then(([importer, model]) => ({ ...importer, ...model }))
+      .catch((error) => {
+        legacyImportModulesPromise = null;
+        throw error;
+      });
+  }
+  return legacyImportModulesPromise;
+}
+async function prepareLegacyImportPreview(migration, sources, vaultCount) {
+  const { prepareLegacyImport } = await loadLegacyImportModules();
   const browserData = migration.browserData;
   const sourceCounts = {
     browser: Object.keys(browserData.plain).length,
@@ -2974,6 +3765,10 @@ async function discoverLegacyImport() {
   };
   render();
   try {
+    const {
+      inspectLegacySources,
+      scanLegacyBrowserStorage,
+    } = await loadLegacyImportModules();
     const browserData = scanLegacyBrowserStorage(window.localStorage, accountSession.user.id);
     const discovery = await inspectLegacySources({
       client: accountSession.client,
@@ -2986,7 +3781,7 @@ async function discoverLegacyImport() {
     if (discovery.requiresUnlock) {
       migration.step = 'unlock';
     } else {
-      prepareLegacyImportPreview(migration, discovery.sources, discovery.vaultCount);
+      await prepareLegacyImportPreview(migration, discovery.sources, discovery.vaultCount);
     }
   } catch (error) {
     console.error('Aurora: a busca por dados antigos não foi concluída.', error);
@@ -3008,12 +3803,13 @@ async function unlockLegacyImport() {
   migration.error = '';
   render();
   try {
+    const { unlockLegacySources } = await loadLegacyImportModules();
     const { sources, vaultCount } = await unlockLegacySources({
       discovery: migration.discovery,
       userId: accountSession.user.id,
       password,
     });
-    prepareLegacyImportPreview(migration, sources, vaultCount);
+    await prepareLegacyImportPreview(migration, sources, vaultCount);
   } catch (error) {
     console.error('Aurora: o cofre antigo não pôde ser desbloqueado para importação.', error);
     migration.error = error instanceof Error
@@ -3039,6 +3835,14 @@ async function applyLegacyImport() {
   }
   if (settingsDraftDirty() || ui.profileDraft || ui.dlg) {
     setLegacyImportError('Salve ou feche as alterações abertas antes de importar. Nenhuma origem antiga foi alterada.');
+    return;
+  }
+  let hasAllExpectedRecords;
+  try {
+    ({ hasAllExpectedRecords } = await loadLegacyImportModules());
+  } catch (error) {
+    console.error('Aurora: não foi possível carregar o verificador da importação antiga.', error);
+    setLegacyImportError('Não foi possível carregar a verificação de dados antigos. As cópias foram preservadas; tente novamente.');
     return;
   }
   const addedTotal = Object.values(preview.plan.added).reduce((sum, count) => sum + count, 0);
@@ -3118,7 +3922,7 @@ async function applyLegacyImport() {
     render();
   }
 }
-function clearLegacyBrowserData() {
+async function clearLegacyBrowserData() {
   const migration = ui.legacyImport;
   const preview = migration.preview;
   const snapshot = preview?.browserData?.snapshot;
@@ -3129,7 +3933,17 @@ function clearLegacyBrowserData() {
     return;
   }
   migration.cleanupConfirmed = false;
-  const result = clearImportedBrowserStorage(window.localStorage, snapshot);
+  let result;
+  try {
+    const { clearImportedBrowserStorage } = await loadLegacyImportModules();
+    result = clearImportedBrowserStorage(window.localStorage, snapshot);
+  } catch (error) {
+    console.error('Aurora: não foi possível preparar a limpeza das cópias antigas.', error);
+    setLegacyImportError(error instanceof Error
+      ? error.message
+      : 'Não foi possível limpar as cópias antigas; elas continuam preservadas.');
+    return;
+  }
   result.removed.forEach((key) => { delete snapshot[key]; });
   if (result.changed.length) {
     migration.preview = null;
@@ -3166,8 +3980,15 @@ function legacyImportPanel() {
     ['Revisar e importar', 'Confira o resumo antes de gravar'],
     ['Conferir e limpar', 'Apagar cópias locais é opcional'],
   ];
-  return h`<section class="card settings-section-card settings-data-migration" aria-labelledby="legacy-import-title">
-    <div class="settings-section-heading"><h2 id="legacy-import-title">Trazer dados antigos para esta conta<i>.</i></h2><p>Este roteiro encontra cópias neste navegador e no cofre antigo. Primeiro apenas localiza; você revisa antes de importar. Nada é apagado automaticamente.</p></div>
+  const expanded = migration.step !== 'start' || migration.busy || Boolean(migration.error) || migration.completed;
+  return h`<details class="card settings-section-card settings-data-migration" ${expanded ? raw('open') : ''}>
+    <summary class="settings-data-migration-summary">
+      <span class="settings-data-action-icon" aria-hidden="true">${icon('archive', 19)}</span>
+      <span class="settings-data-migration-copy"><b>Importar dados de uma versão anterior</b><small>Para quem precisa recuperar cópias antigas do Aurora</small></span>
+      <span class="settings-data-migration-indicator" aria-hidden="true">${icon('chevDown', 18)}</span>
+    </summary>
+    <div class="settings-data-migration-content">
+    <div class="settings-section-heading"><p>Procure cópias deste navegador ou do cofre antigo. A busca não altera nada; você revisa antes de importar.</p></div>
     <ol class="legacy-import-steps" aria-label="Etapas para trazer dados antigos">${steps.map(([title, detail], index) => {
       const step = index + 1;
       const state = step < activeStep ? 'is-complete' : step === activeStep ? 'is-current' : '';
@@ -3210,41 +4031,42 @@ function legacyImportPanel() {
       </div>` : h`<p class="small muted">Não há cópias reconhecidas neste navegador para apagar. O cofre antigo da sua conta continua preservado.</p>`}
     </div>` : ''}
     ${migration.completed && preview?.cleanup ? h`<p class="small ${preview.cleanup.failed || preview.cleanup.changed ? 'err' : 'muted'}" role="${preview.cleanup.failed || preview.cleanup.changed ? 'alert' : 'status'}">${preview.cleanup.message}</p>` : ''}
-  </section>`;
+    </div>
+  </details>`;
 }
 function dataSettings(p) {
   const integritySlices = Object.keys(ui.integrityIssues);
   const failedSlices = [...ui.persistFailed];
-  const trashEntries = p.trash.filter((entry) => !isTrashExpired(entry)).sort((a, b) => b.deletedAt - a.deletedAt);
+  const trashEntries = sortTrashEntriesByExpiry(p.trash.filter((entry) => !isTrashExpired(entry)));
   return h`<section class="card settings-section-card settings-backup-card">
     <div class="settings-section-heading"><h2>Backup e restauração<i>.</i></h2><p>Leve seus dados para outro navegador ou recupere uma cópia salva. A restauração mostra o conteúdo para você revisar antes de substituir os dados atuais.</p></div>
-    <div class="notice warn data-location settings-data-safety" role="note">${icon('cloud', 18)}<span>Seus dados são protegidos por autenticação e regras individuais. O backup baixado é um arquivo <span class="case-preserve">JSON</span> em texto puro e pode conter informações financeiras e de saúde; a exportação pedirá confirmação. Proteja o arquivo fora do Aurora.</span></div>
+    <div class="notice warn data-location settings-data-safety" role="note">${icon('cloud', 18)}<span>O arquivo de backup não tem proteção própria por senha. Quem tiver acesso a ele poderá ver dados financeiros e de saúde. Guarde-o em um local privado.</span></div>
     ${integritySlices.length ? h`<div class="notice warn" role="alert"><span>Há dados bloqueados em ${integritySlices.join(', ')}. As cópias originais continuam preservadas e não serão sobrescritas. Importe um backup confiável para recuperar os dados; também baixe uma cópia bruta antes de substituir.</span></div><button class="btn" data-action="recovery-export">${icon('download', 18)}Baixar cópia de recuperação</button>` : ''}
     ${failedSlices.length && !integritySlices.length ? h`<div class="notice warn" role="alert"><span>Não foi possível salvar. Suas alterações ainda não foram salvas; tente novamente antes de sair.</span><button type="button" class="btn sm" data-action="persist-retry" ${navigator.onLine ? '' : raw('disabled')}>Tentar novamente</button></div>` : ''}
     <div class="settings-data-actions">
       <section class="settings-data-action settings-data-export" aria-labelledby="settings-export-title">
         <span class="settings-data-action-icon" aria-hidden="true">${icon('download', 19)}</span>
         <h3 id="settings-export-title">Guardar uma cópia</h3>
-        <p>Baixe seus dados em JSON. No celular, escolha Arquivos ou Downloads e guarde o arquivo fora dos dados do navegador.</p>
+        <p>Baixe uma cópia dos seus dados para guardar em segurança. No celular, salve o arquivo fora dos dados do navegador.</p>
         <p class="small muted">${p.lastBackup ? 'Último backup exportado nesta conta: ' + shortDate(isoDay(p.lastBackup)) + '.' : 'Você ainda não exportou um backup nesta conta.'}</p>
-        <button type="button" class="btn primary" data-action="export">${icon('download', 18)}Exportar backup</button>
+        <div class="row"><button type="button" class="btn primary" data-action="export">${icon('download', 18)}Exportar backup</button></div>
       </section>
       <section class="settings-data-action settings-data-restore" aria-labelledby="settings-restore-title">
         <span class="settings-data-action-icon" aria-hidden="true">${icon('upload', 19)}</span>
         <h3 id="settings-restore-title">Usar uma cópia salva</h3>
         <p>A restauração substitui os dados atuais da conta. Você poderá conferir o conteúdo antes de confirmar.</p>
-        <p class="small muted">São aceitos backups do Aurora nas versões 1 e 2.</p>
+        <p class="small muted">Escolha um arquivo de backup exportado pelo Aurora.</p>
         <label class="btn backup-file-label">${icon('upload', 18)}Escolher arquivo<input type="file" accept="application/json,.json" data-change="import" class="sr"></label>
         <p class="err" id="imperr" role="alert"></p>
       </section>
     </div>
   </section>
     ${legacyImportPanel()}
-    <section class="card settings-section-card settings-data-trash" aria-labelledby="trash-title"><div class="settings-section-heading"><h2 id="trash-title" tabindex="-1">Lixeira <span class="settings-data-count">${trashEntries.length}</span><i>.</i></h2><p>Os itens excluídos podem ser restaurados por até 30 dias. Depois, são removidos automaticamente. A lixeira também acompanha os backups.</p></div>
+    <section class="card settings-section-card settings-data-trash" aria-labelledby="trash-title"><div class="settings-section-heading"><h2 id="trash-title" tabindex="-1">Lixeira <span class="settings-data-count">${trashEntries.length}</span><i>.</i></h2><p>Os itens excluídos podem ser restaurados por até 30 dias. Os que vencem primeiro aparecem no topo; a lixeira também acompanha os backups.</p></div>
       ${trashEntries.length
         ? h`<ul class="list trash-list">${trashEntries.map((entry) => {
           const days = trashDaysRemaining(entry);
-          return h`<li><div class="grow"><div class="ttl">${entry.label}</div><span class="small muted">Excluído em ${shortDate(isoDay(entry.deletedAt))}</span><span class="settings-trash-expiry">${days} ${plural(days, 'dia restante', 'dias restantes')}</span></div><button type="button" class="btn sm" data-action="trash-restore" data-id="${entry.id}" aria-label="Restaurar ${entry.label}">Restaurar</button></li>`;
+          return h`<li class="settings-trash-entry"><div class="grow"><div class="ttl">${entry.label}</div><span class="small muted">Excluído em ${shortDate(isoDay(entry.deletedAt))}</span><span class="settings-trash-expiry${days <= 7 ? ' is-urgent' : ''}">${days} ${plural(days, 'dia restante', 'dias restantes')}</span></div><button type="button" class="btn sm" data-action="trash-restore" data-id="${entry.id}" aria-label="Restaurar ${entry.label}">Restaurar</button></li>`;
         })}</ul>`
         : h`<div class="settings-trash-empty"><span aria-hidden="true">${icon('trash', 20)}</span><p><b>A lixeira está vazia</b><small>Quando você excluir itens, eles aparecerão aqui por até 30 dias.</small></p></div>`}
     </section>
@@ -3279,19 +4101,41 @@ function settingsStorageNotice(selectedTab) {
 function settingsSectionContent(s, p, selectedTab) {
   switch (selectedTab) {
     case 'personalization': return aparencia(s);
+    case 'home': return homeSettings(s);
     case 'areas-navigation': return areasNavigationSettings(s);
     case 'data': return dataSettings(p);
+    case 'calendars': return googleCalendarSettingsPanel();
+    case 'account': return accountSettings(s);
     default: return profileSettings(s);
   }
+}
+function unsavedSettingsBanner() {
+  const hasProfile = Boolean(ui.profileDraft);
+  const hasOtherChanges = settingsDraftDirty();
+  const dirty = hasProfile || hasOtherChanges;
+  const saving = ui.profileSaving || ui.settingsSaving;
+  return h`<div class="settings-unsaved-bar" role="region" aria-label="Alterações não salvas" ${dirty ? '' : raw('hidden')}>
+    <span>Alterações não salvas</span>
+    <div class="settings-unsaved-actions">
+      <button type="button" class="btn back" data-action="profile-discard" ${dirty && !saving ? '' : raw('disabled')}>Descartar alterações</button>
+      <button type="button" class="btn primary" data-action="profile-save" aria-busy="${String(saving)}" ${dirty && !saving ? '' : raw('disabled')}>${saving ? 'Salvando...' : 'Salvar alterações'}</button>
+    </div>
+  </div>`;
 }
 function viewConfig() {
   const s = S.settings, p = s.prefs;
   const requestedTab = settingsTabId(ui.settingsTab);
   const selected = SETTINGS_SECTIONS.some(([id]) => id === requestedTab) ? requestedTab : 'profile';
   const content = settingsSectionContent(s, p, selected);
-  return h`${pageTitle('Ajustes')}${settingsStorageNotice(selected)}
+  const menuGroups = SETTINGS_SECTION_GROUPS.map((group) => h`<div class="settings-menu-group"><span class="settings-menu-heading">${group.label}</span>${group.items.map((id) => {
+    const section = SETTINGS_SECTIONS.find(([item]) => item === id);
+    if (!section) return '';
+    const [key, label, ic, description] = section;
+    return h`<a class="settings-link" href="/config?section=${encodeURIComponent(key)}" data-action="settings-section" data-settings-tab="${key}" aria-controls="settings-content" ${selected === key ? raw('aria-current="page"') : ''}><span class="settings-link-icon">${icon(ic, 19)}</span><span class="settings-link-copy"><b>${tabLabel(label)}</b><small>${description}</small></span>${icon('chevRight', 16, 'settings-link-arrow')}</a>`;
+  })}</div>`);
+  return h`${pageTitle('Ajustes')}${settingsStorageNotice(selected)}${unsavedSettingsBanner()}
     <div class="settings-layout">
-      <nav class="settings-menu" aria-label="Opções de Ajustes"><span class="settings-menu-heading">Preferências</span>${SETTINGS_SECTIONS.map(([id, label, ic, description]) => h`<a class="settings-link" href="#config?section=${encodeURIComponent(id)}" data-action="settings-section" data-settings-tab="${id}" aria-controls="settings-content" ${selected === id ? raw('aria-current="page"') : ''}><span class="settings-link-icon">${icon(ic, 19)}</span><span class="settings-link-copy"><b>${tabLabel(label)}</b><small>${description}</small></span>${icon('chevRight', 16, 'settings-link-arrow')}</a>`)}</nav>
+      <nav class="settings-menu" aria-label="Opções de Ajustes">${menuGroups}</nav>
       <div class="settings-content" id="settings-content">${content}</div>
     </div>`;
 }
@@ -3403,6 +4247,7 @@ const dlgDiscardChanges = () => {
   if (pending?.onDiscard) pending.onDiscard();
 }
 const dlgClose = () => {
+  if (ui.dlg?.type === 'account-delete' && ui.dlg.d.pending) return;
   if (ui.dlg?.dirty) { askDiscardDialog(); return; }
   if (ui.dlg?.type === 'onboard') {
     finishOnboard(true);
@@ -3451,6 +4296,10 @@ function dlgTask() {
   const d = ui.dlg.d, subs = d.subs || [], creating = d.create === true;
   return dlgWrap(h`<div class="head task-dialog-head"><span class="task-dialog-mark" aria-hidden="true">${icon(creating ? 'plus' : 'check', 20)}</span><div><p class="task-dialog-eyebrow">${creating ? 'planejamento completo' : 'organize os detalhes'}</p><h2 id="dt">${creating ? 'Nova tarefa' : 'Editar tarefa'}<i>.</i></h2></div>${closeBtn}</div>
     <form id="dlgform" class="form task-form" data-form="dlg-task">${dlgField('Título', h`<input id="f0" type="text" data-dlg="title" value="${d.title}" maxlength="120" required placeholder="O que você precisa fazer?">`, 'full task-title-field')}
+      <fieldset class="task-icon-field full"><legend>Ícone <span>(opcional)</span></legend><div class="task-icon-picker">
+        <label title="Sem ícone"><input type="radio" name="task-icon" value="" data-dlg="icon" ${!taskIconKey(d.icon) ? raw('checked') : ''}><span>${icon('close', 18)}<i class="sr">Sem ícone</i></span></label>
+        ${TASK_ICONS.map(([key, label]) => h`<label title="${label}"><input type="radio" name="task-icon" value="${key}" data-dlg="icon" aria-label="${label}" ${taskIconKey(d.icon) === key ? raw('checked') : ''}><span>${icon(key, 20)}<i class="sr">${label}</i></span></label>`)}
+      </div></fieldset>
       ${dlgField('Prazo', h`<input type="date" data-dlg="due" value="${d.due}">`)}${dlgField('Hora', h`<input class="task-time-input" type="time" data-dlg="time" value="${d.time || ''}">`)}
       ${dlgField('Repetir', h`<select data-dlg="repeat">${Object.entries(REPEATS).map(([k, v]) => h`<option value="${k}" ${k === (d.repeat || 'none') ? raw('selected') : ''}>${v}</option>`)}</select>`)}
       ${dlgField('Lembrete', h`<select data-dlg="remind" ${d.time ? '' : raw('disabled')}>${REMINDS.map(([k, v]) => h`<option value="${k}" ${String(d.remind == null ? '' : d.remind) === k ? raw('selected') : ''}>${v}</option>`)}</select>${d.time ? '' : h`<span class="task-field-help">Escolha uma hora para ativar.</span>`}`)}
@@ -3468,69 +4317,18 @@ function dlgTask() {
       : h`<button type="button" class="btn danger back" data-action="del-task-dlg" aria-label="Excluir tarefa">${icon('trash', 18)}</button><button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Salvar</button>`,
     'task-dialog');
 }
-function dlgCycleLog() {
-  const { day, log, quickFlow } = ui.dlg.d;
-  const flow = CYC.find(({ id }) => id === 'flow');
-  const groups = CYC.filter(({ id }) => id !== 'flow');
-  const frequentSymptoms = topSymptoms();
-  const choiceStatus = (count, single) => count
-    ? `${count} selecionado${count === 1 ? '' : 's'}`
-    : `Opcional · ${single ? 'Escolha 1' : 'várias opções'}`;
-  const choiceButton = (category, value, label, selected, id = '', count = 0) => {
-    const accessibleLabel = count ? `${label}, registrado ${count} ${plural(count, 'dia', 'dias')} nos últimos 90 dias` : label;
-    return h`<button type="button" ${id ? raw(`id="${id}"`) : ''} class="chip cycle-choice${category === 'flow' ? ' cycle-flow-choice' : ''}" aria-label="${accessibleLabel}" title="${accessibleLabel}" aria-pressed="${selected ? 'true' : 'false'}" data-action="cyc-opt" data-c="${category}" data-category="${category}" data-v="${value}"><span class="cycle-choice-symbol" aria-hidden="true">${icon(CYC_OPTION_ICON[category]?.[value] || CYC_ICON[category], category === 'flow' ? ({ spot: 14, light: 18, medium: 21, heavy: 24 }[value] || 18) : 18)}</span><span class="cycle-choice-label">${CYC_SHORT_LABEL[category]?.[value] || label}${count ? h`<small class="cycle-choice-frequency">${count} ${plural(count, 'dia', 'dias')}</small>` : ''}</span><span class="cycle-choice-mark" aria-hidden="true">${icon('check', 14)}</span></button>`;
-  };
-  return dlgWrap(h`<form id="dlgform" class="cycle-log-form" data-form="cycle-log">
-    <div class="cycle-log-heading"><div><span class="cycle-log-eyebrow">${quickFlow ? 'Registro rápido' : 'Registro do ciclo'}</span><h2 id="dt">${longDate(day)}</h2><p>${quickFlow ? 'Escolha o fluxo deste dia. Os demais dados registrados serão mantidos.' : 'Registre só o que fizer sentido. Abra as categorias para ver as opções; tudo é opcional.'}</p></div>${closeBtn}</div>
-    <section class="cycle-flow-group" data-category="flow" role="group" aria-labelledby="cycle-flow-title">
-      <div class="cycle-group-heading"><div><h3 id="cycle-flow-title">${icon(CYC_ICON.flow, 16)}Fluxo menstrual</h3><p>Leve, médio ou intenso entram nas estimativas; escape, não.</p></div><span class="cycle-group-mode">${log.flow ? `Selecionado: ${cycLabel('flow', log.flow)}` : 'Opcional · escolha 1'}</span></div>
-      <div class="chips" role="group" aria-label="Intensidade do fluxo">${flow.opts.map(([value, label], index) => choiceButton('flow', value, label, log.flow === value, index === 0 ? 'f0' : ''))}</div>
-    </section>
-    ${quickFlow ? '' : h`<div class="cycle-symptoms-heading"><h3 id="cycle-symptoms-title">Sintomas e sinais</h3><p>Múltipla escolha, exceto em energia, sono e corrimento.</p></div>
-    ${frequentSymptoms.length ? h`<section class="cycle-frequent" aria-label="Atalhos para sintomas frequentes"><div><h3>Seus mais frequentes</h3><p>Nos últimos 90 dias · toque para marcar ou desmarcar</p></div><div class="cycle-frequent-options">${frequentSymptoms.map(({ category, value, label, count }) => {
-      const definition = CYC.find((item) => item.id === category);
-      const selected = definition?.single ? log[category] === value : (log[category] || []).includes(value);
-      return choiceButton(category, value, label, selected, '', count);
-    })}</div></section>` : ''}
-    <div class="cycle-symptom-grid" role="group" aria-labelledby="cycle-symptoms-title">${groups.map((group) => {
-      const current = group.single ? (log[group.id] ? [log[group.id]] : []) : (log[group.id] || []);
-      const openGroups = ui.dlg.d.openGroups || [];
-      const closedGroups = ui.dlg.d.closedGroups || [];
-      return h`<details class="sym cycle-symptom-group" data-category="${group.id}" ${openGroups.includes(group.id) || (current.length && !closedGroups.includes(group.id)) ? raw('open') : ''}>
-        <summary class="cycle-group-heading"><h3 id="cycle-group-${group.id}">${icon(CYC_ICON[group.id], 16)}${group.title}</h3><span class="cycle-group-mode">${current.length ? choiceStatus(current.length, group.single) : 'Toque para escolher'}</span><span class="cycle-disclosure-indicator" aria-hidden="true">${icon('chevDown', 16)}</span></summary>
-        <div class="chips" role="group" aria-labelledby="cycle-group-${group.id}">${group.opts.map(([value, label]) => choiceButton(group.id, value, label, current.includes(value)))}</div>
-      </details>`;
-    })}</div>
-    ${dlgField('Anotações do dia', h`<textarea data-dlg="log.note" maxlength="500" rows="3" placeholder="Algo que você queira lembrar…">${log.note || ''}</textarea>`, 'full')}
-    <section class="cycle-sexual-group" role="group" aria-labelledby="cycle-sexual-title">
-      <h3 id="cycle-sexual-title">${icon('heart', 16)}Relação sexual</h3>
-      <label class="row cycle-sexual-toggle"><input type="checkbox" data-dlg="log.sexualActivity" aria-describedby="cycle-sexual-note" ${log.sexualActivity ? raw('checked') : ''}><span>Houve atividade sexual neste dia</span></label>
-      ${log.sexualActivity ? h`<p class="fine" id="cycle-sexual-note">Opcional. Você pode selecionar mais de um método. “Nenhum método” e “Prefiro não informar” são opções exclusivas.</p>
-        <div class="chips cycle-contraception-options" role="group" aria-label="Métodos contraceptivos usados">${CYCLE_CONTRACEPTION_METHODS.map(({ id, label }) => h`<button type="button" class="chip" aria-pressed="${(log.contraceptionMethods || []).includes(id) ? 'true' : 'false'}" data-action="cyc-method" data-v="${id}">${label}</button>`)}</div>
-        <p class="fine">Os registros ficam na conta Aurora. Backups podem incluir esses dados em JSON sem criptografia; guarde o arquivo com cuidado.</p>` : h`<p class="fine" id="cycle-sexual-note">Opcional. Não registramos essa informação se você não marcar a opção. Os registros ficam na conta Aurora; backups podem incluí-los em JSON sem criptografia.</p>`}
-    </section>`}
-  </form>`,
-  h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button type="submit" class="btn primary" form="dlgform">${quickFlow ? 'Salvar fluxo' : 'Salvar registro'}</button>`);
-}
-function dlgCyclePeriod() {
-  const { start, end, index } = ui.dlg.d;
-  const maxDate = today();
-  const editing = Number.isInteger(index);
-  return dlgWrap(h`<form id="dlgform" class="cycle-period-form" data-form="cycle-period">
-    <div class="cycle-log-heading"><div><span class="cycle-log-eyebrow">Registro do ciclo</span><h2 id="dt">${editing ? 'Editar período' : 'Registrar período'}<i>.</i></h2><p>Informe o primeiro e o último dia para registrar o período inteiro de uma vez.</p></div>${closeBtn}</div>
-    <div class="cycle-period-fields">
-      ${dlgField('Primeiro dia', h`<input id="f0" type="date" name="start" value="${start}" max="${maxDate}" aria-describedby="cycle-period-help" required>`)}
-      ${dlgField('Último dia', h`<input type="date" name="end" value="${end}" max="${maxDate}" aria-describedby="cycle-period-help" required>`)}
-    </div>
-    <p class="fine" id="cycle-period-help">O intervalo pode ter até ${MAX_CYCLE_PERIOD_DAYS} dias e não altera sintomas ou anotações já salvos. As estimativas podem mudar quando as datas forem atualizadas.</p>
-  </form>`,
-  h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button type="submit" class="btn primary" form="dlgform">${editing ? 'Atualizar período' : 'Salvar período'}</button>`);
-}
+const cycleDialogViews = createCycleDialogViews({
+  ui, CYC, CYC_ICON, CYC_OPTION_ICON, CYC_SHORT_LABEL, CYCLE_CONTRACEPTION_METHODS, topSymptoms, plural,
+  cycLabel, dlgWrap, closeBtn, dlgField, today, MAX_CYCLE_PERIOD_DAYS,
+});
+function dlgCycleLog() { return cycleDialogViews.log(); }
+function dlgCyclePeriod() { return cycleDialogViews.period(); }
 function dlgHabitEdit() {
   const d = ui.dlg.d, edit = Boolean(d.id), habit = edit ? S.habits.find((item) => item.id === d.id) : null;
   const waterHabit = Boolean(d.waterSuggestion || isWaterHabit(habit));
   const waterGoal = d.waterGoalMl ?? (habit ? waterGoalForHabit(habit, S.settings.prefs.waterGoalMl) : S.settings.prefs.waterGoalMl);
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><div><h2 id="dt">${edit ? 'Editar hábito' : 'Novo hábito'}<i>.</i></h2><p class="small muted">${edit ? 'Ajuste os dias e o lembrete deste hábito.' : 'Escolha um nome e os dias em que quer acompanhar.'}</p></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><div><h2 id="dt">${edit ? 'Editar hábito' : 'Novo hábito'}<i>.</i></h2><p class="small muted">${edit ? 'Ajuste os dias e o lembrete deste hábito.' : 'Escolha um nome e os dias em que quer acompanhar.'}</p></div>${closeBtn}</div>
+    ${d.suggestionDescription ? h`<p class="habit-idea-detail fine">${d.suggestionDescription}</p>` : ''}
     <form id="dlgform" class="form" data-form="habit-edit">
       <label class="f full">Nome<input id="f0" name="name" type="text" data-dlg="name" value="${d.name}" maxlength="60" required autocomplete="off" placeholder="Ex.: Ler por 10 minutos"></label>
       ${waterHabit ? h`${d.waterSuggestion ? h`<label class="f full">Peso para estimativa
@@ -3673,11 +4471,11 @@ function dlgOnboard() {
 }
 function dlgExport() {
   if (Object.keys(ui.integrityIssues).length) {
-    return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Backup indisponível<i>.</i></h2>${closeBtn}</div><p class="notice warn" role="alert">Há fatias locais inválidas. Baixe uma cópia bruta ou importe um backup confiável antes de criar um backup normalizado.</p>`,
+    return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Backup indisponível<i>.</i></h2>${closeBtn}</div><p class="notice warn" role="alert">Há fatias locais inválidas. Baixe uma cópia bruta ou importe um backup confiável antes de criar um backup normalizado.</p>`,
       h`<button class="btn" data-action="recovery-export">Baixar cópia de recuperação</button><button class="btn back" data-action="dlg-close">Fechar</button>`);
   }
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">${ui.dlg.d.kind === 'csv' ? 'Seus lançamentos' : 'Seu backup'}<i>.</i></h2>${closeBtn}</div>
-    <p class="small muted">O download direto não está disponível aqui. Copie o texto e salve em um arquivo <b>${ui.dlg.d.kind === 'csv' ? '.csv' : '.json'}</b>${ui.dlg.d.kind === 'csv' ? '.' : '; depois dá para importá-lo.'}</p>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">${ui.dlg.d.kind === 'csv' ? 'Seus lançamentos' : 'Seu backup'}<i>.</i></h2>${closeBtn}</div>
+    <p class="small muted">${ui.dlg.d.kind === 'csv' ? 'O download direto não está disponível aqui. Copie o texto e salve em um arquivo .csv.' : 'O download direto não está disponível aqui. Copie o conteúdo e salve em um arquivo de backup para importar depois.'}</p>
     <textarea id="exp" readonly rows="8" style="font-family:ui-monospace,monospace;font-size:.75rem">${ui.dlg.d.json}</textarea>`,
     h`<button class="btn back" data-action="dlg-close">Fechar</button><button class="btn primary" data-action="copy-export">Copiar</button>`);
 }
@@ -3710,7 +4508,15 @@ function dlgAreaTutorial() {
     'area-tutorial-body');
 }
 function listArr(g) { return S.settings.cats[g]; }
-function addItem(g, name, parentName = '') {
+function findCategory(g, name, parentName = '') {
+  const categories = listArr(g);
+  if (parentName) {
+    const parent = categories.find((category) => norm(category.name) === norm(parentName));
+    return parent?.subcategories?.find((category) => norm(categoryLeafName(category)) === norm(name)) || null;
+  }
+  return categories.find((category) => norm(category.name) === norm(name)) || null;
+}
+function addItem(g, name, parentName = '', color = '', iconName = '') {
   const arr = listArr(g), value = String(name || '').trim().slice(0, 30);
   if (!value) return '';
   const parent = String(parentName || '').trim();
@@ -3720,23 +4526,56 @@ function addItem(g, name, parentName = '') {
       const subcategories = Array.isArray(parentEntry.subcategories) ? parentEntry.subcategories : [];
       const existing = subcategories.find((category) => norm(categoryLeafName(category)) === norm(value));
       if (existing) return `${parentEntry.name} > ${categoryLeafName(existing)}`;
-      parentEntry.subcategories = [...subcategories, { name: value, color: parentEntry.color, icon: parentEntry.icon, subcategories: [] }];
+      parentEntry.subcategories = [...subcategories, {
+        name: value,
+        color: hexOk(color) ? color : parentEntry.color,
+        icon: CAT_ICONS.includes(iconName) ? iconName : parentEntry.icon,
+        subcategories: [],
+      }];
       return `${parentEntry.name} > ${value}`;
     }
   }
   const ex = arr.find((category) => norm(category.name) === norm(value));
   if (ex) return ex.name;
-  arr.push({ name: value, color: LIST_COLORS[arr.length % LIST_COLORS.length], icon: 'tag', subcategories: [] });
+  arr.push({
+    name: value,
+    color: hexOk(color) ? color : LIST_COLORS[arr.length % LIST_COLORS.length],
+    icon: CAT_ICONS.includes(iconName) ? iconName : 'tag',
+    subcategories: [],
+  });
   return value;
+}
+function replaceCategoryReferences(oldPath, newPath) {
+  if (oldPath === newPath) return false;
+  if (Object.hasOwn(S.finance.budgets, oldPath) && Object.hasOwn(S.finance.budgets, newPath)) return null;
+  let changed = false;
+  [S.finance.tx, recList()].forEach((records) => records.forEach((record) => {
+    if (record.category === oldPath) {
+      record.category = newPath;
+      changed = true;
+    }
+  }));
+  if (Object.hasOwn(S.finance.budgets, oldPath)) {
+    Object.defineProperty(S.finance.budgets, newPath, {
+      value: S.finance.budgets[oldPath],
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    delete S.finance.budgets[oldPath];
+    changed = true;
+  }
+  return changed;
 }
 function resolveNew(g, d, key) {
   if (d[key] !== '__new') return true;
   const n = String(d.newName || '').trim().slice(0, 30);
   if (!n) { toast('Dê um nome para a nova opção.'); return false; }
   const parentName = String(d.newParent || '').trim();
-  d[key] = addItem(g, n, parentName); d.newName = ''; d.newParent = ''; commit('settings'); return true;
+  d[key] = addItem(g, n, parentName, d.newColor, d.newIcon);
+  d.newName = ''; d.newParent = ''; d.newColor = ''; d.newIcon = ''; commit('settings'); return true;
 }
-const DLG = { task: dlgTask, 'cycle-log': dlgCycleLog, 'cycle-period': dlgCyclePeriod, 'habit-edit': dlgHabitEdit, search: dlgSearch, 'action-confirm': dlgActionConfirm, confirmation: dlgConfirmation, wipe: dlgWipe, 'wipe-complete': dlgWipeComplete, onboard: dlgOnboard, 'area-tutorial': dlgAreaTutorial, export: dlgExport, import: dlgImport };
+const DLG = { task: dlgTask, tx: dlgTx, 'cycle-log': dlgCycleLog, 'cycle-period': dlgCyclePeriod, 'habit-edit': dlgHabitEdit, search: dlgSearch, 'action-confirm': dlgActionConfirm, confirmation: dlgConfirmation, wipe: dlgWipe, 'wipe-complete': dlgWipeComplete, onboard: dlgOnboard, 'area-tutorial': dlgAreaTutorial, export: dlgExport, import: dlgImport };
 DLG.discard = () => dlgWrap(h`<div class="head"><div><h2 id="dt">Descartar alterações?<i>.</i></h2><p class="small muted">Há alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.</p></div></div>`,
   h`<button type="button" class="btn" data-action="dlg-keep">Continuar editando</button><button type="button" class="btn danger" data-action="dlg-discard">Descartar alterações</button>`);
 
@@ -3746,6 +4585,14 @@ DLG.discard = () => dlgWrap(h`<div class="head"><div><h2 id="dt">Descartar alter
    e as mudanças são agrupadas para o painel não acompanhar a animação do teclado quadro a quadro. */
 let fitTimer = 0;
 let releaseDialogScroll = null;
+let dialogHistoryEntry = false;
+let dialogHistoryScrollPosition = null;
+function restoreDialogHistoryScroll(position) {
+  if (!position) return;
+  requestAnimationFrame(() => {
+    window.scrollTo({ left: position.left, top: position.top, behavior: 'instant' });
+  });
+}
 function applyFitDlg() {
   const el = $('#dlg'), v = window.visualViewport; if (!el) return;
   const keyboard = v && window.innerHeight - v.height > 120;
@@ -3762,10 +4609,57 @@ function fitDlg() { applyFitDlg(); }
 function fitDlgSoon() { clearTimeout(fitTimer); fitTimer = setTimeout(applyFitDlg, 90); }
 if (window.visualViewport) visualViewport.addEventListener('resize', fitDlgSoon);
 window.addEventListener('resize', fitDlgSoon);
+let keyboardFocusTarget = null;
+function keepKeyboardControlVisible() {
+  const viewport = window.visualViewport;
+  const target = keyboardFocusTarget;
+  if (!viewport || !target?.isConnected || window.innerHeight - viewport.height <= 120) return;
+  requestAnimationFrame(() => {
+    if (!target.isConnected) return;
+    const bounds = target.getBoundingClientRect();
+    const top = viewport.offsetTop + 12;
+    const bottom = viewport.offsetTop + viewport.height - 16;
+    if (bounds.top < top || bounds.bottom > bottom) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+    }
+  });
+}
+document.addEventListener('focusin', (event) => {
+  const target = event.target;
+  keyboardFocusTarget = target instanceof HTMLElement
+    && target.matches('#app input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="color"]), #app textarea, #app select, #dlg input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="color"]), #dlg textarea, #dlg select')
+    ? target
+    : null;
+  keepKeyboardControlVisible();
+});
+document.addEventListener('focusout', (event) => {
+  if (event.target === keyboardFocusTarget) keyboardFocusTarget = null;
+});
+if (window.visualViewport) visualViewport.addEventListener('resize', keepKeyboardControlVisible);
+window.addEventListener('popstate', (event) => {
+  if (!dialogHistoryEntry || event.state?.auroraDialog === true) return;
+  dialogHistoryEntry = false;
+  const scrollPosition = dialogHistoryScrollPosition;
+  dialogHistoryScrollPosition = null;
+  if (ui.dlg) {
+    ui.dlg = null;
+    render();
+  }
+  restoreDialogHistoryScroll(scrollPosition);
+});
 function renderDialog() {
   let el = $('#dlg');
   if (ui.dlg && ui.dlg.type === 'onboard' && profileSetupComplete()) ui.dlg = null;
   if (!ui.dlg) {
+    if (dialogHistoryEntry) {
+      dialogHistoryEntry = false;
+      const scrollPosition = dialogHistoryScrollPosition;
+      dialogHistoryScrollPosition = null;
+      if (scrollPosition) {
+        window.addEventListener('popstate', () => restoreDialogHistoryScroll(scrollPosition), { once: true });
+      }
+      history.back();
+    }
     if (el) {
       el.remove();
       $('#app').inert = false;
@@ -3776,6 +4670,12 @@ function renderDialog() {
     releaseDialogScroll?.();
     releaseDialogScroll = null;
     return;
+  }
+  if (!dialogHistoryEntry) {
+    const state = history.state && typeof history.state === 'object' ? history.state : {};
+    dialogHistoryScrollPosition = getPageScrollPosition();
+    history.pushState({ ...state, auroraDialog: true }, '', location.href);
+    dialogHistoryEntry = true;
   }
   const isIntro = ui.dlg.type === 'intro', isCycleLog = ui.dlg.type === 'cycle-log';
   const isCyclePeriod = ui.dlg.type === 'cycle-period';
@@ -3801,7 +4701,7 @@ function renderDialog() {
 /* ========== Ações, formulários, importação/exportação e arranque ========== */
 const findTask = (id) => S.tasks.find((t) => t.id === id);
 const mkTask = (o) => ({ id: newId(), title: '', done: false, tag: 'Pessoal', dueDate: null, priority: 'normal', createdAt: Date.now(), ...o });
-const taskDraft = (due = '') => ({ create: true, title: '', due, time: '', repeat: 'none', remind: '', priority: 'normal', tags: [], notes: '', subs: [] });
+const taskDraft = (due = '') => ({ create: true, title: '', due, time: '', repeat: 'none', remind: '', priority: 'normal', icon: '', tags: [], notes: '', subs: [] });
 const openTaskDialog = (due = '') => dlgOpen('task', taskDraft(due));
 const toast = setToast;
 
@@ -3856,8 +4756,8 @@ function buildBackup() {
       name: s.profile.name.slice(0, 50),
       preferredName: (s.profile.preferredName || s.profile.name).slice(0, 50),
     },
-    tasks: S.tasks.map((t) => ({ id: t.id, title: t.title, done: t.done, tag: t.tag, dueDate: t.dueDate, priority: t.priority, groupId: t.groupId, groupTitle: t.groupTitle, doneAt: t.doneAt, createdAt: t.createdAt, repeat: t.repeat, time: t.time, remind: t.remind, subtasks: t.subtasks, tags: t.tags, notes: t.notes, order: t.order, focusSeconds: t.focusSeconds })),
-    areas: s.areas, theme: s.theme === 'custom' ? 'rose' : s.theme, weightTracking: s.weightTracking, onboardingComplete: s.onboardingComplete, introSeen: s.introSeen },
+    tasks: S.tasks.map((t) => ({ id: t.id, title: t.title, done: t.done, tag: t.tag, dueDate: t.dueDate, priority: t.priority, icon: t.icon, groupId: t.groupId, groupTitle: t.groupTitle, doneAt: t.doneAt, createdAt: t.createdAt, repeat: t.repeat, time: t.time, remind: t.remind, subtasks: t.subtasks, tags: t.tags, notes: t.notes, order: t.order, focusSeconds: t.focusSeconds })),
+    areas: s.areas, theme: s.theme, weightTracking: s.weightTracking, onboardingComplete: s.onboardingComplete, introSeen: s.introSeen },
     extras: { themeFull: s.theme, look: s.look, lists: s.lists, cats: s.cats, water: S.water, gym: S.gym, finance: S.finance, cycle: S.cycle, cycleLog: S.cycleLog, weight: S.weight, habits: S.habits, pomodoroTimer: S.pomodoro, prefs: s.prefs, about: { sex: s.profile.sex, age: s.profile.age, weightKg: s.profile.weightKg, heightCm: s.profile.heightCm } } }, null, 2);
 }
 async function doExport() {
@@ -3865,7 +4765,7 @@ async function doExport() {
     toast('O backup normal não foi criado para evitar omitir dados locais inválidos. Baixe a cópia de recuperação ou importe um backup confiável.');
     return;
   }
-  if (!await confirmInDialog('O arquivo de backup é JSON em texto puro, sem criptografia. Ele pode conter dados financeiros, de saúde e do ciclo. Guarde-o em um local privado. Deseja continuar?')) return;
+  if (!await confirmInDialog('O arquivo de backup não tem proteção própria por senha. Quem tiver acesso a ele poderá ver dados financeiros, de saúde e do ciclo. Guarde-o em um local privado. Deseja continuar?')) return;
   const json = buildBackup(), name = `aurora-backup-${today()}.json`;
   downloadFile(name, json, 'application/json;charset=utf-8');
   S.settings.prefs.lastBackup = new Date().toISOString(); commit('settings'); toast('Backup baixado.');
@@ -3882,7 +4782,7 @@ async function exportRecoveryData() {
     toast('Não há dados bloqueados disponíveis para exportar.');
     return;
   }
-  if (!await confirmInDialog('A cópia de recuperação contém registros relacionais da conta em JSON sem criptografia, inclusive dados de saúde e finanças. Proteja o arquivo e não o compartilhe. Deseja continuar?')) return;
+  if (!await confirmInDialog('A cópia de recuperação contém dados da conta, inclusive informações de saúde e finanças, e não tem proteção própria por senha. Guarde-a em um local privado e não a compartilhe. Deseja continuar?')) return;
   const recovery = JSON.stringify({
     app: 'aurora-recovery',
     version: 1,
@@ -3911,7 +4811,7 @@ function validatedBackupSlice(key, value) {
 }
 function parseBackup(text) {
   if (text.length > 5 * 1024 * 1024) throw new Error('O arquivo excede o limite de 5 MB.');
-  let j; try { j = JSON.parse(text); } catch (e) { throw new Error('O arquivo não é um JSON válido.'); }
+  let j; try { j = JSON.parse(text); } catch { throw new Error('Não foi possível reconhecer este arquivo como um backup do Aurora.'); }
   if (!isPlainObject(j) || j.app !== 'aurora' || ![1, 2].includes(j.version) || !isPlainObject(j.data)
     || (j.extras !== undefined && !isPlainObject(j.extras))) throw new Error('Este arquivo não é um backup compatível do Aurora.');
   const d = j.data, ex = j.extras || {};
@@ -3925,7 +4825,7 @@ function parseBackup(text) {
   const sourceTasks = backupRecords(d.tasks, (task) => isPlainObject(task) && isText(task.title)
     && isValidTask({ ...task, id: isNonEmptyText(task.id) ? task.id : 'backup-task' }), 'tarefas');
   const ids = new Set(), uniq = (x) => { if (typeof x.id !== 'string' || !x.id || ids.has(x.id)) x.id = newId(); ids.add(x.id); return x; };
-  const tasks = sourceTasks.map((t) => uniq({ id: t.id, title: t.title.slice(0, 120), done: !!t.done, tag: typeof t.tag === 'string' ? t.tag : 'Pessoal', dueDate: isDay(t.dueDate) ? t.dueDate : null, priority: ['low', 'normal', 'high'].includes(t.priority) ? t.priority : 'normal', ...(t.groupId !== undefined ? { groupId: t.groupId } : {}), ...(t.groupTitle !== undefined ? { groupTitle: t.groupTitle } : {}), ...(t.doneAt !== undefined ? { doneAt: t.doneAt } : {}), createdAt: t.createdAt || Date.now(), ...(REPEATS[t.repeat] && t.repeat !== 'none' ? { repeat: t.repeat } : {}), ...(isTime(t.time) ? { time: t.time } : {}), ...(Number.isFinite(Number(t.remind)) && t.remind !== null && isTime(t.time) ? { remind: Number(t.remind) } : {}), ...(Number.isSafeInteger(t.focusSeconds) && t.focusSeconds >= 0 ? { focusSeconds: t.focusSeconds } : {}), ...(Array.isArray(t.tags) && t.tags.length ? { tags: t.tags.slice(0, 12).map((g) => g.slice(0, 24)) } : {}), ...(typeof t.notes === 'string' && t.notes ? { notes: t.notes.slice(0, 2000) } : {}), ...(Number.isFinite(t.order) ? { order: t.order } : {}), ...(Array.isArray(t.subtasks) && t.subtasks.length ? { subtasks: t.subtasks.slice(0, 40).map((x) => ({ id: x.id || newId(), title: x.title.slice(0, 100), done: !!x.done })) } : {}) }));
+  const tasks = sourceTasks.map((t) => uniq({ id: t.id, title: t.title.slice(0, 120), done: !!t.done, tag: typeof t.tag === 'string' ? t.tag : 'Pessoal', dueDate: isDay(t.dueDate) ? t.dueDate : null, priority: ['low', 'normal', 'high'].includes(t.priority) ? t.priority : 'normal', ...(taskIconKey(t.icon) ? { icon: taskIconKey(t.icon) } : {}), ...(t.groupId !== undefined ? { groupId: t.groupId } : {}), ...(t.groupTitle !== undefined ? { groupTitle: t.groupTitle } : {}), ...(t.doneAt !== undefined ? { doneAt: t.doneAt } : {}), createdAt: t.createdAt || Date.now(), ...(REPEATS[t.repeat] && t.repeat !== 'none' ? { repeat: t.repeat } : {}), ...(isTime(t.time) ? { time: t.time } : {}), ...(Number.isFinite(Number(t.remind)) && t.remind !== null && isTime(t.time) ? { remind: Number(t.remind) } : {}), ...(Number.isSafeInteger(t.focusSeconds) && t.focusSeconds >= 0 ? { focusSeconds: t.focusSeconds } : {}), ...(Array.isArray(t.tags) && t.tags.length ? { tags: t.tags.slice(0, 12).map((g) => g.slice(0, 24)) } : {}), ...(typeof t.notes === 'string' && t.notes ? { notes: t.notes.slice(0, 2000) } : {}), ...(Number.isFinite(t.order) ? { order: t.order } : {}), ...(Array.isArray(t.subtasks) && t.subtasks.length ? { subtasks: t.subtasks.slice(0, 40).map((x) => ({ id: x.id || newId(), title: x.title.slice(0, 100), done: !!x.done })) } : {}) }));
   const onboardingComplete = typeof d.onboardingComplete === 'boolean' ? d.onboardingComplete : true;
   const settingsResult = normalizeSlice('settings', {
     profile: {
@@ -3969,13 +4869,33 @@ function parseBackup(text) {
     weight: validatedBackupSlice('weight', ex.weight),
   };
 }
-function importFile(file) {
+async function importFile(file) {
   const err = (m) => { const e = $('#imperr'); if (e) e.textContent = m; else toast(m); };
   if (!file) return;
-  const fr = new FileReader();
-  fr.onerror = () => err('Não consegui ler o arquivo.');
-  fr.onload = () => { try { const parsed = parseBackup(String(fr.result)); ui.dlg = null; dlgOpen('import', { parsed }); } catch (e) { err(e.message); } };
-  fr.readAsText(file);
+  if (file.size > 7 * 1024 * 1024) return err('O arquivo excede o limite permitido para backup.');
+  let text;
+  try {
+    text = await file.text();
+  } catch (error) {
+    console.error('Aurora: não foi possível ler o arquivo de backup.', error);
+    return err('Não consegui ler o arquivo.');
+  }
+  try {
+    let document;
+    try {
+      document = JSON.parse(text);
+    } catch {
+      const parsed = parseBackup(text);
+      ui.dlg = null;
+      dlgOpen('import', { parsed });
+      return;
+    }
+    const parsed = parseBackup(text);
+    ui.dlg = null;
+    dlgOpen('import', { parsed });
+  } catch (error) {
+    err(error instanceof Error ? error.message : 'Este arquivo não pôde ser validado.');
+  }
 }
 
 /* ---- Ações por clique ---- */
@@ -3987,6 +4907,14 @@ const ACTIONS = {
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
+  'pwa-install': () => {
+    showPwaInstallPrompt();
+  },
+  'pwa-update-dismiss': () => {
+    ui.pwaUpdateDismissed = true;
+    renderPwaUpdateNotice();
+  },
+  'pwa-update-apply': () => { void applyPwaUpdate(); },
   'reload-app': () => {
     const hasUnsavedChanges = settingsDraftDirty()
       || Boolean(ui.profileDraft)
@@ -3997,7 +4925,43 @@ const ACTIONS = {
       .then((confirmed) => { if (confirmed) window.location.reload(); });
   },
   'nav-more-toggle': () => { ui.navigationOpen = !ui.navigationOpen; render(); if (ui.toast) renderToast(); },
-  'areas-nav-open': () => nav('config?section=areas-navigation'),
+  'sidebar-toggle': () => {
+    ui.sidebarCollapsed = !ui.sidebarCollapsed;
+    writeSidebarCollapsed(ui.sidebarCollapsed);
+    render();
+    requestAnimationFrame(() => document.querySelector('.sidebar-toggle')?.focus());
+  },
+  'quick-actions-toggle': (el) => {
+    const opening = !ui.quickActionsOpen;
+    const returnTarget = el.matches('.finance-fab')
+      ? '.finance-fab'
+      : window.matchMedia('(max-width: 899px)').matches
+        ? '.nav-more-trigger'
+        : '.nav-quick-trigger';
+    ui.navigationOpen = false;
+    ui.quickActionsOpen = opening;
+    render();
+    requestAnimationFrame(() => {
+      const target = opening
+        ? document.querySelector('#quick-actions-menu button')
+        : document.querySelector(returnTarget);
+      target?.focus();
+    });
+  },
+  'quick-action-task': () => { ui.quickActionsOpen = false; openTaskDialog(today()); },
+  'quick-action-habit': () => { ui.quickActionsOpen = false; ACTIONS['habit-new'](); },
+  'quick-action-transaction': () => { ui.quickActionsOpen = false; newTxDlg('out'); },
+  'quick-action-finance': (el) => {
+    ui.quickActionsOpen = false;
+    const kind = el.dataset.kind;
+    newTxDlg(kind === 'card' ? 'out' : kind, kind === 'card');
+  },
+  'quick-action-account': () => { ui.quickActionsOpen = false; ACTIONS['acct-new'](); },
+  'quick-action-pomodoro': () => { ui.quickActionsOpen = false; nav('pomodoro'); },
+  'areas-nav-open': (_, event) => {
+    event.preventDefault();
+    nav('config?section=areas-navigation');
+  },
   'area-guide-open': (el) => {
     const route = el.dataset.areaGuide;
     if (!AREA_GUIDES[route]) {
@@ -4012,6 +4976,19 @@ const ACTIONS = {
     ui.settingsDraftBase = null;
     render();
     toast('Alterações descartadas.');
+  },
+  'profile-discard': () => {
+    ui.profileDraft = null;
+    if (settingsDraftDirty()) {
+      ui.settingsDraft = null;
+      ui.settingsDraftBase = null;
+    }
+    render();
+    toast('Alterações descartadas.');
+  },
+  'profile-save': async () => {
+    if (ui.profileDraft) await saveProfileDraft();
+    if (!ui.profileDraft && settingsDraftDirty()) await saveSettingsDraft();
   },
   'focus-quick-task': () => openTaskDialog(today()),
   'focus-task-title': () => openTaskDialog(),
@@ -4030,13 +5007,46 @@ const ACTIONS = {
     render();
   },
   'task-new': (el) => openTaskDialog(isDay(el.dataset.due) ? el.dataset.due : ''),
-  'toggle': (el) => { const t = findTask(el.dataset.id); if (!t) return; t.done = !t.done; t.doneAt = t.done ? new Date().toISOString() : undefined;
-    if (t.done && t.repeat && t.repeat !== 'none' && t.dueDate) {
-      let nd = nextDue(t.dueDate, t.repeat), n = 0; while (nd < today() && n++ < 800) nd = nextDue(nd, t.repeat);
-      const nx = { ...t, id: newId(), done: false, doneAt: undefined, dueDate: nd, createdAt: Date.now(), subtasks: (t.subtasks || []).map((x) => ({ ...x, done: false })) }; delete nx.sample; S.tasks.push(nx); commit('tasks');
-      toast(`Concluída. Próxima: ${shortDate(nd)}.`, () => { t.done = false; t.doneAt = undefined; S.tasks = S.tasks.filter((x) => x.id !== nx.id); commit('tasks'); }); return;
+  'toggle': (el) => {
+    const task = findTask(el.dataset.id);
+    if (!task) return;
+    const wasDone = task.done, previousDoneAt = task.doneAt, completing = !task.done;
+    const snapshot = snapshotSlices(['tasks']);
+    task.done = completing;
+    task.doneAt = task.done ? new Date().toISOString() : undefined;
+    let nextTask = null;
+    if (task.done && task.repeat && task.repeat !== 'none' && task.dueDate) {
+      let nextDate = nextDue(task.dueDate, task.repeat), attempts = 0;
+      while (nextDate < today() && attempts++ < 800) nextDate = nextDue(nextDate, task.repeat);
+      nextTask = {
+        ...task,
+        id: newId(),
+        done: false,
+        doneAt: undefined,
+        dueDate: nextDate,
+        createdAt: Date.now(),
+        subtasks: (task.subtasks || []).map((subtask) => ({ ...subtask, done: false })),
+      };
+      delete nextTask.sample;
+      S.tasks.push(nextTask);
     }
-    commit('tasks'); if (t.done) completionFeedback(`.task[data-k="${t.id}"]`); },
+    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a conclusão da tarefa')) return;
+    if (completing) {
+      vibrateFeedback();
+      completionFeedback(`.task[data-k="${task.id}"]`);
+      const message = nextTask ? `Concluída. Próxima: ${shortDate(nextTask.dueDate)}.` : 'Tarefa concluída.';
+      toast(message, () => {
+        const currentTask = findTask(task.id);
+        if (!currentTask) return;
+        const undoSnapshot = snapshotSlices(['tasks']);
+        currentTask.done = wasDone;
+        if (previousDoneAt === undefined) delete currentTask.doneAt;
+        else currentTask.doneAt = previousDoneAt;
+        if (nextTask) S.tasks = S.tasks.filter((item) => item.id !== nextTask.id);
+        saveSlicesWithRollback(['tasks'], undoSnapshot, true, 'a ação de concluir a tarefa');
+      });
+    }
+  },
   'tg-del': (el) => { ui.dlg.d.tags.splice(Number(el.dataset.i), 1); render(); },
   'tg-pick': (el) => { const a = ui.dlg.d.tags = ui.dlg.d.tags || []; if (!a.includes(el.dataset.v)) a.push(el.dataset.v); render(); },
   'mv-up': (el) => moveTask(el.dataset.id, -1),
@@ -4057,19 +5067,22 @@ const ACTIONS = {
   'rem-snooze': (el) => { const a = ui.alerts[el.dataset.k]; if (a) { ui.snooze[el.dataset.k] = Date.now() + (Number(el.dataset.min) || 10) * 60000; delete ui.alerts[el.dataset.k]; delete ui.fired[el.dataset.k]; render(); } },
   'rem-dismiss': (el) => { delete ui.alerts[el.dataset.k]; render(); },
   'rem-dismiss-all': () => { const had = Object.keys(ui.alerts).length; Object.keys(ui.alerts).forEach((k) => { delete ui.alerts[k]; }); ui.notificationsOpen = false; render(); if (had) toast('Notificações dispensadas.'); },
+  'reminders-pause': () => {
+    if (ui.remindersPausedUntil > Date.now()) {
+      ui.remindersPausedUntil = 0;
+      render();
+      toast('Lembretes do app retomados.');
+      return;
+    }
+    ui.remindersPausedUntil = Date.now() + 60 * 60 * 1000;
+    Object.entries(ui.alerts).forEach(([key, alert]) => {
+      if (alert.kind !== 'pomodoro') delete ui.alerts[key];
+    });
+    render();
+    toast('Lembretes de tarefas e hábitos pausados por uma hora nesta sessão do app. Avisos do sistema não foram alterados.');
+  },
   'toggle-notifications': (el) => { ui.notificationsOpen = !ui.notificationsOpen; render(); const trigger = document.getElementById(el.id); if (trigger) trigger.focus({ preventScroll: true }); },
   'close-notifications': () => closeNotifications(),
-  'accessibility-toggle': () => { ui.accessibilityOpen = !ui.accessibilityOpen; render(); if (ui.toast) renderToast(); $('#accessibility-trigger')?.focus({ preventScroll: true }); },
-  'accessibility-close': () => closeAccessibility(),
-  'accessibility-font': (el) => {
-    const fonts = ['s', 'm', 'l'];
-    const current = fonts.indexOf(settingsView().look.font);
-    const next = Math.max(0, Math.min(fonts.length - 1, current + Number(el.dataset.step)));
-    const focusId = fonts[next] === 's' ? 'accessibility-font-up'
-      : fonts[next] === 'l' ? 'accessibility-font-down' : el.id;
-    updateAccessibilityLook({ font: fonts[next] }, focusId);
-  },
-  'accessibility-font-reset': () => updateAccessibilityLook({ font: 'm' }, 'accessibility-font-up'),
   'backup-reminder-dismiss': () => { ui.backupReminderHidden = true; render(); },
   'task-focus': (el) => {
     const task = findTask(el.dataset.id);
@@ -4087,19 +5100,12 @@ const ACTIONS = {
     }
     nav('pomodoro');
   },
-  'accessibility-mode': (el) => { setThemeMode(el.dataset.v); $(`#accessibility-mode-${el.dataset.v}`)?.focus(); },
-  'accessibility-more': () => { ui.accessibilityOpen = false; },
-  'accessibility-dark': (el) => {
-    const look = settingsView().look;
-    const isDark = look.mode === 'dark' || (look.mode === 'auto' && systemThemeQuery?.matches);
-    updateAccessibilityLook({ mode: isDark ? 'light' : 'dark' }, el.id);
-  },
+  'accessibility-mode': (el) => { setThemeMode(el.dataset.v); document.getElementById(el.id)?.focus(); },
   'accessibility-contrast': (el) => updateAccessibilityLook({ contrast: !settingsView().look.contrast }, el.id),
   'accessibility-readable': (el) => updateAccessibilityLook({ readable: !settingsView().look.readable }, el.id),
   'accessibility-links': (el) => updateAccessibilityLook({ highlightLinks: !settingsView().look.highlightLinks }, el.id),
   'accessibility-spacing': (el) => updateAccessibilityLook({ density: settingsView().look.density === 'comfy' ? 'compact' : 'comfy' }, el.id),
   'accessibility-motion': (el) => updateAccessibilityLook({ reduceMotion: !settingsView().look.reduceMotion }, el.id),
-  'accessibility-reset': () => { ui.accessibilityOpen = false; ACTIONS['appearance-reset'](); },
   'search-open': () => dlgOpen('search', { query: '' }),
   'search-result': (el) => {
     const query = ui.dlg?.d.query || '';
@@ -4139,9 +5145,48 @@ const ACTIONS = {
     delete ui.alerts[el.dataset.k];
     togglePomodoroTimer();
   },
-  'plan-view': (el) => { if (['lista', 'calendario', 'semana', 'revisao'].includes(el.dataset.v)) ui.planView = el.dataset.v; render(); },
+  'plan-view': (el) => {
+    if (!['lista', 'calendario', 'semana', 'revisao'].includes(el.dataset.v)) return;
+    ui.planView = el.dataset.v;
+    render();
+    if (ui.planView === 'calendario') {
+      const staleAccounts = connectedGoogleCalendarAccounts()
+        .filter((account) => account.loadedMonth !== ui.taskCal)
+        .map((account) => account.id);
+      if (staleAccounts.length) void loadGoogleCalendarEvents(staleAccounts);
+    }
+  },
+  'google-calendar-prepare': () => prepareGoogleCalendar(),
+  'google-calendar-authorize': () => authorizeGoogleCalendar(),
+  'google-calendar-refresh': (el) => {
+    if (el.dataset.accountId) void loadGoogleCalendarEvents([el.dataset.accountId]);
+  },
+  'google-calendar-toggle': (el) => toggleGoogleCalendar(el.dataset.accountId, el.dataset.calendarId),
+  'google-calendar-disconnect': (el) => disconnectGoogleCalendar(el.dataset.accountId),
   'weekly-open-overdue': () => { ui.planView = 'lista'; ui.filters.f = 'atrasadas'; nav('planejar'); },
   'home-weekly-review': () => { ui.planView = 'revisao'; nav('planejar'); },
+  'weekly-keep-task': (el) => {
+    if (findTask(el.dataset.id)) toast('Esta prioridade permanece na data planejada.');
+  },
+  'weekly-defer-task': (el) => {
+    const task = findTask(el.dataset.id);
+    if (!task || task.done || !isDay(task.dueDate)) return;
+    const previousDate = task.dueDate;
+    const snapshot = snapshotSlices(['tasks']);
+    task.dueDate = addDays(task.dueDate, 7);
+    const deferredDate = task.dueDate;
+    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'o adiamento da tarefa')) return;
+    toast('Tarefa adiada por uma semana.', () => {
+      const currentTask = findTask(el.dataset.id);
+      if (!currentTask || currentTask.dueDate !== deferredDate) {
+        toast('A tarefa mudou depois do adiamento; as alterações atuais foram preservadas.');
+        return;
+      }
+      const current = snapshotSlices(['tasks']);
+      currentTask.dueDate = previousDate;
+      saveSlicesWithRollback(['tasks'], current, true, 'a restauração da tarefa');
+    });
+  },
   'weekly-save-reflection': () => {
     const text = String($('#weekly-reflection')?.value || '').trim().slice(0, 500);
     const weekOf = weekDays(today(), weekStartDay())[0];
@@ -4157,6 +5202,7 @@ const ACTIONS = {
     if (!idea) return;
     dlgOpen('habit-edit', {
       name: idea.name,
+      suggestionDescription: idea.description,
       days: [0, 1, 2, 3, 4, 5, 6],
       remind: '',
       weeklyGoal: '',
@@ -4165,11 +5211,31 @@ const ACTIONS = {
       ...(idea.id === 'water' ? { waterSuggestion: true, waterWeightKg: '', waterGoalMl: S.settings.prefs.waterGoalMl, waterGoalEdited: false } : {}),
     });
   },
-  'habit-idea-filter': (el) => {
-    ui.habitIdeaCategory = el.dataset.id || 'all';
+  'habit-ideas-clear': () => {
+    ui.habitIdeaCategory = 'all';
+    ui.habitIdeaTag = 'all';
+    ui.habitIdeaQuery = '';
+    const search = document.querySelector('[data-input="habit-ideas-search"]');
+    if (search) search.value = '';
+    document.querySelectorAll('select[data-change^="habit-idea-"]').forEach((select) => {
+      select.value = 'all';
+    });
     updateHabitIdeaFilters();
   },
-  'tcal-month': (el) => { ui.taskCal = shiftMonth(ui.taskCal, Number(el.dataset.n)); render(); },
+  'habit-ideas-expand': () => {
+    ui.habitIdeasExpanded = !ui.habitIdeasExpanded;
+    updateHabitIdeaFilters();
+  },
+  'tcal-month': (el) => {
+    ui.taskCal = shiftMonth(ui.taskCal, Number(el.dataset.n));
+    ui.googleCalendar.accounts.forEach((account) => {
+      account.events = [];
+      account.loadedMonth = '';
+    });
+    ui.googleCalendar.requestId += 1;
+    render();
+    if (googleCalendar.isConnected()) void loadGoogleCalendarEvents();
+  },
   'tcal-day': (el) => { ui.taskDay = el.dataset.d; render(); },
   'tweek-nav': (el) => { ui.taskWeek = addDays(ui.taskWeek, Number(el.dataset.n) * 7); render(); },
   'tweek-today': () => { ui.taskWeek = today(); render(); },
@@ -4183,11 +5249,21 @@ const ACTIONS = {
     const day = today();
     if (habitIsSkipped(habit, day, day)) return;
     const completing = !habit.completions.includes(day);
+    const snapshot = snapshotSlices(['habits']);
     habit.completions = habit.completions.includes(day)
       ? habit.completions.filter((completed) => completed !== day)
       : [...habit.completions, day];
-    commit('habits');
-    if (completing) completionFeedback(`[data-habit-id="${habit.id}"] .habit-circle`);
+    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a marcação do hábito')) return;
+    if (completing) {
+      completionFeedback(`[data-habit-id="${habit.id}"] .habit-circle`);
+      toast('Hábito marcado como concluído.', () => {
+        const currentHabit = S.habits.find((item) => item.id === habit.id);
+        if (!currentHabit || !currentHabit.completions.includes(day)) return;
+        const undoSnapshot = snapshotSlices(['habits']);
+        currentHabit.completions = currentHabit.completions.filter((completed) => completed !== day);
+        saveSlicesWithRollback(['habits'], undoSnapshot, true, 'a marcação do hábito');
+      });
+    }
   },
   'habit-skip': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
@@ -4201,9 +5277,16 @@ const ACTIONS = {
       if (skipped.size >= 10000) return toast('O histórico de dias pulados chegou ao limite. Exporte um backup antes de continuar.');
       skipped.add(day);
     }
+    const snapshot = snapshotSlices(['habits']);
     habit.skipped = [...skipped].sort();
-    commit('habits');
-    toast(undoSkip ? 'Pulo removido.' : 'Hoje foi marcado como dia pulado.');
+    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a alteração do dia pulado')) return;
+    toast(undoSkip ? 'Pulo removido.' : 'Hoje foi marcado como dia pulado.', undoSkip ? null : () => {
+      const currentHabit = S.habits.find((item) => item.id === habit.id);
+      if (!currentHabit || !(currentHabit.skipped || []).includes(day)) return;
+      const undoSnapshot = snapshotSlices(['habits']);
+      currentHabit.skipped = currentHabit.skipped.filter((skippedDay) => skippedDay !== day);
+      saveSlicesWithRollback(['habits'], undoSnapshot, true, 'a marcação do dia pulado');
+    });
   },
   'habit-day': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
@@ -4324,7 +5407,7 @@ const ACTIONS = {
     ], ['tasks'], () => { S.tasks.splice(i, 1); });
     if (entry) toast('Tarefa movida para a lixeira.', () => restoreTrashEntry(entry.id));
   },
-  'edit-task': (el) => { const t = findTask(el.dataset.id); if (t) dlgOpen('task', { tags: [...(t.tags || [])], notes: t.notes || '', id: t.id, title: t.title, due: t.dueDate || '', time: t.time || '', repeat: t.repeat || 'none', remind: t.remind == null ? '' : String(t.remind), subs: (t.subtasks || []).map((x) => ({ ...x })), priority: t.priority }); },
+  'edit-task': (el) => { const t = findTask(el.dataset.id); if (t) dlgOpen('task', { tags: [...(t.tags || [])], notes: t.notes || '', id: t.id, title: t.title, due: t.dueDate || '', time: t.time || '', repeat: t.repeat || 'none', remind: t.remind == null ? '' : String(t.remind), subs: (t.subtasks || []).map((x) => ({ ...x })), priority: t.priority, icon: taskIconKey(t.icon) }); },
   'del-plan': (el) => {
     const planTasks = S.tasks.filter((task) => task.groupId === el.dataset.id);
     if (!planTasks.length) return;
@@ -4344,6 +5427,12 @@ const ACTIONS = {
     requestActionConfirmation('del-task', { id }, 'Excluir tarefa?', `A tarefa "${task.title}" irá para a lixeira por 30 dias.`, 'Excluir tarefa');
   },
   'set-filter': (el) => { ui.filters.f = el.dataset.f; render(); },
+  'planning-filter': (el) => {
+    ui.planView = 'lista';
+    ui.filters.f = el.dataset.f;
+    ui.filters.q = '';
+    render();
+  },
   'task-filters-clear': () => {
     ui.filters.f = 'todas';
     ui.filters.q = '';
@@ -4356,7 +5445,12 @@ const ACTIONS = {
     if (!SETTINGS_SECTIONS.some(([id]) => id === tab)) return;
     event.preventDefault();
     ui.settingsTab = tab;
-    history.replaceState(null, '', `${location.pathname}${location.search}#config?section=${encodeURIComponent(tab)}`);
+    const url = new URL(location.href);
+    url.pathname = '/config';
+    url.hash = '';
+    url.searchParams.set('section', tab);
+    history.replaceState(null, '', `${url.pathname}${url.search}`);
+    activeRouteLocationKey = `config?${url.search.slice(1)}`;
     render();
     const selectedTab = $(`.settings-menu [data-settings-tab="${tab}"]`);
     selectedTab?.focus({ preventScroll: true });
@@ -4397,12 +5491,37 @@ const ACTIONS = {
   },
   'home-block-move': (el) => {
     const id = el.dataset.homeBlock, direction = Number(el.dataset.direction);
-    if (!HOME_BLOCK_IDS.includes(id) || ![-1, 1].includes(direction)) return;
+    if (!HOME_BLOCK_IDS.includes(id) || id === 'today' || ![-1, 1].includes(direction)) return;
     const current = settingsView().prefs.homeLayout.order;
     const index = current.indexOf(id), target = index + direction;
-    if (index < 0 || target < 0 || target >= current.length) return;
+    if (index < 1 || target < 1 || target >= current.length) return;
     const order = [...current]; [order[index], order[target]] = [order[target], order[index]];
-    updateSettingsDraft((settings) => { settings.prefs.homeLayout.order = order; });
+    updateSettingsDraft((settings) => {
+      settings.prefs.homeLayout.order = order;
+      saveActiveHomeMode(settings);
+    });
+  },
+  'home-mode': (el) => {
+    const mode = el.dataset.homeMode;
+    if (!Object.hasOwn(HOME_MODES, mode) || mode === settingsView().prefs.homeMode) return;
+    updateSettingsDraft((settings) => {
+      settings.prefs.homeMode = mode;
+      const saved = settings.prefs.homeModes[mode];
+      settings.prefs.homeLayout = { order: [...saved.layout.order], visible: [...saved.layout.visible] };
+      settings.prefs.homeShortcuts = [...saved.shortcuts];
+    });
+  },
+  'home-layout-reset': () => {
+    const mode = settingsView().prefs.homeMode;
+    const defaults = defaultHomeModes()[mode];
+    const prefs = settingsView().prefs;
+    if (sameJsonValue(prefs.homeLayout, defaults.layout) && sameJsonValue(prefs.homeShortcuts, defaults.shortcuts)) return;
+    updateSettingsDraft((settings) => {
+      settings.prefs.homeLayout = { order: [...defaults.layout.order], visible: [...defaults.layout.visible] };
+      settings.prefs.homeShortcuts = [...defaults.shortcuts];
+      saveActiveHomeMode(settings);
+    });
+    toast('Modo inicial restaurado. Salve para aplicar permanentemente.');
   },
   'retry-habits-template': () => { requestHabitsTemplate(); render(); },
   'set-free-pomodoro-preset': (el) => {
@@ -4414,6 +5533,7 @@ const ACTIONS = {
     updateSettingsDraft((settings) => { settings.prefs.pomodoro.preset = preset; });
   },
   'toggle-free-timer': () => togglePomodoroTimer(),
+  'pomodoro-mini-toggle': () => togglePomodoroTimer(),
   'skip-free-break': () => skipPomodoroBreak(),
   'finish-free-timer': () => finishPomodoro(),
   'discard-free-timer': () => discardPomodoro(),
@@ -4423,8 +5543,16 @@ const ACTIONS = {
     activatePomodoroAudio();
     playPomodoroSound(settingsView().prefs.pomodoro);
   },
-  'filter-inbox': () => { ui.filters.f = 'caixa'; },
-  'filter-overdue': () => { ui.filters.f = 'atrasadas'; },
+  'filter-inbox': (_, event) => {
+    event.preventDefault();
+    ui.filters.f = 'caixa';
+    nav('planejar');
+  },
+  'filter-overdue': (_, event) => {
+    event.preventDefault();
+    ui.filters.f = 'atrasadas';
+    nav('planejar');
+  },
   'enable-area': (el) => { if (setAreaEnabled(S.settings, el.dataset.area, true)) commit('settings'); },
   'clear-sample': () => {
     if (ui.confirmedAction !== 'clear-sample') return requestActionConfirmation('clear-sample', {}, 'Remover dados de exemplo?', 'Somente os registros identificados como exemplos serão removidos. Seus dados pessoais serão mantidos.', 'Remover exemplos');
@@ -4556,6 +5684,34 @@ const ACTIONS = {
     if (entry) toast('Registro movido para a lixeira.', () => restoreTrashEntry(entry.id));
   },
   'set-theme': (el) => updateSettingsDraft((settings) => { settings.theme = el.dataset.v; }),
+  'appearance-preset': (el) => {
+    const preset = APPEARANCE_PRESETS[el.dataset.v];
+    if (!preset) return;
+    updateSettingsDraft((settings) => {
+      settings.theme = preset.theme;
+      settings.look.density = preset.density;
+      settings.look.font = preset.font;
+    });
+  },
+  'profile-appearance': (el) => {
+    const key = el.dataset.k, value = el.dataset.v;
+    const validOptions = key === 'avatar' ? PROFILE_AVATARS
+      : key === 'avatarColor' ? PROFILE_AVATAR_COLORS
+        : key === 'greeting' ? PROFILE_GREETING_STYLES : [];
+    if (!validOptions.some(([id]) => id === value)) return;
+    const draft = ui.profileDraft || profileDraftFromSettings(S.settings);
+    draft.appearance = normalizeProfileAppearance({ ...draft.appearance, [key]: value });
+    ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance) ? draft : null;
+    render();
+  },
+  'profile-appearance-reset': () => {
+    const draft = ui.profileDraft || profileDraftFromSettings(S.settings);
+    if (sameJsonValue(draft.appearance, PROFILE_APPEARANCE_DEFAULT)) return;
+    draft.appearance = { ...PROFILE_APPEARANCE_DEFAULT };
+    ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance) ? draft : null;
+    render();
+    toast('Identidade visual padrão selecionada. Salve para aplicar.');
+  },
   'preferences-week-start': (el) => {
     const weekStart = Number(el.dataset.v);
     if (![0, 1].includes(weekStart)) return;
@@ -4600,7 +5756,7 @@ const ACTIONS = {
   'legacy-import-clear': () => clearLegacyBrowserData(),
   'copy-export': async () => {
     if (Object.keys(ui.integrityIssues).length) return toast('O backup normal não foi copiado para evitar omitir dados locais inválidos.');
-    if (!await confirmInDialog('O backup copiado é JSON em texto puro e pode conter dados financeiros, de saúde e do ciclo. Guarde-o em um local privado. Deseja continuar?')) return;
+    if (!await confirmInDialog('O backup copiado não tem proteção própria por senha e pode incluir dados financeiros, de saúde e do ciclo. Guarde-o em um local privado. Deseja continuar?')) return;
     const ta = $('#exp');
     try {
       await navigator.clipboard.writeText(ta.value);
@@ -4608,7 +5764,7 @@ const ACTIONS = {
     } catch (error) {
       ta.focus();
       ta.select();
-      toast('O backup foi selecionado em texto puro. Copie manualmente e guarde-o em um local privado.');
+      toast('O backup foi selecionado. Copie manualmente e guarde-o em um local privado.');
     }
     S.settings.prefs.lastBackup = new Date().toISOString();
     saveSlices('settings');
@@ -4715,8 +5871,7 @@ const ACTIONS = {
     ui.dlg = createDialog('wipe-complete', {});
     ui.dlgPending = null;
     resetSettingsTabBeforeLeaving();
-    location.hash = 'inicio';
-    render();
+    nav('inicio');
   },
   'wipe-home': () => { ui.dlg = null; render(); },
   'ob-theme': (el) => { ui.dlg.d.theme = el.dataset.v; render(); },
@@ -4770,7 +5925,62 @@ function finishOnboard(skip = false) {
 
 /* ---- Formulários ---- */
 const num = (v) => Number(String(v).replace(',', '.'));
+async function deleteAccountFromSettings(form) {
+  const submit = document.querySelector('[data-account-delete-submit]');
+  const message = form.querySelector('[data-account-delete-message]');
+  const showError = (text) => {
+    message.textContent = text;
+    message.hidden = false;
+    if (submit) submit.disabled = false;
+    if (ui.dlg?.type === 'account-delete') ui.dlg.d.pending = false;
+  };
+  if (!accountSession) return showError('Entre na conta que deseja excluir.');
+  if (ui.legacyImport.busy) return showError('Aguarde a importação terminar antes de excluir a conta.');
+  if (String(new FormData(form).get('deleteConfirmation') || '') !== 'EXCLUIR') {
+    return showError('Digite EXCLUIR exatamente como aparece para confirmar.');
+  }
+
+  if (submit) submit.disabled = true;
+  if (ui.dlg?.type === 'account-delete') ui.dlg.d.pending = true;
+  try {
+    if (!await Persist.flush()) {
+      showError('Não foi possível confirmar a sincronização dos dados. Nenhuma exclusão foi solicitada; tente novamente quando a sincronização estiver concluída.');
+      return;
+    }
+
+    const { requestAccountDeletion } = await import('./services/account-auth.js');
+    if (!await requestAccountDeletion(accountSession.client)) {
+      showError('O Aurora não recebeu confirmação da exclusão. Verifique a conexão e o estado da conta antes de tentar novamente.');
+      return;
+    }
+
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration();
+      const subscription = await registration?.pushManager?.getSubscription();
+      if (subscription && !(await subscription.unsubscribe())) {
+        throw new Error('O navegador não confirmou a remoção da inscrição Push local.');
+      }
+    } catch (error) {
+      console.error('Aurora: a conta foi excluída, mas a inscrição Push local não foi removida.', error);
+    }
+    intentionalSignOut = true;
+    try {
+      const { error } = await accountSession.client.auth.signOut({ scope: 'local' });
+      if (error) console.error('Aurora: a conta foi excluída, mas a sessão local não foi encerrada.', error);
+    } catch (error) {
+      console.error('Aurora: a conta foi excluída, mas a sessão local não foi encerrada.', error);
+    }
+    Persist.wipe();
+    resetGoogleCalendarState();
+    history.replaceState(null, '', postSignOutPath(location));
+    location.reload();
+  } catch (error) {
+    console.error('Aurora: não foi possível confirmar a exclusão permanente da conta.', error);
+    showError('Não foi possível confirmar a exclusão. Verifique o estado da conta antes de tentar novamente.');
+  }
+}
 const FORMS = {
+  'account-delete': deleteAccountFromSettings,
   'water-add': (f, d) => {
     const habit = S.habits.find((item) => item.id === f.dataset.id);
     if (!habit || !isWaterHabit(habit) || habit.status !== 'active') {
@@ -4799,38 +6009,7 @@ const FORMS = {
     if (saved) toast('Tarefa adicionada para hoje.');
   },
   'settings-save': saveSettingsDraft,
-  'settings-profile': () => {
-    const draft = ui.profileDraft || {
-      name: S.settings.profile.name || '',
-      preferredName: S.settings.profile.preferredName || S.settings.profile.name || '',
-      sex: S.settings.profile.sex || '',
-      age: S.settings.profile.age == null ? '' : String(S.settings.profile.age),
-    };
-    const ageInput = String(draft.age ?? '').trim();
-    const age = ageInput ? Number(ageInput) : null;
-    if (!draft.name.trim()) { toast('Informe seu nome.'); $('#pname')?.focus(); return; }
-    if (!draft.preferredName.trim()) { toast('Informe como prefere ser chamado(a).'); $('#ppreferred')?.focus(); return; }
-    if (ageInput && (!Number.isInteger(age) || age < 0 || age > 120)) {
-      toast('A idade deve ser um número inteiro entre 0 e 120 anos.');
-      $('#page')?.focus();
-      return;
-    }
-    const previousSettings = cloneSettings(S.settings);
-    Object.assign(S.settings.profile, {
-      name: draft.name.trim().slice(0, 50),
-      preferredName: draft.preferredName.trim().slice(0, 50),
-      sex: draft.sex,
-      age,
-    });
-    if (!saveSlices('settings')) {
-      S.settings = previousSettings;
-      render();
-      return;
-    }
-    ui.profileDraft = null;
-    render();
-    toast('Perfil salvo.');
-  },
+  'settings-profile': saveProfileDraft,
   'habit': (f, d) => {
     const name = String(d.get('name') || '').trim();
     const days = [...new Set(d.getAll('days').map(Number))].sort((a, b) => a - b);
@@ -4911,6 +6090,7 @@ const FORMS = {
         ...(time ? { time } : {}),
         ...(remind == null ? {} : { remind }),
         ...(tags.length ? { tags } : {}),
+        ...(taskIconKey(d.icon) ? { icon: taskIconKey(d.icon) } : {}),
         ...(Array.isArray(d.subs) && d.subs.length ? { subtasks: d.subs.map((item) => ({ ...item })) } : {}),
         ...(String(d.notes || '').trim() ? { notes: String(d.notes).trim().slice(0, 2000) } : {}),
       }));
@@ -4923,13 +6103,19 @@ const FORMS = {
     const t = findTask(d.id);
     if (!t) return dlgClose();
     Object.assign(t, { title, dueDate, priority, repeat: repeat || undefined, time: time || undefined, remind: remind == null ? undefined : remind, subtasks: (d.subs || []).length ? d.subs : undefined, tags: (d.tags || []).length ? d.tags : undefined, notes: (d.notes || '').trim().slice(0, 2000) || undefined });
+    if (taskIconKey(d.icon)) t.icon = taskIconKey(d.icon);
+    else delete t.icon;
     ui.dlg = null;
     commit('tasks');
   },
   'cycle-log': () => {
     const { day, log: draft } = ui.dlg.d;
-    if (!isDay(day) || day > today() || !isValidCycleLog(draft)) return toast('Revise o registro do ciclo.');
     const log = cycleLogDraft(draft);
+    if (typeof log.orgasmCount === 'string') {
+      if (!log.orgasmCount.trim()) delete log.orgasmCount;
+      else if (/^\d{1,2}$/.test(log.orgasmCount)) log.orgasmCount = Number(log.orgasmCount);
+    }
+    if (!isDay(day) || day > today() || !isValidCycleLog(log)) return toast('Revise o registro do ciclo.');
     if (typeof log.note === 'string') {
       log.note = log.note.trim().slice(0, 500);
       if (!log.note) delete log.note;
@@ -4940,6 +6126,7 @@ const FORMS = {
     } else if (!log.contraceptionMethods?.length) {
       delete log.contraceptionMethods;
     }
+    if (!log.masturbationActivity) delete log.masturbationActivity;
     if (hasAnyLog(log)) S.cycleLog[day] = log;
     else delete S.cycleLog[day];
     ui.cycDay = day;
@@ -4989,6 +6176,14 @@ const FORMS = {
   },
 };
 const CHANGES = {
+  'habit-idea-category': (el) => {
+    ui.habitIdeaCategory = el.value || 'all';
+    updateHabitIdeaFilters();
+  },
+  'habit-idea-context': (el) => {
+    ui.habitIdeaTag = el.value || 'all';
+    updateHabitIdeaFilters();
+  },
   'legacy-import-cleanup-confirm': (el) => {
     ui.legacyImport.cleanupConfirmed = el.checked;
     const button = $('#legacy-import-clear');
@@ -5014,7 +6209,29 @@ const CHANGES = {
       const visible = new Set(settings.prefs.homeLayout.visible);
       if (el.checked) visible.add(id); else visible.delete(id);
       settings.prefs.homeLayout.visible = HOME_BLOCK_IDS.filter((blockId) => visible.has(blockId));
+      saveActiveHomeMode(settings);
     });
+  },
+  'home-shortcut-visible': (el) => {
+    const id = el.dataset.homeShortcut;
+    if (!HOME_SHORTCUT_IDS.includes(id)) return;
+    updateSettingsDraft((settings) => {
+      const selected = new Set(settings.prefs.homeShortcuts);
+      if (el.checked) selected.add(id); else selected.delete(id);
+      settings.prefs.homeShortcuts = HOME_SHORTCUT_IDS.filter((shortcutId) => selected.has(shortcutId));
+      saveActiveHomeMode(settings);
+    });
+  },
+  'home-area-color': (el) => {
+    const id = el.dataset.homeAreaColor;
+    if (!HOME_AREA_COLORS.some((area) => area.id === id)) return;
+    updateSettingsDraft((settings) => {
+      if (el.value) settings.prefs.areaColors[id] = el.value;
+      else delete settings.prefs.areaColors[id];
+    });
+  },
+  'home-message': (el) => {
+    updateSettingsDraft((settings) => { settings.prefs.homeMessage = el.value.slice(0, HOME_MESSAGE_MAX_LENGTH); }, false);
   },
   'look-custom': (el) => { if (hexOk(el.value)) updateSettingsDraft((settings) => { settings.look.custom = el.value; settings.theme = 'custom'; }); },
   'look-contrast': (el) => updateSettingsDraft((settings) => { settings.look.contrast = el.checked; }),
@@ -5065,9 +6282,12 @@ const CHANGES = {
     const output = el.closest('label')?.querySelector('output');
     if (output) output.textContent = `${soundVolume}%`;
   },
-  'import': (el) => { const f = el.files && el.files[0]; importFile(f); el.value = ''; },
+  'vibration-enabled': (el) => {
+    updateSettingsDraft((settings) => { settings.prefs.vibrationEnabled = el.checked; }, false);
+  },
+  'import': (el) => { const f = el.files && el.files[0]; void importFile(f); el.value = ''; },
 };
-const SETTINGS_INPUT_CHANGES = new Set(['free-pomo-focus', 'free-pomo-break', 'free-pomo-sound-volume']);
+const SETTINGS_INPUT_CHANGES = new Set(['free-pomo-focus', 'free-pomo-break', 'free-pomo-sound-volume', 'home-message']);
 
 /* ---- Salvar sem trocar a tela debaixo do dedo (campos de texto salvam ao sair do campo) ---- */
 const flushDirty = () => { if (ui.dirty) { ui.dirty = false; clearTimeout(ui.dirtyT); render(); } };
@@ -5088,25 +6308,26 @@ document.addEventListener('drop', (e) => { const li = e.target.closest && e.targ
 document.addEventListener('dragend', () => { ui.dragId = null; });
 let tickN = 0;
 function checkReminders() {
-  const now = Date.now(); let changed = false, added = 0;
-  S.tasks.forEach((t) => {
-    if (t.done || !t.dueDate || !t.time || t.remind == null) return;
-    const due = new Date(`${t.dueDate}T${t.time}:00`).getTime(), fire = due - Number(t.remind) * 60000, key = `${t.id}|${t.dueDate}|${t.time}|${t.remind}`;
-    if (now >= fire && now <= due + 2 * 3600000 && !ui.fired[key] && now >= (ui.snooze[key] || 0)) { ui.fired[key] = true; ui.alerts[key] = { id: t.id, title: t.title, time: t.time, due, at: now }; changed = true; added += 1; }
-  });
-  const day = today();
-  S.habits.forEach((habit) => {
-    if ((habit.status || 'active') !== 'active' || !habit.remind
-      || !habit.days.includes(pk(day).getDay()) || habitCompletedFor(habit, day)) return;
-    const key = `habit:${habit.id}:${day}`;
-    // Janela de 15 minutos: se a aba ficou em segundo plano no minuto exato, o lembrete ainda aparece.
-    const habitAt = new Date(`${day}T${habit.remind}:00`).getTime();
-    if (now < habitAt || now > habitAt + 15 * 60000 || ui.fired[key]) return;
-    ui.fired[key] = true;
-    ui.alerts[key] = { id: habit.id, kind: 'habit', title: habit.name, time: habit.remind, at: now, detail: 'Sua rotina programada para hoje está esperando.' };
-    changed = true;
-    added += 1;
-  });
+  const now = Date.now(), day = today(); let changed = false, added = 0;
+  if (now >= ui.remindersPausedUntil) {
+    S.tasks.forEach((t) => {
+      if (t.done || !t.dueDate || !t.time || t.remind == null) return;
+      const due = new Date(`${t.dueDate}T${t.time}:00`).getTime(), fire = due - Number(t.remind) * 60000, key = `${t.id}|${t.dueDate}|${t.time}|${t.remind}`;
+      if (now >= fire && now <= due + 2 * 3600000 && !ui.fired[key] && now >= (ui.snooze[key] || 0)) { ui.fired[key] = true; ui.alerts[key] = { id: t.id, title: t.title, time: t.time, due, at: now }; changed = true; added += 1; }
+    });
+    S.habits.forEach((habit) => {
+      if ((habit.status || 'active') !== 'active' || !habit.remind
+        || !habit.days.includes(pk(day).getDay()) || habitCompletedFor(habit, day)) return;
+      const key = `habit:${habit.id}:${day}`;
+      // Janela de 15 minutos: se a aba ficou em segundo plano no minuto exato, o lembrete ainda aparece.
+      const habitAt = new Date(`${day}T${habit.remind}:00`).getTime();
+      if (now < habitAt || now > habitAt + 15 * 60000 || ui.fired[key]) return;
+      ui.fired[key] = true;
+      ui.alerts[key] = { id: habit.id, kind: 'habit', title: habit.name, time: habit.remind, at: now, detail: 'Sua rotina programada para hoje está esperando.' };
+      changed = true;
+      added += 1;
+    });
+  }
   Object.keys(ui.alerts).forEach((k) => {
     const alert = ui.alerts[k];
     if (alert.kind === 'pomodoro') return;
@@ -5124,8 +6345,7 @@ function checkReminders() {
   if (changed) {
     render();
     if (added) {
-      const announcer = $('#notification-announcer');
-      if (announcer) announcer.textContent = added === 1
+      if (notificationAnnouncer) notificationAnnouncer.textContent = added === 1
         ? 'Novo lembrete disponível. Abra Notificações para conferir.'
         : `${added} novos lembretes disponíveis. Abra Notificações para conferir.`;
     }
@@ -5133,6 +6353,7 @@ function checkReminders() {
 }
 function notifyPomodoroPhase(phase, timer = S.pomodoro) {
   playPomodoroSound();
+  if (phase === 'short-break' || phase === 'long-break') vibrateFeedback();
   clearPomodoroNotifications();
   const pom = pomodoroSettingsForTimer();
   const key = `pomodoro:${timer.completedPomodoros}:${phase}`;
@@ -5149,13 +6370,43 @@ function syncPomodoroTimer(now = Date.now()) {
   if (pomodoroSettingsForTimer().autoAdvance === false) {
     S.pomodoro = { ...advanced.timer, startedAt: null, phaseElapsedSeconds: 0 };
   }
+  void syncPomodoroWakeLock();
   notifyPomodoroPhase(advanced.transitions[advanced.transitions.length - 1], advanced.timer);
   commit('pomodoro');
   const pomodoroAlert = Object.values(ui.alerts).find((alert) => alert.kind === 'pomodoro');
-  const announcer = $('#notification-announcer');
-  if (pomodoroAlert && announcer) announcer.textContent = `${pomodoroAlert.title}. ${pomodoroAlert.detail} Abra Notificações para conferir.`;
+  if (pomodoroAlert) notificationAnnouncer.textContent = `${pomodoroAlert.title}. ${pomodoroAlert.detail} Abra Notificações para conferir.`;
   syncPomodoroPushSchedule(S.pomodoro);
   return true;
+}
+function updatePomodoroMiniTimer(now = Date.now()) {
+  const mini = $('#pomodoro-mini');
+  if (!mini) return;
+  const timer = S.pomodoro, pom = pomodoroSettingsForTimer();
+  const elapsed = phaseElapsedSeconds(timer, now);
+  const duration = phaseDurationSeconds(pom, timer.phase);
+  const running = timer.startedAt !== null;
+  const hasProgress = timer.elapsedSeconds > 0 || timer.completedPomodoros > 0 || elapsed > 0;
+  const visible = ui.route !== 'pomodoro' && (running || hasProgress);
+  mini.hidden = !visible;
+  if (!visible) return;
+  const remaining = Math.max(0, duration - elapsed);
+  const phaseName = standalonePomodoroPhaseName(timer.phase);
+  const phase = $('#pomodoro-mini-phase');
+  const focus = $('#pomodoro-mini-focus');
+  const clockElement = $('#pomodoro-mini-clock');
+  const open = $('#pomodoro-mini-open');
+  const toggle = $('#pomodoro-mini-toggle');
+  const focusTask = S.tasks.find((task) => task.id === timer.focusTaskId);
+  const focusLabel = focusTask?.title || timer.focusLabel || 'Seu bloco atual';
+  if (phase) phase.textContent = `${phaseName} · ${running ? 'em andamento' : 'pausado'}`;
+  if (focus) focus.textContent = focusLabel;
+  if (clockElement) clockElement.textContent = clock(remaining);
+  if (open) open.setAttribute('aria-label', `Abrir Pomodoro: ${phaseName} ${running ? 'em andamento' : 'pausado'}, ${clock(remaining)} restantes`);
+  if (toggle) {
+    toggle.textContent = running ? 'Pausar' : 'Retomar';
+    toggle.setAttribute('aria-label', running ? 'Pausar Pomodoro' : 'Retomar Pomodoro');
+  }
+  mini.setAttribute('data-phase', timer.phase);
 }
 function tick() {
   if (Persist.replacing) return;
@@ -5165,6 +6416,7 @@ function tick() {
   const now = Date.now();
   const timer = S.pomodoro, pom = pomodoroSettingsForTimer();
   const elapsed = phaseElapsedSeconds(timer, now), duration = phaseDurationSeconds(pom, timer.phase);
+  updatePomodoroMiniTimer(now);
   const clockElement = $('#standalone-pomo-clock');
   if (!clockElement) return;
   clockElement.textContent = clock(Math.max(0, duration - elapsed));
@@ -5196,6 +6448,7 @@ document.addEventListener('visibilitychange', async () => {
 });
 window.addEventListener('pageshow', () => {
   syncPomodoroTimer();
+  void syncPomodoroWakeLock();
 });
 document.addEventListener('keydown', (event) => {
   if (ui.route !== 'pomodoro' || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -5226,8 +6479,16 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('click', (e) => {
   const target = e.target;
-  if (!ui.navigationOpen || !(target instanceof Element) || target.closest('#nav-more-menu, .nav-more-trigger')) return;
+  if (!ui.navigationOpen || !(target instanceof Element)
+    || target.closest('#nav-more-menu, .nav-more-trigger, .nav-more-create')) return;
   ui.navigationOpen = false;
+  render();
+});
+document.addEventListener('click', (e) => {
+  const target = e.target;
+  if (!ui.quickActionsOpen || !(target instanceof Element)
+    || target.closest('#quick-actions-menu, .nav-quick-trigger, .nav-more-create, .finance-fab')) return;
+  ui.quickActionsOpen = false;
   render();
 });
 document.addEventListener('click', (e) => {
@@ -5236,16 +6497,6 @@ document.addEventListener('click', (e) => {
   setTimeout(() => {
     if (ui.notificationsOpen) closeNotifications(false);
   }, 0);
-});
-document.addEventListener('click', (e) => {
-  const target = e.target;
-  if (!ui.accessibilityOpen || !(target instanceof Element) || target.closest('.accessibility-control')) return;
-  ui.accessibilityOpen = false;
-  const panel = $('#accessibility-panel');
-  const trigger = $('#accessibility-trigger');
-  if (panel) panel.hidden = true;
-  if (trigger) trigger.setAttribute('aria-expanded', 'false');
-  syncPanelScrollLocks();
 });
 document.addEventListener('submit', (e) => {
   if (e.target instanceof HTMLFormElement && e.target.matches('[data-footer-suggestion]')) {
@@ -5264,6 +6515,10 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.matches('[data-change="home-message"]')) {
+    const counter = $('#home-message-count');
+    if (counter) counter.textContent = `${el.value.length}/${HOME_MESSAGE_MAX_LENGTH}`;
+  }
   if (el instanceof HTMLInputElement && el.matches('.money-input')) {
     const formattedValue = formatMoneyInput(el.value);
     if (formattedValue !== el.value) {
@@ -5287,23 +6542,43 @@ document.addEventListener('input', (e) => {
   if (SETTINGS_INPUT_CHANGES.has(changeKey) && CHANGES[changeKey]) CHANGES[changeKey](el);
   if (ui.dlg && ui.dlg.type !== 'search' && el instanceof Element && el.closest('#dlg') && el.matches('input:not([type="file"]),textarea,select')) ui.dlg.dirty = true;
   if (el.dataset.profileField && ['name', 'preferredName', 'sex', 'age'].includes(el.dataset.profileField)) {
+    const preferredInput = $('#ppreferred');
+    if (el.dataset.profileField === 'name' && preferredInput && !preferredInput.value.trim()) {
+      preferredInput.value = firstName(el.value || '');
+    }
     const draft = {
       name: $('#pname')?.value || '',
-      preferredName: $('#ppreferred')?.value || '',
+      preferredName: preferredInput?.value || '',
       sex: $('#psex')?.value || '',
       age: $('#page')?.value || '',
+      appearance: ui.profileDraft?.appearance || profileDraftFromSettings(S.settings).appearance,
     };
-    ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile) ? draft : null;
-    const saveButton = $('#profile-settings-form [type="submit"]');
-    if (saveButton) saveButton.disabled = !ui.profileDraft;
+    ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance) ? draft : null;
+    refreshUnsavedSettingsBanner();
     const previewName = $('#profile-preview-name');
     if (previewName) previewName.textContent = draft.preferredName.trim() || draft.name.trim() || 'seu nome';
+    const previewGreeting = $('#profile-preview-greeting');
+    if (previewGreeting) previewGreeting.textContent = profileGreeting(draft.appearance.greeting);
   }
   if (el.dataset.dlg && ui.dlg) {
     if (ui.dlg.type === 'habit-edit' && ui.dlg.d.waterSuggestion && el.dataset.dlg === 'waterGoalMl') {
       ui.dlg.d.waterGoalEdited = true;
     }
     setPath(ui.dlg.d, el.dataset.dlg, el.type === 'checkbox' ? el.checked : el.value);
+    if (ui.dlg.type === 'account' && el.dataset.dlg === 'bank') {
+      const bank = findBankByName(el.value, true);
+      const logo = $('#dlg [data-bank-preview-logo]');
+      const fallback = $('#dlg [data-bank-preview-fallback]');
+      if (logo && fallback) {
+        if (bank) logo.querySelector('img').src = bank[1].logo;
+        logo.hidden = !bank;
+        fallback.hidden = Boolean(bank);
+      }
+    }
+    if (ui.dlg.type === 'payinv' && ['amount', 'times', 'interest'].includes(el.dataset.dlg)) {
+      const preview = $('#dlg [data-pay-invoice-preview]');
+      if (preview) preview.textContent = invoicePlanPreviewText(ui.dlg.d);
+    }
     if (ui.dlg.type === 'habit-edit' && ui.dlg.d.waterSuggestion && el.dataset.dlg === 'waterWeightKg') {
       updateWaterSuggestionWeight(el.value);
     } else if (ui.dlg.type === 'search' && el.dataset.dlg === 'query') {
@@ -5312,14 +6587,14 @@ document.addEventListener('input', (e) => {
     } else if (ui.dlg.type === 'cycle-log' && el.dataset.dlg === 'log.sexualActivity') {
       if (!el.checked) ui.dlg.d.log.contraceptionMethods = [];
       render();
-    } else if (['sex', 'accountId', 'repeat', 'type', 'tag', 'category', 'time', 'invert', 'paid'].includes(el.dataset.dlg) || el.dataset.dlg.startsWith('rows.')) {
+    } else if (['sex', 'accountId', 'repeat', 'installmentAmountMode', 'mode', 'type', 'tag', 'category', 'time', 'invert', 'paid'].includes(el.dataset.dlg) || el.dataset.dlg.startsWith('rows.')) {
       if (ui.dlg.type === 'impfin' && (el.dataset.dlg === 'accountId' || el.dataset.dlg === 'invert')) impRecalc(ui.dlg.d, el.dataset.dlg === 'invert');
       render();
     }
   }
   if (el.dataset.input === 'fin-search') { ui.finQ = el.value; const r = $('#tx-results'); if (r) r.innerHTML = txListHtml().s; }
   if (el.dataset.input === 'search') { ui.filters.q = el.value; const r = $('#task-results'); if (r) r.innerHTML = taskListHtml().s; }
-  if (el.dataset.input === 'habit-ideas') {
+  if (el.dataset.input === 'habit-ideas-search') {
     ui.habitIdeaQuery = el.value;
     updateHabitIdeaFilters();
   }
@@ -5334,6 +6609,12 @@ document.addEventListener('change', (e) => {
   const el = e.target, key = el.dataset && el.dataset.change;
   if (ui.dlg && ui.dlg.type !== 'search' && el instanceof Element && el.closest('#dlg') && el.matches('input:not([type="file"]),textarea,select')) ui.dlg.dirty = true;
   if (el.dataset && el.dataset.dlg === 'bank' && ui.dlg) setPath(ui.dlg.d, 'bank', el.value);
+  if (ui.dlg?.type === 'tx' && el.dataset?.dlg === 'date' && el.value !== today()) {
+    ui.dlg.d.paid = false;
+    ui.dlg.d.settledDate = '';
+    render();
+    return;
+  }
   const fn = key && !SETTINGS_INPUT_CHANGES.has(key) && CHANGES[key]; if (fn) fn(el);
 });
 document.addEventListener('toggle', (e) => {
@@ -5356,8 +6637,19 @@ document.addEventListener('keydown', (e) => {
     dlgOpen('search', { query: '' });
     return;
   }
-  if (e.key === 'Escape' && ui.accessibilityOpen) { e.preventDefault(); closeAccessibility(); return; }
   if (e.key === 'Escape' && ui.notificationsOpen) { e.preventDefault(); closeNotifications(); return; }
+  if (e.key === 'Escape' && ui.quickActionsOpen) {
+    e.preventDefault();
+    ui.quickActionsOpen = false;
+    render();
+    requestAnimationFrame(() => {
+      const returnTarget = window.matchMedia('(max-width: 899px)').matches
+        ? '.nav-more-trigger'
+        : '.nav-quick-trigger';
+      document.querySelector(returnTarget)?.focus();
+    });
+    return;
+  }
   if (e.key === 'Escape' && ui.navigationOpen) {
     e.preventDefault();
     ui.navigationOpen = false;
@@ -5383,18 +6675,9 @@ document.addEventListener('mousedown', (e) => {
 
 
 /* ========== Finanças (contas, cartões, lançamentos, orçamento, relatórios) ========== */
-const FINANCE_TONES = [
-  'var(--accent)',
-  'color-mix(in srgb, var(--accent) 78%, var(--p))',
-  'color-mix(in srgb, var(--accent) 62%, var(--pd))',
-  'color-mix(in srgb, var(--accent) 46%, var(--ink))',
-  'color-mix(in srgb, var(--accent) 66%, var(--surface))',
-];
-const financeTone = (name = '') => [...String(name)].reduce((total, char) => total + char.charCodeAt(0), 0) % FINANCE_TONES.length;
 const catMeta = (t) => {
   if (t.type === 'tr') return { c: 'color-mix(in srgb, var(--accent) 38%, var(--muted))', i: 'transfer' };
-  const meta = catInfo(t.type === 'in' ? 'in' : 'out', t.category);
-  return { ...meta, c: FINANCE_TONES[financeTone(t.category)] };
+  return catInfo(t.type === 'in' ? 'in' : 'out', t.category);
 };
 const outMeta = (n) => catInfo('out', n);
 const ACC_ICON = { checking: 'bank', savings: 'trendUp', investment: 'trendUp', credit: 'card' };
@@ -5417,7 +6700,6 @@ const accountOptionLabel = (account) => `${accountDisplayName(account)} · ${acc
 const accName = (id) => { const account = accById(id); return account ? accountDisplayName(account) : 'Conta removida'; };
 const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 const ymLabel = (ym) => { const [y, m] = ym.split('-').map(Number); return `${MESES_L[m - 1]} de ${y}`; };
-const addMonths = (k, n) => { const d = pk(k), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return dk(d); };
 const signed = signedAmount;
 const accBalance = (account) => balanceForAccount(account, S.finance.tx);
 const netBalance = () => netAccountBalance(S.finance.accounts, S.finance.tx);
@@ -5431,6 +6713,21 @@ const cardInfo = (card) => calculateCardInfo(S.finance, card, today(), {
   parseDate: pk,
   accountBalance: accBalance,
 });
+function nextCardDueDate(card) {
+  const due = cardInfo(card).due;
+  if (!due) return addMonths(today(), 1);
+  if (due > today()) return due;
+  const nextMonth = shiftMonth(due.slice(0, 7), 1);
+  const lastDay = new Date(Number(nextMonth.slice(0, 4)), Number(nextMonth.slice(5, 7)), 0).getDate();
+  return `${nextMonth}-${pad(Math.min(Number(due.slice(8, 10)), lastDay))}`;
+}
+function scheduledInvoicePrincipal(cardId) {
+  return S.finance.tx
+    .filter((transaction) => transaction.invoiceInstallment
+      && transaction.toAccountId === cardId
+      && !isPaid(transaction))
+    .reduce((sum, transaction) => sum + transaction.cents - (transaction.interestCents || 0), 0);
+}
 const cardDueLabel = (date) => {
   if (!date) return '';
   const days = dayDiff(date, today());
@@ -5466,12 +6763,15 @@ function finRow(t, { showDate = false } = {}) {
     ? h`<span class="user-value">${accName(t.accountId)} → ${accName(t.toAccountId)}</span>`
     : h`<span class="expense-name">${expenseTitle(t.category)}</span> · <span class="user-value">${accName(t.accountId)}</span>`;
   const title = t.type === 'out' ? expenseTitle(t.desc || t.category) : t.desc || (tr ? 'Transferência' : t.category);
-  const canToggle = !tr && !isCredit(acc);
+  const canToggle = t.invoiceInstallment || (!tr && !isCredit(acc));
+  const paymentAction = t.invoiceInstallment
+    ? (paid ? 'Voltar parcela da fatura para pendente' : 'Marcar parcela da fatura como paga')
+    : (t.type === 'in' ? 'Marcar como recebido' : 'Marcar como pago');
   return h`<li class="fr ${paid ? '' : 'pend'}" data-k="${t.id}">
     <button class="fr-main" data-action="edit-tx" data-id="${t.id}" aria-label="Editar ${t.type === 'out' ? 'despesa' : t.type === 'in' ? 'receita' : 'transferência'} de ${brl(t.cents)}: ${title}">${catChip(meta)}
-      <span class="grow"><span class="ttl ${t.type === 'out' ? 'expense-name' : ''}">${title}</span><span class="meta2">${showDate ? h`<span class="tx-date">${t.date === today() ? 'Hoje' : shortDate(t.date)}</span> · ` : ''}${sub}${paid && t.settledDate && t.settledDate !== t.date ? h` · ${t.type === 'in' ? 'recebido' : 'pago'} em ${shortDate(t.settledDate)}` : ''}${!paid ? h` · <span class="m-warn">${t.type === 'in' ? 'A receber' : 'A pagar'}${t.date < today() ? ' · atrasado' : ''}</span>` : ''}</span></span>
+      <span class="grow"><span class="ttl ${t.type === 'out' ? 'expense-name' : ''}">${title}</span><span class="meta2">${showDate ? h`<span class="tx-date">${t.date === today() ? 'Hoje' : shortDate(t.date)}</span> · ` : ''}${sub}${paid && t.settledDate && t.settledDate !== t.date ? h` · ${t.type === 'in' ? 'recebido' : 'pago'} em ${shortDate(t.settledDate)}` : ''}${t.type === 'out' || t.invoiceInstallment ? t.interestCents != null ? h` · ${t.interestCents === 0 ? 'Sem juros' : h`Juros ${money(t.interestCents)}`}` : '' : ''}${t.type === 'out' && t.anticipatedDate ? h` · Antecipada em ${shortDate(t.anticipatedDate)}` : ''}${!paid ? h` · <span class="m-warn">${t.type === 'in' ? 'A receber' : 'A pagar'}${t.date < today() ? ' · atrasado' : ''}</span>` : ''}</span></span>
       <span class="amt ${t.type}">${t.type === 'in' ? '+' : t.type === 'out' ? '−' : ''}${money(t.cents)}</span></button>
-    ${canToggle ? h`<button class="pk ${paid ? 'on' : ''}" role="switch" aria-checked="${paid ? 'true' : 'false'}" data-action="tx-paid" data-id="${t.id}" aria-label="${t.type === 'in' ? 'Marcar como recebido' : 'Marcar como pago'}: ${title}" title="${paid ? (t.type === 'in' ? 'Recebido' : 'Pago') : (t.type === 'in' ? 'Marcar como recebido' : 'Marcar como pago')}">${icon('check', 16)}</button>` : h`<span class="pk-sp"></span>`}
+    ${canToggle ? h`<button class="pk ${paid ? 'on' : ''}" role="switch" aria-checked="${paid ? 'true' : 'false'}" data-action="tx-paid" data-id="${t.id}" aria-label="${paymentAction}: ${title}" title="${paymentAction}">${icon('check', 16)}</button>` : h`<span class="pk-sp"></span>`}
   </li>`;
 }
 const monthNav = () => h`<div class="mnav"><button class="ibtn" data-action="fin-month" data-n="-1" aria-label="Mês anterior">${icon('chevLeft', 20)}</button><button class="mlabel" data-action="fin-month" data-n="0" aria-label="Voltar para o mês atual">${cap(ymLabel(ui.finMonth))}</button><button class="ibtn" data-action="fin-month" data-n="1" aria-label="Próximo mês">${icon('chevRight', 20)}</button></div>`;
@@ -5480,9 +6780,30 @@ const finSectionPicker = () => {
   const [key] = FIN_TABS.find(([id]) => id === ui.finTab) || FIN_TABS[0];
   return h`<div class="fin-section-menu" role="group" aria-label="Seções de Finanças">${FIN_TABS.map(([id, name, sectionIcon]) => h`<button type="button" class="fin-section-option ${id === key ? 'is-active' : ''}" data-action="fin-tab" data-t="${id}" aria-pressed="${id === key}">${icon(sectionIcon, 18)}${tabLabel(name)}</button>`)}</div>`;
 };
-const fab = () => S.finance.accounts.length ? h`<button class="fab finance-fab" data-action="tx-new">${icon('plus', 20)}<span>Lançamento</span></button>` : '';
+const fab = () => S.finance.accounts.length ? h`<button class="fab finance-fab" data-action="quick-actions-toggle" aria-label="Abrir ações rápidas de Finanças" aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu">${icon('plus', 20)}<span>Lançamento</span></button>` : '';
 
 /* ---- Resumo ---- */
+function expenseTrendChart(ym, cur) {
+  if (ym > today().slice(0, 7)) {
+    return h`<p class="fine finance-trend-empty">Este mês ainda é futuro; não há evolução diária real para mostrar.</p>`;
+  }
+  const [year, month] = ym.split('-').map(Number);
+  const lastDay = cur ? today() : `${ym}-${pad(new Date(year, month, 0).getDate())}`;
+  const days = Array.from({ length: 7 }, (_, index) => addDays(lastDay, index - 6));
+  const totals = days.map((day) => S.finance.tx
+    .filter((transaction) => transaction.type === 'out' && transaction.date === day)
+    .reduce((sum, transaction) => sum + transaction.cents, 0));
+  const max = Math.max(1, ...totals);
+  const x = (index) => 16 + index * 48;
+  const y = (value) => 88 - value / max * 64;
+  const points = totals.map((value, index) => `${x(index)},${y(value)}`).join(' ');
+  const area = `M${x(0)},88 ${totals.map((value, index) => `L${x(index)},${y(value)}`).join(' ')} L${x(6)},88 Z`;
+  const labels = days.map((day, index) => `<text x="${x(index)}" y="116" text-anchor="middle">${esc(shortDate(day))}</text>`).join('');
+  const markers = totals.map((value, index) => `<circle class="finance-trend-point" cx="${x(index)}" cy="${y(value)}" r="4"><title>${esc(shortDate(days[index]))}: ${esc(money(value))}</title></circle>`).join('');
+  const summary = days.map((day, index) => `${shortDate(day)}: ${money(totals[index])}`).join('; ');
+  return raw(`<svg class="finance-trend-chart" viewBox="0 0 320 128" role="img" aria-label="Despesas nos últimos 7 dias: ${esc(summary)}"><line class="finance-trend-grid" x1="8" y1="24" x2="312" y2="24"/><line class="finance-trend-grid" x1="8" y1="56" x2="312" y2="56"/><line class="finance-trend-grid" x1="8" y1="88" x2="312" y2="88"/><path class="finance-trend-area" d="${area}"/><polyline class="finance-trend-line" points="${points}"/>${markers}${labels}</svg>`);
+}
+
 function finRitmo(ym, st, cur) {
   if (!st.outAll && !st.inAll) return '';
   const [y, m] = ym.split('-').map(Number), dim = new Date(y, m, 0).getDate(), day = cur ? Number(today().slice(8)) : dim;
@@ -5494,9 +6815,10 @@ function finRitmo(ym, st, cur) {
   const avg = Math.round(out / day), proj = cur ? Math.round(out / day * dim) : null;
   const delta = prevOut ? Math.round((out - prevOut) / prevOut * 100) : null, rate = income > 0 ? Math.round((income - out) / income * 100) : null;
   const top = byCategory(seen, 'out')[0];
-  return h`<section class="card"><div class="head"><h2>Ritmo do mês<i>.</i></h2></div>
+  return h`<section class="card finance-rhythm"><div class="head"><div><h2>Evolução das despesas<i>.</i></h2><p class="small muted">Últimos 7 dias${cur ? '' : ' do período selecionado'}</p></div></div>
+    ${expenseTrendChart(ym, cur)}
     <div class="stats3"><div><b>${money(avg)}</b><span>Gasto médio por dia até ${day}</span></div>${proj !== null ? h`<div><b>${money(proj)}</b><span>Projeção com base nos dias decorridos</span></div>` : h`<div><b>${money(out)}</b><span>Despesas até o fim do mês</span></div>`}<div><b class="${delta !== null && delta > 0 ? 'err' : ''}">${delta === null ? '—' : (delta > 0 ? '+' : '') + delta + '%'}</b><span>vs. mesmo período anterior</span></div></div>
-    <p class="small muted">${rate !== null ? (rate >= 0 ? `Você está guardando ${rate}% da receita deste mês.` : `As despesas passaram a receita em ${Math.abs(rate)}%.`) : 'Sem receitas registradas neste mês.'}${top ? h` Maior gasto: <span class="expense-name">${expenseTitle(top[0])}</span> (${money(top[1])}).` : ''}</p></section>`;
+    <p class="small muted">${rate !== null ? (rate >= 0 ? `Você está guardando ${rate}% da receita deste mês.` : `As despesas superaram a receita em ${Math.abs(rate)}%.`) : 'Sem receitas registradas neste mês.'}${top ? h` Maior gasto: <span class="expense-name">${expenseTitle(top[0])}</span> (${money(top[1])}).` : ''}</p></section>`;
 }
 function balanceSparkline() {
   const days = Array.from({ length: 7 }, (_, index) => addDays(today(), index - 6));
@@ -5514,25 +6836,65 @@ function categoryBars(items, total) {
 }
 function finResumo() {
   const F = S.finance, ym = ui.finMonth, st = monthStats(ym), cur = ym === today().slice(0, 7), bal = netBalance();
+  const close = summarizeMonthlyClose(F.tx, ym, accById);
   const forecast = bal + st.inPending - st.outPending;
   const result = st.inAll - st.outAll;
   const pend = st.tx.filter((t) => !isPaid(t)).sort((a, b) => a.date.localeCompare(b.date));
+  const pendingOut = pend.filter((t) => t.type === 'out');
+  const pendingIn = pend.filter((t) => t.type === 'in');
+  const pendingOutCents = pendingOut.reduce((sum, transaction) => sum + transaction.cents, 0);
+  const pendingInCents = pendingIn.reduce((sum, transaction) => sum + transaction.cents, 0);
   const cats = byCategory(st.tx, 'out'), totOut = st.outAll;
   const cards = F.accounts.filter(isCredit);
-  const recents = [...F.tx].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
+  const recentDescription = cur ? 'Mês atual · sem lançamentos futuros.' : `Mês selecionado · ${ymLabel(ym)}.`;
+  const flowMax = Math.max(st.inAll, st.outAll, 1);
+  const recents = st.tx
+    .filter((transaction) => !cur || transaction.date <= today())
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 5);
   const bud = Object.entries(F.budgets).filter(([, b]) => b && b.cents > 0), budSpent = bud.reduce((s, [c]) => s + (cats.find(([n]) => n === c)?.[1] || 0), 0), budTot = bud.reduce((s, [, b]) => s + b.cents, 0);
   return h`${monthNav()}
-    <section class="fin-hero" aria-label="Resumo financeiro"><div class="fin-hero-top"><div><p class="fh-l">Saldo atual das contas</p><p class="fh-v ${bal < 0 ? 'neg' : ''}">${money(bal)}</p><p class="fh-context">Saldo real, sem incluir compras no cartão.</p></div><div class="fin-hero-actions"><button class="btn sm" data-action="tx-new-in">${icon('plus', 16)}Receita</button><button class="btn sm primary" data-action="tx-new">${icon('plus', 16)}Despesa</button></div></div>${balanceSparkline()}
-      <p class="fh-s">${cur ? h`Estimativa até o fim do mês, considerando lançamentos pendentes: <b>${money(forecast)}</b>` : h`${cap(ymLabel(ym))}`}</p>
-      <div class="fh-row"><div class="finance-summary-stat is-income"><span>Receitas lançadas</span><b>${money(st.inAll)}</b><small>${money(st.inPaid)} recebidas</small></div><div class="finance-summary-stat is-expense"><span>Despesas lançadas</span><b>${money(st.outAll)}</b><small>${money(st.outPaid)} pagas · ${money(st.outPending)} pendentes · ${money(st.cardOut)} no cartão</small></div><div class="finance-summary-stat is-result${result < 0 ? ' is-negative' : ''}"><span>Resultado</span><b>${money(result)}</b><small>no mês</small></div></div></section>
+    <section class="fin-hero" aria-label="Saldo atual das contas">
+      <div class="fin-hero-main"><div><p class="fh-l">Saldo atual das contas</p><p class="fh-v ${bal < 0 ? 'neg' : ''}">${money(bal)}</p><p class="fh-context">Saldo real, sem incluir compras feitas no cartão.</p></div><div class="fin-hero-actions"><button class="btn sm" data-action="tx-new-in">${icon('plus', 16)}Receita</button><button class="btn sm primary" data-action="tx-new">${icon('plus', 16)}Despesa</button></div></div>
+      <div class="fin-hero-trend">${balanceSparkline()}<p class="fh-s">${cur ? h`Estimativa até o fim do mês, considerando os lançamentos pendentes: <b>${money(forecast)}</b>` : h`Resumo de ${cap(ymLabel(ym))}`}</p></div>
+    </section>
+    <section class="finance-month-snapshot" aria-labelledby="finance-month-title">
+      <div class="finance-month-heading"><div><p class="section-kicker">Seu panorama</p><h2 id="finance-month-title">Resumo do mês<i>.</i></h2></div><p class="small muted">${cap(ymLabel(ym))}</p></div>
+      <div class="fh-row">
+        <button type="button" class="finance-summary-stat is-income" data-action="fin-go" data-t="lancamentos" data-f="in" data-clear-fin-filters aria-label="Ver receitas lançadas no mês"><span class="finance-summary-icon" aria-hidden="true">${icon('plus', 16)}</span><span>Receitas lançadas</span><b>${money(st.inAll)}</b><span class="finance-flow-track" aria-hidden="true"><i style="width:${Math.round(st.inAll / flowMax * 100)}%"></i></span><small>${money(st.inPaid)} recebidas</small></button>
+        <button type="button" class="finance-summary-stat is-expense" data-action="fin-go" data-t="lancamentos" data-f="out" data-clear-fin-filters aria-label="Ver despesas lançadas no mês"><span class="finance-summary-icon" aria-hidden="true">${icon('arrowDown', 16)}</span><span>Despesas lançadas</span><b>${money(st.outAll)}</b><span class="finance-flow-track" aria-hidden="true"><i style="width:${Math.round(st.outAll / flowMax * 100)}%"></i></span><small>${money(st.outPaid)} pagas · ${money(st.outPending)} pendentes · ${money(st.cardOut)} no cartão</small></button>
+        <button type="button" class="finance-summary-stat is-result${result < 0 ? ' is-negative' : ''}" data-action="fin-go" data-t="lancamentos" data-f="todos" data-clear-fin-filters aria-label="Ver lançamentos do mês para conferir o resultado"><span class="finance-summary-icon" aria-hidden="true">${icon('pie', 16)}</span><span>Resultado</span><b>${money(result)}</b><small>no mês</small></button>
+        <button type="button" class="finance-summary-stat is-open" data-action="fin-go" data-t="lancamentos" data-f="pendentes" data-clear-fin-filters aria-label="Ver lançamentos pendentes do mês"><span class="finance-summary-icon" aria-hidden="true">${icon('repeat', 16)}</span><span>Em aberto</span><b>${money(st.inPending + st.outPending)}</b><small>${money(st.inPending)} a receber · ${money(st.outPending)} a pagar</small></button>
+      </div>
+    </section>
+    <section class="card finance-month-close" aria-labelledby="finance-month-close-title">
+      <div class="head"><div><p class="section-kicker">Revisão por competência</p><h2 id="finance-month-close-title">Fechamento do mês<i>.</i></h2><p class="small muted">${cap(ymLabel(ym))} · compras no cartão entram no mês da compra; pagamento da fatura é uma transferência.</p></div></div>
+      <dl class="finance-close-stats">
+        <div><dt>Resultado do mês</dt><dd class="${close.resultCents < 0 ? 'is-negative' : ''}">${money(close.resultCents)}</dd></div>
+        <div><dt>Já recebido</dt><dd>${money(close.inPaid)}</dd></div>
+        <div><dt>Já pago em contas</dt><dd>${money(close.outPaid)}</dd></div>
+        <div><dt>Pendente em contas</dt><dd>${money(close.pendingInCents + close.pendingOutCents)}</dd><small>${money(close.pendingInCents)} a receber · ${money(close.pendingOutCents)} a pagar</small></div>
+        <div><dt>Lançamentos fixos</dt><dd>${money(close.recurringCents)}</dd><small>${close.recurringCount} ${plural(close.recurringCount, 'lançamento', 'lançamentos')}</small></div>
+        <div><dt>Compras no cartão</dt><dd>${money(close.cardOut)}</dd><small>Não reduz o saldo das contas neste resumo.</small></div>
+      </dl>
+      <div class="finance-close-next">${close.topExpense
+        ? h`<p><b>Maior categoria de despesa:</b> ${expenseTitle(close.topExpense[0])} · ${money(close.topExpense[1])}.</p>`
+        : h`<p>Sem despesas registradas neste mês.</p>`}
+        <div class="row"><button type="button" class="btn ghost sm" data-action="fin-go" data-t="lancamentos" data-f="pendentes" data-clear-fin-filters>Conferir pendências</button><button type="button" class="btn ghost sm" data-action="fin-go" data-t="relatorios">Comparar meses</button></div>
+      </div>
+    </section>
+    ${pend.length ? h`<section class="card finance-attention"><div class="head"><div><p class="section-kicker">Próximos compromissos</p><h2>A pagar e a receber<i>.</i></h2></div><button class="btn ghost sm" data-action="fin-go" data-t="lancamentos" data-f="pendentes">Ver todos</button></div>
+      <div class="finance-pending-summary">${pendingOut.length ? h`<div class="is-expense"><span>Despesas pendentes</span><b>${money(pendingOutCents)}</b><small>${pendingOut.length} ${plural(pendingOut.length, 'lançamento', 'lançamentos')}</small></div>` : ''}${pendingIn.length ? h`<div class="is-income"><span>Receitas pendentes</span><b>${money(pendingInCents)}</b><small>${pendingIn.length} ${plural(pendingIn.length, 'lançamento', 'lançamentos')}</small></div>` : ''}</div>
+      <ul class="list">${pend.slice(0, 5).map(finRow)}</ul></section>` : ''}
     ${finRitmo(ym, st, cur)}
-    <div class="fin-overview-grid"><div class="fin-overview-primary">${pend.length ? h`<section class="card finance-attention"><div class="head"><div><p class="section-kicker">Próximos compromissos</p><h2>A pagar e a receber<i>.</i></h2></div><button class="btn ghost sm" data-action="fin-go" data-t="lancamentos" data-f="pendentes">Ver todos</button></div><ul class="list">${pend.slice(0, 5).map(finRow)}</ul></section>` : ''}
-      <section class="card"><div class="head"><div><p class="section-kicker">Composição do mês</p><h2>Despesas por categoria<i>.</i></h2></div><button class="btn ghost sm" data-action="fin-go" data-t="relatorios">Relatórios</button></div>
-        ${cats.length ? categoryBars(cats, totOut) : empty('Sem despesas neste mês', 'Registre uma despesa para ver a divisão por categoria.', h`<button class="btn" data-action="tx-new">${icon('plus', 16)}Registrar despesa</button>`, 'pie')}</section></div>
+    <div class="fin-overview-grid">
+      <section class="card finance-category-breakdown"><div class="head"><div><p class="section-kicker">Composição do mês</p><h2>Despesas por categoria<i>.</i></h2></div><button class="btn ghost sm" data-action="fin-go" data-t="relatorios">Relatórios</button></div>
+        ${cats.length ? categoryBars(cats, totOut) : empty('Sem despesas neste mês', 'Registre uma despesa para ver a divisão por categoria.', h`<button class="btn" data-action="tx-new">${icon('plus', 16)}Registrar despesa</button>`, 'pie')}</section>
+      <section class="card finance-recent"><div class="head"><div><h2>Últimos lançamentos<i>.</i></h2><p class="small muted">${recentDescription}</p></div><button class="btn ghost sm" data-action="fin-go" data-t="lancamentos">Ver todos</button></div>${recents.length ? h`<ul class="list">${recents.map((t) => finRow(t, { showDate: true }))}</ul>` : empty('Nada por aqui ainda', 'Toque em Lançamento para registrar o primeiro.', h`<button class="btn" data-action="tx-new">${icon('plus', 16)}Registrar lançamento</button>`, 'list')}</section>
       ${(bud.length || cards.length) ? h`<aside class="fin-overview-side">${bud.length ? h`<section class="card"><div class="head"><h2>Orçamento<i>.</i></h2><button class="btn ghost sm" data-action="fin-go" data-t="orcamento">Detalhes</button></div>${budBar(budSpent, budTot)}<p class="small muted">${money(budSpent)} de ${money(budTot)} nas categorias com limite</p></section>` : ''}
-        ${cards.length ? h`<section class="card"><div class="head"><h2>Cartões<i>.</i></h2><button class="btn ghost sm" data-action="fin-go" data-t="cartoes">Ver cartões</button></div><ul class="list">${cards.map((c) => { const i = cardInfo(c); return h`<li>${catChip({ c: '#7c8fd4', i: 'card' })}<div class="grow"><div class="ttl">${accountDisplayName(c)}</div><span class="small muted">Compras no ciclo ${MESES_L[Number(i.ym.slice(5)) - 1]}${i.due ? ' · vence ' + shortDate(i.due) : ''}</span>${cardDueLabel(i.due)}</div><b>${money(i.total)}</b></li>`; })}</ul><p class="fine">Confira o valor e a data diretamente na fatura do banco.</p></section>` : ''}</aside>` : ''}</div>
-    ${finFixas()}
-    <section class="card finance-recent"><div class="head"><div><h2>Últimos lançamentos<i>.</i></h2><p class="small muted">Os mais recentes, com data e situação.</p></div><button class="btn ghost sm" data-action="fin-go" data-t="lancamentos">Ver todos</button></div>${recents.length ? h`<ul class="list">${recents.map((t) => finRow(t, { showDate: true }))}</ul>` : empty('Nada por aqui ainda', 'Toque em Lançamento para registrar o primeiro.', h`<button class="btn" data-action="tx-new">${icon('plus', 16)}Registrar lançamento</button>`, 'list')}</section>`;
+        ${cards.length ? h`<section class="card"><div class="head"><h2>Cartões<i>.</i></h2><button class="btn ghost sm" data-action="fin-go" data-t="cartoes">Ver cartões</button></div><ul class="list">${cards.map((c) => { const i = cardInfo(c); return h`<li>${catChip({ c: '#7c8fd4', i: 'card' })}<div class="grow"><div class="ttl">${accountDisplayName(c)}</div><span class="small muted">Compras no ciclo ${MESES_L[Number(i.ym.slice(5)) - 1]}${i.due ? ' · vence ' + shortDate(i.due) : ''}</span>${cardDueLabel(i.due)}</div><b>${money(i.total)}</b></li>`; })}</ul><p class="fine">Confira o valor e a data diretamente na fatura do banco.</p></section>` : ''}</aside>` : ''}
+    </div>
+    ${finFixas()}`;
 }
 function finFixas() {
   const rs = recList().filter((r) => !r.paused);
@@ -5551,7 +6913,19 @@ function filteredTx() {
     if (f === 'pendentes' ? isPaid(t) : (f !== 'todos' && t.type !== f)) return false;
     if (ui.finCat && t.category !== ui.finCat) return false;
     if (ui.finAcc && t.accountId !== ui.finAcc && t.toAccountId !== ui.finAcc) return false;
-    return !q || norm(t.desc || '').includes(q) || norm(t.category || '').includes(q);
+    if (!q) return true;
+    const accounts = [accById(t.accountId), accById(t.toAccountId)].filter(Boolean);
+    const searchTerms = [
+      t.desc,
+      t.category,
+      t.type === 'in' ? 'receita' : t.type === 'out' ? 'despesa' : 'transferência',
+      ...accounts.flatMap((account) => [
+        accountDisplayName(account),
+        accountTypeLabel(account),
+        bankFieldValue(account.bank),
+      ]),
+    ];
+    return searchTerms.some((term) => norm(term || '').includes(q));
   }).sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
 }
 function txListHtml() {
@@ -5568,24 +6942,27 @@ function txListHtml() {
     );
   }
   const days = []; r.forEach((t) => { const l = days[days.length - 1]; if (l && l.d === t.date) l.items.push(t); else days.push({ d: t.date, items: [t] }); });
-  return raw('<div style="display:flex;flex-direction:column;gap:14px">' + days.map((g) => { const net = g.items.reduce((s, t) => s + (t.type === 'in' ? t.cents : t.type === 'out' ? -t.cents : 0), 0); return h`<section class="grp"><h3 class="gh">${g.d === today() ? 'Hoje' : cap(longDate(g.d))}<span class="grow"></span><span class="gsum">${net ? h`${net > 0 ? '+' : '−'}${money(Math.abs(net))}` : ''}</span></h3><ul class="list">${g.items.map(finRow)}</ul></section>`.s; }).join('') + '</div>');
+  return raw('<div class="finance-results-groups">' + days.map((g) => { const net = g.items.reduce((s, t) => s + (t.type === 'in' ? t.cents : t.type === 'out' ? -t.cents : 0), 0); return h`<section class="grp"><h3 class="gh">${g.d === today() ? 'Hoje' : cap(longDate(g.d))}<span class="grow"></span><span class="gsum">${net ? h`${net > 0 ? '+' : '−'}${money(Math.abs(net))}` : ''}</span></h3><ul class="list">${g.items.map(finRow)}</ul></section>`.s; }).join('') + '</div>');
 }
 function finLanc() { return ui.finView === 'cal' ? h`${monthNav()}${finTools()}${finCal()}` : finLancList(); }
 function finLancList() {
   const st = monthStats(ui.finMonth);
   return h`${monthNav()}${finTools()}
     <section class="card"><div class="scroll-x" role="group" aria-label="Filtrar lançamentos">${FIN_FILTERS.map(([k, l]) => h`<button class="chip" aria-pressed="${ui.finFilter === k}" data-action="fin-filter" data-f="${k}">${l}</button>`)}</div>
-      <div class="row fin-filter-row"><label class="search"><span class="sr">Buscar lançamentos</span>${icon('search', 18)}<input type="search" id="fq" data-keep value="${ui.finQ}" placeholder="Buscar" data-input="fin-search"></label>
-        <label style="flex:0 0 130px"><span class="sr">Filtrar por categoria</span><select data-change="fin-cat"><option value="">Categorias</option>${[...new Set([...catNames('out'), ...catNames('in')])].map((c) => h`<option class="expense-name" value="${c}" ${ui.finCat === c ? raw('selected') : ''}>${expenseTitle(c)}</option>`)}</select></label>
-        <label style="flex:0 0 130px"><span class="sr">Filtrar por conta</span><select data-change="fin-acc"><option value="">Todas as contas</option>${S.finance.accounts.map((a) => h`<option class="user-value" value="${a.id}" ${ui.finAcc === a.id ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select></label></div>
-      <p class="small muted">Receitas <b style="color:var(--ok)">${money(st.inAll)}</b> · Despesas <b>${money(st.outAll)}</b></p>
-      <div class="row" style="justify-content:space-between"><button class="btn ghost sm" data-action="fin-csv">${icon('download', 16)}Exportar <span class="case-preserve">CSV</span></button></div>
+      <div class="row fin-filter-row"><label class="search"><span class="sr">Buscar lançamentos</span>${icon('search', 18)}<input type="search" id="fq" data-keep value="${ui.finQ}" placeholder="Descrição, categoria, conta ou banco" data-input="fin-search"></label>
+        <label><span class="sr">Filtrar por categoria</span><select data-change="fin-cat"><option value="">Categorias</option>${[...new Set([...catNames('out'), ...catNames('in')])].map((c) => h`<option class="expense-name" value="${c}" ${ui.finCat === c ? raw('selected') : ''}>${expenseTitle(c)}</option>`)}</select></label>
+        <label><span class="sr">Filtrar por conta</span><select data-change="fin-acc"><option value="">Todas as contas</option>${S.finance.accounts.map((a) => h`<option class="user-value" value="${a.id}" ${ui.finAcc === a.id ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select></label></div>
+      <p class="small muted">Receitas <b class="fin-income">${money(st.inAll)}</b> · Despesas <b>${money(st.outAll)}</b></p>
+      <div class="row fin-export-actions"><button class="btn ghost sm" data-action="fin-csv">${icon('download', 16)}Exportar <span class="case-preserve">CSV</span></button></div>
       <div id="tx-results">${txListHtml()}</div></section>`;
 }
 
 /* ---- Contas e cartões ---- */
 function creditCardCard(card, paymentAccounts) {
   const info = cardInfo(card), percent = card.limitCents ? Math.min(100, Math.round(info.used / card.limitCents * 100)) : 0;
+  const scheduledInstallments = S.finance.tx.filter((transaction) => transaction.invoiceInstallment
+    && transaction.toAccountId === card.id && !isPaid(transaction));
+  const scheduledTotal = scheduledInstallments.reduce((sum, transaction) => sum + transaction.cents, 0);
   const bankName = card.bank === OTHER_BANK ? 'outro banco / não listado' : Object.hasOwn(BANKS, card.bank) ? BANKS[card.bank].name : card.bank;
   const paymentAccount = paymentAccounts.find((account) => account.id === card.linkedAccountId);
   const name = accountDisplayName(card);
@@ -5593,6 +6970,7 @@ function creditCardCard(card, paymentAccounts) {
     <div class="cc-inv"><span class="small muted">Compras no ciclo ${MESES_L[Number(info.ym.slice(5)) - 1]}${info.due ? ' · vence ' + shortDate(info.due) : ''}</span><b class="cc-v">${money(info.total)}</b></div>
     ${card.limitCents ? h`<div class="bar ${percent >= 100 ? 'over' : percent >= 80 ? 'near' : ''}" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100" aria-label="Limite usado do cartão ${name}"><span style="width:${percent}%"></span></div><p class="small muted">Usado ${money(info.used)} de ${money(card.limitCents)} · disponível ${money(info.avail)}</p>` : ''}
     ${paymentAccount ? h`<p class="small muted">Conta preferencial para pagamento: <span class="user-value">${accountOptionLabel(paymentAccount)}</span></p>` : ''}
+    ${scheduledInstallments.length ? h`<p class="small muted">${scheduledInstallments.length} ${plural(scheduledInstallments.length, 'parcela de fatura programada', 'parcelas de fatura programadas')} · ${money(scheduledTotal)} pendentes. Não descontadas do saldo da conta.</p>` : ''}
     <button class="btn sm" data-action="pay-inv" data-id="${card.id}" ${info.used > 0 && paymentAccounts.length ? '' : raw('disabled')}>Pagar fatura</button></li>`;
 }
 function finContas() {
@@ -5619,10 +6997,10 @@ function finOrc() {
   const limited = rows.filter((r) => r.lim > 0), tl = limited.reduce((s, r) => s + r.lim, 0), ts = limited.reduce((s, r) => s + r.sp, 0);
   return h`${monthNav()}
     <section class="card"><div class="head"><h2>Limites do mês<i>.</i></h2><button class="btn ghost sm" data-action="category-manager">Gerenciar categorias</button></div>
-      ${limited.length ? h`<div><div class="row" style="justify-content:space-between"><b>${money(ts)}</b><span class="small muted">de ${money(tl)}</span></div>${budBar(ts, tl)}<p class="small ${ts > tl ? 'err' : 'muted'}" style="margin-top:6px">${ts > tl ? h`Passou ${money(ts - tl)} do limite total.` : h`Restam ${money(tl - ts)} nas categorias com limite.`}</p></div>` : h`<p class="small muted">Defina um limite mensal para as categorias em que quer controlar os gastos. Toque em uma categoria abaixo.</p>`}
+      ${limited.length ? h`<div><div class="row budget-total-row"><b>${money(ts)}</b><span class="small muted">de ${money(tl)}</span></div>${budBar(ts, tl)}<p class="small budget-summary-note ${ts > tl ? 'err' : 'muted'}">${ts > tl ? h`Passou ${money(ts - tl)} do limite total.` : h`Restam ${money(tl - ts)} nas categorias com limite.`}</p></div>` : h`<p class="small muted">Defina um limite mensal para as categorias em que quer controlar os gastos. Toque em uma categoria abaixo.</p>`}
       <ul class="list budget-list">${rows.map((r) => { const m = outMeta(r.n), over = r.lim && r.sp > r.lim; return h`<li><button class="fr-main" data-action="budget-edit" data-c="${r.n}" aria-label="Definir limite de ${r.n}">${catChip(m)}<span class="grow"><span class="ttl expense-name">${expenseTitle(r.n)}</span>${r.lim ? h`<span class="meta2">${money(r.sp)} de ${money(r.lim)}${over ? h` · <span class="m-bad">acima em ${money(r.sp - r.lim)}</span>` : h` · restam ${money(r.lim - r.sp)}`}</span>${budBar(r.sp, r.lim)}` : h`<span class="meta2">${r.sp ? h`${money(r.sp)} gastos · ` : ''}sem limite</span>`}</span>${icon('chevRight', 16)}</button></li>`; })}</ul></section>
     <section class="card"><div class="head"><h2>Objetivos<i>.</i></h2><button class="btn sm" data-action="goal-new">${icon('plus', 16)}Novo objetivo</button></div>
-      ${F.goals.length ? h`<ul class="list">${F.goals.map((g) => { const pc = g.targetCents ? Math.min(100, Math.round(g.savedCents / g.targetCents * 100)) : 0; return h`<li style="align-items:flex-start"><div class="grow"><div class="ttl">${g.name}${g.sample ? h` <span class="badge">Exemplo</span>` : ''}</div><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${g.name}" style="margin:8px 0 4px"><span style="width:${pc}%"></span></div><span class="small muted">${money(g.savedCents)} de ${money(g.targetCents)} · ${pc}%${g.deadline ? ' · até ' + shortDate(g.deadline) : ''}</span></div><button class="btn sm" data-action="goal-dep" data-id="${g.id}">Guardar</button><button class="ibtn" data-action="goal-del" data-id="${g.id}" aria-label="Excluir objetivo ${g.name}">${icon('trash', 18)}</button></li>`; })}</ul>` : empty('Nenhum objetivo ainda', 'Crie um objetivo, como uma viagem ou reserva de emergência, e acompanhe quanto já guardou.', h`<button class="btn" data-action="goal-new">${icon('plus', 16)}Criar primeiro objetivo</button>`, 'target')}</section>`;
+      ${F.goals.length ? h`<ul class="list">${F.goals.map((g) => { const pc = g.targetCents ? Math.min(100, Math.round(g.savedCents / g.targetCents * 100)) : 0; return h`<li class="goal-item"><div class="grow"><div class="ttl">${g.name}${g.sample ? h` <span class="badge">Exemplo</span>` : ''}</div><div class="bar goal-progress" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${g.name}"><span style="width:${pc}%"></span></div><span class="small muted">${money(g.savedCents)} de ${money(g.targetCents)} · ${pc}%${g.deadline ? ' · até ' + shortDate(g.deadline) : ''}</span></div><button class="btn sm" data-action="goal-dep" data-id="${g.id}">Guardar</button><button class="ibtn" data-action="goal-del" data-id="${g.id}" aria-label="Excluir objetivo ${g.name}">${icon('trash', 18)}</button></li>`; })}</ul>` : empty('Nenhum objetivo ainda', 'Crie um objetivo, como uma viagem ou reserva de emergência, e acompanhe quanto já guardou.', h`<button class="btn" data-action="goal-new">${icon('plus', 16)}Criar primeiro objetivo</button>`, 'target')}</section>`;
 }
 
 /* ---- Relatórios ---- */
@@ -5642,52 +7020,106 @@ function finRel() {
       ${list.length ? h`<div class="donut-row"><div class="donut-w">${donut(list.map(([n, v]) => ({ v, c: col(n) })), total, (kind === 'out' ? 'Despesas' : 'Receitas') + ' do mês por categoria')}<div class="dc"><b>${money(total)}</b><span>${kind === 'out' ? 'gastos' : 'recebidos'}</span></div></div></div>
         <ul class="list">${list.map(([n, v]) => h`<li><span class="sw" style="background:${col(n)}"></span><span class="grow ttl ${kind === 'out' ? 'expense-name' : ''}">${kind === 'out' ? expenseTitle(n) : n}</span><span class="small muted">${Math.round(v / total * 100)}%</span><b>${money(v)}</b></li>`)}</ul>` : empty(kind === 'out' ? 'Sem despesas neste mês' : 'Sem receitas neste mês', 'Registre lançamentos para ver o relatório.', h`<button class="btn" data-action="tx-new">${icon('plus', 16)}Registrar lançamento</button>`, kind === 'out' ? 'pie' : 'wallet')}</section>
     ${finCompare()}
-    <section class="card"><h2>Últimos 6 meses<i>.</i></h2>${flowChart(months)}<p class="fine"><span class="lg" style="background:var(--ok)"></span>receitas <span class="lg" style="background:var(--bad)"></span>despesas</p><p class="small muted">Média de despesas: <b>${money(avgOut)}</b> por mês.</p></section>`;
+    <section class="card"><h2>Últimos 6 meses<i>.</i></h2>${flowChart(months)}<p class="fine"><span class="lg finance-income"></span>receitas <span class="lg finance-expense"></span>despesas</p><p class="small muted">Média de despesas: <b>${money(avgOut)}</b> por mês.</p></section>`;
 }
 
 function viewFinancas() {
-  const g = gate('finances', 'Finanças'); if (g) return h`${areaNav('financas')}${pageTitle('Finanças')}${financePrivacyNotice()}${areaGuideButton('financas')}${g}`;
+  const g = gate('finances', 'Finanças'); if (g) return h`${areaNav('financas')}${areaPageTitle('financas', 'Finanças')}${financePrivacyNotice()}${g}`;
   const panel = { resumo: finResumo, lancamentos: finLanc, contas: finContas, cartoes: finCartoes, orcamento: finOrc, relatorios: finRel }[ui.finTab] || finResumo;
   const noAcc = !S.finance.accounts.length;
   const createAction = noAcc ? '' : h`<button class="btn primary finance-page-action" data-action="tx-new">${icon('plus', 18)}Novo lançamento</button>`;
   const emptyAccounts = h`<section class="card">${empty('Comece por uma conta', 'Cadastre uma conta corrente, poupança ou investimento. Depois, receitas e despesas aparecem no resumo.', h`<button class="btn primary" data-action="acct-new">${icon('plus', 18)}Criar primeira conta</button>`, 'wallet')}</section>`;
-  return h`${areaNav('financas')}${pageTitle('Finanças', createAction)}${financePrivacyNotice()}${areaGuideButton('financas')}
+  return h`${areaNav('financas')}${areaPageTitle('financas', 'Finanças', createAction)}${financePrivacyNotice()}
     <div class="fin-section-content">${noAcc ? h`${finSectionPicker()}${ui.finTab === 'cartoes' ? finCartoes() : emptyAccounts}` : h`${finSectionPicker()}${panel()}`}</div>${noAcc ? '' : h`${fab()}<div class="fab-clearance" aria-hidden="true"></div>`}`;
 }
 
 /* ========== Diálogos de Finanças ========== */
 const moneyIn = (c) => (c ? (c / 100).toFixed(2).replace('.', ',') : '');
-function newTxDlg(kind = 'out') {
-  const accs = S.finance.accounts, first = accs.find((a) => !isCredit(a)) || accs[0];
-  dlgOpen('tx', { kind, amount: '', desc: '', category: kind === 'in' ? catNames('in')[0] : catNames('out')[0], accountId: first ? first.id : '', toAccountId: (accs.find((a) => a.id !== (first || {}).id) || {}).id || '', date: today(), settledDate: today(), paid: true, repeat: 'none', times: '2' });
+function anticipationCandidates(groupId, fromDate = today()) {
+  const group = S.finance.tx.filter((transaction) => (
+    transaction.groupId === groupId && transaction.type === 'out'
+  ));
+  const accountId = group[0]?.accountId;
+  const credit = isCredit(accById(accountId));
+  return group
+    .filter((transaction) => transaction.accountId === accountId
+      && transaction.date >= today()
+      && transaction.date >= fromDate
+      && !transaction.anticipatedDate
+      && (credit || !isPaid(transaction)))
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
-function dlgTx() {
-  const d = ui.dlg.d, accs = S.finance.accounts, edit = !!d.id, tr = d.kind === 'tr', acc = accById(d.accountId);
-  const kinds = [['out', 'Despesa'], ['in', 'Receita'], ['tr', 'Transferência']];
-  const cats = catNames(d.kind === 'in' ? 'in' : 'out'), catList = cats.includes(d.category) || d.category === '__new' ? cats : [d.category, ...cats];
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">${edit ? 'Editar lançamento' : 'Novo lançamento'}<i>.</i></h2>${closeBtn}</div>
-    ${d.recId && recById(d.recId) ? h`<div class="notice">${icon('repeat', 18)}<span class="small grow">Faz parte de uma fixa mensal. Mudar aqui afeta só este mês.</span><button type="button" class="btn sm" data-action="rec-edit" data-id="${d.recId}">Editar fixa</button></div>` : ''}
-    <div class="seg" role="group" aria-label="Tipo de lançamento">${kinds.map(([k, l]) => h`<button type="button" aria-pressed="${d.kind === k}" data-action="tx-kind" data-k="${k}">${l}</button>`)}</div>
-    <form id="dlgform" class="form" data-form="dlg-tx">
-      ${dlgField(h`Valor (<span class="money">R$</span>)`, h`<input id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="amount" value="${formatMoneyInput(d.amount)}" placeholder="00,00" required autocomplete="off">`, 'full')}
-      ${dlgField('Descrição', h`<input type="text" data-dlg="desc" value="${d.desc}" maxlength="80" placeholder="${tr ? 'Ex.: Reserva do mês' : 'Ex.: Mercado'}" autocomplete="off">`, 'full')}
-      ${tr ? '' : dlgField('Categoria', h`<select data-dlg="category">${catList.map((c) => h`<option class="expense-name" value="${c}" ${c === d.category ? raw('selected') : ''}>${expenseTitle(c)}</option>`)}<option value="__new" ${d.category === '__new' ? raw('selected') : ''}>Criar nova categoria…</option></select>`, 'full')}      ${!tr && d.category === '__new' ? h`${topCategoryNames(d.kind === 'in' ? 'in' : 'out').length ? dlgField('Categoria pai (opcional)', h`<select data-dlg="newParent"><option value="">Nenhuma</option>${topCategoryNames(d.kind === 'in' ? 'in' : 'out').map((name) => h`<option value="${name}" ${d.newParent === name ? raw('selected') : ''}>${expenseTitle(name)}</option>`)}</select>`, 'full') : ''}${dlgField('Nome da nova categoria', h`<input type="text" data-dlg="newName" value="${d.newName || ''}" maxlength="30" placeholder="Ex.: Pets" autocomplete="off">`, 'full')}` : ''}      ${dlgField(tr ? 'Sai de' : 'Conta', h`<select data-dlg="accountId">${accs.map((a) => h`<option class="user-value" value="${a.id}" ${a.id === d.accountId ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select>`)}
-      ${tr ? dlgField('Vai para', h`<select data-dlg="toAccountId">${accs.filter((a) => a.id !== d.accountId).map((a) => h`<option class="user-value" value="${a.id}" ${a.id === d.toAccountId ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select>`) : dlgField('Data', h`<input type="date" data-dlg="date" value="${d.date}">`)}
-      ${tr ? dlgField('Data', h`<input type="date" data-dlg="date" value="${d.date}">`, 'full') : ''}
-      ${!tr && !isCredit(acc) ? h`<label class="row full" style="gap:12px;min-height:44px"><input type="checkbox" data-dlg="paid" ${d.paid ? raw('checked') : ''}><span class="small"><b>${d.kind === 'in' ? 'Já recebi' : 'Já paguei'}</b><br><span class="muted">${d.kind === 'in' ? 'Desmarque para deixar como "a receber".' : 'Desmarque para deixar como "a pagar".'}</span></span></label>` : ''}
-      ${!tr && !isCredit(acc) && d.paid ? h`${dlgField(d.kind === 'in' ? 'Data do recebimento' : 'Data do pagamento', h`<input type="date" data-dlg="settledDate" value="${d.settledDate || d.date}" max="${today()}" required>`)}<p class="fine">${d.kind === 'in' ? 'Usada nos relatórios por caixa.' : 'Usada nos relatórios por caixa. Compras no cartão continuam vinculadas ao ciclo da fatura.'}</p>` : ''}
-      ${!edit && !tr ? h`${dlgField('Repetir', h`<select data-dlg="repeat"><option value="none" ${d.repeat === 'none' ? raw('selected') : ''}>Não repetir</option><option value="parcel" ${d.repeat === 'parcel' ? raw('selected') : ''}>Parcelado</option><option value="fixed" ${d.repeat === 'fixed' ? raw('selected') : ''}>Fixa mensal</option></select>`)}${d.repeat === 'parcel' ? dlgField('Parcelas', h`<input type="number" data-dlg="times" min="2" max="60" value="${d.times}" inputmode="numeric">`) : ''}${d.repeat !== 'none' ? h`<p class="fine full">${d.repeat === 'parcel' ? 'O valor total é dividido igualmente entre as parcelas, uma por mês.' : 'Criada todo mês automaticamente, no mesmo dia. Edite ou pause em Fixas, na aba Lançamentos.'}</p>` : ''}` : ''}
-    </form>`,
-    h`${edit ? h`<button class="btn danger back" data-action="tx-del-dlg">${icon('trash', 18)}</button>` : h`<button class="btn back" data-action="dlg-close">Cancelar</button>`}<button class="btn primary" type="submit" form="dlgform">${edit ? 'Salvar' : 'Adicionar'}</button>`);
+function newTxDlg(kind = 'out', preferCredit = false) {
+  const accs = S.finance.accounts;
+  const defaults = recentTransactionDefaults(kind, preferCredit);
+  const first = accs.find((account) => account.id === defaults.accountId)
+    || (preferCredit ? accs.find(isCredit) : null)
+    || accs.find((account) => !isCredit(account))
+    || accs[0];
+  const second = accs.find((account) => account.id === defaults.toAccountId && account.id !== first?.id)
+    || accs.find((account) => account.id !== first?.id);
+  dlgOpen('tx', {
+    kind,
+    amount: '',
+    desc: '',
+    category: defaults.category,
+    accountId: first ? first.id : '',
+    toAccountId: second?.id || '',
+    date: today(),
+    settledDate: today(),
+    paid: true,
+    interest: '0,00',
+    repeat: 'none',
+    currentInstallment: '1',
+    installmentAmountMode: 'total',
+    times: '2',
+  });
 }
+function recentTransactionDefaults(kind, preferCredit = false) {
+  const categoryType = kind === 'in' ? 'in' : 'out';
+  const categories = catNames(categoryType);
+  const accountAllowed = (account) => account && (kind === 'tr' || kind === 'in' ? !isCredit(account) : true);
+  const latest = S.finance.tx
+    .map((transaction, index) => ({ transaction, index }))
+    .filter(({ transaction }) => transaction.type === kind)
+    .sort((a, b) => Number(b.transaction.createdAt || 0) - Number(a.transaction.createdAt || 0) || b.index - a.index)
+    .map(({ transaction }) => transaction);
+  const recent = latest.find((transaction) => {
+    const account = S.finance.accounts.find((item) => item.id === transaction.accountId);
+    return accountAllowed(account)
+      && (kind === 'tr'
+        ? S.finance.accounts.some((item) => item.id === transaction.toAccountId && item.id !== account.id)
+        : categories.includes(transaction.category));
+  });
+  const preferredCredit = preferCredit
+    ? latest.find((transaction) => {
+      const account = S.finance.accounts.find((item) => item.id === transaction.accountId);
+      return isCredit(account) && categories.includes(transaction.category);
+    })
+    : null;
+  return {
+    accountId: (preferredCredit || recent)?.accountId || '',
+    category: (preferredCredit || recent)?.category || categories[0],
+    toAccountId: kind === 'tr' ? recent?.toAccountId || '' : '',
+  };
+}
+const financeDialogViews = createFinanceDialogViews({
+  ui, S, catNames, CAT_ICONS, CATEGORY_ICON_LABELS, LIST_COLORS,
+  accountOptionLabel, accById, isCredit, expenseTitle, topCategoryNames,
+  categoryMatch, recById: (...args) => recById(...args), today, dlgWrap, dlgField, closeBtn,
+  anticipationCandidates,
+});
+function dlgTx() { return financeDialogViews.transaction(); }
 function dlgCategoryManager() {
   const renderCategoryNode = (kind, category) => {
     const subcategories = Array.isArray(category.subcategories) ? category.subcategories : [];
+    const editButton = (name, parent = '') => h`<button type="button" class="ibtn category-manager-edit" data-action="category-edit" data-kind="${kind}" data-name="${name}" data-parent="${parent}" aria-label="Personalizar categoria ${name}">${icon('pencil', 16)}</button>`;
     return h`<li class="category-manager-item">
       ${catChip(catInfo(kind, category.name))}
       <span class="grow ttl">${kind === 'out' ? expenseTitle(category.name) : category.name}</span>
       ${subcategories.length ? h`<span class="muted small">${subcategories.length} subcategoria${subcategories.length > 1 ? 's' : ''}</span>` : ''}
-    </li>${subcategories.length ? h`<li class="category-manager-sublist"><ul class="list category-manager-list category-manager-subcategories">${subcategories.map((subcategory) => h`<li>${catChip(catInfo(kind, `${category.name} > ${categoryLeafName(subcategory)}`))}<span class="grow ttl">${kind === 'out' ? expenseTitle(`${category.name} > ${categoryLeafName(subcategory)}`) : `${category.name} > ${categoryLeafName(subcategory)}`}</span></li>`)}</ul></li>` : ''}`;
+      ${editButton(category.name)}
+    </li>${subcategories.length ? h`<li class="category-manager-sublist"><ul class="list category-manager-list category-manager-subcategories">${subcategories.map((subcategory) => h`<li>${catChip(catInfo(kind, `${category.name} > ${categoryLeafName(subcategory)}`))}<span class="grow ttl">${kind === 'out' ? expenseTitle(`${category.name} > ${categoryLeafName(subcategory)}`) : `${category.name} > ${categoryLeafName(subcategory)}`}</span>${editButton(categoryLeafName(subcategory), category.name)}</li>`)}</ul></li>` : ''}`;
   };
   const categoryGroup = (kind, label) => h`<section class="category-manager-group">
     <div class="head"><h3>${label}</h3><button type="button" class="btn sm" data-action="category-new" data-kind="${kind}">${icon('plus', 16)}Adicionar</button></div>
@@ -5699,15 +7131,17 @@ function dlgCategoryManager() {
     h`<button type="button" class="btn back" data-action="dlg-close">Fechar</button>`);
 }
 function dlgCategoryNew() {
-  const kind = ui.dlg.d.kind;
+  const d = ui.dlg.d, kind = d.kind, editing = !!d.editName;
   const label = kind === 'in' ? 'receita' : 'despesa';
   const parents = topCategoryNames(kind);
-  return dlgWrap(h`<div class="head"><div><h2 id="dt">Nova categoria de ${label}<i>.</i></h2><p class="small muted">Ela ficará disponível nos próximos lançamentos.</p></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head"><div><h2 id="dt">${editing ? 'Personalizar categoria' : `Nova categoria de ${label}`}<i>.</i></h2><p class="small muted">${editing ? 'A cor e o ícone também aparecem nos lançamentos.' : 'Ela ficará disponível nos próximos lançamentos.'}</p></div>${closeBtn}</div>
     <form id="dlgform" class="form" data-form="dlg-category">
-      ${parents.length ? dlgField('Categoria pai (opcional)', h`<select data-dlg="parent"><option value="">Nenhuma</option>${parents.map((name) => h`<option value="${name}" ${ui.dlg.d.parent === name ? raw('selected') : ''}>${kind === 'out' ? expenseTitle(name) : name}</option>`)}</select>`, 'full') : ''}
-      ${dlgField('Nome da categoria', h`<input id="f0" type="text" data-dlg="name" value="${ui.dlg.d.name || ''}" maxlength="30" placeholder="${kind === 'in' ? 'Ex.: Venda de itens' : 'Ex.: Pets'}" required autocomplete="off">`, 'full')}
+      ${!editing && parents.length ? dlgField('Categoria pai (opcional)', h`<select data-dlg="parent"><option value="">Nenhuma</option>${parents.map((name) => h`<option value="${name}" ${d.parent === name ? raw('selected') : ''}>${kind === 'out' ? expenseTitle(name) : name}</option>`)}</select>`, 'full') : ''}
+      ${dlgField('Nome da categoria', h`<input id="f0" type="text" data-dlg="name" value="${d.name || ''}" maxlength="30" placeholder="${kind === 'in' ? 'Ex.: Venda de itens' : 'Ex.: Pets'}" required autocomplete="off">`, 'full')}
+      ${dlgField('Ícone', h`<select data-dlg="icon">${CAT_ICONS.map((name) => h`<option value="${name}" ${name === (d.icon || 'tag') ? raw('selected') : ''}>${CATEGORY_ICON_LABELS[name]}</option>`)}</select>`)}
+      ${dlgField('Cor', h`<input type="color" data-dlg="color" value="${d.color || LIST_COLORS[0]}" aria-label="Cor da categoria">`)}
     </form>`,
-    h`<button type="button" class="btn back" data-action="category-manager">Voltar</button><button type="submit" class="btn primary" form="dlgform">Adicionar</button>`);
+    h`<button type="button" class="btn back" data-action="category-manager">Voltar</button><button type="submit" class="btn primary" form="dlgform">${editing ? 'Salvar' : 'Adicionar'}</button>`);
 }
 function dlgAccount() {
   const d = ui.dlg.d, edit = !!d.id, card = d.type === 'credit';
@@ -5718,24 +7152,14 @@ function dlgAccount() {
     savings: 'Dinheiro guardado e separado.',
     investment: 'Investimentos acompanhados junto ao saldo total.',
   };
-  const bankOption = (key, name) => {
-    const logo = key && Object.hasOwn(BANKS, key)
-      ? accountChip({ bank: key, type: 'checking' })
-      : catChip({ c: '#5fa68a', i: 'bank' });
-    return h`<label class="bank-choice"><input type="radio" name="account-bank" data-dlg="bank" value="${key}" ${d.bank === key ? raw('checked') : ''}><span class="bank-choice-icon">${logo}</span><span class="bank-choice-name">${name}</span></label>`;
-  };
-  const bankOptions = [
-    ...Object.entries(BANKS).map(([key, bank]) => [key, bank.name]),
-    ['', 'Não informar'],
-    [OTHER_BANK, 'Outro / não listado'],
-    ...(d.bank && d.bank !== OTHER_BANK && !Object.hasOwn(BANKS, d.bank) ? [[d.bank, d.bank]] : []),
-  ];
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">${edit ? card ? 'Editar cartão' : 'Editar conta' : card ? 'Novo cartão' : 'Nova conta'}<i>.</i></h2>${closeBtn}</div>
+  const bankValue = bankFieldValue(d.bank);
+  const initialBank = findBankByName(bankValue, true);
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">${edit ? card ? 'Editar cartão' : 'Editar conta' : card ? 'Novo cartão' : 'Nova conta'}<i>.</i></h2>${closeBtn}</div>
     <form id="dlgform" class="form" data-form="dlg-account">
       ${dlgField(card ? 'Nome do cartão' : 'Nome da conta', h`<input id="f0" type="text" data-dlg="name" value="${d.name}" maxlength="40" required placeholder="${card ? 'Ex.: Nubank Platinum' : 'Ex.: Nubank 1'}" autocomplete="off">`, 'full')}
       ${!card ? h`<fieldset class="f full account-type-field"><legend class="f-label">Tipo da conta</legend><p class="account-type-help">Contas correntes, poupanças e investimentos fazem parte do saldo total. Cartões são cadastrados separadamente.</p><div class="account-type-picker" role="radiogroup" aria-label="Tipo da conta">${types.map(([key, label]) => h`<label class="account-type-choice"><input type="radio" name="account-type" data-dlg="type" value="${key}" ${key === d.type ? raw('checked') : ''}><span class="account-type-choice-icon">${catChip({ c: '#5fa68a', i: ACC_ICON[key] || 'bank' })}</span><span class="account-type-choice-copy"><b>${label}</b><small>${typeDetails[key]}</small></span><span class="account-type-choice-check" aria-hidden="true">${icon('check', 14)}</span></label>`)}</div></fieldset>` : ''}
-      <fieldset class="f full bank-field"><legend class="f-label">Banco ou instituição</legend><div class="bank-picker" role="radiogroup" aria-label="Banco ou instituição">${bankOptions.map(([key, name]) => bankOption(key, name))}</div></fieldset>
-      <p class="small muted full">O nome da conta pode ser personalizado. Os logotipos identificam as instituições; o Aurora não se conecta a bancos.</p>
+      ${dlgField('Banco ou instituição', h`<span class="bank-name-control"><input type="text" data-dlg="bank" value="${bankValue}" maxlength="40" list="finance-bank-options" placeholder="Ex.: Nubank" autocomplete="off"><span class="bank-name-preview" data-bank-preview aria-hidden="true"><span class="bank-logo bank-preview-logo" data-bank-preview-logo ${initialBank ? '' : raw('hidden')}><img src="${initialBank ? initialBank[1].logo : ''}" alt=""></span><span data-bank-preview-fallback ${initialBank ? raw('hidden') : ''}>${catChip({ c: '#5fa68a', i: 'bank' })}</span></span></span><datalist id="finance-bank-options">${Object.values(BANKS).map((bank) => h`<option value="${bank.name}"></option>`)}</datalist><span class="small muted">O ícone aparece ao reconhecer o nome. Você também pode informar outra instituição.</span>`, 'full bank-name-field')}
+      <p class="small muted full">O Aurora não se conecta a bancos; as informações são registradas manualmente.</p>
       ${card ? h`${dlgField('Conta para pagar a fatura (opcional)', h`<select data-dlg="linkedAccountId"><option value="" ${d.linkedAccountId ? '' : raw('selected')}>Escolher ao pagar</option>${paymentAccounts.map((account) => h`<option class="user-value" value="${account.id}" ${account.id === d.linkedAccountId ? raw('selected') : ''}>${accountOptionLabel(account)}</option>`)}</select>`, 'full')}<p class="small muted full">Essa conta será pré-selecionada no pagamento. Você ainda poderá escolher outra antes de confirmar.</p>` : ''}
       ${dlgField(edit ? h`Saldo atual (<span class="money">R$</span>)` : d.type === 'credit' ? 'Saldo inicial (dívida em aberto: negativo)' : h`Saldo inicial (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="balance" value="${formatMoneyInput(d.balance)}" placeholder="00,00">`)}
       ${d.type === 'credit' ? h`${dlgField(h`Limite (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="limit" value="${formatMoneyInput(d.limit)}" placeholder="00,00">`, 'full')}${dlgField('Dia de fechamento', h`<input type="number" min="1" max="31" data-dlg="closing" value="${d.closing}" inputmode="numeric">`)}${dlgField('Dia de vencimento', h`<input type="number" min="1" max="31" data-dlg="due" value="${d.due}" inputmode="numeric">`)}` : ''}
@@ -5747,14 +7171,24 @@ function dlgAccountDelete() {
   if (!a) return dlgWrap(h`<div class="head"><h2 id="dt">Conta não encontrada<i>.</i></h2>${closeBtn}</div><p class="small muted">A conta já não está disponível.</p>`, h`<button class="btn back" data-action="dlg-close">Fechar</button>`);
   const txCount = S.finance.tx.filter((t) => t.accountId === a.id || t.toAccountId === a.id).length;
   const recurringCount = recList().filter((r) => r.accountId === a.id).length;
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Excluir conta?<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir conta?<i>.</i></h2>${closeBtn}</div>
     <p class="small"><span class="user-value">${accountDisplayName(a)}</span>: a conta, ${txCount} ${plural(txCount, 'lançamento', 'lançamentos')} e ${recurringCount} ${plural(recurringCount, 'lançamento fixo', 'lançamentos fixos')} associados irão juntos para a lixeira.</p>
     <p class="notice warn" role="alert">Você poderá restaurar esses dados por 30 dias. Depois, serão removidos automaticamente.</p>`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn danger" data-action="acct-del-confirm">Mover para a lixeira</button>`);
 }
+function dlgPermanentlyDeleteAccount() {
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir conta e dados permanentemente?</h2>${closeBtn}</div>
+    <p class="small">Esta ação apagará sua conta e os dados associados. Não será possível recuperá-los. Um novo cadastro com este e-mail só poderá ser feito depois que a exclusão for confirmada.</p>
+    <p class="notice warn" role="alert">Os arquivos de backup que você baixou não serão removidos automaticamente.</p>
+    <form id="dlgform" class="form" data-form="account-delete">
+      ${dlgField('Digite EXCLUIR para confirmar', h`<input id="f0" type="text" name="deleteConfirmation" data-dlg="deleteConfirmation" maxlength="7" pattern="EXCLUIR" autocomplete="off" required>`, 'full')}
+      <p class="notice warn full" data-account-delete-message role="alert" hidden></p>
+    </form>`,
+  h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button type="submit" class="btn danger" form="dlgform" data-account-delete-submit>Excluir conta e dados</button>`);
+}
 function dlgBudget() {
   const d = ui.dlg.d;
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Limite de <span class="expense-name">${expenseTitle(d.cat)}</span><i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Limite de <span class="expense-name">${expenseTitle(d.cat)}</span><i>.</i></h2>${closeBtn}</div>
     <p class="small muted">Quanto você quer gastar por mês nesta categoria? O Aurora avisa quando chegar perto.</p>
     ${d.confirmClear ? h`<p class="notice warn" role="alert">O orçamento irá para a lixeira por 30 dias. Confirme para continuar.</p>` : ''}
     <form id="dlgform" class="form" data-form="dlg-budget">${dlgField(h`Limite mensal (<span class="money">R$</span>)`, h`<input id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="limit" value="${formatMoneyInput(d.limit)}" placeholder="00,00">`, 'full')}</form>`,
@@ -5762,35 +7196,70 @@ function dlgBudget() {
 }
 function dlgGoal() {
   const d = ui.dlg.d;
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Novo objetivo<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Novo objetivo<i>.</i></h2>${closeBtn}</div>
     <form id="dlgform" class="form" data-form="dlg-goal">${dlgField('Nome', h`<input id="f0" type="text" data-dlg="name" value="${d.name}" maxlength="50" required placeholder="Ex.: Viagem, reserva de emergência">`, 'full')}${dlgField(h`Valor do objetivo (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="target" value="${formatMoneyInput(d.target)}" placeholder="00,00" required>`)}${dlgField(h`Já guardado (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="saved" value="${formatMoneyInput(d.saved)}" placeholder="00,00">`)}${dlgField('Prazo (opcional)', h`<input type="date" data-dlg="deadline" value="${d.deadline}">`, 'full')}</form>`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Criar objetivo</button>`);
 }
 function dlgDeposit() {
   const d = ui.dlg.d, g = S.finance.goals.find((x) => x.id === d.id);
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Guardar em <span class="user-value">${g ? g.name : 'objetivo'}</span><i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Guardar em <span class="user-value">${g ? g.name : 'objetivo'}</span><i>.</i></h2>${closeBtn}</div>
     <p class="small muted">Este valor atualiza apenas o acompanhamento do objetivo; não altera o saldo de uma conta nem cria um lançamento. Para retirar, informe um valor negativo.</p>
     <form id="dlgform" class="form" data-form="dlg-deposit">${dlgField(h`Valor (<span class="money">R$</span>)`, h`<input id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="amount" value="${formatMoneyInput(d.amount)}" placeholder="00,00" required>`, 'full')}</form>`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Confirmar</button>`);
 }
+function invoicePlanPreviewText(d) {
+  const principalCents = parseMoney(d.amount), interestCents = parseMoney(d.interest || ''), times = Number(d.times);
+  const totalCents = principalCents + interestCents * times;
+  if (Number.isSafeInteger(principalCents) && principalCents > 0
+    && Number.isSafeInteger(interestCents) && interestCents >= 0
+    && Number.isInteger(times) && times >= 2 && times <= 60
+    && Number.isSafeInteger(totalCents)) {
+    return `Principal em parcelas: ${brl(principalCents)}. Total programado com juros: ${brl(totalCents)}. A programação fica pendente e não reduz o saldo da conta até cada parcela ser marcada como paga.`;
+  }
+  return 'O principal será dividido em centavos pelas parcelas; os juros informados serão adicionados a cada uma. A programação fica pendente e não reduz o saldo da conta até cada parcela ser marcada como paga.';
+}
 function dlgPayInv() {
   const d = ui.dlg.d, card = accById(d.cardId), srcs = S.finance.accounts.filter((a) => !isCredit(a));
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Pagar fatura<i>.</i></h2>${closeBtn}</div>
+  const installments = d.mode === 'installments';
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Pagar fatura<i>.</i></h2>${closeBtn}</div>
     <p class="small muted">${card ? h`<span class="user-value">${accountDisplayName(card)}</span>` : ''}: o pagamento sai da conta escolhida e reduz o valor em aberto do cartão.</p>
-    <form id="dlgform" class="form" data-form="dlg-payinv">${dlgField(h`Valor (<span class="money">R$</span>)`, h`<input id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="amount" value="${formatMoneyInput(d.amount)}" required>`, 'full')}${dlgField('Pagar com', h`<select data-dlg="from">${srcs.map((a) => h`<option class="user-value" value="${a.id}" ${a.id === d.from ? raw('selected') : ''}>${accountOptionLabel(a)} · ${money(accBalance(a))}</option>`)}</select>`, 'full')}</form>`,
-    h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Pagar</button>`);
+    <form id="dlgform" class="form" data-form="dlg-payinv">
+      ${dlgField('Forma de pagamento', h`<select data-dlg="mode"><option value="single" ${!installments ? raw('selected') : ''}>Pagamento único</option><option value="installments" ${installments ? raw('selected') : ''}>Parcelar fatura</option></select>`, 'full')}
+      ${dlgField(h`${installments ? 'Valor da fatura a parcelar' : 'Valor'} (<span class="money">R$</span>)`, h`<input id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="amount" value="${formatMoneyInput(d.amount)}" required>`, 'full')}
+      ${dlgField('Pagar com', h`<select data-dlg="from">${srcs.map((a) => h`<option class="user-value" value="${a.id}" ${a.id === d.from ? raw('selected') : ''}>${accountOptionLabel(a)} · ${money(accBalance(a))}</option>`)}</select>`, 'full')}
+      ${installments ? h`
+        ${dlgField('Número de parcelas', h`<input type="number" data-dlg="times" min="2" max="60" step="1" value="${d.times || '2'}" inputmode="numeric" required>`)}
+        ${dlgField(h`Juros em cada parcela (<span class="money">R$</span>)`, h`<input class="money-input" type="text" inputmode="decimal" data-dlg="interest" value="${formatMoneyInput(d.interest || '0,00')}" required>`)}
+        ${dlgField('Vencimento da primeira parcela', h`<input type="date" data-dlg="firstDueDate" value="${d.firstDueDate || ''}" min="${today()}" required>`, 'full')}
+        <p class="fine full" data-pay-invoice-preview>${invoicePlanPreviewText(d)}</p>
+      ` : ''}
+    </form>`,
+    h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">${installments ? 'Programar parcelas' : 'Pagar'}</button>`);
 }
 function dlgTxDel() {
   const d = ui.dlg.d, t = S.finance.tx.find((x) => x.id === d.id) || {}, g = S.finance.tx.filter((x) => x.groupId === d.gid), after = g.filter((x) => x.date >= (t.date || ''));
-  if (!d.gid) return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Excluir lançamento?<i>.</i></h2>${closeBtn}</div>
+  if (!d.gid) return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir lançamento?<i>.</i></h2>${closeBtn}</div>
     <p class="small"><span class="${t.type === 'out' ? 'expense-name' : 'user-value'}">${t.type === 'out' ? expenseTitle(t.desc || t.category || 'Este lançamento') : t.desc || t.category || 'Este lançamento'}</span> · ${t.date || ''} · ${t.cents ? money(t.cents) : ''}</p>
     <p class="small muted">O lançamento poderá ser restaurado pela lixeira por 30 dias.</p>`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn danger" data-action="txdel-do" data-k="one">Excluir</button>`);
   const opt = (k, title, sub) => h`<button type="button" class="mrow" data-action="txdel-do" data-k="${k}"><span class="mk">${icon('trash', 18)}</span><span class="grow"><b>${title}</b><small>${sub} · restaurável por 30 dias</small></span></button>`;
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Excluir qual parte?<i>.</i></h2>${closeBtn}</div><p class="small muted">Este lançamento faz parte de uma série de ${g.length} (parcelas ou fixa mensal).</p>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir qual parte?<i>.</i></h2>${closeBtn}</div><p class="small muted">Este lançamento faz parte de uma série de ${g.length} (parcelas ou fixa mensal).</p>
     <div class="more">${opt('one', 'Só este', '1 lançamento')}${opt('next', 'Este e os próximos', after.length + ' lançamentos')}${opt('all', 'Toda a série', g.length + ' lançamentos')}</div>`, h`<button class="btn back" data-action="dlg-close">Cancelar</button>`);
 }
-Object.assign(DLG, { txdel: dlgTxDel, tx: dlgTx, 'category-manager': dlgCategoryManager, 'category-new': dlgCategoryNew, account: dlgAccount, acctdelete: dlgAccountDelete, budget: dlgBudget, goal: dlgGoal, deposit: dlgDeposit, payinv: dlgPayInv });
+function dlgTxAnticipate() {
+  const d = ui.dlg.d, transaction = S.finance.tx.find((item) => item.id === d.id);
+  const installments = anticipationCandidates(d.groupId, d.fromDate), card = isCredit(accById(transaction?.accountId));
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Antecipar parcelas<i>.</i></h2>${closeBtn}</div>
+    ${card
+      ? h`<p class="small muted">Selecione as parcelas e a data do registro. No cartão, a antecipação fica anotada sem criar pagamento nem alterar saldos; o pagamento da fatura continua sendo uma transferência separada.</p>`
+      : h`<p class="small muted">Selecione as parcelas e a data em que foram pagas. Os meses originais permanecem; o pagamento será considerado no fluxo de caixa nessa data.</p>`}
+    ${installments.length ? h`<form id="dlgform" class="form" data-form="dlg-txanticipate">
+      ${dlgField('Data da antecipação', h`<input id="f0" type="date" data-dlg="date" value="${d.date}" max="${today()}" required>`, 'full')}
+      <fieldset class="finance-anticipation-list full"><legend class="small">Parcelas disponíveis</legend>${installments.map((item) => h`<label class="row"><input type="checkbox" data-advance-id="${item.id}"><span class="grow">${item.desc || 'Parcela'} · ${shortDate(item.date)}</span><b>${money(item.cents)}</b></label>`)}</fieldset>
+    </form>` : h`<p class="fine">Não há parcelas futuras disponíveis para antecipar.</p>`}`,
+    h`<button class="btn back" data-action="dlg-close">Cancelar</button>${installments.length ? h`<button class="btn primary" type="submit" form="dlgform">Confirmar antecipação</button>` : ''}`);
+}
+Object.assign(DLG, { txdel: dlgTxDel, txanticipate: dlgTxAnticipate, tx: dlgTx, 'category-manager': dlgCategoryManager, 'category-new': dlgCategoryNew, account: dlgAccount, acctdelete: dlgAccountDelete, 'account-delete': dlgPermanentlyDeleteAccount, budget: dlgBudget, goal: dlgGoal, deposit: dlgDeposit, payinv: dlgPayInv });
 
 /* ========== Ações e formulários de Finanças ========== */
 const F_ = () => S.finance;
@@ -5799,8 +7268,28 @@ Object.assign(ACTIONS, {
     if (!FIN_TABS.some(([key]) => key === el.dataset.t)) { console.error('Aurora: seção de Finanças inválida.', el.dataset.t); return; }
     ui.finTab = el.dataset.t;
     render();
+    requestAnimationFrame(() => {
+      const selected = $(`.fin-section-option[data-t="${ui.finTab}"]`);
+      selected?.focus({ preventScroll: true });
+      selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
   },
-  'fin-go': (el) => { ui.finTab = el.dataset.t; if (el.dataset.f) ui.finFilter = el.dataset.f; render(); window.scrollTo(0, 0); },
+  'fin-go': (el) => {
+    ui.finTab = el.dataset.t;
+    if (el.hasAttribute('data-clear-fin-filters')) {
+      ui.finQ = '';
+      ui.finAcc = '';
+      ui.finCat = '';
+    }
+    if (el.dataset.f) ui.finFilter = el.dataset.f;
+    render();
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      const selected = $(`.fin-section-option[data-t="${ui.finTab}"]`);
+      selected?.focus({ preventScroll: true });
+      selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  },
   'fin-filter': (el) => { ui.finFilter = el.dataset.f; render(); },
   'fin-filters-clear': () => {
     ui.finFilter = 'todos';
@@ -5816,27 +7305,58 @@ Object.assign(ACTIONS, {
   'rep-basis': (el) => { ui.repBasis = el.dataset.b === 'cash' ? 'cash' : 'competence'; render(); },
   'tx-new': () => newTxDlg('out'),
   'tx-new-in': () => newTxDlg('in'),
-  'tx-kind': (el) => { const d = ui.dlg.d, k = el.dataset.k; if (d.kind === k) return; d.kind = k; d.category = k === 'in' ? catNames('in')[0] : catNames('out')[0]; if (k === 'tr' && (!d.toAccountId || d.toAccountId === d.accountId)) d.toAccountId = (S.finance.accounts.find((a) => a.id !== d.accountId) || {}).id || ''; render(); },
-  'edit-tx': (el) => { const t = S.finance.tx.find((x) => x.id === el.dataset.id); if (t) dlgOpen('tx', { id: t.id, kind: t.type, amount: moneyIn(t.cents), desc: t.desc || '', category: t.category || catNames('out')[0], accountId: t.accountId, toAccountId: t.toAccountId || '', date: t.date, settledDate: t.settledDate || t.date, paid: isPaid(t), repeat: 'none', times: '2', recId: t.recId || '' }); },
+  'tx-kind': (el) => {
+    const d = ui.dlg.d, kind = el.dataset.k;
+    if (d.kind === kind) return;
+    const defaults = recentTransactionDefaults(kind);
+    d.kind = kind;
+    d.category = defaults.category;
+    if (defaults.accountId) d.accountId = defaults.accountId;
+    else if ((kind === 'in' || kind === 'tr') && isCredit(accById(d.accountId))) {
+      d.accountId = (S.finance.accounts.find((account) => !isCredit(account)) || {}).id || '';
+    }
+    if (kind === 'tr') {
+      d.toAccountId = defaults.toAccountId && defaults.toAccountId !== d.accountId
+        ? defaults.toAccountId
+        : (S.finance.accounts.find((account) => account.id !== d.accountId) || {}).id || '';
+    }
+    render();
+  },
+  'edit-tx': (el) => { const t = S.finance.tx.find((x) => x.id === el.dataset.id); if (t) dlgOpen('tx', { id: t.id, kind: t.type, amount: moneyIn(t.cents), interest: t.interestCents == null ? '' : moneyIn(t.interestCents) || '0,00', desc: t.desc || '', category: t.category || catNames('out')[0], accountId: t.accountId, toAccountId: t.toAccountId || '', date: t.date, settledDate: t.settledDate || t.date, paid: isPaid(t), repeat: 'none', times: '2', groupId: t.groupId || '', recId: t.recId || '' }); },
+  'tx-anticipate-open': () => {
+    const transaction = S.finance.tx.find((item) => item.id === ui.dlg.d.id);
+    if (!transaction?.groupId) return toast('Esta parcela não pertence a uma série válida.');
+    if (!anticipationCandidates(transaction.groupId, transaction.date).length) return toast('Não há parcelas futuras disponíveis para antecipar.');
+    dlgOpen('txanticipate', { id: transaction.id, groupId: transaction.groupId, fromDate: transaction.date, date: today() });
+  },
   'tx-paid': (el) => {
     const transaction = S.finance.tx.find((item) => item.id === el.dataset.id);
     if (!transaction) return;
-    const wasPaid = isPaid(transaction), previousSettledDate = transaction.settledDate;
+    const wasPaid = isPaid(transaction), previousSettledDate = transaction.settledDate, previousAnticipatedDate = transaction.anticipatedDate;
     transaction.paid = !wasPaid;
     if (transaction.paid && !isCredit(accById(transaction.accountId))) transaction.settledDate = today();
-    else delete transaction.settledDate;
+    else {
+      delete transaction.settledDate;
+      if (!transaction.paid) delete transaction.anticipatedDate;
+    }
     commit('finance');
     if (transaction.paid) completionFeedback(`.fr[data-k="${transaction.id}"]`);
     toast(transaction.paid
-      ? (transaction.type === 'in' ? 'Marcado como recebido.' : 'Marcado como pago.')
+      ? (transaction.invoiceInstallment ? 'Parcela da fatura marcada como paga.' : transaction.type === 'in' ? 'Marcado como recebido.' : 'Marcado como pago.')
       : 'Voltou para pendente.', () => {
       transaction.paid = wasPaid;
       if (previousSettledDate) transaction.settledDate = previousSettledDate;
       else delete transaction.settledDate;
+      if (previousAnticipatedDate) transaction.anticipatedDate = previousAnticipatedDate;
+      else delete transaction.anticipatedDate;
       commit('finance');
     });
   },
   'tx-del-dlg': () => { const cur = S.finance.tx.find((x) => x.id === ui.dlg.d.id); if (!cur) return dlgClose(); dlgOpen('txdel', { id: cur.id, ...(cur.groupId && S.finance.tx.filter((x) => x.groupId === cur.groupId).length > 1 ? { gid: cur.groupId } : {}) }); },
+  'account-delete-open': () => {
+    if (!accountSession) return toast('Entre na conta que deseja excluir.');
+    dlgOpen('account-delete');
+  },
   'txdel-do': (el) => {
     const d = ui.dlg.d, t = S.finance.tx.find((x) => x.id === d.id);
     if (!t) return dlgClose();
@@ -5857,7 +7377,24 @@ Object.assign(ACTIONS, {
     if (entry) toast('Lançamento movido para a lixeira.', () => restoreTrashEntry(entry.id));
   },
   'category-manager': () => dlgOpen('category-manager', {}),
-  'category-new': (el) => { const kind = el.dataset.kind; if (kind !== 'out' && kind !== 'in') return toast('Escolha um tipo de categoria válido.'); dlgOpen('category-new', { kind, name: '' }); },
+  'category-new': (el) => {
+    const kind = el.dataset.kind;
+    if (kind !== 'out' && kind !== 'in') return toast('Escolha um tipo de categoria válido.');
+    dlgOpen('category-new', { kind, name: '', icon: 'tag', color: LIST_COLORS[listArr(kind).length % LIST_COLORS.length] });
+  },
+  'category-edit': (el) => {
+    const { kind, name, parent = '' } = el.dataset;
+    if ((kind !== 'out' && kind !== 'in') || !findCategory(kind, name, parent)) return toast('Não foi possível localizar essa categoria.');
+    const category = findCategory(kind, name, parent);
+    dlgOpen('category-new', {
+      kind,
+      editName: name,
+      parent,
+      name: category.name,
+      icon: category.icon,
+      color: category.color,
+    });
+  },
   'fin-csv': () => finCsv(),
   'acct-new': () => dlgOpen('account', { name: '', bank: '', type: 'checking', balance: '', limit: '', closing: '', due: '' }),
   'acct-new-card': () => dlgOpen('account', { name: '', bank: '', type: 'credit', linkedAccountId: '', balance: '', limit: '', closing: '', due: '' }),
@@ -5932,10 +7469,49 @@ Object.assign(ACTIONS, {
       cardId: card.id,
       amount: moneyIn(Math.min(info.total || info.used, info.used) || info.used),
       from: source.id,
+      mode: 'single',
+      times: '2',
+      interest: '0,00',
+      firstDueDate: nextCardDueDate(card),
     });
   },
 });
 Object.assign(FORMS, {
+  'dlg-txanticipate': () => {
+    const d = ui.dlg.d, eligible = anticipationCandidates(d.groupId, d.fromDate);
+    const selectedIds = new Set(Array.from(document.querySelectorAll('#dlg [data-advance-id]:checked'))
+      .map((input) => input.dataset.advanceId));
+    const selected = eligible.filter((transaction) => selectedIds.has(transaction.id));
+    if (!isDay(d.date) || d.date > today()) return fieldError('Informe uma data válida de antecipação, até hoje.', '[data-dlg="date"]');
+    if (!selected.length || selected.length !== selectedIds.size) return toast('Selecione uma ou mais parcelas disponíveis.');
+    const card = isCredit(accById(selected[0].accountId));
+    const previous = selected.map((transaction) => ({
+      transaction,
+      paid: Object.hasOwn(transaction, 'paid') ? transaction.paid : undefined,
+      settledDate: Object.hasOwn(transaction, 'settledDate') ? transaction.settledDate : undefined,
+      anticipatedDate: Object.hasOwn(transaction, 'anticipatedDate') ? transaction.anticipatedDate : undefined,
+    }));
+    selected.forEach((transaction) => {
+      transaction.anticipatedDate = d.date;
+      if (!card) {
+        transaction.paid = true;
+        transaction.settledDate = d.date;
+      }
+    });
+    ui.dlg = null;
+    commit('finance');
+    toast(`${selected.length} ${plural(selected.length, 'parcela antecipada', 'parcelas antecipadas')}.`, () => {
+      previous.forEach(({ transaction, paid, settledDate, anticipatedDate }) => {
+        if (paid === undefined) delete transaction.paid;
+        else transaction.paid = paid;
+        if (settledDate === undefined) delete transaction.settledDate;
+        else transaction.settledDate = settledDate;
+        if (anticipatedDate === undefined) delete transaction.anticipatedDate;
+        else transaction.anticipatedDate = anticipatedDate;
+      });
+      commit('finance');
+    });
+  },
   'dlg-tx': () => {
     const d = ui.dlg.d, cents = parseMoney(d.amount), tr = d.kind === 'tr', acc = accById(d.accountId);
     if (!(cents > 0)) return fieldError('Informe um valor maior que zero.', '[data-dlg="amount"]');
@@ -5950,7 +7526,24 @@ Object.assign(FORMS, {
       && (!isDay(d.settledDate) || d.settledDate > today())) {
       return toast('Informe uma data válida de pagamento ou recebimento, até hoje.');
     }
-    if (!d.id && d.repeat === 'parcel' && (!Number.isInteger(Number(d.times)) || Number(d.times) < 2 || Number(d.times) > 60)) return toast('Informe entre 2 e 60 parcelas.');
+    if (!d.id && d.repeat === 'parcel') {
+      const currentInstallment = Number(d.currentInstallment), totalInstallments = Number(d.times);
+      if (!Number.isInteger(totalInstallments) || totalInstallments < 2 || totalInstallments > 60) return toast('Informe um total entre 2 e 60 parcelas.');
+      if (!Number.isInteger(currentInstallment) || currentInstallment < 1 || currentInstallment > totalInstallments) return toast('A parcela atual deve estar entre 1 e o total de parcelas.');
+      if (!['total', 'installment'].includes(d.installmentAmountMode || 'total')) return toast('Escolha como informar o valor do parcelamento.');
+    }
+    const totalInstallments = d.repeat === 'parcel' ? Number(d.times) : 1;
+    const firstInstallment = d.repeat === 'parcel' ? Number(d.currentInstallment) : 1;
+    const interestInput = d.kind === 'out' && (d.id ? d.groupId : d.repeat === 'parcel')
+      ? String(d.interest || '').trim()
+      : '';
+    const interestCents = interestInput ? parseMoney(interestInput) : undefined;
+    const installmentCents = d.repeat === 'parcel' && d.installmentAmountMode !== 'installment'
+      ? Math.floor(cents / totalInstallments) + (firstInstallment === 1 ? cents % totalInstallments : 0)
+      : cents;
+    if (interestInput && (!Number.isSafeInteger(interestCents) || interestCents < 0 || interestCents > installmentCents)) {
+      return fieldError('Informe juros válidos, entre zero e o valor da parcela.', '[data-dlg="interest"]');
+    }
     const base = { type: d.kind, accountId: d.accountId, category: tr ? 'Transferência' : d.category, desc: d.desc.trim().slice(0, 80) };
     if (tr) base.toAccountId = d.toAccountId;
     const paid = tr || isCredit(acc) ? true : !!d.paid;
@@ -5960,6 +7553,9 @@ Object.assign(FORMS, {
       if (!t) return dlgClose();
       Object.assign(t, base, { cents, date: d.date, paid });
       if (!tr) delete t.toAccountId;
+      if (base.type === 'out' && d.groupId && interestCents !== undefined) t.interestCents = interestCents;
+      else delete t.interestCents;
+      if (base.type !== 'out' || (!isCredit(acc) && !paid)) delete t.anticipatedDate;
       if (settledDate) t.settledDate = settledDate;
       else delete t.settledDate;
       ui.finMonth = d.date.slice(0, 7);
@@ -5971,35 +7567,44 @@ Object.assign(FORMS, {
       const r = { id: newId(), type: d.kind, accountId: d.accountId, category: base.category, desc: base.desc, cents, day: pk(d.date).getDate(), startYM: d.date.slice(0, 7), lastYM: null, firstPaid: paid };
       recList().push(r); genRecurring(); ui.finMonth = d.date.slice(0, 7); ui.dlg = null; commit('finance'); toast('Fixa criada. Os próximos meses aparecem sozinhos.'); return;
     }
-    const n = d.repeat === 'none' || tr ? 1 : clamp(Math.round(num(d.times)) || 2, 2, 60), gid = n > 1 ? newId() : undefined;
-    for (let i = 0; i < n; i++) {
-      const part = d.repeat === 'parcel' ? Math.floor(cents / n) + (i === 0 ? cents - Math.floor(cents / n) * n : 0) : cents;
-      const installmentDate = addMonths(d.date, i);
-      const installmentPaid = isCredit(acc) ? true : i === 0 ? paid : false;
+    const installmentsToCreate = totalInstallments - firstInstallment + 1;
+    const gid = totalInstallments > 1 ? newId() : undefined;
+    for (let offset = 0; offset < installmentsToCreate; offset++) {
+      const installmentNumber = firstInstallment + offset;
+      const part = d.repeat === 'parcel'
+        ? d.installmentAmountMode === 'installment'
+          ? cents
+          : Math.floor(cents / totalInstallments) + (installmentNumber === 1 ? cents - Math.floor(cents / totalInstallments) * totalInstallments : 0)
+        : cents;
+      const installmentDate = addMonths(d.date, offset);
+      const installmentPaid = isCredit(acc) ? true : offset === 0 ? paid : false;
       S.finance.tx.push({
         id: newId(),
         ...base,
         cents: part,
         date: installmentDate,
         paid: installmentPaid,
-        ...(!isCredit(acc) && installmentPaid ? { settledDate: i === 0 ? settledDate : installmentDate } : {}),
-        createdAt: Date.now() + i,
-        ...(n > 1 ? { groupId: gid, desc: `${base.desc || base.category} (${i + 1}/${n})` } : {}),
+        ...(!isCredit(acc) && installmentPaid ? { settledDate: offset === 0 ? settledDate : installmentDate } : {}),
+        ...(interestCents !== undefined ? { interestCents: offset === 0 ? interestCents : 0 } : {}),
+        createdAt: Date.now() + offset,
+        ...(totalInstallments > 1 ? { groupId: gid, desc: `${base.desc || base.category} (${installmentNumber}/${totalInstallments})` } : {}),
       });
     }
-    ui.finMonth = d.date.slice(0, 7); ui.dlg = null; commit('finance'); toast(n > 1 ? `${n} lançamentos criados.` : 'Lançamento adicionado.');
+    ui.finMonth = d.date.slice(0, 7); ui.dlg = null; commit('finance'); toast(installmentsToCreate > 1 ? `${installmentsToCreate} lançamentos criados.` : 'Lançamento adicionado.');
   },
   'dlg-account': () => {
     const d = ui.dlg.d, name = d.name.trim(), current = d.id ? accById(d.id) : null; if (!name) return toast('Dê um nome à conta.');
     if (!Object.hasOwn(ACCOUNT_TYPES, d.type) || (d.id && !current)) return toast('Confira o tipo e a conta selecionados.');
     const linkedAccount = d.type === 'credit' && d.linkedAccountId ? accById(d.linkedAccountId) : null;
     if (d.type === 'credit' && d.linkedAccountId && (!linkedAccount || isCredit(linkedAccount))) return toast('Escolha uma conta válida para pagar a fatura.');
-    if (d.bank && d.bank !== OTHER_BANK && !Object.hasOwn(BANKS, d.bank) && (!current || current.bank !== d.bank)) return toast('Escolha um banco ou instituição válido.');
+    const bankName = String(d.bank || '').trim().slice(0, 40);
+    const knownBank = findBankByName(bankName);
+    const bank = norm(bankName) === norm('Outro / não listado') ? OTHER_BANK : knownBank ? knownBank[0] : bankName;
     const bal = d.balance.trim() ? parseMoney(d.balance) : 0, lim = d.limit && d.limit.trim() ? parseMoney(d.limit) : 0;
     if (!Number.isSafeInteger(bal) || !Number.isSafeInteger(lim) || lim < 0) return toast('Confira os valores digitados. Use valores em reais, como 1.234,56.');
     const cl = d.closing.trim() ? Number(d.closing) : 0, du = d.due.trim() ? Number(d.due) : 0;
     if (d.type === 'credit' && ((d.closing.trim() && (!Number.isInteger(cl) || cl < 1 || cl > 31)) || (d.due.trim() && (!Number.isInteger(du) || du < 1 || du > 31)))) return toast('Os dias de fechamento e vencimento devem ser números inteiros de 1 a 31.');
-    const patch = { name: accountDisplayName({ name: name.slice(0, 40), bank: d.bank || '' }), type: d.type, bank: d.bank || '', initialCents: d.id ? current.initialCents + (bal - (d.cur0 || 0)) : bal, limitCents: d.type === 'credit' && lim > 0 ? lim : 0, closingDay: d.type === 'credit' && cl >= 1 && cl <= 31 ? cl : 0, dueDay: d.type === 'credit' && du >= 1 && du <= 31 ? du : 0 };
+    const patch = { name: accountDisplayName({ name: name.slice(0, 40), bank }), type: d.type, bank, initialCents: d.id ? current.initialCents + (bal - (d.cur0 || 0)) : bal, limitCents: d.type === 'credit' && lim > 0 ? lim : 0, closingDay: d.type === 'credit' && cl >= 1 && cl <= 31 ? cl : 0, dueDay: d.type === 'credit' && du >= 1 && du <= 31 ? du : 0 };
     if (linkedAccount) patch.linkedAccountId = linkedAccount.id;
     if (d.id) {
       Object.assign(current, patch);
@@ -6012,14 +7617,45 @@ Object.assign(FORMS, {
     const d = ui.dlg.d, name = String(d.name || '').trim().slice(0, 30), parentName = String(d.parent || '').trim();
     if (d.kind !== 'out' && d.kind !== 'in') return toast('Escolha um tipo de categoria válido.');
     if (!name) return toast('Informe o nome da categoria.');
+    if (!CAT_ICONS.includes(d.icon) || !hexOk(d.color)) return toast('Escolha um ícone e uma cor válidos.');
     const parentEntry = parentName ? listArr(d.kind).find((category) => norm(category.name) === norm(parentName)) : null;
     if (parentName && !parentEntry) return toast('Escolha uma categoria pai válida.');
-    const duplicate = parentEntry ? (Array.isArray(parentEntry.subcategories) ? parentEntry.subcategories.some((category) => norm(categoryLeafName(category)) === norm(name)) : false) : listArr(d.kind).some((category) => norm(category.name) === norm(name));
+    const existing = d.editName ? findCategory(d.kind, d.editName, parentName) : null;
+    if (d.editName && !existing) return toast('Não foi possível localizar essa categoria.');
+    const siblings = parentEntry ? (parentEntry.subcategories || []) : listArr(d.kind);
+    const duplicate = siblings.some((category) => category !== existing
+      && norm(parentEntry ? categoryLeafName(category) : category.name) === norm(name));
     if (duplicate) return toast('Já existe uma categoria com esse nome.');
-    addItem(d.kind, name, parentName);
+    const financeChanges = [];
+    if (existing) {
+      const oldName = categoryLeafName(existing);
+      const oldPath = parentName ? `${parentName} > ${oldName}` : oldName;
+      const newPath = parentName ? `${parentName} > ${name}` : name;
+      const paths = [[oldPath, newPath]];
+      if (!parentName) {
+        (existing.subcategories || []).forEach((subcategory) => {
+          const child = categoryLeafName(subcategory);
+          paths.push([`${oldName} > ${child}`, `${name} > ${child}`]);
+        });
+      }
+      if (paths.some(([oldValue, newValue]) => oldValue !== newValue
+        && Object.hasOwn(S.finance.budgets, newValue))) {
+        return toast('Já existe um limite com o novo nome. Ajuste esse limite antes de renomear a categoria.');
+      }
+      existing.name = name;
+      existing.color = d.color;
+      existing.icon = d.icon;
+      paths.forEach(([oldValue, newValue]) => {
+        const changed = replaceCategoryReferences(oldValue, newValue);
+        if (changed === null) financeChanges.push(false);
+        else if (changed) financeChanges.push(true);
+      });
+    } else {
+      addItem(d.kind, name, parentName, d.color, d.icon);
+    }
     ui.dlg = createDialog('category-manager', {});
-    commit('settings');
-    toast('Categoria adicionada.');
+    commit(...(financeChanges.includes(true) ? ['settings', 'finance'] : ['settings']));
+    toast(existing ? 'Categoria atualizada.' : 'Categoria adicionada.');
   },
   'dlg-goal': () => { const d = ui.dlg.d, t = parseMoney(d.target), sv = d.saved.trim() ? parseMoney(d.saved) : 0; if (!d.name.trim() || !(t > 0) || Number.isNaN(sv)) return toast('Informe o nome e o valor do objetivo.'); S.finance.goals.push({ id: newId(), name: d.name.trim().slice(0, 50), targetCents: t, savedCents: Math.max(0, sv), deadline: isDay(d.deadline) ? d.deadline : '' }); ui.dlg = null; commit('finance'); },
   'dlg-deposit': () => { const d = ui.dlg.d, g = S.finance.goals.find((x) => x.id === d.id), v = parseMoney(d.amount); if (!g || Number.isNaN(v) || v === 0) return toast('Informe um valor.'); g.savedCents = Math.max(0, g.savedCents + v); ui.dlg = null; commit('finance'); toast(v > 0 ? 'Valor guardado.' : 'Valor retirado.'); },
@@ -6029,6 +7665,45 @@ Object.assign(FORMS, {
     if (!card || !isCredit(card) || !source || isCredit(source) || source.id === card.id) return toast('Escolha um cartão e uma conta de origem válidos.');
     const outstanding = cardInfo(card).used;
     if (outstanding <= 0) return toast('Este cartão não tem valores em aberto.');
+    if (d.mode === 'installments') {
+      const times = Number(d.times), interestCents = parseMoney(d.interest);
+      const available = Math.max(0, outstanding - scheduledInvoicePrincipal(card.id));
+      if (!Number.isInteger(times) || times < 2 || times > 60) return toast('Informe de 2 a 60 parcelas.');
+      if (!isSafeInteger(interestCents) || interestCents < 0) return toast('Informe um valor válido de juros por parcela.');
+      if (!isDay(d.firstDueDate) || d.firstDueDate < today()) return toast('Informe o vencimento de hoje ou de uma data futura.');
+      if (cents > available) return toast(h`O valor a parcelar não pode ultrapassar ${money(available)} (saldo em aberto descontadas outras parcelas programadas).`);
+      const groupId = newId(), baseCents = Math.floor(cents / times), remainder = cents % times;
+      const plan = Array.from({ length: times }, (_, index) => {
+        const principalPart = baseCents + (index === 0 ? remainder : 0);
+        const installmentCents = principalPart + interestCents;
+        if (!isSafeInteger(installmentCents) || installmentCents <= 0) return null;
+        return {
+          id: newId(),
+          type: 'tr',
+          accountId: source.id,
+          toAccountId: card.id,
+          cents: installmentCents,
+          interestCents,
+          category: 'Transferência',
+          desc: `Fatura parcelada (${index + 1}/${times})`,
+          date: addMonths(d.firstDueDate, index),
+          paid: false,
+          invoiceInstallment: true,
+          groupId,
+          createdAt: Date.now() + index,
+        };
+      });
+      if (plan.some((transaction) => !transaction || !isDay(transaction.date))) {
+        return toast('Não foi possível gerar as datas ou os valores das parcelas. Revise os dados.');
+      }
+      S.finance.tx.push(...plan);
+      ui.finMonth = plan[0].date.slice(0, 7);
+      ui.dlg = null;
+      commit('finance');
+      const total = plan.reduce((sum, transaction) => sum + transaction.cents, 0);
+      return toast(`${times} parcelas programadas, totalizando ${money(total)}. O saldo da conta não foi alterado.`);
+    }
+    if (d.mode !== 'single') return toast('Escolha uma forma de pagamento válida.');
     if (cents > outstanding) return toast(h`O pagamento não pode ultrapassar o valor em aberto de ${money(outstanding)}.`);
     S.finance.tx.push({ id: newId(), type: 'tr', accountId: source.id, toAccountId: card.id, cents, category: 'Transferência', desc: 'Pagamento da fatura', date: today(), paid: true, createdAt: Date.now() });
     ui.dlg = null; commit('finance'); toast('Pagamento registrado.');
@@ -6039,8 +7714,8 @@ Object.assign(CHANGES, { 'fin-cat': (el) => { ui.finCat = el.value; render(); },
 /* ---- exportar CSV ---- */
 const csvCell = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 async function finCsv() {
-  const rows = filteredTx(), head = ['Data', 'Data de pagamento/recebimento', 'Tipo', 'Descrição', 'Categoria', 'Conta', 'Valor', 'Situação'];
-  const lines = rows.map((t) => [t.date, t.settledDate || '', { in: 'Receita', out: 'Despesa', tr: 'Transferência' }[t.type], t.desc || '', t.category || '', accName(t.accountId), (t.type === 'out' ? -t.cents : t.cents) / 100, isPaid(t) ? 'Pago' : 'Pendente'].map(csvCell).join(';'));
+  const rows = filteredTx(), head = ['Data', 'Data de pagamento/recebimento', 'Data da antecipação', 'Tipo', 'Descrição', 'Categoria', 'Conta', 'Valor', 'Juros já incluídos no valor', 'Situação'];
+  const lines = rows.map((t) => [t.date, t.settledDate || '', t.anticipatedDate || '', { in: 'Receita', out: 'Despesa', tr: 'Transferência' }[t.type], t.desc || '', t.category || '', accName(t.accountId), (t.type === 'out' ? -t.cents : t.cents) / 100, t.interestCents == null ? '' : t.interestCents / 100, isPaid(t) ? 'Pago' : 'Pendente'].map(csvCell).join(';'));
   const csv = '\uFEFF' + [head.join(';'), ...lines].join('\r\n'), name = `aurora-lancamentos-${ui.finMonth}.csv`;
   if (!rows.length) return toast('Não há lançamentos para exportar neste filtro.');
   downloadFile(name, csv, 'text/csv;charset=utf-8');
@@ -6088,7 +7763,7 @@ const recWhen = (r) => `dia ${r.day} · ${accName(r.accountId)} · ${r.category}
 function finTools() {
   const n = recList().length;
   return h`<div class="fin-tools"><div class="seg" role="group" aria-label="Modo"><button type="button" aria-pressed="${ui.finView !== 'cal'}" data-action="fin-view" data-v="lista">${icon('list', 16)}Lista</button><button type="button" aria-pressed="${ui.finView === 'cal'}" data-action="fin-view" data-v="cal">${icon('calendar', 16)}Calendário</button></div>
-    <div class="row" style="gap:8px"><button class="btn sm" data-action="rec-list">${icon('repeat', 16)}Fixas${n ? ' (' + n + ')' : ''}</button><label class="btn sm" style="cursor:pointer">${icon('download', 16)}Importar extrato<input type="file" class="sr" accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import" aria-label="Importar extrato CSV ou OFX"></label></div></div>`;
+    <div class="row fin-tools-actions"><button class="btn sm" data-action="rec-list">${icon('repeat', 16)}Fixas${n ? ' (' + n + ')' : ''}</button><label class="btn sm fin-import-action">${icon('download', 16)}Importar extrato<input type="file" class="sr" accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import" aria-label="Importar extrato CSV ou OFX"></label></div></div>`;
 }
 function finCal() {
   const ym = ui.finMonth, [y, m] = ym.split('-').map(Number), ws = weekStartDay(), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate(), tdy = today();
@@ -6103,7 +7778,7 @@ function finCal() {
   }
   const day = (by[ui.finDay] || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), tot = day.reduce((s, t) => s + (t.type === 'in' ? t.cents : -t.cents), 0);
   return h`<div class="tcal-wrap"><div class="tcal" role="group" aria-label="Calendário financeiro">${wd.map((w) => h`<em>${w}</em>`)}${raw(cells.join(''))}</div>
-    <p class="fine"><span class="lg" style="background:var(--bad)"></span>a pagar <span class="lg" style="background:var(--ok)"></span>a receber <span class="lg" style="background:var(--line2)"></span>pago/recebido</p></div>
+    <p class="fine"><span class="lg finance-overdue"></span>a pagar <span class="lg finance-upcoming"></span>a receber <span class="lg finance-settled"></span>pago/recebido</p></div>
     <section class="card"><div class="head"><h3>${ui.finDay === tdy ? 'Hoje' : cap(longDate(ui.finDay))}</h3><span class="small ${tot < 0 ? '' : 'muted'}">${day.length ? money(tot) : ''}</span></div>
       ${day.length ? h`<ul class="list">${day.map(finRow)}</ul>` : h`<p class="small muted">Nada neste dia.</p>`}
       <button class="btn sm" data-action="tx-new-day">${icon('plus', 16)}Lançamento neste dia</button></section>`;
@@ -6112,20 +7787,20 @@ function finCal() {
 /* ---- fixas: lista e edição ---- */
 function dlgRecurList() {
   const rs = recList();
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Lançamentos fixos<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Lançamentos fixos<i>.</i></h2>${closeBtn}</div>
     <p class="small muted">Contas e receitas que se repetem todo mês. O Aurora cria os próximos meses sozinho. Para criar uma, use Lançamento e escolha "Fixa mensal".</p>
     ${rs.length ? h`<ul class="list more">${rs.map((r) => h`<li><button type="button" class="mrow" data-action="rec-edit" data-id="${r.id}"><span class="mk">${icon(catMeta({ type: r.type, category: r.category }).i, 20)}</span><span class="grow"><b><span class="${r.type === 'out' ? 'expense-name' : 'user-value'}">${r.type === 'out' ? expenseTitle(r.desc || r.category) : r.desc || r.category}</span>${r.paused ? ' · pausada' : ''}</b><small>${r.type === 'in' ? '+' : '−'}${money(r.cents)} · <span class="user-value">${recWhen(r)}</span></small></span>${icon('chevRight', 16)}</button></li>`)}</ul>` : h`<div class="empty"><b>Nenhuma fixa ainda</b><span>Aluguel, salário, assinaturas: crie uma vez e esqueça.</span></div>`}`,
     h`<button class="btn back" data-action="dlg-close">Fechar</button>`);
 }
 function dlgRecur() {
   const d = ui.dlg.d, kind = d.kind, cats = catNames(kind), cl = cats.includes(d.category) ? cats : [d.category, ...cats], accs = S.finance.accounts;
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Editar fixa<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Editar fixa<i>.</i></h2>${closeBtn}</div>
     <form id="dlgform" class="form" data-form="dlg-recur">
       ${dlgField('Descrição', h`<input id="f0" type="text" data-dlg="desc" value="${d.desc}" maxlength="80" autocomplete="off">`, 'full')}
       ${dlgField(h`Valor (<span class="money">R$</span>)`, h`<input type="text" class="amt-in money-input" inputmode="decimal" data-dlg="amount" value="${formatMoneyInput(d.amount)}" required>`)}${dlgField('Dia do mês', h`<input type="number" min="1" max="31" data-dlg="day" value="${d.day}" inputmode="numeric">`)}
       ${dlgField('Categoria', h`<select data-dlg="category">${cl.map((c) => h`<option class="${kind === 'out' ? 'expense-name' : 'user-value'}" value="${c}" ${c === d.category ? raw('selected') : ''}>${kind === 'out' ? expenseTitle(c) : c}</option>`)}</select>`)}${dlgField('Conta', h`<select data-dlg="accountId">${accs.map((a) => h`<option class="user-value" value="${a.id}" ${a.id === d.accountId ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select>`)}
-      <label class="row full" style="gap:12px;min-height:44px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" data-dlg="future" ${d.future ? raw('checked') : ''}><span class="small"><b>Aplicar aos próximos já criados</b><br><span class="muted">Atualiza os meses futuros que ainda não foram pagos.</span></span></label>
-      <label class="row full" style="gap:12px;min-height:44px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" data-dlg="paused" ${d.paused ? raw('checked') : ''}><span class="small"><b>Pausar</b><br><span class="muted">Para de criar novos meses.</span></span></label>
+      <label class="row full form-choice-row"><input type="checkbox" data-dlg="future" ${d.future ? raw('checked') : ''}><span class="small"><b>Aplicar aos próximos já criados</b><br><span class="muted">Atualiza os meses futuros que ainda não foram pagos.</span></span></label>
+      <label class="row full form-choice-row"><input type="checkbox" data-dlg="paused" ${d.paused ? raw('checked') : ''}><span class="small"><b>Pausar</b><br><span class="muted">Para de criar novos meses.</span></span></label>
       ${d.confirmDel ? h`<p class="notice warn full" role="alert">A fixa e os próximos meses ainda não pagos irão para a lixeira por 30 dias. Os meses já pagos ficam. Toque em "Confirmar exclusão".</p>` : ''}
     </form>`,
     h`<button type="button" class="btn danger back" data-action="rec-del">${d.confirmDel ? 'Confirmar exclusão' : icon('trash', 18)}</button><button class="btn primary" type="submit" form="dlgform">Salvar</button>`);
@@ -6150,12 +7825,12 @@ function impRecalc(d, resetCats) {
 }
 function dlgImport2() {
   const d = ui.dlg.d, n = d.rows.filter((r) => r.on).length, dups = d.rows.filter((r) => r.dup).length;
-  return dlgWrap(h`<div class="head" style="flex-wrap:nowrap"><h2 id="dt">Importar extrato<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Importar extrato<i>.</i></h2>${closeBtn}</div>
     <p class="small muted"><b>${d.file}</b>: ${d.rows.length} lançamentos encontrados${dups ? `, ${dups} parecem já existir (desmarcados)` : ''}. Confira as categorias antes de importar.</p>
     ${d.truncated ? h`<p class="notice warn full" role="status">O arquivo tem mais de 500 lançamentos. A prévia inclui os primeiros 500; importe o restante em outro arquivo para não deixar registros de fora.</p>` : ''}
     <div class="form">${dlgField('Importar para a conta', h`<select data-dlg="accountId">${S.finance.accounts.map((a) => h`<option class="user-value" value="${a.id}" ${a.id === d.accountId ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select>`, 'full')}
-      <label class="row full" style="gap:12px;min-height:44px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" data-dlg="invert" ${d.invert ? raw('checked') : ''}><span class="small"><b>Inverter entradas e saídas</b><br><span class="muted">Use se o arquivo mostra as compras como valores positivos (comum em fatura de cartão).</span></span></label></div>
-    <ul class="list imp">${d.rows.map((r, i) => h`<li><label class="row" style="gap:10px;flex-wrap:nowrap;align-items:flex-start;cursor:pointer;width:100%"><input type="checkbox" data-dlg="rows.${i}.on" ${r.on ? raw('checked') : ''} aria-label="Importar ${r.desc}"><span class="grow" style="min-width:0"><b class="ellip ${r.kind === 'out' ? 'expense-name' : 'user-value'}">${r.kind === 'out' ? expenseTitle(r.desc) : r.desc}</b><span class="small muted">${shortDate(r.date)}${r.dup ? ' · possível duplicado' : ''}</span></span><span class="amt ${r.kind}">${r.kind === 'in' ? '+' : '−'}${money(r.abs)}</span></label>
+      <label class="row full form-choice-row"><input type="checkbox" data-dlg="invert" ${d.invert ? raw('checked') : ''}><span class="small"><b>Inverter entradas e saídas</b><br><span class="muted">Use se o arquivo mostra as compras como valores positivos (comum em fatura de cartão).</span></span></label></div>
+    <ul class="list imp">${d.rows.map((r, i) => h`<li><label class="row import-row-label"><input type="checkbox" data-dlg="rows.${i}.on" ${r.on ? raw('checked') : ''} aria-label="Importar ${r.desc}"><span class="grow"><b class="ellip ${r.kind === 'out' ? 'expense-name' : 'user-value'}">${r.kind === 'out' ? expenseTitle(r.desc) : r.desc}</b><span class="small muted">${shortDate(r.date)}${r.dup ? ' · possível duplicado' : ''}</span></span><span class="amt ${r.kind}">${r.kind === 'in' ? '+' : '−'}${money(r.abs)}</span></label>
       <select class="impcat" data-dlg="rows.${i}.cat" aria-label="Categoria de ${r.desc}">${catNames(r.kind).map((c) => h`<option class="user-value" ${c === r.cat ? raw('selected') : ''}>${c}</option>`)}</select></li>`)}</ul>`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" data-action="imp-apply" ${n ? '' : raw('disabled')}>Importar ${n ? '(' + n + ')' : ''}</button>`);
 }
@@ -6212,6 +7887,14 @@ Object.assign(CHANGES, { 'fin-import': async (el) => {
   if (f.size > 2 * 1024 * 1024) return toast('Arquivo grande demais (máx. 2 MB).');
   if (!S.finance.accounts.length) return toast('Crie uma conta antes de importar.');
   let text = ''; try { text = await f.text(); } catch (e) { return toast('Não consegui ler o arquivo.'); }
+  let parseStatement;
+  try {
+    ({ parseStatement } = await import('./features/finance/statement.js'));
+  } catch (error) {
+    console.error('Aurora: não foi possível carregar a leitura de extratos.', error);
+    toast('Não foi possível preparar a leitura do extrato. Tente novamente.');
+    return;
+  }
   const parsed = parseStatement(text, f.name);
   if (!parsed.transactions.length) return toast('Não encontrei lançamentos. Use CSV (data, descrição, valor) ou OFX.');
   const acc = S.finance.accounts.find((a) => !isCredit(a)) || S.finance.accounts[0], d = { file: f.name.slice(0, 40), accountId: acc.id, invert: false, truncated: parsed.truncated, rows: parsed.transactions.map((r) => ({ ...r, on: true })) };
@@ -6233,7 +7916,7 @@ function finCompare() {
       <tr><td>Receitas</td><td>${money(sa.inAll)}</td><td>${money(sb.inAll)}</td><td>${dl(sa.inAll, sb.inAll, true)}</td></tr>
       <tr><td>Despesas</td><td>${money(sa.outAll)}</td><td>${money(sb.outAll)}</td><td>${dl(sa.outAll, sb.outAll, false)}</td></tr>
       <tr><td>Resultado</td><td>${money(sa.inAll - sa.outAll)}</td><td>${money(sb.inAll - sb.outAll)}</td><td>${dl(sa.inAll - sa.outAll, sb.inAll - sb.outAll, true)}</td></tr></tbody></table>
-    ${names.length ? h`<div class="f"><span class="lbl">Despesas por categoria</span><ul class="list cmpl">${names.map((n) => h`<li><div class="grow"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b class="expense-name">${expenseTitle(n)}</b><span class="small">${dl(ca[n] || 0, cb[n] || 0, false)}</span></div>
+    ${names.length ? h`<div class="f"><span class="lbl">Despesas por categoria</span><ul class="list cmpl">${names.map((n) => h`<li><div class="grow"><div class="row finance-compare-row"><b class="expense-name">${expenseTitle(n)}</b><span class="small">${dl(ca[n] || 0, cb[n] || 0, false)}</span></div>
       <div class="pair" aria-hidden="true"><span style="width:${(ca[n] || 0) / mx * 100}%;background:${outMeta(n).c}"></span></div><div class="pair b" aria-hidden="true"><span style="width:${(cb[n] || 0) / mx * 100}%;background:${outMeta(n).c}"></span></div>
       <div class="small muted">${money(ca[n] || 0)} · ${money(cb[n] || 0)}</div></div></li>`)}</ul><p class="fine">Barra cheia: ${cap(ymLabel(A))}. Barra clara: ${cap(ymLabel(B))}.</p></div>` : h`<p class="small muted">Sem despesas nesses meses.</p>`}
     </section>`;
@@ -6248,20 +7931,31 @@ function renderAccountLoading(root) {
   page.className = 'account-loading';
   page.setAttribute('role', 'status');
   page.setAttribute('aria-busy', 'true');
-  page.setAttribute('aria-label', 'carregando o Aurora');
+
+  const content = document.createElement('div');
+  content.className = 'account-loading-content';
+
   const brand = document.createElement('span');
-  brand.className = 'account-loading-brand';
+  brand.className = 'account-loading-brand-text';
   brand.setAttribute('aria-hidden', 'true');
-  const card = document.createElement('section');
-  card.className = 'account-loading-card';
-  card.setAttribute('aria-hidden', 'true');
-  for (const className of ['is-title', '', 'is-field', '', 'is-field', 'is-button', 'is-short']) {
-    const line = document.createElement('span');
-    line.className = `account-loading-line ${className}`.trim();
-    line.setAttribute('aria-hidden', 'true');
-    card.append(line);
-  }
-  page.append(brand, card);
+  brand.textContent = 'aurora';
+
+  const brandDot = document.createElement('span');
+  brandDot.className = 'account-loading-brand-dot';
+  brandDot.setAttribute('aria-hidden', 'true');
+  brandDot.textContent = '.';
+  brand.append(brandDot);
+
+  const indicator = document.createElement('span');
+  indicator.className = 'account-loading-indicator';
+  indicator.setAttribute('aria-hidden', 'true');
+
+  const message = document.createElement('p');
+  message.className = 'account-loading-message';
+  message.textContent = 'Preparando seu espaço…';
+
+  content.append(brand, indicator, message);
+  page.append(content);
   root.replaceChildren(page);
 }
 
@@ -6298,10 +7992,12 @@ function showAccountDataLoadError(root, error, user) {
   exit.textContent = 'Sair';
   exit.addEventListener('click', async () => {
     exit.disabled = true;
+    intentionalSignOut = true;
     try {
       const { error: signOutError } = await accountSession.client.auth.signOut({ scope: 'local' });
       if (signOutError) throw signOutError;
       Persist.wipe();
+      resetGoogleCalendarState();
       accountSession = null;
       history.replaceState(null, '', postSignOutPath(location));
       location.reload();
@@ -6321,6 +8017,7 @@ function showAccountDataLoadError(root, error, user) {
 
 async function continueAuthenticatedAurora(root, user) {
   try {
+    const { purgeRemovedStudyDataFromBrowserStorage } = await import('./features/backup/removed-study-data.js');
     purgeRemovedStudyDataFromBrowserStorage(window.localStorage, user.id);
     await loadAccountData();
     initializeBirthdayFromMetadata(user);
@@ -6335,18 +8032,22 @@ async function continueAuthenticatedAurora(root, user) {
   const recurringReconciled = reconcileRecurringTransactions();
   const recurringGenerated = genRecurring();
   if (recurringReconciled || recurringGenerated) saveSlices('finance');
-  window.addEventListener('hashchange', onRoute);
+  window.addEventListener('popstate', onRoute);
+  window.addEventListener('hashchange', () => {
+    const route = routeFromLocation(location, new Set(Object.keys(ROUTES)));
+    if (location.hash && route.replacePath) onRoute();
+  });
   onRoute();
+  void syncPomodoroWakeLock();
   if (!profileSetupComplete()) openProfileSetup();
   setInterval(tick, 1000);
-  if ('serviceWorker' in navigator) {
+  const registration = await registerPwaSupport();
+  if (registration || isNativeApp()) {
     try {
-      await navigator.serviceWorker.register('/service-worker.js');
-      await navigator.serviceWorker.ready;
       await initializePomodoroPush();
       await syncHabitReminderSchedule();
     } catch (error) {
-      console.error('O Aurora não conseguiu iniciar o suporte offline.', error);
+      console.error('O Aurora não conseguiu iniciar as notificações Push.', error);
       ui.pushNotice = pomodoroPushErrorMessage(error);
       if (ui.route === 'pomodoro') render();
     }
@@ -6355,22 +8056,80 @@ async function continueAuthenticatedAurora(root, user) {
   Persist.retryPending();
 }
 
+const RETURN_TO_KEY = 'aurora:return-to';
+const SESSION_EXPIRED_KEY = 'aurora:session-expired';
+const RETURN_TO_PATTERN = /^\/(?:inicio|planejar|pomodoro|financas|habitos|ciclo|config)(?:\?[\w=&%.-]*)?$/;
+let intentionalSignOut = false;
+
+function readStorage(key) {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
+function writeStorage(key, value) {
+  try {
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+  } catch { /* storage indisponível */ }
+}
+
+function rememberRequestedRoute() {
+  if (accountModeFromLocation(location) || isPublicLandingLocation(location)) return;
+  const path = routePathFor(`${routeFromLocation(location, new Set(Object.keys(ROUTES))).route}${location.search}`);
+  if (RETURN_TO_PATTERN.test(path)) writeStorage(RETURN_TO_KEY, path);
+}
+
+function watchSessionExpiry(client) {
+  client.auth.onAuthStateChange((event) => {
+    if (event !== 'SIGNED_OUT' || intentionalSignOut || !accountSession) return;
+    const returnTo = `${location.pathname}${location.search}`;
+    accountSession = null;
+    if (RETURN_TO_PATTERN.test(returnTo)) writeStorage(RETURN_TO_KEY, returnTo);
+    writeStorage(SESSION_EXPIRED_KEY, '1');
+    Persist.wipe();
+    resetGoogleCalendarState();
+    history.replaceState(null, '', accountPathForMode('login'));
+    location.reload();
+  });
+}
+
 async function startAuthenticatedAurora(root, initialMode = 'login', allowPublicReturn = false) {
   const { requireAccount } = await import('./services/account-auth.js');
   renderAccountLoading(root);
   let returnedToPublic = false;
+  rememberRequestedRoute();
+  const sessionExpired = readStorage(SESSION_EXPIRED_KEY) === '1';
+  writeStorage(SESSION_EXPIRED_KEY, null);
   accountSession = await requireAccount(root, initialMode, {
     allowPublicReturn,
+    initialNotice: sessionExpired ? 'Sua sessão expirou. Entre novamente para continuar.' : '',
     onPublicReturn: () => { returnedToPublic = true; },
     onAccountDeleted: () => {
+      window.auroraLoadingAppearance?.clear();
       redirectToPublicLanding(location);
     },
   });
   if (!accountSession) {
-    if (returnedToPublic) renderLanding(root);
+    if (returnedToPublic) {
+      initializePublicAppearance();
+      if (isDemoLocation(location)) renderLandingDemo(root);
+      else renderLanding(root);
+    }
     return;
   }
-  Persist.attach(accountSession);
+  const returnTo = readStorage(RETURN_TO_KEY);
+  writeStorage(RETURN_TO_KEY, null);
+  if (accountModeFromLocation(location)) {
+    const url = new URL(location.href);
+    if (returnTo && RETURN_TO_PATTERN.test(returnTo)) {
+      history.replaceState(null, '', returnTo);
+    } else {
+      url.pathname = '/inicio';
+      url.searchParams.delete('etapa');
+      url.hash = '';
+      history.replaceState(null, '', `${url.pathname}${url.search}`);
+    }
+  }
+  await Persist.attach(accountSession);
+  watchSessionExpiry(accountSession.client);
   await continueAuthenticatedAurora(root, accountSession.user);
 }
 
@@ -6403,8 +8162,9 @@ function showAccountStartupError(root, message) {
 
 async function startAurora() {
   const root = document.getElementById('app');
+  startPwaInstallPrompt();
   const routeMeta = document.querySelector('meta[name="aurora-route"]')?.content === 'landing';
-  const isPublicLanding = routeMeta && isPublicLandingHash(location.hash);
+  const isPublicLanding = routeMeta && isPublicLandingLocation(location);
   const localPreview = Boolean(import.meta.env.DEV && new URLSearchParams(location.search).has('preview'));
   if (localPreview) {
     ui.preview = true;
@@ -6413,26 +8173,70 @@ async function startAurora() {
     S.settings.onboardingComplete = true;
     S.settings.introSeen = true;
     loadSample();
-    if (!location.hash || location.hash === '#landing') history.replaceState(null, '', `${location.pathname}${location.search}#inicio`);
-    window.addEventListener('hashchange', onRoute);
+    if (location.pathname === '/' && (!location.hash || location.hash === '#landing')) {
+      history.replaceState(null, '', `/inicio${location.search}`);
+    }
+    window.addEventListener('popstate', onRoute);
     onRoute();
     setInterval(tick, 1000);
     return;
   }
+  if (isPublicLanding) void registerPwaSupport();
   if (routeMeta && location.hash === '#landing') {
     history.replaceState(null, '', `${location.pathname}${location.search}`);
   }
   if (!isPublicLanding) {
-    await startAuthenticatedAurora(root);
+    const url = new URL(location.href);
+    const requestedMode = url.searchParams.get('aurora-account-mode');
+    if (requestedMode) {
+      url.searchParams.delete('aurora-account-mode');
+      history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+    const routeMode = accountModeFromLocation(location);
+    await startAuthenticatedAurora(
+      root,
+      routeMode || (requestedMode === 'signup' ? 'signup' : 'login'),
+      routeMeta,
+    );
     return;
   }
   initializePublicAppearance();
-  renderLanding(root);
-  root.addEventListener('click', (event) => {
+  if (isDemoLocation(location)) renderLandingDemo(root);
+  else renderLanding(root);
+  const sessionRestore = (async () => {
+    try {
+      const [{ getAccountClient }, { hasSupabaseConfig }] = await Promise.all([
+        import('./services/account-auth.js'),
+        import('./data/supabase-client.js'),
+      ]);
+      if (!hasSupabaseConfig()) return false;
+      const client = await getAccountClient();
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      if (!data.session?.user) return false;
+      try {
+        await startAuthenticatedAurora(root);
+        return true;
+      } catch (error) {
+        console.error('Aurora: a sessão existente não pôde ser restaurada.', error);
+        showAccountStartupError(root, 'Não foi possível restaurar sua sessão. Atualize a página e tente entrar novamente.');
+        return true;
+      }
+    } catch (error) {
+      console.error('Aurora: não foi possível verificar a sessão salva.', error);
+      return false;
+    }
+  })();
+  root.addEventListener('click', async (event) => {
     if (handlePublicControl(event, root)) return;
-    const action = event.target instanceof Element ? event.target.closest('[data-public-action]')?.dataset.publicAction : null;
-    if (action === 'landing') {
+    const trigger = event.target instanceof Element ? event.target.closest('[data-public-action]') : null;
+    const action = trigger?.dataset.publicAction;
+    if (trigger instanceof HTMLAnchorElement) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      if (trigger.getAttribute('aria-disabled') === 'true') return;
+    }
+    if (action === 'landing') {
       renderLanding(root);
       return;
     }
@@ -6449,9 +8253,12 @@ async function startAurora() {
       return;
     }
     if (action !== 'login' && action !== 'signup') return;
+    stopLandingDemo(root);
     root.querySelectorAll('[data-public-action]').forEach((button) => {
       if (button instanceof HTMLButtonElement) button.disabled = true;
+      else if (button.dataset.publicAction !== 'skip' && button.dataset.publicAction !== 'landing') button.setAttribute('aria-disabled', 'true');
     });
+    if (await sessionRestore) return;
     startAuthenticatedAurora(root, action, true).catch((error) => {
       console.error('Aurora: a inicialização segura falhou.', error);
       const detail = error instanceof Error && error.message
@@ -6461,48 +8268,6 @@ async function startAurora() {
     });
   });
 }
-
-document.addEventListener('click', async (event) => {
-  const target = event.target instanceof Element ? event.target : null;
-  if (!target) return;
-
-  const closeButton = target.closest('[data-legal-modal-close]');
-  if (closeButton) {
-    closeButton.closest('dialog[data-legal-modal]')?.close();
-    return;
-  }
-
-  const dialog = target.closest('dialog[data-legal-modal]');
-  if (dialog && target === dialog) {
-    dialog.close();
-    return;
-  }
-
-  const trigger = target.closest('[data-legal-document]');
-  const linkedDocument = dialog && !target.closest('[data-legal-direct]')
-    ? target.closest('a[href]')
-    : null;
-  const linkedPath = linkedDocument ? new URL(linkedDocument.href, location.href).pathname : '';
-  const documentName = trigger?.dataset.legalDocument
-    || (linkedPath === '/terms.html' ? 'terms' : linkedPath === '/privacy.html' ? 'privacy' : '');
-  if (!documentName) return;
-
-  const modal = document.querySelector('dialog[data-legal-modal]');
-  if (!(modal instanceof HTMLDialogElement)) {
-    console.error('Aurora: o diálogo de documentos legais não está disponível.');
-    return;
-  }
-  event.preventDefault();
-  await showLegalDocument(modal, documentName);
-});
-
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  const dialog = document.querySelector('dialog[data-legal-modal][open]');
-  if (!dialog) return;
-  event.preventDefault();
-  dialog.close();
-});
 
 document.addEventListener('click', async (event) => {
   const button = event.target instanceof Element ? event.target.closest('[data-account-signout]') : null;
@@ -6527,13 +8292,15 @@ document.addEventListener('click', async (event) => {
       return;
     }
   }
+  intentionalSignOut = true;
   const { error } = await accountSession.client.auth.signOut({ scope: 'local' });
   if (error) {
-    button.disabled = false;
+    intentionalSignOut = false;
     toast('Não foi possível encerrar a sessão. Tente novamente antes de compartilhar este dispositivo.');
     return;
   }
   Persist.wipe();
+  resetGoogleCalendarState();
   history.replaceState(null, '', postSignOutPath(location));
   location.reload();
 });
@@ -6555,6 +8322,12 @@ document.addEventListener('submit', (event) => {
 }, true);
 
 initializeCustomSelects(document);
+initializeLegalDialogEvents();
+if (isNativeApp()) {
+  void import('./services/native-auth.js')
+    .then(({ initializeNativeAuthBridge }) => initializeNativeAuthBridge())
+    .catch((error) => console.error('O Aurora não conseguiu carregar a autenticação nativa.', error));
+}
 
 startAurora().catch((error) => {
   console.error('Aurora: a inicialização segura falhou.', error);
