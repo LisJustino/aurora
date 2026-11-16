@@ -18,30 +18,36 @@ const check = (passed, name, detail = '') => {
   });
   await page.goto(`${BASE}/?preview#planejar`);
 
-  await page.locator('.planning-overview').waitFor({ state: 'visible' });
-  const upcomingFilter = page.locator('.planning-overview-stat[data-f="proximas"]');
-  const planningStatCount = await page.locator('.planning-overview-stat').count();
-  check(planningStatCount === 4,
-    'resumo do Planejar oferece atalhos para pendentes, atrasadas, próximas e sem data', String(planningStatCount));
+  await page.locator('.plan-view-control').waitFor({ state: 'visible' });
+  check(await page.locator('.planning-overview, .planning-overview-stat, .planning-shortcuts').count() === 0,
+    'Planejar não duplica filtros nem ocupa espaço com um cartão introdutório');
+  check(await page.locator('.plan-view-control [data-action="plan-view"]').count() === 5,
+    'Planejar oferece cinco modos no controle segmentado');
+  check(await page.locator('.plan-view-control [data-action="plan-view"] svg').count() === 5,
+    'cada modo de Planejar apresenta um ícone');
+  const upcomingFilter = page.locator('[aria-label="Filtrar tarefas"] [data-f="proximas"]');
   await upcomingFilter.click();
   const upcomingChip = page.locator('[aria-label="Filtrar tarefas"] [data-f="proximas"]');
   check(await upcomingChip.getAttribute('aria-pressed') === 'true',
-    'atalho dos próximos sete dias ativa o filtro correspondente na lista');
+    'filtro dos próximos sete dias ativa a lista correspondente');
   const upcomingResults = await page.locator('#task-results .task').allInnerTexts();
   check(upcomingResults.some((text) => text.includes('Organizar documentos'))
     && upcomingResults.every((text) => !text.includes('Marcar consulta de rotina')),
   'filtro de próximos dias mantém tarefas futuras e exclui as atrasadas');
-  await page.locator('.planning-overview-stat[data-f="caixa"]').click();
+  await page.locator('[aria-label="Filtrar tarefas"] [data-f="caixa"]').click();
   check(await page.locator('[aria-label="Filtrar tarefas"] [data-f="caixa"]').getAttribute('aria-pressed') === 'true',
-    'atalho de tarefas sem data troca o filtro sem preservar uma busca antiga');
-  await page.locator('.planning-overview-stat[data-f="pendentes"]').click();
+    'filtro de tarefas sem data permanece disponível na lista');
+  await page.locator('[aria-label="Filtrar tarefas"] [data-f="pendentes"]').click();
   check(await page.locator('[aria-label="Filtrar tarefas"] [data-f="pendentes"]').getAttribute('aria-pressed') === 'true',
-    'atalho de pendentes retorna à lista de tarefas abertas');
+    'filtro de pendentes retorna à lista de tarefas abertas');
   check(await page.locator('.planning-quick-entry').count() === 0, 'Planejar não oferece tarefa rápida');
   check(await page.getByText('Plano por etapas', { exact: true }).count() === 0, 'Planejar não oferece o fluxo por etapas');
   await page.getByRole('button', { name: 'Nova tarefa' }).first().click();
   const dialog = page.locator('#dlg [role="dialog"]');
   await dialog.waitFor({ state: 'visible' });
+  check(await page.locator('#dlg .dlg-handle:visible').count() === 0, 'modal não apresenta alça de arraste');
+  check(await page.locator('#dlg [data-dlg="title"]').evaluate((input) => parseFloat(getComputedStyle(input).fontSize)) >= 16,
+    'campo do modal no celular evita zoom automático');
   check(await page.locator('#dlg input[type="time"]').count() === 1, 'formulário completo inclui o campo de horário');
   check(await page.evaluate(() => {
     const active = document.activeElement;
@@ -50,16 +56,50 @@ const check = (passed, name, detail = '') => {
   const timeBox = await page.locator('#dlg input[type="time"]').boundingBox();
   check(Boolean(timeBox && timeBox.x >= 0 && timeBox.x + timeBox.width <= 390), 'campo de horário cabe na largura mobile');
   check(await page.locator('#dlg .task-icon-picker input[type="radio"]').count() >= 20, 'formulário oferece uma variedade de ícones');
-  await page.getByRole('radio', { name: 'Estudos' }).check();
+  await page.locator('#dlg button[form="dlgform"]').click();
+  check(await page.locator('#dlg [data-dlg="title"]').getAttribute('aria-invalid') === 'true'
+    && await page.locator('#dlg [role="alert"]').innerText() === 'Escreva um título.',
+  'título vazio recebe erro inline');
   await page.locator('#dlg [data-dlg="title"]').fill('Revisar leitura');
+  await page.locator('#dlg [data-dlg="repeat"]').selectOption('day');
+  await page.locator('#dlg button[form="dlgform"]').click();
+  check(await page.locator('#dlg [data-dlg="due"]').getAttribute('aria-invalid') === 'true'
+    && await page.locator('#dlg [role="alert"]').innerText() === 'Defina um prazo para repetir ou ter horário.',
+  'repetição exige prazo explícito');
+  await page.locator('#dlg [data-dlg="repeat"]').selectOption('none');
+  await page.locator('#dlg [data-dlg="time"]').fill('10:30');
+  await page.locator('#dlg button[form="dlgform"]').click();
+  check(await page.locator('#dlg [data-dlg="due"]').getAttribute('aria-invalid') === 'true',
+    'horário exige prazo explícito');
+  await page.locator('#dlg [data-dlg="due"]').fill('2026-11-15');
+  await page.getByRole('radio', { name: 'Estudos' }).check();
   await page.locator('#dlg button[form="dlgform"]').click();
   const createdTask = page.locator('.task').filter({ hasText: 'Revisar leitura' });
   check(await createdTask.locator('.task-title-icon').count() === 1, 'ícone escolhido aparece na tarefa criada');
   await createdTask.locator('.tt[data-action="edit-task"]').click();
   check(await page.locator('#dlg [data-dlg="icon"][value="book"]').isChecked(), 'ícone permanece selecionado ao editar');
   await page.locator('#dlg [data-action="dlg-close"]').first().click();
+  await page.locator('[data-action="plan-view"][data-v="calendario"]').click();
+  await page.locator('[data-action="tcal-month"][data-n="1"]').click();
+  const calendarDay = page.locator('[data-action="tcal-day"]').first();
+  const calendarDate = await calendarDay.getAttribute('data-d');
+  await calendarDay.click();
+  const calendarEmpty = page.locator('.empty[role="status"]').filter({ hasText: 'Nada marcado para este dia.' });
+  await calendarEmpty.getByRole('button', { name: 'Adicionar tarefa neste dia' }).click();
+  check(await page.locator('#dlg [data-dlg="due"]').inputValue() === calendarDate, 'ação do calendário pré-seleciona o dia vazio');
+  await page.locator('#dlg [data-action="dlg-close"]').first().click();
+  await page.locator('[data-action="plan-view"][data-v="semana"]').click();
+  const weekAction = page.locator('.week-day .empty[role="status"] [data-action="week-add"]').first();
+  const weekDate = await weekAction.getAttribute('data-d');
+  await weekAction.click();
+  check(await page.locator('#dlg [data-dlg="due"]').inputValue() === weekDate, 'ação da semana pré-seleciona o dia vazio');
+  await page.locator('#dlg [data-action="dlg-close"]').first().click();
   await page.setViewportSize({ width: 320, height: 568 });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Planejar não tem overflow horizontal em 320 px');
+  check(await page.locator('.header-actions .iconbtn:visible').evaluateAll((buttons) => buttons.every((button) => {
+    const rect = button.getBoundingClientRect();
+    return rect.width >= 44 && rect.height >= 44;
+  })), 'botões visíveis do cabeçalho mantêm alvo de 44 px');
   check(errors.length === 0, 'sem erros no console', errors.slice(0, 3).join(' | '));
 
   await context.close();

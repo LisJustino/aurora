@@ -2,13 +2,12 @@ import { buildPushPayload } from '@block65/webcrypto-web-push';
 
 const API_PREFIX = '/api';
 const MAX_BODY_BYTES = 16_384;
-const MAX_SCHEDULE_HORIZON_MS = 4 * 60 * 60 * 1000;
 const MAX_HABIT_REMINDERS = 100;
+const MAX_TASK_REMINDERS = 100;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{20,64}$/;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,64}$/;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
-const PHASES = new Set(['focus', 'short-break', 'long-break']);
 const PUSH_HOSTS = [
   (hostname) => hostname === 'web.push.apple.com' || hostname.endsWith('.push.apple.com'),
   (hostname) => hostname === 'fcm.googleapis.com',
@@ -98,20 +97,6 @@ function validEncodedBytes(value, expectedLength, prefix) {
   }
 }
 
-function validSchedule(value, now = Date.now()) {
-  return hasExactKeys(value, ['phase', 'phaseEndsAt', 'focusMin', 'breakMin', 'longBreakMin', 'completedPomodoros'])
-    && PHASES.has(value.phase)
-    && Number.isSafeInteger(value.phaseEndsAt)
-    && value.phaseEndsAt > now
-    && value.phaseEndsAt <= now + MAX_SCHEDULE_HORIZON_MS
-    && Number.isInteger(value.focusMin) && value.focusMin >= 5 && value.focusMin <= 120
-    && Number.isInteger(value.breakMin) && value.breakMin >= 1 && value.breakMin <= 60
-    && Number.isInteger(value.longBreakMin) && value.longBreakMin >= 5 && value.longBreakMin <= 60
-    && Number.isSafeInteger(value.completedPomodoros)
-    && value.completedPomodoros >= 0
-    && value.completedPomodoros <= 1_000_000;
-}
-
 function validCivilDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const timestamp = Date.parse(`${value}T00:00:00.000Z`);
@@ -167,6 +152,40 @@ function validHabitReminders(value) {
 
 function validStoredHabitReminders(value) {
   return validHabitReminders({ reminders: value });
+}
+
+function validTaskReminders(value) {
+  if (!hasExactKeys(value, ['reminders'])
+    || !Array.isArray(value.reminders)
+    || value.reminders.length > MAX_TASK_REMINDERS) return false;
+  const ids = new Set();
+  return value.reminders.every((reminder) => {
+    if (typeof reminder?.id !== 'string'
+      || !/^[A-Za-z0-9_-]{1,48}$/.test(reminder.id)
+      || ids.has(reminder.id)
+      || !Number.isSafeInteger(reminder.at)
+      || reminder.at <= 0) return false;
+    if (reminder.id === 'weekly-review') {
+      if (!hasExactKeys(reminder, ['id', 'at', 'repeat', 'time', 'timeZone'])
+        || reminder.repeat !== 'weekly'
+        || reminder.time !== '18:00'
+        || typeof reminder.timeZone !== 'string'
+        || reminder.timeZone.length > 100) return false;
+      try {
+        timeZoneFormatter(reminder.timeZone);
+      } catch {
+        return false;
+      }
+    } else if (!hasExactKeys(reminder, ['id', 'at'])) {
+      return false;
+    }
+    ids.add(reminder.id);
+    return true;
+  });
+}
+
+function validStoredTaskReminders(value) {
+  return validTaskReminders({ reminders: value });
 }
 
 function timeZoneParts(timestamp, timeZone) {
@@ -302,13 +321,13 @@ async function dispatchClientOperation(env, request, headers, operation, body) {
   if (operation === 'subscribe' && !validSubscription(body)) {
     return json({ error: 'invalid-subscription' }, 400, headers);
   }
-  if (operation === 'schedule' && request.method === 'POST' && !validSchedule(body)) {
-    return json({ error: 'schedule-horizon' }, 400, headers);
-  }
   if (operation === 'habits' && request.method === 'POST' && !validHabitReminders(body)) {
     return json({ error: 'invalid-habit-reminders' }, 400, headers);
   }
-  if (!['subscribe', 'unsubscribe', 'schedule', 'cancel', 'habits', 'clear-habits'].includes(operation)) {
+  if (operation === 'tasks' && request.method === 'POST' && !validTaskReminders(body)) {
+    return json({ error: 'invalid-task-reminders' }, 400, headers);
+  }
+  if (!['subscribe', 'unsubscribe', 'habits', 'clear-habits', 'tasks', 'clear-tasks'].includes(operation)) {
     return json({ error: 'not-found' }, 404, headers);
   }
   if (env.API_RATE_LIMIT) {
@@ -378,17 +397,6 @@ export default {
         return dispatchClientOperation(env, request, headers, 'unsubscribe', {});
       }
     }
-    if (path === `${API_PREFIX}/schedule`) {
-      if (request.method === 'POST') {
-        const body = await readJson(request);
-        if (!body) return json({ error: 'invalid-request' }, 400, headers);
-        return dispatchClientOperation(env, request, headers, 'schedule', body);
-      }
-      if (request.method === 'DELETE') {
-        if (request.body) return json({ error: 'invalid-request' }, 400, headers);
-        return dispatchClientOperation(env, request, headers, 'cancel', {});
-      }
-    }
     if (path === `${API_PREFIX}/habits`) {
       if (request.method === 'POST') {
         const body = await readJson(request);
@@ -400,58 +408,31 @@ export default {
         return dispatchClientOperation(env, request, headers, 'clear-habits', {});
       }
     }
+    if (path === `${API_PREFIX}/tasks`) {
+      if (request.method === 'POST') {
+        const body = await readJson(request);
+        if (!body) return json({ error: 'invalid-request' }, 400, headers);
+        return dispatchClientOperation(env, request, headers, 'tasks', body);
+      }
+      if (request.method === 'DELETE') {
+        if (request.body) return json({ error: 'invalid-request' }, 400, headers);
+        return dispatchClientOperation(env, request, headers, 'clear-tasks', {});
+      }
+    }
     return json({ error: 'not-found' }, 404, headers);
   },
 };
 
-function validStoredSchedule(value) {
-  return isPlainObject(value)
-    && PHASES.has(value.phase)
-    && Number.isSafeInteger(value.phaseEndsAt)
-    && Number.isInteger(value.focusMin)
-    && Number.isInteger(value.breakMin)
-    && Number.isInteger(value.longBreakMin)
-    && Number.isSafeInteger(value.completedPomodoros);
-}
-
-function phaseDurationMs(schedule, phase) {
-  const minutes = phase === 'focus'
-    ? schedule.focusMin
-    : phase === 'long-break'
-      ? schedule.longBreakMin
-      : schedule.breakMin;
-  return minutes * 60_000;
-}
-
-function transition(schedule) {
-  let completedPomodoros = schedule.completedPomodoros;
-  let phase;
-  if (schedule.phase === 'focus') {
-    completedPomodoros += 1;
-    phase = 'short-break';
-  } else {
-    phase = 'focus';
-  }
-  return {
-    ...schedule,
-    phase,
-    completedPomodoros,
-    phaseEndsAt: schedule.phaseEndsAt + phaseDurationMs(schedule, phase),
-  };
-}
-
-function notificationFor(phase) {
-  if (phase === 'focus') {
-    return { title: 'aurora. · Pomodoro', body: 'A pausa terminou. Hora de retomar o foco.' };
-  }
-  if (phase === 'long-break') {
-    return { title: 'aurora. · Pomodoro', body: 'Hora da pausa.' };
-  }
-  return { title: 'aurora. · Pomodoro', body: 'Bloco de foco concluído. Hora da pausa.' };
-}
-
 function habitReminderNotification() {
   return { kind: 'habit-reminder' };
+}
+
+function taskReminderNotification() {
+  return { kind: 'task-reminder' };
+}
+
+function weeklyReviewNotification() {
+  return { kind: 'weekly-review' };
 }
 
 function constantTimeEqual(left, right) {
@@ -498,21 +479,10 @@ export class PomodoroAlarm {
       return json({ ok: true });
     }
     if (path === '/unsubscribe' && request.method === 'POST') {
-      await this.storage.delete(['subscription', 'schedule', 'habitReminders', 'habitReminderAt']);
+      await this.storage.delete([
+        'subscription', 'schedule', 'habitReminders', 'habitReminderAt', 'taskReminders', 'taskReminderAt',
+      ]);
       await this.state.storage.deleteAlarm();
-      return json({ ok: true });
-    }
-    if (path === '/schedule' && request.method === 'POST') {
-      const body = await readJson(request);
-      if (!validSchedule(body)) return json({ error: 'schedule-horizon' }, 400);
-      if (!(await this.storage.get('subscription'))) return json({ error: 'subscription-required' }, 409);
-      await this.storage.put('schedule', body);
-      await this.refreshAlarm();
-      return json({ ok: true, scheduledAt: body.phaseEndsAt });
-    }
-    if (path === '/cancel' && request.method === 'POST') {
-      await this.storage.delete('schedule');
-      await this.refreshAlarm();
       return json({ ok: true });
     }
     if (path === '/habits' && request.method === 'POST') {
@@ -528,29 +498,52 @@ export class PomodoroAlarm {
       await this.refreshAlarm();
       return json({ ok: true });
     }
+    if (path === '/tasks' && request.method === 'POST') {
+      const body = await readJson(request);
+      if (!validTaskReminders(body)) return json({ error: 'invalid-task-reminders' }, 400);
+      if (!(await this.storage.get('subscription'))) return json({ error: 'subscription-required' }, 409);
+      await this.storage.put('taskReminders', body.reminders);
+      const scheduledAt = await this.refreshAlarm();
+      return json({ ok: true, scheduledAt });
+    }
+    if (path === '/clear-tasks' && request.method === 'POST') {
+      await this.storage.delete(['taskReminders', 'taskReminderAt']);
+      await this.refreshAlarm();
+      return json({ ok: true });
+    }
     return json({ error: 'not-found' }, 404);
   }
 
   async refreshAlarm(now = Date.now()) {
-    const schedule = await this.storage.get('schedule');
-    let reminderAt = null;
+    await this.storage.delete('schedule');
+    const alarmTimes = [];
     const reminders = await this.storage.get('habitReminders');
     if (validStoredHabitReminders(reminders) && reminders.length) {
-      reminderAt = nextHabitReminderAt(reminders, now);
+      const habitReminderAt = nextHabitReminderAt(reminders, now);
+      if (Number.isSafeInteger(habitReminderAt)) alarmTimes.push(habitReminderAt);
+      await this.storage.put('habitReminderAt', habitReminderAt);
+    } else {
+      await this.storage.delete('habitReminderAt');
     }
-    if (reminderAt === null) await this.storage.delete('habitReminderAt');
-    else await this.storage.put('habitReminderAt', reminderAt);
-    const candidates = [
-      validStoredSchedule(schedule) ? schedule.phaseEndsAt : null,
-      reminderAt,
-    ].filter(Number.isSafeInteger);
-    if (!candidates.length) {
+    const taskReminders = await this.storage.get('taskReminders');
+    if (validStoredTaskReminders(taskReminders) && taskReminders.length) {
+      const taskReminderAt = taskReminders
+        .map((reminder) => reminder.at)
+        .filter((timestamp) => timestamp > now)
+        .sort((left, right) => left - right)[0] ?? null;
+      if (Number.isSafeInteger(taskReminderAt)) alarmTimes.push(taskReminderAt);
+      if (Number.isSafeInteger(taskReminderAt)) await this.storage.put('taskReminderAt', taskReminderAt);
+      else await this.storage.delete('taskReminderAt');
+    } else {
+      await this.storage.delete(['taskReminders', 'taskReminderAt']);
+    }
+    const alarmAt = alarmTimes.length ? Math.min(...alarmTimes) : null;
+    if (!Number.isSafeInteger(alarmAt)) {
       await this.state.storage.deleteAlarm();
       return null;
     }
-    const scheduledAt = Math.min(...candidates);
-    await this.state.storage.setAlarm(scheduledAt);
-    return scheduledAt;
+    await this.state.storage.setAlarm(alarmAt);
+    return alarmAt;
   }
 
   async sendNotification(notification, subscription) {
@@ -565,7 +558,9 @@ export class PomodoroAlarm {
       });
       const response = await fetch(subscription.endpoint, payload);
       if (response.status === 404 || response.status === 410 || response.status === 400) {
-        await this.storage.delete(['subscription', 'schedule', 'habitReminders', 'habitReminderAt']);
+        await this.storage.delete([
+          'subscription', 'schedule', 'habitReminders', 'habitReminderAt', 'taskReminders', 'taskReminderAt',
+        ]);
         await this.state.storage.deleteAlarm();
         return false;
       } else if (!response.ok) {
@@ -578,39 +573,60 @@ export class PomodoroAlarm {
   }
 
   async alarm() {
-    let schedule = await this.storage.get('schedule');
     const subscription = await this.storage.get('subscription');
     if (!subscription) {
-      await this.storage.delete(['schedule', 'habitReminders', 'habitReminderAt']);
+      await this.storage.delete([
+        'schedule', 'habitReminders', 'habitReminderAt', 'taskReminders', 'taskReminderAt',
+      ]);
       await this.state.storage.deleteAlarm();
       return;
     }
-    if (!validStoredSchedule(schedule)) {
-      await this.storage.delete('schedule');
-      schedule = null;
-    }
+    await this.storage.delete('schedule');
     let reminders = await this.storage.get('habitReminders');
     if (!validStoredHabitReminders(reminders)) {
       await this.storage.delete(['habitReminders', 'habitReminderAt']);
       reminders = [];
     }
-    let transitions = 0;
+    let taskReminders = await this.storage.get('taskReminders');
+    if (!validStoredTaskReminders(taskReminders)) {
+      await this.storage.delete(['taskReminders', 'taskReminderAt']);
+      taskReminders = [];
+    }
     const now = Date.now();
-    if (schedule) {
-      while (schedule.phaseEndsAt <= now && transitions < 512) {
-        schedule = transition(schedule);
-        transitions += 1;
-      }
-    }
-    if (transitions >= 512) {
-      await this.storage.delete('schedule');
-      schedule = null;
-    }
-    if (schedule) await this.storage.put('schedule', schedule);
     const reminderAt = await this.storage.get('habitReminderAt');
     const reminderDue = reminders.length > 0 && Number.isSafeInteger(reminderAt) && reminderAt <= now;
+    const taskReminderAt = await this.storage.get('taskReminderAt');
+    const taskReminderDue = taskReminders.length > 0
+      && Number.isSafeInteger(taskReminderAt)
+      && taskReminderAt <= now;
+    let taskDue = false;
+    let weeklyReviewDue = false;
+    if (taskReminderDue) {
+      const dueReminders = taskReminders.filter((reminder) => reminder.at <= now);
+      weeklyReviewDue = dueReminders.some((reminder) => reminder.id === 'weekly-review');
+      taskDue = dueReminders.some((reminder) => reminder.id !== 'weekly-review');
+      taskReminders = taskReminders.flatMap((reminder) => {
+        if (reminder.at > now) return [reminder];
+        if (reminder.id !== 'weekly-review') return [];
+        const nextAt = nextHabitReminderAt([{
+          id: 'weekly-review',
+          days: [0],
+          time: reminder.time,
+          timeZone: reminder.timeZone,
+          skipDate: null,
+        }], now);
+        if (!Number.isSafeInteger(nextAt)) throw new Error('weekly-review-reminder-unscheduled');
+        return [{ ...reminder, at: nextAt }];
+      });
+      await this.storage.put('taskReminders', taskReminders);
+    }
     await this.refreshAlarm(now);
-    if (transitions && schedule && !(await this.sendNotification(notificationFor(schedule.phase), subscription))) return;
     if (reminderDue) await this.sendNotification(habitReminderNotification(), subscription);
+    if (taskDue && now - taskReminderAt <= 2 * 60 * 60 * 1000) {
+      await this.sendNotification(taskReminderNotification(), subscription);
+    }
+    if (weeklyReviewDue && now - taskReminderAt <= 2 * 60 * 60 * 1000) {
+      await this.sendNotification(weeklyReviewNotification(), subscription);
+    }
   }
 }

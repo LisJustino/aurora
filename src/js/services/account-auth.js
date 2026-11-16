@@ -21,10 +21,20 @@ import {
 import { iconSvg } from '../utils/icons.js';
 import { isNativeApp } from '../utils/platform.js';
 import { NATIVE_AUTH_REDIRECT_URL } from '../utils/native-auth-callback.js';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_REJECTED_MESSAGE,
+  PASSWORD_REQUIREMENTS,
+  PASSWORD_REQUIREMENTS_MESSAGE,
+  validatePassword,
+} from './password-policy.js';
 
 export { calculateAge };
 
-export const LEGAL_DOCUMENT_VERSION = '1.8';
+export const TERMS_DOCUMENT_VERSION = '1.9';
+export const PRIVACY_POLICY_VERSION = '2.0';
+export const CYCLE_DATA_CONSENT_VERSION = '2.0';
 export const MINIMUM_ACCOUNT_AGE = 16;
 
 export function createLegalConsentMetadata(acceptedAt = new Date()) {
@@ -33,18 +43,45 @@ export function createLegalConsentMetadata(acceptedAt = new Date()) {
   }
   return {
     terms_accepted_at: acceptedAt.toISOString(),
-    terms_version: LEGAL_DOCUMENT_VERSION,
-    privacy_policy_version: LEGAL_DOCUMENT_VERSION,
+    terms_version: TERMS_DOCUMENT_VERSION,
+    privacy_policy_version: PRIVACY_POLICY_VERSION,
   };
 }
 
 export function hasCurrentLegalConsent(user) {
   const metadata = user?.user_metadata;
   return Boolean(metadata
-    && metadata.terms_version === LEGAL_DOCUMENT_VERSION
-    && metadata.privacy_policy_version === LEGAL_DOCUMENT_VERSION
+    && metadata.terms_version === TERMS_DOCUMENT_VERSION
+    && metadata.privacy_policy_version === PRIVACY_POLICY_VERSION
     && typeof metadata.terms_accepted_at === 'string'
     && Number.isFinite(Date.parse(metadata.terms_accepted_at)));
+}
+
+export function createCycleDataConsentMetadata(acceptedAt = new Date()) {
+  if (!(acceptedAt instanceof Date) || Number.isNaN(acceptedAt.getTime())) {
+    throw new TypeError('A data de consentimento para dados de Ciclo é inválida.');
+  }
+  return {
+    cycle_data_consent_at: acceptedAt.toISOString(),
+    cycle_data_consent_version: CYCLE_DATA_CONSENT_VERSION,
+    cycle_data_consent_revoked_at: null,
+  };
+}
+
+export function createCycleDataConsentRevocationMetadata(revokedAt = new Date()) {
+  if (!(revokedAt instanceof Date) || Number.isNaN(revokedAt.getTime())) {
+    throw new TypeError('A data de revogação do consentimento para dados de Ciclo é inválida.');
+  }
+  return { cycle_data_consent_revoked_at: revokedAt.toISOString() };
+}
+
+export function hasCurrentCycleDataConsent(user) {
+  const metadata = user?.user_metadata;
+  return Boolean(metadata
+    && metadata.cycle_data_consent_version === CYCLE_DATA_CONSENT_VERSION
+    && typeof metadata.cycle_data_consent_at === 'string'
+    && Number.isFinite(Date.parse(metadata.cycle_data_consent_at))
+    && !metadata.cycle_data_consent_revoked_at);
 }
 
 export function hasCompleteProfile(user) {
@@ -81,13 +118,6 @@ const SLICES = new Set([
 ]);
 
 let clientPromise;
-const PASSWORD_REQUIREMENTS = [
-  ['length', '6 ou mais caracteres', (value) => value.length >= 6],
-  ['lowercase', 'uma letra minúscula', (value) => /\p{Ll}/u.test(value)],
-  ['uppercase', 'uma letra maiúscula', (value) => /\p{Lu}/u.test(value)],
-  ['number', 'um dígito', (value) => /\p{N}/u.test(value)],
-  ['symbol', 'um símbolo', (value) => /[\p{P}\p{S}]/u.test(value)],
-];
 const EMAIL_DOMAINS = [
   'gmail.com',
   'outlook.com',
@@ -113,13 +143,6 @@ export function getEmailDomainSuggestions(value) {
   return EMAIL_DOMAINS
     .filter((domain) => domain.startsWith(domainPrefix) && domain !== domainPrefix)
     .map((domain) => `${localPart}@${domain}`);
-}
-
-export function meetsPasswordRequirements(value) {
-  return typeof value === 'string'
-    && value.length >= 6
-    && value.length <= 72
-    && PASSWORD_REQUIREMENTS.slice(1).every(([, , test]) => test(value));
 }
 
 export function passwordRecoveryErrorMessage(error) {
@@ -355,13 +378,9 @@ function createField(form, labelText, name, type, autocomplete, value = '', help
   input.required = true;
   input.value = value;
   if (type === 'email') input.maxLength = 254;
-  if (name === 'password') {
-    input.minLength = 6;
-    input.maxLength = 72;
-  }
-  if (name === 'confirmPassword') {
-    input.minLength = 6;
-    input.maxLength = 72;
+  if (name === 'password' || name === 'confirmPassword') {
+    input.minLength = PASSWORD_MIN_LENGTH;
+    input.maxLength = PASSWORD_MAX_LENGTH;
   }
   if (name === 'email') input.placeholder = 'voce@email.com';
   if (name === 'password') input.placeholder = 'sua senha';
@@ -550,7 +569,7 @@ function createAccountIntro(mode = '', brandLink = null) {
   if (brandLink) intro.append(brandLink);
   if (!introCopy) {
     const topics = create('ul', 'account-intro-topics');
-    ['Tarefas', 'Hábitos', 'Foco', 'Finanças'].forEach((label) => {
+    ['Tarefas', 'Hábitos', 'Finanças', 'Ciclo'].forEach((label) => {
       topics.append(create('li', '', label));
     });
     intro.append(eyebrow, heading, description, topics);
@@ -657,22 +676,19 @@ export function createAccountForm(root, {
     header.innerHTML = renderPublicHeader({ authMode: mode.startsWith('signup-') ? 'signup' : mode });
     const publicHeader = header.content.firstElementChild;
     publicBrand = publicHeader.querySelector('.public-brand-link');
+    const publicNav = publicHeader.querySelector('.public-header-nav');
     publicActions = publicHeader.querySelector('.public-header-actions');
     page.classList.add('is-public-account');
+    if (publicBrand && publicNav && publicActions) {
+      publicActions.classList.add('account-auth-header-actions');
+      const siteHeader = create('header', 'account-site-header');
+      siteHeader.append(publicBrand, publicNav, publicActions);
+      layout.insertBefore(siteHeader, page);
+    }
   }
   page.append(createAccountIntro(mode, null));
   const card = create('section', 'account-card');
   card.setAttribute('aria-labelledby', 'account-title');
-  if (publicBrand && publicActions) {
-    publicActions.classList.add('account-auth-header-actions');
-    const home = create('a', 'btn account-home-link');
-    home.href = '/';
-    home.dataset.publicAction = 'landing';
-    home.innerHTML = '<span aria-hidden="true">←</span> Voltar ao início';
-    const siteHeader = create('header', 'account-site-header');
-    siteHeader.append(publicBrand, home, publicActions);
-    layout.insertBefore(siteHeader, page);
-  }
   const brand = create('p', 'account-brand', 'aurora');
   const heading = create('h1', '', title);
   heading.id = 'account-title';
@@ -727,7 +743,7 @@ export function createAccountForm(root, {
     const nameInput = createField(form, 'Nome', 'name', 'text', 'name', signupProfile?.name || '');
     const preferredNameInput = createField(
       form,
-      'Como você prefere ser chamado(a)?',
+      'Nome de preferência (opcional)',
       'preferredName',
       'text',
       'nickname',
@@ -735,6 +751,7 @@ export function createAccountForm(root, {
     );
     nameInput.maxLength = 50;
     preferredNameInput.maxLength = 50;
+    preferredNameInput.required = false;
     let preferredNameEdited = Boolean(signupProfile?.preferredName);
     preferredNameInput.addEventListener('input', () => { preferredNameEdited = true; });
     nameInput.addEventListener('input', () => {
@@ -793,14 +810,14 @@ export function createAccountForm(root, {
       'password',
       'new-password',
       '',
-      'mínimo 6 caracteres, com minúsculas, maiúsculas, dígitos e símbolos.',
+      PASSWORD_REQUIREMENTS_MESSAGE,
       securityGroup,
     );
-    form.elements.password.minLength = 6;
-    form.elements.password.maxLength = 72;
+    form.elements.password.minLength = PASSWORD_MIN_LENGTH;
+    form.elements.password.maxLength = PASSWORD_MAX_LENGTH;
     createField(form, 'Confirmar senha', 'confirmPassword', 'password', 'new-password', '', '', securityGroup);
-    form.elements.confirmPassword.minLength = 6;
-    form.elements.confirmPassword.maxLength = 72;
+    form.elements.confirmPassword.minLength = PASSWORD_MIN_LENGTH;
+    form.elements.confirmPassword.maxLength = PASSWORD_MAX_LENGTH;
     appendLegalConsent(form);
   }
   if (mode === 'legal-consent' || mode === 'oauth-profile') {
@@ -830,6 +847,7 @@ export function createAccountForm(root, {
       '',
       '',
     );
+    form.elements.password.minLength = PASSWORD_MIN_LENGTH;
     const rememberSession = create('input');
     rememberSession.type = 'checkbox';
     rememberSession.name = 'rememberSession';
@@ -852,9 +870,13 @@ export function createAccountForm(root, {
       'password',
       'new-password',
       '',
-      'mínimo 6 caracteres, com minúsculas, maiúsculas, dígitos e símbolos.',
+      PASSWORD_REQUIREMENTS_MESSAGE,
     );
+    form.elements.password.minLength = PASSWORD_MIN_LENGTH;
+    form.elements.password.maxLength = PASSWORD_MAX_LENGTH;
     createField(form, 'Confirmar nova senha', 'confirmPassword', 'password', 'new-password');
+    form.elements.confirmPassword.minLength = PASSWORD_MIN_LENGTH;
+    form.elements.confirmPassword.maxLength = PASSWORD_MAX_LENGTH;
   }
 
   const message = create('p', 'account-message');
@@ -928,7 +950,7 @@ export function createAccountForm(root, {
     const confirmPassword = form.elements.confirmPassword;
     const passwordField = password.closest('.account-field');
     const strength = create('div', 'account-password-strength');
-    strength.innerHTML = '<div class="account-strength-track" aria-hidden="true"><span></span></div><p class="account-strength-label" aria-live="polite">Força da senha: <b>fraca</b></p>';
+    strength.innerHTML = '<div class="account-strength-track" aria-hidden="true"><span></span></div><p class="account-strength-label" aria-live="polite">Critérios atendidos: <b>0 de 5</b></p>';
     const checklist = create('ul', 'account-password-checklist');
     checklist.id = 'account-password-checklist';
     checklist.setAttribute('aria-live', 'polite');
@@ -950,18 +972,23 @@ export function createAccountForm(root, {
     });
     const updateSignupValidity = () => {
       const value = password.value;
+      const passwordValidation = validatePassword(value);
       let passed = 0;
-      PASSWORD_REQUIREMENTS.forEach(([key, , test]) => {
-        const valid = test(value);
+      PASSWORD_REQUIREMENTS.forEach(([key]) => {
+        const valid = passwordValidation.criteria[key];
         const item = checklist.querySelector(`[data-criterion="${key}"]`);
         item.classList.toggle('is-met', valid);
         item.setAttribute('aria-label', `${valid ? 'atendido' : 'pendente'}: ${item.textContent}`);
         item.querySelector('.account-password-criterion-icon').innerHTML = iconSvg(valid ? 'check' : 'circle', 12);
         if (valid) passed += 1;
       });
-      const level = passed >= 5 ? 'forte' : passed >= 3 ? 'média' : 'fraca';
-      strength.dataset.strength = passed >= 5 ? 'strong' : passed >= 3 ? 'medium' : 'weak';
-      strength.querySelector('.account-strength-label b').textContent = level;
+      strength.dataset.criteriaState = passed === PASSWORD_REQUIREMENTS.length
+        ? 'complete'
+        : passed >= 3 ? 'partial' : 'incomplete';
+      strength.querySelector('.account-strength-track span').style.width =
+        `${(passed / PASSWORD_REQUIREMENTS.length) * 100}%`;
+      strength.querySelector('.account-strength-label b').textContent =
+        `${passed} de ${PASSWORD_REQUIREMENTS.length}`;
       const confirmationMatches = confirmPassword.value.length > 0 && confirmPassword.value === value;
       confirmPassword.setCustomValidity(confirmPassword.value && !confirmationMatches ? 'As senhas não coincidem.' : '');
       const confirmEmail = form.elements.confirmEmail;
@@ -980,7 +1007,7 @@ export function createAccountForm(root, {
       submit.disabled = !(
         emailIsValid
         && emailsMatch
-        && meetsPasswordRequirements(value)
+        && passwordValidation.valid
         && confirmationMatches
         && form.elements.termsAccepted.checked
       );
@@ -1003,7 +1030,7 @@ export function createAccountForm(root, {
       setAccountFieldError(confirmPassword, confirmPassword.value && !passwordsMatch
         ? 'As senhas não coincidem.'
         : '');
-      submit.disabled = !meetsPasswordRequirements(password.value) || !passwordsMatch;
+      submit.disabled = !validatePassword(password.value).valid || !passwordsMatch;
     };
     form.addEventListener('input', updatePasswordValidity);
     form.addEventListener('change', updatePasswordValidity);
@@ -1038,7 +1065,6 @@ export function createAccountForm(root, {
       }
       submit.disabled = !(
         form.elements.name.value.trim()
-        && form.elements.preferredName.value.trim()
         && age !== null
         && age >= MINIMUM_ACCOUNT_AGE
         && (mode !== 'oauth-profile' || form.elements.termsAccepted.checked)
@@ -1212,7 +1238,7 @@ export function signupErrorMessage(error, data = {}) {
     return `É necessário ter pelo menos ${MINIMUM_ACCOUNT_AGE} anos para criar uma conta.`;
   }
   if (code === 'weak_password') {
-    return 'Essa senha não atende aos requisitos de segurança do serviço. Escolha outra senha e tente novamente.';
+    return PASSWORD_REJECTED_MESSAGE;
   }
   if (code === 'invalid_email') {
     return 'Confira se o e-mail foi digitado corretamente e tente novamente.';
@@ -1368,6 +1394,7 @@ export async function requireAccount(root, initialMode = 'login', {
   onAccountDeleted,
   initialNotice = '',
   initialNoticeTone = '',
+  authStylesReady = Promise.resolve(),
 } = {}) {
   const callbackErrorMessage = authCallbackErrorMessage(location);
   if (callbackErrorMessage) {
@@ -1403,6 +1430,7 @@ export async function requireAccount(root, initialMode = 'login', {
   }
 
   const authPage = async (mode, email = '', notice = '', signupProfile = null, noticeTone = '') => {
+    await authStylesReady;
     const copy = {
       login: ['Entrar na sua conta', 'Entre para continuar com seus registros.', [{ prompt: 'Ainda não tem uma conta?', label: 'Criar conta', target: 'signup' }, { label: 'Esqueci minha senha', target: 'recovery' }]],
       'signup-profile': ['Seu perfil', 'Comece com seus dados básicos.', [{ prompt: 'Já tem uma conta?', label: 'Entrar', target: 'login' }]],
@@ -1440,7 +1468,8 @@ export async function requireAccount(root, initialMode = 'login', {
       const birthdayReference = birthDate ? createBirthdayReference(birthDate) : null;
       return {
         name: form.elements.name.value.trim(),
-        preferredName: form.elements.preferredName.value.trim(),
+        preferredName: form.elements.preferredName.value.trim()
+          || form.elements.name.value.trim().split(/\s+/)[0],
         birthDate,
         age: birthdayReference?.ageAtReference ?? null,
         birthdayReference,
@@ -1560,7 +1589,7 @@ export async function requireAccount(root, initialMode = 'login', {
         return null;
       }
       const profile = result.signupProfile;
-      if (!profile || !profile.name || !profile.preferredName
+      if (!profile || !profile.name
         || !profile.birthdayReference) {
         message = 'Preencha seus dados e informe uma data de nascimento válida para continuar.';
         continue;
@@ -1635,8 +1664,8 @@ export async function requireAccount(root, initialMode = 'login', {
         for (;;) {
           const result = await authPage('update-password');
           if (result.nextMode) continue;
-          if (!meetsPasswordRequirements(result.password)) {
-            result.message.textContent = 'A senha deve ter entre 6 e 72 caracteres, com letras minúsculas e maiúsculas, um dígito e um símbolo.';
+          if (!validatePassword(result.password).valid) {
+            result.message.textContent = PASSWORD_REQUIREMENTS_MESSAGE;
             continue;
           }
           if (result.password !== result.confirmPassword) {
@@ -1647,7 +1676,9 @@ export async function requireAccount(root, initialMode = 'login', {
           const { error: updateError } = await client.auth.updateUser({ password: result.password });
           if (updateError) {
             setSubmitPending(result.submit, false);
-            result.message.textContent = genericAuthError();
+            result.message.textContent = updateError.code === 'weak_password'
+              ? PASSWORD_REJECTED_MESSAGE
+              : genericAuthError();
             continue;
           }
           const callbackUrl = new URL(location.href);
@@ -1760,7 +1791,7 @@ export async function requireAccount(root, initialMode = 'login', {
       }
       if (mode === 'signup-profile') {
         const birthdayReference = result.signupProfile?.birthdayReference;
-        if (!result.signupProfile || !result.signupProfile.name || !result.signupProfile.preferredName
+        if (!result.signupProfile || !result.signupProfile.name
           || !birthdayReference) {
           message = 'Preencha seus dados e informe uma data de nascimento válida para criar uma conta.';
           continue;
@@ -1788,8 +1819,8 @@ export async function requireAccount(root, initialMode = 'login', {
           message = 'Os endereços de e-mail não coincidem. Confira e digite ambos novamente.';
           continue;
         }
-        if (!meetsPasswordRequirements(result.password)) {
-          message = 'A senha precisa ter de 6 a 72 caracteres, com letras minúsculas e maiúsculas, um dígito e um símbolo.';
+        if (!validatePassword(result.password).valid) {
+          message = PASSWORD_REQUIREMENTS_MESSAGE;
           continue;
         }
         setSubmitPending(result.submit, true);

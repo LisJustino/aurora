@@ -11,7 +11,6 @@ export const HOME_SHORTCUTS = [
   { id: 'task', label: 'Nova tarefa', icon: 'calendarCheck', description: 'Criar uma tarefa para hoje.', action: 'quick-action-task' },
   { id: 'habit', label: 'Novo hábito', icon: 'check', description: 'Adicionar um hábito à rotina.', action: 'quick-action-habit', area: 'habits' },
   { id: 'finance', label: 'Finanças', icon: 'wallet', description: 'Criar uma conta ou lançamento.', action: 'quick-action-finance', area: 'finances' },
-  { id: 'pomodoro', label: 'Abrir Pomodoro', icon: 'clock', description: 'Ir para o seu espaço de foco.', action: 'quick-action-pomodoro', area: 'pomodoro' },
 ];
 
 export const HOME_MODES = Object.freeze({
@@ -22,10 +21,10 @@ export const HOME_MODES = Object.freeze({
     shortcuts: HOME_SHORTCUTS.map(({ id }) => id),
   }),
   focus: Object.freeze({
-    label: 'Foco',
-    description: 'Tarefa rápida, plano do dia e Pomodoro.',
+    label: 'Essencial',
+    description: 'Tarefa rápida e plano do dia.',
     layout: Object.freeze({ order: ['quick', 'today', 'summary', 'habits'], visible: ['quick', 'today'] }),
-    shortcuts: ['task', 'pomodoro'],
+    shortcuts: ['task'],
   }),
   routine: Object.freeze({
     label: 'Rotina',
@@ -37,7 +36,6 @@ export const HOME_MODES = Object.freeze({
 
 export const HOME_AREA_COLORS = Object.freeze([
   Object.freeze({ id: 'planning', label: 'Planejar', css: 'planning' }),
-  Object.freeze({ id: 'pomodoro', label: 'Pomodoro', css: 'pomodoro' }),
   Object.freeze({ id: 'habits', label: 'Hábitos', css: 'habits' }),
   Object.freeze({ id: 'finances', label: 'Finanças', css: 'finances' }),
   Object.freeze({ id: 'cycle', label: 'Ciclo', css: 'cycle' }),
@@ -48,6 +46,17 @@ export const HOME_MESSAGE_MAX_LENGTH = 120;
 export const HOME_BLOCK_IDS = HOME_BLOCKS.map(([id]) => id);
 export const HOME_SHORTCUT_IDS = HOME_SHORTCUTS.map(({ id }) => id);
 export const HOME_AREA_COLOR_IDS = HOME_AREA_COLORS.map(({ id }) => id);
+
+export function homeFirstStepsProgress(value = {}) {
+  const { theme, tasks, habits } = value && typeof value === 'object' ? value : {};
+  return [
+    typeof theme === 'string' && theme !== 'rose',
+    Array.isArray(tasks) && tasks.length > 0,
+    Array.isArray(habits) && habits.some((habit) => (
+      Array.isArray(habit?.completions) && habit.completions.length > 0
+    )),
+  ];
+}
 
 export function defaultHomeLayout() {
   return { order: [...HOME_BLOCK_IDS], visible: [...HOME_BLOCK_IDS] };

@@ -1,11 +1,38 @@
-const CACHE_NAME = 'aurora-static-v11';
+const CACHE_NAME = 'aurora-static-v14';
 const API_PATH = /\/(?:api|auth|functions|rest|rpc|storage)(?:\/|$)/i;
 const APP_ROUTE = /^\/(?:inicio|planejar|pomodoro|financas|habitos|agua|ciclo|config|ajustes|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)\/?$/i;
-const APP_DOCUMENT = /^\/(?:index\.html|pages\/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar|pomodoro)\.html|terms\.html|privacy\.html|(?:inicio|planejar|pomodoro|financas|habitos|agua|ciclo|config|ajustes|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)\/?)$/i;
-const APP_SHELL_ASSET = /^\/(?:assets\/.+\.(?:css|m?js|woff2?|ttf|otf)|icons\/.+\.(?:svg|png|jpe?g|webp|ico)|favicon\.svg)$/i;
+const APP_DOCUMENT = /^\/(?:index\.html|pages\/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\.html|terms\.html|privacy\.html|(?:inicio|planejar|pomodoro|financas|habitos|agua|ciclo|config|ajustes|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)\/?)$/i;
+const APP_SHELL_ASSET = /^\/(?:(?:assets\/.+\.(?:css|m?js|woff2?|ttf|otf))|(?:icons\/.+\.(?:svg|png|jpe?g|webp|ico))|(?:screenshots\/.+\.(?:png|webp))|favicon\.svg)$/i;
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
+  if (event.data?.type === 'CACHE_PUBLIC_STYLES') {
+    event.waitUntil((async () => {
+      const url = new URL(event.data.url, self.location.origin);
+      if (url.origin !== self.location.origin || !/^\/assets\/[a-zA-Z0-9_-]+\.css$/.test(url.pathname) || url.search || url.hash) {
+        throw new Error('A URL dos estilos offline é inválida.');
+      }
+      const cache = await caches.open(CACHE_NAME);
+      if (await cache.match(url.href)) return;
+      const response = await fetch(url.href, { priority: 'low' });
+      if (!response.ok || response.type !== 'basic') throw new Error('Os estilos offline não puderam ser carregados.');
+      await cache.put(url.href, response);
+    })().catch((error) => {
+      console.warn('O Aurora não conseguiu preparar os estilos offline.', error);
+    }));
+  }
+});
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const offlineUrl = new URL('./offline.html', self.registration.scope);
+    const response = await fetch(offlineUrl, { cache: 'reload' });
+    if (!response.ok || response.type !== 'basic') {
+      throw new Error('A página offline não pôde ser armazenada.');
+    }
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(offlineUrl.href, response);
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -47,7 +74,8 @@ self.addEventListener('fetch', (event) => {
   if (APP_SHELL_ASSET.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
+      // O CSS antecipado e o link com crossorigin podem enviar Origin diferente.
+      const cached = await cache.match(request, url.pathname.endsWith('.css') ? { ignoreVary: true } : undefined);
       if (cached) return cached;
 
       const response = await fetch(request);
@@ -77,6 +105,8 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       const fallback = await cache.match(new URL('./index.html', self.registration.scope).href);
       if (fallback) return fallback;
+      const offlinePage = await cache.match(new URL('./offline.html', self.registration.scope).href);
+      if (offlinePage) return offlinePage;
       throw networkError;
     }
   })());
@@ -93,24 +123,36 @@ self.addEventListener('push', (event) => {
     } catch {
       payload = {};
     }
-    const habitReminder = payload.kind === 'habit-reminder';
-    const title = habitReminder
-      ? 'aurora. · Hábitos'
-      : typeof payload.title === 'string' && payload.title.length <= 80
-      ? payload.title
-      : 'aurora. · Pomodoro';
-    const body = habitReminder
-      ? 'Um horário de hábito chegou. Abra o Aurora para conferir sua rotina.'
-      : typeof payload.body === 'string' && payload.body.length <= 180
-      ? payload.body
-      : 'Uma nova fase do Pomodoro começou.';
-    await self.registration.showNotification(title, {
-      body,
+    const notification = payload.kind === 'habit-reminder'
+      ? {
+        title: 'aurora. · Hábitos',
+        body: 'Um horário de hábito chegou. Abra o Aurora para conferir sua rotina.',
+        tag: 'aurora-habits',
+        route: 'habitos',
+      }
+      : payload.kind === 'task-reminder'
+        ? {
+          title: 'aurora. · Planejar',
+          body: 'Um lembrete de tarefa chegou. Abra o Aurora para conferir sua lista.',
+          tag: 'aurora-tasks',
+          route: 'planejar',
+        }
+        : payload.kind === 'weekly-review'
+          ? {
+            title: 'aurora. · Sua semana',
+            body: 'Um convite gentil para olhar sua semana, quando for um bom momento.',
+            tag: 'aurora-weekly-review',
+            route: 'planejar?revisao=semana',
+          }
+        : null;
+    if (!notification) return;
+    await self.registration.showNotification(notification.title, {
+      body: notification.body,
       icon: new URL('./icons/aurora-192.png', self.registration.scope).href,
       badge: new URL('./icons/aurora-192.png', self.registration.scope).href,
-      tag: habitReminder ? 'aurora-habits' : 'aurora-pomodoro',
+      tag: notification.tag,
       renotify: false,
-      data: { route: habitReminder ? 'habitos' : 'pomodoro' },
+      data: { route: notification.route },
     });
   })());
 });
@@ -118,9 +160,10 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil((async () => {
+    const route = event.notification.data?.route;
+    if (!['habitos', 'planejar', 'planejar?revisao=semana'].includes(route)) return;
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
-    const route = event.notification.data?.route === 'habitos' ? 'habitos' : 'pomodoro';
     const targetUrl = new URL(`./${route}`, self.registration.scope).href;
     if (existing) {
       if (typeof existing.navigate === 'function') await existing.navigate(targetUrl);

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 const base = new URL((process.argv[2] || 'http://127.0.0.1:5173').replace(/\/$/, '/'));
-const url = new URL('/docs/design-system.html', base);
+const url = new URL('/tests/component-fixture.html', base);
 
 (async () => {
   const browser = await chromium.launch();
@@ -11,8 +11,9 @@ const url = new URL('/docs/design-system.html', base);
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.goto(url.toString());
-    const combo = page.getByRole('combobox', { name: 'Frequência' });
-    const native = page.locator('select[name="frequency"]');
+    const fields = page.getByRole('region', { name: 'Campos' });
+    const combo = fields.getByRole('combobox', { name: 'Frequência' });
+    const native = fields.locator('select[name="frequency"]');
     await combo.waitFor();
     assert.equal(await combo.getAttribute('aria-expanded'), 'false');
     assert.equal(await combo.getAttribute('aria-required'), 'true');
@@ -81,6 +82,7 @@ const url = new URL('/docs/design-system.html', base);
       .evaluate((element) => getComputedStyle(element).backgroundColor);
     assert.notEqual(darkSurface, 'rgb(255, 255, 255)');
 
+    await combo.press('Escape');
     await page.setViewportSize({ width: 390, height: 844 });
     await combo.scrollIntoViewIfNeeded();
     await combo.click();

@@ -7,8 +7,12 @@ const handlers = new Map();
 const stored = new Map();
 let skipWaitingCalls = 0;
 let appearanceOffline = false;
+let lastMatchOptions;
 const cache = {
-  match: async (request) => stored.get(typeof request === 'string' ? request : request.url),
+  match: async (request, options) => {
+    lastMatchOptions = options;
+    return stored.get(typeof request === 'string' ? request : request.url);
+  },
   put: async (request, response) => stored.set(typeof request === 'string' ? request : request.url, response),
 };
 const self = {
@@ -19,6 +23,7 @@ const self = {
   skipWaiting: async () => { skipWaitingCalls += 1; },
 };
 const fetchCalls = [];
+const workerWarnings = [];
 const htmlResponse = {
   ok: true,
   type: 'basic',
@@ -31,6 +36,12 @@ const assetResponse = {
   headers: { get: () => 'application/javascript' },
   clone() { return this; },
 };
+const offlineResponse = {
+  ok: true,
+  type: 'basic',
+  headers: { get: () => 'text/html; charset=utf-8' },
+  clone() { return this; },
+};
 
 runInNewContext(source, {
   self,
@@ -39,7 +50,13 @@ runInNewContext(source, {
   caches: { keys: async () => [], open: async () => cache, match: cache.match },
   fetch: async (request, options) => {
     fetchCalls.push({ request, options });
-    const pathname = new URL(typeof request === 'string' ? request : request.url).pathname;
+    const requestUrl = typeof request === 'string'
+      ? request
+      : request instanceof URL
+        ? request.href
+        : request.url;
+    const pathname = new URL(requestUrl).pathname;
+    if (pathname === '/offline.html') return offlineResponse;
     if (pathname === '/loading-appearance.js' && appearanceOffline) throw new Error('offline');
     if (pathname === '/pages/inicio.html' || pathname === '/config') {
       throw new Error('offline');
@@ -49,10 +66,14 @@ runInNewContext(source, {
       ? htmlResponse
       : assetResponse;
   },
-  console,
+  console: { ...console, warn: (...args) => workerWarnings.push(args) },
 });
 
-assert.equal(handlers.has('install'), false, 'updated workers must wait for the user action');
+assert.equal(handlers.has('install'), true, 'the offline fallback should be cached during install');
+let installPromise;
+handlers.get('install')({ waitUntil: (promise) => { installPromise = promise; } });
+await installPromise;
+assert.equal(stored.get('https://aurora.test/offline.html'), offlineResponse, 'the branded offline page should be available offline');
 let waitUntilPromise;
 handlers.get('message')({
   data: { type: 'OTHER' },
@@ -65,6 +86,27 @@ handlers.get('message')({
 });
 await waitUntilPromise;
 assert.equal(skipWaitingCalls, 1, 'only the explicit message should activate the waiting worker');
+
+handlers.get('message')({
+  data: { type: 'CACHE_PUBLIC_STYLES', url: '/assets/main-abc123.css' },
+  waitUntil: (promise) => { waitUntilPromise = promise; },
+});
+await waitUntilPromise;
+assert.equal(stored.get('https://aurora.test/assets/main-abc123.css'), assetResponse, 'demo styles should be cached for offline use');
+const fetchCountAfterStyleWarm = fetchCalls.length;
+handlers.get('message')({
+  data: { type: 'CACHE_PUBLIC_STYLES', url: '/assets/main-abc123.css' },
+  waitUntil: (promise) => { waitUntilPromise = promise; },
+});
+await waitUntilPromise;
+assert.equal(fetchCalls.length, fetchCountAfterStyleWarm, 'already cached styles should not be fetched again');
+handlers.get('message')({
+  data: { type: 'CACHE_PUBLIC_STYLES', url: 'https://other.example/assets/main.css' },
+  waitUntil: (promise) => { waitUntilPromise = promise; },
+});
+await waitUntilPromise;
+assert.equal(fetchCalls.length, fetchCountAfterStyleWarm, 'cross-origin styles must not be cached');
+assert.equal(workerWarnings.length, 1, 'invalid offline style requests should be reported');
 
 const dispatchFetch = async (request) => {
   let responsePromise;
@@ -91,6 +133,9 @@ assert.equal(await dispatchFetch(assetRequest), assetResponse);
 const fetchCountAfterAssetMiss = fetchCalls.length;
 assert.equal(await dispatchFetch(assetRequest), assetResponse, 'app assets should be cache-first');
 assert.equal(fetchCalls.length, fetchCountAfterAssetMiss, 'cached app assets should not be fetched again');
+assert.equal(await dispatchFetch(request('/assets/main-abc123.css')), assetResponse);
+assert.equal(lastMatchOptions?.ignoreVary, true, 'prefetched styles must also match crossorigin stylesheet requests');
+assert.equal(await dispatchFetch(request('/screenshots/demo-wide.png')), assetResponse, 'PWA screenshots should be cache-first');
 
 const appearanceRequest = request('/loading-appearance.js');
 assert.equal(await dispatchFetch(appearanceRequest), assetResponse);
@@ -107,8 +152,10 @@ assert.equal(indexFallback, htmlResponse, 'the HTML shell should be available as
 assert.equal(await dispatchFetch(request('/pages/inicio.html', 'navigate')), htmlResponse, 'offline routes should fall back to the HTML shell');
 assert.equal(await dispatchFetch(request('/config?section=data', 'navigate')), htmlResponse, 'offline path routes with query state should fall back to the HTML shell');
 assert.equal(stored.has('https://aurora.test/config?section=data'), false, 'query-specific route state must not be cached');
+stored.delete('https://aurora.test/index.html');
+assert.equal(await dispatchFetch(request('/pages/inicio.html', 'navigate')), offlineResponse, 'uncached offline routes should show the branded offline page');
 
-assert.match(source, /aurora-static-v11/);
+assert.match(source, /aurora-static-v14/);
 assert.match(source, /APP_SHELL_ASSET/);
 assert.match(source, /APP_ROUTE/);
 assert.match(source, /APP_DOCUMENT/);
