@@ -1,7 +1,8 @@
-const CACHE_NAME = 'aurora-static-v14';
+const CACHE_NAME = 'aurora-static-v15';
 const API_PATH = /\/(?:api|auth|functions|rest|rpc|storage)(?:\/|$)/i;
-const APP_ROUTE = /^\/(?:inicio|planejar|pomodoro|financas|habitos|agua|ciclo|config|ajustes|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)\/?$/i;
-const APP_DOCUMENT = /^\/(?:index\.html|pages\/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\.html|terms\.html|privacy\.html|(?:inicio|planejar|pomodoro|financas|habitos|agua|ciclo|config|ajustes|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)\/?)$/i;
+const SETTINGS_ROUTE = 'ajustes(?:/(?:perfil|aparencia|inicio|areas|dados|agendas|apoio|conta))?';
+const APP_ROUTE = new RegExp(`^/(?:inicio|planejar|pomodoro|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?$`, 'i');
+const APP_DOCUMENT = new RegExp(`^/(?:index\\.html|pages/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\\.html|terms\\.html|privacy\\.html|(?:inicio|planejar|pomodoro|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?)$`, 'i');
 const APP_SHELL_ASSET = /^\/(?:(?:assets\/.+\.(?:css|m?js|woff2?|ttf|otf))|(?:icons\/.+\.(?:svg|png|jpe?g|webp|ico))|(?:screenshots\/.+\.(?:png|webp))|favicon\.svg)$/i;
 
 self.addEventListener('message', (event) => {
@@ -112,64 +113,3 @@ self.addEventListener('fetch', (event) => {
   })());
 });
 
-self.addEventListener('push', (event) => {
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (windows.some((client) => client.visibilityState === 'visible')) return;
-
-    let payload = {};
-    try {
-      payload = event.data ? event.data.json() : {};
-    } catch {
-      payload = {};
-    }
-    const notification = payload.kind === 'habit-reminder'
-      ? {
-        title: 'aurora. · Hábitos',
-        body: 'Um horário de hábito chegou. Abra o Aurora para conferir sua rotina.',
-        tag: 'aurora-habits',
-        route: 'habitos',
-      }
-      : payload.kind === 'task-reminder'
-        ? {
-          title: 'aurora. · Planejar',
-          body: 'Um lembrete de tarefa chegou. Abra o Aurora para conferir sua lista.',
-          tag: 'aurora-tasks',
-          route: 'planejar',
-        }
-        : payload.kind === 'weekly-review'
-          ? {
-            title: 'aurora. · Sua semana',
-            body: 'Um convite gentil para olhar sua semana, quando for um bom momento.',
-            tag: 'aurora-weekly-review',
-            route: 'planejar?revisao=semana',
-          }
-        : null;
-    if (!notification) return;
-    await self.registration.showNotification(notification.title, {
-      body: notification.body,
-      icon: new URL('./icons/aurora-192.png', self.registration.scope).href,
-      badge: new URL('./icons/aurora-192.png', self.registration.scope).href,
-      tag: notification.tag,
-      renotify: false,
-      data: { route: notification.route },
-    });
-  })());
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  event.waitUntil((async () => {
-    const route = event.notification.data?.route;
-    if (!['habitos', 'planejar', 'planejar?revisao=semana'].includes(route)) return;
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
-    const targetUrl = new URL(`./${route}`, self.registration.scope).href;
-    if (existing) {
-      if (typeof existing.navigate === 'function') await existing.navigate(targetUrl);
-      await existing.focus();
-      return;
-    }
-    await self.clients.openWindow(targetUrl);
-  })());
-});

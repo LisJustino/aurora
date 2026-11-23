@@ -38,4 +38,6 @@
 @import url("./pages/legal.css");
 @import url("./pages/settings.css");
 @import url("./design-system/page-titles.css");
+@import url("./design-system/typography.css");
 @import url("./design-system/motion.css");
+@import url("./design-system/area-identity.css");

@@ -1,4 +1,5 @@
 import { addDays, isDay, isoDay } from '../../utils/dates.js';
+import { habitStartedOnOrBefore } from '../habits/dates.js';
 
 export function weekDays(day, weekStart = 1) {
   const current = new Date(`${day}T12:00:00`);
@@ -45,13 +46,19 @@ export function weeklyReview(
     .sort((a, b) => (a.priority === 'high' ? -1 : 0) - (b.priority === 'high' ? -1 : 0)
       || a.dueDate.localeCompare(b.dueDate)
       || (a.time || '99:99').localeCompare(b.time || '99:99'));
+  const overdueTasks = tasks
+    .filter((task) => !task.done && isDay(task.dueDate) && task.dueDate < today)
+    .sort((a, b) => (a.priority === 'high' ? -1 : 0) - (b.priority === 'high' ? -1 : 0)
+      || a.dueDate.localeCompare(b.dueDate)
+      || (a.time || '99:99').localeCompare(b.time || '99:99'));
   const activeHabits = habits.filter((habit) => (habit.status || 'active') === 'active');
   let habitScheduled = 0;
   let habitCompleted = 0;
   let habitsOnTrack = 0;
   for (const habit of activeHabits) {
     const scheduledDays = elapsedDays.filter((day) => (
-      habit.days.includes(new Date(`${day}T12:00:00`).getDay())
+      habitStartedOnOrBefore(habit, day)
+      && habit.days.includes(new Date(`${day}T12:00:00`).getDay())
       && !isHabitSkipped(habit, day)
     ));
     let completed = 0;
@@ -74,7 +81,8 @@ export function weeklyReview(
     tasks: {
       completed: completedTasks.length,
       pending: currentTasks.filter((task) => !task.done).length,
-      overdue: currentTasks.filter((task) => !task.done && task.dueDate < today).length,
+      overdue: overdueTasks.length,
+      overdueTasks,
     },
     waterDays: elapsedDays.filter(isWaterGoalReached).length,
     habits: {

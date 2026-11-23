@@ -7,6 +7,9 @@ import {
   MESES, MESES_L, normalizeDay, pad, pk, shortDate, today,
 } from './utils/dates.js';
 import { newId } from './utils/ids.js';
+import {
+  buildBulkRecords, bulkRowInstallmentCents, findBulkAccount, parseBulkText, resolveBulkCategory,
+} from './features/finance/bulk-entry.js';
 import { emptyState } from './utils/empty-state.js';
 import { getPageScrollPosition, lockPageScroll } from './utils/scroll-lock.js';
 import { filterValidRecords, isPlainObject } from './core/data-integrity.js';
@@ -24,7 +27,6 @@ import {
 import {
   accountBalance as balanceForAccount,
   accountBalanceOn,
-  netAccountBalanceOn,
   byCategory as summarizeByCategory,
   cardInfo as calculateCardInfo,
   invoiceMonth,
@@ -34,10 +36,15 @@ import {
   monthlyCloseSummary as summarizeMonthlyClose,
   netAccountBalance,
   reportMonthStats,
-  recurringBillsDueOn,
   linkedGoalProgressCents,
   projectedNetAccountBalance,
   signedAmount,
+  expenseBudgetByCategory,
+  dailyBudgetRoom,
+  cardInvoice as calculateCardInvoice,
+  goalMonthlyPlan,
+  balanceSplit,
+  savingsRatePercent,
   installmentSummary as summarizeInstallments,
 } from './features/finance/calculations.js';
 import {
@@ -46,6 +53,13 @@ import {
   normalizeAccountType,
 } from './features/finance/accounts.js';
 import { createToastController } from './features/feedback/toast.js';
+import {
+  feedbackPromptNextAt,
+  isValidFeedbackPromptNextAt,
+  isFeedbackPromptDue,
+  normalizeFeedbackPromptNextAt,
+  renderFeedbackPrompt,
+} from './features/feedback/prompt.js';
 import {
   AREA_GUIDES,
   isValidAreaTutorialsSeen,
@@ -62,8 +76,11 @@ import {
   normalizeAnnualPlans,
 } from './features/planning/annual-plan.js';
 import { canAccessCycle } from './features/cycle/access.js';
-import { cycleDayNumber, cycleStats } from './features/cycle/calculations.js';
-import { backupReminderStatus } from './features/backup/reminder.js';
+import { habitStartedOnOrBefore } from './features/habits/dates.js';
+import { MAX_BULK_HABITS, parseBulkHabits } from './features/habits/bulk-habits.js';
+import { HABIT_TARGETS, MAX_COUNT_TARGET } from './features/planning/goal-progress.js';
+import { cycleDayNumber, cycleStats, nextPeriodRange, topSymptoms } from './features/cycle/calculations.js';
+import { buildCycleReport, CYCLE_REPORT_PRINT_CSS, cycleReportHtml } from './features/cycle/report.js';
 import { containsRemovedStudyData } from './features/backup/validation.js';
 import {
   getReleaseNotes,
@@ -71,31 +88,22 @@ import {
   shouldShowReleaseNotes,
 } from './features/release-notes.js';
 import { normalizeLegacyTimerHistory } from './data/legacy-timer.js';
-import {
-  buildTaskPushReminders,
-  buildWeeklyReviewPushReminder,
-  MAX_TASK_REMINDERS,
-} from './features/push/task-reminders.js';
 import { matchCategoryRule, normalizeCategoryRules } from './features/finance/category-rules.js';
 import {
-  cancelHabitPushReminders,
-  clearPushNotificationState,
-  configurePushNotificationStore,
-  disablePushNotifications,
-  enablePushNotifications,
-  getPushNotificationStatus,
-  initializePushNotifications,
-  pushNotificationErrorMessage,
-  scheduleHabitPushReminders,
-  scheduleTaskPushReminders,
-  cancelTaskPushReminders,
-} from './services/push-notifications.js';
+  BUDGET_ALERT_OPTIONS,
+  budgetHistory,
+  budgetReport,
+  budgetSettingsFor,
+  normalizeBudgetSettings,
+  suggestBudgetCents,
+} from './features/finance/budget-insights.js';
 import { renderLanding, renderLandingDemo } from './features/landing/view.js';
 import { stopLandingDemo } from './features/landing/demo.js';
 import {
   initializeFaqDisclosure,
   renderFooterContent,
   renderLegalDialog,
+  renderSuggestionForm,
 } from './features/footer/view.js';
 
 let googleCalendarServiceFactory = null;
@@ -134,10 +142,16 @@ const googleCalendar = {
     if (!googleCalendarPendingService) throw new Error('Prepare a conexão com o Google antes de autorizar.');
     return googleCalendarPendingService.authorize({ prompt: 'select_account' });
   },
+  // Com conta Aurora ativa a conexão fica guardada no servidor e se renova sozinha.
+  persistent: () => Boolean(accountSession?.client && !ui.preview),
+  connections: async () => {
+    const { createGoogleConnections } = await import('./services/google-calendar-connections.js');
+    return createGoogleConnections(accountSession.client);
+  },
   getEvents: async (account, ...args) => account.service.getEvents(...args),
 };
 import { initializeLegalDialogEvents } from './features/footer/legal-dialog.js';
-import { CONTACT_EMAIL, createSuggestionMailto } from './features/footer/suggestions.js';
+import { CONTACT_EMAIL, submitSuggestion } from './features/footer/suggestions.js';
 import { handlePublicControl, handlePublicKeydown, initializePublicAppearance } from './features/appearance/public-controls.js';
 import {
   createCycleDataConsentMetadata,
@@ -171,6 +185,7 @@ import {
   PROFILE_SEX,
   timeBasedGreeting,
 } from './features/profile/model.js';
+import { isProfileAvatarImageData, openProfileAvatarData, openProfileAvatarFile } from './features/profile/avatar-image.js';
 import {
   defaultHomeLayout as defaultHomeLayoutModel,
   defaultHomeModes,
@@ -249,13 +264,22 @@ import {
   orderMenuItems,
 } from './features/navigation/menu.js';
 import { weekDays, weeklyReview } from './features/planning/week.js';
+import { weekSpending } from './features/planning/week-finance.js';
+import { agendaForMonth as buildAgendaForMonth } from './features/planning/agenda.js';
 import { nextDue, REPEATS } from './features/planning/recurrence.js';
+import { MAX_BULK_TASKS, parseBulkTasks } from './features/planning/bulk-tasks.js';
+import { backupReminder, backupSnoozeUntil } from './features/backup/reminder.js';
 import { renderTaskRow } from './features/planning/task-row.js';
 import { renderHomeView } from './features/home/view.js';
+import { createHomeDaySummary, homeBadgeCount } from './features/home/day-summary.js';
+import {
+  syncNativeAppearance,
+  triggerHapticFeedback,
+  updateAppIconBadge,
+} from './services/native-experience.js';
 import {
   renderGoogleCalendarPlanPanel,
   renderPlanningView,
-  renderPlansView,
   renderTaskCalendar,
   renderTaskWeek,
 } from './features/planning/view.js';
@@ -317,7 +341,6 @@ setupKeyboardViewportSafety();
 
 /* ========== Núcleo: templates, datas, estado e persistência ========== */
 const weekStartDay = () => { try { return settingsView().look.weekStart === 0 ? 0 : 1; } catch (e) { return 1; } };
-const REMINDS = [['', 'Sem lembrete'], ['0', 'Na hora'], ['10', '10 min antes'], ['30', '30 min antes'], ['60', '1 hora antes'], ['1440', '1 dia antes']];
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const orderOf = (t) => (t.order != null ? t.order : t.createdAt || 0);
 function parseTags(raw_) {
@@ -342,11 +365,40 @@ const DEF_CATS = {
   out: [['Alimentação', '#c97994', 'utensils'], ['Moradia', '#7c8fd4', 'home'], ['Transporte', '#5fa68a', 'car'], ['Saúde', '#d9a05b', 'heart'], ['Educação', '#8a7ac4', 'book'], ['Lazer', '#d27a6a', 'sparkles'], ['Compras', '#5aa5b8', 'bag'], ['Assinaturas', '#a3b55a', 'repeat'], ['Cuidados pessoais', '#b78a6e', 'user'], ['Outros', '#8b8b95', 'tag']],
   in: [['Salário', '#3d9a6b', 'wallet'], ['Renda extra', '#5fb08a', 'plus'], ['Rendimentos', '#7bb89c', 'trendUp'], ['Presente', '#8fc7a8', 'sparkles'], ['Reembolso', '#4f9a74', 'repeat'], ['Outros', '#8b8b95', 'tag']]
 };
+const DEFAULT_CATEGORY_SUBCATEGORIES = {
+  out: new Map([
+    ['Alimentação', [['Mercado', 'bag', '#5aa5b8'], ['Feira', 'sparkles', '#5fa68a'], ['Restaurante', 'utensils', '#d9a05b'], ['Delivery', 'car', '#d27a6a']]],
+    ['Moradia', [['Aluguel', 'home', '#7c8fd4'], ['Contas da casa', 'bank', '#5aa5b8'], ['Condomínio', 'card', '#a24f9e'], ['Manutenção', 'repeat', '#5fa68a']]],
+    ['Transporte', [['Combustível', 'car', '#d9a05b'], ['Estacionamento', 'card', '#7c8fd4'], ['Transporte público', 'calendar', '#5aa5b8'], ['Manutenção', 'repeat', '#5fa68a']]],
+    ['Saúde', [['Consultas', 'heart', '#d27a6a'], ['Exames', 'calendar', '#7c8fd4'], ['Medicamentos', 'plus', '#5fa68a'], ['Plano de saúde', 'card', '#5aa5b8']]],
+    ['Educação', [['Mensalidade', 'book', '#8a7ac4'], ['Cursos', 'calendar', '#5aa5b8'], ['Material escolar', 'bag', '#d9a05b']]],
+    ['Lazer', [['Viagens', 'calendar', '#5aa5b8'], ['Passeios', 'sparkles', '#a3b55a'], ['Eventos', 'sparkles', '#d27a6a']]],
+    ['Compras', [['Roupas', 'bag', '#d27a6a'], ['Eletrônicos', 'card', '#7c8fd4'], ['Casa', 'home', '#5fa68a']]],
+    ['Assinaturas', [['Streaming', 'sparkles', '#a24f9e'], ['Aplicativos', 'plus', '#5aa5b8'], ['Serviços', 'repeat', '#d9a05b']]],
+    ['Cuidados pessoais', [['Higiene', 'user', '#5aa5b8'], ['Beleza', 'sparkles', '#d27a6a'], ['Academia', 'heart', '#5fa68a']]],
+  ].map(([name, subcategories]) => [norm(name), subcategories.map(([subcategory, icon, color]) => ({ name: subcategory, icon, color }))])),
+  in: new Map([
+    ['Salário', [['Salário mensal', 'wallet', '#3d9a6b'], ['13º salário', 'calendar', '#7bb89c'], ['Férias', 'sparkles', '#5aa5b8']]],
+    ['Renda extra', [['Freelance', 'user', '#5fb08a'], ['Vendas', 'bag', '#d9a05b'], ['Serviços', 'bank', '#7c8fd4']]],
+    ['Rendimentos', [['Juros', 'trendUp', '#5fa68a'], ['Dividendos', 'wallet', '#7c8fd4']]],
+    ['Presente', [['Aniversário', 'sparkles', '#d27a6a'], ['Datas comemorativas', 'calendar', '#a24f9e']]],
+    ['Reembolso', [['Despesas reembolsadas', 'repeat', '#5aa5b8'], ['Devoluções', 'wallet', '#5fa68a']]],
+  ].map(([name, subcategories]) => [norm(name), subcategories.map(([subcategory, icon, color]) => ({ name: subcategory, icon, color }))])),
+};
 const DEFAULT_CATEGORY_STYLES = Object.fromEntries(Object.entries(DEF_CATS).map(([kind, categories]) => [
   kind,
   new Map(categories.map(([name, color, iconName]) => [norm(name), { color, icon: iconName }])),
 ]));
-const defCats = () => ({ out: DEF_CATS.out.map(([name, color, icon]) => ({ name, color, icon, subcategories: [] })), in: DEF_CATS.in.map(([name, color, icon]) => ({ name, color, icon, subcategories: [] })) });
+const defCats = () => Object.fromEntries(Object.entries(DEF_CATS).map(([kind, categories]) => [
+  kind,
+  categories.map(([name, color, icon]) => ({
+    name,
+    color,
+    icon,
+    subcategories: (DEFAULT_CATEGORY_SUBCATEGORIES[kind]?.get(norm(name)) || [])
+      .map((subcategory) => ({ ...subcategory, subcategories: [] })),
+  })),
+]));
 const categoryLeafName = (category) => {
   if (typeof category === 'string') return category.trim();
   if (isPlainObject(category) && typeof category.name === 'string') return category.name.trim();
@@ -359,27 +411,41 @@ const categoryPathParts = (value) => {
   if (parts.length === 1) return { parent: '', child: parts[0] };
   return { parent: parts[0], child: parts.slice(1).join(' > ') };
 };
-const normalizeCategoryEntry = (category, kind, inherited = {}) => {
-  if (typeof category === 'string') {
-    const name = category.trim();
-    if (!name) return null;
-    const defaults = DEFAULT_CATEGORY_STYLES[kind]?.get(norm(name));
-    return {
-      name: name.slice(0, 30),
-      color: inherited.color || defaults?.color || '#8b8b95',
-      icon: inherited.icon || defaults?.icon || 'tag',
-      subcategories: [],
-    };
-  }
-  if (!isPlainObject(category) || typeof category.name !== 'string') return null;
-  const name = category.name.trim();
+const normalizeCategoryEntry = (category, kind, inherited = {}, includeDefaults = true, upgradeInheritedStyles = false) => {
+  const source = typeof category === 'string' ? { name: category } : category;
+  if (!isPlainObject(source) || typeof source.name !== 'string') return null;
+  const name = source.name.trim();
   if (!name) return null;
   const defaults = DEFAULT_CATEGORY_STYLES[kind]?.get(norm(name));
-  const color = hexOk(category.color) ? category.color : inherited.color || defaults?.color || '#8b8b95';
-  const iconName = CAT_ICONS.includes(category.icon) ? category.icon : defaults?.icon || inherited.icon || 'tag';
-  const subcategories = Array.isArray(category.subcategories)
-    ? category.subcategories.map((item) => normalizeCategoryEntry(item, kind, { color, icon: iconName })).filter(Boolean)
+  const color = hexOk(source.color) ? source.color : inherited.color || defaults?.color || '#8b8b95';
+  const iconName = CAT_ICONS.includes(source.icon) ? source.icon : defaults?.icon || inherited.icon || 'tag';
+  const defaultSubcategories = includeDefaults
+    ? DEFAULT_CATEGORY_SUBCATEGORIES[kind]?.get(norm(name)) || []
     : [];
+  const savedSubcategories = (Array.isArray(source.subcategories) ? source.subcategories : [])
+    .map((item) => normalizeCategoryEntry(item, kind, { color, icon: iconName }, false))
+    .filter(Boolean)
+    .map((subcategory) => {
+      const preset = defaultSubcategories.find((item) => norm(item.name) === norm(subcategory.name));
+      if (!upgradeInheritedStyles || !preset
+        || subcategory.color !== color || subcategory.icon !== iconName) return subcategory;
+      return {
+        ...subcategory,
+        color: preset.color,
+        icon: preset.icon,
+      };
+    });
+  const candidates = [
+    ...savedSubcategories,
+    ...defaultSubcategories,
+  ];
+  const seenSubcategories = new Set();
+  const subcategories = candidates.map((item) => normalizeCategoryEntry(item, kind, { color, icon: iconName }, false))
+    .filter((subcategory) => {
+      if (!subcategory || seenSubcategories.has(norm(subcategory.name))) return false;
+      seenSubcategories.add(norm(subcategory.name));
+      return true;
+    });
   return {
     name: name.slice(0, 30),
     color,
@@ -467,7 +533,7 @@ const defaults = () => ({
   tasks: [],
   habits: [],
   pomodoro: { elapsedSeconds: 0, startedAt: null, phase: 'focus', phaseElapsedSeconds: 0, completedPomodoros: 0, dailyCompletedPomodoros: 0, dailyCompletedOn: '', focusTaskId: '' },
-  settings: { profile: { name: '', preferredName: '', sex: '', age: null, weightKg: null, heightCm: null }, areas: { finances: false, gym: false, water: false, cycle: false, habits: false }, theme: 'rose', look: { ...LOOK_DEFAULT }, lists: DEF_LISTS.map((x) => ({ ...x })), cats: defCats(), weightTracking: false, onboardingComplete: false, introSeen: false, prefs: { waterGoalMl: 2000, financeValuesHidden: false, birthday: null, birthdayCorrectionUsed: false, areaTutorialsSeen: [], firstStepsDismissed: false, firstStepsStarted: false, menuOrder: [...DEFAULT_MENU_ORDER], visibleMenuItems: [...DEFAULT_VISIBLE_MENU_ITEMS], homeLayout: defaultHomeLayout(), homeMode: 'overview', homeModes: defaultHomeModes(), homeShortcuts: defaultHomeShortcuts(), homeMessage: '', areaColors: {}, profileAppearance: { ...PROFILE_APPEARANCE_DEFAULT }, annualPlans: {}, financeCategoryRules: [], lastBackup: null, sample: false, weeklyReviewReminder: false, weeklyReflection: null, trash: [] } },
+  settings: { profile: { name: '', preferredName: '', sex: '', age: null, weightKg: null, heightCm: null }, areas: { finances: false, gym: false, water: false, cycle: false, habits: false }, theme: 'rose', look: { ...LOOK_DEFAULT }, lists: DEF_LISTS.map((x) => ({ ...x })), cats: defCats(), weightTracking: false, onboardingComplete: false, introSeen: false, prefs: { waterGoalMl: 2000, financeValuesHidden: false, cycleDiscreet: false, backupReminderSnoozedUntil: null, birthday: null, birthdayCorrectionUsed: false, areaTutorialsSeen: [], firstStepsDismissed: false, firstStepsStarted: false, menuOrder: [...DEFAULT_MENU_ORDER], visibleMenuItems: [...DEFAULT_VISIBLE_MENU_ITEMS], homeLayout: defaultHomeLayout(), homeMode: 'overview', homeModes: defaultHomeModes(), homeShortcuts: defaultHomeShortcuts(), homeMessage: '', areaColors: {}, profileAppearance: { ...PROFILE_APPEARANCE_DEFAULT }, annualPlans: {}, financeCategoryRules: [], financeBudgetSettings: {}, lastBackup: null, feedbackPromptNextAt: null, sample: false, weeklyReviewReminder: false, weeklyReflection: null, trash: [] } },
   water: [], gym: { templates: [], logs: [] }, finance: { accounts: [], tx: [], budgets: {}, goals: [], recurring: [] }, cycle: [], cycleLog: {}, weight: [],
 });
 const SLICES = Object.keys(defaults());
@@ -484,7 +550,7 @@ const syncState = {
   failed: new Set(),
   conflicts: new Set(),
 };
-const ui = { preview: false, dragId: null, alerts: {}, fired: {}, snooze: {}, remindersPausedUntil: 0, notificationsOpen: false, quickActionsOpen: false, planView: 'lista', annualYear: String(Math.max(2026, Number(today().slice(0, 4)) + 1)), annualEditingGoalId: '', annualGoalFormOpen: false, annualGoalQuarter: '', annualGoalDraft: null, annualIdeaCategory: 'all', annualIdeaQuery: '', taskCal: dk().slice(0, 7), taskWeek: today(), taskDay: dk(), googleCalendar: { status: 'disconnected', accounts: [], error: '', requestId: 0 }, habitMonth: today().slice(0, 7), habitSuggestions: null, habitIdeaCategory: 'all', habitIdeaTag: 'all', habitIdeasExpanded: false, profileDraft: null, profileSaving: false, settingsDraft: null, settingsDraftBase: null, settingsSaving: false, route: 'inicio', status: 'local', toast: null, dlg: null, dlgPending: null, confirmPrevious: null, confirmResolver: null, confirmedAction: null, returnDialog: null, focusActive: false, financeValuesHidden: false, financeWeekDay: '', settingsTab: 'profile', pushBusy: false, habitPushNotice: '', pwaUpdateAvailable: false, pwaUpdateDismissed: false, exploreNoticeDismissed: false, filters: { f: 'todas', q: '', sort: 'prazo' }, finMonth: dk().slice(0, 7), finTab: 'resumo', finFilter: 'todos', finAcc: '', finQ: '', finView: 'lista', finDay: '', finCat: '', repKind: 'out', repBasis: 'competence', calMonth: dk().slice(0, 7), openDetails: {}, persistFailed: new Set(), persistError: '', persistBlocked: new Set(), integrityIssues: {}, legacyImport: { step: 'start', browserData: null, discovery: null, preview: null, error: '', busy: false, completed: false, cleanup: null, cleanupConfirmed: false } };
+const ui = { preview: false, feedbackPromptVisible: false, feedbackPromptScheduleAttempted: false, dragId: null, quickActionsOpen: false, planView: 'lista', annualYear: String(Math.max(2026, Number(today().slice(0, 4)) + 1)), annualEditingGoalId: '', annualGoalFormOpen: false, annualGoalQuarter: '', annualGoalDraft: null, annualIdeaCategory: 'all', annualIdeaQuery: '', taskCal: dk().slice(0, 7), taskWeek: today(), taskDay: dk(), googleCalendar: { status: 'disconnected', accounts: [], error: '', requestId: 0 }, habitMonth: today().slice(0, 7), habitSuggestions: null, habitIdeaCategory: 'all', habitIdeaTag: 'all', habitIdeasExpanded: false, profileDraft: null, profileSaving: false, profileImageBusy: false, settingsDraft: null, settingsDraftBase: null, settingsSaving: false, route: 'inicio', status: 'local', toast: null, dlg: null, dlgPending: null, confirmPrevious: null, confirmResolver: null, confirmedAction: null, returnDialog: null, focusActive: false, financeValuesHidden: false, financeWeekDay: '', settingsTab: 'profile', pwaUpdateAvailable: false, pwaUpdateDismissed: false, exploreNoticeDismissed: false, filters: { f: 'todas', q: '', sort: 'prazo' }, finMonth: dk().slice(0, 7), finTab: 'resumo', finInvoiceShift: {}, finFilter: 'todos', finAcc: '', finQ: '', finView: 'lista', finDay: '', finCat: '', repKind: 'out', repAcc: '', repCat: '', repBasis: 'competence', calMonth: dk().slice(0, 7), openDetails: {}, persistFailed: new Set(), persistError: '', persistBlocked: new Set(), integrityIssues: {}, legacyImport: { step: 'start', browserData: null, discovery: null, error: '', busy: false, completed: false, cleanup: null, cleanupConfirmed: false } };
 ui.habitCelebrationDay = '';
 const toastController = createToastController({
   readToast: () => ui.toast,
@@ -493,7 +559,7 @@ const toastController = createToastController({
   getOverride: () => {
     if (Object.keys(ui.integrityIssues).length) {
       const slices = Object.keys(ui.integrityIssues).join(', ');
-      return `Dados inválidos em ${slices}. A gravação está bloqueada; abra Ajustes para baixar uma cópia ou importar um backup.`;
+      return `Dados inválidos em ${slices}. A gravação está bloqueada; revise Dados e recuperação em Ajustes.`;
     }
     if (ui.persistFailed.size) {
       return { message: 'Não foi possível salvar as alterações. Confira sua conexão e tente novamente.', details: ui.persistError };
@@ -504,16 +570,6 @@ const toastController = createToastController({
 });
 ui.cycleConsentBusy = false;
 ui.cycleConsentError = '';
-const notificationAnnouncer = document.getElementById('notification-announcer') || (() => {
-  const announcer = document.createElement('div');
-  announcer.id = 'notification-announcer';
-  announcer.className = 'sr';
-  announcer.setAttribute('role', 'status');
-  announcer.setAttribute('aria-live', 'polite');
-  announcer.setAttribute('aria-atomic', 'true');
-  document.body.append(announcer);
-  return announcer;
-})();
 const stamps = {};
 const cloneSettings = (settings) => JSON.parse(JSON.stringify(settings));
 function sameJsonValue(a, b) {
@@ -554,48 +610,6 @@ function withoutRemovedStudyTrash(entries) {
     return records.length ? [{ ...entry, records }] : [];
   });
 }
-function refreshSettingsSaveControls() {
-  const dirty = settingsDraftDirty();
-  const saving = ui.settingsSaving || ui.profileSaving;
-  document.querySelectorAll('[data-settings-save-button]').forEach((button) => {
-    button.disabled = !dirty || saving;
-    button.textContent = saving ? 'Salvando...' : button.dataset.settingsSaveLabel || 'Salvar alterações';
-    button.setAttribute('aria-busy', String(saving));
-  });
-  document.querySelectorAll('[data-settings-discard-button]').forEach((button) => {
-    button.disabled = !dirty || saving;
-    button.hidden = !dirty;
-  });
-  refreshUnsavedSettingsBanner();
-}
-function refreshUnsavedSettingsBanner() {
-  const banner = document.querySelector('.settings-unsaved-bar');
-  const dirty = Boolean(ui.profileDraft);
-  const saving = ui.profileSaving;
-  if (banner) {
-    banner.hidden = !dirty;
-    const discardButton = banner.querySelector('[data-action="profile-discard"]');
-    if (discardButton) discardButton.disabled = !dirty || saving;
-  }
-  const saveButton = banner?.querySelector('[data-action="profile-save"]');
-  if (saveButton) {
-    saveButton.disabled = !dirty || saving;
-    saveButton.textContent = saving ? 'Salvando...' : 'Salvar alterações';
-    saveButton.setAttribute('aria-busy', String(saving));
-  }
-  const profileActions = document.querySelector('.profile-settings-actions');
-  if (profileActions) {
-    const profileDirty = Boolean(ui.profileDraft);
-    const discardProfile = profileActions.querySelector('[data-action="profile-discard"]');
-    const saveProfile = profileActions.querySelector('[data-action="profile-save"]');
-    if (discardProfile) discardProfile.disabled = !profileDirty || saving;
-    if (saveProfile) {
-      saveProfile.disabled = !profileDirty || saving;
-      saveProfile.textContent = saving ? 'Salvando...' : 'Salvar alterações';
-      saveProfile.setAttribute('aria-busy', String(saving));
-    }
-  }
-}
 function updateSettingsDraft(update, shouldRender = true) {
   if (!ui.settingsDraft) {
     ui.settingsDraftBase = cloneSettings(S.settings);
@@ -603,13 +617,13 @@ function updateSettingsDraft(update, shouldRender = true) {
   }
   update(ui.settingsDraft);
   if (shouldRender) render();
-  else refreshSettingsSaveControls();
   scheduleSettingsAutosave();
 }
 function settingsDraftDirty() {
   return Boolean(ui.settingsDraft && JSON.stringify(settingsView()) !== JSON.stringify(S.settings));
 }
 let settingsAutosaveTimer = null;
+let profileAutosaveTimer = null;
 function scheduleSettingsAutosave() {
   clearTimeout(settingsAutosaveTimer);
   settingsAutosaveTimer = setTimeout(() => {
@@ -617,12 +631,21 @@ function scheduleSettingsAutosave() {
     void saveSettingsDraft();
   }, 250);
 }
+function scheduleProfileAutosave(delay = 500) {
+  clearTimeout(profileAutosaveTimer);
+  profileAutosaveTimer = null;
+  if (!ui.profileDraft) return;
+  profileAutosaveTimer = setTimeout(() => {
+    profileAutosaveTimer = null;
+    if (ui.profileSaving || ui.settingsSaving || ui.profileImageBusy) return;
+    void saveProfileDraft();
+  }, delay);
+}
 async function saveSettingsDraft() {
   if (!settingsDraftDirty()) return true;
   if (ui.settingsSaving || ui.profileSaving) return false;
   const previousSettings = cloneSettings(S.settings);
   const draft = settingsView();
-  const weeklyReminderChanged = previousSettings.prefs.weeklyReviewReminder !== draft.prefs.weeklyReviewReminder;
   let saveAgain = false;
   ui.settingsSaving = true;
   render();
@@ -646,12 +669,6 @@ async function saveSettingsDraft() {
       saveAgain = true;
     }
     if (!saveAgain) toast(ui.preview ? 'Salvo nesta demonstração.' : 'Salvo.', 'success');
-    if (weeklyReminderChanged && !ui.preview) {
-      const remindersUpdated = await syncHabitReminderSchedule();
-      if (!remindersUpdated && getPushNotificationStatus().enabled) {
-        toast('Ajustes salvos, mas o lembrete semanal não foi atualizado. Confira a conexão e tente novamente.', 'error');
-      }
-    }
     return !saveAgain;
   } catch (error) {
     console.error('Aurora: não foi possível preparar os ajustes para salvar.', error);
@@ -662,24 +679,32 @@ async function saveSettingsDraft() {
     ui.settingsSaving = false;
     render();
     if (saveAgain) scheduleSettingsAutosave();
+    if (ui.profileDraft) scheduleProfileAutosave();
   }
 }
 async function saveProfileDraft() {
-  if (ui.profileSaving || ui.settingsSaving) return;
-  const draft = ui.profileDraft || profileDraftFromSettings(S.settings);
+  clearTimeout(profileAutosaveTimer);
+  profileAutosaveTimer = null;
+  if (!ui.profileDraft) return true;
+  if (ui.profileSaving || ui.settingsSaving || ui.profileImageBusy) return false;
+  const draft = {
+    ...ui.profileDraft,
+    appearance: normalizeProfileAppearance(ui.profileDraft.appearance),
+  };
   const ageInput = String(draft.age ?? '').trim();
   const age = ageInput ? Number(ageInput) : null;
-  if (!draft.name.trim()) { toast('Informe seu nome.', 'error'); $('#pname')?.focus(); return; }
-  if (!draft.preferredName.trim()) { toast('Informe como prefere ser chamado(a).', 'error'); $('#ppreferred')?.focus(); return; }
-  if (!Object.hasOwn(SEX, draft.sex)) { toast('Selecione uma identidade de gênero.', 'error'); $('#psex')?.focus(); return; }
+  if (!draft.name.trim()) { toast('Informe seu nome.', 'error'); $('#pname')?.focus(); return false; }
+  if (!draft.preferredName.trim()) { toast('Informe como prefere ser chamado(a).', 'error'); $('#ppreferred')?.focus(); return false; }
+  if (!Object.hasOwn(SEX, draft.sex)) { toast('Selecione uma identidade de gênero.', 'error'); $('#psex')?.focus(); return false; }
   if (ageInput && (!Number.isInteger(age) || age < 0 || age > 120)) {
     toast('A idade deve ser um número inteiro entre 0 e 120 anos.', 'error');
     $('#page')?.focus();
-    return;
+    return false;
   }
   const previousSettings = cloneSettings(S.settings);
   ui.profileSaving = true;
-  render();
+  let saveAgain = false;
+  let renderAfterSave = false;
   try {
     Object.assign(S.settings.profile, {
       name: draft.name.trim().slice(0, 50),
@@ -691,23 +716,34 @@ async function saveProfileDraft() {
     if (!saveSlices('settings')) {
       S.settings = previousSettings;
       toast('Não foi possível salvar as alterações. Tente novamente.', 'error');
-      return;
+      renderAfterSave = true;
+      return false;
     }
     if (!ui.preview && !(await Persist.flush())) {
       S.settings = previousSettings;
-      return;
+      renderAfterSave = true;
+      return false;
     }
-    ui.profileDraft = null;
-    toast(ui.preview
-      ? 'Alterações aplicadas nesta demonstração; elas não serão salvas após sair.'
-      : 'Perfil salvo.', 'success');
+    if (!ui.profileDraft || sameJsonValue(ui.profileDraft, draft)) {
+      ui.profileDraft = null;
+      toast(ui.preview
+        ? 'Alterações aplicadas nesta demonstração; elas não serão salvas após sair.'
+        : 'Perfil salvo automaticamente.', 'success');
+    } else {
+      saveAgain = true;
+    }
+    return !saveAgain;
   } catch (error) {
     S.settings = previousSettings;
     console.error('Aurora: não foi possível salvar o perfil.', error);
     toast('Não foi possível salvar o perfil. Suas alterações continuam na tela; tente novamente.', 'error');
+    renderAfterSave = true;
+    return false;
   } finally {
     ui.profileSaving = false;
-    render();
+    if (renderAfterSave) render();
+    if (saveAgain) scheduleProfileAutosave();
+    if (settingsDraftDirty()) scheduleSettingsAutosave();
   }
 }
 let habitsTemplate = null;
@@ -765,6 +801,7 @@ function normalizeSettings(s) {
   o.prefs.areaColors = normalizeHomeAreaColors(prefs.areaColors);
   o.prefs.profileAppearance = normalizeProfileAppearance(prefs.profileAppearance);
   o.prefs.financeCategoryRules = normalizeCategoryRules(prefs.financeCategoryRules);
+  o.prefs.financeBudgetSettings = normalizeBudgetSettings(prefs.financeBudgetSettings);
   o.prefs.waterGoalMl = Number.isInteger(prefs.waterGoalMl) && prefs.waterGoalMl >= 500 && prefs.waterGoalMl <= 10000 ? prefs.waterGoalMl : d.prefs.waterGoalMl;
   o.prefs.habitWaterGoals = Object.fromEntries(
     Object.entries(isPlainObject(prefs.habitWaterGoals) ? prefs.habitWaterGoals : {})
@@ -773,11 +810,13 @@ function normalizeSettings(s) {
   o.prefs.birthday = isValidBirthdayReference(prefs.birthday) ? { ...prefs.birthday } : null;
   o.prefs.birthdayCorrectionUsed = prefs.birthdayCorrectionUsed === true;
   o.prefs.financeValuesHidden = prefs.financeValuesHidden === true;
+  o.prefs.cycleDiscreet = prefs.cycleDiscreet === true;
+  o.prefs.backupReminderSnoozedUntil = typeof prefs.backupReminderSnoozedUntil === 'string' && Number.isFinite(Date.parse(prefs.backupReminderSnoozedUntil)) ? prefs.backupReminderSnoozedUntil : null;
   o.prefs.firstStepsDismissed = prefs.firstStepsDismissed === true;
   o.prefs.firstStepsStarted = prefs.firstStepsStarted === true;
   o.prefs.sample = typeof prefs.sample === 'boolean' ? prefs.sample : d.prefs.sample;
-  o.prefs.weeklyReviewReminder = prefs.weeklyReviewReminder === true;
   o.prefs.lastBackup = typeof prefs.lastBackup === 'string' && Number.isFinite(Date.parse(prefs.lastBackup)) ? prefs.lastBackup : null;
+  o.prefs.feedbackPromptNextAt = normalizeFeedbackPromptNextAt(prefs.feedbackPromptNextAt);
   o.prefs.weeklyReflection = isPlainObject(prefs.weeklyReflection)
     && isDay(prefs.weeklyReflection.weekOf)
     && typeof prefs.weeklyReflection.text === 'string'
@@ -804,7 +843,10 @@ function normalizeSettings(s) {
   if (!hexOk(L.custom)) L.custom = LOOK_DEFAULT.custom;
   o.look = L;
   const cleanL = (a, withIcon) => (Array.isArray(a) ? a : []).filter((x) => x && typeof x.name === 'string' && x.name.trim()).slice(0, 60).map((x) => ({ name: x.name.trim().slice(0, 30), color: hexOk(x.color) ? x.color : '#8b8b95', ...(withIcon ? { icon: CAT_ICONS.includes(x.icon) ? x.icon : 'tag' } : (typeof x.folder === 'string' && x.folder.trim() ? { folder: x.folder.trim().slice(0, 30) } : {})) }));
-  const cleanCategoryGroup = (a, kind) => (Array.isArray(a) ? a : []).map((category) => normalizeCategoryEntry(category, kind)).filter(Boolean).slice(0, 60);
+  const cleanCategoryGroup = (a, kind) => (Array.isArray(a) ? a : [])
+    .map((category) => normalizeCategoryEntry(category, kind, {}, true, true))
+    .filter(Boolean)
+    .slice(0, 60);
   o.lists = cleanL(s?.lists); if (!o.lists.length) o.lists = DEF_LISTS.map((x) => ({ ...x }));
   const dc = defCats(); o.cats = { out: cleanCategoryGroup(s?.cats?.out, 'out'), in: cleanCategoryGroup(s?.cats?.in, 'in') };
   if (!o.cats.out.length) o.cats.out = dc.out; if (!o.cats.in.length) o.cats.in = dc.in;
@@ -833,7 +875,6 @@ const isValidTask = (record) => isPlainObject(record)
   && optional(record, 'doneAt', (value) => value === undefined || isIsoTimestamp(value))
   && optional(record, 'time', isTime)
   && optional(record, 'repeat', (value) => Object.hasOwn(REPEATS, value))
-  && optional(record, 'remind', (value) => Number.isFinite(value) && value >= 0 && value <= 1440)
   && optional(record, 'tags', (value) => Array.isArray(value) && value.every(isText))
   && optional(record, 'notes', isText)
   && optional(record, 'order', isFiniteValue)
@@ -961,14 +1002,20 @@ function settingsIssueCount(value) {
   }
   if (isPlainObject(value.prefs)) {
     const prefs = value.prefs;
+    if (Object.hasOwn(prefs, 'profileAppearance')
+      && (!isPlainObject(prefs.profileAppearance)
+        || (Object.hasOwn(prefs.profileAppearance, 'avatarImage')
+          && !isProfileAvatarImageData(prefs.profileAppearance.avatarImage)))) issues++;
     if (Object.hasOwn(prefs, 'annualPlans') && !isValidAnnualPlans(prefs.annualPlans)) issues++;
     if (Object.hasOwn(prefs, 'birthday') && prefs.birthday !== null
       && !isValidBirthdayReference(prefs.birthday)) issues++;
     if (Object.hasOwn(prefs, 'birthdayCorrectionUsed') && typeof prefs.birthdayCorrectionUsed !== 'boolean') issues++;
     if (Object.hasOwn(prefs, 'financeValuesHidden') && typeof prefs.financeValuesHidden !== 'boolean') issues++;
+    if (Object.hasOwn(prefs, 'cycleDiscreet') && typeof prefs.cycleDiscreet !== 'boolean') issues++;
+    if (Object.hasOwn(prefs, 'backupReminderSnoozedUntil') && prefs.backupReminderSnoozedUntil !== null
+      && (!isText(prefs.backupReminderSnoozedUntil) || !Number.isFinite(Date.parse(prefs.backupReminderSnoozedUntil)))) issues++;
     if (Object.hasOwn(prefs, 'firstStepsDismissed') && typeof prefs.firstStepsDismissed !== 'boolean') issues++;
     if (Object.hasOwn(prefs, 'firstStepsStarted') && typeof prefs.firstStepsStarted !== 'boolean') issues++;
-    if (Object.hasOwn(prefs, 'weeklyReviewReminder') && typeof prefs.weeklyReviewReminder !== 'boolean') issues++;
     if (Object.hasOwn(prefs, 'menuOrder') && prefs.menuOrder !== undefined
       && !isValidMenuOrder(prefs.menuOrder)) issues++;
     if (Object.hasOwn(prefs, 'visibleMenuItems') && prefs.visibleMenuItems !== undefined
@@ -983,6 +1030,8 @@ function settingsIssueCount(value) {
     if (Object.hasOwn(prefs, 'sample') && prefs.sample !== undefined && typeof prefs.sample !== 'boolean') issues++;
     if (Object.hasOwn(prefs, 'lastBackup') && prefs.lastBackup !== undefined && prefs.lastBackup !== null
       && (!isText(prefs.lastBackup) || !Number.isFinite(Date.parse(prefs.lastBackup)))) issues++;
+    if (Object.hasOwn(prefs, 'feedbackPromptNextAt')
+      && !isValidFeedbackPromptNextAt(prefs.feedbackPromptNextAt)) issues++;
     if (Object.hasOwn(prefs, 'weeklyReflection') && prefs.weeklyReflection !== null
       && (!isPlainObject(prefs.weeklyReflection)
         || !isDay(prefs.weeklyReflection.weekOf)
@@ -1166,7 +1215,6 @@ const Persist = {
     this.store = new RelationalAccountStore(client, user.id);
     this.confirmedState = null;
     ui.persistError = '';
-    configurePushNotificationStore(this.store);
   },
   save(slice) {
     return this.saveMany([slice]);
@@ -1317,7 +1365,6 @@ const Persist = {
     this.store = null;
     this.userId = '';
     this.confirmedState = null;
-    clearPushNotificationState();
   },
 };
 async function loadAccountData() {
@@ -1368,7 +1415,6 @@ const saveSlices = (...ks) => {
   if (!saved && navigator.onLine !== false) {
     toast('Não foi possível preparar a gravação. Os dados originais continuam na tela; tente novamente.', 'error');
   }
-  if (saved && ks.some((slice) => slice === 'habits' || slice === 'tasks')) syncHabitReminderSchedule();
   return saved;
 };
 const commit = (...ks) => { if (saveSlices(...ks)) render(); };
@@ -1393,7 +1439,6 @@ function saveSlicesWithRollback(slices, snapshot, shouldRender = true, context =
     if (shouldRender) render();
     return false;
   }
-  if (!ui.preview && slices.some((slice) => slice === 'habits' || slice === 'tasks')) syncHabitReminderSchedule();
   if (shouldRender) render();
   return true;
 }
@@ -1421,6 +1466,31 @@ function moveRecordsToTrash(label, records, sourceSlices, removeRecords) {
   S.settings.prefs.trash = [...S.settings.prefs.trash.filter((item) => !isTrashExpired(item)), entry];
   removeRecords();
   return saveSlicesWithRollback(slices, snapshot) ? entry : null;
+}
+function moveFinanceTransactionsToTrash(transactions) {
+  const removed = transactions.filter((transaction) => S.finance.tx.includes(transaction));
+  if (!removed.length) return false;
+  const records = removed.map((transaction) => createTrashRecord(
+    'finance.tx',
+    transaction.id,
+    S.finance.tx.indexOf(transaction),
+    transaction,
+  ));
+  const first = removed[0];
+  const label = removed.length > 1
+    ? `Lançamentos financeiros (${removed.length})`
+    : `Lançamento: ${first.desc || first.category || 'Finanças'}`;
+  const entry = moveRecordsToTrash(label, records, ['finance'], () => {
+    const ids = new Set(removed.map((transaction) => transaction.id));
+    S.finance.tx = S.finance.tx.filter((transaction) => !ids.has(transaction.id));
+    ui.dlg = null;
+  });
+  if (entry) toast(
+    removed.length > 1 ? 'Lançamentos movidos para a lixeira.' : 'Lançamento movido para a lixeira.',
+    'action',
+    () => restoreTrashEntry(entry.id),
+  );
+  return Boolean(entry);
 }
 function trashCollection(draft, collection) {
   if (collection === 'cycleLog') return draft.cycleLog;
@@ -1534,7 +1604,7 @@ function purgeExpiredTrash() {
 /* Ícones: src/js/utils/icons.js */
 const GRAD = raw('<svg class="app-definitions" width="0" height="0" aria-hidden="true"><defs><linearGradient id="auroraGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D991AA"/><stop offset="1" stop-color="#8D4665"/></linearGradient></defs></svg>');
 const brandIcon = (size = 40) => raw(`<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="url(#auroraGrad)"/><path d="M32 14 46 48h-7.5l-2.600-6.800H28.100L25.5 48H18zm0 12.5-3.200 8.5h6.400z" fill="#fff"/><circle cx="46.5" cy="17.5" r="4" fill="#FBE7D3"/></svg>`);
-const configLink = () => h`<a class="inline-link" href="/config?weight" aria-label="Abrir Ajustes e editar o peso">Ajustes</a>`;
+const configLink = () => h`<a class="inline-link" href="${routePathFor('config?weight')}" aria-label="Abrir Ajustes e editar o peso">Ajustes</a>`;
 
 /* ========== Casca, roteamento e componentes comuns ========== */
 const ROUTE_TITLES = { inicio: 'Início', planejar: 'Planejar', financas: 'Finanças', ciclo: 'Ciclo', habitos: 'Hábitos', config: 'Ajustes' };
@@ -1544,81 +1614,12 @@ const money = (cents) => ui.route === 'financas' && ui.financeValuesHidden
   ? h`<span class="money" aria-label="Valor oculto">••••</span>`
   : h`<span class="money">${formatBRL(cents)}</span>`;
 const expenseTitle = (name) => String(name ?? '').replace(/^(\s*\p{L})/u, (first) => first.toLocaleUpperCase('pt-BR'));
-const tabLabel = (label) => h`<span class="tab-label-group"><span class="tab-label">${label}</span><i class="tab-period" aria-hidden="true">.</i></span>`;
+const tabLabel = (label) => h`<span class="tab-label-group"><span class="tab-label">${label}</span></span>`;
 const brandLink = h`<a class="brand" href="/inicio" aria-label="aurora., início">${brandIcon(36)}<span class="wordmark">aurora<i>.</i></span></a>`;
 
-const notificationCount = () => Object.keys(ui.alerts).length;
 function updateDocumentTitle() {
   const title = ROUTE_TITLES[ui.route] || 'aurora.';
-  document.title = `${notificationCount() ? `(${notificationCount()}) ` : ''}${title} | aurora.`;
-}
-function notificationButton(cls, id) {
-  const count = notificationCount();
-  return h`<button type="button" id="${id}" class="${cls} notification-trigger" data-action="toggle-notifications" aria-label="${count ? `Lembretes e notificações, ${count} ${plural(count, 'pendente', 'pendentes')}` : 'Lembretes e notificações'}" aria-expanded="${ui.notificationsOpen}" aria-controls="notification-panel" aria-haspopup="dialog" title="Lembretes e notificações">${icon('bell', 20)}${count ? h`<span class="notification-count" aria-hidden="true">${count > 99 ? '99+' : count}</span>` : ''}${cls.includes('nl') ? h`<span>Notificações</span>` : ''}</button>`;
-}
-const agoLabel = (at) => {
-  if (!at) return '';
-  const min = Math.max(0, Math.round((Date.now() - at) / 60000));
-  return min < 1 ? 'agora' : min < 60 ? `há ${min} min` : `há ${Math.floor(min / 60)} h`;
-};
-/* Lembretes de hoje que ainda vão tocar (tarefas com horário e hábitos com lembrete), só leitura dos dados existentes. */
-function upcomingReminders() {
-  const now = Date.now(), day = today(), out = [];
-  S.tasks.forEach((t) => {
-    if (t.done || t.dueDate !== day || !t.time || t.remind == null) return;
-    const fire = new Date(`${t.dueDate}T${t.time}:00`).getTime() - Number(t.remind) * 60000;
-    if (fire > now) out.push({ kind: 'task', title: t.title, at: fire, time: new Date(fire).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) });
-  });
-  S.habits.forEach((habit) => {
-    if ((habit.status || 'active') !== 'active' || !habit.remind || !habit.days.includes(pk(day).getDay()) || habitCompletedFor(habit, day) || habitIsSkipped(habit, day, day)) return;
-    const at = new Date(`${day}T${habit.remind}:00`).getTime();
-    if (at > now) out.push({ kind: 'habit', title: habit.name, at, time: habit.remind, habit });
-  });
-  recurringBillsDueOn(S.finance.tx, day).forEach((transaction) => {
-    out.push({
-      kind: 'finance',
-      title: transaction.desc || transaction.category || 'Conta fixa',
-      detail: `${brl(transaction.cents)} · ${accName(transaction.accountId)}`,
-      at: new Date(`${day}T00:00:00`).getTime(),
-      time: 'Hoje',
-    });
-  });
-  return out.sort((a, b) => a.at - b.at).slice(0, 6);
-}
-function notificationsHtml() {
-  const items = Object.entries(ui.alerts).sort(([, a], [, b]) => (b.at || b.due || 0) - (a.at || a.due || 0));
-  const upcoming = ui.notificationsOpen ? upcomingReminders() : [];
-  const remindersPaused = ui.remindersPausedUntil > Date.now();
-  const canPauseReminders = remindersPaused
-    || S.tasks.some((task) => !task.done && task.dueDate && task.time && task.remind != null)
-    || S.habits.some((habit) => (habit.status || 'active') === 'active' && habit.remind)
-    || items.length > 0
-    || upcoming.some((reminder) => reminder.kind === 'task' || reminder.kind === 'habit');
-  const kindLabel = (a) => a.kind === 'habit' ? 'Hábito' : 'Tarefa';
-  return h`<section class="notification-panel" id="notification-panel" role="dialog" aria-modal="false" aria-labelledby="notification-title" ${ui.notificationsOpen ? raw('') : raw('hidden')}>
-    <header class="notification-head"><div><h2 id="notification-title">Notificações</h2><span class="small muted">${items.length ? `${items.length} ${plural(items.length, 'pendente', 'pendentes')}` : 'Tudo em dia'}</span></div>${items.length > 1 ? h`<button type="button" class="btn ghost sm notification-clear" data-action="rem-dismiss-all">Dispensar todas</button>` : ''}<button type="button" class="ibtn dlg-close" id="notification-close" data-action="close-notifications" aria-label="Fechar notificações">${icon('close', 18)}</button></header>
-    <p class="small muted">Este painel reúne lembretes de tarefas e hábitos enquanto o Aurora está aberto. Configure horários em Planejar ou Hábitos. Para receber avisos com o app fechado — de hábitos, tarefas ou da revisão semanal — ative “Avisos fora do app” em Hábitos e permita notificações neste dispositivo.</p>
-    ${canPauseReminders ? h`<div class="notification-controls"><div><b>${remindersPaused ? 'Lembretes pausados' : 'Controle de lembretes'}</b><small>${remindersPaused ? `Pausa nesta sessão até ${new Date(ui.remindersPausedUntil).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Avisos do sistema não são afetados.` : 'Pause por uma hora nesta sessão do app; avisos do sistema não são alterados.'}</small></div><button type="button" class="btn sm" data-action="reminders-pause" aria-pressed="${String(remindersPaused)}">${remindersPaused ? 'Retomar lembretes' : 'Pausar por 1 hora'}</button></div>` : ''}
-    ${items.length ? h`<h3 class="notification-section-title">Agora</h3><div class="notification-list" aria-live="polite">${items.map(([k, a]) => {
-      const habit = a.kind === 'habit' ? S.habits.find((item) => item.id === a.id) : null;
-      return h`<article class="notification-item is-${a.kind || 'task'}" ${habit ? raw(`style="--nc:${habitColor(habit)}"`) : ''}>
-      <span class="notification-icon">${icon(habit ? habitIconKey(habit) : 'bell', 18)}</span>
-      <div class="notification-copy"><div class="notification-meta"><span class="notification-kind">${kindLabel(a)}</span><span class="notification-ago">${agoLabel(a.at)}</span><button class="ibtn notification-x" data-action="rem-dismiss" data-k="${k}" aria-label="Dispensar: ${a.title}">${icon('close', 16)}</button></div><b class="user-value">${a.title}</b><small>${a.kind === 'habit' ? `lembrete das ${a.time}` : `tarefa das ${a.time}`}</small>${a.detail ? h`<p>${a.detail}</p>` : ''}</div>
-      <div class="notification-actions">${a.kind === 'habit'
-          ? h`<button class="btn sm primary" data-action="habit-reminder-done" data-k="${k}" data-id="${a.id}">Marcar hábito</button>`
-          : h`<button class="btn sm primary" data-action="rem-done" data-k="${k}" data-id="${a.id}">Concluir</button><button class="btn sm" data-action="rem-snooze" data-k="${k}">+10 min</button><button class="btn sm" data-action="rem-snooze" data-k="${k}" data-min="60">+1 h</button>`}</div>
-    </article>`; })}</div>` : h`<div class="notification-empty">${icon('check', 20)}<b>Nenhuma notificação por enquanto</b><span>Lembretes de tarefas e hábitos aparecem aqui.</span></div>`}
-    ${upcoming.length ? h`<section class="notification-upcoming" aria-labelledby="notification-upcoming-title"><h3 id="notification-upcoming-title">Ainda hoje</h3><ul>${upcoming.map((u) => h`<li><time class="nu-time">${u.time}</time><span class="grow user-value">${u.kind === 'finance' ? `${u.title} · ${u.detail}` : u.title}</span><small>${u.kind === 'habit' ? 'hábito' : u.kind === 'finance' ? 'conta fixa' : 'tarefa'}</small></li>`)}</ul></section>` : ''}
-    ${canPauseReminders && areaOn('habits') ? h`<a class="notification-settings-link" href="/habitos">${icon('sliders', 16)}Gerenciar horários e avisos do sistema</a>` : ''}
-  </section>`;
-}
-function closeNotifications(restoreFocus = true) {
-  ui.notificationsOpen = false;
-  render();
-  if (restoreFocus) {
-    const trigger = $$('.notification-trigger').find((el) => el.getClientRects().length);
-    if (trigger) trigger.focus({ preventScroll: true });
-  }
+  document.title = `${title} | aurora.`;
 }
 function acquireActiveScrollLocks() {
   if (ui.dlg && !releaseDialogScroll) releaseDialogScroll = lockPageScroll();
@@ -1651,8 +1652,8 @@ function completionFeedback(selector) {
   });
 }
 function vibrateFeedback() {
-  if (!S.settings.prefs.vibrationEnabled || typeof navigator.vibrate !== 'function') return;
-  try { navigator.vibrate(15); } catch { /* A vibração é opcional. */ }
+  if (!S.settings.prefs.vibrationEnabled) return;
+  triggerHapticFeedback();
 }
 function updateAccessibilityLook(updates, focusId) {
   updateSettingsDraft((settings) => {
@@ -1678,7 +1679,11 @@ function shell(body) {
   const menuItems = orderMenuItems(S.settings.prefs.menuOrder, menuAreas, false, S.settings.prefs.visibleMenuItems, HIDDEN_MENU_IDS);
   const hasActiveArea = Object.values(menuAreas).some(Boolean);
   const isCurrent = (id) => id === ui.route;
-  const navLink = ({ id, label, icon: iconName, area }) => h`<a class="nav-item" href="/${id}" data-route="${id}" ${isCurrent(id) ? raw('aria-current="page"') : ''}><span class="ni">${icon(iconName, area ? 20 : 22)}${id === 'planejar' && overdue ? h`<span class="dot" aria-label="${overdue} tarefas atrasadas"></span>` : ''}</span>${tabLabel(label)}</a>`;
+  const feedbackPrompt = ui.feedbackPromptVisible ? renderFeedbackPrompt() : '';
+  // No celular a barra tem 4 espaços: 3 áreas + Mais (o "+" de criar fica no topo). As demais áreas ficam dentro do Mais.
+  const MOBILE_NAV_PRIMARY = 3;
+  const overflowItems = menuItems.slice(MOBILE_NAV_PRIMARY);
+  const navLink = ({ id, label, icon: iconName, area }, index) => h`<a class="nav-item" href="/${id}" data-route="${id}" ${index >= MOBILE_NAV_PRIMARY ? raw('data-overflow="true"') : ''} ${isCurrent(id) ? raw('aria-current="page"') : ''}><span class="ni">${icon(iconName, area ? 20 : 22)}${id === 'planejar' && overdue ? h`<span class="dot" aria-label="${overdue} tarefas atrasadas"></span>` : ''}</span>${tabLabel(label)}</a>`;
   const financeQuickActions = !areaOn('finances') ? '' : !S.finance.accounts.length
     ? h`<button type="button" data-action="quick-action-account"><span class="ni">${icon('wallet', 18)}</span><span>Criar conta financeira</span></button>`
     : ui.route === 'financas'
@@ -1686,6 +1691,7 @@ function shell(body) {
         ${S.finance.accounts.length > 1 ? h`<button type="button" data-action="quick-action-finance" data-kind="tr"><span class="ni">${icon('repeat', 18)}</span><span>Transferência</span></button>` : ''}
         <button type="button" data-action="quick-action-finance" data-kind="in"><span class="ni">${icon('plus', 18)}</span><span>Receita</span></button>
         <button type="button" data-action="quick-action-finance" data-kind="out"><span class="ni">${icon('arrowDown', 18)}</span><span>Despesa</span></button>
+        <button type="button" data-action="quick-action-bulk"><span class="ni">${icon('list', 18)}</span><span>Cadastrar vários</span></button>
         ${S.finance.accounts.some(isCredit) ? h`<button type="button" data-action="quick-action-finance" data-kind="card"><span class="ni">${icon('card', 18)}</span><span>Despesa cartão</span></button>` : ''}`
       : h`<button type="button" data-action="quick-action-transaction"><span class="ni">${icon('wallet', 18)}</span><span>Lançamento</span></button>`;
   const isFinanceRoute = ui.route === 'financas';
@@ -1698,26 +1704,48 @@ function shell(body) {
       ${financeQuickActions}
       ${!areaOn('finances') || !S.finance.accounts.length ? h`<button type="button" data-action="quick-action-expense"><span class="ni">${icon('arrowDown', 18)}</span><span>Lançar despesa</span></button>` : ''}`;
   const quickActionsHeading = isFinanceRoute ? 'Ações de Finanças' : 'Criar rapidamente';
-  const quickActions = h`<div class="nav-quick-control">
-    <button type="button" class="nav-quick-trigger iconbtn" data-action="quick-actions-toggle" title="Criar" aria-label="Ações rápidas" aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu">${icon('plus', 20)}</button>
-    <div class="quick-actions-menu" id="quick-actions-menu" role="group" aria-label="${quickActionsHeading}" ${ui.quickActionsOpen ? '' : raw('hidden')}><p class="quick-actions-heading">${quickActionsHeading}</p>${quickActionItems}</div>
+  const quickActions = h`<div class="nav-quick-control${isFinanceRoute ? ' finance-quick-control' : ''}">
+    <button type="button" class="nav-quick-trigger iconbtn${isFinanceRoute ? ' finance-fab-trigger' : ''}" data-action="quick-actions-toggle" title="Criar" aria-label="Ações rápidas" aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu">${icon('plus', 20)}</button>
+    <div class="quick-actions-menu${isFinanceRoute ? ' finance-quick-actions-menu' : ''}" id="quick-actions-menu" role="group" aria-label="${quickActionsHeading}" ${ui.quickActionsOpen ? '' : raw('hidden')}><p class="quick-actions-heading">${quickActionsHeading}</p>${quickActionItems}</div>
   </div>`;
-  const mobileQuickActionsTrigger = h`<button type="button" class="iconbtn mobile-nav-create-trigger" data-action="quick-actions-toggle" title="Criar" aria-label="Ações rápidas" aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu"><span class="ni">${icon('plus', 20)}</span><span class="mobile-nav-label">Criar</span></button>`;
+  // Em Finanças o menu fica na camada do botão flutuante (desktop); no celular o "+" do topo abre esse mesmo menu.
+  const headerQuickActions = isFinanceRoute
+    ? h`<button type="button" class="nav-quick-trigger iconbtn finance-header-trigger" data-action="quick-actions-toggle" title="Criar" aria-label="Ações rápidas" aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu">${icon('plus', 20)}</button>`
+    : quickActions;
+  const financeQuickActionsBackdrop = isFinanceRoute && ui.quickActionsOpen
+    ? h`<button type="button" class="finance-actions-backdrop" data-action="quick-actions-toggle" aria-label="Fechar ações financeiras"></button>`
+    : '';
+  const financeQuickActionsLayer = isFinanceRoute ? h`${financeQuickActionsBackdrop}${quickActions}` : '';
+  const hasOverflow = overflowItems.length > 0;
+  const overflowCurrent = overflowItems.some(({ id }) => isCurrent(id));
+  const accountAppearance = normalizeProfileAppearance(S.settings.prefs.profileAppearance);
   const profileMenu = h`<details class="profile-menu-control">
-    <summary class="profile-link iconbtn profile-menu-trigger" aria-label="Menu da conta" title="Conta" aria-controls="profile-menu"><span class="ni">${icon('user', 20)}</span><span class="mobile-nav-label">Conta</span></summary>
-    <div class="profile-menu-panel" id="profile-menu" role="group" aria-label="Menu da conta">
-      <a class="profile-menu-item" href="/config">${icon('user', 18)}<span>Perfil e ajustes</span></a>
+    <summary class="profile-link iconbtn profile-menu-trigger${overflowCurrent ? ' is-current' : ''}" aria-label="${hasOverflow ? 'Mais áreas' : 'Menu da conta'}" title="${hasOverflow ? 'Mais' : 'Conta'}" aria-controls="profile-menu">${hasOverflow ? h`<span class="ni ni-account">${icon('user', 20)}</span><span class="ni ni-more">${icon('more', 20)}</span>` : profileAvatarMarkup(accountAppearance, 'profile-menu-avatar', 20)}<span class="mobile-nav-label">${tabLabel(hasOverflow ? 'Mais' : 'Conta')}</span></summary>
+  </details>`;
+  const headerProfileMenu = h`<details class="profile-menu-control">
+    <summary class="profile-link iconbtn profile-menu-trigger" aria-label="Perfil e conta" title="Perfil e conta" aria-controls="profile-menu">${profileAvatarMarkup(accountAppearance, 'profile-menu-avatar', 20)}</summary>
+  </details>`;
+  const profileMenuPanel = h`<div class="profile-menu-panel" id="profile-menu" role="group" aria-label="Perfil e navegação">
+    ${hasOverflow ? h`<div class="nav-overflow-group" role="group" aria-label="Mais áreas">${overflowItems.map(({ id, label, icon: iconName }) => h`<a class="profile-menu-item nav-overflow-item" href="/${id}" data-route="${id}" ${isCurrent(id) ? raw('aria-current="page"') : ''}>${icon(iconName, 18)}<span>${label}</span></a>`)}</div>` : ''}
+    <a class="profile-menu-item profile-menu-account-item" href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
+    ${accountSession?.user && !ui.preview ? h`<button class="profile-menu-item profile-menu-signout profile-menu-account-item" type="button" data-account-signout><span>Sair da conta</span></button>` : ''}
+  </div>`;
+  const headerAccountMenu = h`<details class="header-account-control">
+    <summary class="iconbtn header-account-trigger" aria-label="Perfil e conta" title="Perfil e conta">${profileAvatarMarkup(accountAppearance, 'profile-menu-avatar', 20)}</summary>
+    <div class="header-account-panel" role="group" aria-label="Perfil e conta">
+      <a class="profile-menu-item" href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
       ${accountSession?.user && !ui.preview ? h`<button class="profile-menu-item profile-menu-signout" type="button" data-account-signout><span>Sair da conta</span></button>` : ''}
     </div>
   </details>`;
-  const navMenuItems = [...menuItems.map(navLink), profileMenu];
-  const navMiddle = Math.floor(navMenuItems.length / 2);
-  const navItems = h`${navMenuItems.slice(0, navMiddle)}${mobileQuickActionsTrigger}${navMenuItems.slice(navMiddle)}${!hasActiveArea ? h`<a class="nav-enable-areas" href="/config?section=areas-navigation" data-action="areas-nav-open"><span class="ni">${icon('plus', 22)}</span><span>Ativar áreas</span></a>` : ''}`;
+  const navLinks = menuItems.map(navLink);
+  const navItems = h`${navLinks}${profileMenu}${!hasActiveArea ? h`<a class="nav-enable-areas" href="${routePathFor('config?section=areas-navigation')}" data-action="areas-nav-open"><span class="ni">${icon('plus', 22)}</span><span>Ativar áreas</span></a>` : ''}`;
   return h`${GRAD}<a class="skip" href="#main" data-action="skip">Pular para o conteúdo principal</a><div class="app${ui.preview ? ' preview-shell' : ''}">
-    <header class="topbar">${brandLink}<nav class="nav" id="primary-navigation" aria-label="Principal">${navItems}</nav><div class="header-actions">${quickActions}${modeBtn('iconbtn theme-trigger')}${notificationButton('iconbtn', 'notification-top')}<button type="button" class="iconbtn mobile-refresh-trigger" data-action="reload-app" aria-label="Atualizar app" title="Atualizar app">${icon('refresh', 20)}</button></div></header>
+    <div class="pull-refresh-indicator" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true"><span class="pull-refresh-icon" aria-hidden="true">${icon('refresh', 20)}</span><span class="pull-refresh-label"></span></div>
+    <header class="topbar">${brandLink}<nav class="nav" id="primary-navigation" aria-label="Principal">${navItems}</nav>${profileMenuPanel}<div class="header-actions">${headerQuickActions}${modeBtn('iconbtn theme-trigger')}${headerProfileMenu}${headerAccountMenu}</div></header>
+    ${financeQuickActionsLayer}
     <main class="main" id="main" data-route="${ui.route}" tabindex="-1">
+      ${feedbackPrompt}
       ${persistenceNotice()}
-      ${notificationsHtml()}
       ${navigator.onLine === false ? h`<div class="notice warn offline-banner" role="status">${icon('alert', 18)}<span>Sem conexão com a internet. Alterações feitas offline não serão salvas; conecte-se e tente novamente.</span></div>` : ''}
       ${body}
       ${saveLabel ? h`<div class="app-status save-indicator" data-status="${ui.persistFailed.size || saveStatus === 'warning' ? 'warning' : saveStatus}" role="status" aria-live="polite">${saveLabel}</div>` : ''}
@@ -1732,7 +1760,7 @@ function persistenceNotice() {
   let action;
   if (ui.persistBlocked.size || Object.keys(ui.integrityIssues).length) {
     message = 'Alguns dados precisam de revisão; alterações estão bloqueadas para evitar perda.';
-    action = h`<a class="btn sm" href="/config?section=data">Revisar dados</a>`;
+    action = h`<a class="btn sm" href="${routePathFor('config?section=data')}">Revisar dados</a>`;
   } else if (syncState.conflicts.size) {
     message = 'Sua conta foi alterada em outro dispositivo. Recarregue os dados para continuar.';
     action = h`<button type="button" class="btn sm" data-action="reload-app">Recarregar dados da conta</button>`;
@@ -1740,8 +1768,8 @@ function persistenceNotice() {
     message = 'Suas alterações ainda não foram salvas. Confira sua conexão e tente novamente.';
     action = h`<button type="button" class="btn sm" data-action="persist-retry" ${navigator.onLine ? '' : raw('disabled')}>Tentar novamente</button>`;
   } else {
-    message = 'Alguns dados não puderam ser carregados ou salvos. Confira Dados e backup.';
-    action = h`<a class="btn sm" href="/config?section=data">Ver dados e backup</a>`;
+    message = 'Alguns dados não puderam ser carregados ou salvos. Confira Dados e recuperação.';
+    action = h`<a class="btn sm" href="${routePathFor('config?section=data')}">Ver dados e recuperação</a>`;
   }
   return h`<div class="notice warn save-problem-banner" role="alert">${icon('alert', 18)}<span class="save-problem-copy">${message}</span>${action}</div>`;
 }
@@ -1757,26 +1785,58 @@ function weeklyReviewView() {
     (day) => waterGoalReached(waterMlForDay(S.water, day), waterGoal),
   );
   const week = weekDays(today(), weekStartDay());
+  const weekMoney = areaOn('finances') && S.finance.accounts.length
+    ? {
+      hidden: S.settings.prefs.financeValuesHidden === true,
+      spending: weekSpending(S.finance.tx, week[0], today()),
+      dues: upcomingDueItems().filter((item) => item.date >= review.nextWeek.start && item.date <= review.nextWeek.end),
+    }
+    : null;
+  const savedReflection = S.settings.prefs.weeklyReflection;
+  const currentReflection = savedReflection?.weekOf === week[0] ? savedReflection.text : '';
   const formatDay = (day) => {
     const [year, month, date] = day.split('-').map(Number);
     return `${date} de ${MESES_L[month - 1]} de ${year}`;
   };
   return h`<div class="weekly-review">
-    <section class="weekly-review-hero"><div><span>Revisão gentil</span><h2>Sua semana<i>.</i></h2><p>De ${formatDay(week[0])} a ${formatDay(week[6])}. Cada passo conta, no seu tempo.</p></div></section>
+    <section class="weekly-review-hero"><div><span>Revisão gentil</span><h2>Sua semana</h2><p>De ${formatDay(week[0])} a ${formatDay(week[6])}. Cada passo conta, no seu tempo.</p></div></section>
     <section class="card weekly-review-main" aria-label="Resumo da semana">
       <div class="review-stats">
         <div class="stat"><b>${review.tasks.completed}</b><span>Tarefas concluídas</span></div>
+        <div class="stat"><b>${review.tasks.pending}</b><span>Pendentes nesta semana</span></div>
         <div class="stat"><b>${review.waterDays}</b><span>Dias com meta de água</span></div>
         <div class="stat"><b>${review.habits.onTrack}</b><span>Hábitos em dia</span></div>
       </div>
     </section>
-    <section class="card weekly-reflection" aria-labelledby="weekly-reflection-title">
-      <div class="head"><div><p class="section-kicker">Um convite, sem pressa</p><h2 id="weekly-reflection-title">O que você quer levar para a próxima semana?</h2></div></div>
-      <p class="small muted">Se quiser, escolha uma opção. Ela será adicionada somente como anotação à sua lista de tarefas.</p>
-      <div class="weekly-review-choices" role="group" aria-label="Respostas rápidas">
-        ${['Menos tarefas', 'Mais pausas', 'Manter assim'].map((choice) => h`<button type="button" class="btn" data-action="weekly-note" data-v="${choice}">${choice}</button>`)}
-      </div>
+    ${weekMoney ? h`<section class="card weekly-review-money" aria-labelledby="weekly-money-title">
+      <div class="head"><h3 id="weekly-money-title">Dinheiro da semana</h3></div>
+      <p>${weekMoney.hidden ? 'Valores ocultos.' : h`Você gastou <b>${brl(weekMoney.spending.current)}</b> até hoje.`}${!weekMoney.hidden && weekMoney.spending.hasPrevious ? h` Na semana passada, no mesmo trecho, foram ${brl(weekMoney.spending.previous)}.` : ''}</p>
+      ${weekMoney.dues.length ? h`<p class="small muted">Vencem na próxima semana: ${weekMoney.dues.slice(0, 3).map((item) => `${item.label}${weekMoney.hidden ? '' : ` (${brl(item.cents)})`}`).join(', ')}${weekMoney.dues.length > 3 ? ` e mais ${weekMoney.dues.length - 3}` : ''}.</p>` : h`<p class="small muted">Nenhuma conta vence na próxima semana.</p>`}
+    </section>` : ''}
+    <section class="card weekly-review-tasks" aria-labelledby="weekly-overdue-title">
+      <div class="head"><h3 id="weekly-overdue-title">Tarefas atrasadas</h3><span class="small muted">${review.tasks.overdue}</span></div>
+      ${review.tasks.overdueTasks.length
+        ? h`<ul class="list">${review.tasks.overdueTasks.map((task) => taskRow(task))}</ul>`
+        : h`<p class="small muted" role="status">Nenhuma tarefa atrasada.</p>`}
     </section>
+    <section class="card weekly-review-tasks" aria-labelledby="weekly-next-title">
+      <div class="head"><div><h3 id="weekly-next-title">Próxima semana</h3><p class="small muted">${formatDay(review.nextWeek.start)} a ${formatDay(review.nextWeek.end)}</p></div><span class="small muted">${review.nextWeek.tasks.length} pendente(s)</span></div>
+      ${review.nextWeek.tasks.length
+        ? h`<ul class="list">${review.nextWeek.tasks.map((task) => taskRow(task, true))}</ul>`
+        : h`<p class="small muted" role="status">Nenhuma tarefa planejada para a próxima semana.</p>`}
+    </section>
+    ${currentReflection && !ui.reflectionEditing
+      ? h`<section class="card weekly-reflection is-answered" aria-labelledby="weekly-reflection-title">
+      <div class="head"><div><p class="section-kicker">Para a próxima semana</p><h2 id="weekly-reflection-title">${currentReflection}</h2></div><button type="button" class="btn sm" data-action="weekly-reflection-edit">Mudar</button></div>
+      <p class="small muted" role="status">Sua resposta está salva na revisão desta semana.</p>
+    </section>`
+      : h`<section class="card weekly-reflection" aria-labelledby="weekly-reflection-title">
+      <div class="head"><div><p class="section-kicker">Um convite, sem pressa</p><h2 id="weekly-reflection-title">O que você quer levar para a próxima semana?</h2></div></div>
+      <p class="small muted">Se quiser, escolha uma opção. Sua resposta ficará salva na revisão semanal.</p>
+      <div class="weekly-review-choices" role="group" aria-label="Respostas rápidas">
+        ${['Menos tarefas', 'Mais pausas', 'Manter assim'].map((choice) => h`<button type="button" class="btn" data-action="weekly-reflection-save" data-v="${choice}" aria-pressed="${String(currentReflection === choice)}">${choice}</button>`)}
+      </div>
+    </section>`}
   </div>`;
 }
 
@@ -1785,10 +1845,13 @@ function profileGreeting(style) {
   if (style === 'oi') return 'Oi';
   return timeBasedGreeting();
 }
-function profileAvatarMarkup(appearance, className = 'profile-greeting-avatar') {
+function profileAvatarMarkup(appearance, className = 'profile-greeting-avatar', iconSize = 22) {
   const profileAppearance = normalizeProfileAppearance(appearance);
   const color = PALETTES[profileAppearance.avatarColor]?.[1] || PALETTES.rose[1];
-  return h`<span class="${className}" style="--profile-avatar-color:${color}" aria-hidden="true">${icon(profileAppearance.avatar, 22)}</span>`;
+  const content = profileAppearance.avatarImage
+    ? h`<img class="profile-avatar-image" src="${profileAppearance.avatarImage}" alt="">`
+    : icon(profileAppearance.avatar, iconSize);
+  return h`<span class="${className}" style="--profile-avatar-color:${color}" aria-hidden="true">${content}</span>`;
 }
 const PAGE_CONTEXT = {
   Planejar: ['Tarefas e prazos', 'Crie tarefas, organize a semana e acompanhe itens atrasados.'],
@@ -1799,10 +1862,10 @@ const PAGE_CONTEXT = {
 };
 const pageTitle = (title, action = '') => {
   const [eyebrow, description] = PAGE_CONTEXT[title] || [];
-  return h`<header class="page-title"><div class="page-title-copy">${eyebrow ? h`<span class="page-title-eyebrow">${eyebrow}</span>` : ''}<h1>${title}<i>.</i></h1>${description ? h`<p>${description}</p>` : ''}</div>${action}</header>`;
+  return h`<header class="page-title"><div class="page-title-copy">${eyebrow ? h`<span class="page-title-eyebrow">${eyebrow}</span>` : ''}<h1>${title}</h1>${description ? h`<p>${description}</p>` : ''}</div>${action}</header>`;
 };
-const empty = (title, text, action = '', iconName = 'sparkles') => h`<section class="empty" role="status" aria-live="polite" aria-label="${title}"><span class="eic" aria-hidden="true">${icon(iconName, 28)}</span><div class="empty-copy"><b>${title}</b><span>${text}</span></div>${action ? h`<div class="empty-action">${action}</div>` : ''}</section>`;
-const areaEmpty = (title, description, action, iconName = 'sparkles', headingLevel = 'h3', className = '') => emptyState({
+const empty = (title, text, action = '', iconName = 'inbox') => h`<section class="empty" role="status" aria-live="polite" aria-label="${title}"><span class="eic" aria-hidden="true">${icon(iconName, 28)}</span><div class="empty-copy"><b>${title}</b><span>${text}</span></div>${action ? h`<div class="empty-action">${action}</div>` : ''}</section>`;
+const areaEmpty = (title, description, action, iconName = 'inbox', headingLevel = 'h3', className = '') => emptyState({
   title,
   description,
   action,
@@ -1886,19 +1949,29 @@ function applyTheme(theme) {
   r.setAttribute('data-motion', L.reduceMotion ? 'reduce' : 'normal');
   const themeColor = getComputedStyle(r).getPropertyValue('--bg').trim();
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = themeColor; });
+  syncNativeAppearance(effectiveMode);
 }
 const systemThemeQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 let headerScrollFrame = 0;
+// Altura real do cabeçalho fixo (muda ao rolar); os títulos de dia das listas grudam logo abaixo dele.
+function syncTopbarOffset() {
+  const topbar = document.querySelector('.app > .topbar');
+  if (topbar) document.documentElement.style.setProperty('--topbar-stick', `${topbar.offsetHeight}px`);
+}
 // O atributo no documento persiste quando o shell é renderizado novamente.
 function syncHeaderScrollState() {
   if (headerScrollFrame) return;
   headerScrollFrame = requestAnimationFrame(() => {
     if (window.scrollY > 28) document.documentElement.setAttribute('data-scrolled', 'true');
     else document.documentElement.removeAttribute('data-scrolled');
+    syncTopbarOffset();
     headerScrollFrame = 0;
   });
 }
 window.addEventListener('scroll', syncHeaderScrollState, { passive: true });
+document.addEventListener('transitionend', (event) => {
+  if (event.target instanceof Element && event.target.matches('.app > .topbar')) syncTopbarOffset();
+});
 syncHeaderScrollState();
 if (systemThemeQuery) {
   const updateSystemTheme = () => { if (settingsView().look.mode === 'auto') applyTheme(); };
@@ -1957,26 +2030,107 @@ function restoreDialogOpener(opener) {
 function cycleDataConsentGate() {
   return h`${pageTitle('Ciclo')}
     <section class="card cycle-consent-card" aria-labelledby="cycle-consent-title">
-      <span class="section-kicker">Consentimento específico</span>
-      <h2 id="cycle-consent-title">Antes de abrir Ciclo<i>.</i></h2>
-      <p>Os registros de ciclo menstrual e sintomas são dados pessoais sensíveis de saúde. Usamos o que você escolher registrar para mostrar períodos, histórico e estimativas nesta área. Os registros ficam associados à sua conta e não são criptografados de ponta a ponta.</p>
-      <p>Você pode recusar e continuar usando as outras áreas. Se retirar o consentimento depois, Ciclo será bloqueado; os registros já salvos permanecerão na conta até que você solicite a exclusão ou apague a conta.</p>
+      <h2 id="cycle-consent-title">Usar dados no Ciclo<i>?</i></h2>
+      <p>O Ciclo pode guardar apenas os dados que você decidir registrar, como fluxo, sintomas, atividades, peso e medicações.</p>
+      <p>Você pode retirar o consentimento depois. Nesse caso, o Ciclo fica bloqueado, mas seus registros não são apagados. Veja como excluir dados na <a href="/privacy.html" data-legal-document="privacy" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.</p>
       <form class="cycle-consent-form" data-form="cycle-data-consent">
-        <label class="cycle-consent-check"><input type="checkbox" name="cycleConsent" required ${ui.cycleConsentBusy ? raw('disabled') : ''}><span>Consinto especificamente com o tratamento dos dados de saúde que eu registrar na área Ciclo para oferecer esses recursos.</span></label>
-        <p>Leia a <a href="/privacy.html" data-legal-document="privacy" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> para detalhes e formas de retirar o consentimento.</p>
+        <label class="cycle-consent-check"><input type="checkbox" name="cycleConsent" required ${ui.cycleConsentBusy ? raw('disabled') : ''}><span>Permito que o Aurora use esses dados no Ciclo.</span></label>
         <p class="notice warn" role="alert" ${ui.cycleConsentError ? '' : raw('hidden')}>${ui.cycleConsentError}</p>
         <div class="row cycle-consent-actions"><button class="btn primary" type="submit" ${ui.cycleConsentBusy ? raw('disabled aria-busy="true"') : ''}>${ui.cycleConsentBusy ? 'Registrando…' : 'Concordar e abrir Ciclo'}</button><a class="btn back" href="/inicio">Agora não</a></div>
       </form>
     </section>`;
 }
+// A transição entre telas segue a ordem das abas: avançar entra pela direita, voltar pela esquerda.
+function setRouteDirection(from, to) {
+  const order = [...document.querySelectorAll('.topbar .nav [data-route]')].map((link) => link.dataset.route);
+  const position = (route) => {
+    const index = order.indexOf(route);
+    return index < 0 ? order.length : index;
+  };
+  document.documentElement.dataset.routeDir = position(to) >= position(from) ? 'forward' : 'back';
+}
+const clearRouteDirection = () => { delete document.documentElement.dataset.routeDir; };
 function render() {
+  if (!ui.preview && !S.settings.prefs.sample) {
+    const day = today();
+    void updateAppIconBadge(homeBadgeCount({
+      tasks: S.tasks,
+      habits: S.habits,
+      day,
+      weekday: pk(day).getDay(),
+      habitsEnabled: areaOn('habits'),
+      isComplete: habitCompletedFor,
+      isSkipped: (habit, targetDay) => habitIsSkipped(habit, targetDay, targetDay),
+    }));
+  }
+  maybeShowFeedbackPrompt();
   const routeChanged = renderedRoute !== null && renderedRoute !== ui.route;
   const reducedMotion = prefersReducedMotion(settingsView().look.reduceMotion);
+  if (routeChanged && !reducedMotion) setRouteDirection(renderedRoute, ui.route);
   if (routeChanged && !reducedMotion && typeof document.startViewTransition === 'function') {
-    document.startViewTransition(() => renderApp(true, true));
+    const transition = document.startViewTransition(() => renderApp(true, true));
+    transition.finished.catch(() => {}).finally(clearRouteDirection);
     return;
   }
+  if (routeChanged && !reducedMotion) setTimeout(clearRouteDirection, 400);
   renderApp(routeChanged, false);
+}
+
+function maybeShowFeedbackPrompt() {
+  if (ui.feedbackPromptVisible) return;
+  if (ui.feedbackPromptScheduleAttempted) {
+    if (syncState.pending.size || syncState.failed.size || ui.persistFailed.size) return;
+    ui.feedbackPromptScheduleAttempted = false;
+  }
+  if (ui.preview
+    || !accountSession
+    || ui.route !== 'inicio'
+    || !profileSetupComplete()
+    || S.settings.prefs.sample
+    || ui.dlg
+    || ui.profileDraft
+    || ui.profileSaving
+    || ui.settingsDraft
+    || ui.settingsSaving
+    || ui.persistBlocked.has('settings')
+    || ui.persistFailed.size
+    || syncState.pending.size
+    || syncState.failed.size
+    || navigator.onLine === false) return;
+
+  const now = Date.now();
+  const previousNextAt = S.settings.prefs.feedbackPromptNextAt;
+  const nextAtMs = typeof previousNextAt === 'string' ? Date.parse(previousNextAt) : NaN;
+  const hasNextAt = Number.isFinite(nextAtMs);
+  if (hasNextAt && !isFeedbackPromptDue(previousNextAt, now)) return;
+
+  ui.feedbackPromptScheduleAttempted = true;
+  S.settings.prefs.feedbackPromptNextAt = feedbackPromptNextAt(now);
+  if (!saveSlices('settings')) {
+    S.settings.prefs.feedbackPromptNextAt = previousNextAt;
+    return;
+  }
+  if (hasNextAt) ui.feedbackPromptVisible = true;
+}
+
+/* Esqueleto de página: aparece se uma área carregada sob demanda demorar, no lugar de uma tela parada. */
+const ROUTE_SKELETON_HTML = `<div class="skeleton-page" role="status" aria-live="polite"><span class="sr">Carregando…</span><div aria-hidden="true">
+  <div class="skeleton-card"><span class="skeleton skeleton-title"></span><span class="skeleton skeleton-line-lg"></span><span class="skeleton skeleton-line-md"></span></div>
+  <div class="skeleton-card"><span class="skeleton skeleton-line-sm"></span><span class="skeleton skeleton-block"></span><span class="skeleton skeleton-block"></span></div>
+  <div class="skeleton-card"><span class="skeleton skeleton-line-md"></span><span class="skeleton skeleton-block"></span></div>
+</div></div>`;
+function scheduleRouteSkeleton(delay = 120) {
+  const timer = setTimeout(() => {
+    const main = document.querySelector('.app > .main');
+    if (!main || main.dataset.skeleton) return;
+    main.dataset.skeleton = 'true';
+    main.setAttribute('aria-busy', 'true');
+    main.innerHTML = ROUTE_SKELETON_HTML;
+  }, delay);
+  return () => {
+    clearTimeout(timer);
+    return Boolean(document.querySelector('.app > .main[data-skeleton]'));
+  };
 }
 function renderApp(routeChanged, viewTransition) {
   acquireActiveScrollLocks();
@@ -2100,8 +2254,6 @@ function registerPwaSupport() {
       } catch (error) {
         pwaSupportPromise = null;
         console.error('O Aurora não conseguiu iniciar o suporte offline.', error);
-        ui.habitPushNotice = pushNotificationErrorMessage(new Error('service-worker'));
-        if (ui.route === 'habitos') render();
         return null;
       }
     })();
@@ -2176,11 +2328,11 @@ function scheduleRouteRender() {
 function hasUnsavedSettingsChanges() {
   return Boolean(ui.profileDraft);
 }
-async function confirmLeavingSettingsRoute(route) {
+async function savePendingProfileDraft() {
   if (!hasUnsavedSettingsChanges()) return true;
-  const next = routeFromLocation(new URL(route.startsWith('/') ? route : routePathFor(route), location.href), new Set(Object.keys(ROUTES))).route;
-  if (ui.route === 'config' && next === 'config') return true;
-  return await confirmInDialog('Sair sem salvar?');
+  clearTimeout(profileAutosaveTimer);
+  profileAutosaveTimer = null;
+  return await saveProfileDraft();
 }
 function nav(route) {
   const requestedPath = route.startsWith('/') ? route : routePathFor(route);
@@ -2196,13 +2348,8 @@ function nav(route) {
   const currentPath = `${location.pathname}${location.search}`;
   const nextPath = `${destinationUrl.pathname}${destinationUrl.search}`;
   if (hasUnsavedSettingsChanges() && nextRoute !== ui.route) {
-    void confirmLeavingSettingsRoute(route).then((confirmed) => {
-      if (!confirmed) return;
-      if (ui.profileDraft) ui.profileDraft = null;
-      if (settingsDraftDirty()) {
-        ui.settingsDraft = null;
-        ui.settingsDraftBase = null;
-      }
+    void savePendingProfileDraft().then((saved) => {
+      if (!saved) return;
       history.pushState(null, '', destination);
       onRoute();
     });
@@ -2239,10 +2386,10 @@ function loadFinanceModules() {
     import('./features/finance/view.js'),
   ]).then(([dialogs, view]) => {
     financeDialogViews = dialogs.createFinanceDialogViews({
-      ui, S, catNames, CAT_ICONS, CATEGORY_ICON_LABELS, LIST_COLORS,
+      ui, S, catNames, topCategoryNames, categoryMatch, CAT_ICONS, CATEGORY_ICON_LABELS, LIST_COLORS,
       accountOptionLabel, accById, isCredit, expenseTitle,
       categoryInfo: catInfo, recById: (...args) => recById(...args), today, dlgWrap, dlgField, closeBtn,
-      anticipationCandidates,
+      anticipationCandidates, money, accName,
     });
     financePrivacyNotice = view.financePrivacyNotice;
     renderFinanceView = view.renderFinanceView;
@@ -2328,7 +2475,7 @@ function onRoute() {
   const resolved = routeFromLocation(location, new Set(Object.keys(ROUTES)), fallbackRoute);
   if (resolved.route === 'ciclo' && !canAccessCycle(S.settings.profile, ui.preview)) {
     const hasProfileSex = Boolean(S.settings.profile.sex);
-    const destination = hasProfileSex ? '/inicio' : '/config?section=profile';
+    const destination = hasProfileSex ? '/inicio' : routePathFor('config?section=profile');
     history.replaceState(null, '', destination);
     resolved.route = hasProfileSex ? 'inicio' : 'config';
     resolved.query = hasProfileSex ? '' : 'section=profile';
@@ -2338,9 +2485,12 @@ function onRoute() {
       : 'Preencha sua identidade de gênero em Ajustes → Seu perfil. Ciclo está disponível apenas para mulheres.', 'info');
   }
   if (resolved.route === 'ciclo' && !cycleDialogViews) {
+    const stopSkeleton = scheduleRouteSkeleton();
     void loadCycleModules().then(() => {
+      stopSkeleton();
       if (routeFromLocation(location, new Set(Object.keys(ROUTES))).route === 'ciclo') onRoute();
     }).catch((error) => {
+      if (stopSkeleton()) render();
       console.error('Aurora: não foi possível carregar a área de Ciclo.', error);
       history.replaceState(null, '', '/inicio');
       toast('Não foi possível carregar Ciclo. Atualize a página e tente novamente.', 'error');
@@ -2348,9 +2498,12 @@ function onRoute() {
     return;
   }
   if (resolved.route === 'financas' && !financeDialogViews) {
+    const stopSkeleton = scheduleRouteSkeleton();
     void loadFinanceModules().then(() => {
+      stopSkeleton();
       if (routeFromLocation(location, new Set(Object.keys(ROUTES))).route === 'financas') onRoute();
     }).catch((error) => {
+      if (stopSkeleton()) render();
       console.error('Aurora: não foi possível carregar a área de Finanças.', error);
       history.replaceState(null, '', '/inicio');
       toast('Não foi possível carregar Finanças. Atualize a página e tente novamente.', 'error');
@@ -2360,12 +2513,9 @@ function onRoute() {
   if (resolved.replacePath) history.replaceState(null, '', resolved.replacePath);
   if (wasBooted && previousRoute === 'config' && resolved.route !== 'config' && hasUnsavedSettingsChanges()) {
     const destination = `${location.pathname}${location.search}${location.hash}`;
-    history.replaceState(history.state, '', `${routePathFor('config')}?section=${encodeURIComponent(ui.settingsTab)}`);
-    void confirmLeavingSettingsRoute(destination).then((confirmed) => {
-      if (!confirmed) return;
-      ui.profileDraft = null;
-      ui.settingsDraft = null;
-      ui.settingsDraftBase = null;
+    history.replaceState(history.state, '', routePathFor(`config?section=${encodeURIComponent(ui.settingsTab)}`));
+    void savePendingProfileDraft().then((saved) => {
+      if (!saved) return;
       history.replaceState(history.state, '', destination);
       onRoute();
     });
@@ -2382,7 +2532,7 @@ function onRoute() {
   }
   const routeChanged = wasBooted && previousRoute !== ui.route;
   if (routeChanged) routeScrollPositions.set(previousRoute, previousScroll);
-  const targetFocus = query === 'weight' ? 'pk' : null;
+  const targetFocus = new URLSearchParams(query).has('weight') ? 'pk' : null;
   const requestedSettingsTab = settingsTabId(new URLSearchParams(query).get('section'));
   if (ui.route === 'config') {
     ui.settingsTab = SETTINGS_SECTIONS.some(([id]) => id === requestedSettingsTab)
@@ -2415,118 +2565,8 @@ function onRoute() {
 
 /* ========== Páginas: Início, Planejar, Foco ========== */
 const todayTasks = () => selectTodayTasks(S.tasks, today());
-async function syncHabitReminderSchedule() {
-  const status = getPushNotificationStatus();
-  if (!status.enabled) return false;
-  try {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    const now = Date.now();
-    const reminders = S.habits
-      .filter((habit) => habit.status === 'active' && habit.remind && isTime(habit.remind))
-      .map((habit, index) => ({
-        id: `habit-${index}`,
-        days: [...habit.days],
-        time: habit.remind,
-        timeZone,
-        skipDate: habitCompletedFor(habit, today()) || habitIsSkipped(habit, today(), today()) ? today() : null,
-      }));
-    const weeklyReviewReminders = buildWeeklyReviewPushReminder(
-      S.settings.prefs.weeklyReviewReminder,
-      now,
-      timeZone,
-    );
-    const taskReminders = buildTaskPushReminders(
-      S.tasks,
-      now,
-      MAX_TASK_REMINDERS - weeklyReviewReminders.length,
-    );
-    const allTaskReminders = [...taskReminders, ...weeklyReviewReminders].sort((left, right) => left.at - right.at);
-    if (reminders.length) await scheduleHabitPushReminders(reminders);
-    else await cancelHabitPushReminders();
-    if (allTaskReminders.length) await scheduleTaskPushReminders(allTaskReminders);
-    else await cancelTaskPushReminders();
-    ui.habitPushNotice = reminders.length || allTaskReminders.length
-      ? `Lembretes atualizados. A entrega depende da rede, do serviço e das permissões ${getPushNotificationStatus().native ? 'do dispositivo' : 'do navegador'}.`
-      : 'Não há lembretes de hábitos, tarefas ou da revisão semanal para agendar.';
-    return true;
-  } catch (error) {
-    ui.habitPushNotice = `Não foi possível atualizar os lembretes fora do app: ${pushNotificationErrorMessage(error)}`;
-    return false;
-  }
-}
-function toggleHabitPush() {
-  if (ui.pushBusy) return;
-  const wasEnabled = getPushNotificationStatus().enabled;
-  let operation;
-  try {
-    operation = wasEnabled ? disablePushNotifications() : enablePushNotifications();
-  } catch (error) {
-    ui.habitPushNotice = pushNotificationErrorMessage(error);
-    render();
-    return;
-  }
-  ui.pushBusy = true;
-  ui.habitPushNotice = wasEnabled ? 'Desativando avisos…' : 'Solicitando permissão e configurando avisos…';
-  render();
-  Promise.resolve(operation).then(async () => {
-    if (wasEnabled) {
-      ui.habitPushNotice = 'Avisos desativados neste dispositivo.';
-      return;
-    }
-    await syncHabitReminderSchedule();
-  }).catch((error) => {
-    ui.habitPushNotice = `Não foi possível ${wasEnabled ? 'desativar' : 'ativar'} os avisos: ${pushNotificationErrorMessage(error)}`;
-  }).finally(() => {
-    ui.pushBusy = false;
-    render();
-  });
-}
 const habitCompletedFor = (habit, day) => habitIsComplete(habit, day);
-const sampleBanner = () => S.settings.prefs.sample ? h`<div class="notice warn sample-banner" role="note">${icon('info', 18)}<div class="grow">Você está vendo dados de exemplo. Eles ajudam a conhecer o app, mas não são seus.</div><button class="btn sm" data-action="clear-sample">Limpar exemplos</button></div>` : '';
-function backupReminderStatusForApp(now = Date.now()) {
-  if (S.settings.prefs.sample || ui.backupReminderHidden) return null;
-  const activityAt = [
-    ...S.tasks.map((task) => Number(task.createdAt)),
-    ...S.finance.tx.map((transaction) => Number(transaction.createdAt)),
-    ...S.water.map((entry) => Date.parse(entry.at)),
-  ];
-  S.habits.forEach((habit) => {
-    [...(habit.completions || []), ...(habit.skipped || [])].forEach((day) => {
-      if (isDay(day)) activityAt.push(new Date(`${day}T12:00:00`).getTime());
-    });
-  });
-  const lastBackupAt = S.settings.prefs.lastBackup ? Date.parse(S.settings.prefs.lastBackup) : null;
-  return backupReminderStatus({ lastBackupAt, activityAt, now });
-}
-const backupReminder = () => {
-  const status = backupReminderStatusForApp();
-  if (!status) return '';
-  const text = status.byActivity
-    ? S.settings.prefs.lastBackup
-      ? `${status.activities} registros foram feitos desde o último backup.`
-      : `${status.activities} registros foram feitos e você ainda não exportou um backup.`
-    : S.settings.prefs.lastBackup
-      ? `Seu último backup foi há ${status.days} dias.`
-      : `Você usa o Aurora há ${status.days} dias e ainda não exportou um backup.`;
-  return h`<div class="notice backup-reminder" role="note">${icon('archive', 18)}<div class="grow"><b>Hora de guardar uma cópia</b><br><span class="small">${text} Os dados são sincronizados com sua conta; o backup é uma cópia independente.</span></div><a class="btn sm primary" href="/config?section=data">Fazer backup</a><button type="button" class="btn sm ghost" data-action="backup-reminder-dismiss">Agora não</button></div>`;
-};
-
-function homeUpcomingBill() {
-  if (!areaOn('finances')) return '';
-  const todayKey = today();
-  const next = S.finance.accounts
-    .filter((account) => account.type === 'credit')
-    .map((account) => ({ account, info: cardInfo(account) }))
-    .filter(({ info }) => info.due && info.total > 0 && info.used > 0 && info.due <= addDays(todayKey, 7))
-    .sort((left, right) => left.info.due.localeCompare(right.info.due))[0];
-  if (!next) return '';
-  const { account } = next;
-  const due = next.info.due;
-  const days = dayDiff(due, todayKey);
-  const dueLabel = days < 0 ? `Vencida há ${Math.abs(days)} ${plural(Math.abs(days), 'dia', 'dias')}`
-    : days === 0 ? 'Vence hoje' : `Vence em ${days} ${plural(days, 'dia', 'dias')}`;
-  return h`<section class="card home-next-action home-bill-reminder" aria-labelledby="home-bill-title"><div class="home-next-mark">${icon('card', 19)}</div><div class="grow"><span class="section-kicker">Lembrete financeiro</span><h2 id="home-bill-title">Fatura de ${accountDisplayName(account)}</h2><p>${dueLabel} · ${shortDate(due)}</p></div><a class="btn ghost sm" href="/financas">Ver Finanças</a></section>`;
-}
+const sampleBanner = () => S.settings.prefs.sample ? h`<div class="notice warn sample-banner" role="note">${icon('info', 18)}<div class="grow">Dados de exemplo — não são seus.</div><button class="btn sm" data-action="clear-sample">Limpar exemplos</button></div>` : '';
 
 function homeInboxReminder(tasks) {
   if (!tasks.length) return '';
@@ -2547,7 +2587,7 @@ function homeUpcomingTasks() {
   const preview = upcoming.slice(0, 3);
   const remaining = upcoming.length - preview.length;
   return h`<section class="card home-upcoming-card" aria-labelledby="home-upcoming-title">
-    <div class="head"><div><p class="section-kicker">Depois de hoje</p><h2 id="home-upcoming-title">Próximos 7 dias<i>.</i></h2></div><a class="btn ghost sm" href="/planejar">Ver planejamento</a></div>
+    <div class="head"><div><h2 id="home-upcoming-title">Próximos 7 dias</h2></div><a class="btn ghost sm" href="/planejar">Ver planejamento</a></div>
     <ul class="list">${preview.map((task) => taskRow(task))}</ul>
     ${remaining ? h`<p class="home-upcoming-more">+ ${remaining} ${plural(remaining, 'tarefa', 'tarefas')} na lista completa.</p>` : ''}
   </section>`;
@@ -2565,7 +2605,7 @@ function homeHabitCheckins(highlightNext = false, onlyNext = false) {
   )) : null;
   if (onlyNext && !nextHabit) return '';
   return h`<section class="card home-habit-checkins" aria-label="${onlyNext ? 'Próximo passo' : 'Hábitos de hoje'}">
-    <div class="head"><h2>${onlyNext ? 'Próximo passo' : 'Hábitos de hoje'}<i>.</i></h2><a class="btn ghost sm" href="/habitos">Ver hábitos</a></div>
+    <div class="head"><h2>${onlyNext ? 'Próximo passo' : 'Hábitos de hoje'}</h2><a class="btn ghost sm" href="/habitos">Ver hábitos</a></div>
     <ul class="list">${(onlyNext ? [nextHabit] : scheduled).map((habit) => {
       const completed = habitCompletedFor(habit, today());
       const skipped = habitIsSkipped(habit, today(), today());
@@ -2594,7 +2634,8 @@ function homeFirstSteps() {
     homeFirstStepsSessionKey = sessionKey;
     homeFirstStepsRendered = false;
   }
-  const prefs = S.settings.prefs;
+  const settings = settingsView();
+  const prefs = settings.prefs;
   if (ui.preview || prefs.sample || prefs.firstStepsDismissed) return '';
   if (S.tasks.length && !prefs.firstStepsStarted && !homeFirstStepsRendered) return '';
   if (!S.tasks.length && !prefs.firstStepsStarted && !homeFirstStepsRendered) {
@@ -2605,12 +2646,11 @@ function homeFirstSteps() {
   }
   homeFirstStepsRendered = true;
 
-  const [colorComplete, taskComplete, habitComplete] = homeFirstStepsProgress({
-    theme: S.settings.theme,
+  const complete = homeFirstStepsProgress({
+    theme: settings.theme,
     tasks: S.tasks,
     habits: S.habits,
   });
-  const complete = [colorComplete, taskComplete, habitComplete];
   const completedCount = complete.filter(Boolean).length;
   if (completedCount === 3) {
     const snapshot = snapshotSlices(['settings']);
@@ -2618,12 +2658,6 @@ function homeFirstSteps() {
     if (saveSlicesWithRollback(['settings'], snapshot, false, 'a conclusão dos primeiros passos')) return '';
   }
   const steps = [
-    {
-      label: 'Escolher sua cor',
-      actionLabel: 'Abrir preferências de aparência',
-      href: '/config?section=personalization',
-      icon: 'sun',
-    },
     {
       label: 'Criar sua primeira tarefa',
       actionLabel: 'Abrir diálogo de nova tarefa',
@@ -2635,6 +2669,12 @@ function homeFirstSteps() {
       actionLabel: 'Abrir Hábitos',
       href: '/habitos',
       icon: 'leaf',
+    },
+    {
+      label: 'Escolher sua cor',
+      actionLabel: 'Abrir preferências de aparência',
+      href: routePathFor('config?section=personalization'),
+      icon: 'sun',
     },
   ];
   return h`<section class="card home-first-steps" aria-labelledby="home-first-steps-title">
@@ -2703,34 +2743,58 @@ function viewInicio() {
     ? 'Seu dia está livre por enquanto. Que tal planejar algo?'
     : 'Tudo concluído por hoje. Aproveite o resto do dia.')) + habitNote;
   const waterTotal = waterMlForDay(S.water, todayKey);
-  const waterGoal = waterGoalForHabit(S.habits.find(isWaterHabit), S.settings.prefs.waterGoalMl);
+  const waterHabit = S.habits.find(isWaterHabit);
+  const waterGoal = waterGoalForHabit(waterHabit, S.settings.prefs.waterGoalMl);
+  const showWaterSummary = areaOn('habits')
+    && (S.habits.some((habit) => isWaterHabit(habit) && habit.status === 'active') || waterTotal > 0);
   const showCycleSummary = !ui.preview
     && !S.settings.prefs.sample
     && areaOn('cycle')
     && hasCurrentCycleDataConsent(accountSession?.user);
-  const daySummary = {
-    tasks: {
-      done: todayPlanTasks.filter((task) => task.done).length,
-      total: todayPlanTasks.length,
-    },
-    habits: { done: habitsOverview.completed, total: habitsOverview.planned },
-    water: {
-      total: waterTotal,
-      goal: waterGoal,
-      percent: Math.min(100, Math.round(waterTotal / waterGoal * 100)),
-    },
-    cycle: showCycleSummary
-      ? { day: cycleDayNumber(todayKey, cycleStats(S.cycleLog, S.cycle, todayKey).starts) }
+  const showFinanceSummary = areaOn('finances') && S.finance.accounts.length > 0;
+  const daySummary = createHomeDaySummary({
+    todayTasks: todayPlanTasks,
+    overdueTasks: overdue,
+    dueTodayTasks: dueToday,
+    habits: areaOn('habits') ? habitsOverview : null,
+    water: showWaterSummary ? { total: waterTotal, goal: waterGoal } : null,
+    balance: showFinanceSummary
+      ? {
+        cents: netAccountBalance(S.finance.accounts, S.finance.tx),
+        hidden: S.settings.prefs.financeValuesHidden,
+      }
       : null,
-  };
+    cycle: showCycleSummary
+      ? { day: S.settings.prefs.cycleDiscreet ? null : cycleDayNumber(todayKey, cycleStats(S.cycleLog, S.cycle, todayKey).starts) }
+      : null,
+  });
+  const weekProgress = weeklyReview(S.tasks, [], todayKey).tasks;
+  const upcomingDue = showFinanceSummary ? upcomingDueItems() : [];
+  const financeUpcoming = upcomingDue.length
+    ? {
+      count: upcomingDue.length,
+      cents: upcomingDue.reduce((sum, item) => sum + item.cents, 0),
+      overdue: upcomingDue.filter((item) => item.date < todayKey).length,
+      days: UPCOMING_WINDOW_DAYS,
+      hidden: Boolean(S.settings.prefs.financeValuesHidden),
+    }
+    : null;
+  const backupNotice = !ui.preview && !S.settings.prefs.sample
+    ? backupReminder({
+      lastBackup: S.settings.prefs.lastBackup,
+      snoozedUntil: S.settings.prefs.backupReminderSnoozedUntil,
+      recordCount: S.tasks.length + S.finance.tx.length + S.habits.length + Object.keys(S.cycleLog).length,
+    })
+    : null;
   return renderHomeView({
     name,
     profileAppearance,
     greeting,
     dateLabel: cap(longDate(today())),
     daySummary,
+    weekProgress,
     homeMessage,
-    lead,
+    lead: showHomeBlock('summary') ? lead : '',
     tt,
     sundayReview,
     optionalAreas,
@@ -2743,16 +2807,16 @@ function viewInicio() {
     emptyWorkspace,
     openCompleted: ui.openDetails['home-completed'],
     financeAccountsCount: S.finance.accounts.length,
+    financeUpcoming,
+    backupNotice,
     showHomeBlock,
     homeBlockStyle,
   }, {
     areaGuideButton,
-    backupReminder,
     empty,
     homeFirstSteps,
     homeHabitCheckins,
     homeInboxReminder,
-    homeUpcomingBill,
     homeUpcomingTasks,
     profileAvatarMarkup,
     sampleBanner,
@@ -2785,13 +2849,51 @@ function showMoreResults(name, selector, renderResults) {
   (next || results.querySelector('[data-action$="-show-more"]') || results).focus();
 }
 function filteredTasks() {
-  return selectFilteredTasks(S.tasks, ui.filters, today(), { normalize: norm, orderOf });
+  return selectFilteredTasks(
+    S.tasks.filter((task) => !String(task.groupId || '').startsWith('google-calendar:')),
+    ui.filters,
+    today(),
+    { normalize: norm, orderOf },
+  );
 }
+/* Eventos de hoje das agendas Google conectadas: o mesmo que o Calendário mostra, para a lista ter tudo de hoje. */
+function todayCalendarEvents() {
+  const { f, q } = ui.filters;
+  if (f !== 'todas' && f !== 'pendentes') return [];
+  const query = norm(q.trim());
+  const seen = new Set();
+  return connectedGoogleCalendarAccounts()
+    .flatMap((account) => account.events)
+    .filter((event) => event.day === today() && (!query || norm(`${event.title} ${event.calendarName}`).includes(query)))
+    .filter((event) => {
+      const key = event.accountIdentity && event.calendarId && event.id
+        ? `google-calendar:${event.accountIdentity}:${event.calendarId}:${event.id}`
+        : `google-calendar:fallback:${event.title}:${event.day}:${event.time}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((x, y) => String(x.time || '').localeCompare(String(y.time || '')));
+}
+const calendarEventSourceLabel = (event) => event.calendarName === event.accountLabel
+  ? (event.calendarName || 'Google Calendar')
+  : (event.calendarName && event.accountLabel
+    ? `${event.calendarName} · ${event.accountLabel}`
+    : event.calendarName || event.accountLabel || 'Google Calendar');
+const calendarEventsList = (events) => h`<ul class="google-calendar-events">${events.map((event) => {
+  const key = event.accountIdentity && event.calendarId && event.id
+    ? `google-calendar:${event.accountIdentity}:${event.calendarId}:${event.id}`
+    : '';
+  const task = key ? S.tasks.find((item) => item.groupId === key) : null;
+  const done = task?.done === true;
+  return h`<li><time>${event.time}</time><button type="button" class="chk google-calendar-event-check" role="checkbox" aria-checked="${String(done)}" aria-label="${done ? 'Reabrir tarefa criada do evento' : 'Marcar evento como concluído'}: ${event.title}" data-action="google-calendar-event-toggle" data-event-key="${key}" data-event-title="${event.title}" data-event-day="${event.day}" data-event-time="${event.allDay ? '' : event.time}" data-calendar-name="${event.calendarName}" data-account-label="${event.accountLabel}"><span>${icon('check', 15)}</span></button><span class="grow"><b class="user-value">${event.title}</b><small>${calendarEventSourceLabel(event)}</small></span></li>`;
+})}</ul>`;
 function taskListHtml() {
   const all = filteredTasks(), { f, sort } = ui.filters, tdy = today();
+  const events = todayCalendarEvents();
   const page = listPage('tasks', JSON.stringify([f, ui.filters.q, sort]));
   const r = all.slice(0, page.limit);
-  if (!r.length) {
+  if (!r.length && !events.length) {
     const hasTasks = S.tasks.length > 0;
     const hasFilters = f !== 'todas' || ui.filters.q.trim() !== '';
     const actions = hasTasks
@@ -2810,9 +2912,9 @@ function taskListHtml() {
   const more = all.length > r.length
     ? h`<p class="small muted">Mostrando ${r.length} de ${all.length} tarefas</p><button type="button" class="btn" data-action="tasks-show-more">Mostrar mais tarefas</button>`
     : '';
-  if (!(sort === 'prazo' && (f === 'todas' || f === 'pendentes' || f.startsWith('etq:')))) return h`<ul class="list">${r.map(taskRow)}</ul>${more}`;
-  const G = [['Atrasadas', 'bad', (t) => !t.done && t.dueDate && t.dueDate < tdy], ['Hoje', '', (t) => !t.done && t.dueDate === tdy], ['Próximas', '', (t) => !t.done && t.dueDate && t.dueDate > tdy], ['Sem data', '', (t) => !t.done && !t.dueDate], ['Concluídas', '', (t) => t.done]];
-  return h`<div class="task-results-groups">${G.map(([l, c, fn]) => { const it = r.filter(fn); return it.length ? h`<section class="grp"><h3 class="gh ${c}">${l}<span class="n">${all.filter(fn).length}</span></h3><ul class="list">${it.map(taskRow)}</ul></section>` : ''; })}</div>${more}`;
+  if (!(sort === 'prazo' && (f === 'todas' || f === 'pendentes' || f.startsWith('etq:')))) return h`${events.length ? h`<section class="grp"><h3 class="gh">Eventos de hoje<span class="n">${events.length}</span></h3>${calendarEventsList(events)}</section>` : ''}${r.length ? h`<ul class="list">${r.map(taskRow)}</ul>` : ''}${more}`;
+  const G = [['Atrasadas', 'bad', (t) => !t.done && t.dueDate && t.dueDate < tdy], ['Hoje', '', (t) => !t.done && t.dueDate === tdy], ['Próximas', '', (t) => !t.done && t.dueDate && t.dueDate > tdy], ['Sem data', '', (t) => !t.done && !t.dueDate], ['Concluídas', '', (t) => t.done && (t.doneAt ? isoDay(t.doneAt) === tdy : t.dueDate === tdy)]];
+  return h`<div class="task-results-groups">${G.map(([l, c, fn]) => { const it = r.filter(fn); const ev = l === 'Hoje' ? events : []; return it.length || ev.length ? h`<section class="grp"><h3 class="gh ${c}">${l}<span class="n">${all.filter(fn).length + ev.length}</span></h3>${ev.length ? calendarEventsList(ev) : ''}${it.length ? h`<ul class="list">${it.map(taskRow)}</ul>` : ''}</section>` : ''; })}</div>${more}`;
 }
 function googleCalendarSettingsPanel() {
   const state = ui.googleCalendar;
@@ -2826,9 +2928,9 @@ function googleCalendarSettingsPanel() {
   }[state.status];
   return h`<section class="card google-calendar-panel" aria-labelledby="google-calendar-settings-title">
     <div class="head">
-      <div><h2 id="google-calendar-settings-title">Google Calendar<i>.</i></h2><span class="badge">Somente leitura</span></div>
+      <div><h2 id="google-calendar-settings-title">Google Calendar</h2><span class="badge">Somente leitura</span></div>
     </div>
-    <p class="small muted">Conecte várias contas Google e escolha quais calendários aparecem em Planejar. O Aurora não cria nem altera eventos. Autorizações e eventos ficam somente nesta aba e precisam ser conectados novamente depois de recarregar ou fechar a página.</p>
+    <p class="small muted">Conecte várias contas Google e escolha quais calendários aparecem em Planejar. O Aurora não cria nem altera eventos. ${googleCalendar.persistent() ? 'A conexão fica guardada com segurança na sua conta Aurora e se renova sozinha: você só precisa autorizar uma vez, até remover a conta aqui ou nas permissões do Google.' : 'Nesta demonstração, autorizações e eventos ficam somente nesta aba e precisam ser conectados novamente ao recarregar a página.'}</p>
     ${!configured ? h`<p class="small" role="alert">Integração indisponível: configure <code>VITE_GOOGLE_CALENDAR_CLIENT_ID</code> neste ambiente.</p>` : ''}
     ${configured && !prepared && !busy ? h`<button type="button" class="btn" data-action="google-calendar-prepare">${state.status === 'error' ? 'Tentar novamente' : 'Adicionar conta Google'}</button>` : ''}
     ${configured && prepared && !busy ? h`<button type="button" class="btn primary" data-action="google-calendar-authorize">Autorizar acesso do Google Calendar</button>` : ''}
@@ -2912,6 +3014,7 @@ async function loadGoogleCalendarEvents(accountIds = connectedGoogleCalendarAcco
     const names = new Map(account.calendars.map((calendar) => [calendar.id, calendar.name]));
     account.events = events.map((event) => ({
       ...event,
+      accountIdentity: account.identity,
       accountLabel: account.label,
       calendarName: names.get(event.calendarId) || 'Google Calendar',
     }));
@@ -2920,9 +3023,9 @@ async function loadGoogleCalendarEvents(accountIds = connectedGoogleCalendarAcco
   });
   render();
 }
-async function loadGoogleCalendarList() {
+async function loadGoogleCalendarList(connection = null, restoredService = null) {
   const state = ui.googleCalendar;
-  const service = googleCalendarPendingService;
+  const service = restoredService || googleCalendarPendingService;
   if (!service) throw new Error('A autorização do Google foi perdida. Inicie a conexão novamente.');
   const requestId = ++state.requestId;
   state.status = 'loading-calendars';
@@ -2930,20 +3033,25 @@ async function loadGoogleCalendarList() {
   render();
   try {
     const calendars = await service.getCalendars();
-    if (ui.googleCalendar !== state || state.requestId !== requestId || googleCalendarPendingService !== service) return;
+    if (ui.googleCalendar !== state || state.requestId !== requestId || (!restoredService && googleCalendarPendingService !== service)) return;
     if (!calendars.length) throw new Error('Nenhum calendário com permissão de leitura foi encontrado.');
     const primary = calendars.find((calendar) => calendar.primary);
-    const accountIdentity = primary?.id || '';
+    const accountIdentity = connection?.email || primary?.id || '';
     if (accountIdentity && state.accounts.some((account) => account.identity === accountIdentity)) {
       throw new Error('Esta conta Google já está conectada nesta aba.');
     }
     const primaryIds = calendars.filter((calendar) => calendar.primary).map((calendar) => calendar.id);
-    const selectedIds = primaryIds.length
-      ? primaryIds
-      : calendars.filter((calendar) => calendar.selected).map((calendar) => calendar.id);
+    const knownIds = new Set(calendars.map((calendar) => calendar.id));
+    const savedIds = (connection?.selectedCalendarIds || []).filter((id) => knownIds.has(id));
+    const selectedIds = savedIds.length
+      ? savedIds
+      : primaryIds.length
+        ? primaryIds
+        : calendars.filter((calendar) => calendar.selected).map((calendar) => calendar.id);
     if (!selectedIds.length) selectedIds.push(calendars[0].id);
     const account = {
       id: String(++googleCalendarConnectionSequence),
+      serverId: connection?.id || '',
       identity: accountIdentity,
       label: accountIdentity.includes('@') ? accountIdentity : `Conta Google ${state.accounts.length + 1}`,
       service,
@@ -2955,7 +3063,7 @@ async function loadGoogleCalendarList() {
       loadedMonth: '',
     };
     state.accounts.push(account);
-    googleCalendarPendingService = null;
+    if (!restoredService) googleCalendarPendingService = null;
     state.status = 'connected';
     state.error = '';
     render();
@@ -2966,7 +3074,27 @@ async function loadGoogleCalendarList() {
     state.error = error instanceof Error ? error.message : 'Não foi possível carregar seus calendários do Google.';
     service.clear();
     if (googleCalendarPendingService === service) googleCalendarPendingService = null;
+    if (restoredService) state.status = state.accounts.length ? 'connected' : 'disconnected';
     render();
+  }
+}
+// Reabre as contas guardadas no servidor assim que o app inicia, sem pedir nova autorização.
+async function restoreGoogleCalendarAccounts() {
+  if (!googleCalendar.isConfigured() || !googleCalendar.persistent()) return;
+  const state = ui.googleCalendar;
+  try {
+    const [createService, connections] = await Promise.all([loadGoogleCalendarServiceFactory(), googleCalendar.connections()]);
+    const saved = await connections.list();
+    if (ui.googleCalendar !== state) return;
+    for (const connection of saved) {
+      if (ui.googleCalendar !== state) return;
+      if (state.accounts.some((account) => account.serverId === connection.id)) continue;
+      const service = createService();
+      service.useTokenProvider(() => connections.token(connection.id));
+      await loadGoogleCalendarList(connection, service);
+    }
+  } catch (error) {
+    console.error('Aurora: não foi possível restaurar o Google Agenda.', error);
   }
 }
 function prepareGoogleCalendar() {
@@ -2990,8 +3118,11 @@ function authorizeGoogleCalendar() {
   const state = ui.googleCalendar;
   const requestId = ++state.requestId;
   let authorization;
+  const persistent = googleCalendar.persistent();
   try {
-    authorization = googleCalendar.authorize();
+    authorization = persistent
+      ? googleCalendarPendingService.authorizeCode()
+      : googleCalendar.authorize();
   } catch (error) {
     ui.googleCalendar.status = 'error';
     ui.googleCalendar.error = error instanceof Error ? error.message : 'Não foi possível iniciar a autorização do Google Calendar.';
@@ -3001,9 +3132,17 @@ function authorizeGoogleCalendar() {
   state.status = 'authorizing';
   state.error = '';
   render();
-  void authorization.then(() => {
+  void authorization.then(async (code) => {
     if (ui.googleCalendar !== state || state.requestId !== requestId) return;
-    return loadGoogleCalendarList();
+    if (!persistent) return loadGoogleCalendarList();
+    state.status = 'loading-calendars';
+    render();
+    const service = googleCalendarPendingService;
+    const connections = await googleCalendar.connections();
+    const result = await connections.connect(code);
+    if (ui.googleCalendar !== state || state.requestId !== requestId) return;
+    service.useTokenProvider(() => connections.token(result.account.id), result);
+    return loadGoogleCalendarList(result.account);
   }).catch((error) => {
     if (ui.googleCalendar !== state || state.requestId !== requestId) return;
     state.status = googleCalendar.isPrepared() ? 'ready' : 'error';
@@ -3017,6 +3156,11 @@ function toggleGoogleCalendar(accountId, calendarId) {
   account.selectedIds = account.selectedIds.includes(calendarId)
     ? account.selectedIds.filter((id) => id !== calendarId)
     : [...account.selectedIds, calendarId];
+  if (account.serverId) {
+    void googleCalendar.connections()
+      .then((connections) => connections.select(account.serverId, account.selectedIds))
+      .catch(() => toast('Não foi possível guardar a seleção de calendários. Ela vale apenas até recarregar.', 'info'));
+  }
   void loadGoogleCalendarEvents([account.id]);
 }
 function disconnectGoogleCalendar(accountId) {
@@ -3027,6 +3171,13 @@ function disconnectGoogleCalendar(accountId) {
   ui.googleCalendar.requestId += 1;
   render();
   void loadGoogleCalendarEvents();
+  if (account.serverId) {
+    void googleCalendar.connections()
+      .then((connections) => connections.disconnect(account.serverId))
+      .then(() => toast('A conta Google foi desconectada e o acesso foi revogado.', 'success'))
+      .catch(() => toast('Removemos a conta aqui, mas não foi possível revogar o acesso. Remova o Aurora nas permissões da sua Conta Google.', 'warning'));
+    return;
+  }
   toast('A conta foi desconectada desta aba.', 'success');
 }
 function viewPlanejar() {
@@ -3048,6 +3199,11 @@ function viewPlanejar() {
       ymLabel,
       taskRow,
       googleCalendarPlanPanel: () => renderGoogleCalendarPlanPanel(connectedGoogleCalendarAccounts()),
+      agendaForMonth: calendarAgenda,
+      calendarEventTaskKey: (event) => {
+        if (!event?.accountIdentity || !event?.calendarId || !event?.id) return '';
+        return `google-calendar:${event.accountIdentity}:${event.calendarId}:${event.id}`;
+      },
     }),
     taskWeek: () => renderTaskWeek({
       S,
@@ -3059,7 +3215,6 @@ function viewPlanejar() {
     }),
     weeklyReviewView,
     taskListHtml,
-    plansHtml: () => renderPlansView(S.tasks),
   });
 }
 
@@ -3095,9 +3250,10 @@ function habitMonthlyHistory(habit) {
       ${Array.from({ length: 7 }, (_, index) => DIAS[(weekStartDay() + index) % 7]).map((day) => h`<span class="habit-month-weekday">${day}</span>`)}
       ${days.map((day) => {
         if (!day) return h`<span class="habit-month-empty" aria-hidden="true"></span>`;
-        const scheduled = habit.days.includes(pk(day).getDay());
-        const completed = habitCompletedFor(habit, day);
-        const skipped = habitIsSkipped(habit, day, today());
+        const started = habitStartedOnOrBefore(habit, day);
+        const scheduled = started && habit.days.includes(pk(day).getDay());
+        const completed = started && habitCompletedFor(habit, day);
+        const skipped = started && habitIsSkipped(habit, day, today());
         const future = day > today();
         const label = `${longDate(day)}: ${skipped ? 'dia pulado' : completed ? 'concluído' : scheduled ? future ? 'programado' : 'não concluído' : 'não programado'}`;
         const cls = `habit-month-day${completed ? ' is-done' : ''}${skipped ? ' is-skipped' : ''}${!scheduled ? ' is-off' : ''}${future ? ' is-future' : ''}`;
@@ -3117,9 +3273,10 @@ function habitYearHeat(habit) {
   for (let day = firstWeek; day <= end; day = addDays(day, 1)) days.push(day);
   let done = 0, planned = 0;
   const cells = days.map((day) => {
-    const scheduled = habit.days.includes(pk(day).getDay());
-    const completed = habitCompletedFor(habit, day);
-    const skipped = habitIsSkipped(habit, day, end);
+    const started = habitStartedOnOrBefore(habit, day);
+    const scheduled = started && habit.days.includes(pk(day).getDay());
+    const completed = started && habitCompletedFor(habit, day);
+    const skipped = started && habitIsSkipped(habit, day, end);
     if (scheduled && !skipped) planned += 1;
     if (completed) done += 1;
     return { day, scheduled, completed, skipped };
@@ -3180,25 +3337,22 @@ function habitWaterTracker(habit) {
   return h`<section class="water-tracker" aria-label="Acompanhamento de água">
     <div class="water-tracker-summary"><b>${total.toLocaleString('pt-BR')} mL</b><span>de ${target.toLocaleString('pt-BR')} mL hoje</span></div>
     <progress value="${Math.min(total, target)}" max="${target}" aria-label="Progresso da meta diária de água"></progress>
-    <div class="water-week-chart">
-      <div class="water-week-chart-grid">${week.map(({ day, total: dayTotal, progress, goalReached }) => {
-        const percentage = Math.round(progress * 100);
-        const label = day > currentDay
-          ? `${longDate(day)}: dia futuro`
-          : `${longDate(day)}: ${dayTotal.toLocaleString('pt-BR')} de ${target.toLocaleString('pt-BR')} mL, ${goalReached ? 'meta batida' : 'meta não batida'}`;
-        return h`<div class="water-week-chart-column">
-          <div class="water-week-chart-bar${day === currentDay ? ' is-today' : ''}" role="img" aria-label="${label}">
-            <span style="--week-fill:${percentage}%"></span>
-          </div>
-          <span class="water-week-chart-day" aria-hidden="true">${DIAS[pk(day).getDay()]}</span>
-        </div>`;
-      })}</div>
-      <span class="sr">Água: ${goalDays} de 7 dias com meta batida.</span>
-    </div>
     ${habit.status === 'active' ? h`<form class="water-add-form" data-form="water-add" data-id="${habit.id}">
       <label for="water-amount-${habit.id}">Quantidade consumida (mL)</label>
       <div class="water-add-controls"><input id="water-amount-${habit.id}" name="amount" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Ex.: 250" required><button type="submit" class="btn sm">Adicionar</button></div>
     </form>` : ''}
+    <p class="small muted" aria-live="polite">${remaining ? `Faltam ${remaining.toLocaleString('pt-BR')} mL para a meta.` : 'Meta diária atingida. Você pode continuar registrando.'} · Meta diária cumprida em ${goalDays} de 7 dias nesta semana.</p>
+  </section>`;
+}
+function waterSummary() {
+  const total = waterMlForDay(S.water, today());
+  const habit = S.habits.find(isWaterHabit);
+  const target = waterGoalForHabit(habit, S.settings.prefs.waterGoalMl);
+  const remaining = Math.max(0, target - total);
+  return h`<section class="water-tracker water-tracker--quick" style="--hc:var(--area-water)" aria-label="Acompanhamento de água">
+    <div class="water-tracker-summary"><b>${total.toLocaleString('pt-BR')} mL</b><span>de ${target.toLocaleString('pt-BR')} mL hoje</span></div>
+    <progress value="${Math.min(total, target)}" max="${target}" aria-label="Progresso da meta diária de água"></progress>
+    <button type="button" class="btn sm" data-action="quick-action-water">${icon('water', 16)}Registrar 250 mL</button>
     <p class="small muted" aria-live="polite">${remaining ? `Faltam ${remaining.toLocaleString('pt-BR')} mL para a meta.` : 'Meta diária atingida. Você pode continuar registrando.'}</p>
   </section>`;
 }
@@ -3230,15 +3384,15 @@ function habitRow(habit) {
       <summary><span class="habit-main"><span class="habit-title">${habit.name}${status === 'paused' ? h` <span class="badge">Pausado</span>` : ''}</span><span class="habit-sub">${canCheck && stats.goalMet ? h`${icon('sparkles', 13)}Meta da semana cumprida · ` : ''}${sub}</span>${stats.streak >= 2 ? h`<span class="habit-streak">${stats.streak} dias seguidos</span>` : ''}</span>${icon('chevDown', 18, 'chev')}</summary>
       <div class="habit-more-body">
         ${habitWaterTracker(habit)}
-        <p class="small muted">${habitDaysLabel(habit)}${habit.remind ? ` · lembrete ${habit.remind}` : ''}<br>${stats.completedThisWeek} de ${target} nesta semana</p>
+        <p class="small muted">${habitDaysLabel(habit)}<br>${stats.completedThisWeek} de ${target} nesta semana</p>
         ${habitMonthlyHistory(habit)}${saved ? habitYearHeat(habit) : ''}
-        ${saved ? h`<details class="habit-management"><summary>Gerenciar hábito${icon('chevDown', 16, 'habit-management-indicator')}</summary><div class="row habit-actions">${status !== 'archived' ? h`<button type="button" class="ibtn" data-action="habit-move" data-dir="-1" data-id="${habit.id}" aria-label="Mover ${habit.name} para cima" ${orderIndex <= 0 ? raw('disabled') : ''}>${icon('arrowUp', 18)}</button><button type="button" class="ibtn" data-action="habit-move" data-dir="1" data-id="${habit.id}" aria-label="Mover ${habit.name} para baixo" ${orderIndex < 0 || orderIndex >= orderList.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 18)}</button>` : ''}${status === 'active' && dayOn && !done ? h`<button type="button" class="btn sm ghost" data-action="habit-skip" data-id="${habit.id}" aria-pressed="${skipped}">${skipped ? 'Desfazer pulo' : 'Pular hoje'}</button>` : ''}<button type="button" class="btn sm" data-action="habit-edit-open" data-id="${habit.id}">${icon('pencil', 15)}Editar</button><button type="button" class="btn sm" data-action="habit-toggle-pause" data-id="${habit.id}">${icon(status === 'active' ? 'pause' : 'play', 15)}${status === 'active' ? 'Pausar' : 'Retomar'}</button><button type="button" class="btn sm ghost" data-action="habit-archive" data-id="${habit.id}">${icon('archive', 15)}Arquivar</button><button type="button" class="btn sm danger" data-action="habit-delete" data-id="${habit.id}">${icon('trash', 15)}Excluir</button></div></details>` : ''}
+        ${saved ? h`<details class="habit-management"><summary>Gerenciar hábito${icon('chevDown', 16, 'habit-management-indicator')}</summary><div class="habit-actions" role="group" aria-label="Ações de ${habit.name}">${status === 'active' && dayOn && !done ? h`<button type="button" class="btn sm habit-action-wide" data-action="habit-skip" data-id="${habit.id}" aria-pressed="${skipped}">${icon(skipped ? 'undo' : 'chevRight', 15)}${skipped ? 'Desfazer pulo' : 'Pular hoje'}</button>` : ''}<button type="button" class="btn sm" data-action="habit-edit-open" data-id="${habit.id}">${icon('pencil', 15)}Editar</button><button type="button" class="btn sm" data-action="habit-toggle-pause" data-id="${habit.id}">${icon(status === 'active' ? 'pause' : 'play', 15)}${status === 'active' ? 'Pausar' : 'Retomar'}</button>${status !== 'archived' ? h`<button type="button" class="btn sm" data-action="habit-move" data-dir="-1" data-id="${habit.id}" aria-label="Mover ${habit.name} para cima" ${orderIndex <= 0 ? raw('disabled') : ''}>${icon('arrowUp', 15)}Subir</button><button type="button" class="btn sm" data-action="habit-move" data-dir="1" data-id="${habit.id}" aria-label="Mover ${habit.name} para baixo" ${orderIndex < 0 || orderIndex >= orderList.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 15)}Descer</button>` : ''}<button type="button" class="btn sm" data-action="habit-archive" data-id="${habit.id}">${icon('archive', 15)}Arquivar</button><button type="button" class="btn sm danger" data-action="habit-delete" data-id="${habit.id}">${icon('trash', 15)}Excluir</button></div></details>` : ''}
       </div>
     </details>
     <div class="habit-week" role="group" aria-label="Esta semana: ${stats.completedThisWeek} de ${target} dias. Toque num dia que passou para marcar ou desmarcar.">${stats.week.map((w) => {
       const stateLabel = `${longDate(w.day)}: ${w.skipped ? 'dia pulado' : w.completed ? 'concluído' : w.scheduled ? (w.day > today() ? 'programado' : 'não concluído') : 'não programado'}`;
       const editable = saved && status === 'active' && w.scheduled && w.day <= today();
-      return h`<button type="button" class="habit-dot${w.completed ? ' is-done' : ''}${w.skipped ? ' is-skipped' : ''}${!w.scheduled ? ' is-off' : ''}${w.day === today() ? ' is-today' : ''}" data-action="habit-day" data-id="${habit.id}" data-d="${w.day}" aria-pressed="${w.completed}" aria-label="${stateLabel}" ${editable ? '' : raw('disabled')}><i aria-hidden="true">${DIAS[pk(w.day).getDay()].slice(0, 1)}</i></button>`;
+      return h`<button type="button" class="habit-dot${w.completed ? ' is-done' : ''}${w.skipped ? ' is-skipped' : ''}${!w.scheduled ? ' is-off' : ''}${w.day === today() ? ' is-today' : ''}" data-action="habit-day" data-id="${habit.id}" data-d="${w.day}" aria-pressed="${w.completed}" aria-label="${stateLabel}" ${editable ? '' : raw('disabled')}><span class="habit-dot-day" aria-hidden="true">${DIAS[pk(w.day).getDay()].slice(0, 3)}</span><i aria-hidden="true">${w.completed ? icon('check', 12) : w.skipped ? '–' : ''}</i></button>`;
     })}</div>
   </li>`;
 }
@@ -3250,7 +3404,7 @@ function viewHabits() {
   return renderHabitsView({
     S, ui, areaOn, areaPageTitle, gate, habitsTemplate,
     habitsTemplatePromise, habitsTemplateError, requestHabitsTemplate,
-    weekStartDay, habitCompletedFor, getPushNotificationStatus, plural, habitRow,
+    weekStartDay, habitCompletedFor, plural, habitRow, waterSummary,
     preserveCopyTerms, habitColor, habitIconKey, habitDaysLabel, renderHabitsTemplate,
   });
 }
@@ -3281,10 +3435,10 @@ function requestHabitsTemplate() {
   );
 }
 function areaTiles() {
-  const defs = [['finances', 'wallet'], ['cycle', 'heart']]
+  const defs = [['finances', 'wallet'], ...(canAccessCycle(S.settings.profile, ui.preview) ? [['cycle', 'heart']] : [])]
     .filter(([a]) => !areaOn(a));
   if (!defs.length) return '';
-  return h`<div class="head"><h2 id="ar">Áreas opcionais<i>.</i></h2><a class="btn ghost sm" href="/config">Gerenciar</a></div><div class="tiles">${defs.map(([a, ic]) => h`<button class="tile off" data-action="enable-area" data-area="${a}"><span class="mk" data-area="${a}">${icon(ic, 22)}</span><h3>${AREAS[a][0]}</h3><span class="v">Ativar</span><span class="s">${AREAS[a][1]}</span></button>`)}</div>`;
+  return h`<div class="head"><h2 id="ar">Áreas opcionais</h2><a class="btn ghost sm" href="${routePathFor('config')}">Gerenciar</a></div><div class="tiles">${defs.map(([a, ic]) => h`<button class="tile off" data-action="enable-area" data-area="${a}"><span class="mk" data-area="${a}">${icon(ic, 22)}</span><h3>${AREAS[a][0]}</h3><span class="v">Ativar</span><span class="s">${AREAS[a][1]}</span></button>`)}</div>`;
 }
 
 /* ---------- Ciclo ---------- */
@@ -3378,7 +3532,7 @@ function cycleCalendarPhase(day, stats) {
 function viewCiclo() {
   return renderCycleView({
     S, ui, gate, areaPageTitle, cycleStats, dayLog, cycleDayNumber,
-    hasAnyLog, cyclePeriodEnd, cycleCalendarPhase, weekStartDay, clamp,
+    hasAnyLog, cyclePeriodEnd, cycleCalendarPhase, topSymptoms, cycLabel, weekStartDay, clamp,
     plural, cycleLogSummary, CYC_ICON, cap, ymLabel,
   });
 }
@@ -3398,7 +3552,7 @@ function aparencia(s) {
     && L.density === LOOK_DEFAULT.density && L.font === LOOK_DEFAULT.font
     && !L.contrast && !L.readable && !L.highlightLinks && !L.reduceMotion;
   return h`<form class="card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
-    <div class="appearance-settings-heading"><div><h2 id="appearance-settings-title">Personalização<i>.</i></h2><p>Ajuste o tema, as cores, o tamanho do texto, o espaçamento e o calendário. Use Salvar para manter as alterações.</p></div><button type="button" class="btn sm" data-action="appearance-reset" ${defaultAppearance ? raw('disabled') : ''}>Restaurar padrão visual</button></div>
+    <div class="appearance-settings-heading"><div><h2 id="appearance-settings-title">Aparência e leitura</h2><p>Ajuste o tema, as cores, o tamanho do texto, o espaçamento e o calendário. As alterações são salvas automaticamente.</p></div><button type="button" class="btn sm" data-action="appearance-reset" ${defaultAppearance ? raw('disabled') : ''}>Restaurar padrão visual</button></div>
     ${group('appearance-presets-title', 'Estilos prontos', 'Escolha uma combinação inicial; você pode ajustar cada opção depois.', h`<div class="appearance-preset-grid" role="group" aria-label="Estilos prontos">${Object.entries(APPEARANCE_PRESETS).map(([id, preset]) => h`<button type="button" class="appearance-preset" data-action="appearance-preset" data-v="${id}" aria-pressed="${String(activeAppearancePreset(s) === id)}"><span class="appearance-preset-swatch" style="--preset-color:${PALETTES[preset.theme][1]}" aria-hidden="true">${icon('check', 14)}</span><span><b>${preset.label}</b><small>${preset.description}</small></span></button>`)}</div>`) }
     ${group('appearance-mode-title', 'Tema', 'Claro, escuro ou o mesmo do seu aparelho. O tema é salvo ao tocar.', h`<div class="seg" role="group" aria-label="Tema">${[['auto', 'Automático', 'monitor'], ['light', 'Claro', 'sun'], ['dark', 'Escuro', 'moon']].map(([value, text, ic]) => h`<button type="button" id="personalization-mode-${value}" aria-pressed="${String(L.mode === value)}" data-action="accessibility-mode" data-v="${value}">${icon(ic, 16)}<span>${text}</span></button>`)}</div>`)}
     ${group('appearance-color-title', 'Cor de destaque', `Paleta atual: ${currentPalette}.`, h`<div class="swatches appearance-swatches" role="group" aria-label="Paletas de cor">${Object.entries(PALETTES).map(([k, [n, c]]) => h`<button type="button" class="swatch" aria-label="Cor ${n}" aria-pressed="${String(s.theme === k)}" data-action="set-theme" data-v="${k}"><i style="background:${c}" aria-hidden="true"></i><span>${n}</span></button>`)}
@@ -3418,10 +3572,6 @@ function aparencia(s) {
       ${accessibilityOption('settings-accessibility-motion', 'accessibility-motion', 'Reduzir movimento', 'Reduz animações e rolagens suaves.', L.reduceMotion)}
     </div>`)}
     ${group('appearance-calendar-title', 'Calendário', 'Escolha o dia em que a semana começa nas visualizações do Aurora.', h`<div class="appearance-settings-controls"><div class="appearance-settings-option"><span class="appearance-settings-label">A semana começa na</span>${settingsSegment(s.look, 'weekStart', 'Primeiro dia da semana', [[1, 'Segunda'], [0, 'Domingo']], 'preferences-week-start')}</div></div>`) }
-    ${group('appearance-routine-title', 'Rotina', 'Encontre rapidamente os ajustes de lembretes e hábitos do Aurora.', h`<div class="routine-settings-links">
-      <a class="btn" href="${areaOn('habits') ? '/habitos' : '/config?section=areas-navigation'}">${icon('check', 17)}${areaOn('habits') ? 'Hábitos e lembretes' : 'Ativar Hábitos'}</a>
-      <p class="small muted">Os avisos de Hábitos fora do app são opcionais e dependem da rede, das permissões e do serviço de notificações. O interruptor em Hábitos controla este dispositivo. O serviço recebe o token de notificação e somente dias, horários e fuso, sem nomes de hábitos.</p>
-    </div>`) }
   </form>`;
 }
 function firstName(value) {
@@ -3446,11 +3596,11 @@ function profileSettings(s) {
   s = settingsView();
   const p = ui.profileDraft || profileDraftFromSettings(s);
   const appearance = normalizeProfileAppearance(p.appearance);
-  const profileDirty = profileDraftHasChanges(p, s.profile, s.prefs.profileAppearance);
   const defaultProfileAppearance = sameJsonValue(appearance, PROFILE_APPEARANCE_DEFAULT);
+  const profileControlsDisabled = ui.profileSaving || ui.profileImageBusy;
   return h`<div class="profile-settings-container">
     <form id="profile-settings-form" class="card profile-settings" aria-labelledby="settings-profile-title" data-form="settings-profile" novalidate>
-    <div class="profile-settings-heading"><h2 id="settings-profile-title">Seu perfil<i>.</i></h2><p>É assim que o Aurora se apresenta para você. Mude quando quiser.</p></div>
+    <div class="profile-settings-heading"><h2 id="settings-profile-title">Seu perfil</h2><p>É assim que o Aurora se apresenta para você. Suas alterações são salvas automaticamente.</p></div>
     <div class="profile-greeting-preview" aria-live="polite">${profileAvatarMarkup(appearance)}<span class="profile-greeting-copy"><span>Prévia na tela Início</span><b><span id="profile-preview-greeting">${profileGreeting(appearance.greeting)}</span>, <span id="profile-preview-name" class="proper-name">${p.preferredName.trim() || p.name.trim() || 'Seu nome'}</span>.</b></span></div>
     <section class="profile-settings-group" aria-labelledby="profile-name-title">
       <div><h3 id="profile-name-title">Informações do perfil</h3></div>
@@ -3462,30 +3612,39 @@ function profileSettings(s) {
       </div>
     </section>
     <section class="profile-settings-group" aria-labelledby="profile-appearance-title">
-      <div class="profile-appearance-heading"><div><h3 id="profile-appearance-title">Identidade visual.</h3><p>Escolha um símbolo, uma cor e a forma de saudação que aparece no Início.</p></div><button type="button" class="btn sm" data-action="profile-appearance-reset" ${defaultProfileAppearance ? raw('disabled') : ''}>Restaurar padrão</button></div>
+      <div class="profile-appearance-heading"><div><h3 id="profile-appearance-title">Identidade visual.</h3><p>Escolha um símbolo e uma cor para o seu perfil.</p></div><button type="button" class="btn sm" data-action="profile-appearance-reset" ${defaultProfileAppearance || profileControlsDisabled ? raw('disabled') : ''}>Restaurar padrão</button></div>
       <div class="profile-appearance-controls">
+        <div class="profile-appearance-option">
+          <span class="appearance-settings-label">Foto de perfil</span>
+          <div class="profile-avatar-upload-actions">
+            <button type="button" class="btn sm" data-action="profile-avatar-choose" ${profileControlsDisabled ? raw('disabled') : ''}>${ui.profileImageBusy ? 'Preparando foto…' : 'Escolher foto'}</button>
+            ${appearance.avatarImage ? h`<button type="button" class="btn sm" data-action="profile-avatar-adjust" ${profileControlsDisabled ? raw('disabled') : ''}>Ajustar enquadramento</button><button type="button" class="btn sm" data-action="profile-avatar-remove" ${profileControlsDisabled ? raw('disabled') : ''}>Remover foto</button>` : ''}
+            <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" data-profile-avatar-file hidden>
+          </div>
+          <p class="profile-avatar-upload-help">JPG, PNG ou WebP até 8 MB. Você escolhe o corte e a posição; a imagem será reduzida para até 240 KB. A foto é salva nas preferências da conta, protegida pelas regras de acesso (sem criptografia ponta a ponta) e sincronizada entre dispositivos.</p>
+          ${ui.profileImageBusy ? h`<p class="profile-avatar-upload-status" role="status" aria-live="polite">Preparando foto…</p>` : ''}
+        </div>
         <div class="profile-appearance-option"><span class="appearance-settings-label">Símbolo</span><div class="profile-avatar-options" role="group" aria-label="Símbolo do perfil">${PROFILE_AVATARS.map(([id, label]) => h`<button type="button" class="profile-avatar-option" data-action="profile-appearance" data-k="avatar" data-v="${id}" aria-label="${label}" title="${label}" aria-pressed="${String(appearance.avatar === id)}">${icon(id, 20)}</button>`)}</div></div>
         <div class="profile-appearance-option"><span class="appearance-settings-label">Cor</span><div class="profile-avatar-colors" role="group" aria-label="Cor do símbolo">${PROFILE_AVATAR_COLORS.map(([id, label]) => h`<button type="button" class="profile-avatar-color" data-action="profile-appearance" data-k="avatarColor" data-v="${id}" aria-label="${label}" title="${label}" aria-pressed="${String(appearance.avatarColor === id)}"><span style="--profile-avatar-color:${PALETTES[id][1]}" aria-hidden="true">${appearance.avatarColor === id ? icon('check', 12) : ''}</span></button>`)}</div></div>
-        <div class="profile-appearance-option"><span class="appearance-settings-label">Saudação</span>${settingsSegment(appearance, 'greeting', 'Saudação no Início', PROFILE_GREETING_STYLES.map(([id, label]) => [id, label]), 'profile-appearance')}</div>
       </div>
     </section>
-    <div class="row settings-save-actions profile-settings-actions">
-      <button class="btn back" type="button" data-action="profile-discard" ${profileDirty && !ui.profileSaving ? '' : raw('disabled')}>Descartar alterações</button>
-      <button class="btn primary" type="button" data-action="profile-save" aria-busy="${String(ui.profileSaving)}" ${profileDirty && !ui.profileSaving ? '' : raw('disabled')}>${ui.profileSaving ? 'Salvando...' : 'Salvar alterações'}</button>
-    </div>
   </form>
   </div>`;
 }
 function accountSettings(s) {
   return h`<div class="settings-account-list">
     <section class="card settings-section-card account-session-card" aria-labelledby="account-session-title">
-      <div class="settings-section-heading account-session-heading"><div><h2 id="account-session-title">Conta e ajuda<i>.</i></h2>${accountSession?.user?.email ? h`<p class="account-session-email">Conectada como <b>${accountSession.user.email}</b></p>` : ''}</div></div>
+      <div class="settings-section-heading"><div><h2 id="account-session-title">Conta e ajuda</h2>${accountSession?.user?.email ? h`<p class="account-session-email">Conectada como <b>${accountSession.user.email}</b></p>` : ''}</div></div>
     </section>
+    ${!ui.preview ? h`<section class="card settings-section-card account-feedback-card" aria-labelledby="account-feedback-title">
+      <div class="settings-section-heading"><h2 id="account-feedback-title">Ajude a melhorar o Aurora</h2><p>Conte uma ideia, melhoria ou algo que não funcionou como esperado.</p></div>
+      ${raw(renderSuggestionForm())}
+    </section>` : ''}
     <section class="card settings-section-card account-delete-card danger-zone" aria-labelledby="account-delete-title">
-      <div class="settings-section-heading account-delete-heading"><div><h2 id="account-delete-title">Excluir conta<i>.</i></h2><p>A exclusão apaga a conta e todos os dados e não pode ser desfeita.</p></div><button type="button" class="btn danger" data-action="account-delete-open">Excluir conta</button></div>
+      <div class="settings-section-heading account-delete-heading"><div><h2 id="account-delete-title">Excluir conta</h2><p>A exclusão apaga a conta e todos os dados e não pode ser desfeita.</p></div><button type="button" class="btn danger" data-action="account-delete-open">Excluir conta</button></div>
     </section>
     <section class="card settings-section-card account-resources-card" aria-labelledby="account-resources-title">
-      <div class="settings-section-heading"><div><h2 id="account-resources-title">Ajuda e documentos<i>.</i></h2><p>Termos de Uso, Política de Privacidade e contato com o Aurora.</p></div></div>
+      <div class="settings-section-heading"><div><h2 id="account-resources-title">Ajuda e documentos</h2><p>Termos de Uso, Política de Privacidade e contato com o Aurora.</p></div></div>
       <div class="row account-resource-actions"><button type="button" class="btn sm" data-legal-document="terms">Termos de Uso</button><button type="button" class="btn sm" data-legal-document="privacy">Política de Privacidade</button><a class="btn ghost sm" href="mailto:${CONTACT_EMAIL}">Falar com o Aurora</a></div>
     </section>
   </div>`;
@@ -3498,6 +3657,48 @@ function profileDraftHasChanges(draft, profile, savedAppearance = PROFILE_APPEAR
     || !sameJsonValue(normalizeProfileAppearance(draft.appearance), normalizeProfileAppearance(savedAppearance));
 }
 
+async function applyProfileAvatarFile(file) {
+  await adjustAndApplyProfileAvatar(() => openProfileAvatarFile(file), 'Ajustar foto');
+}
+
+async function adjustCurrentProfileAvatar() {
+  const draft = ui.profileDraft || profileDraftFromSettings(S.settings);
+  const current = draft.appearance?.avatarImage;
+  if (!current) return;
+  await adjustAndApplyProfileAvatar(() => openProfileAvatarData(current), 'Ajustar enquadramento');
+}
+
+async function adjustAndApplyProfileAvatar(openBitmap, title) {
+  const routeAtStart = ui.route;
+  if (routeAtStart !== 'config' || ui.profileSaving || ui.profileImageBusy) return;
+  ui.profileImageBusy = true;
+  render();
+  let success = false;
+  let errorMessage = '';
+  let bitmap = null;
+  try {
+    bitmap = await openBitmap();
+    const { adjustProfileAvatar } = await import('./features/profile/avatar-cropper.js');
+    const avatarImage = await adjustProfileAvatar(bitmap, { title });
+    if (!avatarImage || ui.route !== 'config') return;
+    const draft = ui.profileDraft || profileDraftFromSettings(S.settings);
+    draft.appearance = normalizeProfileAppearance({ ...draft.appearance, avatarImage });
+    ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance) ? draft : null;
+    success = true;
+  } catch (error) {
+    errorMessage = error instanceof Error ? error.message : 'Não foi possível preparar a foto.';
+  } finally {
+    bitmap?.close();
+    ui.profileImageBusy = false;
+    render();
+    if (ui.profileDraft) scheduleProfileAutosave();
+  }
+  if (routeAtStart === ui.route && success) {
+    toast('Foto pronta. Ela será salva automaticamente.', 'success');
+  }
+  else if (routeAtStart === ui.route && errorMessage) toast(errorMessage, 'error');
+}
+
 const LEGACY_SETTINGS_TABS = { appearance: 'personalization', preferences: 'personalization', calendar: 'personalization', areas: 'areas-navigation', navigation: 'areas-navigation' };
 const settingsTabId = (id) => LEGACY_SETTINGS_TABS[id] || id;
 const SETTINGS_SECTIONS = [
@@ -3505,17 +3706,15 @@ const SETTINGS_SECTIONS = [
   ['personalization', 'Aparência e leitura', 'sun', 'Tema, cores e acessibilidade'],
   ['home', 'Tela inicial', 'home', 'Modo, blocos e ações rápidas'],
   ['areas-navigation', 'Áreas e menu', 'grid', 'Ativar áreas e organizar o menu'],
-  ['data', 'Dados e backup', 'archive', 'Importar e exportar'],
+  ['data', 'Dados e recuperação', 'archive', 'Gerenciar a lixeira e a recuperação de dados'],
   ['calendars', 'Agendas', 'calendar', 'Conectar contas e escolher calendários'],
   ['mental-health', 'Apoio psicológico', 'heart', 'Onde buscar acolhimento e cuidado'],
   ['account', 'Conta e ajuda', 'info', 'Excluir e documentos'],
 ];
 const SETTINGS_SECTION_GROUPS = [
-  { label: 'Perfil', items: ['profile'] },
-  { label: 'Aplicativo', items: ['personalization', 'home', 'areas-navigation'] },
-  { label: 'Dados', items: ['data'] },
-  { label: 'Conexões', items: ['calendars'] },
-  { label: 'Conta', items: ['mental-health', 'account'] },
+  { label: 'Preferências', items: ['profile', 'personalization', 'home', 'areas-navigation'] },
+  { label: 'Dados e conexões', items: ['data', 'calendars'] },
+  { label: 'Conta e suporte', items: ['account', 'mental-health'] },
 ];
 function homeLayoutSettings(s) {
   const activeMode = s.prefs.homeMode;
@@ -3525,7 +3724,7 @@ function homeLayoutSettings(s) {
   const ordered = layout.order.map((id) => HOME_BLOCKS.find(([blockId]) => blockId === id)).filter(Boolean);
   const isDefault = sameJsonValue(layout, modeDefaults.layout) && sameJsonValue(shortcuts, modeDefaults.shortcuts);
   return h`<section class="home-layout-settings" aria-labelledby="home-layout-title">
-    <div class="settings-section-heading"><div><h3 id="home-layout-title">Tela inicial<i>.</i></h3><p>Escolha um modo e personalize os blocos e ações da tela inicial.</p></div><button type="button" class="btn sm" data-action="home-layout-reset" ${isDefault ? raw('disabled') : ''}>Restaurar modo</button></div>
+    <div class="settings-section-heading"><div><h3 id="home-layout-title">Tela inicial</h3><p>Escolha um modo e personalize os blocos e ações da tela inicial.</p></div><button type="button" class="btn sm" data-action="home-layout-reset" ${isDefault ? raw('disabled') : ''}>Restaurar modo</button></div>
     <div class="home-mode-grid" role="group" aria-label="Modos da tela inicial">${Object.entries(HOME_MODES).map(([id, mode]) => h`<button type="button" class="home-mode-option" data-action="home-mode" data-home-mode="${id}" aria-pressed="${String(activeMode === id)}"><b>${mode.label}</b><small>${mode.description}</small></button>`)}</div>
     <fieldset class="home-shortcut-settings"><legend>Ações favoritas</legend><p class="small muted">Escolha quais ações rápidas aparecem na Home. O atalho Nova tarefa fica oculto quando o formulário rápido está visível; áreas desativadas ficam guardadas e aparecem quando você as ativar.</p><div class="home-shortcut-options">${HOME_SHORTCUTS.map(({ id, label, description, area }) => h`<label class="home-layout-toggle"><input type="checkbox" data-change="home-shortcut-visible" data-home-shortcut="${id}" aria-label="${shortcuts.includes(id) ? 'Ocultar' : 'Mostrar'} ${label} na Home" ${shortcuts.includes(id) ? raw('checked') : ''}><span><b>${label}</b><small>${area && !s.areas[area] ? 'Ative esta área para exibir. ' : ''}${description}</small></span></label>`)}</div></fieldset>
     <label class="home-message-field"><span>Mensagem pessoal <small>Opcional · até ${HOME_MESSAGE_MAX_LENGTH} caracteres</small></span><textarea data-keep data-change="home-message" maxlength="${HOME_MESSAGE_MAX_LENGTH}" rows="2" placeholder="Ex.: Um passo de cada vez." aria-describedby="home-message-count">${s.prefs.homeMessage}</textarea><small id="home-message-count" class="home-message-count" aria-live="polite">${s.prefs.homeMessage.length}/${HOME_MESSAGE_MAX_LENGTH}</small></label>
@@ -3545,7 +3744,7 @@ function areasNavigationSettings(s) {
   const defaultPreferences = defaultMenuPreferences();
   const isDefaultMenuSettings = isDefaultMenuPreferences(s.prefs);
   return h`<form class="card areas-navigation-settings" data-form="settings-save">
-    <div class="head areas-navigation-head"><h2>Áreas e menu<i>.</i></h2><button type="button" class="btn sm" data-action="menu-reset" ${isDefaultMenuSettings ? raw('disabled') : ''}>Restaurar padrão</button></div>
+    <div class="head areas-navigation-head"><h2>Áreas e menu</h2><button type="button" class="btn sm" data-action="menu-reset" ${isDefaultMenuSettings ? raw('disabled') : ''}>Restaurar padrão</button></div>
     <p class="settings-section-intro">Escolha quais áreas aparecem e organize o acesso pelo menu. Desativar ou ocultar uma área não apaga seus dados.</p>
     <p class="small muted">Início fica sempre primeiro. Beber água é uma sugestão de hábito em Hábitos. Restaurar o padrão não ativa áreas nem altera registros.</p>
     <ol class="areas-navigation-list compact-card-grid" aria-label="Áreas e menus principais">${items.map((item) => {
@@ -3575,27 +3774,10 @@ function areasNavigationSettings(s) {
 }
 function homeSettings(s) {
   s = settingsView();
-  const pushStatus = getPushNotificationStatus();
   return h`<form class="card home-settings" data-form="settings-save">
     ${homeLayoutSettings(s)}
-    <fieldset class="home-shortcut-settings weekly-review-reminder-settings" aria-describedby="weekly-review-reminder-help">
-      <legend>Lembrete da revisão da semana</legend>
-      <label class="home-layout-toggle"><input type="checkbox" role="switch" data-change="weekly-review-reminder" aria-label="Receber um lembrete da revisão da semana aos domingos" aria-describedby="weekly-review-reminder-help" ${s.prefs.weeklyReviewReminder ? raw('checked') : ''}><span><b>Receber um lembrete aos domingos</b><small>Às 18h, no horário deste dispositivo.</small></span></label>
-      <p id="weekly-review-reminder-help" class="small muted">Desligado por padrão. Para receber o aviso com o app fechado, ative “Avisos fora do app” em Hábitos e permita notificações neste dispositivo. Esse mesmo ajuste pode avisar sobre tarefas e hábitos.</p>
-      ${pushStatus.enabled ? '' : h`<p class="small muted"><a class="inline-link" href="/habitos">Gerencie o consentimento para avisos em Hábitos.</a></p>`}
-    </fieldset>
   </form>`;
 }
-const LEGACY_IMPORT_LABELS = [
-  ['tasks', 'Tarefas'],
-  ['habits', 'Hábitos'],
-  ['habitLogs', 'Registros de hábitos'],
-  ['water', 'Registros antigos de hidratação'],
-  ['gym', 'Modelos e registros de treino'],
-  ['finance', 'Registros financeiros'],
-  ['cycle', 'Ciclo e diário'],
-  ['weight', 'Pesagens'],
-];
 function setLegacyImportError(message) {
   ui.legacyImport.error = message;
   ui.legacyImport.busy = false;
@@ -3861,104 +4043,16 @@ async function clearLegacyBrowserData() {
   }
   render();
 }
-function legacyImportPanel() {
-  const migration = ui.legacyImport;
-  const preview = migration.preview;
-  const snapshotCount = Object.keys(preview?.browserData?.snapshot || {}).length;
-  const foundBrowserPlain = Object.keys(migration.browserData?.plain || {}).length;
-  const foundBrowserEncrypted = Object.keys(migration.browserData?.encrypted || {}).length;
-  const foundVault = migration.discovery?.vaultRows?.length || 0;
-  const activeStep = ['start', 'unlock'].includes(migration.step)
-    ? 1
-    : ['review', 'empty'].includes(migration.step) ? 2 : 3;
-  const steps = [
-    ['Encontrar cópias', 'Só leitura; nada será alterado'],
-    ['Revisar e importar', 'Confira o resumo antes de gravar'],
-    ['Conferir e limpar', 'Apagar cópias locais é opcional'],
-  ];
-  const expanded = migration.step !== 'start' || migration.busy || Boolean(migration.error) || migration.completed;
-  return h`<details class="card settings-section-card settings-data-migration" ${expanded ? raw('open') : ''}>
-    <summary class="settings-data-migration-summary">
-      <span class="settings-data-action-icon" aria-hidden="true">${icon('archive', 19)}</span>
-      <span class="settings-data-migration-copy"><b>Importar dados de uma versão anterior</b><small>Para quem precisa recuperar cópias antigas do Aurora</small></span>
-      <span class="settings-data-migration-indicator" aria-hidden="true">${icon('chevDown', 18)}</span>
-    </summary>
-    <div class="settings-data-migration-content">
-    <div class="settings-section-heading"><p>Procure cópias deste navegador ou do cofre antigo. A busca não altera nada; você revisa antes de importar.</p></div>
-    <ol class="legacy-import-steps" aria-label="Etapas para trazer dados antigos">${steps.map(([title, detail], index) => {
-      const step = index + 1;
-      const state = step < activeStep ? 'is-complete' : step === activeStep ? 'is-current' : '';
-      return h`<li class="legacy-import-step ${state}" ${step === activeStep ? raw('aria-current="step"') : ''}><span class="legacy-import-step-number">${step < activeStep ? icon('check', 16) : step}</span><span><b>${title}</b><small>${detail}</small></span></li>`;
-    })}</ol>
-    <div class="notice warn" role="note"><span>Antes de continuar, confirme que entrou na conta correta. Os dados já existentes serão mantidos; itens com o mesmo ID não serão duplicados.</span></div>
-    ${migration.error ? h`<p class="err" role="alert">${migration.error}</p>` : ''}
-    ${migration.step === 'start' ? h`<div class="legacy-import-stage">
-      <p>Vamos procurar dados antigos neste navegador e no cofre associado à sua conta. A busca não grava nem apaga nada.</p>
-      <button type="button" class="btn primary" data-action="legacy-import-discover" ${migration.busy ? raw('disabled aria-busy="true"') : ''}>${migration.busy ? 'Procurando cópias…' : 'Começar busca'}</button>
-    </div>` : ''}
-    ${migration.step === 'unlock' ? h`<div class="legacy-import-stage">
-      <div class="notice data-location" role="status"><span>Encontramos ${foundBrowserPlain} ${plural(foundBrowserPlain, 'área antiga', 'áreas antigas')} neste navegador e ${foundBrowserEncrypted} ${plural(foundBrowserEncrypted, 'cópia protegida', 'cópias protegidas')} nele. O cofre antigo da sua conta contém ${foundVault} ${plural(foundVault, 'área protegida', 'áreas protegidas')}.</span></div>
-      <p>Para montar o resumo completo, precisamos ler as cópias protegidas. Use a senha que criou o cofre antigo — não a senha de login, a menos que sejam iguais. A busca não importou nem apagou nada.</p>
-      <label class="f" for="legacy-vault-password"><span class="f-label">Senha original do cofre</span><input id="legacy-vault-password" class="field" type="password" maxlength="72" autocomplete="off" spellcheck="false" aria-describedby="legacy-vault-help"></label>
-      <p class="small muted" id="legacy-vault-help">A senha é usada somente para ler essas cópias e não é salva. Redefinir a senha da conta não altera a senha antiga do cofre.</p>
-      <div class="row"><button type="button" class="btn primary" data-action="legacy-import-unlock" ${migration.busy ? raw('disabled aria-busy="true"') : ''}>${migration.busy ? 'Desbloqueando…' : 'Desbloquear e ver resumo'}</button><button type="button" class="btn" data-action="legacy-import-discover" ${migration.busy ? raw('disabled') : ''}>Recomeçar busca</button></div>
-    </div>` : ''}
-    ${migration.step === 'review' && preview ? h`<div class="legacy-import-stage legacy-import-summary">
-      <h3>Confira o resumo</h3>
-      <p class="small muted">Cópias consideradas: ${preview.sourceCounts.browser} área(s) antigas neste navegador, ${preview.sourceCounts.encryptedBrowser} protegida(s) nele e ${preview.sourceCounts.vault} no cofre antigo da conta.</p>
-      <ul class="backup-preview legacy-import-preview">${LEGACY_IMPORT_LABELS.map(([key, label]) => h`<li><b>${label}</b><span>Encontrados na cópia: ${preview.plan.found[key]} · Novos na conta: ${preview.plan.added[key]}</span></li>`)}</ul>
-      ${preview.plan.hasSettings ? h`<p class="small">Também serão mescladas configurações, aparência, listas e preferências. Valores personalizados que já existem na conta serão mantidos.</p>` : ''}
-      ${preview.plan.slices.some((slice) => slice === 'timer' || slice === 'pomodoro') ? h`<p class="small">Também encontramos dados de cronômetros.</p>` : ''}
-      ${preview.browserData.markerKeys.length || preview.browserData.unknownUserKeys.length ? h`<p class="small muted">${preview.browserData.markerKeys.length} marcador(es) antigo(s) e ${preview.browserData.unknownUserKeys.length} chave(s) não reconhecida(s) não serão alterados.</p>` : ''}
-      <div class="notice warn" role="note"><span>Importar não apaga as cópias antigas. A gravação será conferida lendo novamente os dados da conta. Se algo não puder ser conferido, manteremos as cópias para uma nova tentativa.</span></div>
-      <div class="row"><button type="button" class="btn primary" data-action="legacy-import-apply" ${migration.busy ? raw('disabled') : ''}>${migration.busy ? 'Importando e conferindo…' : 'Importar e conferir'}</button><button type="button" class="btn" data-action="legacy-import-discover" ${migration.busy ? raw('disabled') : ''}>Cancelar e recomeçar</button></div>
-    </div>` : ''}
-    ${migration.step === 'empty' ? h`<div class="legacy-import-stage">
-      <p role="status">Não encontramos cópias antigas importáveis nesta conta ou neste navegador. Nenhum dado foi alterado.</p>
-      <button type="button" class="btn" data-action="legacy-import-discover" ${migration.busy ? raw('disabled') : ''}>Buscar novamente</button>
-    </div>` : ''}
-    ${migration.step === 'verified' && migration.completed ? h`<div class="legacy-import-stage">
-      <div class="notice data-location" role="status"><span>Importação concluída: os dados foram gravados e lidos novamente da conta. Confira as áreas no Aurora antes de decidir sobre as cópias antigas.</span></div>
-      ${snapshotCount ? h`<div class="legacy-import-cleanup">
-        <h3>Opcional: apagar cópias deste navegador</h3>
-        <p>Isso remove somente as ${snapshotCount} cópia(s) antiga(s) reconhecida(s) e lida(s) neste navegador. Não apaga os dados da sua conta nem o cofre antigo. Você também pode deixar essas cópias intactas.</p>
-        <label class="legacy-import-confirm"><input id="legacy-import-reviewed" type="checkbox" data-change="legacy-import-cleanup-confirm" ${migration.cleanupConfirmed ? raw('checked') : ''}><span>Conferi os dados na conta e quero apagar exatamente estas cópias locais.</span></label>
-        <button id="legacy-import-clear" type="button" class="btn danger" data-action="legacy-import-clear" ${migration.busy || !migration.cleanupConfirmed ? raw('disabled') : ''}>${migration.busy ? 'Apagando cópias…' : `Apagar ${snapshotCount} cópia(s) deste navegador`}</button>
-      </div>` : h`<p class="small muted">Não há cópias reconhecidas neste navegador para apagar. O cofre antigo da sua conta continua preservado.</p>`}
-    </div>` : ''}
-    ${migration.completed && preview?.cleanup ? h`<p class="small ${preview.cleanup.failed || preview.cleanup.changed ? 'err' : 'muted'}" role="${preview.cleanup.failed || preview.cleanup.changed ? 'alert' : 'status'}">${preview.cleanup.message}</p>` : ''}
-    </div>
-  </details>`;
-}
 function dataSettings(p) {
   const integritySlices = Object.keys(ui.integrityIssues);
   const failedSlices = [...ui.persistFailed];
   const trashEntries = sortTrashEntriesByExpiry(p.trash.filter((entry) => !isTrashExpired(entry)));
-  return h`<section class="card settings-section-card settings-backup-card">
-    <div class="settings-section-heading"><h2>Backup e restauração<i>.</i></h2><p>Seus dados são sincronizados com sua conta. O backup é uma cópia independente para guardar em segurança; escolha uma cópia para revisar antes de restaurar.</p></div>
-    <div class="notice warn data-location settings-data-safety" role="note">${icon('cloud', 18)}<span>O arquivo de backup não tem proteção própria por senha. Quem tiver acesso a ele poderá ver dados financeiros, de saúde e do ciclo. Guarde-o em um local privado.</span></div>
-    ${integritySlices.length ? h`<div class="notice warn" role="alert"><span>Há dados bloqueados em ${integritySlices.join(', ')}. As cópias originais continuam preservadas e não serão sobrescritas. Importe um backup confiável para recuperar os dados; também baixe uma cópia bruta antes de substituir.</span></div><button class="btn" data-action="recovery-export">${icon('download', 18)}Baixar cópia de recuperação</button>` : ''}
+  return h`<section class="card settings-section-card settings-data-overview" aria-labelledby="settings-data-overview-title">
+    <div class="settings-section-heading"><h2 id="settings-data-overview-title">Gerenciar seus dados</h2><p>Recupere itens excluídos ou confira o estado dos dados da conta.</p></div>
+    ${integritySlices.length ? h`<div class="notice warn" role="alert"><span>Há dados com formato inválido em ${integritySlices.join(', ')}. Os dados originais foram preservados e não serão sobrescritos. Baixe uma cópia de recuperação antes de buscar ajuda.</span><button type="button" class="btn sm" data-action="recovery-export">${icon('download', 18)}Baixar cópia de recuperação</button></div>` : ''}
     ${failedSlices.length && !integritySlices.length ? h`<div class="notice warn" role="alert"><span>Não foi possível salvar. Suas alterações ainda não foram salvas; tente novamente antes de sair.</span><button type="button" class="btn sm" data-action="persist-retry" ${navigator.onLine ? '' : raw('disabled')}>Tentar novamente</button></div>` : ''}
-    <div class="settings-data-actions">
-      <section class="settings-data-action settings-data-export" aria-labelledby="settings-export-title">
-        <span class="settings-data-action-icon" aria-hidden="true">${icon('download', 19)}</span>
-        <h3 id="settings-export-title">Guardar uma cópia</h3>
-        <p>Baixe uma cópia dos seus dados para guardar em segurança. No celular, salve o arquivo fora dos dados do navegador.</p>
-        <p class="small muted">${p.lastBackup ? 'Último backup exportado nesta conta: ' + shortDate(isoDay(p.lastBackup)) + '.' : 'Você ainda não exportou um backup nesta conta.'}</p>
-        <div class="row"><button type="button" class="btn primary" data-action="export">${icon('download', 18)}Exportar backup</button></div>
-      </section>
-      <section class="settings-data-action settings-data-restore" aria-labelledby="settings-restore-title">
-        <span class="settings-data-action-icon" aria-hidden="true">${icon('upload', 19)}</span>
-        <h3 id="settings-restore-title">Usar uma cópia salva</h3>
-        <p>A restauração substitui todos os dados atuais da conta; ela não mescla registros. Exporte uma cópia atual antes de continuar.</p>
-        <p class="small muted">Escolha um arquivo de backup exportado pelo Aurora.</p>
-        <label class="btn backup-file-label">${icon('upload', 18)}Escolher arquivo<input type="file" accept="application/json,.json" data-change="import" class="sr"></label>
-        <p class="err" id="imperr" role="alert"></p>
-      </section>
-    </div>
   </section>
-    ${legacyImportPanel()}
-    <section class="card settings-section-card settings-data-trash" aria-labelledby="trash-title"><div class="settings-section-heading"><h2 id="trash-title" tabindex="-1">Lixeira <span class="settings-data-count">${trashEntries.length}</span><i>.</i></h2><p>Os itens excluídos podem ser restaurados por até 30 dias. Os que vencem primeiro aparecem no topo; a lixeira também acompanha os backups.</p></div>
+    <section class="card settings-section-card settings-data-trash" aria-labelledby="trash-title"><div class="settings-section-heading"><h2 id="trash-title" tabindex="-1">Lixeira <span class="settings-data-count">${trashEntries.length}</span></h2><p>Os itens excluídos podem ser restaurados por até 30 dias. Os que vencem primeiro aparecem no topo.</p></div>
       ${trashEntries.length
         ? h`<ul class="list trash-list">${trashEntries.map((entry) => {
           const days = trashDaysRemaining(entry);
@@ -3967,15 +4061,25 @@ function dataSettings(p) {
         : areaEmpty('A lixeira está vazia.', 'Quando você excluir itens, eles ficam disponíveis aqui por até 30 dias.', h`<a class="btn primary" href="/inicio">Ir para o início</a>`, 'trash', 'h3', 'settings-trash-empty')}
     </section>
     <section class="card settings-section-card settings-data-care" aria-labelledby="settings-care-title">
-      <div class="settings-section-heading"><h2 id="settings-care-title">Ações avançadas<i>.</i></h2><p>Remova os dados relacionais desta conta.</p></div>
+      <div class="settings-section-heading"><h2 id="settings-care-title">Limpar dados da conta</h2><p>Apaga seus registros e preferências no Aurora, mas mantém sua conta e seu acesso.</p></div>
       <div class="settings-data-care-actions">
         <section class="settings-data-action settings-data-danger" aria-labelledby="settings-delete-title">
-          <h3 id="settings-delete-title">${icon('trash', 18)}Apagar dados relacionais</h3>
-          <p>Esta ação remove permanentemente os dados relacionais da conta. Só continue se tiver certeza e uma cópia do que deseja guardar.</p>
-          <button type="button" class="btn danger" data-action="wipe-ask">Apagar dados relacionais</button>
+          <h3 id="settings-delete-title">${icon('trash', 18)}O que será apagado</h3>
+          ${relationalDataWipeScope()}
+          <p class="small muted">Cópias antigas ainda não importadas serão preservadas.</p>
+          <button type="button" class="btn danger" data-action="wipe-ask">Apagar dados e manter a conta</button>
         </section>
       </div>
     </section>`;
+}
+function relationalDataWipeScope() {
+  return h`<ul class="settings-data-scope" aria-label="Dados que serão apagados">
+    <li>Tarefas, listas, etiquetas, registros diários e revisões semanais.</li>
+    <li>Hábitos, registros de água, treinos, cronômetros e sessões de Pomodoro.</li>
+    <li>Finanças: contas, lançamentos, orçamentos, metas e recorrências.</li>
+    <li>Registros do Ciclo, pesagens e itens da lixeira.</li>
+    <li>Perfil, preferências e configuração de notificações.</li>
+  </ul>`;
 }
 function viewConfig() {
   return renderSettingsView({
@@ -3991,7 +4095,6 @@ function viewConfig() {
       persistFailed: ui.persistFailed,
       isOnline: navigator.onLine,
     }),
-    settingsDirty: settingsDraftDirty(),
     renderers: {
       appearance: aparencia,
       home: homeSettings,
@@ -4079,9 +4182,9 @@ const CONFIRMABLE_ACTIONS = new Set([
   'annual-goal-delete',
   'appearance-reset',
   'clear-sample',
-  'del-plan',
   'del-task',
   'cyc-clear',
+  'cycle-clear-all',
   'cyc-period-delete',
   'goal-del',
   'habit-delete',
@@ -4159,7 +4262,7 @@ const closeBtn = h`<button type="button" class="ibtn dlg-close" data-action="dlg
 
 function dlgActionConfirm() {
   const d = ui.dlg.d;
-  return dlgWrap(h`<div class="head confirmation-heading"><span class="confirmation-mark" aria-hidden="true">${icon('alert', 22)}</span><div><p class="confirmation-eyebrow">Confirmação necessária</p><h2 id="dt">${d.title}<i>.</i></h2></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head confirmation-heading"><span class="confirmation-mark" aria-hidden="true">${icon('alert', 22)}</span><div><p class="confirmation-eyebrow">Confirmação necessária</p><h2 id="dt">${d.title}</h2></div>${closeBtn}</div>
     <p class="confirmation-copy">${d.message}</p>
     <aside class="confirmation-note" role="alert">${icon('alert', 18)}<span><b>A ação só será executada depois que você confirmar.</b></span></aside>`,
     h`<button type="button" class="btn back" data-action="action-confirm-cancel">Cancelar</button><button type="button" class="btn danger" data-action="action-confirm-accept">${d.confirmLabel}</button>`);
@@ -4172,14 +4275,147 @@ function dlgConfirmation() {
 }
 function dlgReleaseNotes() {
   const notes = getReleaseNotes();
-  return dlgWrap(h`<div class="release-notes-heading"><p class="release-notes-version">Atualização do Aurora</p><h2 id="dt">${notes.title}<i>.</i></h2></div>
+  return dlgWrap(h`<div class="release-notes-heading"><p class="release-notes-version">Atualização do Aurora</p><h2 id="dt">${notes.title}</h2></div>
     <p class="release-notes-intro">Veja o que há de novo nesta versão do Aurora.</p>
     <ul class="release-notes-list">${notes.items.map((item) => h`<li><strong>${item.title}</strong>${item.description ? h`<p>${item.description}</p>` : ''}</li>`)}</ul>`,
   h`<button type="button" class="btn primary" data-action="dlg-close">Entendi</button>`, 'release-notes-dialog');
 }
+const TASK_BULK_EXAMPLES = [
+  'Pagar condomínio 28/11',
+  'Ligar para o dentista amanhã 14h30 #saúde',
+  'Comprar presente #família',
+];
+function dlgTaskBulk() {
+  const d = ui.dlg.d;
+  if (d.step === 'review') {
+    const valid = d.rows.filter((row) => !row.error), invalid = d.rows.length - valid.length;
+    const chosen = valid.filter((row) => row.on);
+    return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Confira antes de criar</h2>${closeBtn}</div>
+      <p class="small muted" role="status" aria-live="polite">${valid.length} ${plural(valid.length, 'tarefa entendida', 'tarefas entendidas')}${invalid ? h` · <b>${invalid} ${plural(invalid, 'precisa', 'precisam')} de ajuste</b>` : ''}. Marcadas: ${chosen.length}.</p>
+      <ul class="list imp bulk-entry-list">${d.rows.map((row, index) => row.error
+        ? h`<li class="bulk-entry-error"><span class="grow"><b class="ellip user-value">${row.source}</b><span class="small bulk-entry-error-text">${icon('alert', 14)} Linha ${row.line}: ${row.error}</span></span></li>`
+        : h`<li><label class="row import-row-label"><input type="checkbox" data-dlg="rows.${index}.on" ${row.on ? raw('checked') : ''} aria-label="Criar ${row.title}"><span class="grow"><b class="ellip user-value">${row.title}</b><span class="small muted">${row.dueDate ? `${shortDate(row.dueDate)}${row.time ? ` · ${row.time}` : ''}` : 'Sem prazo'}${row.tags.length ? ` · ${row.tags.map((tag) => `#${tag}`).join(' ')}` : ''}${row.duplicate ? ' · já existe (desmarcada)' : ''}</span></span></label></li>`)}</ul>`,
+      h`<button type="button" class="btn back" data-action="taskbulk-back">Voltar e editar</button><button type="button" class="btn primary" data-action="taskbulk-apply" ${chosen.length ? '' : raw('disabled')}>Criar ${chosen.length ? `(${chosen.length})` : ''}</button>`);
+  }
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Criar várias tarefas</h2>${closeBtn}</div>
+    <p class="small muted">Escreva uma tarefa por linha. Depois, confira antes de criar.</p>
+    <form id="dlgform" class="form" data-form="dlg-taskbulk" novalidate>
+      ${dlgField('Tarefas', h`<textarea id="f0" class="bulk-entry-text" data-dlg="text" rows="9" spellcheck="true" autocomplete="off" autocapitalize="sentences">${d.text || ''}</textarea>`, 'full')}
+    </form>
+    <section class="bulk-entry-examples" aria-label="Exemplos">
+      <p class="fine"><b>Exemplos:</b></p>
+      ${TASK_BULK_EXAMPLES.map((example) => h`<div class="bulk-entry-example"><code class="bulk-entry-example-text user-value">${example}</code></div>`)}
+    </section>
+    <details class="bulk-entry-help">
+      <summary>Como montar cada linha</summary>
+      <ul class="fine">
+        <li><b>Prazo:</b> escreva hoje, amanhã, um dia da semana ou uma data como 20/11. Sem prazo, a tarefa vai para a caixa de entrada.</li>
+        <li><b>Horário:</b> acrescente 14h ou 14h30 junto com o prazo.</li>
+        <li><b>Etiquetas:</b> use #saúde, #casa e assim por diante.</li>
+        <li><b>Marcadores:</b> pode colar listas com "-", "•" ou números; eles são ignorados.</li>
+      </ul>
+      <p class="fine muted">Você pode criar até ${MAX_BULK_TASKS} tarefas por vez. Tarefas iguais a uma já aberta vêm desmarcadas.</p>
+    </details>`,
+    h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Revisar</button>`);
+}
+function reviewBulkTasks() {
+  const d = ui.dlg.d;
+  const rows = parseBulkTasks(d.text, today(), S.tasks);
+  if (!rows.length) return fieldError('Escreva ao menos uma tarefa.', '[data-dlg="text"]');
+  d.rows = rows;
+  d.step = 'review';
+  render();
+}
+function applyBulkTasks() {
+  const d = ui.dlg?.type === 'taskbulk' ? ui.dlg.d : null;
+  const chosen = (d?.rows || []).filter((row) => !row.error && row.on);
+  if (!chosen.length) return toast('Marque ao menos uma tarefa.', 'info');
+  const slices = homeFirstTaskSlices();
+  const base = Date.now();
+  const created = chosen.map((row, index) => mkTask({
+    title: row.title,
+    dueDate: row.dueDate,
+    createdAt: base + index,
+    ...(row.time ? { time: row.time } : {}),
+    ...(row.tags.length ? { tags: [...row.tags] } : {}),
+  }));
+  S.tasks.push(...created);
+  ui.dlg = null;
+  const saved = saveSlices(...slices);
+  render();
+  if (!saved) return;
+  const ids = new Set(created.map((task) => task.id));
+  toast(`${created.length} ${plural(created.length, 'tarefa criada', 'tarefas criadas')}.`, 'action', () => {
+    S.tasks = S.tasks.filter((task) => !ids.has(task.id));
+    commit('tasks');
+  });
+}
+const HABIT_BULK_EXAMPLES = ['Ler 10 páginas - seg a sex', 'Treinar - seg, qua, sex', 'Correr - 3x por semana', 'Alongar'];
+function dlgHabitBulk() {
+  const d = ui.dlg.d;
+  if (d.step === 'review') {
+    const valid = d.rows.filter((row) => !row.error), invalid = d.rows.length - valid.length;
+    const chosen = valid.filter((row) => row.on);
+    return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Confira antes de criar</h2>${closeBtn}</div>
+      <p class="small muted" role="status" aria-live="polite">${valid.length} ${plural(valid.length, 'hábito entendido', 'hábitos entendidos')}${invalid ? h` · <b>${invalid} ${plural(invalid, 'precisa', 'precisam')} de ajuste</b>` : ''}. Marcados: ${chosen.length}.</p>
+      <ul class="list imp bulk-entry-list">${d.rows.map((row, index) => row.error
+        ? h`<li class="bulk-entry-error"><span class="grow"><b class="ellip user-value">${row.source}</b><span class="small bulk-entry-error-text">${icon('alert', 14)} Linha ${row.line}: ${row.error}</span></span></li>`
+        : h`<li><label class="row import-row-label"><input type="checkbox" data-dlg="rows.${index}.on" ${row.on ? raw('checked') : ''} aria-label="Criar ${row.name}"><span class="grow"><b class="ellip user-value">${row.name}</b><span class="small muted">${row.days.length === 7 ? 'Todos os dias' : row.days.map((day) => DIAS[day]).join(', ')}${row.weeklyGoal ? ` · meta ${row.weeklyGoal}x por semana` : ''}${row.duplicate ? ' · já existe (desmarcado)' : ''}</span></span></label></li>`)}</ul>`,
+      h`<button type="button" class="btn back" data-action="habitbulk-back">Voltar e editar</button><button type="button" class="btn primary" data-action="habitbulk-apply" ${chosen.length ? '' : raw('disabled')}>Criar ${chosen.length ? `(${chosen.length})` : ''}</button>`);
+  }
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Criar vários hábitos</h2>${closeBtn}</div>
+    <p class="small muted">Escreva um hábito por linha. Depois, confira antes de criar.</p>
+    <form id="dlgform" class="form" data-form="dlg-habitbulk" novalidate>
+      ${dlgField('Hábitos', h`<textarea id="f0" class="bulk-entry-text" data-dlg="text" rows="9" spellcheck="true" autocomplete="off" autocapitalize="sentences">${d.text || ''}</textarea>`, 'full')}
+    </form>
+    <section class="bulk-entry-examples" aria-label="Exemplos">
+      <p class="fine"><b>Exemplos:</b></p>
+      ${HABIT_BULK_EXAMPLES.map((example) => h`<div class="bulk-entry-example"><code class="bulk-entry-example-text user-value">${example}</code></div>`)}
+    </section>
+    <details class="bulk-entry-help">
+      <summary>Como montar cada linha</summary>
+      <ul class="fine">
+        <li><b>Nome e dias:</b> escreva o nome, um hífen e os dias. Sem dias, o hábito vale para todos.</li>
+        <li><b>Dias:</b> seg, ter, qua…, "seg a sex", "dias úteis", "fim de semana" ou "todos os dias".</li>
+        <li><b>Meta semanal:</b> acrescente 3x por semana (ou 3x) para definir uma meta.</li>
+        <li><b>Marcadores:</b> pode colar listas com "-", "•" ou números; eles são ignorados.</li>
+      </ul>
+      <p class="fine muted">Você pode criar até ${MAX_BULK_HABITS} hábitos por vez. Nomes que você já usa vêm desmarcados. Ícone e cor podem ser ajustados depois.</p>
+    </details>`,
+    h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Revisar</button>`);
+}
+function reviewBulkHabits() {
+  const d = ui.dlg.d;
+  const rows = parseBulkHabits(d.text, S.habits);
+  if (!rows.length) return fieldError('Escreva ao menos um hábito.', '[data-dlg="text"]');
+  d.rows = rows;
+  d.step = 'review';
+  render();
+}
+function applyBulkHabits() {
+  const d = ui.dlg?.type === 'habitbulk' ? ui.dlg.d : null;
+  const chosen = (d?.rows || []).filter((row) => !row.error && row.on);
+  if (!chosen.length) return toast('Marque ao menos um hábito.', 'info');
+  const base = Date.now(), start = S.habits.length;
+  const created = chosen.map((row, index) => ({
+    id: newId(), name: row.name.slice(0, 60), days: [...row.days], completions: [], createdAt: base + index, status: 'active',
+    color: HABIT_COLORS[(start + index) % HABIT_COLORS.length],
+    ...(row.weeklyGoal ? { weeklyGoal: row.weeklyGoal } : {}),
+  }));
+  S.habits.push(...created);
+  ui.dlg = null;
+  const saved = saveSlices('habits');
+  render();
+  if (!saved) return;
+  const ids = new Set(created.map((habit) => habit.id));
+  toast(`${created.length} ${plural(created.length, 'hábito criado', 'hábitos criados')}.`, 'action', () => {
+    S.habits = S.habits.filter((habit) => !ids.has(habit.id));
+    commit('habits');
+  });
+}
 function dlgTask() {
   const d = ui.dlg.d, subs = d.subs || [], creating = d.create === true;
-  return dlgWrap(h`<div class="head task-dialog-head"><span class="task-dialog-mark" aria-hidden="true">${icon(creating ? 'plus' : 'check', 20)}</span><div><p class="task-dialog-eyebrow">${creating ? 'planejamento completo' : 'organize os detalhes'}</p><h2 id="dt">${creating ? 'Nova tarefa' : 'Editar tarefa'}<i>.</i></h2></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head task-dialog-head"><span class="task-dialog-mark" aria-hidden="true">${icon(creating ? 'plus' : 'check', 20)}</span><div><p class="task-dialog-eyebrow">${creating ? 'planejamento completo' : 'organize os detalhes'}</p><h2 id="dt">${creating ? 'Nova tarefa' : 'Editar tarefa'}</h2></div>${closeBtn}</div>
     <form id="dlgform" class="form task-form" data-form="dlg-task" novalidate>${dlgField('Título', h`<input id="f0" type="text" data-dlg="title" value="${d.title}" maxlength="120" required placeholder="O que você precisa fazer?">`, 'full task-title-field')}
       <fieldset class="task-icon-field full"><legend>Ícone <span>(opcional)</span></legend><div class="task-icon-picker">
         <label title="Sem ícone"><input type="radio" name="task-icon" value="" data-dlg="icon" ${!taskIconKey(d.icon) ? raw('checked') : ''}><span>${icon('close', 18)}<i class="sr">Sem ícone</i></span></label>
@@ -4187,7 +4423,6 @@ function dlgTask() {
       </div></fieldset>
       ${dlgField('Prazo', h`<input type="date" data-dlg="due" value="${d.due}">`)}${dlgField('Hora', h`<input class="task-time-input" type="time" data-dlg="time" value="${d.time || ''}">`)}
       ${dlgField('Repetir', h`<select data-dlg="repeat">${Object.entries(REPEATS).map(([k, v]) => h`<option value="${k}" ${k === (d.repeat || 'none') ? raw('selected') : ''}>${v}</option>`)}</select>`)}
-      ${dlgField('Lembrete', h`<select data-dlg="remind" ${d.time ? '' : raw('disabled')}>${REMINDS.map(([k, v]) => h`<option value="${k}" ${String(d.remind == null ? '' : d.remind) === k ? raw('selected') : ''}>${v}</option>`)}</select>${d.time ? '' : h`<span class="task-field-help">Escolha uma hora para ativar.</span>`}`)}
       ${dlgField('Prioridade', h`<select data-dlg="priority">${prioOptions(d.priority)}</select>`)}
       <details class="task-notes full" ${d.notes ? raw('open') : ''}><summary><span>Adicionar notas</span><span>opcional</span><span class="task-notes-disclosure" aria-hidden="true">${icon('chevDown', 16)}</span></summary><textarea data-dlg="notes" rows="3" maxlength="2000" placeholder="Detalhes, links, o que lembrar…">${d.notes || ''}</textarea></details></form>
     <div class="f"><span class="lbl">Etiquetas</span>
@@ -4202,13 +4437,28 @@ function dlgTask() {
       : h`<button type="button" class="btn danger back" data-action="del-task-dlg" aria-label="Excluir tarefa">${icon('trash', 18)}</button><button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Salvar</button>`,
     'task-dialog');
 }
+function saveCycleLogDay(day, log) {
+  if (!isDay(day) || day > today() || !isValidCycleLog(log)) return toast('Não foi possível salvar este registro.', 'info'), false;
+  const snapshot = snapshotSlices(['cycleLog']);
+  if (hasAnyLog(log)) S.cycleLog[day] = log;
+  else delete S.cycleLog[day];
+  if (!saveSlicesWithRollback(['cycleLog'], snapshot, false, 'registro do ciclo')) return false;
+  ui.cycDay = day;
+  render();
+  return true;
+}
 function dlgCycleLog() { return cycleDialogViews.log(); }
 function dlgCyclePeriod() { return cycleDialogViews.period(); }
+function dlgCycleReport() {
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Resumo para consulta</h2>${closeBtn}</div>${raw(ui.dlg.d.html)}`,
+    h`<button class="btn back" data-action="dlg-close">Fechar</button><button class="btn primary" data-action="cyc-report-print">${icon('list', 16)}Imprimir ou salvar PDF</button>`, 'cycle-report-body');
+}
 function dlgHabitEdit() {
   const d = ui.dlg.d, edit = Boolean(d.id), habit = edit ? S.habits.find((item) => item.id === d.id) : null;
-  const waterHabit = Boolean(d.waterSuggestion || isWaterHabit(habit));
+  const waterHabit = Boolean(d.waterSuggestion || d.tracking === 'water' || isWaterHabit(habit));
   const waterGoal = d.waterGoalMl ?? (habit ? waterGoalForHabit(habit, S.settings.prefs.waterGoalMl) : S.settings.prefs.waterGoalMl);
-  return dlgWrap(h`<div class="head head-nowrap"><div><h2 id="dt">${edit ? 'Editar hábito' : 'Novo hábito'}<i>.</i></h2><p class="small muted">${edit ? 'Ajuste os dias e o lembrete deste hábito.' : 'Escolha um nome e os dias em que quer acompanhar.'}</p></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><div><h2 id="dt">${d.recordWaterAfterSave ? 'Criar acompanhamento de água' : edit ? 'Editar hábito' : 'Novo hábito'}</h2><p class="small muted">${d.recordWaterAfterSave ? 'Ao criar o hábito, 250 mL serão registrados.' : edit ? 'Ajuste os dias deste hábito.' : 'Escolha um nome e os dias em que quer acompanhar.'}</p></div>${closeBtn}</div>
+    ${d.enableHabits ? h`<p class="fine">A área Hábitos será ativada para mostrar seu acompanhamento.</p>` : ''}
     ${d.suggestionDescription ? h`<p class="habit-idea-detail fine">${d.suggestionDescription}</p>` : ''}
     <form id="dlgform" class="form" data-form="habit-edit" novalidate>
       <label class="f full">Nome<input id="f0" name="name" type="text" data-dlg="name" value="${d.name}" maxlength="60" required autocomplete="off" placeholder="Ex.: Ler por 10 minutos"></label>
@@ -4222,10 +4472,9 @@ function dlgHabitEdit() {
       <fieldset class="habit-look full"><legend>Cor</legend><div class="habit-color-picker">${HABIT_COLORS.map((color, index) => h`<label title="${HABIT_COLOR_NAMES[index]}"><input type="radio" name="color" value="${color}" data-dlg="color" ${(d.color || DEFAULT_HABIT_COLOR).toLowerCase() === color ? raw('checked') : ''}><span style="--c:${color}"><i class="sr">${HABIT_COLOR_NAMES[index]}</i>${icon('check', 16)}</span></label>`)}</div></fieldset>
       <fieldset class="habit-schedule full"><legend>Em quais dias?</legend><div class="habit-weekday-picker">${DIAS.map((day, index) => h`<label class="${index === pk(today()).getDay() ? 'is-today' : ''}"><input type="checkbox" name="days" value="${index}" ${d.days.includes(index) ? raw('checked') : ''}><span>${day}</span></label>`)}</div></fieldset>
       <label class="f full">Meta na semana (opcional)<select name="weeklyGoal"><option value="" ${d.weeklyGoal ? '' : raw('selected')}>Todos os dias marcados</option>${[1, 2, 3, 4, 5, 6, 7].map((n) => h`<option value="${n}" ${Number(d.weeklyGoal) === n ? raw('selected') : ''}>${n} ${plural(n, 'vez', 'vezes')} por semana</option>`)}</select><span class="small muted">Com meta, a semana conta como cumprida ao atingir esse número de dias, mesmo sem marcar todos.</span></label>
-      <label class="f full">Horário do lembrete (opcional)<input type="time" name="remind" data-dlg="remind" value="${d.remind || ''}"><span class="small muted">É uma preferência; avisos fora do app são opcionais e exigem autorização nas permissões do navegador.</span></label>
     </form>
     ${habit ? h`<div class="habit-edit-history">${habitMonthlyHistory(habit)}</div>` : ''}`,
-    h`${edit ? h`<button type="button" class="btn danger back" data-action="habit-delete-dialog">${icon('trash', 18)}Excluir</button><button type="button" class="btn back" data-action="${habit?.status === 'archived' ? 'habit-restore' : 'habit-archive'}" data-id="${d.id}">${habit?.status === 'archived' ? 'Restaurar' : 'Arquivar'}</button>` : h`<button class="btn back" data-action="dlg-close">Cancelar</button>`}<button class="btn primary" type="submit" form="dlgform">${edit ? 'Salvar alterações' : 'Adicionar hábito'}</button>`);
+    h`${edit ? h`<button type="button" class="btn danger back" data-action="habit-delete-dialog">${icon('trash', 18)}Excluir</button><button type="button" class="btn back" data-action="${habit?.status === 'archived' ? 'habit-restore' : 'habit-archive'}" data-id="${d.id}">${habit?.status === 'archived' ? 'Restaurar' : 'Arquivar'}</button>` : h`<button class="btn back" data-action="dlg-close">Cancelar</button>`}<button class="btn primary" type="submit" form="dlgform">${d.recordWaterAfterSave ? 'Criar e registrar 250 mL' : edit ? 'Salvar alterações' : 'Adicionar hábito'}</button>`);
 }
 function waterSuggestionPreview(weightInput) {
   const text = String(weightInput ?? '').trim();
@@ -4324,21 +4573,23 @@ function globalSearchResults(query) {
 function dlgSearch() {
   const query = ui.dlg.d.query || '';
   const searchAreas = globalSearchAreas();
-  return dlgWrap(h`<div class="head global-search-head"><div><h2 id="dt">Buscar no Aurora<i>.</i></h2><p class="small muted">${searchAreas}</p></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head global-search-head"><div><h2 id="dt">Buscar no Aurora</h2><p class="small muted">${searchAreas}</p></div>${closeBtn}</div>
     <label class="search global-search-input"><span class="sr">Buscar em todas as áreas</span>${icon('search', 18)}<input id="f0" type="search" data-dlg="query" value="${query}" placeholder="Tarefa, hábito, conta ou descrição" autocomplete="off"></label>
     <div id="global-search-results" aria-live="polite">${globalSearchResults(query)}</div>`,
     h`    <span class="small muted">Atalho: Ctrl+K ou ⌘K · Esc para fechar</span><button class="btn back" data-action="dlg-close">Fechar</button>`);
 }
 function dlgWipe() {
-  return dlgWrap(h`<div class="head destructive-heading"><span class="destructive-mark" aria-hidden="true">${icon('alert', 22)}</span><div><p class="destructive-eyebrow">Ação permanente</p><h2 id="dt">Apagar dados relacionais?</h2></div>${closeBtn}</div>
-    <div class="destructive-summary"><p class="destructive-copy">Isso apaga permanentemente os dados relacionais desta conta. Dados antigos de outras áreas ainda não importados serão preservados para a migração.</p>
-    <aside class="destructive-note" role="alert">${icon('alert', 18)}<span><b>Faça um backup antes</b><small>Exporte uma cópia agora se quiser guardar seus dados.</small></span></aside></div>`,
-    h`<button type="button" class="btn back" data-action="dlg-close">Cancelar e manter dados</button><button type="button" class="btn danger" data-action="wipe">Apagar permanentemente</button>`,
+  return dlgWrap(h`<div class="head destructive-heading"><span class="destructive-mark" aria-hidden="true">${icon('alert', 22)}</span><div><p class="destructive-eyebrow">Ação permanente</p><h2 id="dt">Apagar os dados salvos?</h2></div>${closeBtn}</div>
+    <div class="destructive-summary"><p class="destructive-copy">Serão apagados estes dados:</p>
+    ${relationalDataWipeScope()}
+    <p class="small muted">Sua conta e seu acesso continuam ativos. Cópias antigas ainda não importadas serão preservadas.</p>
+    <aside class="destructive-note" role="alert">${icon('alert', 18)}<span><b>Ação irreversível</b><small>Não será possível recuperar os dados apagados.</small></span></aside></div>`,
+    h`<button type="button" class="btn back" data-action="dlg-close">Cancelar e manter os dados</button><button type="button" class="btn danger" data-action="wipe">Apagar permanentemente</button>`,
     'destructive-dialog');
 }
 function dlgWipeComplete() {
   const warning = ui.dlg.d.warning;
-  return dlgWrap(h`<div class="wipe-complete"><span class="wipe-complete-mark" aria-hidden="true">${icon(warning ? 'alert' : 'check', 24)}</span><div class="wiz-h"><span class="eyebrow">${warning ? 'Ação parcial' : 'Tudo pronto'}</span><h2 id="dt">Seus dados relacionais foram apagados<i>.</i></h2><p>${warning || 'Os registros legados ainda não importados foram preservados. Você permanece conectado à sua conta e pode começar novamente.'}</p></div></div>`,
+  return dlgWrap(h`<div class="wipe-complete"><span class="wipe-complete-mark" aria-hidden="true">${icon(warning ? 'alert' : 'check', 24)}</span><div class="wiz-h"><span class="eyebrow">${warning ? 'Ação parcial' : 'Tudo pronto'}</span><h2 id="dt">Seus dados foram apagados</h2><p>${warning || 'As cópias antigas ainda não importadas foram preservadas. Sua conta continua ativa e você pode começar novamente.'}</p></div></div>`,
     h`<button type="button" class="btn primary" data-action="wipe-home">Ir para o Início</button>`,
     'wipe-complete-dialog');
 }
@@ -4397,7 +4648,7 @@ function dlgOnboard() {
         : []),
     ];
     body = h`${dots}<div class="onboard-overview">
-      <div class="onboard-intro"><span class="onboard-brand">${brandIcon(52)}</span><div class="wiz-h"><span class="eyebrow">Conheça o Aurora</span><h2 id="dt">Um espaço para organizar a vida do seu jeito<i>.</i></h2><p>Transforme a sensação de sobrecarga em um próximo passo possível. Use só o que fizer sentido para você — sem precisar dar conta de tudo.</p></div></div>
+      <div class="onboard-intro"><span class="onboard-brand">${brandIcon(52)}</span><div class="wiz-h"><span class="eyebrow">Conheça o Aurora</span><h2 id="dt">Um espaço para organizar a vida do seu jeito</h2><p>Transforme a sensação de sobrecarga em um próximo passo possível. Use só o que fizer sentido para você — sem precisar dar conta de tudo.</p></div></div>
       <div class="onboard-overview-cards" aria-label="O que você pode fazer no Aurora">${overviewAreas.map((area) => h`<article class="onboard-overview-card"><span class="mk">${icon(area.icon, 20)}</span><span class="tx"><b>${area.title}</b><span>${area.description}</span></span></article>`)}</div>
       ${canAccessCycle(S.settings.profile, ui.preview) ? h`<p class="fine">${icon('info', 15)} Ciclo é opcional e só fica disponível com consentimento específico.</p>` : ''}
     </div>`;
@@ -4410,13 +4661,13 @@ function dlgOnboard() {
   } else if (st === 2) {
     const solutionIds = onboardingAreas.filter((area) => d.areas[area.id] || d.recommendedAreas.includes(area.id));
     const hasOrganizationNeed = d.needs.includes('organization');
-    body = h`${dots}<div class="wiz-h"><h2 id="dt">Estas ferramentas podem ajudar<i>.</i></h2><p>Ativamos as sugestões a partir das suas respostas. Desmarque o que não quiser usar agora.</p></div>
+    body = h`${dots}<div class="wiz-h"><h2 id="dt">Estas ferramentas podem ajudar</h2><p>Ativamos as sugestões a partir das suas respostas. Desmarque o que não quiser usar agora.</p></div>
       ${hasOrganizationNeed ? h`<article class="onboard-solution-note"><span class="mk">${icon('calendarCheck', 22)}</span><span class="tx"><b>Planejar</b><span>Tarefas, prazos e prioridades já estão disponíveis para organizar seu dia.</span></span><span class="onboard-always-on">Sempre disponível</span></article>` : ''}
       ${solutionIds.length ? h`<fieldset class="onboard-fieldset"><legend>Áreas do Aurora</legend><div class="onboard-solution-list">${solutionIds.map((area) => h`<button type="button" class="opt onboard-solution" aria-pressed="${!!d.areas[area.id]}" data-action="ob-area" data-v="${area.id}"><span class="mk">${icon(area.icon, 22)}</span><span class="tx"><b>${area.title}</b><span>${area.description}</span><small>${d.recommendedAreas.includes(area.id) ? 'Sugestão baseada nas suas respostas' : 'Já estava ativa na sua conta'}</small></span><span class="tick">${icon('check', 15)}</span></button>`)}</div></fieldset>` : h`<p class="notice">${icon('sparkles', 18)}<span>Nenhuma área adicional selecionada. Você pode ativá-las quando quiser em Ajustes.</span></p>`}
-      <p class="fine">${icon('info', 15)} Você pode mudar essas escolhas depois em Ajustes → Áreas e navegação.</p>`;
+      <p class="fine">${icon('info', 15)} Você pode mudar essas escolhas depois em Ajustes → Áreas e menu.</p>`;
     foot = h`<button class="btn back" data-action="ob-skip">Pular personalização</button><button class="btn back" data-action="ob-back">Voltar</button><button class="btn primary" data-action="ob-next">Continuar</button>`;
   } else if (st === 3) {
-    body = h`${dots}<div class="wiz-h"><h2 id="dt">Deixe o Aurora com a sua cara<i>.</i></h2><p>Essas opções são opcionais e você pode alterá-las depois em Ajustes.</p></div>
+    body = h`${dots}<div class="wiz-h"><h2 id="dt">Deixe o Aurora com a sua cara</h2><p>Essas opções são opcionais e você pode alterá-las depois em Ajustes.</p></div>
       <div class="onboard-theme"><span class="f-label">Cor do app</span><div class="swatches">${Object.entries(PALETTES).map(([key, [name, color]]) => h`<button type="button" class="swatch" aria-pressed="${d.theme === key}" data-action="ob-theme" data-v="${key}"><i style="background:${color}"></i>${name}</button>`)}</div></div>`;
     foot = h`<button class="btn back" data-action="ob-skip">Pular personalização</button><button class="btn back" data-action="ob-back">Voltar</button><button class="btn primary" data-action="ob-next">Continuar</button>`;
   } else {
@@ -4433,10 +4684,10 @@ function dlgOnboard() {
 }
 function dlgExport() {
   if (Object.keys(ui.integrityIssues).length) {
-    return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Backup indisponível<i>.</i></h2>${closeBtn}</div><p class="notice warn" role="alert">Há fatias locais inválidas. Baixe uma cópia bruta ou importe um backup confiável antes de criar um backup normalizado.</p>`,
+    return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Backup indisponível</h2>${closeBtn}</div><p class="notice warn" role="alert">Há fatias locais inválidas. Baixe uma cópia bruta ou importe um backup confiável antes de criar um backup normalizado.</p>`,
       h`<button class="btn" data-action="recovery-export">Baixar cópia de recuperação</button><button class="btn back" data-action="dlg-close">Fechar</button>`);
   }
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">${ui.dlg.d.kind === 'csv' ? 'Seus lançamentos' : 'Seu backup'}<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">${ui.dlg.d.kind === 'csv' ? 'Seus lançamentos' : 'Seu backup'}</h2>${closeBtn}</div>
     <p class="small muted">${ui.dlg.d.kind === 'csv' ? 'O download direto não está disponível aqui. Copie o texto e salve em um arquivo .csv.' : 'O download direto não está disponível aqui. Copie o conteúdo e salve em um arquivo de backup para importar depois.'}</p>
     <textarea id="exp" class="finance-export-json" readonly rows="8">${ui.dlg.d.json}</textarea>`,
     h`<button class="btn back" data-action="dlg-close">Fechar</button><button class="btn primary" data-action="copy-export">Copiar</button>`);
@@ -4460,11 +4711,11 @@ function dlgImport() {
 }
 function dlgAreaTutorial() {
   const guide = AREA_GUIDES[ui.dlg.d.route];
-  if (!guide) return dlgWrap(h`<div class="head"><h2 id="dt">Tutorial indisponível<i>.</i></h2>${closeBtn}</div><p role="alert">Não foi possível localizar o tutorial desta área.</p>`,
+  if (!guide) return dlgWrap(h`<div class="head"><h2 id="dt">Tutorial indisponível</h2>${closeBtn}</div><p role="alert">Não foi possível localizar o tutorial desta área.</p>`,
     h`<button class="btn back" data-action="dlg-close">Fechar</button>`);
-  return dlgWrap(h`<div class="head area-tutorial-head"><div><p class="section-kicker">Tutorial em vídeo</p><h2 id="dt">Como usar ${guide.title}<i>.</i></h2></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head area-tutorial-head"><div><p class="section-kicker">Tutorial em vídeo</p><h2 id="dt">Como usar ${guide.title}</h2></div>${closeBtn}</div>
     <p class="area-tutorial-intro">${guide.summary}</p>
-    <video class="area-tutorial-video" controls playsinline preload="metadata" aria-label="Tutorial em vídeo: ${guide.title}">
+    <video class="area-tutorial-video" controls playsinline preload="metadata" poster="${guide.poster}" width="1280" height="720" aria-label="Tutorial em vídeo: ${guide.title}">
       <source src="${guide.video}" type="video/mp4">
       Seu navegador não consegue reproduzir este vídeo.
     </video>
@@ -4537,6 +4788,17 @@ function replaceCategoryReferences(oldPath, newPath) {
     delete S.finance.budgets[oldPath];
     changed = true;
   }
+  const budgetSettings = S.settings.prefs.financeBudgetSettings;
+  if (Object.hasOwn(budgetSettings, oldPath)) {
+    Object.defineProperty(budgetSettings, newPath, {
+      value: budgetSettings[oldPath],
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    delete budgetSettings[oldPath];
+    changed = true;
+  }
   return changed;
 }
 function resolveNew(g, d, key) {
@@ -4547,8 +4809,8 @@ function resolveNew(g, d, key) {
   d[key] = addItem(g, n, parentName, d.newColor, d.newIcon);
   d.newName = ''; d.newParent = ''; d.newColor = ''; d.newIcon = ''; commit('settings'); return true;
 }
-const DLG = { task: dlgTask, tx: dlgTx, 'cycle-log': dlgCycleLog, 'cycle-period': dlgCyclePeriod, 'habit-edit': dlgHabitEdit, search: dlgSearch, 'action-confirm': dlgActionConfirm, confirmation: dlgConfirmation, 'release-notes': dlgReleaseNotes, wipe: dlgWipe, 'wipe-complete': dlgWipeComplete, onboard: dlgOnboard, 'area-tutorial': dlgAreaTutorial, export: dlgExport, import: dlgImport };
-DLG.discard = () => dlgWrap(h`<div class="head"><div><h2 id="dt">Descartar alterações?<i>.</i></h2><p class="small muted">Há alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.</p></div></div>`,
+const DLG = { task: dlgTask, taskbulk: dlgTaskBulk, habitbulk: dlgHabitBulk, tx: dlgTx, 'cycle-log': dlgCycleLog, 'cycle-period': dlgCyclePeriod, 'cycle-report': dlgCycleReport, 'habit-edit': dlgHabitEdit, search: dlgSearch, 'action-confirm': dlgActionConfirm, confirmation: dlgConfirmation, 'release-notes': dlgReleaseNotes, wipe: dlgWipe, 'wipe-complete': dlgWipeComplete, onboard: dlgOnboard, 'area-tutorial': dlgAreaTutorial, export: dlgExport, import: dlgImport };
+DLG.discard = () => dlgWrap(h`<div class="head"><div><h2 id="dt">Descartar alterações?</h2><p class="small muted">Há alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.</p></div></div>`,
   h`<button type="button" class="btn" data-action="dlg-keep">Continuar editando</button><button type="button" class="btn danger" data-action="dlg-discard">Descartar alterações</button>`);
 
 /* Ajusta a camada do diálogo à área visível quando o teclado está aberto.
@@ -4568,6 +4830,7 @@ function restoreDialogHistoryScroll(position) {
 function applyFitDlg() {
   const el = $('#dlg'), v = window.visualViewport; if (!el) return;
   const keyboard = v && window.innerHeight - v.height > 120;
+  el.classList.toggle('is-keyboard-open', Boolean(keyboard));
   if (!keyboard) {
     Object.assign(el.style, { inset: '0', left: '', right: '', top: '', width: '', height: '' });
     el.style.removeProperty('--dialog-available-height');
@@ -4626,6 +4889,141 @@ window.addEventListener('popstate', (event) => {
   }
   restoreDialogHistoryScroll(scrollPosition);
 });
+/* ---- Modal como folha no celular: saída animada e arrastar para fechar ---- */
+const isSheetViewport = () => window.matchMedia('(width < 900px)').matches;
+function animateSheetExit(dialogEl) {
+  if (!isSheetViewport() || prefersReducedMotion(settingsView().look.reduceMotion)) return;
+  const sheet = dialogEl.querySelector('.dlg:not(.intro-dialog)');
+  if (!sheet || typeof sheet.animate !== 'function') return;
+  const rect = sheet.getBoundingClientRect();
+  if (!rect.height) return;
+  const ghost = document.createElement('div');
+  ghost.className = 'dlg-ghost';
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'dlg-ghost-backdrop';
+  const copy = sheet.cloneNode(true);
+  copy.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+  copy.classList.remove('is-dragging', 'is-settling');
+  copy.style.cssText = `top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;height:${rect.height}px;max-height:none;`;
+  ghost.append(backdrop, copy);
+  document.body.appendChild(ghost);
+  const distance = window.innerHeight - rect.top;
+  const timing = { duration: 220, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' };
+  const startOpacity = Number.parseFloat(dialogEl.style.getPropertyValue('--sheet-progress')) || 1;
+  backdrop.animate([{ opacity: startOpacity }, { opacity: 0 }], { ...timing, easing: 'ease' });
+  const slide = copy.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${distance}px)` }], timing);
+  const cleanup = () => ghost.remove();
+  slide.addEventListener('finish', cleanup);
+  slide.addEventListener('cancel', cleanup);
+  setTimeout(cleanup, 600);
+}
+function setupSheetDrag() {
+  const CLOSE_DISTANCE = 110;
+  const CLOSE_VELOCITY = 0.6;
+  let drag = null;
+  const interactive = 'button, a, input, select, textarea, label, summary, [role="button"], [contenteditable]';
+  const reset = (sheet, dialogEl) => {
+    sheet.classList.remove('is-dragging');
+    sheet.classList.add('is-settling');
+    sheet.style.transform = '';
+    dialogEl.style.removeProperty('--sheet-progress');
+    setTimeout(() => sheet.classList.remove('is-settling'), 260);
+  };
+  document.addEventListener('pointerdown', (event) => {
+    if (drag || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (!(event.target instanceof Element) || !isSheetViewport()) return;
+    const dialogEl = event.target.closest('#dlg');
+    const sheet = dialogEl?.querySelector('.dlg:not(.intro-dialog)');
+    if (!dialogEl || !sheet || !sheet.contains(event.target)) return;
+    const onHandle = Boolean(event.target.closest('.dlg-handle'));
+    const head = event.target.closest('.head');
+    const onHead = Boolean(head) && head === sheet.querySelector('.head') && !event.target.closest(interactive);
+    if (!onHandle && !onHead) return;
+    drag = { sheet, dialogEl, pointerId: event.pointerId, startY: event.clientY, lastY: event.clientY, lastTime: event.timeStamp, velocity: 0, offset: 0, height: sheet.offsetHeight || 1 };
+  }, { passive: true });
+  document.addEventListener('pointermove', (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const offset = Math.max(0, event.clientY - drag.startY);
+    const elapsed = event.timeStamp - drag.lastTime;
+    if (elapsed > 0) drag.velocity = (event.clientY - drag.lastY) / elapsed;
+    drag.lastY = event.clientY;
+    drag.lastTime = event.timeStamp;
+    drag.offset = offset;
+    if (offset > 4) drag.sheet.classList.add('is-dragging');
+    drag.sheet.style.transform = `translateY(${offset}px)`;
+    drag.dialogEl.style.setProperty('--sheet-progress', String(Math.max(0.15, 1 - offset / drag.height)));
+  });
+  const finish = (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const { sheet, dialogEl, offset, velocity } = drag;
+    drag = null;
+    if (offset <= 4) { sheet.style.transform = ''; sheet.classList.remove('is-dragging'); return; }
+    const shouldClose = event.type === 'pointerup' && (offset > CLOSE_DISTANCE || velocity > CLOSE_VELOCITY);
+    if (!shouldClose) { reset(sheet, dialogEl); return; }
+    dlgClose();
+    // Se o fechamento foi barrado (ex.: confirmação de descarte), a folha volta para o lugar.
+    if (sheet.isConnected && document.getElementById('dlg')?.contains(sheet)) reset(sheet, dialogEl);
+  };
+  document.addEventListener('pointerup', finish);
+  document.addEventListener('pointercancel', finish);
+}
+setupSheetDrag();
+/* O diálogo é redesenhado a cada mudança de estado. Para a pessoa continuar no mesmo campo, guardamos qual era
+   (por id, data-dlg, ação, name e posição) e onde estava o cursor, e voltamos a ele depois do redesenho. */
+const DIALOG_FOCUSABLE = 'input, select, textarea, button, summary, [tabindex]:not([tabindex="-1"])';
+function dialogFocusSnapshot(root, active) {
+  if (!active || active.classList.contains('dlg')) return null;
+  let caret = null;
+  try {
+    if (typeof active.selectionStart === 'number') caret = { start: active.selectionStart, end: active.selectionEnd, dir: active.selectionDirection };
+  } catch (e) { caret = null; }
+  return {
+    id: active.id,
+    data: active.dataset.dlg,
+    action: active.dataset.action,
+    v: active.dataset.v,
+    c: active.dataset.c,
+    name: active.getAttribute('name'),
+    value: active.matches('input[type="radio"], input[type="checkbox"]') ? active.value : null,
+    tag: active.tagName,
+    type: active.type,
+    index: [...root.querySelectorAll(DIALOG_FOCUSABLE)].indexOf(active),
+    caret,
+  };
+}
+function findDialogFocusTarget(root, snap) {
+  const esc = (value) => CSS.escape(String(value));
+  const valueSel = snap.value != null ? `[value="${esc(snap.value)}"]` : '';
+  const byId = snap.id ? document.getElementById(snap.id) : null;
+  if (byId && root.contains(byId)) return byId;
+  const byData = snap.data ? root.querySelector(`[data-dlg="${esc(snap.data)}"]${valueSel}`) : null;
+  if (byData) return byData;
+  const byAction = snap.action
+    ? root.querySelector(`[data-action="${esc(snap.action)}"]${snap.v ? `[data-v="${esc(snap.v)}"]` : ''}${snap.c ? `[data-c="${esc(snap.c)}"]` : ''}`)
+    : null;
+  if (byAction) return byAction;
+  const byName = snap.name ? root.querySelector(`${snap.tag.toLowerCase()}[name="${esc(snap.name)}"]${valueSel}`) : null;
+  if (byName) return byName;
+  const sameSlot = snap.index >= 0 ? root.querySelectorAll(DIALOG_FOCUSABLE)[snap.index] : null;
+  return sameSlot && sameSlot.tagName === snap.tag && sameSlot.type === snap.type ? sameSlot : null;
+}
+function restoreDialogCaret(target, caret) {
+  if (!caret || typeof target.setSelectionRange !== 'function') return;
+  try { target.setSelectionRange(caret.start, caret.end, caret.dir || 'none'); } catch (e) { /* date, time e number não têm cursor */ }
+}
+function keepDialogControlInView(target) {
+  const body = target.closest('.dlg-body');
+  if (!body) return;
+  const viewport = window.visualViewport;
+  const bounds = target.getBoundingClientRect();
+  const bodyBounds = body.getBoundingClientRect();
+  const top = Math.max(bodyBounds.top, viewport ? viewport.offsetTop : 0) + 12;
+  const bottom = Math.min(bodyBounds.bottom, viewport ? viewport.offsetTop + viewport.height : window.innerHeight) - 16;
+  if (bounds.top < top) body.scrollTop += bounds.top - top;
+  else if (bounds.bottom > bottom) body.scrollTop += bounds.bottom - bottom;
+}
 function renderDialog() {
   let el = $('#dlg');
   if (ui.dlg && ui.dlg.type === 'onboard' && profileSetupComplete()) ui.dlg = null;
@@ -4640,6 +5038,7 @@ function renderDialog() {
       history.back();
     }
     if (el) {
+      animateSheetExit(el);
       if (el instanceof HTMLDialogElement && el.open) el.close();
       el.remove();
       $('#app').inert = false;
@@ -4661,8 +5060,9 @@ function renderDialog() {
   const isCyclePeriod = ui.dlg.type === 'cycle-period';
   const opening = !el, typeChanged = Boolean(el && el.dataset.dialogType !== ui.dlg.type);
   const af = !opening && !typeChanged && document.activeElement && document.activeElement.closest('#dlg') ? document.activeElement : null;
-  const afSel = af ? { id: af.id, data: af.dataset.dlg, action: af.dataset.action, v: af.dataset.v, c: af.dataset.c } : null;
+  const afSel = af ? dialogFocusSnapshot(el, af) : null;
   const prevScroll = !opening ? (el.querySelector('.dlg-body') || {}).scrollTop : 0;
+  const prevDetails = !opening && !typeChanged ? [...el.querySelectorAll('details')].map((item) => item.open) : null;
   if (opening) {
     if (!ui.lastFocus) ui.lastFocus = describeDialogOpener(document.activeElement);
     el = document.createElement('dialog');
@@ -4680,24 +5080,31 @@ function renderDialog() {
   el.dataset.route = ui.route;
   fitDlg();
   el.setAttribute('aria-labelledby', 'dt');
-  el.innerHTML = `<div class="dlg${isIntro ? ' intro-dialog' : ''}${isCycleLog ? ' cycle-log-dialog' : ''}${isCyclePeriod ? ' cycle-period-dialog' : ''}" tabindex="-1"><span class="dlg-handle" aria-hidden="true"></span>${DLG[ui.dlg.type]().s}</div>`;
+  const isCardAccount = ui.dlg.type === 'account' && ui.dlg.d?.type === 'credit';
+  el.innerHTML = `<div class="dlg${isIntro ? ' intro-dialog' : ''}${isCycleLog ? ' cycle-log-dialog' : ''}${isCyclePeriod ? ' cycle-period-dialog' : ''}${isCardAccount ? ' card-account-dialog' : ''}" tabindex="-1"><span class="dlg-handle" aria-hidden="true"></span>${DLG[ui.dlg.type]().s}</div>`;
   if (!el.open) el.showModal();
   el.dataset.dialogType = ui.dlg.type;
   $('#app').inert = true;
+  // Seções recolhíveis (ex.: "Adicionar notas") mantêm o que a pessoa abriu ou fechou; senão a altura muda e o conteúdo pula.
+  if (prevDetails) {
+    const items = el.querySelectorAll('details');
+    if (items.length === prevDetails.length) items.forEach((item, index) => { item.open = prevDetails[index]; });
+  }
   const body = el.querySelector('.dlg-body'); if (body && prevScroll) body.scrollTop = prevScroll;
   applyTheme(ui.dlg.type === 'onboard' ? ui.dlg.d.theme : undefined);
-  let target = null;
-  if (afSel) target = (afSel.id && document.getElementById(afSel.id)) || (afSel.data && el.querySelector(`[data-dlg="${afSel.data}"]`)) || (afSel.action && el.querySelector(`[data-action="${afSel.action}"]${afSel.v ? `[data-v="${afSel.v}"]` : ''}${afSel.c ? `[data-c="${afSel.c}"]` : ''}`));
-  if (!target) target = (afSel && afSel.action && el.querySelector(`[data-action="${afSel.action}"]${afSel.v ? `[data-v="${afSel.v}"]` : ''}${afSel.c ? `[data-c="${afSel.c}"]` : ''}`)) || el.querySelector('.dlg');
-  if ((opening || typeChanged) && !afSel) target = el.querySelector('.dlg');
+  const dialogRoot = el.querySelector('.dlg');
+  let target = afSel ? findDialogFocusTarget(el, afSel) : null;
+  if (!target) target = dialogRoot;
+  if ((opening || typeChanged) && !afSel) target = dialogRoot;
   if ((opening || typeChanged) && ui.dlg.type === 'search') target = el.querySelector('[data-dlg="query"]');
+  if ((opening || typeChanged) && ui.dlg.type === 'task') target = el.querySelector('[data-dlg="title"]');
   if (target) target.focus({ preventScroll: true });
 }
 
 /* ========== Ações, formulários, importação/exportação e arranque ========== */
 const findTask = (id) => S.tasks.find((t) => t.id === id);
 const mkTask = (o) => ({ id: newId(), title: '', done: false, tag: 'Pessoal', dueDate: null, priority: 'normal', createdAt: Date.now(), ...o });
-const taskDraft = (due = '') => ({ create: true, title: '', due, time: '', repeat: 'none', remind: '', priority: 'normal', icon: '', tags: [], notes: '', subs: [] });
+const taskDraft = (due = '') => ({ create: true, title: '', due, time: '', repeat: 'none', priority: 'normal', icon: '', tags: [], notes: '', subs: [] });
 const openTaskDialog = (due = '') => dlgOpen('task', taskDraft(due));
 const toast = setToast;
 
@@ -4760,7 +5167,7 @@ function buildBackup() {
       name: s.profile.name.slice(0, 50),
       preferredName: (s.profile.preferredName || s.profile.name).slice(0, 50),
     },
-    tasks: S.tasks.map((t) => ({ id: t.id, title: t.title, done: t.done, tag: t.tag, dueDate: t.dueDate, priority: t.priority, icon: t.icon, groupId: t.groupId, groupTitle: t.groupTitle, doneAt: t.doneAt, createdAt: t.createdAt, repeat: t.repeat, time: t.time, remind: t.remind, subtasks: t.subtasks, tags: t.tags, notes: t.notes, order: t.order, focusSeconds: t.focusSeconds })),
+    tasks: S.tasks.map((t) => ({ id: t.id, title: t.title, done: t.done, tag: t.tag, dueDate: t.dueDate, priority: t.priority, icon: t.icon, groupId: t.groupId, groupTitle: t.groupTitle, doneAt: t.doneAt, createdAt: t.createdAt, repeat: t.repeat, time: t.time, subtasks: t.subtasks, tags: t.tags, notes: t.notes, order: t.order, focusSeconds: t.focusSeconds })),
     areas: s.areas, theme: s.theme, weightTracking: s.weightTracking, onboardingComplete: s.onboardingComplete, introSeen: s.introSeen },
     extras: { themeFull: s.theme, look: s.look, lists: s.lists, cats: s.cats, water: S.water, gym: S.gym, finance: S.finance, cycle: S.cycle, cycleLog: S.cycleLog, weight: S.weight, habits: S.habits, pomodoroTimer: S.pomodoro, prefs: backupPreferences, about: { sex: s.profile.sex, age: s.profile.age, weightKg: s.profile.weightKg, heightCm: s.profile.heightCm } } }, null, 2);
 }
@@ -4829,7 +5236,7 @@ function parseBackup(text) {
   const sourceTasks = backupRecords(d.tasks, (task) => isPlainObject(task) && isText(task.title)
     && isValidTask({ ...task, id: isNonEmptyText(task.id) ? task.id : 'backup-task' }), 'tarefas');
   const ids = new Set(), uniq = (x) => { if (typeof x.id !== 'string' || !x.id || ids.has(x.id)) x.id = newId(); ids.add(x.id); return x; };
-  const tasks = sourceTasks.map((t) => uniq({ id: t.id, title: t.title.slice(0, 120), done: !!t.done, tag: typeof t.tag === 'string' ? t.tag : 'Pessoal', dueDate: isDay(t.dueDate) ? t.dueDate : null, priority: ['low', 'normal', 'high'].includes(t.priority) ? t.priority : 'normal', ...(taskIconKey(t.icon) ? { icon: taskIconKey(t.icon) } : {}), ...(t.groupId !== undefined ? { groupId: t.groupId } : {}), ...(t.groupTitle !== undefined ? { groupTitle: t.groupTitle } : {}), ...(t.doneAt !== undefined ? { doneAt: t.doneAt } : {}), createdAt: t.createdAt || Date.now(), ...(REPEATS[t.repeat] && t.repeat !== 'none' ? { repeat: t.repeat } : {}), ...(isTime(t.time) ? { time: t.time } : {}), ...(Number.isFinite(Number(t.remind)) && t.remind !== null && isTime(t.time) ? { remind: Number(t.remind) } : {}), ...(Number.isSafeInteger(t.focusSeconds) && t.focusSeconds >= 0 ? { focusSeconds: t.focusSeconds } : {}), ...(Array.isArray(t.tags) && t.tags.length ? { tags: t.tags.slice(0, 12).map((g) => g.slice(0, 24)) } : {}), ...(typeof t.notes === 'string' && t.notes ? { notes: t.notes.slice(0, 2000) } : {}), ...(Number.isFinite(t.order) ? { order: t.order } : {}), ...(Array.isArray(t.subtasks) && t.subtasks.length ? { subtasks: t.subtasks.slice(0, 40).map((x) => ({ id: x.id || newId(), title: x.title.slice(0, 100), done: !!x.done })) } : {}) }));
+  const tasks = sourceTasks.map((t) => uniq({ id: t.id, title: t.title.slice(0, 120), done: !!t.done, tag: typeof t.tag === 'string' ? t.tag : 'Pessoal', dueDate: isDay(t.dueDate) ? t.dueDate : null, priority: ['low', 'normal', 'high'].includes(t.priority) ? t.priority : 'normal', ...(taskIconKey(t.icon) ? { icon: taskIconKey(t.icon) } : {}), ...(t.groupId !== undefined ? { groupId: t.groupId } : {}), ...(t.groupTitle !== undefined ? { groupTitle: t.groupTitle } : {}), ...(t.doneAt !== undefined ? { doneAt: t.doneAt } : {}), createdAt: t.createdAt || Date.now(), ...(REPEATS[t.repeat] && t.repeat !== 'none' ? { repeat: t.repeat } : {}), ...(isTime(t.time) ? { time: t.time } : {}), ...(Number.isSafeInteger(t.focusSeconds) && t.focusSeconds >= 0 ? { focusSeconds: t.focusSeconds } : {}), ...(Array.isArray(t.tags) && t.tags.length ? { tags: t.tags.slice(0, 12).map((g) => g.slice(0, 24)) } : {}), ...(typeof t.notes === 'string' && t.notes ? { notes: t.notes.slice(0, 2000) } : {}), ...(Number.isFinite(t.order) ? { order: t.order } : {}), ...(Array.isArray(t.subtasks) && t.subtasks.length ? { subtasks: t.subtasks.slice(0, 40).map((x) => ({ id: x.id || newId(), title: x.title.slice(0, 100), done: !!x.done })) } : {}) }));
   const onboardingComplete = typeof d.onboardingComplete === 'boolean' ? d.onboardingComplete : true;
   const settingsResult = normalizeSlice('settings', {
     profile: {
@@ -4906,24 +5313,64 @@ async function importFile(file) {
 /* ---- Ações por clique ---- */
 function recordWaterEntry(amount, habit) {
   const day = today();
-  S.water.push({ id: newId(), ml: amount, at: new Date().toISOString() });
   const target = waterGoalForHabit(habit, S.settings.prefs.waterGoalMl);
-  const reached = waterGoalReached(waterMlForDay(S.water, day), target);
+  const reached = waterGoalReached(waterMlForDay(S.water, day) + amount, target);
   const completing = Boolean(habit && reached && habit.days.includes(pk(day).getDay())
     && !habitIsSkipped(habit, day, day) && !habit.completions.includes(day));
+  const slices = ['water', ...(completing ? ['habits'] : [])];
+  const snapshot = snapshotSlices(slices);
+  S.water.push({ id: newId(), ml: amount, at: new Date().toISOString() });
   if (completing) habit.completions.push(day);
-  const saved = saveSlices('water', ...(completing ? ['habits'] : []));
+  const saved = saveSlicesWithRollback(slices, snapshot, false, 'o registro de água');
+  if (!saved) return false;
   render();
-  if (saved) toast(completing ? `Meta diária atingida! ${amount.toLocaleString('pt-BR')} mL registrados.` : `${amount.toLocaleString('pt-BR')} mL registrados.`, 'success');
-  return saved;
+  vibrateFeedback();
+  toast(completing ? `Meta diária atingida! ${amount.toLocaleString('pt-BR')} mL registrados.` : `${amount.toLocaleString('pt-BR')} mL registrados.`, 'success');
+  return true;
 }
 function focusQuickActionsTrigger() {
-  const trigger = [...document.querySelectorAll('.nav-quick-trigger, .mobile-nav-create-trigger')]
+  const trigger = [...document.querySelectorAll('.nav-quick-trigger')]
     .find((element) => element.getClientRects().length > 0);
   trigger?.focus();
 }
 
 const ACTIONS = {
+  'edit-task': (el) => {
+    const task = findTask(el.dataset.id);
+    if (task) dlgOpen('task', {
+      tags: [...(task.tags || [])], notes: task.notes || '', id: task.id, title: task.title,
+      due: task.dueDate || '', time: task.time || '', repeat: task.repeat || 'none',
+      subs: (task.subtasks || []).map((item) => ({ ...item })),
+      priority: task.priority, icon: taskIconKey(task.icon),
+    });
+  },
+  'google-calendar-event-toggle': (el) => {
+    const key = String(el.dataset.eventKey || '');
+    if (!key) return;
+    const snapshot = snapshotSlices(['tasks']);
+    let task = S.tasks.find((item) => item.groupId === key);
+    if (!task) {
+      const title = String(el.dataset.eventTitle || '').trim().slice(0, 120);
+      if (!title) return;
+      task = {
+        id: newId(),
+        title,
+        done: false,
+        dueDate: isDay(el.dataset.eventDay) ? el.dataset.eventDay : null,
+        priority: 'normal',
+        createdAt: Date.now(),
+        groupId: key,
+        groupTitle: String(el.dataset.calendarName || el.dataset.accountLabel || 'Google Calendar').slice(0, 120),
+      };
+      if (el.dataset.eventTime) task.time = el.dataset.eventTime;
+      S.tasks.push(task);
+    }
+    task.done = !task.done;
+    task.doneAt = task.done ? new Date().toISOString() : undefined;
+    if (!saveSlicesWithRollback(['tasks'], snapshot, false, 'a conclusão do evento')) return;
+    render();
+    toast(task.done ? 'Evento marcado como concluído.' : 'Evento reaberto.', task.done ? 'success' : 'info');
+  },
   'cycle-consent-revoke': async () => {
     if (ui.cycleConsentBusy || !accountSession?.client?.auth?.updateUser) return;
     const confirmed = await confirmInDialog(
@@ -4980,6 +5427,20 @@ const ACTIONS = {
   'quick-action-water': () => {
     const habit = S.habits.find((item) => isWaterHabit(item) && item.status === 'active');
     ui.quickActionsOpen = false;
+    if (!habit && !S.habits.some(isWaterHabit)) {
+      dlgOpen('habit-edit', {
+        name: 'Beber água',
+        days: [0, 1, 2, 3, 4, 5, 6],
+        weeklyGoal: '',
+        icon: 'droplet',
+        color: HABIT_COLORS[S.habits.length % HABIT_COLORS.length],
+        tracking: 'water',
+        waterGoalMl: S.settings.prefs.waterGoalMl,
+        enableHabits: !areaOn('habits'),
+        recordWaterAfterSave: true,
+      });
+      return;
+    }
     render();
     const amount = parseWaterMl('250');
     if (amount === null) return toast('Não foi possível registrar um copo de água.', 'error');
@@ -5002,6 +5463,7 @@ const ACTIONS = {
   'quick-action-habit': () => { ui.quickActionsOpen = false; ACTIONS['habit-new'](); },
   'quick-action-expense': () => { openFinanceQuickAction(() => newTxDlg('out')); },
   'quick-action-transaction': () => { openFinanceQuickAction(() => newTxDlg('out')); },
+  'quick-action-bulk': () => { openFinanceQuickAction(() => ACTIONS['tx-bulk']()); },
   'quick-action-finance': (el) => {
     const kind = el.dataset.kind;
     openFinanceQuickAction(() => newTxDlg(kind === 'card' ? 'out' : kind, kind === 'card'));
@@ -5020,26 +5482,34 @@ const ACTIONS = {
     }
     dlgOpen('area-tutorial', { route });
   },
-  'discard-settings': () => {
-    ui.settingsDraft = null;
-    ui.settingsDraftBase = null;
-    render();
-    toast('Alterações descartadas.', 'info');
+  'profile-avatar-choose': () => {
+    if (!ui.profileImageBusy && !ui.profileSaving) $('#profile-avatar-file')?.click();
   },
-  'profile-discard': () => {
-    ui.profileDraft = null;
-    if (settingsDraftDirty()) {
-      ui.settingsDraft = null;
-      ui.settingsDraftBase = null;
-    }
-    render();
-    toast('Alterações descartadas.', 'info');
+  'profile-avatar-adjust': () => {
+    if (!ui.profileImageBusy && !ui.profileSaving) void adjustCurrentProfileAvatar();
   },
-  'profile-save': async () => {
-    if (ui.profileDraft) await saveProfileDraft();
-    if (!ui.profileDraft && settingsDraftDirty()) await saveSettingsDraft();
+  'profile-avatar-remove': () => {
+    if (ui.profileImageBusy || ui.profileSaving) return;
+    const draft = ui.profileDraft || profileDraftFromSettings(S.settings);
+    const appearance = { ...draft.appearance };
+    delete appearance.avatarImage;
+    draft.appearance = normalizeProfileAppearance(appearance);
+    ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance) ? draft : null;
+    render();
+    scheduleProfileAutosave();
+    toast('Foto removida. A alteração será salva automaticamente.', 'info');
   },
   'focus-quick-task': () => openTaskDialog(today()),
+  'backup-snooze': () => {
+    S.settings.prefs.backupReminderSnoozedUntil = backupSnoozeUntil();
+    commit('settings');
+  },
+  'task-bulk': () => dlgOpen('taskbulk', { step: 'edit', text: '', rows: [] }),
+  'taskbulk-back': () => { if (ui.dlg?.type === 'taskbulk') { ui.dlg.d.step = 'edit'; render(); } },
+  'taskbulk-apply': () => applyBulkTasks(),
+  'habit-bulk': () => dlgOpen('habitbulk', { step: 'edit', text: '', rows: [] }),
+  'habitbulk-back': () => { if (ui.dlg?.type === 'habitbulk') { ui.dlg.d.step = 'edit'; render(); } },
+  'habitbulk-apply': () => applyBulkHabits(),
   'focus-task-title': () => openTaskDialog(),
   'first-steps-dismiss': async () => {
     if (!await confirmInDialog('Dispensar o cartão “Comece em 3 passos”? Ele não aparecerá novamente.')) return;
@@ -5129,41 +5599,66 @@ const ACTIONS = {
   'mv-down': (el) => moveTask(el.dataset.id, 1),
   'st-toggle': (el) => { const x = (ui.dlg.d.subs || [])[Number(el.dataset.i)]; if (x) { x.done = !x.done; render(); } },
   'st-del': (el) => { const a = ui.dlg.d.subs || []; a.splice(Number(el.dataset.i), 1); render(); },
-  'rem-done': (el) => { delete ui.alerts[el.dataset.k]; ACTIONS['toggle']({ dataset: { id: el.dataset.id } }); },
-  'habit-reminder-done': (el) => {
-    const habit = S.habits.find((item) => item.id === el.dataset.id);
-    delete ui.alerts[el.dataset.k];
-    if (!habit || (habit.status || 'active') !== 'active' || !habit.days.includes(pk(today()).getDay())) return render();
-    const day = today();
-    if (!habit.completions.includes(day)) habit.completions = [...habit.completions, day];
-    ui.notificationsOpen = false;
-    nav('habitos');
-    commit('habits');
-  },
-  'rem-snooze': (el) => { const a = ui.alerts[el.dataset.k]; if (a) { ui.snooze[el.dataset.k] = Date.now() + (Number(el.dataset.min) || 10) * 60000; delete ui.alerts[el.dataset.k]; delete ui.fired[el.dataset.k]; render(); } },
-  'rem-dismiss': (el) => { delete ui.alerts[el.dataset.k]; render(); },
-  'rem-dismiss-all': () => { const had = Object.keys(ui.alerts).length; Object.keys(ui.alerts).forEach((k) => { delete ui.alerts[k]; }); ui.notificationsOpen = false; render(); if (had) toast('Notificações dispensadas.', 'info'); },
-  'reminders-pause': () => {
-    if (ui.remindersPausedUntil > Date.now()) {
-      ui.remindersPausedUntil = 0;
-      render();
-      toast('Lembretes do app retomados.', 'info');
-      return;
-    }
-    ui.remindersPausedUntil = Date.now() + 60 * 60 * 1000;
-    Object.keys(ui.alerts).forEach((key) => { delete ui.alerts[key]; });
-    render();
-    toast('Lembretes de tarefas e hábitos pausados por uma hora nesta sessão do app. Avisos do sistema não foram alterados.', 'info');
-  },
-  'toggle-notifications': (el) => { ui.notificationsOpen = !ui.notificationsOpen; render(); const trigger = document.getElementById(el.id); if (trigger) trigger.focus({ preventScroll: true }); },
-  'close-notifications': () => closeNotifications(),
-  'backup-reminder-dismiss': () => { ui.backupReminderHidden = true; render(); },
+  'feedback-prompt-dismiss': () => { ui.feedbackPromptVisible = false; render(); },
   'accessibility-mode': (el) => { setThemeMode(el.dataset.v); document.getElementById(el.id)?.focus(); },
   'accessibility-contrast': (el) => updateAccessibilityLook({ contrast: !settingsView().look.contrast }, el.id),
   'accessibility-readable': (el) => updateAccessibilityLook({ readable: !settingsView().look.readable }, el.id),
   'accessibility-links': (el) => updateAccessibilityLook({ highlightLinks: !settingsView().look.highlightLinks }, el.id),
   'accessibility-spacing': (el) => updateAccessibilityLook({ density: settingsView().look.density === 'comfy' ? 'compact' : 'comfy' }, el.id),
   'accessibility-motion': (el) => updateAccessibilityLook({ reduceMotion: !settingsView().look.reduceMotion }, el.id),
+  'cycle-discreet-toggle': () => {
+    S.settings.prefs.cycleDiscreet = !S.settings.prefs.cycleDiscreet;
+    commit('settings');
+  },
+  'cyc-quick': (el) => {
+    const category = el.dataset.c, value = el.dataset.v;
+    const group = CYC.find(({ id }) => id === category);
+    if (!group || group.single || !['pain', 'mood', 'digestion', 'skin'].includes(category)
+      || !group.opts.some(([optionValue]) => optionValue === value)) return;
+    const day = ui.cycDay && ui.cycDay <= today() ? ui.cycDay : today();
+    const log = structuredClone(dayLog(day));
+    const current = Array.isArray(log[category]) ? log[category] : [];
+    log[category] = current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
+    if (!log[category].length) delete log[category];
+    saveCycleLogDay(day, log);
+  },
+  'cyc-med-quick': (el) => {
+    if (!['yes', 'no'].includes(el.dataset.v)) return;
+    const day = today();
+    const log = structuredClone(dayLog(day));
+    if (typeof log.medicationTaken === 'boolean') return;
+    log.medicationTaken = el.dataset.v === 'yes';
+    if (saveCycleLogDay(day, log)) toast('Medicação de hoje registrada.', 'success');
+  },
+  'cyc-report-open': () => {
+    const todayKey = today();
+    const report = buildCycleReport({
+      cycleLog: S.cycleLog,
+      stats: cycleStats(S.cycleLog, S.cycle, todayKey),
+      asOfDate: todayKey,
+      getLabel: cycLabel,
+    });
+    dlgOpen('cycle-report', { html: cycleReportHtml(report, { esc, longDate, shortDate, plural }) });
+  },
+  'cyc-report-print': () => {
+    const html = ui.dlg?.type === 'cycle-report' ? ui.dlg.d.html : '';
+    if (!html) return;
+    const frame = document.createElement('iframe');
+    frame.title = 'Resumo do ciclo para impressão';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    frame.srcdoc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Resumo do ciclo</title><style>${CYCLE_REPORT_PRINT_CSS}</style></head><body>${html}</body></html>`;
+    frame.onload = () => {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch {
+        toast('Não foi possível abrir a impressão neste aparelho.', 'info');
+      }
+      setTimeout(() => frame.remove(), 60000);
+    };
+    document.body.appendChild(frame);
+  },
   'finance-values-toggle': () => {
     S.settings.prefs.financeValuesHidden = !S.settings.prefs.financeValuesHidden;
     ui.financeValuesHidden = S.settings.prefs.financeValuesHidden;
@@ -5175,6 +5670,11 @@ const ACTIONS = {
     ui.financeWeekDay = day;
     render();
     document.getElementById(`finance-week-day-${day}`)?.focus({ preventScroll: true });
+  },
+  'finance-trend-range': (el) => {
+    ui.financeTrendRange = el.dataset.v === 'month' ? 'month' : '7d';
+    render();
+    document.querySelector(`[data-action="finance-trend-range"][data-v="${ui.financeTrendRange}"]`)?.focus({ preventScroll: true });
   },
   'search-open': () => dlgOpen('search', { query: '' }),
   'search-clear': () => {
@@ -5231,10 +5731,11 @@ const ACTIONS = {
     ui.finTab = 'lancamentos';
     ui.finFilter = 'todos';
     ui.finQ = transaction.desc || transaction.category || query;
+    ui.finFiltersOpen = true;
     nav('financas');
   },
   'plan-view': (el) => {
-    if (!['lista', 'calendario', 'semana', 'revisao', 'anual'].includes(el.dataset.v)) return;
+    if (!['lista', 'calendario', 'revisao', 'anual'].includes(el.dataset.v)) return;
     const focusTab = el.getAttribute('role') === 'tab';
     ui.planView = el.dataset.v;
     ui.annualEditingGoalId = '';
@@ -5242,7 +5743,7 @@ const ACTIONS = {
     ui.annualGoalDraft = null;
     render();
     if (focusTab) requestAnimationFrame(() => document.getElementById(`plan-tab-${ui.planView}`)?.focus());
-    if (ui.planView === 'calendario') {
+    if (ui.planView === 'calendario' || (ui.planView === 'lista' && ui.taskCal === today().slice(0, 7))) {
       const staleAccounts = connectedGoogleCalendarAccounts()
         .filter((account) => account.loadedMonth !== ui.taskCal)
         .map((account) => account.id);
@@ -5310,6 +5811,39 @@ const ACTIONS = {
     goal.done = !goal.done;
     saveSlicesWithRollback(['settings'], snapshot);
   },
+  'annual-goal-count': (el) => {
+    const goal = S.settings.prefs.annualPlans?.[ui.annualYear]?.goals.find((item) => item.id === el.dataset.id);
+    if (goal?.track?.kind !== 'count') return;
+    const next = Math.max(0, goal.track.current + (Number(el.dataset.n) < 0 ? -1 : 1));
+    if (next === goal.track.current || next > MAX_COUNT_TARGET * 10) return;
+    const snapshot = snapshotSlices(['settings']);
+    goal.track.current = next;
+    if (saveSlicesWithRollback(['settings'], snapshot) && next === goal.track.target) toast('Meta alcançada. Parabéns!', 'success');
+  },
+  'annual-goal-task': (el) => {
+    const plan = S.settings.prefs.annualPlans?.[ui.annualYear];
+    const goal = plan?.goals.find((item) => item.id === el.dataset.id);
+    if (!goal) return;
+    const linkedTask = findTask(goal.taskId);
+    if (linkedTask) {
+      return ACTIONS['edit-task']({ dataset: { id: linkedTask.id } });
+    }
+    const title = goal.action && goal.action.length <= 120 ? goal.action : goal.title;
+    const notes = goal.action && goal.action !== title ? goal.action : '';
+    const snapshot = snapshotSlices(['settings', 'tasks']);
+    const task = mkTask({
+      title,
+      dueDate: null,
+      priority: 'normal',
+      tags: ['Plano anual'],
+      ...(notes ? { notes } : {}),
+    });
+    goal.taskId = task.id;
+    S.tasks.push(task);
+    if (saveSlicesWithRollback(['settings', 'tasks'], snapshot, true, 'a tarefa do plano anual')) {
+      toast('Tarefa criada e vinculada à conquista.', 'success');
+    }
+  },
   'annual-goal-delete': (el) => {
     const plan = S.settings.prefs.annualPlans?.[ui.annualYear];
     const goal = plan?.goals.find((item) => item.id === el.dataset.id);
@@ -5319,7 +5853,7 @@ const ACTIONS = {
         'annual-goal-delete',
         { id: goal.id },
         'Excluir conquista?',
-        `“${goal.title}” será removida do plano anual.`,
+        `“${goal.title}” será removida do plano anual.${findTask(goal.taskId) ? ' A tarefa vinculada permanecerá na sua lista.' : ''}`,
         'Excluir conquista',
       );
     }
@@ -5342,22 +5876,17 @@ const ACTIONS = {
     if (ui.route === 'planejar') render();
     else nav('planejar');
   },
-  'weekly-note': (el) => {
+  'weekly-reflection-save': (el) => {
     const choice = ['Menos tarefas', 'Mais pausas', 'Manter assim'].find((value) => value === el.dataset.v);
     if (!choice) return;
     const weekStart = weekDays(today(), weekStartDay())[0];
-    const title = `Para a semana de ${shortDate(weekStart)} de ${weekStart.slice(0, 4)}: ${choice}`;
-    if (S.tasks.some((task) => task.title === title && !task.dueDate)) {
-      return toast('Essa anotação já está na sua lista de tarefas.', 'info');
-    }
-    const snapshot = snapshotSlices(['tasks']);
-    S.tasks.push(mkTask({ title, dueDate: null }));
-    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a anotação da semana')) return;
-    toast('Anotação adicionada à sua lista de tarefas.', 'success');
+    const snapshot = snapshotSlices(['settings']);
+    S.settings.prefs.weeklyReflection = { weekOf: weekStart, text: choice };
+    ui.reflectionEditing = false;
+    if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a reflexão semanal')) return;
+    toast('Reflexão semanal salva.', 'success');
   },
-  'weekly-keep-task': (el) => {
-    if (findTask(el.dataset.id)) toast('Esta prioridade permanece na data planejada.', 'info');
-  },
+  'weekly-reflection-edit': () => { ui.reflectionEditing = true; render(); },
   'weekly-defer-task': (el) => {
     const task = findTask(el.dataset.id);
     if (!task || task.done || !isDay(task.dueDate)) return;
@@ -5406,7 +5935,6 @@ const ACTIONS = {
       name: idea.name,
       suggestionDescription: idea.description,
       days: [0, 1, 2, 3, 4, 5, 6],
-      remind: '',
       weeklyGoal: '',
       icon: idea.icon,
       color: idea.color,
@@ -5468,6 +5996,7 @@ const ACTIONS = {
       return;
     }
     if (completing) {
+      vibrateFeedback();
       completionFeedback(`[data-habit-id="${habit.id}"] .habit-circle`);
       toast('Hábito marcado como concluído.', 'action', () => {
         const currentHabit = S.habits.find((item) => item.id === habit.id);
@@ -5488,7 +6017,7 @@ const ACTIONS = {
     const undoSkip = skipped.has(day);
     if (undoSkip) skipped.delete(day);
     else {
-      if (skipped.size >= 10000) return toast('O histórico de dias pulados chegou ao limite. Exporte um backup antes de continuar.', 'warning');
+      if (skipped.size >= 10000) return toast('O histórico de dias pulados chegou ao limite de 10.000 registros.', 'warning');
       skipped.add(day);
     }
     const snapshot = snapshotSlices(['habits']);
@@ -5531,7 +6060,7 @@ const ACTIONS = {
     commit('habits');
     requestAnimationFrame(() => document.querySelector(`[data-action="habit-move"][data-id="${habit.id}"][data-dir="${dir}"]`)?.focus());
   },
-  'habit-new': () => dlgOpen('habit-edit', { name: '', days: [0, 1, 2, 3, 4, 5, 6], remind: '', weeklyGoal: '', icon: DEFAULT_HABIT_ICON, color: HABIT_COLORS[S.habits.length % HABIT_COLORS.length] }),
+  'habit-new': () => dlgOpen('habit-edit', { name: '', days: [0, 1, 2, 3, 4, 5, 6], weeklyGoal: '', icon: DEFAULT_HABIT_ICON, color: HABIT_COLORS[S.habits.length % HABIT_COLORS.length] }),
   'habit-delete': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
     if (!habit) return;
@@ -5551,7 +6080,7 @@ const ACTIONS = {
   },
   'habit-edit-open': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
-    if (habit) dlgOpen('habit-edit', { id: habit.id, name: habit.name, days: [...habit.days], remind: habit.remind || '', weeklyGoal: habit.weeklyGoal || '', ...(isWaterHabit(habit) ? { waterGoalMl: waterGoalForHabit(habit, S.settings.prefs.waterGoalMl) } : {}), icon: habit.icon || DEFAULT_HABIT_ICON, color: habit.color || DEFAULT_HABIT_COLOR });
+    if (habit) dlgOpen('habit-edit', { id: habit.id, name: habit.name, days: [...habit.days], weeklyGoal: habit.weeklyGoal || '', ...(isWaterHabit(habit) ? { waterGoalMl: waterGoalForHabit(habit, S.settings.prefs.waterGoalMl) } : {}), icon: habit.icon || DEFAULT_HABIT_ICON, color: habit.color || DEFAULT_HABIT_COLOR });
   },
   'habit-toggle-pause': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
@@ -5621,18 +6150,6 @@ const ACTIONS = {
     ], ['tasks'], () => { S.tasks.splice(i, 1); });
     if (entry) toast('Tarefa movida para a lixeira.', 'action', () => restoreTrashEntry(entry.id));
   },
-  'edit-task': (el) => { const t = findTask(el.dataset.id); if (t) dlgOpen('task', { tags: [...(t.tags || [])], notes: t.notes || '', id: t.id, title: t.title, due: t.dueDate || '', time: t.time || '', repeat: t.repeat || 'none', remind: t.remind == null ? '' : String(t.remind), subs: (t.subtasks || []).map((x) => ({ ...x })), priority: t.priority, icon: taskIconKey(t.icon) }); },
-  'del-plan': (el) => {
-    const planTasks = S.tasks.filter((task) => task.groupId === el.dataset.id);
-    if (!planTasks.length) return;
-    const title = planTasks[0].groupTitle || planTasks[0].title;
-    if (ui.confirmedAction !== 'del-plan') return requestActionConfirmation('del-plan', { id: el.dataset.id }, 'Excluir plano?', `O plano "${title}" e suas tarefas irão para a lixeira por 30 dias.`, 'Excluir plano');
-    const records = planTasks.map((task) => createTrashRecord('tasks', task.id, S.tasks.indexOf(task), task));
-    const entry = moveRecordsToTrash(`Plano: ${title}`, records, ['tasks'], () => {
-      S.tasks = S.tasks.filter((task) => task.groupId !== el.dataset.id);
-    });
-    if (entry) toast('Plano movido para a lixeira.', 'action', () => restoreTrashEntry(entry.id));
-  },
   'del-task-dlg': () => {
     const id = ui.dlg?.d?.id;
     const task = findTask(id);
@@ -5653,12 +6170,14 @@ const ACTIONS = {
     if (!SETTINGS_SECTIONS.some(([id]) => id === tab)) return;
     event.preventDefault();
     ui.settingsTab = tab;
-    const url = new URL(location.href);
-    url.pathname = '/config';
+    const url = new URL(routePathFor(`config?section=${encodeURIComponent(tab)}`), location.origin);
+    new URL(location.href).searchParams.forEach((value, key) => {
+      if (key !== 'section' && key !== 'weight') url.searchParams.append(key, value);
+    });
     url.hash = '';
-    url.searchParams.set('section', tab);
     history.pushState(null, '', `${url.pathname}${url.search}`);
-    activeRouteLocationKey = `config?${url.search.slice(1)}`;
+    const resolved = routeFromLocation(url, new Set(Object.keys(ROUTES)));
+    activeRouteLocationKey = `${resolved.route}?${resolved.query}`;
     render();
     const selectedTab = $(`.settings-menu [data-settings-tab="${tab}"]`);
     selectedTab?.focus({ preventScroll: true });
@@ -5695,7 +6214,7 @@ const ACTIONS = {
     );
     updateSettingsDraft((settings) => Object.assign(settings.prefs, defaults));
     document.querySelector('[data-settings-tab="areas-navigation"]')?.focus();
-    toast('Padrão dos menus selecionado. Salve para aplicar permanentemente.', 'info');
+    toast('Padrão dos menus selecionado. Será salvo automaticamente.', 'info');
   },
   'home-block-move': (el) => {
     const id = el.dataset.homeBlock, direction = Number(el.dataset.direction);
@@ -5729,7 +6248,7 @@ const ACTIONS = {
       settings.prefs.homeShortcuts = [...defaults.shortcuts];
       saveActiveHomeMode(settings);
     });
-    toast('Modo inicial restaurado. Salve para aplicar permanentemente.', 'success');
+    toast('Modo inicial restaurado. Será salvo automaticamente.', 'success');
   },
   'retry-habits-template': () => { requestHabitsTemplate(); render(); },
   'habit-push-toggle': () => toggleHabitPush(),
@@ -5957,6 +6476,36 @@ const ACTIONS = {
     });
     if (entry) toast('Registro movido para a lixeira.', 'action', () => restoreTrashEntry(entry.id));
   },
+  'cycle-clear-all': () => {
+    const records = [
+      ...S.cycle.map((period, index) => createTrashRecord(
+        'cycle',
+        cyclePeriodKey(period),
+        index,
+        period,
+      )),
+      ...Object.entries(S.cycleLog).map(([day, log]) => createTrashRecord('cycleLog', day, 0, log)),
+    ];
+    if (!records.length) return toast('Não há registros do Ciclo para mover.', 'info');
+    if (ui.confirmedAction !== 'cycle-clear-all') {
+      return requestActionConfirmation(
+        'cycle-clear-all',
+        {},
+        'Mover registros do Ciclo?',
+        'Todos os períodos e registros diários irão para a lixeira por 30 dias. O peso do Perfil e a meta de água dos Hábitos serão mantidos.',
+        'Mover para a lixeira',
+      );
+    }
+    const entry = moveRecordsToTrash('Registros do Ciclo', records, ['cycle', 'cycleLog'], () => {
+      S.cycle = [];
+      S.cycleLog = {};
+    });
+    if (!entry) return;
+    ui.cycDay = '';
+    ui.calMonth = today().slice(0, 7);
+    render();
+    toast('Registros do Ciclo movidos para a lixeira.', 'action', () => restoreTrashEntry(entry.id));
+  },
   'set-theme': (el) => updateSettingsDraft((settings) => { settings.theme = el.dataset.v; }),
   'appearance-preset': (el) => {
     const preset = APPEARANCE_PRESETS[el.dataset.v];
@@ -5968,6 +6517,7 @@ const ACTIONS = {
     });
   },
   'profile-appearance': (el) => {
+    if (ui.profileImageBusy || ui.profileSaving) return;
     const key = el.dataset.k, value = el.dataset.v;
     const validOptions = key === 'avatar' ? PROFILE_AVATARS
       : key === 'avatarColor' ? PROFILE_AVATAR_COLORS
@@ -5977,14 +6527,17 @@ const ACTIONS = {
     draft.appearance = normalizeProfileAppearance({ ...draft.appearance, [key]: value });
     ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance) ? draft : null;
     render();
+    scheduleProfileAutosave();
   },
   'profile-appearance-reset': () => {
+    if (ui.profileImageBusy || ui.profileSaving) return;
     const draft = ui.profileDraft || profileDraftFromSettings(S.settings);
     if (sameJsonValue(draft.appearance, PROFILE_APPEARANCE_DEFAULT)) return;
     draft.appearance = { ...PROFILE_APPEARANCE_DEFAULT };
     ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance) ? draft : null;
     render();
-    toast('Identidade visual padrão selecionada. Salve para aplicar.', 'info');
+    scheduleProfileAutosave();
+    toast('Identidade visual padrão selecionada. Será salva automaticamente.', 'info');
   },
   'preferences-week-start': (el) => {
     const weekStart = Number(el.dataset.v);
@@ -6012,7 +6565,7 @@ const ACTIONS = {
         reduceMotion: LOOK_DEFAULT.reduceMotion,
       };
     });
-    toast('Padrão visual selecionado. Salve para aplicar permanentemente.', 'info');
+    toast('Padrão visual selecionado. Será salvo automaticamente.', 'info');
   },
   'look': (el) => {
     const k = el.dataset.k, v = k === 'weekStart' ? Number(el.dataset.v) : el.dataset.v;
@@ -6113,28 +6666,26 @@ const ACTIONS = {
   'wipe-ask': () => dlgOpen('wipe'),
   'wipe': async (button) => {
     button.disabled = true;
-    const synchronized = await Persist.flush();
-    if (!synchronized) {
-      button.disabled = false;
-      toast('Há alterações ainda não confirmadas. Tente salvar ou sair sem apagá-las antes de continuar.', 'warning');
-      return;
-    }
-    if (getPushNotificationStatus().enabled) {
-      try {
-        await disablePushNotifications();
-      } catch (error) {
+    button.setAttribute('aria-busy', 'true');
+    toast('Verificando e apagando os dados…', 'info');
+    try {
+      const synchronized = await Persist.flush();
+      if (!synchronized) {
         button.disabled = false;
-        console.error('Aurora: não foi possível desativar os avisos Push antes de apagar os dados.', error);
-        toast(`Não foi possível desativar os avisos Push. Nada foi apagado. ${pushNotificationErrorMessage(error)}`, 'info');
+        button.removeAttribute('aria-busy');
+        toast(ui.persistError
+          ? `Não foi possível confirmar os dados salvos. ${ui.persistError} Nada foi apagado.`
+          : 'Não foi possível confirmar que seus dados estão salvos. Nada foi apagado; tente novamente.', 'warning');
         return;
       }
-    }
-    try {
       await Persist.clear();
     } catch (error) {
       button.disabled = false;
+      button.removeAttribute('aria-busy');
       console.error('Aurora: a exclusão dos dados relacionais falhou.', error);
-      toast(error instanceof Error ? error.message : 'Não foi possível apagar os dados da conta. Tente novamente quando a conexão estiver estável.', 'info');
+      toast(error instanceof Error
+        ? error.message
+        : 'Não foi possível confirmar a exclusão dos dados. Recarregue a página para conferir o estado da conta antes de tentar novamente.', 'error');
       return;
     }
 
@@ -6277,6 +6828,9 @@ async function deleteAccountFromSettings(form) {
   }
 }
 const FORMS = {
+  'dlg-taskbulk': () => reviewBulkTasks(),
+  'dlg-habitbulk': () => reviewBulkHabits(),
+  'dlg-txbulk': () => reviewBulkEntry(),
   'finance-category-rule': (form, data) => {
     const phrase = String(data.get('phrase') || '').trim().slice(0, 80);
     const kind = ui.dlg?.d?.ruleKind === 'in' ? 'in' : 'out';
@@ -6331,6 +6885,7 @@ const FORMS = {
     } finally {
       ui.cycleConsentBusy = false;
       render();
+      if (consentRecorded) requestAnimationFrame(() => window.scrollTo(0, 0));
     }
   },
   'account-delete': deleteAccountFromSettings,
@@ -6346,17 +6901,33 @@ const FORMS = {
   'home-quick-task': (f, d) => {
     const title = String(d.get('title') || '').trim();
     if (!title) return toast('Escreva uma tarefa.', 'info');
+    const kind = String(d.get('kind') || 'task');
+    if (!['task', 'appointment'].includes(kind)) return toast('Escolha um tipo de registro válido.', 'info');
+    const priority = String(d.get('priority') || 'normal');
+    if (!Object.hasOwn(PRIO, priority)) return toast('Escolha uma prioridade válida.', 'info');
     const date = parseQuickDate(title, today());
     if (date.error) return toast(date.error, 'info');
     if (!date.title) return toast('Escreva o título da tarefa além da data.', 'info');
+    if (kind === 'appointment' && (!date.recognized || !date.time)) {
+      return toast('Para registrar um compromisso, informe o dia e a hora, como “amanhã 14h”.', 'info');
+    }
     const parsed = parseTags(date.title);
+    const tags = kind === 'appointment'
+      ? ['Compromisso', ...parsed.tags.filter((tag) => norm(tag) !== norm('Compromisso')).slice(0, 11)]
+      : parsed.tags;
     const slices = homeFirstTaskSlices();
-    S.tasks.push(mkTask({ title: parsed.title, dueDate: date.date, ...(date.time ? { time: date.time } : {}), ...(parsed.tags.length ? { tags: parsed.tags } : {}) }));
+    S.tasks.push(mkTask({
+      title: parsed.title,
+      dueDate: date.date,
+      priority,
+      ...(date.time ? { time: date.time } : {}),
+      ...(tags.length ? { tags } : {}),
+    }));
     const saved = saveSlices(...slices);
     render();
     if (saved) {
       const deadline = date.date === today() ? 'hoje' : shortDate(date.date);
-      toast(`Tarefa adicionada para ${deadline}${date.time ? ` às ${date.time}` : ''}.`, 'success');
+      toast(`${kind === 'appointment' ? 'Compromisso registrado' : 'Tarefa adicionada'} para ${deadline}${date.time ? ` às ${date.time}` : ''}.`, 'success');
       requestAnimationFrame(() => $('#home-quick-title-input')?.focus());
     }
   },
@@ -6365,13 +6936,11 @@ const FORMS = {
   'habit': (f, d) => {
     const name = String(d.get('name') || '').trim();
     const days = [...new Set(d.getAll('days').map(Number))].sort((a, b) => a - b);
-    const remind = String(d.get('remind') || '');
     const weeklyGoal = Number(d.get('weeklyGoal') || 0);
     if (!name) return toast('Dê um nome ao hábito.', 'info');
     if (!days.length || days.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) return toast('Selecione pelo menos um dia válido.', 'error');
-    if (remind && !isTime(remind)) return toast('Informe um horário válido para o lembrete.', 'error');
     if (S.habits.some((habit) => norm(habit.name) === norm(name))) return toast('Você já acompanha um hábito com esse nome.', 'info');
-    S.habits.push({ id: newId(), name: name.slice(0, 60), days, completions: [], status: 'active', ...(remind ? { remind } : {}), ...(weeklyGoal ? { weeklyGoal } : {}) });
+    S.habits.push({ id: newId(), name: name.slice(0, 60), days, completions: [], createdAt: Date.now(), status: 'active', ...(weeklyGoal ? { weeklyGoal } : {}) });
     f.reset();
     f.querySelectorAll('input[name="days"]').forEach((input) => { input.checked = true; });
     const saved = saveSlices('habits');
@@ -6380,10 +6949,9 @@ const FORMS = {
   },
   'habit-edit': (f, d) => {
     const draft = ui.dlg?.d;
-    const habit = S.habits.find((item) => item.id === draft?.id);
+    let habit = S.habits.find((item) => item.id === draft?.id);
     const name = String(d.get('name') || '').trim();
     const days = [...new Set(d.getAll('days').map(Number))].sort((a, b) => a - b);
-    const remind = String(d.get('remind') || '');
     const weeklyGoal = Number(d.get('weeklyGoal') || 0);
     const pickedIcon = String(d.get('icon') || '');
     const pickedColor = String(d.get('color') || '').toLowerCase();
@@ -6397,25 +6965,41 @@ const FORMS = {
       return fieldError('O peso deve estar entre 20 e 400 kg.', '[data-dlg="waterWeightKg"]');
     }
     if (!days.length || days.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) return fieldError('Selecione pelo menos um dia válido.', '[name="days"]');
-    if (remind && !isTime(remind)) return fieldError('Informe um horário válido para o lembrete.', '[data-dlg="remind"]');
     if (weeklyGoal && (!Number.isInteger(weeklyGoal) || weeklyGoal < 1 || weeklyGoal > days.length)) return toast('A meta semanal não pode passar do número de dias escolhidos.', 'error');
     if (S.habits.some((item) => item.id !== draft?.id && norm(item.name) === norm(name))) return fieldError('Você já acompanha um hábito com esse nome.', '[data-dlg="name"]');
     if (draft?.id && !habit) return dlgClose();
-    const tracksWater = Boolean(draft?.waterSuggestion || isWaterHabit(habit) || isWaterHabit({ name }));
+    const tracksWater = Boolean(draft?.tracking === 'water' || draft?.waterSuggestion || isWaterHabit(habit) || isWaterHabit({ name }));
     const waterGoalMl = tracksWater
       ? Number(d.has('waterGoalMl') ? d.get('waterGoalMl') : (habit ? waterGoalForHabit(habit, S.settings.prefs.waterGoalMl) : S.settings.prefs.waterGoalMl))
       : null;
     if (tracksWater && !isValidWaterGoalMl(waterGoalMl)) {
       return fieldError('A meta deve ser um valor inteiro entre 500 e 10.000 mL.', '[data-dlg="waterGoalMl"]');
     }
+    const recordWaterAfterSave = !draft?.id && draft?.recordWaterAfterSave === true;
+    const enableHabits = recordWaterAfterSave && draft.enableHabits && !areaOn('habits');
+    const slices = ['habits', ...(enableHabits ? ['settings'] : [])];
+    const snapshot = recordWaterAfterSave ? snapshotSlices(slices) : null;
     if (habit) {
       Object.assign(habit, { name: name.slice(0, 60), days, ...look, ...(tracksWater ? { tracking: 'water', waterGoalMl } : {}) });
-      if (remind) habit.remind = remind;
-      else delete habit.remind;
+      delete habit.remind;
       if (weeklyGoal) habit.weeklyGoal = weeklyGoal;
       else delete habit.weeklyGoal;
     } else {
-      S.habits.push({ id: newId(), name: name.slice(0, 60), days, completions: [], status: 'active', ...look, ...(tracksWater ? { tracking: 'water', waterGoalMl } : {}), ...(remind ? { remind } : {}), ...(weeklyGoal ? { weeklyGoal } : {}) });
+      habit = { id: newId(), name: name.slice(0, 60), days, completions: [], createdAt: Date.now(), status: 'active', ...look, ...(tracksWater ? { tracking: 'water', waterGoalMl } : {}), ...(weeklyGoal ? { weeklyGoal } : {}) };
+      S.habits.push(habit);
+    }
+    if (recordWaterAfterSave) {
+      if (enableHabits) {
+        if (!setAreaEnabled(S.settings, 'habits', true)) {
+          restoreSliceSnapshot(snapshot);
+          return toast('Não foi possível ativar Hábitos para acompanhar a água.', 'error');
+        }
+      }
+      if (!saveSlicesWithRollback(slices, snapshot, false, 'o acompanhamento de água')) return;
+      ui.dlg = null;
+      render();
+      if (recordWaterEntry(parseWaterMl('250'), habit)) focusQuickActionsTrigger();
+      return;
     }
     ui.dlg = null;
     const saved = saveSlices('habits');
@@ -6430,7 +7014,6 @@ const FORMS = {
     const parsed = parseTags(title), repeat = REPEATS[d.repeat] && d.repeat !== 'none' ? d.repeat : null;
     if (document.querySelector('#dlg [data-dlg="time"]')?.validity.badInput || (d.time && !isTime(d.time))) return fieldError('Informe uma hora válida.', '[data-dlg="time"]');
     const time = isTime(d.time) ? d.time : null;
-    const remind = time && REMINDS.some(([value]) => value === String(d.remind)) && d.remind !== '' ? Number(d.remind) : null;
     if ((repeat || time) && !isDay(d.due)) return fieldError('Defina um prazo para repetir ou ter horário.', '[data-dlg="due"]');
     if (d.due && !isDay(d.due)) return fieldError('Informe um prazo válido.', '[data-dlg="due"]');
     const dueDate = isDay(d.due) ? d.due : null;
@@ -6444,7 +7027,6 @@ const FORMS = {
         priority,
         ...(repeat ? { repeat } : {}),
         ...(time ? { time } : {}),
-        ...(remind == null ? {} : { remind }),
         ...(tags.length ? { tags } : {}),
         ...(taskIconKey(d.icon) ? { icon: taskIconKey(d.icon) } : {}),
         ...(Array.isArray(d.subs) && d.subs.length ? { subtasks: d.subs.map((item) => ({ ...item })) } : {}),
@@ -6458,7 +7040,8 @@ const FORMS = {
     }
     const t = findTask(d.id);
     if (!t) return dlgClose();
-    Object.assign(t, { title, dueDate, priority, repeat: repeat || undefined, time: time || undefined, remind: remind == null ? undefined : remind, subtasks: (d.subs || []).length ? d.subs : undefined, tags: (d.tags || []).length ? d.tags : undefined, notes: (d.notes || '').trim().slice(0, 2000) || undefined });
+    Object.assign(t, { title, dueDate, priority, repeat: repeat || undefined, time: time || undefined, subtasks: (d.subs || []).length ? d.subs : undefined, tags: (d.tags || []).length ? d.tags : undefined, notes: (d.notes || '').trim().slice(0, 2000) || undefined });
+    delete t.remind;
     if (taskIconKey(d.icon)) t.icon = taskIconKey(d.icon);
     else delete t.icon;
     ui.dlg = null;
@@ -6611,9 +7194,6 @@ const CHANGES = {
   'home-message': (el) => {
     updateSettingsDraft((settings) => { settings.prefs.homeMessage = el.value.slice(0, HOME_MESSAGE_MAX_LENGTH); }, false);
   },
-  'weekly-review-reminder': (el) => {
-    updateSettingsDraft((settings) => { settings.prefs.weeklyReviewReminder = el.checked; });
-  },
   'look-custom': (el) => { if (hexOk(el.value)) updateSettingsDraft((settings) => { settings.look.custom = el.value; settings.theme = 'custom'; }); },
   'look-contrast': (el) => updateSettingsDraft((settings) => { settings.look.contrast = el.checked; }),
   'look-readable': (el) => updateSettingsDraft((settings) => { settings.look.readable = el.checked; }),
@@ -6640,53 +7220,8 @@ document.addEventListener('dragstart', (e) => { const li = e.target.closest && e
 document.addEventListener('dragover', (e) => { if (ui.dragId && e.target.closest && e.target.closest('.task[draggable]')) e.preventDefault(); });
 document.addEventListener('drop', (e) => { const li = e.target.closest && e.target.closest('.task[draggable]'); if (!li || !ui.dragId) return; e.preventDefault(); const d = findTask(ui.dragId), t = findTask(li.dataset.k); ui.dragId = null; if (!d || !t || d === t) return; renumberTasks(); d.order = t.order - 500; commit('tasks'); });
 document.addEventListener('dragend', () => { ui.dragId = null; });
-let tickN = 0;
-function checkReminders() {
-  const now = Date.now(), day = today(); let changed = false, added = 0;
-  if (now >= ui.remindersPausedUntil) {
-    S.tasks.forEach((t) => {
-      if (t.done || !t.dueDate || !t.time || t.remind == null) return;
-      const due = new Date(`${t.dueDate}T${t.time}:00`).getTime(), fire = due - Number(t.remind) * 60000, key = `${t.id}|${t.dueDate}|${t.time}|${t.remind}`;
-      if (now >= fire && now <= due + 2 * 3600000 && !ui.fired[key] && now >= (ui.snooze[key] || 0)) { ui.fired[key] = true; ui.alerts[key] = { id: t.id, title: t.title, time: t.time, due, at: now }; changed = true; added += 1; }
-    });
-    S.habits.forEach((habit) => {
-      if ((habit.status || 'active') !== 'active' || !habit.remind
-        || !habit.days.includes(pk(day).getDay()) || habitCompletedFor(habit, day)) return;
-      const key = `habit:${habit.id}:${day}`;
-      // Janela de 15 minutos: se a aba ficou em segundo plano no minuto exato, o lembrete ainda aparece.
-      const habitAt = new Date(`${day}T${habit.remind}:00`).getTime();
-      if (now < habitAt || now > habitAt + 15 * 60000 || ui.fired[key]) return;
-      ui.fired[key] = true;
-      ui.alerts[key] = { id: habit.id, kind: 'habit', title: habit.name, time: habit.remind, at: now, detail: 'Sua rotina programada para hoje está esperando.' };
-      changed = true;
-      added += 1;
-    });
-  }
-  Object.keys(ui.alerts).forEach((k) => {
-    const alert = ui.alerts[k];
-    if (alert.kind === 'habit') {
-      const habit = S.habits.find((item) => item.id === alert.id);
-      if (!habit || (habit.status || 'active') !== 'active' || habitCompletedFor(habit, day)) {
-        delete ui.alerts[k];
-        changed = true;
-      }
-      return;
-    }
-    const t = findTask(alert.id);
-    if (!t || t.done) { delete ui.alerts[k]; changed = true; }
-  });
-  if (changed) {
-    render();
-    if (added) {
-      if (notificationAnnouncer) notificationAnnouncer.textContent = added === 1
-        ? 'Novo lembrete disponível. Abra Notificações para conferir.'
-        : `${added} novos lembretes disponíveis. Abra Notificações para conferir.`;
-    }
-  }
-}
 function tick() {
   if (Persist.replacing) return;
-  if (tickN++ % 10 === 0) checkReminders();
   if (dk() !== lastDay) { lastDay = dk(); render(); }
 }
 
@@ -6703,68 +7238,199 @@ document.addEventListener('visibilitychange', async () => {
     console.error('Aurora: a conta foi recarregada em segundo plano e falhou.', error);
   }
 });
-let taskSwipeState = null;
-let suppressTaskClickUntil = 0;
+const PULL_REFRESH_THRESHOLD = 80;
+let pullRefreshState = null;
+const resetPullRefresh = () => {
+  if (!pullRefreshState) return;
+  pullRefreshState.app.classList.remove('is-pulling-to-refresh');
+  pullRefreshState.app.classList.remove('is-pull-refresh-ready');
+  pullRefreshState.app.classList.remove('is-refreshing');
+  pullRefreshState.app.style.removeProperty('--pull-refresh-offset');
+  pullRefreshState.app.style.removeProperty('--pull-refresh-rotation');
+  pullRefreshState.indicator.setAttribute('aria-hidden', 'true');
+  pullRefreshState.indicator.querySelector('.pull-refresh-label').textContent = '';
+  pullRefreshState = null;
+};
+document.addEventListener('touchstart', (event) => {
+  if (event.touches.length !== 1 || window.scrollY > 0
+    || !window.matchMedia('(max-width: 899px)').matches || ui.dlg) return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target?.closest('#main') || target.closest('button, a[href], input, textarea, select, summary, [contenteditable="true"], [role="button"]')) return;
+  const app = document.querySelector('.app');
+  const indicator = app?.querySelector('.pull-refresh-indicator');
+  if (!app || !indicator) return;
+  const touch = event.touches[0];
+  pullRefreshState = { app, indicator, startX: touch.clientX, startY: touch.clientY, deltaY: 0 };
+}, { passive: true });
+document.addEventListener('touchmove', (event) => {
+  if (!pullRefreshState) return;
+  if (event.touches.length !== 1) {
+    resetPullRefresh();
+    return;
+  }
+  const touch = event.touches[0];
+  const deltaX = touch.clientX - pullRefreshState.startX;
+  const deltaY = touch.clientY - pullRefreshState.startY;
+  if (deltaY <= 0 || Math.abs(deltaX) > deltaY || window.scrollY > 0) {
+    resetPullRefresh();
+    return;
+  }
+  if (deltaY < 10) return;
+  if (event.cancelable) event.preventDefault();
+  pullRefreshState.deltaY = deltaY;
+  pullRefreshState.app.classList.add('is-pulling-to-refresh');
+  pullRefreshState.app.style.setProperty('--pull-refresh-offset', `${Math.min(70, deltaY * 0.55)}px`);
+  pullRefreshState.app.style.setProperty('--pull-refresh-rotation', `${Math.min(180, deltaY * 2)}deg`);
+  pullRefreshState.app.classList.toggle('is-pull-refresh-ready', deltaY >= PULL_REFRESH_THRESHOLD);
+  pullRefreshState.indicator.setAttribute('aria-hidden', 'false');
+  pullRefreshState.indicator.querySelector('.pull-refresh-label').textContent = deltaY >= PULL_REFRESH_THRESHOLD
+    ? 'Solte para atualizar'
+    : 'Continue puxando para atualizar';
+}, { passive: false });
+document.addEventListener('touchend', (event) => {
+  if (!pullRefreshState) return;
+  if (event.touches.length !== 0) {
+    resetPullRefresh();
+    return;
+  }
+  const shouldRefresh = pullRefreshState.deltaY >= PULL_REFRESH_THRESHOLD;
+  const { app, indicator } = pullRefreshState;
+  resetPullRefresh();
+  if (shouldRefresh) {
+    app.classList.add('is-pulling-to-refresh', 'is-pull-refresh-ready', 'is-refreshing');
+    app.style.setProperty('--pull-refresh-offset', '56px');
+    indicator.setAttribute('aria-hidden', 'false');
+    indicator.querySelector('.pull-refresh-label').textContent = 'Atualizando…';
+    requestAnimationFrame(() => {
+      ACTIONS['reload-app']();
+      if (ui.dlg) {
+        app.classList.remove('is-pulling-to-refresh', 'is-pull-refresh-ready', 'is-refreshing');
+        app.style.removeProperty('--pull-refresh-offset');
+        indicator.setAttribute('aria-hidden', 'true');
+        indicator.querySelector('.pull-refresh-label').textContent = '';
+      }
+    });
+  }
+}, { passive: true });
+document.addEventListener('touchcancel', resetPullRefresh, { passive: true });
+let listSwipeState = null;
+let suppressSwipeClickUntil = 0;
+let suppressSwipeClickRow = null;
 document.addEventListener('pointerdown', (event) => {
+  if (suppressSwipeClickRow) {
+    suppressSwipeClickUntil = 0;
+    suppressSwipeClickRow = null;
+  }
   if (!event.isPrimary || event.pointerType !== 'touch' || !(event.target instanceof Element)) return;
-  const title = event.target.closest('.task .tt');
-  const row = title?.closest('.task');
-  if (row && !row.classList.contains('done')) {
-    taskSwipeState = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, deltaX: 0, moved: false, row };
+  const taskTitle = event.target.closest('.task .tt');
+  const task = taskTitle?.closest('.task');
+  if (task && !task.classList.contains('done')) {
+    listSwipeState = { kind: 'task', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, deltaX: 0, moved: false, row: task, id: task.dataset.k };
+    return;
+  }
+  const habitSummary = event.target.closest('.habit-more > summary');
+  const habit = habitSummary?.closest('.habit-row');
+  if (habit && habit.querySelector('.habit-circle:not(:disabled)')) {
+    listSwipeState = { kind: 'habit', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, deltaX: 0, moved: false, row: habit, id: habit.dataset.habitId };
+    return;
+  }
+  const financeMain = event.target.closest('.fr-main');
+  const transaction = financeMain?.closest('.fr');
+  if (transaction) {
+    listSwipeState = { kind: 'finance', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, deltaX: 0, moved: false, row: transaction, id: transaction.dataset.k };
   }
 });
 document.addEventListener('pointermove', (event) => {
-  if (taskSwipeState?.pointerId !== event.pointerId) return;
-  const deltaX = event.clientX - taskSwipeState.startX;
-  const deltaY = event.clientY - taskSwipeState.startY;
+  if (listSwipeState?.pointerId !== event.pointerId) return;
+  const state = listSwipeState;
+  const deltaX = event.clientX - state.startX;
+  const deltaY = event.clientY - state.startY;
   if (Math.abs(deltaY) > 16 && Math.abs(deltaY) > Math.abs(deltaX)) {
-    resetTaskSwipe(taskSwipeState);
-    taskSwipeState = null;
+    resetListSwipe(state);
+    listSwipeState = null;
     return;
   }
   if (Math.abs(deltaX) < 10 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
-  taskSwipeState.deltaX = deltaX;
-  taskSwipeState.moved = true;
-  taskSwipeState.row.classList.add('is-swiping');
-  taskSwipeState.row.dataset.swipeDirection = deltaX < 0 ? 'complete' : 'defer';
-  taskSwipeState.row.style.setProperty('--task-swipe-x', `${Math.max(-120, Math.min(120, deltaX))}px`);
+  const row = state.row;
+  let action = '', direction = '', label = '';
+  if (state.kind === 'task') {
+    action = deltaX < 0 ? 'toggle' : 'task-swipe-defer';
+    direction = deltaX < 0 ? 'complete' : 'defer';
+    label = deltaX < 0 ? 'Concluir' : 'Adiar';
+  } else if (state.kind === 'habit') {
+    const completed = row.classList.contains('is-done');
+    if (deltaX < 0 && !completed) {
+      action = 'habit-check';
+      direction = 'complete';
+      label = 'Marcar como feito';
+    } else if (deltaX > 0 && completed) {
+      action = 'habit-check';
+      direction = 'undo';
+      label = 'Desmarcar';
+    }
+  } else if (state.kind === 'finance' && deltaX < 0) {
+    action = 'tx-swipe-delete';
+    direction = 'delete';
+    label = 'Excluir';
+  }
+  if (!action) {
+    resetListSwipeVisual(state);
+    state.action = '';
+    state.deltaX = 0;
+    state.moved = false;
+    return;
+  }
+  state.action = action;
+  state.deltaX = deltaX;
+  state.moved = true;
+  row.classList.add('is-swiping');
+  row.dataset.swipeDirection = direction;
+  row.dataset.swipeLabel = label;
+  row.style.setProperty(state.kind === 'task' ? '--task-swipe-x' : '--swipe-x', `${Math.max(-120, Math.min(120, deltaX))}px`);
   event.preventDefault();
 }, { passive: false });
-const resetTaskSwipe = (state) => {
+const resetListSwipeVisual = (state) => {
   if (!state?.row.isConnected) return;
   state.row.classList.remove('is-swiping', 'is-swipe-committing');
   delete state.row.dataset.swipeDirection;
-  state.row.style.removeProperty('--task-swipe-x');
+  delete state.row.dataset.swipeLabel;
+  state.row.style.removeProperty(state.kind === 'task' ? '--task-swipe-x' : '--swipe-x');
 };
+const resetListSwipe = (state) => resetListSwipeVisual(state);
 document.addEventListener('pointerup', (event) => {
-  if (taskSwipeState?.pointerId !== event.pointerId) return;
-  const state = taskSwipeState;
-  taskSwipeState = null;
-  if (!state.moved || Math.abs(state.deltaX) < 84) {
-    resetTaskSwipe(state);
+  if (listSwipeState?.pointerId !== event.pointerId) return;
+  const state = listSwipeState;
+  listSwipeState = null;
+  if (!state.row.isConnected || !state.moved || !state.action || Math.abs(state.deltaX) < 84) {
+    resetListSwipe(state);
     return;
   }
   state.row.classList.remove('is-swiping');
   state.row.classList.add('is-swipe-committing');
-  state.row.style.setProperty('--task-swipe-x', `${state.deltaX < 0 ? '-120vw' : '120vw'}`);
-  suppressTaskClickUntil = Date.now() + 500;
+  state.row.style.setProperty(state.kind === 'task' ? '--task-swipe-x' : '--swipe-x', `${state.deltaX < 0 ? '-120vw' : '120vw'}`);
+  suppressSwipeClickUntil = Date.now() + 500;
+  suppressSwipeClickRow = state.row;
   setTimeout(() => {
-    ACTIONS[state.deltaX < 0 ? 'toggle' : 'task-swipe-defer']({ dataset: { id: state.row.dataset.k } });
+    ACTIONS[state.action]({ dataset: { id: state.id } });
   }, 170);
 });
 document.addEventListener('pointercancel', (event) => {
-  if (taskSwipeState?.pointerId === event.pointerId) {
-    resetTaskSwipe(taskSwipeState);
-    taskSwipeState = null;
+  if (listSwipeState?.pointerId === event.pointerId) {
+    resetListSwipe(listSwipeState);
+    listSwipeState = null;
   }
 });
 document.addEventListener('click', (e) => {
-  if (Date.now() < suppressTaskClickUntil) {
-    suppressTaskClickUntil = 0;
+  if (Date.now() < suppressSwipeClickUntil
+    && suppressSwipeClickRow instanceof Node
+    && suppressSwipeClickRow.contains(e.target)) {
+    suppressSwipeClickUntil = 0;
+    suppressSwipeClickRow = null;
     e.preventDefault();
     e.stopImmediatePropagation();
     return;
   }
+  if (Date.now() >= suppressSwipeClickUntil) suppressSwipeClickRow = null;
   const el = e.target.closest('[data-action]'); if (!el || el.disabled) return;
   if (ui.legacyImport.busy) return;
   const focusBeforeAction = !ui.dlg ? describeDialogOpener(el) : null;
@@ -6782,33 +7448,27 @@ document.addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
   const target = e.target;
   if (!ui.quickActionsOpen || !(target instanceof Element)
-    || target.closest('#quick-actions-menu, .nav-quick-trigger, .mobile-nav-create-trigger')) return;
+    || target.closest('#quick-actions-menu, .nav-quick-trigger')) return;
   ui.quickActionsOpen = false;
   render();
 });
 document.addEventListener('click', (e) => {
+  const accountMenu = document.querySelector('.header-account-control[open]');
+  if (accountMenu && e.target instanceof Node
+    && (!accountMenu.contains(e.target) || (e.target instanceof Element && e.target.closest('.header-account-panel a, .header-account-panel button')))) accountMenu.open = false;
+  const clickedTrigger = e.target instanceof Element ? e.target.closest('.profile-menu-trigger') : null;
+  if (clickedTrigger) {
+    const clickedMenu = clickedTrigger.closest('.profile-menu-control');
+    document.querySelectorAll('.profile-menu-control[open]').forEach((openMenu) => {
+      if (openMenu !== clickedMenu) openMenu.open = false;
+    });
+  }
   const menu = document.querySelector('.profile-menu-control[open]');
-  if (!menu || !(e.target instanceof Node) || menu.contains(e.target)) return;
+  const panel = document.querySelector('.topbar > .profile-menu-panel');
+  if (!menu || !(e.target instanceof Node) || menu.contains(e.target) || panel?.contains(e.target)) return;
   menu.open = false;
 });
-document.addEventListener('click', (e) => {
-  const target = e.target;
-  if (!ui.notificationsOpen || !(target instanceof Element) || target.closest('#notification-panel, .notification-trigger')) return;
-  setTimeout(() => {
-    if (ui.notificationsOpen) closeNotifications(false);
-  }, 0);
-});
 document.addEventListener('submit', (e) => {
-  if (e.target instanceof HTMLFormElement && e.target.matches('[data-footer-suggestion]')) {
-    e.preventDefault();
-    const formData = new FormData(e.target);
-    window.location.href = createSuggestionMailto({
-      name: formData.get('name'),
-      email: formData.get('email'),
-      message: formData.get('message'),
-    });
-    return;
-  }
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault();
   const fn = FORMS[f.dataset.form]; if (fn) fn(f, new FormData(f));
@@ -6852,8 +7512,10 @@ document.addEventListener('input', (e) => {
   }
   const changeKey = el.dataset && el.dataset.change;
   if (SETTINGS_INPUT_CHANGES.has(changeKey) && CHANGES[changeKey]) CHANGES[changeKey](el);
-  const opensCategoryDialog = ui.dlg?.type === 'tx' && el.matches('[data-dlg="category"]') && el.value === '__new';
-  if (ui.dlg?.type === 'tx' && el.dataset?.dlg === 'category' && !opensCategoryDialog) ui.dlg.d.categoryTouched = true;
+  const isTransactionCategoryField = ui.dlg?.type === 'tx'
+    && ['category', 'subcategory'].includes(el.dataset?.dlg);
+  const opensCategoryDialog = isTransactionCategoryField && el.value === '__new';
+  if (isTransactionCategoryField && !opensCategoryDialog) ui.dlg.d.categoryTouched = true;
   if (ui.dlg && ui.dlg.type !== 'search' && !opensCategoryDialog && el instanceof Element && el.closest('#dlg') && el.matches('input:not([type="file"]),textarea,select')) ui.dlg.dirty = true;
   if (el.dataset.profileField && ['name', 'preferredName', 'sex', 'age'].includes(el.dataset.profileField)) {
     const preferredInput = $('#ppreferred');
@@ -6868,23 +7530,35 @@ document.addEventListener('input', (e) => {
       appearance: ui.profileDraft?.appearance || profileDraftFromSettings(S.settings).appearance,
     };
     ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance) ? draft : null;
-    refreshUnsavedSettingsBanner();
+    scheduleProfileAutosave();
     const previewName = $('#profile-preview-name');
     if (previewName) previewName.textContent = draft.preferredName.trim() || draft.name.trim() || 'seu nome';
     const previewGreeting = $('#profile-preview-greeting');
     if (previewGreeting) previewGreeting.textContent = profileGreeting(draft.appearance.greeting);
   }
   if (el.dataset.dlg && ui.dlg) {
-    if (ui.dlg.type === 'tx' && el.dataset.dlg === 'category' && el.value === '__new') {
+    if (ui.dlg.type === 'tx' && opensCategoryDialog) {
       const kind = ui.dlg.d.kind === 'in' ? 'in' : 'out';
+      const selectedParent = el.dataset.dlg === 'subcategory'
+        ? categoryMatch(kind, ui.dlg.d.category)?.category
+        : null;
       ui.categoryReturnDialog = ui.dlg;
       ui.dlg = createDialog('category-new', {
         kind,
+        ...(selectedParent ? { parent: selectedParent.name } : {}),
         name: '',
-        icon: 'tag',
-        color: LIST_COLORS[listArr(kind).length % LIST_COLORS.length],
+        icon: selectedParent?.icon || 'tag',
+        color: selectedParent?.color || LIST_COLORS[listArr(kind).length % LIST_COLORS.length],
         fromTransaction: true,
       });
+      render();
+      return;
+    }
+    if (ui.dlg.type === 'tx' && el.dataset.dlg === 'subcategory') {
+      const kind = ui.dlg.d.kind === 'in' ? 'in' : 'out';
+      const parentName = categoryMatch(kind, ui.dlg.d.category)?.category.name || ui.dlg.d.category;
+      ui.dlg.d.category = el.value ? `${parentName} > ${el.value}` : parentName;
+      ui.dlg.d.dirty = true;
       render();
       return;
     }
@@ -6901,6 +7575,24 @@ document.addEventListener('input', (e) => {
         }, S.finance.accounts, S.finance.tx);
         ui.dlg.d.saved = moneyIn(previousProgress);
       }
+    }
+    if (ui.dlg.type === 'account' && el.dataset.dlg === 'bankOption') {
+      const bankInput = $('#dlg [data-dlg="bank"]');
+      ui.dlg.d.bank = el.value === OTHER_BANK ? OTHER_BANK : el.value;
+      if (bankInput instanceof HTMLInputElement) {
+        bankInput.closest('.bank-custom-entry').hidden = el.value !== OTHER_BANK;
+        bankInput.required = el.value === OTHER_BANK;
+        if (el.value !== OTHER_BANK) bankInput.value = '';
+      }
+      const bank = findBankByName(el.value);
+      const logo = $('#dlg [data-bank-preview-logo]');
+      const fallback = $('#dlg [data-bank-preview-fallback]');
+      if (logo && fallback) {
+        if (bank) logo.querySelector('img').src = bank[1].logo;
+        logo.hidden = !bank;
+        fallback.hidden = Boolean(bank);
+      }
+      return;
     }
     setPath(ui.dlg.d, el.dataset.dlg, el.type === 'checkbox' ? el.checked : el.value);
     if (ui.dlg.type === 'account' && el.dataset.dlg === 'bank') {
@@ -6958,6 +7650,12 @@ document.addEventListener('focusin', (e) => {
 });
 document.addEventListener('change', (e) => {
   const el = e.target, key = el.dataset && el.dataset.change;
+  if (el instanceof HTMLInputElement && el.matches('[data-profile-avatar-file]')) {
+    const file = el.files?.[0] || null;
+    el.value = '';
+    if (file) void applyProfileAvatarFile(file);
+    return;
+  }
   if (ui.dlg && ui.dlg.type !== 'search' && el instanceof Element && el.closest('#dlg') && el.matches('input:not([type="file"]),textarea,select')) ui.dlg.dirty = true;
   if (el.dataset && el.dataset.dlg === 'bank' && ui.dlg) setPath(ui.dlg.d, 'bank', el.value);
   if (ui.dlg?.type === 'tx' && el.dataset?.dlg === 'date' && el.value !== today()) {
@@ -7006,9 +7704,8 @@ document.addEventListener('keydown', (e) => {
     dlgOpen('search', { query: '' });
     return;
   }
-  if (e.key === 'Escape' && ui.notificationsOpen) { e.preventDefault(); closeNotifications(); return; }
   if (e.key === 'Escape') {
-    const profileMenu = document.querySelector('.profile-menu-control[open]');
+    const profileMenu = document.querySelector('.profile-menu-control[open], .header-account-control[open]');
     if (profileMenu) {
       e.preventDefault();
       profileMenu.open = false;
@@ -7166,7 +7863,7 @@ function financeInstallmentPlans() {
 function finInstallments() {
   const plans = financeInstallmentPlans();
   return h`<section class="card finance-installments" aria-labelledby="finance-installments-title">
-    <div class="head"><div><p class="section-kicker">Compras e contas parceladas</p><h2 id="finance-installments-title">Parcelamentos em andamento<i>.</i></h2>
+    <div class="head"><div><h2 id="finance-installments-title">Parcelamentos em andamento</h2>
       <p class="small muted">${plans.length
         ? 'Veja quantas parcelas faltam, o valor restante e quando cada série termina.'
         : 'Registre uma despesa parcelada para acompanhar aqui o que falta e quando termina.'}</p></div></div>
@@ -7199,7 +7896,11 @@ function expenseTrendChart(ym, cur) {
   }
   const [year, month] = ym.split('-').map(Number);
   const lastDay = cur ? today() : `${ym}-${pad(new Date(year, month, 0).getDate())}`;
-  const days = Array.from({ length: 7 }, (_, index) => addDays(lastDay, index - 6));
+  const monthRange = ui.financeTrendRange === 'month';
+  const days = monthRange
+    ? Array.from({ length: Number(lastDay.slice(8)) }, (_, index) => `${ym}-${pad(index + 1)}`)
+    : Array.from({ length: 7 }, (_, index) => addDays(lastDay, index - 6));
+  const rangeLabel = monthRange ? 'Despesas do mês' : 'Despesas nos últimos 7 dias';
   const totals = days.map((day) => S.finance.tx
     .filter((transaction) => transaction.type === 'out' && transaction.date === day)
     .reduce((sum, transaction) => sum + transaction.cents, 0));
@@ -7215,20 +7916,21 @@ function expenseTrendChart(ym, cur) {
   };
   const summary = days.map((day, index) => `${longDate(day)}: ${ui.financeValuesHidden ? 'valor oculto' : formatBRL(totals[index])}`).join('; ');
   const selectedIndex = days.indexOf(selectedDay);
-  return h`<div class="finance-week-chart" role="group" aria-label="Despesas nos últimos 7 dias">
-    <div class="finance-week-chart-grid">${days.map((day, index) => {
+  const showDayLabel = (index) => !monthRange || index === 0 || (index + 1) % 5 === 0 || index === days.length - 1;
+  return h`<div class="finance-week-chart" role="group" aria-label="${rangeLabel}">
+    <div class="finance-week-chart-grid${monthRange ? ' is-month' : ''}" style="--week-cols:${days.length}">${days.map((day, index) => {
       const selected = day === selectedDay;
       const percentage = totals[index] ? Math.max(4, Math.round(totals[index] / max * 100)) : 0;
       return h`<div class="finance-week-chart-column">
-        <span class="finance-week-chart-value" aria-hidden="true">${compactAmount(totals[index])}</span>
+        ${monthRange ? '' : h`<span class="finance-week-chart-value" aria-hidden="true">${compactAmount(totals[index])}</span>`}
         <button type="button" class="finance-week-chart-bar${day === today() ? ' is-today' : ''}${selected ? ' is-selected' : ''}${totals[index] ? ' has-value' : ''}" id="finance-week-day-${day}" data-action="finance-week-day" data-day="${day}" aria-pressed="${String(selected)}" aria-label="${longDate(day)}: ${ui.financeValuesHidden ? 'valor oculto' : formatBRL(totals[index])}">
           <span class="finance-week-chart-track" aria-hidden="true"><span style="--week-fill:${percentage}%"></span></span>
         </button>
-        <span class="finance-week-chart-day" aria-hidden="true">${shortDate(day)}</span>
+        <span class="finance-week-chart-day" aria-hidden="true">${showDayLabel(index) ? (monthRange ? String(Number(day.slice(8))) : shortDate(day)) : ''}</span>
       </div>`;
     })}</div>
     ${selectedDay ? h`<p class="finance-week-chart-selected" aria-live="polite"><b>${longDate(selectedDay)}:</b> ${money(totals[selectedIndex])}</p>` : ''}
-    <span class="sr">Despesas nos últimos 7 dias: ${summary}</span>
+    <span class="sr">${rangeLabel}: ${summary}</span>
   </div>`;
 }
 
@@ -7243,25 +7945,128 @@ function finRitmo(ym, st, cur) {
   const avg = Math.round(out / day), proj = cur ? Math.round(out / day * dim) : null;
   const delta = prevOut ? Math.round((out - prevOut) / prevOut * 100) : null, rate = income > 0 ? Math.round((income - out) / income * 100) : null;
   const top = byCategory(seen, 'out')[0];
-  return h`<section class="card finance-rhythm"><div class="head"><div><h2>Evolução das despesas<i>.</i></h2><p class="small muted">Últimos 7 dias${cur ? '' : ' do período selecionado'}</p></div></div>
+  return h`<section class="surface-open finance-rhythm"><div class="head"><div><h2>Evolução das despesas</h2><p class="small muted">${ui.financeTrendRange === 'month' ? 'Mês inteiro' : `Últimos 7 dias${cur ? '' : ' do período selecionado'}`}</p></div>
+      <div class="scroll-x finance-trend-range" role="group" aria-label="Período do gráfico"><button type="button" class="chip" aria-pressed="${ui.financeTrendRange !== 'month'}" data-action="finance-trend-range" data-v="7d">7 dias</button><button type="button" class="chip" aria-pressed="${ui.financeTrendRange === 'month'}" data-action="finance-trend-range" data-v="month">Mês</button></div></div>
     ${expenseTrendChart(ym, cur)}
     <div class="stats3"><div><b>${money(avg)}</b><span>Gasto médio por dia até ${day}</span></div>${proj !== null ? h`<div><b>${money(proj)}</b><span>Projeção com base nos dias decorridos</span></div>` : h`<div><b>${money(out)}</b><span>Despesas até o fim do mês</span></div>`}<div><b class="${delta !== null && delta > 0 ? 'err' : ''}">${delta === null ? '—' : (delta > 0 ? '+' : '') + delta + '%'}</b><span>vs. mesmo período anterior</span></div></div>
     <p class="small muted">${rate !== null ? (rate >= 0 ? `Você está guardando ${rate}% da receita deste mês.` : `As despesas superaram a receita em ${Math.abs(rate)}%.`) : 'Sem receitas registradas neste mês.'}${top ? h` Maior gasto: <span class="expense-name">${expenseTitle(top[0])}</span> (${money(top[1])}).` : ''}</p></section>`;
 }
-function balanceSparkline() {
-  const days = Array.from({ length: 7 }, (_, index) => addDays(today(), index - 6));
-  const values = days.map((day) => netAccountBalanceOn(S.finance.accounts, S.finance.tx, day));
-  const min = Math.min(...values), max = Math.max(...values), range = Math.max(1, max - min);
-  const points = values.map((value, index) => `${index * (100 / (values.length - 1))},${42 - ((value - min) / range * 34)}`).join(' ');
-  const pointsWithDetails = values.map((value, index) => `<circle class="finance-sparkline-point" cx="${index * (100 / (values.length - 1))}" cy="${42 - ((value - min) / range * 34)}" r="2.5" tabindex="0"><title>${esc(shortDate(days[index]))}: ${ui.financeValuesHidden ? 'valor oculto' : esc(brl(value))}</title></circle>`).join('');
-  return raw(`<svg class="balance-sparkline" viewBox="0 0 100 48" preserveAspectRatio="none" role="img" aria-label="Variação do saldo nos últimos sete dias"><polyline points="${points}"/>${pointsWithDetails}</svg>`);
-}
+const CATEGORY_BAR_LIMIT = 5;
 function categoryBars(items, total) {
-  return h`<ul class="category-bars">${items.slice(0, 5).map(([name, value]) => {
+  const rest = items.slice(CATEGORY_BAR_LIMIT);
+  const restValue = rest.reduce((sum, [, value]) => sum + value, 0);
+  const rows = items.slice(0, CATEGORY_BAR_LIMIT).map(([name, value]) => {
     const meta = catMeta({ type: 'out', category: name });
     const percent = total ? Math.round(value / total * 100) : 0;
     return h`<li><span class="category-bar-icon" style="--category-tone:${meta.c}">${icon(meta.i, 15)}</span><span class="category-bar-copy"><span class="expense-name">${expenseTitle(name)}</span><span class="category-bar-track"><i style="width:${percent}%;--category-tone:${meta.c}"></i></span></span><b>${money(value)}</b><small>${percent}%</small></li>`;
-  })}</ul>`;
+  });
+  if (rest.length) {
+    const percent = total ? Math.round(restValue / total * 100) : 0;
+    rows.push(h`<li class="category-bar-others"><span class="category-bar-icon" style="--category-tone:var(--muted)">${icon('pie', 15)}</span><span class="category-bar-copy"><span class="expense-name">Outras categorias (${rest.length})</span><span class="category-bar-track"><i style="width:${percent}%;--category-tone:var(--muted)"></i></span></span><b>${money(restValue)}</b><small>${percent}%</small></li>`);
+  }
+  return h`<ul class="category-bars">${rows}</ul>`;
+}
+function categoryDonut(items, total) {
+  if (!total || !items.length) return '';
+  const top = items.slice(0, CATEGORY_BAR_LIMIT);
+  const restValue = items.slice(CATEGORY_BAR_LIMIT).reduce((sum, [, value]) => sum + value, 0);
+  const slices = [...top.map(([name, value]) => [value, catMeta({ type: 'out', category: name }).c]), ...(restValue ? [[restValue, 'var(--muted)']] : [])];
+  let acc = 0;
+  const stops = slices.map(([value, tone]) => {
+    const start = acc / total * 100;
+    acc += value;
+    return `${tone} ${start.toFixed(2)}% ${(acc / total * 100).toFixed(2)}%`;
+  });
+  const leader = top[0];
+  const leaderPercent = Math.round(leader[1] / total * 100);
+  return h`<div class="category-donut" role="img" aria-label="Maior categoria: ${expenseTitle(leader[0])}, ${leaderPercent}% das despesas do mês"><span class="category-donut-ring" style="background:conic-gradient(${stops.join(',')})"></span><span class="category-donut-center"><small>Despesas</small><b>${money(total)}</b></span></div>`;
+}
+const FLOW_CHART_MONTHS = 6;
+function monthlyFlowChart(ym) {
+  const months = Array.from({ length: FLOW_CHART_MONTHS }, (_, index) => shiftMonth(ym, index - (FLOW_CHART_MONTHS - 1)));
+  const data = months.map((month) => {
+    const stats = monthStats(month);
+    return { month, income: stats.inAll, expense: stats.outAll };
+  });
+  if (!data.some((item) => item.income || item.expense)) return '';
+  const max = Math.max(...data.map((item) => Math.max(item.income, item.expense)), 1);
+  const summary = data.map((item) => `${MESES_L[Number(item.month.slice(5)) - 1]}: receitas ${money(item.income)}, despesas ${money(item.expense)}`).join('; ');
+  const columns = data.map((item) => {
+    const label = MESES_L[Number(item.month.slice(5)) - 1].slice(0, 3);
+    return h`<li class="${item.month === ym ? 'is-current' : ''}"><span class="flow-bars" aria-hidden="true"><i class="is-income" style="height:${Math.round(item.income / max * 100)}%"></i><i class="is-expense" style="height:${Math.round(item.expense / max * 100)}%"></i></span><span class="flow-label">${label}</span></li>`;
+  });
+  return h`<section class="surface-open finance-flow-chart"><div class="head"><div><h2>Últimos ${FLOW_CHART_MONTHS} meses</h2><p class="small muted">Receitas e despesas lado a lado.</p></div><span class="flow-legend" aria-hidden="true"><span class="is-income">Receitas</span><span class="is-expense">Despesas</span></span></div>
+    <ol class="flow-columns" role="img" aria-label="${summary}">${columns}</ol></section>`;
+}
+const UPCOMING_WINDOW_DAYS = 14;
+function calendarAgenda(ym) {
+  const F = S.finance, now = today();
+  const hidden = S.settings.prefs.financeValuesHidden;
+  const amount = (cents) => (hidden ? '' : brl(cents));
+  let bills = [], invoices = [];
+  if (areaOn('finances') && F.accounts.length) {
+    bills = F.tx
+      .filter((t) => t.type === 'out' && !isPaid(t) && t.date.startsWith(`${ym}-`) && !isCredit(accById(t.accountId)))
+      .map((t) => ({ date: t.date, label: t.desc || t.category || 'Despesa', amount: amount(t.cents) }));
+    invoices = F.accounts.filter(isCredit).flatMap((card) => {
+      const info = cardInfo(card);
+      const pending = Math.max(0, -accountBalanceOn(card, F.tx, now) - scheduledInvoicePrincipal(card.id));
+      return info.due && info.due.startsWith(`${ym}-`) && pending > 0
+        ? [{ date: info.due, label: `Fatura ${accountDisplayName(card)}`, amount: amount(pending) }]
+        : [];
+    });
+  }
+  const showCycle = !ui.preview && !S.settings.prefs.sample && !S.settings.prefs.cycleDiscreet
+    && areaOn('cycle') && hasCurrentCycleDataConsent(accountSession?.user);
+  const cycleRange = showCycle ? nextPeriodRange(cycleStats(S.cycleLog, S.cycle, now)) : null;
+  return buildAgendaForMonth(ym, { bills, invoices, cycleRange });
+}
+function upcomingDueItems() {
+  const F = S.finance, now = today(), limit = addDays(now, UPCOMING_WINDOW_DAYS);
+  const bills = F.tx
+    .filter((t) => t.type === 'out' && !isPaid(t) && t.date <= limit && !isCredit(accById(t.accountId)))
+    .map((t) => ({ key: `tx-${t.id}`, date: t.date, label: t.desc || t.category || 'Despesa', cents: t.cents, kind: 'bill' }));
+  const invoices = F.accounts.filter(isCredit).flatMap((card) => {
+    const info = cardInfo(card);
+    const pending = Math.max(0, -accountBalanceOn(card, F.tx, now) - scheduledInvoicePrincipal(card.id));
+    return info.due && info.due <= limit && pending > 0
+      ? [{ key: `card-${card.id}`, date: info.due, label: `Fatura ${accountDisplayName(card)}`, cents: pending, kind: 'invoice' }]
+      : [];
+  });
+  return [...bills, ...invoices].sort((a, b) => a.date.localeCompare(b.date) || b.cents - a.cents);
+}
+function finProximos() {
+  const items = upcomingDueItems();
+  if (!items.length) {
+    return h`<section class="surface-open finance-upcoming"><div class="head"><div><h2>A vencer em ${UPCOMING_WINDOW_DAYS} dias</h2></div></div><p class="small muted">Nada pendente para os próximos ${UPCOMING_WINDOW_DAYS} dias.</p></section>`;
+  }
+  const shown = items.slice(0, 4), total = items.reduce((sum, item) => sum + item.cents, 0);
+  return h`<section class="surface-open finance-upcoming"><div class="head"><div><h2>A vencer em ${UPCOMING_WINDOW_DAYS} dias</h2><p class="small muted">${items.length} ${plural(items.length, 'compromisso', 'compromissos')} · ${money(total)}</p></div><button class="btn ghost sm" data-action="fin-go" data-t="lancamentos" data-f="pendentes" data-clear-fin-filters>Ver pendentes</button></div>
+    <ul class="list finance-upcoming-list">${shown.map((item) => {
+      const days = dayDiff(item.date, today());
+      const when = days < 0 ? h`<span class="badge bad">Atrasado</span>` : days === 0 ? h`<span class="badge warn">Hoje</span>` : h`<span class="small muted">${shortDate(item.date)}</span>`;
+      return h`<li class="finance-upcoming-item"><span class="grow"><span class="ttl expense-name">${item.label}</span></span>${when}<b>${money(item.cents)}</b></li>`;
+    })}</ul>
+    ${items.length > shown.length ? h`<p class="small muted">+ ${items.length - shown.length} ${plural(items.length - shown.length, 'outro', 'outros')} nos próximos ${UPCOMING_WINDOW_DAYS} dias.</p>` : ''}</section>`;
+}
+function finLimitesAtencao(ym) {
+  const F = S.finance, totals = Object.fromEntries(expenseBudgetByCategory(F.tx, ym, today()).total);
+  const alerts = Object.entries(F.budgets || {})
+    .map(([name, budget]) => ({
+      name,
+      limit: budget.cents || 0,
+      spent: totals[name] || 0,
+      ...budgetSettingsFor(S.settings.prefs.financeBudgetSettings, name),
+    }))
+    .filter((row) => row.limit > 0 && (row.pinned || row.spent / row.limit * 100 >= row.alertPct))
+    .sort((a, b) => b.spent / b.limit - a.spent / a.limit)
+    .slice(0, 3);
+  if (!alerts.length) return '';
+  return h`<section class="surface-open finance-limit-alerts"><div class="head"><div><h2>Limites em atenção</h2></div><button class="btn ghost sm" data-action="fin-go" data-t="planejamento">Ver limites</button></div>
+    <ul class="list finance-limit-alert-list">${alerts.map((row) => {
+      const over = row.spent > row.limit, meta = outMeta(row.name);
+      return h`<li><span class="finance-limit-alert-row">${catChip(meta)}<span class="grow"><span class="ttl expense-name">${expenseTitle(row.name)}</span><span class="meta2">${over ? h`<span class="m-bad">acima em ${money(row.spent - row.limit)}</span>` : h`restam ${money(row.limit - row.spent)}`} · ${money(row.spent)} de ${money(row.limit)}</span>${budBar(row.spent, row.limit)}</span></span></li>`;
+    })}</ul></section>`;
 }
 function finResumo() {
   const F = S.finance, ym = ui.finMonth, st = monthStats(ym), cur = ym === today().slice(0, 7), bal = netBalance();
@@ -7273,13 +8078,18 @@ function finResumo() {
   }));
   const forecast = projectedNetAccountBalance(F.accounts, F.tx, forecastThrough, forecastInvoices);
   const result = st.inAll - st.outAll;
-  const pend = st.tx.filter((t) => !isPaid(t)).sort((a, b) => a.date.localeCompare(b.date));
-  const pendingOut = pend.filter((t) => t.type === 'out');
-  const pendingIn = pend.filter((t) => t.type === 'in');
-  const pendingOutCents = pendingOut.reduce((sum, transaction) => sum + transaction.cents, 0);
-  const pendingInCents = pendingIn.reduce((sum, transaction) => sum + transaction.cents, 0);
+  const balanceParts = balanceSplit(F.accounts, F.tx);
+  const savingsRate = savingsRatePercent(st.inAll, st.outAll);
+  const prevStats = monthStats(shiftMonth(ym, -1));
+  const resultDiff = result - (prevStats.inAll - prevStats.outAll);
+  const resultDelta = prevStats.inAll || prevStats.outAll
+    ? h`<span class="finance-result-delta ${resultDiff < 0 ? 'is-negative' : ''}">${resultDiff === 0 ? 'Igual ao mês anterior' : h`${resultDiff > 0 ? '+' : '−'}${money(Math.abs(resultDiff))} vs. mês anterior`}</span>`
+    : '';
   const cats = byCategory(st.tx, 'out'), totOut = st.outAll;
-  const recentDescription = cur ? 'Mês atual · sem lançamentos futuros.' : `Mês selecionado · ${ymLabel(ym)}.`;
+  const attentionLimits = finLimitesAtencao(ym);
+  const attentionCards = finCartoesAtencao();
+  const goalFocus = finObjetivoFoco();
+  const recentDescription = cur ? 'Mês atual · até hoje.' : `Mês selecionado · ${ymLabel(ym)}.`;
   const flowMax = Math.max(st.inAll, st.outAll, 1);
   const recents = st.tx
     .filter((transaction) => !cur || transaction.date <= today())
@@ -7287,31 +8097,76 @@ function finResumo() {
     .slice(0, 5);
   return h`${monthNav()}
     <section class="fin-hero" aria-label="Saldo atual das contas">
-      <div class="fin-hero-main"><div><p class="fh-l">Saldo atual nas contas</p><p class="fh-v ${bal < 0 ? 'neg' : ''}">${money(bal)}</p><p class="fh-context">Saldo real disponível, sem incluir compras no cartão.</p></div><div class="fin-hero-actions"><button class="btn sm" data-action="tx-new-in">${icon('plus', 16)}Receita</button><button class="btn sm primary" data-action="tx-new">${icon('plus', 16)}Despesa</button></div></div>
-      <div class="finance-projection">${cur ? h`<p class="section-kicker">Estimativa até o fim do mês</p><b>${money(forecast)}</b><p>Se os compromissos forem pagos. É uma estimativa, não o saldo atual; compras futuras no cartão não entram.</p>` : h`<p class="section-kicker">Mês selecionado</p><b>${cap(ymLabel(ym))}</b><p>O saldo acima é o saldo atual das contas.</p>`}</div>
+      <div class="fin-hero-main"><div><p class="fh-l">Saldo atual nas contas</p><p class="fh-v ${bal < 0 ? 'neg' : ''}">${money(bal)}</p><p class="fh-context">${balanceParts.hasSaved ? h`Disponível ${money(balanceParts.availableCents)} · guardado ${money(balanceParts.savedCents)}. Sem compras no cartão.` : 'Saldo real disponível, sem incluir compras no cartão.'}</p></div><div class="fin-hero-actions"><button class="btn sm" data-action="tx-new-in">${icon('plus', 16)}Receita</button><button class="btn sm primary" data-action="tx-new">${icon('plus', 16)}Despesa</button><button class="btn sm" data-action="tx-bulk">${icon('list', 16)}Vários</button></div></div>
+      <div class="finance-projection">${cur ? h`<p class="section-kicker">Estimativa até o fim do mês</p><b>${money(forecast)}</b><p>Estimativa, não o saldo atual.</p><details class="finance-projection-note"><summary>Como é calculada</summary><p>Considera que os compromissos do mês serão pagos. Compras futuras no cartão não entram.</p></details>` : h`<p class="section-kicker">Mês selecionado</p><b>${cap(ymLabel(ym))}</b><p>O saldo acima é o saldo atual das contas.</p>`}</div>
+      ${cur ? finGastoDiario(ym) : ''}
     </section>
     <section class="finance-month-snapshot" aria-labelledby="finance-month-title">
-      <div class="finance-month-heading"><div><p class="section-kicker">Seu panorama</p><h2 id="finance-month-title">Resumo do mês<i>.</i></h2></div><p class="small muted">${cap(ymLabel(ym))}</p></div>
+      <div class="finance-month-heading"><div><h2 id="finance-month-title">Resumo do mês</h2></div><p class="small muted">${cap(ymLabel(ym))}</p></div>
       <div class="fh-row">
         <button type="button" class="finance-summary-stat is-income" data-action="fin-go" data-t="lancamentos" data-f="in" data-clear-fin-filters aria-label="Ver receitas lançadas no mês"><span class="finance-summary-icon" aria-hidden="true">${icon('plus', 16)}</span><span>Receitas</span><b>${money(st.inAll)}</b><span class="finance-flow-track" aria-hidden="true"><i style="width:${Math.round(st.inAll / flowMax * 100)}%"></i></span><small>${money(st.inPaid)} recebidas</small></button>
         <button type="button" class="finance-summary-stat is-expense" data-action="fin-go" data-t="lancamentos" data-f="out" data-clear-fin-filters aria-label="Ver despesas lançadas no mês"><span class="finance-summary-icon" aria-hidden="true">${icon('arrowDown', 16)}</span><span>Despesas</span><b>${money(st.outAll)}</b><span class="finance-flow-track" aria-hidden="true"><i style="width:${Math.round(st.outAll / flowMax * 100)}%"></i></span><small>${money(st.outPaid)} pagas · ${money(st.outPending)} pendentes</small></button>
-        <button type="button" class="finance-summary-stat is-result${result < 0 ? ' is-negative' : ''}" data-action="fin-go" data-t="lancamentos" data-f="todos" data-clear-fin-filters aria-label="Ver lançamentos do mês para conferir o resultado"><span class="finance-summary-icon" aria-hidden="true">${icon('pie', 16)}</span><span>Resultado do mês</span><b>${money(result)}</b><small>Receitas menos despesas</small></button>
+        <button type="button" class="finance-summary-stat is-result${result < 0 ? ' is-negative' : ''}" data-action="fin-go" data-t="lancamentos" data-f="todos" data-clear-fin-filters aria-label="Ver lançamentos do mês para conferir o resultado"><span class="finance-summary-icon" aria-hidden="true">${icon('pie', 16)}</span><span>Resultado do mês</span><b>${money(result)}</b><small>${savingsRate === null ? 'Receitas menos despesas' : savingsRate >= 0 ? `Você guardou ${savingsRate}% da receita` : `Despesas ${Math.abs(savingsRate)}% acima da receita`}${resultDelta}</small></button>
       </div>
     </section>
-    ${pend.length ? h`<section class="card finance-attention"><div class="head"><div><p class="section-kicker">Pendências do mês</p><h2>A pagar e a receber<i>.</i></h2></div><button class="btn ghost sm" data-action="fin-go" data-t="lancamentos" data-f="pendentes">Ver pendências</button></div>
-      <div class="finance-pending-summary">${pendingOut.length ? h`<div class="is-expense"><span>Despesas pendentes</span><b>${money(pendingOutCents)}</b><small>${pendingOut.length} ${plural(pendingOut.length, 'lançamento', 'lançamentos')}</small></div>` : ''}${pendingIn.length ? h`<div class="is-income"><span>Receitas pendentes</span><b>${money(pendingInCents)}</b><small>${pendingIn.length} ${plural(pendingIn.length, 'lançamento', 'lançamentos')}</small></div>` : ''}</div>
-      <ul class="list">${pend.slice(0, 5).map(finRow)}</ul></section>` : ''}
+    ${cur || attentionLimits || attentionCards || goalFocus ? h`<div class="fin-overview-grid fin-overview-attention">${cur ? finProximos() : ''}${attentionLimits}${attentionCards}${goalFocus}</div>` : ''}
+    ${monthlyFlowChart(ym)}
     <div class="fin-overview-grid">
-      <section class="card finance-category-breakdown"><div class="head"><div><p class="section-kicker">Composição do mês</p><h2>Despesas por categoria<i>.</i></h2></div><button class="btn ghost sm" data-action="fin-go" data-t="relatorios">Relatórios</button></div>
-        ${cats.length ? categoryBars(cats, totOut) : areaEmpty('Nenhuma despesa neste mês.', 'Quando houver um lançamento, a divisão por categoria aparecerá aqui.', h`<button type="button" class="btn primary" data-action="tx-new">${icon('plus', 16)}Registrar despesa</button>`, 'pie', 'h3')}</section>
-      <section class="card finance-recent"><div class="head"><div><h2>Últimos lançamentos<i>.</i></h2><p class="small muted">${recentDescription}</p></div><button class="btn ghost sm" data-action="fin-go" data-t="lancamentos">Ver todos</button></div>${recents.length ? h`<ul class="list">${recents.map((t) => finRow(t, { showDate: true }))}</ul>` : areaEmpty('Nenhum lançamento neste mês.', 'Quando registrar algo, os lançamentos recentes aparecerão aqui.', h`<button type="button" class="btn primary" data-action="tx-new">${icon('plus', 16)}Criar primeiro lançamento</button>`, 'list', 'h3')}</section>
+      <section class="surface-open finance-category-breakdown"><div class="head"><div><h2>Despesas por categoria</h2></div><button class="btn ghost sm" data-action="fin-go" data-t="relatorios">Relatórios</button></div>
+        ${cats.length ? h`${categoryDonut(cats, totOut)}${categoryBars(cats, totOut)}` : areaEmpty('Nenhuma despesa neste mês.', 'Quando houver um lançamento, a divisão por categoria aparecerá aqui.', h`<button type="button" class="btn primary" data-action="tx-new">${icon('plus', 16)}Registrar despesa</button>`, 'pie', 'h3')}</section>
+      <section class="surface-open finance-recent"><div class="head"><div><h2>Últimos lançamentos</h2><p class="small muted">${recentDescription}</p></div><button class="btn ghost sm" data-action="fin-go" data-t="lancamentos">Ver todos</button></div>${recents.length ? h`<ul class="list">${recents.map((t) => finRow(t, { showDate: true }))}</ul>` : areaEmpty('Nenhum lançamento neste mês.', 'Quando registrar algo, os lançamentos recentes aparecerão aqui.', h`<button type="button" class="btn primary" data-action="tx-new">${icon('plus', 16)}Criar primeiro lançamento</button>`, 'list', 'h3')}</section>
     </div>
     `;
+}
+function finGastoDiario(ym) {
+  const room = dailyBudgetRoom(S.finance.budgets, S.finance.tx, ym, today());
+  if (!room.hasLimits) {
+    return h`<div class="finance-daily-room is-empty"><p class="section-kicker">Pode gastar por dia</p><p>Defina limites por categoria para ver quanto ainda cabe em cada dia.</p><button type="button" class="btn ghost sm" data-action="fin-go" data-t="planejamento">Definir limites</button></div>`;
+  }
+  if (!room.perDayCents) {
+    return h`<div class="finance-daily-room is-over"><p class="section-kicker">Pode gastar por dia</p><b>${money(0)}</b><p>${room.overCents ? `Os limites já passaram ${money(room.overCents)}.` : 'Os limites do mês já foram usados.'}</p></div>`;
+  }
+  return h`<div class="finance-daily-room"><p class="section-kicker">Pode gastar por dia</p><b>${money(room.perDayCents)}</b><p>Restam ${money(room.remainingCents)} nos limites, para ${room.daysLeft} ${plural(room.daysLeft, 'dia', 'dias')}.</p></div>`;
+}
+function finCartoesAtencao() {
+  const F = S.finance;
+  const alerts = F.accounts.filter((card) => isCredit(card) && card.limitCents > 0)
+    .map((card) => ({ card, info: cardInfo(card) }))
+    .filter(({ card, info }) => info.used / card.limitCents >= 0.8)
+    .sort((a, b) => b.info.used / b.card.limitCents - a.info.used / a.card.limitCents)
+    .slice(0, 3);
+  if (!alerts.length) return '';
+  return h`<section class="surface-open finance-card-alerts"><div class="head"><div><h2>Limite do cartão</h2></div><button class="btn ghost sm" data-action="fin-go" data-t="contas">Ver cartões</button></div>
+    <ul class="list finance-limit-alert-list">${alerts.map(({ card, info }) => h`<li><span class="finance-limit-alert-row">${accountChip(card)}<span class="grow"><span class="ttl">${accountDisplayName(card)}</span><span class="meta2">${info.used >= card.limitCents ? h`<span class="m-bad">limite atingido</span>` : h`disponível ${money(info.avail ?? 0)}`} · ${money(info.used)} de ${money(card.limitCents)}</span>${budBar(info.used, card.limitCents)}</span></span></li>`)}</ul></section>`;
+}
+function goalPlanLine(goal, savedCents) {
+  const plan = goalMonthlyPlan(goal, savedCents, today());
+  if (plan.complete) return '';
+  if (plan.overdue) return h`<span class="small goal-plan is-late">Prazo vencido · faltam ${money(plan.remainingCents)}.</span>`;
+  if (!plan.perMonthCents) return h`<span class="small muted goal-plan">Faltam ${money(plan.remainingCents)}. Defina um prazo para ver quanto guardar por mês.</span>`;
+  return h`<span class="small goal-plan">Faltam ${money(plan.remainingCents)} · guarde cerca de <b>${money(plan.perMonthCents)}</b> por mês, durante ${plan.months} ${plural(plan.months, 'mês', 'meses')}.</span>`;
+}
+function finObjetivoFoco() {
+  const F = S.finance;
+  const open = (F.goals || [])
+    .map((goal) => ({ goal, saved: linkedGoalProgressCents(goal, F.accounts, F.tx) }))
+    .filter(({ goal, saved }) => goal.targetCents > 0 && saved < goal.targetCents);
+  if (!open.length) return '';
+  open.sort((a, b) => (a.goal.deadline ? 0 : 1) - (b.goal.deadline ? 0 : 1)
+    || (a.goal.deadline || '').localeCompare(b.goal.deadline || '')
+    || b.saved / b.goal.targetCents - a.saved / a.goal.targetCents);
+  const { goal, saved } = open[0];
+  const percent = Math.min(100, Math.round(saved / goal.targetCents * 100));
+  return h`<section class="surface-open finance-goal-focus"><div class="head"><div><p class="section-kicker">Objetivo em foco</p><h2 class="expense-name">${goal.name}</h2></div><button class="btn ghost sm" data-action="fin-go" data-t="planejamento">Ver objetivos</button></div>
+    <div class="row budget-total-row"><b>${percent}%</b><span class="small muted">${money(saved)} de ${money(goal.targetCents)}</span></div>
+    <div class="bar goal-progress" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${goal.name}"><span style="width:${percent}%"></span></div>
+    ${goalPlanLine(goal, saved)}
+    <p class="small muted">${goal.deadline ? `Prazo: ${shortDate(goal.deadline)}.` : 'Sem prazo definido.'}${open.length > 1 ? ` Mais ${open.length - 1} ${plural(open.length - 1, 'objetivo', 'objetivos')} em andamento.` : ''}</p></section>`;
 }
 function finFixas() {
   const rs = recList().filter((r) => !r.paused);
   const out = rs.filter((r) => r.type === 'out').reduce((t, r) => t + r.cents, 0), inc = rs.filter((r) => r.type === 'in').reduce((t, r) => t + r.cents, 0);
-  return h`<section class="card finance-fixas" aria-labelledby="fin-fixas-title"><div class="head"><div><p class="section-kicker">Organização mensal</p><h2 id="fin-fixas-title">Lançamentos fixos<i>.</i></h2><p class="small muted">${rs.length ? `${rs.length} ${plural(rs.length, 'ativo', 'ativos')}: ${money(out)} em despesas${inc ? ' e ' + money(inc) + ' em receitas' : ''} por mês.` : 'Acompanhe contas e receitas que se repetem todo mês.'}</p></div><button class="btn ghost sm" data-action="rec-list">${icon('repeat', 16)}${rs.length ? 'Gerenciar' : 'Configurar'}</button></div>${rs.length ? '' : areaEmpty('Nenhum lançamento fixo cadastrado.', 'Se quiser, configure uma despesa ou receita mensal para acompanhar aqui.', h`<button type="button" class="btn primary" data-action="rec-list">${icon('plus', 16)}Configurar lançamentos fixos</button>`, 'repeat', 'h3')}</section>`;
+  return h`<section class="surface-open finance-fixas" aria-labelledby="fin-fixas-title"><div class="head"><div><h2 id="fin-fixas-title">Lançamentos fixos</h2><p class="small muted">${rs.length ? `${rs.length} ${plural(rs.length, 'ativo', 'ativos')}: ${money(out)} em despesas${inc ? ' e ' + money(inc) + ' em receitas' : ''} por mês.` : 'Acompanhe contas e receitas que se repetem todo mês.'}</p></div><button class="btn ghost sm" data-action="rec-list">${icon('repeat', 16)}${rs.length ? 'Gerenciar' : 'Configurar'}</button></div>${rs.length ? '' : areaEmpty('Nenhum lançamento fixo cadastrado.', 'Se quiser, configure uma despesa ou receita mensal para acompanhar aqui.', h`<button type="button" class="btn primary" data-action="rec-list">${icon('plus', 16)}Configurar lançamentos fixos</button>`, 'repeat', 'h3')}</section>`;
 }
 const budBar = (spent, lim) => { const pc = lim ? Math.min(100, Math.round(spent / lim * 100)) : 0, cls = spent > lim ? 'over' : pc >= 80 ? 'near' : ''; return h`<div class="bar ${cls}" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pc}%"></span></div>`; };
 
@@ -7358,22 +8213,45 @@ function txListHtml() {
   const days = []; r.forEach((t) => { const l = days[days.length - 1]; if (l && l.d === t.date) l.items.push(t); else days.push({ d: t.date, items: [t] }); });
   const netByDay = new Map();
   all.forEach((t) => netByDay.set(t.date, (netByDay.get(t.date) || 0) + (t.type === 'in' ? t.cents : t.type === 'out' ? -t.cents : 0)));
-  return h`<div class="finance-results-groups">${days.map((g) => { const net = netByDay.get(g.d); return h`<section class="grp"><h3 class="gh">${g.d === today() ? 'Hoje' : cap(longDate(g.d))}<span class="grow"></span><span class="gsum">${net ? h`${net > 0 ? '+' : '−'}${money(Math.abs(net))}` : ''}</span></h3><ul class="list">${g.items.map(finRow)}</ul></section>`; })}</div>
+  return h`<div class="finance-results-groups">${days.map((g) => { const net = netByDay.get(g.d); return h`<section class="grp"><h3 class="gh">${g.d === today() ? 'Hoje' : cap(longDate(g.d))}<span class="grow"></span><span class="gsum ${net > 0 ? 'pos' : ''}">${net ? h`${net > 0 ? '+' : '−'}${money(Math.abs(net))}` : ''}</span></h3><ul class="list">${g.items.map(finRow)}</ul></section>`; })}</div>
     ${all.length > r.length ? h`<p class="small muted">Mostrando ${r.length} de ${all.length} lançamentos</p><button type="button" class="btn" data-action="transactions-show-more">Mostrar mais lançamentos</button>` : ''}`;
 }
 function finLanc() { return h`${monthNav()}${finTools()}<div id="fin-view-panel" role="tabpanel" aria-labelledby="fin-view-${ui.finView}">${ui.finView === 'cal' ? finCal() : finLancList()}</div>`; }
 function finLancList() {
   const st = monthStats(ui.finMonth);
+  const balance = st.inAll - st.outAll;
+  const activeFilters = (ui.finQ ? 1 : 0) + (ui.finAcc ? 1 : 0) + (ui.finCat ? 1 : 0);
+  const filtersOpen = Boolean(ui.finFiltersOpen);
   return h`<section class="card"><div class="scroll-x" role="group" aria-label="Filtrar lançamentos">${FIN_FILTERS.map(([k, l]) => h`<button class="chip" aria-pressed="${ui.finFilter === k}" data-action="fin-filter" data-f="${k}">${l}</button>`)}</div>
-      <div class="row fin-filter-row"><label class="search"><span class="sr">Buscar lançamentos</span>${icon('search', 18)}<input type="search" id="fq" data-keep value="${ui.finQ}" placeholder="Descrição, categoria, conta ou banco" data-input="fin-search"></label>
+      <div class="row fin-filter-bar"><button type="button" class="btn sm fin-filter-toggle" data-action="fin-filters-toggle" aria-expanded="${String(filtersOpen)}" aria-controls="fin-filter-panel">${icon('sliders', 16)}Filtros${activeFilters ? h`<span class="fin-filter-count" aria-label="${activeFilters} ${plural(activeFilters, 'filtro ativo', 'filtros ativos')}">${activeFilters}</span>` : ''}</button>
+        <button type="button" class="btn ghost sm" data-action="fin-csv">${icon('download', 16)}<span>Exportar <span class="case-preserve">CSV</span></span></button></div>
+      <div class="row fin-filter-row" id="fin-filter-panel" ${filtersOpen ? '' : raw('data-collapsed')}><label class="search"><span class="sr">Buscar lançamentos</span>${icon('search', 18)}<input type="search" id="fq" data-keep value="${ui.finQ}" placeholder="Descrição, categoria, conta ou banco" data-input="fin-search"></label>
         <label><span class="sr">Filtrar por categoria</span><select data-change="fin-cat"><option value="">Categorias</option>${[...new Set([...catNames('out'), ...catNames('in')])].map((c) => h`<option class="expense-name" value="${c}" ${ui.finCat === c ? raw('selected') : ''}>${expenseTitle(c)}</option>`)}</select></label>
         <label><span class="sr">Filtrar por conta</span><select data-change="fin-acc"><option value="">Todas as contas</option>${S.finance.accounts.map((a) => h`<option class="user-value" value="${a.id}" ${ui.finAcc === a.id ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select></label></div>
-      <p class="small muted">Receitas <b class="fin-income">${money(st.inAll)}</b> · Despesas <b>${money(st.outAll)}</b></p>
-      <div class="row fin-export-actions"><button class="btn ghost sm" data-action="fin-csv">${icon('download', 16)}Exportar <span class="case-preserve">CSV</span></button></div>
+      <div class="fin-summary" role="group" aria-label="Resumo do mês">
+        <div class="fin-sum-item"><span class="fin-sum-label">Receitas</span><b class="fin-sum-value fin-income">${money(st.inAll)}</b></div>
+        <div class="fin-sum-item"><span class="fin-sum-label">Despesas</span><b class="fin-sum-value fin-expense">${money(st.outAll)}</b></div>
+        <div class="fin-sum-item fin-sum-balance"><span class="fin-sum-label">Saldo</span><b class="fin-sum-value ${balance < 0 ? 'fin-expense' : balance > 0 ? 'fin-income' : ''}">${balance < 0 ? '−' : ''}${money(Math.abs(balance))}</b></div>
+      </div>
       <div id="tx-results" aria-live="polite" tabindex="-1">${txListHtml()}</div></section>`;
 }
 
 /* ---- Contas e cartões ---- */
+function finInvoiceDetails(card) {
+  const shift = ui.finInvoiceShift?.[card.id] || 0;
+  const month = shiftMonth(cardInfo(card).ym, shift);
+  const invoice = calculateCardInvoice(S.finance, card, month, { shiftMonth, parseDate: pk });
+  const dates = [invoice.closingDate ? `fecha ${shortDate(invoice.closingDate)}` : '', invoice.dueDate ? `vence ${shortDate(invoice.dueDate)}` : ''].filter(Boolean).join(' · ');
+  const name = accountDisplayName(card);
+  return h`<details class="cc-invoice" id="d-invoice-${card.id}" ${ui.openDetails[`invoice-${card.id}`] ? raw('open') : ''}>
+    <summary>Ver faturas por mês</summary>
+    <div class="cc-invoice-nav"><button type="button" class="iconbtn" data-action="invoice-shift" data-id="${card.id}" data-d="-1" aria-label="Fatura anterior do cartão ${name}">${icon('chevLeft', 18)}</button>
+      <span class="cc-invoice-title"><b>Fatura de ${ymLabel(month)}</b>${dates ? h`<small>${dates}</small>` : ''}</span>
+      <button type="button" class="iconbtn" data-action="invoice-shift" data-id="${card.id}" data-d="1" aria-label="Próxima fatura do cartão ${name}">${icon('chevRight', 18)}</button></div>
+    <p class="cc-invoice-total"><span class="small muted">${invoice.purchases.length} ${plural(invoice.purchases.length, 'compra', 'compras')}${invoice.installmentCount ? ` · ${invoice.installmentCount} ${plural(invoice.installmentCount, 'parcela', 'parcelas')}` : ''}</span><b>${money(invoice.total)}</b></p>
+    ${invoice.purchases.length ? h`<ul class="list cc-invoice-list">${invoice.purchases.map((transaction) => finRow(transaction, { showDate: true }))}</ul>` : h`<p class="small muted">Nenhuma compra nesta fatura.</p>`}
+  </details>`;
+}
 function creditCardCard(card, paymentAccounts) {
   const info = cardInfo(card), percent = card.limitCents ? Math.min(100, Math.round(info.used / card.limitCents * 100)) : 0;
   const scheduledInstallments = S.finance.tx.filter((transaction) => transaction.invoiceInstallment
@@ -7384,6 +8262,7 @@ function creditCardCard(card, paymentAccounts) {
   const name = accountDisplayName(card);
   return h`<li class="cc"><div class="cc-top">${card.bank ? accountChip(card) : catChip({ c: '#7c8fd4', i: 'card' })}<span class="grow"><span class="ttl">${name}</span><span class="small muted">${bankName ? h`<span class="user-value">${bankName}</span> · ` : ''}${card.closingDay ? 'Fecha dia ' + card.closingDay : ''}${card.dueDay ? ' · vence dia ' + card.dueDay : ''}</span>${cardDueLabel(info.due)}</span><button class="ibtn" data-action="acct-edit" data-id="${card.id}" aria-label="Editar cartão ${name}${bankName ? ', ' + bankName : ''}">${icon('pencil', 18)}</button></div>
     <div class="cc-inv"><span class="small muted">Compras no ciclo ${MESES_L[Number(info.ym.slice(5)) - 1]}${info.due ? ' · vence ' + shortDate(info.due) : ''}</span><b class="cc-v">${money(info.total)}</b></div>
+    ${finInvoiceDetails(card)}
     ${card.limitCents ? h`<div class="bar ${percent >= 100 ? 'over' : percent >= 80 ? 'near' : ''}" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100" aria-label="Limite usado do cartão ${name}"><span style="width:${percent}%"></span></div><p class="small muted">Usado ${money(info.used)} de ${money(card.limitCents)} · disponível ${money(info.avail)}</p>` : ''}
     ${paymentAccount ? h`<p class="small muted">Conta preferencial para pagamento: <span class="user-value">${accountOptionLabel(paymentAccount)}</span></p>` : ''}
     ${scheduledInstallments.length ? h`<p class="small muted">${scheduledInstallments.length} ${plural(scheduledInstallments.length, 'parcela de fatura programada', 'parcelas de fatura programadas')} · ${money(scheduledTotal)} pendentes. Não descontadas do saldo da conta.</p>` : ''}
@@ -7391,8 +8270,8 @@ function creditCardCard(card, paymentAccounts) {
 }
 function finContas() {
   const F = S.finance, accs = F.accounts.filter((a) => !isCredit(a));
-  return h`<section class="card flat finance-account-balance"><div><p class="small muted">Saldo atual das contas</p><p class="fh-v ${netBalance() < 0 ? 'neg' : ''}">${money(netBalance())}</p><p class="small muted">Cartões de crédito não entram neste saldo.</p></div>${balanceSparkline()}</section>
-    <div class="head"><h2>Contas<i>.</i></h2><button class="btn sm" data-action="acct-new">${icon('plus', 16)}Nova conta</button></div>
+  return h`<section class="card flat finance-account-balance"><div><p class="small muted">Saldo atual das contas</p><p class="fh-v ${netBalance() < 0 ? 'neg' : ''}">${money(netBalance())}</p><p class="small muted">Cartões de crédito não entram neste saldo.</p></div></section>
+    <div class="head"><h2>Contas</h2><button class="btn sm" data-action="acct-new">${icon('plus', 16)}Nova conta</button></div>
     ${accs.length ? h`<ul class="cards">${accs.map((a) => { const balance = accBalance(a), bankName = a.bank === OTHER_BANK ? 'outro banco / não listado' : Object.hasOwn(BANKS, a.bank) ? BANKS[a.bank].name : a.bank, name = accountDisplayName(a); return h`<li><button class="acc" data-action="acct-edit" data-id="${a.id}" aria-label="Editar conta ${name}${bankName ? ', ' + bankName : ''}, ${balance < 0 ? 'saldo negativo de ' + brl(Math.abs(balance)) : 'saldo ' + brl(balance)}">${accountChip(a)}<span class="grow"><span class="ttl">${name}</span><span class="small muted">${ACCOUNT_TYPES[a.type] || a.type}${bankName ? h` · <span class="user-value">${bankName}</span>` : ''}</span></span><b class="${balance < 0 ? 'neg' : ''}">${money(balance)}</b></button></li>`; })}</ul>` : h`<div class="card">${areaEmpty('Nenhuma conta ainda.', 'Você pode cadastrar uma conta e acompanhar os movimentos por aqui.', h`<button type="button" class="btn primary" data-action="acct-new">Criar primeira conta</button>`, 'wallet', 'h3')}</div>`}
     <p class="small muted">O saldo das contas é separado das faturas e limites dos cartões.</p>`;
 }
@@ -7401,7 +8280,7 @@ function finCartoes() {
   const paymentAccounts = S.finance.accounts.filter((account) => !isCredit(account));
   const outstanding = cards.reduce((sum, card) => sum + cardInfo(card).used, 0);
   return h`<section class="card flat"><p class="small muted">Total em aberto nos cartões</p><p class="fh-v">${money(outstanding)}</p><p class="fh-context">Esse valor não faz parte do saldo disponível das contas.</p></section>
-    <div class="head"><div><h2>Cartões de crédito<i>.</i></h2><p class="small muted">Faturas, limites e pagamentos registrados manualmente.</p></div>${cards.length ? h`<button class="btn sm" data-action="acct-new-card">${icon('plus', 16)}Novo cartão</button>` : ''}</div>
+    <div class="head"><div><h2>Cartões de crédito</h2><p class="small muted">Faturas, limites e pagamentos registrados manualmente.</p></div>${cards.length ? h`<button class="btn sm" data-action="acct-new-card">${icon('plus', 16)}Novo cartão</button>` : ''}</div>
     ${cards.length ? h`<ul class="cards">${cards.map((card) => creditCardCard(card, paymentAccounts))}</ul>` : h`<section class="card">${areaEmpty('Nenhum cartão cadastrado.', 'Se quiser, acompanhe faturas, limites e vencimentos de forma manual.', h`<button type="button" class="btn primary" data-action="acct-new-card">${icon('plus', 16)}Cadastrar primeiro cartão</button>`, 'card', 'h3')}</section>`}`;
 }
 function finContasCartoes() {
@@ -7411,24 +8290,36 @@ function finContasCartoes() {
 
 /* ---- Orçamento e objetivos ---- */
 function finPlanejamento() {
-  const F = S.finance, ym = ui.finMonth, st = monthStats(ym), spent = Object.fromEntries(byCategory(st.tx, 'out'));
+  const F = S.finance, ym = ui.finMonth, asOfDate = today();
+  const budgetTotals = expenseBudgetByCategory(F.tx, ym, asOfDate);
+  const spent = Object.fromEntries(budgetTotals.total);
+  const throughToday = Object.fromEntries(budgetTotals.throughToday);
+  const afterToday = Object.fromEntries(budgetTotals.afterToday);
   const names = [...new Set([...catNames('out'), ...Object.keys(spent), ...Object.keys(F.budgets)])].filter((n) => n !== 'Estudos' || spent[n] || F.budgets[n]);
-  const rows = names.map((n) => ({ n, sp: spent[n] || 0, lim: (F.budgets[n] || {}).cents || 0 })).sort((a, b) => (b.lim > 0) - (a.lim > 0) || b.sp - a.sp);
+  const rows = names.map((n) => ({
+    n,
+    sp: spent[n] || 0,
+    realized: throughToday[n] || 0,
+    upcoming: afterToday[n] || 0,
+    lim: (F.budgets[n] || {}).cents || 0,
+  })).sort((a, b) => (b.lim > 0) - (a.lim > 0) || b.sp - a.sp);
   const limited = rows.filter((r) => r.lim > 0), tl = limited.reduce((s, r) => s + r.lim, 0), ts = limited.reduce((s, r) => s + r.sp, 0);
-  const currentMonth = ym === today().slice(0, 7);
+  const totalRealized = limited.reduce((s, r) => s + r.realized, 0);
+  const totalUpcoming = limited.reduce((s, r) => s + r.upcoming, 0);
+  const currentMonth = ym === asOfDate.slice(0, 7);
   const [budgetYear, budgetMonth] = ym.split('-').map(Number);
   const budgetDays = new Date(budgetYear, budgetMonth, 0).getDate();
-  const daysLeft = currentMonth ? budgetDays - Number(today().slice(8)) + 1 : 0;
+  const daysLeft = currentMonth ? budgetDays - Number(asOfDate.slice(8)) + 1 : 0;
   const dailyRoom = daysLeft && tl > ts ? Math.floor((tl - ts) / daysLeft) : 0;
   return h`${monthNav()}
-    <section class="finance-section-intro"><p class="section-kicker">Planejamento</p><h2>Organize gastos, metas e compromissos<i>.</i></h2><p>Defina limites, acompanhe objetivos e veja o que se repete ou está parcelado.</p></section>
-    <section class="card"><div class="head"><h2>Limites do mês<i>.</i></h2><button class="btn ghost sm" data-action="category-manager">Gerenciar categorias</button></div>
-      ${limited.length ? h`<div><div class="row budget-total-row"><b>${money(ts)}</b><span class="small muted">de ${money(tl)}</span></div>${budBar(ts, tl)}<p class="small budget-summary-note ${ts > tl ? 'err' : 'muted'}">${ts > tl ? h`Passou ${money(ts - tl)} do limite total.` : h`Restam ${money(tl - ts)} nas categorias com limite.`}</p>${currentMonth ? h`<p class="small budget-daily-room">${dailyRoom ? h`Você ainda pode gastar cerca de ${money(dailyRoom)} por dia nos próximos ${daysLeft} dias.` : ts >= tl ? 'Os limites mensais já foram atingidos.' : `Sem valor restante nos limites para os próximos ${daysLeft} dias.`}</p>` : ''}</div>` : h`<p class="small muted">Defina um limite mensal para as categorias em que quer controlar os gastos. Toque em uma categoria abaixo.</p>`}
+    <section class="card"><div class="head"><h2>Limites do mês</h2><button class="btn ghost sm" data-action="category-manager">Gerenciar categorias</button></div>
+      ${limited.length ? h`<div><div class="row budget-total-row"><b>${money(ts)}</b><span class="small muted">de ${money(tl)}</span></div>${budBar(ts, tl)}<p class="small budget-summary-note ${ts > tl ? 'err' : 'muted'}">${ts > tl ? h`Passou ${money(ts - tl)} do limite total.` : h`Restam ${money(tl - ts)} nas categorias com limite.`}</p><p class="small muted">Do total, ${money(totalRealized)} têm data até hoje e ${money(totalUpcoming)} têm data futura. O limite soma ambos; a situação de pagamento é independente da data.</p>${currentMonth ? h`<p class="small budget-daily-room">${dailyRoom ? h`Você ainda pode gastar cerca de ${money(dailyRoom)} por dia nos próximos ${daysLeft} dias.` : ts >= tl ? 'Os limites mensais já foram atingidos.' : `Sem valor restante nos limites para os próximos ${daysLeft} dias.`}</p>` : ''}</div>` : h`<p class="small muted">Defina um limite mensal para as categorias em que quer controlar os gastos. Toque em uma categoria abaixo.</p>`}
       <ul class="list budget-list">${rows.map((r) => {
         const m = outMeta(r.n), over = r.lim > 0 && r.sp > r.lim;
-        const nearLimit = r.lim > 0 && !over && r.sp / r.lim >= .8;
-        const label = `Definir limite de ${r.n}${nearLimit ? '. Atenção: atingiu pelo menos 80% do limite mensal.' : ''}`;
-        return h`<li><button class="fr-main" data-action="budget-edit" data-c="${r.n}" aria-label="${label}">${catChip(m)}<span class="grow"><span class="ttl expense-name">${expenseTitle(r.n)}</span>${r.lim ? h`<span class="meta2">${money(r.sp)} de ${money(r.lim)}${over ? h` · <span class="m-bad">acima em ${money(r.sp - r.lim)}</span>` : h` · restam ${money(r.lim - r.sp)}`}</span>${nearLimit ? h`<small class="budget-threshold-alert">Atenção: atingiu pelo menos 80% do limite mensal.</small>` : ''}${budBar(r.sp, r.lim)}` : h`<span class="meta2">${r.sp ? h`${money(r.sp)} gastos · ` : ''}sem limite</span>`}</span>${icon('chevRight', 16)}</button></li>`;
+        const alertPct = budgetSettingsFor(S.settings.prefs.financeBudgetSettings, r.n).alertPct;
+        const nearLimit = r.lim > 0 && !over && r.sp / r.lim * 100 >= alertPct;
+        const label = `Definir limite de ${r.n}${nearLimit ? `. Atenção: atingiu pelo menos ${alertPct}% do limite mensal.` : ''}`;
+        return h`<li><button class="fr-main" data-action="budget-edit" data-c="${r.n}" aria-label="${label}">${catChip(m)}<span class="grow"><span class="ttl expense-name">${expenseTitle(r.n)}</span>${r.lim ? h`<span class="meta2">Até hoje: ${money(r.realized)} · data futura: ${money(r.upcoming)} · total ${money(r.sp)} de ${money(r.lim)}${over ? h` · <span class="m-bad">acima em ${money(r.sp - r.lim)}</span>` : h` · restam ${money(r.lim - r.sp)}`}</span>${nearLimit ? h`<small class="budget-threshold-alert">Atenção: atingiu pelo menos ${alertPct}% do limite mensal.</small>` : ''}${budBar(r.sp, r.lim)}` : h`<span class="meta2">${r.sp ? h`Até hoje: ${money(r.realized)} · data futura: ${money(r.upcoming)} · total ${money(r.sp)} · ` : ''}sem limite</span>`}</span>${icon('chevRight', 16)}</button></li>`;
       })}</ul></section>
     <section class="card"><div class="head"><h2>Objetivos</h2>${F.goals.length ? h`<button class="btn sm" data-action="goal-new">${icon('plus', 16)}Novo objetivo</button>` : ''}</div>
       ${F.goals.length ? h`<ul class="goal-list">${F.goals.map((g) => {
@@ -7436,7 +8327,7 @@ function finPlanejamento() {
         const linkedAccount = F.accounts.find((account) => account.id === g.linkedAccountId);
         const pc = g.targetCents ? Math.min(100, Math.round(savedCents / g.targetCents * 100)) : 0;
         const complete = savedCents >= g.targetCents;
-        return h`<li class="goal-item${complete ? ' is-complete' : ''}"><div class="goal-heading"><span class="ttl">${g.name}${g.sample ? h` <span class="badge">Exemplo</span>` : ''}${complete ? h` <span class="badge ok">Concluído</span>` : ''}</span><b class="goal-percent">${pc}%</b></div><div class="bar goal-progress" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${g.name}"><span style="width:${pc}%"></span></div><span class="small muted">${money(savedCents)} de ${money(g.targetCents)} · ${linkedAccount ? `saldo acompanhado: ${accountDisplayName(linkedAccount)}` : g.linkedAccountId ? 'conta vinculada indisponível' : 'acompanhamento manual'} · ${g.deadline ? 'até ' + shortDate(g.deadline) : 'Sem prazo'}</span><div class="goal-actions"><button class="btn sm" data-action="goal-edit" data-id="${g.id}" aria-label="Editar objetivo ${g.name}">Editar</button>${linkedAccount ? h`<span class="small muted">Saldo sincronizado com a conta</span>` : h`<button class="btn sm" data-action="goal-dep" data-id="${g.id}">Guardar</button>`}<button class="ibtn" data-action="goal-del" data-id="${g.id}" aria-label="Excluir objetivo ${g.name}">${icon('trash', 18)}</button></div></li>`;
+        return h`<li class="goal-item${complete ? ' is-complete' : ''}"><div class="goal-heading"><span class="ttl">${g.name}${g.sample ? h` <span class="badge">Exemplo</span>` : ''}${complete ? h` <span class="badge ok">Concluído</span>` : ''}</span><b class="goal-percent">${pc}%</b></div><div class="bar goal-progress" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${g.name}"><span style="width:${pc}%"></span></div><span class="small muted">${money(savedCents)} de ${money(g.targetCents)} · ${linkedAccount ? `saldo acompanhado: ${accountDisplayName(linkedAccount)}` : g.linkedAccountId ? 'conta vinculada indisponível' : 'acompanhamento manual'} · ${g.deadline ? 'até ' + shortDate(g.deadline) : 'Sem prazo'}</span>${goalPlanLine(g, savedCents)}<div class="goal-actions"><button class="btn sm" data-action="goal-edit" data-id="${g.id}" aria-label="Editar objetivo ${g.name}">Editar</button>${linkedAccount ? h`<span class="small muted">Saldo sincronizado com a conta</span>` : h`<button class="btn sm" data-action="goal-dep" data-id="${g.id}">Guardar</button>`}<button class="ibtn" data-action="goal-del" data-id="${g.id}" aria-label="Excluir objetivo ${g.name}">${icon('trash', 18)}</button></div></li>`;
       })}</ul>` : areaEmpty('Nenhum objetivo ainda.', 'Escolha algo que gostaria de construir e acompanhe cada passo no seu ritmo.', h`<button type="button" class="btn primary" data-action="goal-new">${icon('plus', 16)}Criar primeiro objetivo</button>`, 'target', 'h3')}</section>
     ${finInstallments()}${finFixas()}`;
 }
@@ -7462,26 +8353,72 @@ function finMonthClose(ym) {
     </div>
   </details>`;
 }
+function finRelatorioMensal(ym) {
+  const F = S.finance, cur = ym === today().slice(0, 7);
+  const items = budgetReport({
+    transactions: F.tx,
+    budgets: F.budgets,
+    settings: S.settings.prefs.financeBudgetSettings,
+    month: ym,
+    previousMonth: shiftMonth(ym, -1),
+    throughDay: cur ? Number(today().slice(8)) : null,
+    accountForId: accById,
+    formatMoney: money,
+    shiftMonth,
+  });
+  if (!items.length) return '';
+  return h`<section class="card finance-month-report" aria-labelledby="finance-month-report-title"><div class="head"><div><p class="section-kicker">${cur ? 'Até hoje' : ymLabel(ym)}</p><h2 id="finance-month-report-title">Relatório do mês</h2></div></div>
+    <ul class="finance-report-list">${items.map((item) => h`<li class="finance-report-item is-${item.tone}">${item.text}</li>`)}</ul></section>`;
+}
+function finTopExpenses(st) {
+  const top = st.tx.filter((t) => t.type === 'out').sort((a, b) => b.cents - a.cents).slice(0, 5);
+  if (!top.length) return '';
+  return h`<section class="card finance-top-expenses"><h2>Maiores despesas do mês</h2><ul class="list">${top.map((t) => finRow(t, { showDate: true }))}</ul></section>`;
+}
+function finCategoryTrend(txs, ym) {
+  const span = Array.from({ length: 6 }, (_, i) => shiftMonth(ym, i - 5));
+  const perMonth = span.map((m) => ({ m, totals: new Map(byCategory(reportMonthStats(txs, m, accById, ui.repBasis).tx, 'out')) }));
+  const overall = new Map();
+  perMonth.forEach(({ totals }) => totals.forEach((value, name) => overall.set(name, (overall.get(name) || 0) + value)));
+  const names = [...overall.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  if (!names.length) return '';
+  const category = names.includes(ui.repCat) ? ui.repCat : names[0];
+  const values = perMonth.map(({ m, totals }) => ({ m, cents: totals.get(category) || 0 }));
+  const max = Math.max(1, ...values.map((item) => item.cents));
+  const average = Math.round(values.reduce((sum, item) => sum + item.cents, 0) / values.length);
+  const meta = outMeta(category);
+  return h`<section class="card finance-category-trend"><div class="head"><h2>Categoria mês a mês</h2></div>
+    <label class="finance-report-account"><span class="sr">Escolher categoria</span><select data-change="rep-cat">${names.map((name) => h`<option class="expense-name" value="${name}" ${name === category ? raw('selected') : ''}>${expenseTitle(name)}</option>`)}</select></label>
+    <ul class="category-bars">${values.map((item) => h`<li><span class="category-bar-copy"><span>${MESES[Number(item.m.slice(5)) - 1]}</span><span class="category-bar-track"><i style="width:${Math.round(item.cents / max * 100)}%;--category-tone:${meta.c}"></i></span></span><b>${money(item.cents)}</b></li>`)}</ul>
+    <p class="small muted">Média de ${money(average)} por mês nos últimos 6 meses.</p></section>`;
+}
 function finRel() {
   const ym = ui.finMonth, kind = ui.repKind;
-  const st = reportMonthStats(S.finance.tx, ym, accById, ui.repBasis);
+  const reportTx = ui.repAcc && accById(ui.repAcc)
+    ? S.finance.tx.filter((t) => t.accountId === ui.repAcc || t.toAccountId === ui.repAcc)
+    : S.finance.tx;
+  const st = reportMonthStats(reportTx, ym, accById, ui.repBasis);
   const list = byCategory(st.tx, kind), total = list.reduce((s, [, v]) => s + v, 0);
   const col = (n) => kind === 'out' ? outMeta(n).c : catMeta({ type: 'in', category: n }).c;
-  const months = Array.from({ length: 6 }, (_, i) => { const m = shiftMonth(ym, i - 5), s = reportMonthStats(S.finance.tx, m, accById, ui.repBasis); return { l: MESES[Number(m.slice(5)) - 1], i: s.inAll, o: s.outAll }; });
+  const months = Array.from({ length: 6 }, (_, i) => { const m = shiftMonth(ym, i - 5), s = reportMonthStats(reportTx, m, accById, ui.repBasis); return { l: MESES[Number(m.slice(5)) - 1], i: s.inAll, o: s.outAll }; });
   const avgOut = Math.round(months.reduce((s, m) => s + m.o, 0) / 6);
   const monthTransactions = monthStats(ym);
   return h`${monthNav()}
     ${finRitmo(ym, monthTransactions, ym === today().slice(0, 7))}
+    ${finRelatorioMensal(ym)}
     ${finMonthClose(ym)}
     <section class="card"><div class="seg" role="group" aria-label="Período do relatório"><button type="button" aria-pressed="${ui.repBasis === 'competence'}" data-action="rep-basis" data-b="competence">Competência</button><button type="button" aria-pressed="${ui.repBasis === 'cash'}" data-action="rep-basis" data-b="cash">Caixa</button></div>
       <p class="fine">${ui.repBasis === 'cash'
         ? 'Por data de pagamento ou recebimento. Pagamentos de fatura entram como saída no dia em que foram registrados; lançamentos antigos sem data de liquidação usam a data do lançamento.'
         : 'Por data em que a receita ou despesa aconteceu. Compras no cartão aparecem neste mês, independentemente do pagamento da fatura.'}</p>
       <div class="seg" role="group" aria-label="Tipo"><button type="button" aria-pressed="${kind === 'out'}" data-action="rep-kind" data-k="out">Despesas</button><button type="button" aria-pressed="${kind === 'in'}" data-action="rep-kind" data-k="in">Receitas</button></div>
+      <label class="finance-report-account"><span class="sr">Filtrar relatório por conta</span><select data-change="rep-acc"><option value="">Todas as contas</option>${S.finance.accounts.map((a) => h`<option class="user-value" value="${a.id}" ${ui.repAcc === a.id ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select></label>
       ${list.length ? h`<div class="donut-row"><div class="donut-w">${donut(list.map(([n, v]) => ({ v, c: col(n) })), total, (kind === 'out' ? 'Despesas' : 'Receitas') + ' do mês por categoria')}<div class="dc"><b>${money(total)}</b><span>${kind === 'out' ? 'gastos' : 'recebidos'}</span></div></div></div>
         <ul class="list">${list.map(([n, v]) => h`<li><span class="sw" style="background:${col(n)}"></span><span class="grow ttl ${kind === 'out' ? 'expense-name' : ''}">${kind === 'out' ? expenseTitle(n) : n}</span><span class="small muted">${Math.round(v / total * 100)}%</span><b>${money(v)}</b></li>`)}</ul>` : areaEmpty(kind === 'out' ? 'Nenhuma despesa neste mês.' : 'Nenhuma receita neste mês.', 'Quando houver lançamentos, este relatório mostrará a divisão por categoria.', h`<button type="button" class="btn primary" data-action="${kind === 'out' ? 'tx-new' : 'tx-new-in'}">${icon('plus', 16)}${kind === 'out' ? 'Criar despesa' : 'Criar receita'}</button>`, kind === 'out' ? 'pie' : 'wallet', 'h3')}</section>
+    ${finTopExpenses(st)}
+    ${finCategoryTrend(reportTx, ym)}
     ${finCompare()}
-    <section class="card"><h2>Últimos 6 meses<i>.</i></h2>${flowChart(months)}<p class="fine"><span class="lg finance-income"></span>receitas <span class="lg finance-expense"></span>despesas</p><p class="small muted">Média de despesas: <b>${money(avgOut)}</b> por mês.</p></section>`;
+    <section class="card"><h2>Últimos 6 meses</h2>${flowChart(months)}<p class="fine"><span class="lg finance-income"></span>receitas <span class="lg finance-expense"></span>despesas</p><p class="small muted">Média de despesas: <b>${money(avgOut)}</b> por mês.</p></section>`;
 }
 
 function viewFinancas() {
@@ -7518,6 +8455,70 @@ function anticipationCandidates(groupId, fromDate = today()) {
       && (credit || !isPaid(transaction)))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+function reviewBulkEntry() {
+  const d = ui.dlg.d, accounts = S.finance.accounts, defaultAccount = accById(d.accountId);
+  if (!defaultAccount) return toast('Escolha uma conta.', 'info');
+  const parsed = parseBulkText(d.text, { today: today() });
+  if (!parsed.length) return fieldError('Escreva ao menos um lançamento.', '[data-dlg="text"]');
+  const categories = { out: categoryEntries('out'), in: categoryEntries('in') };
+  const seen = new Set();
+  d.rows = parsed.map((row) => {
+    if (row.error) return row;
+    const account = row.accountText ? findBulkAccount(accounts, row.accountText, accountDisplayName) : defaultAccount;
+    const fail = (error) => ({ line: row.line, source: row.source, error });
+    if (!account) return fail(`Não encontrei a conta "${row.accountText}".`);
+    if (row.kind === 'in' && isCredit(account)) return fail('Uma receita não pode ir para um cartão de crédito.');
+    const resolved = resolveBulkCategory(row, { categories, leafName: categoryLeafName, fallback: (item) => guessCategory(item.name, item.kind) });
+    if (resolved.error) return fail(resolved.error);
+    const nameKey = norm(row.name), installment = bulkRowInstallmentCents(row);
+    const key = `${row.kind}|${row.repeat}|${nameKey}|${installment}|${row.date}|${account.id}`;
+    const dup = seen.has(key) || (row.repeat === 'fixed'
+      ? recList().some((item) => item.type === row.kind && item.cents === row.amountCents && norm(item.desc || '') === nameKey && item.day === Number(row.date.slice(8, 10)))
+      : S.finance.tx.some((item) => item.type === row.kind && item.cents === installment && item.date === row.date && norm(String(item.desc || '').replace(/\s*\(\d+\/\d+\)$/, '')) === nameKey));
+    seen.add(key);
+    return {
+      ...row, accountId: account.id, categoryPath: resolved.path, parent: resolved.parent, child: resolved.child,
+      createParent: resolved.createParent, createChild: resolved.createChild, dup, on: !dup,
+    };
+  });
+  d.step = 'review';
+  render();
+}
+function applyBulkEntry() {
+  const d = ui.dlg?.type === 'txbulk' ? ui.dlg.d : null;
+  const chosen = (d?.rows || []).filter((row) => !row.error && row.on);
+  if (!chosen.length) return toast('Marque ao menos um lançamento.', 'info');
+  const recIds = new Set(), txIds = new Set(), now = Date.now();
+  let categoriesChanged = false;
+  chosen.forEach((row, index) => {
+    const account = accById(row.accountId);
+    if (!account) return;
+    let category = row.categoryPath;
+    if (row.createParent || row.createChild) {
+      const parentPath = addItem(row.kind, row.parent);
+      category = row.child ? addItem(row.kind, row.child, parentPath) : parentPath;
+      categoriesChanged = true;
+    }
+    category ||= catNames(row.kind)[0] || 'Outros';
+    const { transactions, recurring } = buildBulkRecords(row, {
+      newId, addMonths, account, isCredit, today: today(), category, now: now + index * 1000,
+    });
+    transactions.forEach((transaction) => { S.finance.tx.push(transaction); txIds.add(transaction.id); });
+    if (recurring) { recList().push(recurring); recIds.add(recurring.id); }
+  });
+  genRecurring();
+  const total = txIds.size + S.finance.tx.filter((transaction) => recIds.has(transaction.recId)).length;
+  ui.finMonth = chosen.map((row) => row.date).sort()[0].slice(0, 7);
+  ui.dlg = null;
+  commit(...(categoriesChanged ? ['finance', 'settings'] : ['finance']));
+  toast(total === chosen.length
+    ? `${chosen.length} ${plural(chosen.length, 'lançamento cadastrado', 'lançamentos cadastrados')}.`
+    : `${chosen.length} ${plural(chosen.length, 'lançamento cadastrado', 'lançamentos cadastrados')}, ${total} contando parcelas e meses das fixas.`, 'action', () => {
+    S.finance.tx = S.finance.tx.filter((transaction) => !txIds.has(transaction.id) && !recIds.has(transaction.recId));
+    S.finance.recurring = recList().filter((item) => !recIds.has(item.id));
+    commit('finance');
+  });
+}
 function newTxDlg(kind = 'out', preferCredit = false, repeat = 'none') {
   const accs = S.finance.accounts;
   const defaults = recentTransactionDefaults(kind, preferCredit);
@@ -7544,6 +8545,21 @@ function newTxDlg(kind = 'out', preferCredit = false, repeat = 'none') {
     installmentAmountMode: 'total',
     times: '2',
   });
+}
+function prepareTransactionDialogForAnother(d, category) {
+  Object.assign(d, {
+    amount: '',
+    desc: '',
+    category,
+    interest: '0,00',
+    repeat: 'none',
+    currentInstallment: '1',
+    installmentAmountMode: 'total',
+    times: '2',
+  });
+  delete d.continueAfterSave;
+  if (ui.dlg) ui.dlg.dirty = false;
+  requestAnimationFrame(() => $('#dlg input[data-dlg="amount"]')?.focus());
 }
 function recentTransactionDefaults(kind, preferCredit = false) {
   const categoryType = kind === 'in' ? 'in' : 'out';
@@ -7574,6 +8590,7 @@ function recentTransactionDefaults(kind, preferCredit = false) {
   };
 }
 function dlgTx() { return financeDialogViews.transaction(); }
+function dlgTxBulk() { return financeDialogViews.bulk(); }
 function dlgCategoryManager() {
   const renderCategoryNode = (kind, category) => {
     const subcategories = Array.isArray(category.subcategories) ? category.subcategories : [];
@@ -7592,7 +8609,7 @@ function dlgCategoryManager() {
   const ruleKind = ui.dlg.d.ruleKind === 'in' ? 'in' : 'out';
   const ruleCategories = catNames(ruleKind);
   const rules = S.settings.prefs.financeCategoryRules;
-  return dlgWrap(h`<div class="head"><div><h2 id="dt">Gerenciar categorias<i>.</i></h2><p class="small muted">Organize as categorias usadas em lançamentos e limites. Você pode criar categorias principais e subcategorias.</p></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head"><div><h2 id="dt">Gerenciar categorias</h2><p class="small muted">Organize as categorias usadas em lançamentos e limites. Você pode criar categorias principais e subcategorias.</p></div>${closeBtn}</div>
     ${categoryGroup('out', 'Despesas')}
     ${categoryGroup('in', 'Receitas')}
     <section class="category-manager-group finance-category-rules"><div class="head"><div><h3>Regras automáticas</h3><p class="small muted">Na importação e em novos lançamentos, uma frase da descrição pode sugerir uma categoria.</p></div></div>
@@ -7619,7 +8636,7 @@ function dlgCategoryNew() {
     : parentName
       ? `Ela ficará dentro de ${kind === 'out' ? expenseTitle(parentName) : parentName}.`
       : 'Escolha um nome, ícone e cor para identificar esta categoria nos lançamentos.';
-  return dlgWrap(h`<div class="head"><div><h2 id="dt">${title}<i>.</i></h2><p class="small muted">${description}</p></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head"><div><h2 id="dt">${title}</h2><p class="small muted">${description}</p></div>${closeBtn}</div>
     <form id="dlgform" class="form category-form" data-form="dlg-category">
       ${!editing && parents.length ? h`<div class="category-parent-field f full"><label class="lbl" for="category-parent">Categoria principal</label><select id="category-parent" data-dlg="parent"><option value="">Nova categoria principal</option>${parents.map((name) => h`<option value="${name}" ${d.parent === name ? raw('selected') : ''}>${kind === 'out' ? expenseTitle(name) : name}</option>`)}</select><span class="category-form-help">Escolha uma categoria para criar uma subcategoria; deixe a opção inicial para criar uma categoria principal.</span></div>` : ''}
       ${dlgField('Nome', h`<input id="f0" type="text" data-dlg="name" value="${d.name || ''}" maxlength="30" placeholder="${kind === 'in' ? 'Ex.: Venda de itens' : 'Ex.: Pets'}" required autocomplete="off">`, 'full')}
@@ -7641,24 +8658,38 @@ function dlgAccount() {
   };
   const bankValue = bankFieldValue(d.bank);
   const initialBank = findBankByName(bankValue, true);
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">${edit ? card ? 'Editar cartão' : 'Editar conta' : card ? 'Novo cartão' : 'Nova conta'}<i>.</i></h2>${closeBtn}</div>
+  const selectedBank = findBankByName(bankValue);
+  const showCustomBank = !selectedBank && Boolean(bankValue) && d.bank !== OTHER_BANK;
+  return dlgWrap(h`<div class="head head-nowrap"><div><p class="dialog-eyebrow">${card ? 'Cartão de crédito' : 'Conta'}</p><h2 id="dt">${edit ? card ? 'Editar cartão' : 'Editar conta' : card ? 'Novo cartão' : 'Nova conta'}</h2></div>${closeBtn}</div>
     <form id="dlgform" class="form" data-form="dlg-account">
-      ${dlgField(card ? 'Nome do cartão' : 'Nome da conta', h`<input id="f0" type="text" data-dlg="name" value="${d.name}" maxlength="40" required placeholder="${card ? 'Ex.: Nubank Platinum' : 'Ex.: Nubank 1'}" autocomplete="off">`, 'full')}
+      ${card ? h`<section class="account-dialog-section full" aria-labelledby="account-card-identity-title">
+        <h3 id="account-card-identity-title">Identificação</h3>
+        ${dlgField('Nome do cartão', h`<input id="f0" type="text" data-dlg="name" value="${d.name}" maxlength="40" required placeholder="Ex.: Nubank Platinum" autocomplete="off">`, 'full')}
+        ${dlgField('Banco ou instituição', h`<span class="bank-name-control"><select data-dlg="bankOption" aria-label="Banco ou instituição"><option value="" ${!bankValue ? raw('selected') : ''}>Selecione uma instituição</option>${Object.entries(BANKS).map(([key, bank]) => h`<option value="${key}" ${selectedBank?.[0] === key ? raw('selected') : ''}>${bank.name}</option>`)}<option value="${OTHER_BANK}" ${!selectedBank && bankValue ? raw('selected') : ''}>Outro / não listado</option></select><span class="bank-name-preview" data-bank-preview aria-hidden="true"><span class="bank-logo bank-preview-logo" data-bank-preview-logo ${initialBank ? '' : raw('hidden')}><img src="${initialBank ? initialBank[1].logo : ''}" alt=""></span><span data-bank-preview-fallback ${initialBank ? raw('hidden') : ''}>${catChip({ c: '#5fa68a', i: 'bank' })}</span></span></span><span class="bank-custom-entry" ${showCustomBank ? '' : raw('hidden')}><input type="text" data-dlg="bank" value="${showCustomBank ? bankValue : ''}" maxlength="40" placeholder="Digite o nome do banco" autocomplete="off" ${showCustomBank ? raw('required') : ''}></span>`, 'full bank-name-field')}
+      </section>` : dlgField('Nome da conta', h`<input id="f0" type="text" data-dlg="name" value="${d.name}" maxlength="40" required placeholder="Ex.: Nubank 1" autocomplete="off">`, 'full')}
       ${!card ? h`<fieldset class="f full account-type-field"><legend class="f-label">Tipo da conta</legend><p class="account-type-help">Contas correntes, poupanças e investimentos fazem parte do saldo total. Cartões são cadastrados separadamente.</p><div class="account-type-picker" role="radiogroup" aria-label="Tipo da conta">${types.map(([key, label]) => h`<label class="account-type-choice"><input type="radio" name="account-type" data-dlg="type" value="${key}" ${key === d.type ? raw('checked') : ''}><span class="account-type-choice-icon">${catChip({ c: '#5fa68a', i: ACC_ICON[key] || 'bank' })}</span><span class="account-type-choice-copy"><b>${label}</b><small>${typeDetails[key]}</small></span><span class="account-type-choice-check" aria-hidden="true">${icon('check', 14)}</span></label>`)}</div></fieldset>` : ''}
-      ${dlgField('Banco ou instituição', h`<span class="bank-name-control"><input type="text" data-dlg="bank" value="${bankValue}" maxlength="40" list="finance-bank-options" placeholder="Ex.: Nubank" autocomplete="off"><span class="bank-name-preview" data-bank-preview aria-hidden="true"><span class="bank-logo bank-preview-logo" data-bank-preview-logo ${initialBank ? '' : raw('hidden')}><img src="${initialBank ? initialBank[1].logo : ''}" alt=""></span><span data-bank-preview-fallback ${initialBank ? raw('hidden') : ''}>${catChip({ c: '#5fa68a', i: 'bank' })}</span></span></span><datalist id="finance-bank-options">${Object.values(BANKS).map((bank) => h`<option value="${bank.name}"></option>`)}</datalist><span class="small muted">O ícone aparece ao reconhecer o nome. Você também pode informar outra instituição.</span>`, 'full bank-name-field')}
-      <p class="small muted full">O Aurora não se conecta a bancos; as informações são registradas manualmente.</p>
-      ${card ? h`${dlgField('Conta para pagar a fatura (opcional)', h`<select data-dlg="linkedAccountId"><option value="" ${d.linkedAccountId ? '' : raw('selected')}>Escolher ao pagar</option>${paymentAccounts.map((account) => h`<option class="user-value" value="${account.id}" ${account.id === d.linkedAccountId ? raw('selected') : ''}>${accountOptionLabel(account)}</option>`)}</select>`, 'full')}<p class="small muted full">Essa conta será pré-selecionada no pagamento. Você ainda poderá escolher outra antes de confirmar.</p>` : ''}
-      ${dlgField(edit ? h`Saldo atual (<span class="money">R$</span>)` : d.type === 'credit' ? 'Saldo inicial (dívida em aberto: negativo)' : h`Saldo inicial (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="balance" value="${formatMoneyInput(d.balance)}" placeholder="00,00">`)}
-      ${d.type === 'credit' ? h`${dlgField(h`Limite (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="limit" value="${formatMoneyInput(d.limit)}" placeholder="00,00">`, 'full')}${dlgField('Dia de fechamento', h`<input type="number" min="1" max="31" data-dlg="closing" value="${d.closing}" inputmode="numeric">`)}${dlgField('Dia de vencimento', h`<input type="number" min="1" max="31" data-dlg="due" value="${d.due}" inputmode="numeric">`)}` : ''}
+      ${!card ? dlgField('Banco ou instituição', h`<span class="bank-name-control"><input type="text" data-dlg="bank" value="${bankValue}" maxlength="40" list="finance-bank-options" placeholder="Ex.: Nubank" autocomplete="off"><span class="bank-name-preview" data-bank-preview aria-hidden="true"><span class="bank-logo bank-preview-logo" data-bank-preview-logo ${initialBank ? '' : raw('hidden')}><img src="${initialBank ? initialBank[1].logo : ''}" alt=""></span><span data-bank-preview-fallback ${initialBank ? raw('hidden') : ''}>${catChip({ c: '#5fa68a', i: 'bank' })}</span></span></span><datalist id="finance-bank-options">${Object.values(BANKS).map((bank) => h`<option value="${bank.name}"></option>`)}</datalist><span class="small muted">O ícone aparece ao reconhecer o nome. Você também pode informar outra instituição.</span>`, 'full bank-name-field') : ''}
+      ${!card ? h`<p class="small muted full">O Aurora não se conecta a bancos; as informações são registradas manualmente.</p>` : ''}
+      ${card ? h`<section class="account-dialog-section full" aria-labelledby="account-card-payment-title">
+        <h3 id="account-card-payment-title">Pagamento da fatura</h3>
+        ${dlgField('Conta usada para pagar', h`<select data-dlg="linkedAccountId"><option value="" ${d.linkedAccountId ? '' : raw('selected')}>Escolher ao pagar</option>${paymentAccounts.map((account) => h`<option class="user-value" value="${account.id}" ${account.id === d.linkedAccountId ? raw('selected') : ''}>${accountOptionLabel(account)}</option>`)}</select><span class="small muted">Você poderá confirmar outra conta antes de pagar.</span>`, 'full')}
+      </section>` : ''}
+      ${d.type === 'credit' ? h`<section class="account-dialog-section account-card-values full" aria-labelledby="account-card-values-title">
+        <h3 id="account-card-values-title">Limite e datas</h3>
+        ${dlgField(edit ? h`Dívida atual (<span class="money">R$</span>)` : h`Dívida inicial (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="balance" value="${formatMoneyInput(d.balance)}" placeholder="0,00"><span class="small muted">Informe o total já usado no cartão, se houver.</span>`)}
+        ${dlgField(h`Limite total (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="limit" value="${formatMoneyInput(d.limit)}" placeholder="0,00">`, '')}
+        ${dlgField('Dia de fechamento', h`<input type="number" min="1" max="31" data-dlg="closing" value="${d.closing}" inputmode="numeric" placeholder="Ex.: 20">`)}
+        ${dlgField('Dia de vencimento', h`<input type="number" min="1" max="31" data-dlg="due" value="${d.due}" inputmode="numeric" placeholder="Ex.: 27">`)}
+      </section>` : dlgField(edit ? h`Saldo atual (<span class="money">R$</span>)` : h`Saldo inicial (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="balance" value="${formatMoneyInput(d.balance)}" placeholder="0,00">`)}
     </form>`,
-    h`${edit ? h`<button class="btn danger back" data-action="acct-del" aria-label="Excluir conta">${icon('trash', 18)}</button>` : h`<button class="btn back" data-action="dlg-close">Cancelar</button>`}<button class="btn primary" type="submit" form="dlgform">Salvar</button>`);
+    h`${edit ? h`<button class="btn danger back" data-action="acct-del" aria-label="Excluir conta">${icon('trash', 18)}</button><button class="btn primary" type="submit" form="dlgform">Salvar</button>` : h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Salvar</button>`}`);
 }
 function dlgAccountDelete() {
   const d = ui.dlg.d, a = accById(d.id);
-  if (!a) return dlgWrap(h`<div class="head"><h2 id="dt">Conta não encontrada<i>.</i></h2>${closeBtn}</div><p class="small muted">A conta já não está disponível.</p>`, h`<button class="btn back" data-action="dlg-close">Fechar</button>`);
+  if (!a) return dlgWrap(h`<div class="head"><h2 id="dt">Conta não encontrada</h2>${closeBtn}</div><p class="small muted">A conta já não está disponível.</p>`, h`<button class="btn back" data-action="dlg-close">Fechar</button>`);
   const txCount = S.finance.tx.filter((t) => t.accountId === a.id || t.toAccountId === a.id).length;
   const recurringCount = recList().filter((r) => r.accountId === a.id).length;
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir conta?<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir conta?</h2>${closeBtn}</div>
     <p class="small"><span class="user-value">${accountDisplayName(a)}</span>: a conta, ${txCount} ${plural(txCount, 'lançamento', 'lançamentos')} e ${recurringCount} ${plural(recurringCount, 'lançamento fixo', 'lançamentos fixos')} associados irão juntos para a lixeira.</p>
     <p class="notice warn" role="alert">Você poderá restaurar esses dados por 30 dias. Depois, serão removidos automaticamente.</p>`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn danger" data-action="acct-del-confirm">Mover para a lixeira</button>`);
@@ -7675,10 +8706,20 @@ function dlgPermanentlyDeleteAccount() {
 }
 function dlgBudget() {
   const d = ui.dlg.d;
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Limite de <span class="expense-name">${expenseTitle(d.cat)}</span><i>.</i></h2>${closeBtn}</div>
+  const history = budgetHistory(S.finance.tx, d.cat, ui.finMonth, 3, shiftMonth);
+  const suggestion = suggestBudgetCents(history);
+  const historyLine = history.some((entry) => entry.cents > 0)
+    ? h`<p class="small muted budget-history">Últimos 3 meses: ${history.map((entry) => `${MESES[Number(entry.month.slice(5)) - 1]} ${money(entry.cents)}`).join(' · ')}</p>`
+    : '';
+  const suggestionLine = suggestion
+    ? h`<p class="small budget-suggestion">Pela sua média, um limite de ${money(suggestion.cents)} seria realista. <button type="button" class="btn ghost sm" data-action="budget-use-suggestion" data-cents="${suggestion.cents}">Usar sugestão</button></p>`
+    : '';
+  const alertField = dlgField('Avisar ao chegar em', h`<select data-dlg="alertPct">${BUDGET_ALERT_OPTIONS.map((pct) => h`<option value="${pct}" ${String(pct) === String(d.alertPct) ? raw('selected') : ''}>${pct}% do limite</option>`)}</select>`);
+  const pinnedField = h`<label class="row full form-choice-row"><input type="checkbox" data-dlg="pinned" ${d.pinned ? raw('checked') : ''}><span class="small"><b>Mostrar na Visão geral</b><br><span class="muted">Fixa este limite lá, mesmo longe do alerta.</span></span></label>`;
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Limite de <span class="expense-name">${expenseTitle(d.cat)}</span></h2>${closeBtn}</div>
     <p class="small muted">Quanto você quer gastar por mês nesta categoria? O Aurora avisa quando chegar perto.</p>
     ${d.confirmClear ? h`<p class="notice warn" role="alert">O orçamento irá para a lixeira por 30 dias. Confirme para continuar.</p>` : ''}
-    <form id="dlgform" class="form" data-form="dlg-budget">${dlgField(h`Limite mensal (<span class="money">R$</span>)`, h`<input id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="limit" value="${formatMoneyInput(d.limit)}" placeholder="00,00">`, 'full')}</form>`,
+    <form id="dlgform" class="form" data-form="dlg-budget">${dlgField(h`Limite mensal (<span class="money">R$</span>)`, h`<input id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="limit" value="${formatMoneyInput(d.limit)}" placeholder="00,00">`, 'full')}${alertField}${pinnedField}</form>${historyLine}${suggestionLine}`,
     h`${d.confirmClear ? h`<button type="button" class="btn back" data-action="budget-clear-cancel">Cancelar remoção</button><button type="button" class="btn danger" data-action="budget-clear">Confirmar remoção</button>` : h`${d.limit ? h`<button type="button" class="btn back" data-action="budget-clear">Remover limite</button>` : h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button>`}<button class="btn primary" type="submit" form="dlgform">Salvar</button>`}`);
 }
 function dlgGoal() {
@@ -7687,7 +8728,7 @@ function dlgGoal() {
     .filter((goal) => goal.id !== d.id && goal.linkedAccountId)
     .map((goal) => goal.linkedAccountId));
   const linkedAccount = accById(d.linkedAccountId);
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">${d.id ? 'Editar objetivo' : 'Novo objetivo'}<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">${d.id ? 'Editar objetivo' : 'Novo objetivo'}</h2>${closeBtn}</div>
     <form id="dlgform" class="form" data-form="dlg-goal" novalidate>
       ${dlgField('Nome', h`<input id="f0" type="text" data-dlg="name" value="${d.name}" maxlength="50" required placeholder="Ex.: Viagem, reserva de emergência">`, 'full')}
       ${dlgField(h`Valor do objetivo (<span class="money">R$</span>)`, h`<input type="text" class="money-input" inputmode="decimal" data-dlg="target" value="${formatMoneyInput(d.target)}" placeholder="00,00" required>`)}
@@ -7702,7 +8743,7 @@ function dlgGoal() {
 }
 function dlgDeposit() {
   const d = ui.dlg.d, g = S.finance.goals.find((x) => x.id === d.id);
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Guardar em <span class="user-value">${g ? g.name : 'objetivo'}</span><i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Guardar em <span class="user-value">${g ? g.name : 'objetivo'}</span></h2>${closeBtn}</div>
     <p class="small muted">Este valor atualiza apenas o acompanhamento do objetivo; não altera o saldo de uma conta nem cria um lançamento. Para retirar, informe um valor negativo.</p>
     <form id="dlgform" class="form" data-form="dlg-deposit" novalidate>${dlgField(h`Valor (<span class="money">R$</span>)`, h`<input id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="amount" value="${formatMoneyInput(d.amount)}" placeholder="00,00" required>`, 'full')}</form>`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit" form="dlgform">Confirmar</button>`);
@@ -7721,7 +8762,7 @@ function invoicePlanPreviewText(d) {
 function dlgPayInv() {
   const d = ui.dlg.d, card = accById(d.cardId), srcs = S.finance.accounts.filter((a) => !isCredit(a));
   const installments = d.mode === 'installments';
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Pagar fatura<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Pagar fatura</h2>${closeBtn}</div>
     <p class="small muted">${card ? h`<span class="user-value">${accountDisplayName(card)}</span>` : ''}: o pagamento sai da conta escolhida e reduz o valor em aberto do cartão.</p>
     <form id="dlgform" class="form" data-form="dlg-payinv">
       ${dlgField('Forma de pagamento', h`<select data-dlg="mode"><option value="single" ${!installments ? raw('selected') : ''}>Pagamento único</option><option value="installments" ${installments ? raw('selected') : ''}>Parcelar fatura</option></select>`, 'full')}
@@ -7738,7 +8779,7 @@ function dlgPayInv() {
 }
 function dlgTxDel() {
   const d = ui.dlg.d, t = S.finance.tx.find((x) => x.id === d.id) || {}, g = S.finance.tx.filter((x) => x.groupId === d.gid), after = g.filter((x) => x.date >= (t.date || ''));
-  if (!d.gid) return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir lançamento?<i>.</i></h2>${closeBtn}</div>
+  if (!d.gid) return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir lançamento?</h2>${closeBtn}</div>
     <p class="small"><span class="${t.type === 'out' ? 'expense-name' : 'user-value'}">${t.type === 'out' ? expenseTitle(t.desc || t.category || 'Este lançamento') : t.desc || t.category || 'Este lançamento'}</span> · ${t.date || ''} · ${t.cents ? money(t.cents) : ''}</p>
     <p class="small muted">O lançamento poderá ser restaurado pela lixeira por 30 dias.</p>`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn danger" data-action="txdel-do" data-k="one">Excluir</button>`);
@@ -7746,7 +8787,7 @@ function dlgTxDel() {
     <span class="mk" aria-hidden="true">${icon('trash', 18)}</span>
     <span class="tx"><b>${title}</b><span>${count} · pode ser restaurado pela lixeira por até 30 dias</span></span>
   </button>`;
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir da série<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Excluir da série</h2>${closeBtn}</div>
     <p class="small muted">Esta série tem ${g.length} lançamentos. Escolha quais deseja remover.</p>
     <div class="finance-series-delete-options">
       ${opt('one', 'Só este lançamento', `1 ${plural(1, 'lançamento', 'lançamentos')}`)}
@@ -7763,7 +8804,7 @@ function dlgInstallmentSummary() {
     today().slice(0, 7),
   );
   if (!transaction || !summary) {
-    return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Parcelas indisponíveis<i>.</i></h2>${closeBtn}</div>
+    return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Parcelas indisponíveis</h2>${closeBtn}</div>
       <p class="small muted">Esta série não está mais disponível. Feche e atualize a lista de lançamentos.</p>`,
       h`<button class="btn back" data-action="dlg-close">Fechar</button>`);
   }
@@ -7783,7 +8824,7 @@ function dlgInstallmentSummary() {
     ? installment.date.slice(0, 7) < today().slice(0, 7) ? 'Mês anterior' : 'Prevista'
     : isPaid(installment) ? 'Paga' : 'Pendente';
 
-  return dlgWrap(h`<div class="head head-nowrap"><div><h2 id="dt">${dialogTitle}<i>.</i></h2><p class="small muted">${title}</p></div>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><div><h2 id="dt">${dialogTitle}</h2><p class="small muted">${title}</p></div>${closeBtn}</div>
     <dl class="installment-summary-stats">
       <div><dt>Última parcela</dt><dd>${longDate(summary.endDate)} de ${summary.endDate.slice(0, 4)}</dd></div>
       <div><dt>Valor restante</dt><dd>${money(summary.remainingCents)}</dd></div>
@@ -7806,7 +8847,7 @@ function dlgInstallmentSummary() {
 function dlgTxAnticipate() {
   const d = ui.dlg.d, transaction = S.finance.tx.find((item) => item.id === d.id);
   const installments = anticipationCandidates(d.groupId, d.fromDate), card = isCredit(accById(transaction?.accountId));
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Antecipar parcelas<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Antecipar parcelas</h2>${closeBtn}</div>
     ${card
       ? h`<p class="small muted">Selecione as parcelas e a data do registro. No cartão, a antecipação fica anotada sem criar pagamento nem alterar saldos; o pagamento da fatura continua sendo uma transferência separada.</p>`
       : h`<p class="small muted">Selecione as parcelas e a data em que foram pagas. Os meses originais permanecem; o pagamento será considerado no fluxo de caixa nessa data.</p>`}
@@ -7816,7 +8857,7 @@ function dlgTxAnticipate() {
     </form>` : h`<p class="fine">Não há parcelas futuras disponíveis para antecipar.</p>`}`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button>${installments.length ? h`<button class="btn primary" type="submit" form="dlgform">Confirmar antecipação</button>` : ''}`);
 }
-Object.assign(DLG, { txdel: dlgTxDel, txanticipate: dlgTxAnticipate, 'installment-summary': dlgInstallmentSummary, tx: dlgTx, 'category-manager': dlgCategoryManager, 'category-new': dlgCategoryNew, account: dlgAccount, acctdelete: dlgAccountDelete, 'account-delete': dlgPermanentlyDeleteAccount, budget: dlgBudget, goal: dlgGoal, deposit: dlgDeposit, payinv: dlgPayInv });
+Object.assign(DLG, { txbulk: dlgTxBulk, txdel: dlgTxDel, txanticipate: dlgTxAnticipate, 'installment-summary': dlgInstallmentSummary, tx: dlgTx, 'category-manager': dlgCategoryManager, 'category-new': dlgCategoryNew, account: dlgAccount, acctdelete: dlgAccountDelete, 'account-delete': dlgPermanentlyDeleteAccount, budget: dlgBudget, goal: dlgGoal, deposit: dlgDeposit, payinv: dlgPayInv });
 
 /* ========== Ações e formulários de Finanças ========== */
 const F_ = () => S.finance;
@@ -7841,6 +8882,15 @@ Object.assign(ACTIONS, {
       selected?.focus({ preventScroll: true });
     });
   },
+  'invoice-shift': (el) => {
+    const id = el.dataset.id, step = Number(el.dataset.d) === 1 ? 1 : -1;
+    if (!S.finance.accounts.some((account) => account.id === id && isCredit(account))) return;
+    const current = ui.finInvoiceShift[id] || 0;
+    ui.finInvoiceShift = { ...ui.finInvoiceShift, [id]: Math.max(-24, Math.min(12, current + step)) };
+    ui.openDetails[`invoice-${id}`] = true;
+    render();
+    requestAnimationFrame(() => $(`[data-action="invoice-shift"][data-id="${id}"][data-d="${step}"]`)?.focus({ preventScroll: true }));
+  },
   'fin-go': (el) => {
     const target = el.dataset.t;
     ui.finTab = target === 'cartoes' ? 'contas' : target === 'orcamento' ? 'planejamento' : target;
@@ -7860,6 +8910,7 @@ Object.assign(ACTIONS, {
     });
   },
   'fin-filter': (el) => { ui.finFilter = el.dataset.f; render(); },
+  'fin-filters-toggle': () => { ui.finFiltersOpen = !ui.finFiltersOpen; render(); },
   'fin-filters-clear': () => {
     ui.finFilter = 'todos';
     ui.finQ = '';
@@ -7875,6 +8926,24 @@ Object.assign(ACTIONS, {
   'tx-new': () => newTxDlg('out'),
   'tx-new-installment': () => newTxDlg('out', false, 'parcel'),
   'tx-new-in': () => newTxDlg('in'),
+  'tx-bulk': () => {
+    const accounts = S.finance.accounts;
+    if (!accounts.length) return toast('Cadastre uma conta antes de lançar despesas.', 'info');
+    const preferred = accById(recentTransactionDefaults('out').accountId) || accounts.find((account) => !isCredit(account)) || accounts[0];
+    dlgOpen('txbulk', { step: 'edit', text: '', accountId: preferred.id, rows: [] });
+  },
+  'txbulk-back': () => { if (ui.dlg?.type === 'txbulk') { ui.dlg.d.step = 'edit'; render(); } },
+  'txbulk-apply': () => applyBulkEntry(),
+  'tx-save-and-another': () => {
+    const dialog = ui.dlg;
+    if (dialog?.type === 'tx' && !dialog.d.id && ['out', 'in', 'tr'].includes(dialog.d.kind)) {
+      dialog.d.continueAfterSave = true;
+    }
+  },
+  'tx-save': () => {
+    const dialog = ui.dlg;
+    if (dialog?.type === 'tx' && !dialog.d.id) delete dialog.d.continueAfterSave;
+  },
   'tx-kind': (el) => {
     const d = ui.dlg.d, kind = el.dataset.k;
     if (d.kind === kind) return;
@@ -7929,6 +8998,15 @@ Object.assign(ACTIONS, {
     });
   },
   'tx-del-dlg': () => { const cur = S.finance.tx.find((x) => x.id === ui.dlg.d.id); if (!cur) return dlgClose(); dlgOpen('txdel', { id: cur.id, ...(cur.groupId && S.finance.tx.filter((x) => x.groupId === cur.groupId).length > 1 ? { gid: cur.groupId } : {}) }); },
+  'tx-swipe-delete': (el) => {
+    const transaction = S.finance.tx.find((item) => item.id === el.dataset.id);
+    if (!transaction) return toast('Este lançamento não está mais disponível.', 'info');
+    const group = transaction.groupId && !transaction.recId
+      ? S.finance.tx.filter((item) => item.groupId === transaction.groupId)
+      : [];
+    if (group.length > 1) return dlgOpen('txdel', { id: transaction.id, gid: transaction.groupId });
+    moveFinanceTransactionsToTrash([transaction]);
+  },
   'account-delete-open': () => {
     if (!accountSession) return toast('Entre na conta que deseja excluir.', 'info');
     dlgOpen('account-delete');
@@ -7938,19 +9016,7 @@ Object.assign(ACTIONS, {
     if (!t) return dlgClose();
     const k = el.dataset.k;
     const removed = S.finance.tx.filter((x) => (k === 'one' ? x.id === d.id : k === 'next' ? x.groupId === d.gid && x.date >= t.date : x.groupId === d.gid));
-    const records = removed.map((transaction) => createTrashRecord(
-      'finance.tx',
-      transaction.id,
-      S.finance.tx.indexOf(transaction),
-      transaction,
-    ));
-    const label = removed.length > 1 ? `Lançamentos financeiros (${removed.length})` : `Lançamento: ${t.desc || t.category || 'Finanças'}`;
-    const entry = moveRecordsToTrash(label, records, ['finance'], () => {
-      const ids = new Set(removed.map((transaction) => transaction.id));
-      S.finance.tx = S.finance.tx.filter((transaction) => !ids.has(transaction.id));
-      ui.dlg = null;
-    });
-    if (entry) toast('Lançamento movido para a lixeira.', 'action', () => restoreTrashEntry(entry.id));
+    moveFinanceTransactionsToTrash(removed);
   },
   'category-manager': () => dlgOpen('category-manager', {}),
   'finance-category-rule-delete': (el) => {
@@ -8022,7 +9088,14 @@ Object.assign(ACTIONS, {
     });
     if (entry) toast('Conta e dados associados movidos para a lixeira.', 'action', () => restoreTrashEntry(entry.id));
   },
-  'budget-edit': (el) => { const c = el.dataset.c, b = S.finance.budgets[c]; dlgOpen('budget', { cat: c, limit: b ? moneyIn(b.cents) : '' }); },
+  'budget-edit': (el) => {
+    const c = el.dataset.c, b = S.finance.budgets[c], options = budgetSettingsFor(S.settings.prefs.financeBudgetSettings, c);
+    dlgOpen('budget', { cat: c, limit: b ? moneyIn(b.cents) : '', alertPct: String(options.alertPct), pinned: options.pinned });
+  },
+  'budget-use-suggestion': (el) => {
+    ui.dlg.d.limit = moneyIn(Number(el.dataset.cents) || 0);
+    render();
+  },
   'budget-clear': () => {
     const d = ui.dlg.d;
     if (!d.confirmClear) { d.confirmClear = true; render(); return; }
@@ -8105,6 +9178,16 @@ Object.assign(FORMS, {
     if (!['', 'q1', 'q2', 'q3', 'q4'].includes(quarter)) {
       return fieldError('Escolha um período válido.', '[name="quarter"]');
     }
+    const habitId = String(data.get('habitId') || '');
+    const countTarget = String(data.get('countTarget') || '').trim();
+    if (habitId && countTarget) return fieldError('Escolha só uma forma de acompanhar: um hábito ou uma contagem.', '[name="countTarget"]');
+    if (habitId && !S.habits.some((habit) => habit.id === habitId)) return fieldError('Escolha um hábito válido.', '[name="habitId"]');
+    const targetPct = Number(data.get('targetPct') || 80);
+    if (habitId && !HABIT_TARGETS.includes(targetPct)) return fieldError('Escolha uma meta válida para o hábito.', '[name="targetPct"]');
+    const countValue = countTarget ? Number(countTarget) : 0;
+    if (countTarget && (!Number.isInteger(countValue) || countValue < 1 || countValue > MAX_COUNT_TARGET)) {
+      return fieldError('Informe uma contagem inteira entre 1 e 100.000.', '[name="countTarget"]');
+    }
     const snapshot = snapshotSlices(['settings']);
     const plans = S.settings.prefs.annualPlans;
     const plan = plans[ui.annualYear] || { intention: '', goals: [] };
@@ -8115,8 +9198,15 @@ Object.assign(FORMS, {
     if (!goal && plan.goals.length >= ANNUAL_PLAN_LIMITS.goals) {
       return toast('Este ano já tem o limite de conquistas. Remova uma antes de adicionar outra.', 'warning');
     }
-    if (goal) Object.assign(goal, { title, action, quarter });
-    else plan.goals.push({ id: newId(), title, action, quarter, done: false });
+    const previousCount = goal?.track?.kind === 'count' ? goal.track.current : 0;
+    const track = habitId
+      ? { kind: 'habit', habitId, targetPct }
+      : countTarget ? { kind: 'count', target: countValue, current: previousCount } : null;
+    if (goal) {
+      Object.assign(goal, { title, action, quarter });
+      if (track) goal.track = track;
+      else delete goal.track;
+    } else plan.goals.push({ id: newId(), title, action, quarter, done: false, ...(track ? { track } : {}) });
     plans[ui.annualYear] = plan;
     if (saveSlicesWithRollback(['settings'], snapshot)) {
       ui.annualEditingGoalId = '';
@@ -8162,7 +9252,9 @@ Object.assign(FORMS, {
     });
   },
   'dlg-tx': () => {
-    const d = ui.dlg.d, cents = parseMoney(d.amount), tr = d.kind === 'tr', acc = accById(d.accountId);
+    const d = ui.dlg.d, continueAfterSave = !ui.dlg.d.id && ui.dlg.d.continueAfterSave === true;
+    delete d.continueAfterSave;
+    const cents = parseMoney(d.amount), tr = d.kind === 'tr', acc = accById(d.accountId);
     if (!(cents > 0)) return fieldError('Informe um valor maior que zero.', '[data-dlg="amount"]');
     if (!['out', 'in', 'tr'].includes(d.kind)) return toast('Escolha um tipo de lançamento válido.', 'info');
     if (!tr && !resolveNew(d.kind === 'in' ? 'in' : 'out', d, 'category')) return;
@@ -8220,7 +9312,14 @@ Object.assign(FORMS, {
     }
     if (d.repeat === 'fixed' && !tr) {
       const r = { id: newId(), type: d.kind, accountId: d.accountId, category: base.category, desc: base.desc, cents, day: pk(d.date).getDate(), startYM: d.date.slice(0, 7), lastYM: null, firstPaid: paid };
-      recList().push(r); genRecurring(); ui.finMonth = d.date.slice(0, 7); ui.dlg = null; commit('finance'); toast('Fixa criada. Os próximos meses aparecem sozinhos.', 'success'); return;
+      recList().push(r); genRecurring(); ui.finMonth = d.date.slice(0, 7);
+      if (continueAfterSave) {
+        prepareTransactionDialogForAnother(d, base.category);
+        commit('finance');
+        toast('Fixa criada. Você já pode cadastrar outra.', 'success');
+        return;
+      }
+      ui.dlg = null; commit('finance'); toast('Fixa criada. Os próximos meses aparecem sozinhos.', 'success'); return;
     }
     const installmentsToCreate = totalInstallments - firstInstallment + 1;
     const gid = totalInstallments > 1 ? newId() : undefined;
@@ -8245,7 +9344,16 @@ Object.assign(FORMS, {
         ...(totalInstallments > 1 ? { groupId: gid, desc: `${base.desc || base.category} (${installmentNumber}/${totalInstallments})` } : {}),
       });
     }
-    ui.finMonth = d.date.slice(0, 7); ui.dlg = null; commit('finance'); toast(installmentsToCreate > 1 ? `${installmentsToCreate} lançamentos criados.` : 'Lançamento adicionado.', 'success');
+    ui.finMonth = d.date.slice(0, 7);
+    if (continueAfterSave) {
+      prepareTransactionDialogForAnother(d, base.category);
+      commit('finance');
+      toast(installmentsToCreate > 1
+        ? `${installmentsToCreate} lançamentos criados. Você já pode cadastrar outro.`
+        : 'Lançamento adicionado. Você já pode cadastrar outro.', 'success');
+      return;
+    }
+    ui.dlg = null; commit('finance'); toast(installmentsToCreate > 1 ? `${installmentsToCreate} lançamentos criados.` : 'Lançamento adicionado.', 'success');
   },
   'dlg-account': () => {
     const d = ui.dlg.d, name = d.name.trim(), current = d.id ? accById(d.id) : null; if (!name) return toast('Dê um nome à conta.', 'info');
@@ -8265,9 +9373,15 @@ Object.assign(FORMS, {
       Object.assign(current, patch);
       if (d.type === 'credit' && !linkedAccount) delete current.linkedAccountId;
     } else S.finance.accounts.push({ id: newId(), ...patch });
-    ui.dlg = null; commit('finance');
+    ui.dlg = null;
+    commit('finance');
   },
-  'dlg-budget': () => { const d = ui.dlg.d, c = parseMoney(d.limit); if (!(c > 0)) return toast('Informe um limite maior que zero.', 'error'); Object.defineProperty(S.finance.budgets, d.cat, { value: { cents: c }, enumerable: true, writable: true, configurable: true }); ui.dlg = null; commit('finance'); },
+  'dlg-budget': () => { const d = ui.dlg.d, c = parseMoney(d.limit); if (!(c > 0)) return toast('Informe um limite maior que zero.', 'error'); Object.defineProperty(S.finance.budgets, d.cat, { value: { cents: c }, enumerable: true, writable: true, configurable: true });
+    S.settings.prefs.financeBudgetSettings = normalizeBudgetSettings({
+      ...S.settings.prefs.financeBudgetSettings,
+      [d.cat]: { alertPct: Number(d.alertPct), pinned: d.pinned === true },
+    });
+    ui.dlg = null; commit('finance', 'settings'); },
   'dlg-category': () => {
     const d = ui.dlg.d, name = String(d.name || '').trim().slice(0, 30), parentName = String(d.parent || '').trim();
     if (d.kind !== 'out' && d.kind !== 'in') return toast('Escolha um tipo de categoria válido.', 'info');
@@ -8317,6 +9431,7 @@ Object.assign(FORMS, {
     if (d.fromTransaction) {
       if (!addedPath) return toast('Não foi possível adicionar a categoria. Confira os dados e tente novamente.', 'warning');
       transactionDialog.d.category = addedPath;
+      transactionDialog.d.categoryTouched = true;
       transactionDialog.dirty = true;
       ui.categoryReturnDialog = null;
       ui.dlg = transactionDialog;
@@ -8426,7 +9541,7 @@ Object.assign(FORMS, {
     ui.dlg = null; commit('finance'); toast('Pagamento registrado.', 'success');
   },
 });
-Object.assign(CHANGES, { 'fin-cat': (el) => { ui.finCat = el.value; render(); }, 'fin-acc': (el) => { ui.finAcc = el.value; render(); } });
+Object.assign(CHANGES, { 'fin-cat': (el) => { ui.finCat = el.value; render(); }, 'fin-acc': (el) => { ui.finAcc = el.value; render(); }, 'rep-acc': (el) => { ui.repAcc = el.value; render(); }, 'rep-cat': (el) => { ui.repCat = el.value; render(); } });
 
 /* ---- exportar CSV ---- */
 const csvCell = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -8478,9 +9593,8 @@ const recWhen = (r) => `dia ${r.day} · ${accName(r.accountId)} · ${r.category}
 
 /* ---- ferramentas da aba Lançamentos ---- */
 function finTools() {
-  const n = recList().length;
   return h`<div class="fin-tools"><div class="tabs" role="tablist" aria-label="Modo"><button type="button" class="tab" role="tab" id="fin-view-lista" aria-controls="fin-view-panel" tabindex="${ui.finView !== 'cal' ? '0' : '-1'}" aria-selected="${ui.finView !== 'cal'}" data-action="fin-view" data-v="lista">${icon('list', 16)}Lista</button><button type="button" class="tab" role="tab" id="fin-view-cal" aria-controls="fin-view-panel" tabindex="${ui.finView === 'cal' ? '0' : '-1'}" aria-selected="${ui.finView === 'cal'}" data-action="fin-view" data-v="cal">${icon('calendar', 16)}Calendário</button></div>
-    <div class="row fin-tools-actions"><button class="btn sm" data-action="rec-list">${icon('repeat', 16)}Fixas${n ? ' (' + n + ')' : ''}</button><label class="btn sm fin-import-action">${icon('download', 16)}Importar extrato<input type="file" class="sr" accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import" aria-label="Importar extrato CSV ou OFX"></label></div></div>`;
+    <div class="row fin-tools-actions"><button type="button" class="btn sm" data-action="tx-bulk">${icon('list', 16)}Cadastrar vários</button><label class="btn sm fin-import-action">${icon('download', 16)}Importar extrato<input type="file" class="sr" accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import" aria-label="Importar extrato CSV ou OFX"></label></div></div>`;
 }
 function finCal() {
   const ym = ui.finMonth, [y, m] = ym.split('-').map(Number), ws = weekStartDay(), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate(), tdy = today();
@@ -8505,14 +9619,14 @@ function finCal() {
 /* ---- fixas: lista e edição ---- */
 function dlgRecurList() {
   const rs = recList();
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Lançamentos fixos<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Lançamentos fixos</h2>${closeBtn}</div>
     <p class="small muted">Contas e receitas que se repetem todo mês. O Aurora cria os próximos meses sozinho. Para criar uma, use Lançamento e escolha "Fixa mensal".</p>
     ${rs.length ? h`<ul class="list more">${rs.map((r) => h`<li><button type="button" class="mrow" data-action="rec-edit" data-id="${r.id}"><span class="mk">${icon(catMeta({ type: r.type, category: r.category }).i, 20)}</span><span class="grow"><b><span class="${r.type === 'out' ? 'expense-name' : 'user-value'}">${r.type === 'out' ? expenseTitle(r.desc || r.category) : r.desc || r.category}</span>${r.paused ? ' · pausada' : ''}</b><small>${r.type === 'in' ? '+' : '−'}${money(r.cents)} · <span class="user-value">${recWhen(r)}</span></small></span>${icon('chevRight', 16)}</button></li>`)}</ul>` : areaEmpty('Nenhum lançamento fixo ainda.', 'Se quiser, registre uma despesa ou receita mensal para acompanhar aqui.', h`<button type="button" class="btn primary" data-action="tx-new">${icon('plus', 16)}Criar lançamento fixo</button>`, 'repeat', 'h3')}`,
     h`<button class="btn back" data-action="dlg-close">Fechar</button>`);
 }
 function dlgRecur() {
   const d = ui.dlg.d, kind = d.kind, cats = catNames(kind), cl = cats.includes(d.category) ? cats : [d.category, ...cats], accs = S.finance.accounts;
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Editar fixa<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Editar fixa</h2>${closeBtn}</div>
     <form id="dlgform" class="form" data-form="dlg-recur">
       ${dlgField('Descrição', h`<input id="f0" type="text" data-dlg="desc" value="${d.desc}" maxlength="80" autocomplete="off">`, 'full')}
       ${dlgField(h`Valor (<span class="money">R$</span>)`, h`<input type="text" class="amt-in money-input" inputmode="decimal" data-dlg="amount" value="${formatMoneyInput(d.amount)}" required>`)}${dlgField('Dia do mês', h`<input type="number" min="1" max="31" data-dlg="day" value="${d.day}" inputmode="numeric">`)}
@@ -8552,11 +9666,16 @@ function impRecalc(d, resetCats) {
   });
 }
 function dlgImport2() {
-  const d = ui.dlg.d, n = d.rows.filter((r) => r.on).length;
+  const d = ui.dlg.d, selected = d.rows.filter((r) => r.on), n = selected.length;
+  const selectedTotals = selected.reduce((totals, row) => {
+    totals[row.kind] += row.abs;
+    return totals;
+  }, { in: 0, out: 0 });
   const dups = d.rows.filter((r) => r.dup).length;
   const possibleDups = d.rows.filter((r) => r.possibleDup).length;
-  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Importar extrato<i>.</i></h2>${closeBtn}</div>
+  return dlgWrap(h`<div class="head head-nowrap"><h2 id="dt">Importar extrato</h2>${closeBtn}</div>
     <p class="small muted"><b>${d.file}</b>: ${d.rows.length} lançamentos encontrados${dups ? `, ${dups} têm descrição correspondente e foram desmarcados como prováveis duplicatas para conferência` : ''}${possibleDups ? `, ${possibleDups} têm data, valor e tipo iguais a registros existentes, mas descrições diferentes; permanecem marcados para sua revisão` : ''}. Confira antes de importar.</p>
+    <p class="small muted" role="status" aria-live="polite">Selecionados: ${n} · despesas ${money(selectedTotals.out)} · receitas ${money(selectedTotals.in)}.</p>
     ${d.truncated ? h`<p class="notice warn full" role="status">O arquivo tem mais de 500 lançamentos. A prévia inclui os primeiros 500; importe o restante em outro arquivo para não deixar registros de fora.</p>` : ''}
     <div class="form">${dlgField('Importar para a conta', h`<select data-dlg="accountId">${S.finance.accounts.map((a) => h`<option class="user-value" value="${a.id}" ${a.id === d.accountId ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`)}</select>`, 'full')}
       <label class="row full form-choice-row"><input type="checkbox" data-dlg="invert" ${d.invert ? raw('checked') : ''}><span class="small"><b>Inverter entradas e saídas</b><br><span class="muted">Use se o arquivo mostra as compras como valores positivos (comum em fatura de cartão).</span></span></label></div>
@@ -8645,7 +9764,7 @@ function finCompare() {
   const names = [...new Set([...Object.keys(ca), ...Object.keys(cb)])].sort((x, y) => Math.max(cb[y] || 0, ca[y] || 0) - Math.max(cb[x] || 0, ca[x] || 0)).slice(0, 8), mx = Math.max(1, ...names.map((n) => Math.max(ca[n] || 0, cb[n] || 0)));
   const dl = (a, b, good) => { if (!b && !a) return '—'; const d = a - b, p = b ? Math.round(d / b * 100) : null; return h`<span class="${d === 0 ? 'muted' : (d > 0) === good ? 'okc' : 'err'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${money(Math.abs(d))}${p !== null ? ' (' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(p) + '%)' : ''}</span>`; };
   const sel = (k, v) => h`<select data-change="cmp-${k}" aria-label="Mês ${k === 'a' ? 'principal' : 'de comparação'}">${monthOpts().map((m) => h`<option value="${m}" ${m === v ? raw('selected') : ''}>${cap(ymLabel(m))}</option>`)}</select>`;
-  return h`<section class="card"><h2>Comparar meses<i>.</i></h2>
+  return h`<section class="card"><h2>Comparar meses</h2>
     <div class="form">${dlgField('Mês', sel('a', A))}${dlgField('Comparar com', sel('b', B))}</div>
     <div class="finance-compare-table-wrap" role="region" aria-label="Comparação dos valores dos meses selecionados" tabindex="0"><table class="cmp"><thead><tr><th></th><th>${MESES[Number(A.slice(5)) - 1]}</th><th>${MESES[Number(B.slice(5)) - 1]}</th><th>Diferença</th></tr></thead><tbody>
       <tr><td>Receitas</td><td>${money(sa.inAll)}</td><td>${money(sb.inAll)}</td><td>${dl(sa.inAll, sb.inAll, true)}</td></tr>
@@ -8670,12 +9789,17 @@ function renderAccountLoading(root) {
   page.innerHTML = `<div class="account-loading-content">
       <header class="account-loading-header">
         <span class="account-loading-brand" aria-hidden="true"><img alt="" width="36" height="36"><span class="wordmark">aurora.</span></span>
-        <span class="account-loading-status"><span class="account-loading-indicator" aria-hidden="true"></span><span class="account-loading-message">Preparando seu espa&#231;o&#8230;</span></span>
       </header>
-      <div class="account-loading-skeleton" aria-hidden="true">
-        <div class="loading-skeleton-hero"><span class="loading-skeleton-line short"></span><span class="loading-skeleton-line title"></span><span class="loading-skeleton-line medium"></span><span class="loading-skeleton-button"></span></div>
-        <div class="loading-skeleton-dashboard"><div class="loading-skeleton-card"><span class="loading-skeleton-line medium"></span><span class="loading-skeleton-line short"></span><span class="loading-skeleton-field"></span></div><div class="loading-skeleton-card"><span class="loading-skeleton-line short"></span><span class="loading-skeleton-line medium"></span></div></div>
+      <div class="account-loading-preview" aria-hidden="true">
+        <div class="loading-welcome-card">
+          <span class="loading-welcome-mark"></span>
+          <span class="loading-welcome-kicker">UM DIA DE CADA VEZ</span>
+          <span class="loading-welcome-title">Vamos por partes.</span>
+          <span class="loading-welcome-copy">Planejar, cuidar e acompanhar — no seu ritmo.</span>
+          <span class="loading-welcome-areas"><span class="loading-welcome-area plan">Planejar</span><span class="loading-welcome-area habits">Hábitos</span><span class="loading-welcome-area finance">Finanças</span><span class="loading-welcome-area cycle">Ciclo</span></span>
+        </div>
       </div>
+      <span class="account-loading-status"><span class="account-loading-indicator" aria-hidden="true"></span><span class="account-loading-message">Preparando seu espa&#231;o&#8230;</span></span>
     </div>`;
   page.querySelector('.account-loading-brand img').src = new URL('../../icons/favicon.svg', import.meta.url).href;
   root.replaceChildren(page);
@@ -8737,11 +9861,6 @@ function showAccountDataLoadError(root, error, user) {
   heading.focus({ preventScroll: true });
 }
 
-function onPushNotification(event) {
-  if (event.detail?.kind === 'habit-reminder') toast('Um horário de hábito chegou. Abra Hábitos para conferir sua rotina.', 'info');
-  if (event.detail?.kind === 'task-reminder') toast('Um lembrete de tarefa chegou. Abra Planejar para conferir sua lista.', 'info');
-  if (event.detail?.kind === 'weekly-review') toast('Sua semana está disponível em Planejar, quando quiser.', 'info');
-}
 
 async function continueAuthenticatedAurora(root, user) {
   preloadInitialRouteModule();
@@ -8757,7 +9876,7 @@ async function continueAuthenticatedAurora(root, user) {
   }
 
   purgeExpiredTrash();
-  if (ui.persistFailed.size) toast('Alguns dados protegidos não puderam ser carregados ou salvos. As cópias originais foram preservadas; faça um backup antes de continuar.', 'error');
+  if (ui.persistFailed.size) toast('Alguns dados protegidos não puderam ser carregados ou salvos. As cópias originais foram preservadas; revise os dados em Ajustes antes de continuar.', 'error');
   const recurringReconciled = reconcileRecurringTransactions();
   const recurringGenerated = genRecurring();
   if (recurringReconciled || recurringGenerated) saveSlices('finance');
@@ -8772,19 +9891,7 @@ async function continueAuthenticatedAurora(root, user) {
   if (!profileSetupComplete()) openProfileSetup();
   else void maybeOpenReleaseNotes();
   setInterval(tick, 1000);
-  window.removeEventListener('aurora:push-notification', onPushNotification);
-  window.addEventListener('aurora:push-notification', onPushNotification);
-  const registration = await registerPwaSupport();
-  if (registration || isNativeApp()) {
-    try {
-      await initializePushNotifications();
-      await syncHabitReminderSchedule();
-    } catch (error) {
-      console.error('O Aurora não conseguiu iniciar as notificações Push.', error);
-      ui.habitPushNotice = pushNotificationErrorMessage(error);
-      if (ui.route === 'habitos') render();
-    }
-  }
+  await registerPwaSupport();
   Persist.retryPending();
 }
 
@@ -8880,6 +9987,7 @@ export async function startAuthenticatedAurora(
   await Persist.attach(accountSession);
   watchSessionExpiry(accountSession.client);
   await continueAuthenticatedAurora(root, accountSession.user);
+  void restoreGoogleCalendarAccounts();
 }
 
 function showAccountStartupError(root, message) {
@@ -9038,18 +10146,14 @@ document.addEventListener('click', async (event) => {
     button.disabled = false;
     return;
   }
-  try {
-    await Promise.all([cancelHabitPushReminders(), cancelTaskPushReminders()]);
-  } catch {
-    if (!await confirmInDialog('Não foi possível cancelar os lembretes de Hábitos deste dispositivo. Eles podem continuar ativos até o próximo ajuste. Deseja sair mesmo assim?')) {
-      button.disabled = false;
-      return;
-    }
-  }
   intentionalSignOut = true;
-  const { error } = await accountSession.client.auth.signOut({ scope: 'local' });
-  if (error) {
+  try {
+    const { error } = await accountSession.client.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+  } catch (error) {
     intentionalSignOut = false;
+    button.disabled = false;
+    console.error('Aurora: não foi possível encerrar a sessão.', error);
     toast('Não foi possível encerrar a sessão. Tente novamente antes de compartilhar este dispositivo.', 'info');
     return;
   }
@@ -9074,6 +10178,59 @@ document.addEventListener('submit', (event) => {
   event.preventDefault();
   event.stopImmediatePropagation();
 }, true);
+function updateSuggestionCount(form) {
+  const textarea = form?.elements?.message;
+  const counter = form?.querySelector('[data-suggestion-count]');
+  if (textarea instanceof HTMLTextAreaElement && counter) {
+    counter.textContent = `${textarea.value.length} / 2000`;
+  }
+}
+
+document.addEventListener('input', (event) => {
+  if (!(event.target instanceof HTMLTextAreaElement) || event.target.name !== 'message') return;
+  if (event.target.closest('[data-footer-suggestion]')) {
+    updateSuggestionCount(event.target.closest('[data-footer-suggestion]'));
+  }
+});
+
+document.addEventListener('reset', (event) => {
+  if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-footer-suggestion]')) return;
+  queueMicrotask(() => updateSuggestionCount(event.target));
+});
+
+document.addEventListener('submit', async (event) => {
+  if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-footer-suggestion]')) return;
+  event.preventDefault();
+  const form = event.target;
+  const submit = form.querySelector('button[type="submit"]');
+  const errorMessage = form.querySelector('[data-suggestion-error]');
+  const status = form.querySelector('[data-suggestion-status]');
+  try {
+    if (!(submit instanceof HTMLButtonElement)) throw new Error('O botão de envio da sugestão não está disponível.');
+    if (!accountSession?.client) throw new Error('Entre na sua conta para enviar uma sugestão.');
+    submit.disabled = true;
+    submit.setAttribute('aria-busy', 'true');
+    if (errorMessage) errorMessage.hidden = true;
+    if (status) status.textContent = 'Enviando…';
+    await submitSuggestion(accountSession.client, form.elements.message.value);
+    form.reset();
+    if (status) status.textContent = 'Sugestão enviada. Obrigada por ajudar o Aurora a melhorar.';
+  } catch (error) {
+    console.error('Aurora: não foi possível enviar a sugestão.', error);
+    if (errorMessage) {
+      errorMessage.textContent = error instanceof TypeError
+        ? error.message
+        : 'Não foi possível enviar agora. Confira sua conexão e tente novamente.';
+      errorMessage.hidden = false;
+    }
+    if (status) status.textContent = '';
+  } finally {
+    if (submit instanceof HTMLButtonElement) {
+      submit.disabled = false;
+      submit.removeAttribute('aria-busy');
+    }
+  }
+});
 
 initializeCustomSelects(document);
 initializeLegalDialogEvents();

@@ -28,16 +28,22 @@ const check = (passed, name, detail = '') => {
 
   const developmentUrl = new URL('/inicio?preview=1', DEV_BASE);
   await page.goto(developmentUrl.toString());
-  await page.getByText('Você está vendo dados de exemplo.', { exact: false }).waitFor({ state: 'visible' });
+  await page.getByText('Dados de exemplo', { exact: false }).waitFor({ state: 'visible' });
   check(await page.locator('.preview-shell').count() === 1, 'prévia local abre a área de demonstração');
 
   const routes = ['inicio', 'planejar', 'financas', 'ciclo', 'habitos', 'config'];
   for (const route of routes) {
-    const link = route === 'config'
-      ? page.locator('.profile-menu-trigger')
-      : page.locator(`.nav a[href="/${route}"]`).first();
-    await link.click();
-    if (route === 'config') await page.locator('#profile-menu a[href="/config"]').click();
+    const direct = page.locator(`.nav a.nav-item[href="/${route}"]:visible`);
+    if (route === 'config') {
+      await page.locator('.mobile-profile-menu .profile-menu-trigger').click();
+      await page.locator('#profile-menu a[href="/ajustes"]').click();
+    } else if (await direct.count()) {
+      await direct.first().click();
+    } else {
+      // No celular, as áreas além das três primeiras ficam dentro do menu Mais.
+      await page.locator('.topbar .nav .profile-menu-trigger:visible').click();
+      await page.locator(`#profile-menu a[href="/${route}"]`).click();
+    }
     await page.waitForFunction((expected) => location.pathname === `/${expected}`, route);
     check(await page.locator('main h1, main h2').count() > 0, `rota ${route} renderiza conteúdo`);
   }
@@ -54,7 +60,7 @@ const check = (passed, name, detail = '') => {
   await page.goto(protectedUrl.toString());
   await page.getByRole('heading', { name: 'Acesso indisponível' }).waitFor({ state: 'visible' });
   check(
-    !(await page.getByText('Você está vendo dados de exemplo.', { exact: false }).count()),
+    !(await page.getByText('Dados de exemplo', { exact: false }).count()),
     'build de produção não ativa a prévia em rota protegida',
   );
   check(

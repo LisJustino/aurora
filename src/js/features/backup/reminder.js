@@ -1,16 +1,23 @@
-export const BACKUP_REMINDER_DAYS = 14;
-export const BACKUP_ACTIVITY_THRESHOLD = 20;
+// Lembrete de backup: aparece quando a última cópia é antiga ou quando já há
+// bastante coisa registrada e nunca houve uma cópia.
+export const BACKUP_REMINDER_DAYS = 30;
+export const BACKUP_SNOOZE_DAYS = 7;
+export const BACKUP_MIN_RECORDS = 20;
 
-export function backupReminderStatus({ lastBackupAt = null, activityAt = [], now = Date.now() }) {
-  const validActivityAt = activityAt.filter((timestamp) => Number.isFinite(timestamp) && timestamp > 0);
-  if (!validActivityAt.length) return null;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const validTime = (value) => (typeof value === 'string' ? Date.parse(value) : NaN);
 
-  const lastBackup = Number.isFinite(lastBackupAt) ? lastBackupAt : null;
-  const reference = lastBackup ?? validActivityAt.reduce((oldest, timestamp) => Math.min(oldest, timestamp), Infinity);
-  const days = Math.floor((now - reference) / 864e5);
-  const activities = validActivityAt.filter((timestamp) => lastBackup === null || timestamp > lastBackup).length;
-  const byActivity = activities >= BACKUP_ACTIVITY_THRESHOLD && days < BACKUP_REMINDER_DAYS;
+export function backupReminder({ lastBackup, snoozedUntil, recordCount, now = Date.now() }) {
+  const snooze = validTime(snoozedUntil);
+  if (Number.isFinite(snooze) && now < snooze) return null;
+  const last = validTime(lastBackup);
+  if (Number.isFinite(last)) {
+    const days = Math.floor((now - last) / DAY_MS);
+    return days >= BACKUP_REMINDER_DAYS ? { never: false, days } : null;
+  }
+  return recordCount >= BACKUP_MIN_RECORDS ? { never: true, days: null } : null;
+}
 
-  if (days < BACKUP_REMINDER_DAYS && !byActivity) return null;
-  return { days: Math.max(0, days), activities, byActivity };
+export function backupSnoozeUntil(now = Date.now()) {
+  return new Date(now + BACKUP_SNOOZE_DAYS * DAY_MS).toISOString();
 }

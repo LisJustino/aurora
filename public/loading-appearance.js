@@ -5,8 +5,18 @@
     ? window.matchMedia('(prefers-color-scheme: dark)')
     : null;
 
-  function applyInitialTheme() {
-    root.setAttribute('data-theme', systemTheme && systemTheme.matches ? 'dark' : 'light');
+  function applyInitialTheme(mode) {
+    var isDark = mode === 'dark'
+      || (mode === 'auto' && Boolean(systemTheme && systemTheme.matches));
+    if (mode === 'auto') {
+      root.removeAttribute('data-theme');
+    } else {
+      root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    }
+    root.style.colorScheme = isDark ? 'dark' : 'light';
+    root.style.backgroundColor = isDark ? '#1c1b19' : '#f5f3ed';
+    var statusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (statusBar) statusBar.content = isDark ? 'black' : 'default';
   }
 
   function syncManifest(mode) {
@@ -21,17 +31,24 @@
   window.auroraManifestTheme = {
     setMode: function (mode) {
       appearanceMode = mode;
+      applyInitialTheme(mode);
       syncManifest(mode);
     }
   };
-  applyInitialTheme();
+  applyInitialTheme(appearanceMode);
   syncManifest(appearanceMode);
-  if (systemTheme && typeof systemTheme.addEventListener === 'function') {
-    systemTheme.addEventListener('change', function () {
-      if (appearanceMode === 'auto') {
-        applyInitialTheme();
-        syncManifest(appearanceMode);
-      }
-    });
+  function syncSystemTheme() {
+    if (appearanceMode !== 'auto') return;
+    applyInitialTheme(appearanceMode);
+    syncManifest(appearanceMode);
   }
+  if (systemTheme) {
+    if (typeof systemTheme.addEventListener === 'function') {
+      systemTheme.addEventListener('change', syncSystemTheme);
+    } else if (typeof systemTheme.addListener === 'function') {
+      systemTheme.addListener(syncSystemTheme);
+    }
+  }
+  window.addEventListener('pageshow', syncSystemTheme);
+  setTimeout(syncSystemTheme, 0);
 })();

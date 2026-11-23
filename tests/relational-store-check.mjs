@@ -30,6 +30,15 @@ assert.match(versionConflictMigration, /replace_missing/i);
 assert.match(versionConflictMigration, /greatest\(clock_timestamp\(\), old\.updated_at \+ interval '1 microsecond'\)/i);
 assert.doesNotMatch(versionConflictMigration, /study_subjects|study_sessions/i);
 assert.doesNotMatch(versionConflictMigration, /''raise exception/i);
+const accountSnapshotMigration = await readFile(
+  new URL('../supabase/migrations/20261121000000_relational_account_snapshot.sql', import.meta.url),
+  'utf8',
+);
+assert.match(accountSnapshotMigration, /load_relational_account\(p_include_cycle boolean default true\)/i);
+assert.match(accountSnapshotMigration, /security invoker/i);
+assert.match(accountSnapshotMigration, /auth\.uid\(\)/i);
+assert.match(accountSnapshotMigration, /grant execute on function public\.load_relational_account\(boolean\) to authenticated/i);
+assert.doesNotMatch(accountSnapshotMigration, /security definer/i);
 const settledDateMigration = await readFile(
   new URL('../supabase/migrations/20261029030000_finance_settled_date.sql', import.meta.url),
   'utf8',
@@ -61,6 +70,19 @@ const taskIconsMigration = await readFile(
 );
 assert.match(taskIconsMigration, /add column if not exists icon_key text/i);
 assert.doesNotMatch(taskIconsMigration, /update\s+public\.tasks/i);
+const taskIntegrationKeysMigration = await readFile(
+  new URL('../supabase/migrations/20261118000000_task_integration_keys.sql', import.meta.url),
+  'utf8',
+);
+assert.match(taskIntegrationKeysMigration, /alter column group_key type text/i);
+assert.match(taskIntegrationKeysMigration, /alter column group_title type text/i);
+assert.doesNotMatch(taskIntegrationKeysMigration, /update\s+public\.tasks/i);
+const legacyTaskMfaPolicyMigration = await readFile(
+  new URL('../supabase/migrations/20261118010000_tasks_legacy_mfa_policy.sql', import.meta.url),
+  'utf8',
+);
+assert.match(legacyTaskMfaPolicyMigration, /drop policy if exists "Owners with MFA access" on public\.tasks/i);
+assert.match(legacyTaskMfaPolicyMigration, /for all to authenticated[\s\S]*auth\.uid\(\).*user_id[\s\S]*with check/i);
 const checkinsMigration = await readFile(
   new URL('../supabase/migrations/20261105100000_daily_checkins.sql', import.meta.url),
   'utf8',
@@ -233,11 +255,17 @@ const state = {
       birthdayCorrectionUsed: false,
       firstStepsDismissed: true,
       firstStepsStarted: true,
-      profileAppearance: { avatar: 'flower', avatarColor: 'sage', greeting: 'oi' },
+      profileAppearance: {
+        avatar: 'flower',
+        avatarColor: 'sage',
+        greeting: 'oi',
+        avatarImage: 'data:image/jpeg;base64,/9j/AAAA',
+      },
+      weeklyReflection: { weekOf: '2026-11-02', text: 'Mais pausas' },
       annualPlans: {
         2027: {
           intention: 'Abrir espaço para o que importa.',
-          goals: [{ id: 'annual-goal-1', title: 'Viajar', action: 'Pesquisar destinos', quarter: 'q2', done: false }],
+          goals: [{ id: 'annual-goal-1', title: 'Viajar', action: 'Pesquisar destinos', quarter: 'q2', done: false, taskId: 'legacy-task-id' }],
         },
       },
       homeLayout: { order: ['today', 'summary', 'quick', 'habits'], visible: ['summary', 'today'] },
@@ -340,6 +368,9 @@ const orderedTables = writes[0].args.p_changes.map((change) => change.table);
 const taskDatabaseId = changeByTable.get('tasks')[0].id;
 assert.equal(changeByTable.get('tasks')[0].legacy_id, 'legacy-task-id');
 assert.equal(changeByTable.get('tasks')[0].icon_key, 'book');
+assert.equal(changeByTable.get('user_settings')[0].preferences.annualPlans[2027].goals[0].taskId, 'legacy-task-id');
+assert.equal(changeByTable.get('weekly_reflections')[0].week_of, '2026-11-02');
+assert.equal(changeByTable.get('weekly_reflections')[0].reflection, 'Mais pausas');
 assert.equal(changeByTable.get('finance_transactions')[0].amount_cents, 1234);
 assert.equal(changeByTable.get('finance_transactions')[0].settled_date, '2026-10-29');
 assert.equal(changeByTable.get('finance_transactions')[1].settled_date, null);
@@ -407,11 +438,14 @@ assert.deepEqual(changeByTable.get('user_settings')[0].preferences.habitWaterGoa
 assert.deepEqual(changeByTable.get('user_settings')[0].preferences.annualPlans, {
   2027: {
     intention: 'Abrir espaço para o que importa.',
-    goals: [{ id: 'annual-goal-1', title: 'Viajar', action: 'Pesquisar destinos', quarter: 'q2', done: false }],
+    goals: [{ id: 'annual-goal-1', title: 'Viajar', action: 'Pesquisar destinos', quarter: 'q2', done: false, taskId: 'legacy-task-id' }],
   },
 });
 assert.deepEqual(changeByTable.get('user_settings')[0].preferences.profileAppearance, {
-  avatar: 'flower', avatarColor: 'sage', greeting: 'oi',
+  avatar: 'flower',
+  avatarColor: 'sage',
+  greeting: 'oi',
+  avatarImage: 'data:image/jpeg;base64,/9j/AAAA',
 });
 assert.deepEqual(changeByTable.get('user_settings')[0].preferences.homeLayout, {
   order: ['today', 'summary', 'quick', 'habits'],
@@ -479,6 +513,8 @@ const loadClient = {
 };
 const loadedState = await new RelationalAccountStore(loadClient, userId).load();
 assert.equal(loadedState.settings.areas.gym, true);
+assert.equal(loadedState.settings.prefs.annualPlans[2027].goals[0].taskId, 'legacy-task-id');
+assert.deepEqual(loadedState.settings.prefs.weeklyReflection, { weekOf: '2026-11-02', text: 'Mais pausas' });
 assert.equal(loadedState.pomodoro.elapsedSeconds, 120);
 assert.equal(loadedState.pomodoro.completedPomodoros, 3);
 assert.deepEqual(loadedState.pomodoro.history, { '2026-10-29': 2 });
@@ -502,12 +538,15 @@ assert.deepEqual(loadedState.checkins, [{
   date: '2026-11-05', energy: 'low', time: '30m', dismissed: false, deferred: ['legacy-task-id'],
 }]);
 assert.deepEqual(loadedState.settings.prefs.profileAppearance, {
-  avatar: 'flower', avatarColor: 'sage', greeting: 'oi',
+  avatar: 'flower',
+  avatarColor: 'sage',
+  greeting: 'oi',
+  avatarImage: 'data:image/jpeg;base64,/9j/AAAA',
 });
 assert.deepEqual(loadedState.settings.prefs.annualPlans, {
   2027: {
     intention: 'Abrir espaço para o que importa.',
-    goals: [{ id: 'annual-goal-1', title: 'Viajar', action: 'Pesquisar destinos', quarter: 'q2', done: false }],
+    goals: [{ id: 'annual-goal-1', title: 'Viajar', action: 'Pesquisar destinos', quarter: 'q2', done: false, taskId: 'legacy-task-id' }],
   },
 });
 assert.deepEqual(loadedState.settings.prefs.homeLayout, {
@@ -593,6 +632,9 @@ const restrictedLoadClient = {
     return query;
   },
   async rpc(_name, args) {
+    if (_name === 'load_relational_account') {
+      return { data: null, error: { code: 'PGRST202', message: 'function not found' } };
+    }
     restrictedChanges = args.p_changes;
     return {
       data: args.p_changes.map(({ table, rows }) => ({
@@ -776,6 +818,36 @@ assert.equal(loaded.settings.onboardingComplete, true);
 assert.equal(loaded.settings.introSeen, true);
 assert.deepEqual(loaded.settings.areas, { finances: true });
 
+const snapshotTableNames = [
+  'profiles', 'user_settings', 'task_lists', 'tags', 'tasks', 'subtasks',
+  'task_tag_assignments', 'weekly_reflections', 'daily_checkins', 'timer_state',
+  'pomodoro_daily_stats', 'habits', 'habit_logs', 'water_logs', 'gym_templates',
+  'gym_template_exercises', 'gym_logs', 'finance_accounts', 'finance_recurrences',
+  'finance_transactions', 'finance_budgets', 'finance_goals', 'cycle_periods',
+  'cycle_days', 'weight_logs', 'trash_records',
+];
+for (const table of snapshotTableNames) {
+  assert.ok(accountSnapshotMigration.includes(`'${table}'`), `o snapshot deve incluir ${table}`);
+}
+const snapshotData = Object.fromEntries(snapshotTableNames.map((table) => [table, accountRows[table] || []]));
+const snapshotCalls = [];
+const snapshotStore = new RelationalAccountStore({
+  async rpc(name, args) {
+    snapshotCalls.push({ name, args });
+    return { data: snapshotData, error: null };
+  },
+  from() {
+    throw new Error('A leitura agrupada não deve consultar tabelas individualmente.');
+  },
+}, userId);
+const snapshotState = await snapshotStore.load({ includeCycle: false });
+assert.deepEqual(snapshotCalls, [{ name: 'load_relational_account', args: { p_include_cycle: false } }]);
+assert.equal(snapshotState.tasks.length, 2);
+assert.equal(snapshotState.tasks[0].title, 'Tarefa válida');
+assert.equal(snapshotStore.rowVersions.get('tasks').get(snapshotState.tasks[0].id), versionStamp);
+assert.deepEqual(snapshotState.cycle, []);
+assert.deepEqual(snapshotState.cycleLog, {});
+
 const recoveryCalls = [];
 let recoveryAttempts = 0;
 const recoveryClient = {
@@ -786,6 +858,9 @@ const recoveryClient = {
     };
   },
   async rpc(name, args) {
+    if (name === 'load_relational_account') {
+      return { data: null, error: { code: 'PGRST202', message: 'function not found' } };
+    }
     recoveryCalls.push({ name, args });
     recoveryAttempts += 1;
     if (recoveryAttempts === 1) {
