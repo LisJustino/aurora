@@ -73,6 +73,7 @@ import {
   setRenderedRoute,
   setRenderFinanceView,
   settingsDraftDirty,
+  plannedTasks,
   settingsView,
   syncState,
   toastController,
@@ -233,7 +234,7 @@ export function render() {
     const day = today();
     void updateAppIconBadge(
       homeBadgeCount({
-        tasks: S.tasks,
+        tasks: plannedTasks(),
         habits: S.habits,
         day,
         weekday: pk(day).getDay(),

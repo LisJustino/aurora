@@ -81,6 +81,12 @@ export const AREA_GUIDES = {
         where: 'Aba Calendário',
       },
       {
+        icon: 'note',
+        title: 'Listas',
+        text: 'Monte listas de mercado, presentes ou mala. Escreva o item e aperte Enter, ou cole vários de uma vez, um por linha. Os itens não entram nas suas tarefas.',
+        where: 'Aba Listas',
+      },
+      {
         icon: 'chart',
         title: 'Revisão semanal',
         text: 'Veja o que foi concluído na semana, reorganize o que ficou pendente e registre uma reflexão rápida antes da próxima semana.',
@@ -93,8 +99,8 @@ export const AREA_GUIDES = {
         text: 'Use Nova tarefa para preencher prazo, prioridade, repetição e etiquetas, ou clique em Várias para lançar uma lista inteira de uma vez.',
       },
       {
-        title: 'Alterne entre as 4 visões',
-        text: 'Use Tarefas para executar, Calendário para ver prazos e Google Agenda, Plano anual para metas maiores e Revisão para fechar a semana.',
+        title: 'Alterne entre as visões',
+        text: 'Use Tarefas para executar, Listas para compras e lembretes soltos, Calendário para ver prazos e Google Agenda, Plano anual para metas maiores e Revisão para fechar a semana.',
       },
       {
         title: 'Mantenha tudo em movimento',

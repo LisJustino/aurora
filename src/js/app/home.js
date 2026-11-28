@@ -28,10 +28,10 @@ import { UPCOMING_WINDOW_DAYS, upcomingDueItems } from './finance-view.js';
 import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { taskRow } from './render.js';
 import { areaGuideButton, areaOn, cap, empty, profileAvatarMarkup, profileGreeting } from './shell.js';
-import { accountSession, S, settingsView, ui } from './state.js';
+import { accountSession, plannedTasks, S, settingsView, ui } from './state.js';
 
 // Páginas: Início, Planejar, Foco
-export const todayTasks = () => selectTodayTasks(S.tasks, today());
+export const todayTasks = () => selectTodayTasks(plannedTasks(), today());
 export const habitCompletedFor = (habit, day) => habitIsComplete(habit, day);
 const sampleBanner = () =>
   S.settings.prefs.sample
@@ -52,7 +52,7 @@ function homeInboxReminder(tasks) {
 
 function homeUpcomingTasks() {
   const endDate = addDays(today(), 7);
-  const upcoming = S.tasks
+  const upcoming = plannedTasks()
     .filter((task) => !task.done && task.dueDate > today() && task.dueDate <= endDate)
     .sort(
       (left, right) =>
@@ -229,7 +229,7 @@ export function viewInicio() {
   const overdue = pend.filter((t) => t.dueDate < todayKey);
   const dueToday = pend.filter((t) => t.dueDate === todayKey);
   const completed = tt.filter((t) => t.done);
-  const inbox = S.tasks.filter((t) => !t.dueDate && !t.done);
+  const inbox = plannedTasks().filter((t) => !t.dueDate && !t.done);
   const optionalAreas = areaTiles();
   const homePrefs = settingsView().prefs;
   const homeLayout = homePrefs.homeLayout;
@@ -301,7 +301,7 @@ export function viewInicio() {
         }
       : null,
   });
-  const weekProgress = weeklyReview(S.tasks, [], todayKey).tasks;
+  const weekProgress = weeklyReview(plannedTasks(), [], todayKey).tasks;
   const upcomingDue = showFinanceSummary ? upcomingDueItems() : [];
   const financeUpcoming = upcomingDue.length
     ? {

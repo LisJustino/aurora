@@ -1,8 +1,9 @@
-import { h } from '../utils/dom.js';
+import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { isoDay, today } from '../utils/dates.js';
 import { filteredTasks as selectFilteredTasks } from '../features/planning/task-selection.js';
 import { filterAnnualPlanIdeas } from '../features/planning/annual-plan.js';
+import { SIMPLE_LIST_COLORS, simpleListColor, simpleListIcon } from '../features/planning/simple-lists.js';
 import {
   renderGoogleCalendarPlanPanel,
   renderPlanningView,
@@ -19,7 +20,7 @@ import {
 } from './google-agenda.js';
 import { taskRow } from './render.js';
 import { areaEmpty, areaPageTitle, cap, weeklyReviewView } from './shell.js';
-import { allTags, S, ui, weekStartDay } from './state.js';
+import { allTags, plannedTasks, S, ui, weekStartDay } from './state.js';
 
 const FILTERS = [
   ['todas', 'Todas'],
@@ -55,7 +56,7 @@ export function showMoreResults(name, selector, renderResults) {
 }
 export function filteredTasks() {
   return selectFilteredTasks(
-    S.tasks.filter((task) => !String(task.groupId || '').startsWith('google-calendar:')),
+    plannedTasks().filter((task) => !String(task.groupId || '').startsWith('google-calendar:')),
     ui.filters,
     today(),
     { normalize: norm, orderOf },
@@ -69,7 +70,7 @@ export function taskListHtml() {
   const page = listPage('tasks', JSON.stringify([f, ui.filters.q, sort]));
   const r = all.slice(0, page.limit);
   if (!r.length && !events.length) {
-    const hasTasks = S.tasks.length > 0;
+    const hasTasks = plannedTasks().length > 0;
     const hasFilters = f !== 'todas' || ui.filters.q.trim() !== '';
     const actions = hasTasks
       ? hasFilters
@@ -143,104 +144,201 @@ export function taskListHtml() {
       : '';
   })}</div>${more}`;
 }
+function listItemsOf(name) {
+  return S.tasks.filter((task) => task.list === name);
+}
+function listItemRow(task) {
+  if (ui.editingListItem === task.id) {
+    return h`<li class="list-item is-editing" data-k="${task.id}">
+      <form id="planning-list-item-edit" class="list-item-edit" data-form="planning-list-item-rename"
+        data-id="${task.id}">
+        <label class="sr" for="planning-list-item-edit-title">Editar item</label>
+        <input id="planning-list-item-edit-title" name="title" type="text" maxlength="120"
+          value="${task.title}" autocomplete="off" required>
+        <button type="submit" class="ibtn" aria-label="Salvar item" title="Salvar">${icon('check', 18)}</button>
+        <button type="button" class="ibtn" data-action="planning-list-item-edit-cancel"
+          aria-label="Cancelar edição" title="Cancelar">${icon('close', 18)}</button>
+      </form>
+    </li>`;
+  }
+  return h`<li class="list-item ${task.done ? 'done' : ''}" data-k="${task.id}">
+    <button type="button" class="list-check" role="checkbox" aria-checked="${String(task.done)}"
+      aria-label="${task.done ? 'Desmarcar' : 'Marcar'}: ${task.title}" data-action="toggle"
+      data-id="${task.id}"><span>${icon('check', 13)}</span></button>
+    <button type="button" class="list-item-title" data-action="planning-list-item-edit" data-id="${task.id}"
+      aria-label="Editar: ${task.title}">${task.title}</button>
+    <button type="button" class="ibtn list-item-delete" data-action="planning-list-item-delete"
+      data-id="${task.id}" aria-label="Apagar: ${task.title}" title="Apagar">${icon('close', 15)}</button>
+  </li>`;
+}
+function listTileStyle(list, index) {
+  return raw(`style="--list-c:${simpleListColor(list, index)}"`);
+}
+function listTile(list, index, activeName) {
+  const items = listItemsOf(list.name).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const open = items.filter((task) => !task.done);
+  const preview = open.slice(0, 3);
+  const active = list.name === activeName;
+  return h`<li><button type="button" class="list-tile ${active ? 'is-active' : ''}" ${listTileStyle(list, index)}
+    ${active ? raw('aria-current="true"') : ''} data-action="planning-list-select" data-name="${list.name}"
+    aria-label="${list.name}: ${
+      items.length
+        ? open.length
+          ? `${open.length} ${plural(open.length, 'item pendente', 'itens pendentes')}`
+          : 'tudo marcado'
+        : 'vazia'
+    }">
+    <span class="list-tile-top">
+      <span class="list-tile-icon" aria-hidden="true">${icon(simpleListIcon(list.name), 17)}</span>
+      <span class="list-tile-count" aria-hidden="true">${
+        items.length ? (open.length ? open.length : icon('check', 16)) : ''
+      }</span>
+    </span>
+    <span class="list-tile-name">${list.name}</span>
+    <span class="list-tile-preview" aria-hidden="true">${
+      preview.length
+        ? h`${preview.map((task) => h`<span>${task.title}</span>`)}${
+            open.length > preview.length ? h`<span class="more">+${open.length - preview.length}</span>` : ''
+          }`
+        : h`<span class="muted-line">${items.length ? 'Tudo marcado' : 'Vazia'}</span>`
+    }</span>
+  </button></li>`;
+}
+function listsIndex(lists, activeName) {
+  return h`<div class="lists-index" aria-label="Suas listas">
+    <ul class="list-tiles">
+      ${lists.map((list, index) => listTile(list, index, activeName))}
+      <li>${
+        ui.creatingTaskList
+          ? h`<form id="planning-list-create" class="list-tile list-tile-create" data-form="planning-list-create">
+              <label class="list-tile-name" for="planning-new-list">Nova lista</label>
+              <input id="planning-new-list" name="name" type="text" maxlength="30"
+                autocomplete="off" placeholder="Ex.: Feira de sábado" enterkeyhint="done" required>
+              <span class="list-tile-create-actions">
+                <button type="button" class="btn sm ghost" data-action="planning-list-create-cancel">Cancelar</button>
+                <button type="submit" class="btn sm primary">Criar</button>
+              </span>
+            </form>`
+          : h`<button type="button" class="list-tile list-tile-new" data-action="planning-list-create-mode">
+              <span class="list-tile-icon" aria-hidden="true">${icon('plus', 18)}</span>
+              <span class="list-tile-name">Nova lista</span>
+            </button>`
+      }</li>
+    </ul>
+  </div>`;
+}
+function listDetail(lists, activeName) {
+  const index = lists.findIndex((list) => list.name === activeName);
+  const list = lists[index];
+  const color = simpleListColor(list, index);
+  const items = listItemsOf(activeName).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const openItems = items.filter((task) => !task.done);
+  const doneItems = items
+    .filter((task) => task.done)
+    .sort((a, b) => String(b.doneAt || '').localeCompare(String(a.doneAt || '')));
+  const pct = items.length ? Math.round((doneItems.length / items.length) * 100) : 0;
+  return h`<div class="list-detail" ${listTileStyle(list, index)} aria-label="${activeName}">
+    <header class="list-detail-head">
+      <button type="button" class="ibtn list-detail-back" data-action="planning-list-back"
+        aria-label="Voltar para as listas" title="Voltar">${icon('chevLeft', 20)}</button>
+      <span class="list-tile-icon" aria-hidden="true">${icon(simpleListIcon(activeName), 18)}</span>
+      ${
+        ui.editingTaskList
+          ? h`<form id="planning-list-rename" class="list-rename" data-form="planning-list-rename"
+              data-name="${activeName}">
+              <label class="sr" for="planning-list-rename-name">Nome da lista</label>
+              <input id="planning-list-rename-name" name="name" type="text" maxlength="30"
+                value="${activeName}" autocomplete="off" required>
+              <button type="submit" class="ibtn" aria-label="Salvar nome" title="Salvar">${icon('check', 18)}</button>
+              <button type="button" class="ibtn" data-action="planning-list-rename-cancel"
+                aria-label="Cancelar" title="Cancelar">${icon('close', 18)}</button>
+            </form>`
+          : h`<h3 class="list-detail-title">${activeName}</h3>
+            ${
+              items.length
+                ? h`<span class="list-ring" role="img" aria-label="${doneItems.length} de ${items.length} marcados"
+                    style="--pct:${pct}"><span>${doneItems.length}/${items.length}</span></span>`
+                : ''
+            }
+            <details class="task-menu list-detail-menu">
+              <summary class="ibtn task-menu-trigger" aria-label="Opções da lista ${activeName}"
+                title="Opções da lista">${icon('more', 18)}</summary>
+              <div class="task-menu-panel" role="group" aria-label="Opções da lista">
+                <div class="list-color-picker" role="group" aria-label="Cor da lista">${SIMPLE_LIST_COLORS.map(
+                  (option) => h`<button type="button" class="list-swatch" style="--sw:${option.value}"
+                    aria-label="Cor ${option.label}" aria-pressed="${String(option.value === color)}"
+                    data-action="planning-list-color" data-name="${activeName}"
+                    data-color="${option.value}"></button>`,
+                )}</div>
+                <hr class="task-menu-sep">
+                <button type="button" class="task-menu-item" data-action="planning-list-rename-mode">${icon(
+                  'pencil',
+                  15,
+                )}<span>Renomear</span></button>
+                ${
+                  doneItems.length
+                    ? h`<button type="button" class="task-menu-item" data-action="planning-list-reopen-completed"
+                        data-name="${activeName}">${icon('undo', 15)}<span>Desmarcar todos</span></button>
+                      <button type="button" class="task-menu-item" data-action="planning-list-clear-completed"
+                        data-name="${activeName}">${icon('check', 15)}<span>Apagar marcados</span></button>`
+                    : ''
+                }
+                ${
+                  lists.length > 1
+                    ? h`<hr class="task-menu-sep"><button type="button" class="task-menu-item is-danger"
+                        data-action="planning-list-delete" data-name="${activeName}">${icon(
+                          'trash',
+                          15,
+                        )}<span>Excluir lista</span></button>`
+                    : ''
+                }
+              </div>
+            </details>`
+      }
+    </header>
+
+    <form class="list-add" data-form="planning-list-item" data-list="${activeName}">
+      <label class="sr" for="planning-list-item-title">Adicionar itens em ${activeName}</label>
+      <span class="list-add-icon" aria-hidden="true">${icon('plus', 16)}</span>
+      <textarea id="planning-list-item-title" name="items" rows="1" maxlength="4000" data-autogrow
+        data-enter-submit autocomplete="off" enterkeyhint="done" placeholder="Adicionar item"
+        aria-describedby="planning-list-item-hint" required></textarea>
+      <button type="submit" class="ibtn list-add-submit" aria-label="Adicionar"
+        title="Adicionar">${icon('arrowUp', 18)}</button>
+    </form>
+    <p id="planning-list-item-hint" class="list-add-hint ${items.length ? 'sr' : ''}">Escreva e aperte Enter.
+      Pode colar vários itens de uma vez, um por linha.</p>
+
+    ${
+      openItems.length
+        ? h`<ul class="list-items" aria-label="Itens para marcar">${openItems.map(listItemRow)}</ul>`
+        : items.length
+          ? h`<p class="list-all-done"><span>${icon('check', 18)}</span>Tudo marcado nesta lista.</p>`
+          : ''
+    }
+    ${
+      doneItems.length
+        ? h`<details class="list-done" ${ui.listDoneOpen === false ? '' : raw('open')} data-list-done>
+            <summary>Marcados <span class="n">${doneItems.length}</span>${icon(
+              'chevDown',
+              16,
+              'list-done-chev',
+            )}</summary>
+            <ul class="list-items">${doneItems.map(listItemRow)}</ul>
+          </details>`
+        : ''
+    }
+  </div>`;
+}
 export function taskListsHtml() {
   const lists = S.settings.lists || [];
-  if (!lists.length) return areaEmpty('Nenhuma lista disponível.', 'Crie uma lista para começar.', '', 'list', 'h3');
-  const names = S.settings.lists.map((list) => list.name);
-  if (!names.includes(ui.taskListName)) ui.taskListName = names[0];
-
-  const activeName = ui.taskListName;
-  const items = S.tasks
-    .filter((task) => task.list === activeName)
-    .sort((a, b) => Number(a.done) - Number(b.done) || (a.order ?? 0) - (b.order ?? 0));
-  const openItems = items.filter((task) => !task.done);
-  const doneItems = items.filter((task) => task.done);
-
-  return h`<section class="simple-lists" aria-label="Listas simples">
-    <div class="simple-lists-toolbar">
-      <div class="simple-list-tabs" role="group" aria-label="Escolher lista">${S.settings.lists.map((list) => {
-        const count = S.tasks.filter((task) => task.list === list.name && !task.done).length;
-        return h`<button type="button" class="simple-list-tab ${list.name === activeName ? 'is-active' : ''}"
-            aria-pressed="${String(list.name === activeName)}"
-            data-action="planning-list-select" data-name="${list.name}"><span>${list.name}</span><span
-            class="simple-list-tab-count">${count}</span></button>`;
-      })}</div>
-      <form class="simple-list-create" data-form="planning-list-create">
-        <label class="sr" for="planning-new-list">Nova lista</label>
-        <input id="planning-new-list" name="name" type="text" maxlength="30"
-          autocomplete="off" placeholder="Ex.: Feira de sábado" required>
-        <button type="submit" class="btn">${icon('plus', 16)}Criar lista</button>
-      </form>
-    </div>
-
-    <div class="simple-list-panel" role="tabpanel" aria-label="${activeName}">
-      <header class="simple-list-heading">
-        <div class="simple-list-title">
-          <p class="section-kicker">LISTA</p>
-          ${
-            ui.editingTaskList
-              ? h`<form id="planning-list-rename" class="simple-list-rename" data-form="planning-list-rename"
-                  data-name="${activeName}">
-                  <label class="sr" for="planning-list-rename-name">Nome da lista</label>
-                  <input id="planning-list-rename-name" name="name" type="text" maxlength="30"
-                    value="${activeName}" required>
-                  <button type="submit" class="btn sm primary">Salvar</button>
-                  <button type="button" class="btn sm ghost" data-action="planning-list-rename-cancel">Cancelar</button>
-                </form>`
-              : h`<h3>${activeName}</h3>`
-          }
-        </div>
-        <div class="simple-list-heading-actions">
-          <span class="pill">${openItems.length} ${plural(openItems.length, 'pendente', 'pendentes')}</span>
-          ${
-            !ui.editingTaskList
-              ? h`<button type="button" class="ibtn" data-action="planning-list-rename-mode"
-                    aria-label="Renomear lista ${activeName}" title="Renomear lista">${icon('pencil', 17)}</button>
-                  ${
-                    lists.length > 1
-                      ? h`<button type="button" class="ibtn" data-action="planning-list-delete"
-                          data-name="${activeName}" aria-label="Excluir lista ${activeName}" title="Excluir lista">${icon('trash', 17)}</button>`
-                      : ''
-                  }`
-              : ''
-          }
-        </div>
-      </header>
-
-      <form class="simple-list-add" data-form="planning-list-item" data-list="${activeName}">
-        <label class="sr" for="planning-list-item-title">Novo item</label>
-        <textarea id="planning-list-item-title" name="items" rows="2" maxlength="4000"
-          autocomplete="off" placeholder="Escreva ou cole itens, um por linha&#10;Ex.: café, frutas, pão" required></textarea>
-        <div class="simple-list-add-actions">
-          <span class="small muted">Um por linha · até 30 itens</span>
-          <button type="submit" class="btn primary">${icon('plus', 16)}Adicionar itens</button>
-        </div>
-      </form>
-
-      ${
-        openItems.length
-          ? h`<ul class="list simple-list-items" aria-label="Itens pendentes">${openItems.map(taskRow)}</ul>`
-          : h`<div class="simple-list-empty">${areaEmpty(
-              'Nenhum item pendente.',
-              'Adicione o que você precisa lembrar nesta lista.',
-              '',
-              'list',
-              'h4',
-            )}</div>`
-      }
-      ${
-        doneItems.length
-          ? h`<details class="simple-list-completed">
-              <summary>Concluídos <span class="n">${doneItems.length}</span></summary>
-              <button type="button" class="btn sm ghost simple-list-reopen"
-                data-action="planning-list-reopen-completed" data-name="${activeName}">
-                ${icon('undo', 14)}Reabrir todos
-              </button>
-              <ul class="list simple-list-items">${doneItems.map(taskRow)}</ul>
-            </details>`
-          : ''
-      }
-    </div>
+  const names = lists.map((list) => list.name);
+  if (names.length && !names.includes(ui.taskListName)) ui.taskListName = names[0];
+  const activeName = names.length ? ui.taskListName : '';
+  return h`<section class="lists-view ${ui.taskListOpen && activeName ? 'is-detail' : ''}"
+    aria-label="Listas">
+    ${listsIndex(lists, activeName)}
+    ${activeName ? listDetail(lists, activeName) : ''}
   </section>`;
 }
 export function viewPlanejar() {

@@ -31,7 +31,7 @@ export function renderPlanningView({
   const annualPlanView = () => renderAnnualPlanView({ S, ui, plural, today });
   const views = [
     ['lista', 'Tarefas', 'list'],
-    ['listas', 'Listas', 'list'],
+    ['listas', 'Listas', 'note'],
     ['anual', 'Plano anual', 'target'],
     ['calendario', 'Calendário', 'calendar'],
     ['revisao', 'Revisão', 'chart'],

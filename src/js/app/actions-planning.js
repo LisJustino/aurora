@@ -2,7 +2,7 @@ import { $ } from '../utils/dom.js';
 import { addDays, isDay, shortDate, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { taskIconKey } from '../features/planning/task-icons.js';
-import { simpleListNameKey } from '../features/planning/simple-lists.js';
+import { isSimpleListItem, SIMPLE_LIST_COLORS, simpleListNameKey } from '../features/planning/simple-lists.js';
 import { ANNUAL_PLAN_IDEA_CATEGORIES, ANNUAL_PLAN_IDEAS } from '../features/planning/annual-plan.js';
 import { MAX_COUNT_TARGET } from '../features/planning/goal-progress.js';
 import { playMotion, prefersReducedMotion } from '../utils/motion.js';
@@ -37,15 +37,95 @@ import { findTask, mkTask, openTaskDialog, toast } from './samples-backup.js';
 import { completionFeedback, vibrateFeedback } from './shell.js';
 import { S, settingsView, ui, weekStartDay } from './state.js';
 
+const findSimpleList = (name) =>
+  S.settings.lists?.find((list) => simpleListNameKey(list.name) === simpleListNameKey(name));
+
 export const PLANNING_ACTIONS = {
   'planning-list-select': (el) => {
-    const name = S.settings.lists?.find(
-      (list) => simpleListNameKey(list.name) === simpleListNameKey(el.dataset.name),
-    )?.name;
+    const name = findSimpleList(el.dataset.name)?.name;
     if (!name) return;
     ui.taskListName = name;
+    ui.taskListOpen = true;
     ui.editingTaskList = false;
+    ui.creatingTaskList = false;
+    ui.editingListItem = '';
     render();
+    requestAnimationFrame(() => {
+      const view = document.querySelector('.lists-view');
+      if (view && view.getBoundingClientRect().top < 0) view.scrollIntoView({ block: 'start' });
+      if (window.matchMedia('(width > 900px)').matches) document.querySelector('#planning-list-item-title')?.focus();
+    });
+  },
+  'planning-list-color': (el) => {
+    const list = findSimpleList(el.dataset.name);
+    const color = SIMPLE_LIST_COLORS.find((option) => option.value === el.dataset.color)?.value;
+    if (!list || !color || list.color === color) return;
+    const snapshot = snapshotSlices(['settings']);
+    S.settings.lists = S.settings.lists.map((item) => (item === list ? { ...item, color } : item));
+    if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a cor da lista')) return;
+    render();
+  },
+  'planning-list-back': () => {
+    ui.taskListOpen = false;
+    ui.editingTaskList = false;
+    ui.editingListItem = '';
+    render();
+  },
+  'planning-list-create-mode': () => {
+    ui.creatingTaskList = true;
+    render();
+    requestAnimationFrame(() => document.querySelector('#planning-new-list')?.focus());
+  },
+  'planning-list-create-cancel': () => {
+    ui.creatingTaskList = false;
+    render();
+  },
+  'planning-list-item-edit': (el) => {
+    const task = findTask(el.dataset.id);
+    if (!task || !isSimpleListItem(task)) return;
+    ui.editingListItem = task.id;
+    render();
+    requestAnimationFrame(() => {
+      const input = document.querySelector('#planning-list-item-edit-title');
+      input?.focus();
+      input?.setSelectionRange(input.value.length, input.value.length);
+    });
+  },
+  'planning-list-item-edit-cancel': () => {
+    ui.editingListItem = '';
+    render();
+  },
+  'planning-list-item-delete': (el) => {
+    const task = findTask(el.dataset.id);
+    if (!task) return;
+    const index = S.tasks.indexOf(task);
+    const entry = moveRecordsToTrash(
+      `Item de lista: ${task.title}`,
+      [createTrashRecord('tasks', task.id, index, task)],
+      ['tasks'],
+      () => {
+        S.tasks.splice(index, 1);
+      },
+    );
+    if (!entry) return;
+    render();
+    toast('Item apagado.', 'action', () => restoreTrashEntry(entry.id));
+  },
+  'planning-list-clear-completed': (el) => {
+    const list = findSimpleList(el.dataset.name);
+    if (!list) return;
+    const completed = S.tasks.filter((task) => task.done && task.list === list.name);
+    if (!completed.length) return;
+    const ids = new Set(completed.map((task) => task.id));
+    const records = completed.map((task) => createTrashRecord('tasks', task.id, S.tasks.indexOf(task), task));
+    const entry = moveRecordsToTrash(`Itens marcados de ${list.name} (${completed.length})`, records, ['tasks'], () => {
+      S.tasks = S.tasks.filter((task) => !ids.has(task.id));
+    });
+    if (!entry) return;
+    render();
+    toast(`${completed.length} ${plural(completed.length, 'item apagado', 'itens apagados')}.`, 'action', () =>
+      restoreTrashEntry(entry.id),
+    );
   },
   'planning-list-reopen-completed': (el) => {
     const list = S.settings.lists?.find((item) => simpleListNameKey(item.name) === simpleListNameKey(el.dataset.name));
@@ -91,34 +171,40 @@ export const PLANNING_ACTIONS = {
     render();
   },
   'planning-list-delete': (el) => {
-    const list = S.settings.lists?.find((item) => simpleListNameKey(item.name) === simpleListNameKey(el.dataset.name));
+    const list = findSimpleList(el.dataset.name);
     if (!list || S.settings.lists.length < 2) return;
-    const fallback = S.settings.lists.find((item) => item !== list);
-    if (!fallback) return;
+    const items = S.tasks.filter((task) => task.list === list.name);
     if (ui.confirmedAction !== 'planning-list-delete') {
       return requestActionConfirmation(
         'planning-list-delete',
-        { name: list.name, fallback: fallback.name },
+        { name: list.name },
         'Excluir lista?',
-        `A lista “${list.name}” será removida. Os itens existentes serão mantidos em “${fallback.name}”.`,
+        items.length
+          ? `A lista “${list.name}” e ${plural(items.length, 'o item dela', `os ${items.length} itens dela`)} ` +
+              'serão apagados.'
+          : `A lista “${list.name}” será apagada.`,
         'Excluir lista',
       );
     }
-    const currentList = S.settings.lists.find((item) => simpleListNameKey(item.name) === simpleListNameKey(list.name));
-    const destination = S.settings.lists.find(
-      (item) => simpleListNameKey(item.name) === simpleListNameKey(fallback.name),
-    );
-    if (!currentList || !destination || S.settings.lists.length < 2) return;
+    const position = S.settings.lists.indexOf(list);
+    const removed = items.map((task) => ({ task, index: S.tasks.indexOf(task) }));
     const snapshot = snapshotSlices(['settings', 'tasks']);
-    S.settings.lists = S.settings.lists.filter((item) => item !== currentList);
-    S.tasks.forEach((task) => {
-      if (simpleListNameKey(task.list) === simpleListNameKey(currentList.name)) task.list = destination.name;
-    });
-    ui.taskListName = destination.name;
+    S.settings.lists = S.settings.lists.filter((item) => item !== list);
+    S.tasks = S.tasks.filter((task) => task.list !== list.name);
+    ui.taskListName = S.settings.lists[Math.max(0, position - 1)]?.name || '';
+    ui.taskListOpen = false;
     ui.editingTaskList = false;
     if (!saveSlicesWithRollback(['settings', 'tasks'], snapshot, true, 'a exclusão da lista')) return;
     render();
-    toast(`Itens mantidos em “${destination.name}”.`, 'success');
+    toast(`Lista “${list.name}” excluída.`, 'action', () => {
+      if (findSimpleList(list.name)) return;
+      const undoSnapshot = snapshotSlices(['settings', 'tasks']);
+      S.settings.lists.splice(Math.min(position, S.settings.lists.length), 0, list);
+      removed.forEach(({ task, index }) => S.tasks.splice(Math.min(index, S.tasks.length), 0, task));
+      ui.taskListName = list.name;
+      ui.taskListOpen = true;
+      if (saveSlicesWithRollback(['settings', 'tasks'], undoSnapshot, true, 'a restauração da lista')) render();
+    });
   },
   'edit-task': (el) => {
     const task = findTask(el.dataset.id);
@@ -188,6 +274,16 @@ export const PLANNING_ACTIONS = {
   toggle: (el) => {
     const task = findTask(el.dataset.id);
     if (!task) return;
+    if (isSimpleListItem(task)) {
+      // Item de lista: marcar é rápido e frequente, sem aviso nem animação de tarefa.
+      const snapshot = snapshotSlices(['tasks']);
+      task.done = !task.done;
+      task.doneAt = task.done ? new Date().toISOString() : undefined;
+      if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a marcação do item')) return;
+      vibrateFeedback('light');
+      render();
+      return;
+    }
     const wasDone = task.done,
       previousDoneAt = task.doneAt,
       completing = !task.done;

@@ -25,7 +25,7 @@ import { habitCompletedFor } from './home.js';
 import { Persist } from './persistence.js';
 import { modeBtn, taskRow } from './render.js';
 import { toast } from './samples-backup.js';
-import { accountSession, S, syncState, ui, updateSettingsDraft, weekStartDay } from './state.js';
+import { accountSession, plannedTasks, S, syncState, ui, updateSettingsDraft, weekStartDay } from './state.js';
 
 /* Ícones: src/js/utils/icons.js */
 const GRAD = raw(
@@ -338,7 +338,7 @@ function persistenceStatus() {
 export function weeklyReviewView() {
   const waterGoal = waterGoalForHabit(S.habits.find(isWaterHabit), S.settings.prefs.waterGoalMl);
   const review = weeklyReview(
-    S.tasks,
+    plannedTasks(),
     S.habits,
     today(),
     weekStartDay(),

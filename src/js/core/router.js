@@ -1,25 +1,6 @@
 const APP_ROUTES = new Set(['inicio', 'planejar', 'financas', 'habitos', 'ciclo', 'config']);
 const ACCOUNT_ROUTES = new Set(['entrar', 'criar-conta', 'esqueci-senha', 'nova-senha']);
-const SETTINGS_SECTION_PATHS = Object.freeze({
-  profile: 'perfil',
-  personalization: 'aparencia',
-  home: 'inicio',
-  'areas-navigation': 'areas',
-  data: 'dados',
-  calendars: 'agendas',
-  'mental-health': 'apoio',
-  account: 'conta',
-});
-const SETTINGS_PATH_SECTIONS = Object.freeze(
-  Object.fromEntries(Object.entries(SETTINGS_SECTION_PATHS).map(([section, path]) => [path, section])),
-);
-const LEGACY_SETTINGS_SECTIONS = Object.freeze({
-  appearance: 'personalization',
-  preferences: 'personalization',
-  calendar: 'personalization',
-  areas: 'areas-navigation',
-  navigation: 'areas-navigation',
-});
+import { SETTINGS_SECTION_PATHS, SETTINGS_PATH_SECTIONS, LEGACY_SETTINGS_SECTIONS } from '../constants/ui.js';
 
 function routeParts(value) {
   const [route = '', query = ''] = String(value || '').split('?');

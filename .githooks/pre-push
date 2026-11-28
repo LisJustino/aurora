@@ -1,5 +1,6 @@
 #!/bin/sh
 set -e
+node tests/modules-check.mjs
 npm run lint
 npm run format:check
 npm run build

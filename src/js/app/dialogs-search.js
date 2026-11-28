@@ -1,0 +1,216 @@
+import { esc, h, raw } from '../utils/dom.js';
+import { icon } from '../utils/icons.js';
+import { isWaterHabit } from '../features/habits/model.js';
+import { searchRecords } from '../features/search/search.js';
+import { norm } from './core.js';
+import { CYC, cycLabel, isBleeding } from './cycle.js';
+import { relationalDataWipeScope } from './settings.js';
+import { areaEmpty, areaOn } from './shell.js';
+import { S, ui } from './state.js';
+import { dlgWrap, closeBtn } from './dialogs.js';
+
+// Busca geral e apagar dados
+function highlightSearchText(value, query) {
+  const text = String(value || '');
+  const needle = norm(query);
+  if (!needle) return h`${text}`;
+  const chars = Array.from(text);
+  const positions = [];
+  let folded = '';
+  chars.forEach((character, index) => {
+    const normalized = norm(character);
+    folded += normalized;
+    for (let offset = 0; offset < normalized.length; offset += 1) positions.push(index);
+  });
+  const tokens = folded.includes(needle)
+    ? [needle]
+    : [...new Set(needle.split(/\s+/).filter(Boolean))].sort((a, b) => b.length - a.length);
+  const ranges = [];
+  for (const token of tokens) {
+    const idx = folded.indexOf(token);
+    if (idx < 0) continue;
+    const start = positions[idx];
+    const end = positions[idx + token.length - 1] + 1;
+    ranges.push([start, end]);
+  }
+  if (!ranges.length) return h`${text}`;
+  ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const merged = [];
+  for (const [start, end] of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  let out = '';
+  let cursor = 0;
+  for (const [start, end] of merged) {
+    if (start > cursor) out += esc(chars.slice(cursor, start).join(''));
+    out += `<mark>${esc(chars.slice(start, end).join(''))}</mark>`;
+    cursor = end;
+  }
+  if (cursor < chars.length) out += esc(chars.slice(cursor).join(''));
+  return raw(out);
+}
+function globalSearchAreas() {
+  return ['Planejar', ...(areaOn('habits') ? ['Hábitos'] : []), 'Finanças', ...(areaOn('cycle') ? ['Ciclo'] : [])].join(
+    ', ',
+  );
+}
+export function globalSearchResults(query) {
+  const searchAreas = globalSearchAreas();
+  const searchableCycleLogs = areaOn('cycle')
+    ? Object.fromEntries(
+        Object.entries(S.cycleLog).map(([date, value]) => {
+          const log = value && typeof value === 'object' ? value : {};
+          const searchText = CYC.flatMap(({ id, title }) => {
+            const rawValue = log[id];
+            const values = Array.isArray(rawValue) ? rawValue : rawValue ? [rawValue] : [];
+            return [title, ...values.map((entry) => cycLabel(id, entry))];
+          }).join(' ');
+          return [
+            date,
+            { ...log, searchText: `${searchText}${isBleeding(log) ? ' menstruação fluxo menstrual' : ''}` },
+          ];
+        }),
+      )
+    : {};
+  const results = searchRecords(
+    {
+      tasks: S.tasks,
+      annualPlans: S.settings.prefs.annualPlans || {},
+      transactions: S.finance.tx,
+      accounts: S.finance.accounts,
+      financeGoals: S.finance.goals || [],
+      habits: areaOn('habits') ? S.habits : [],
+      water: [],
+      cycleLogs: searchableCycleLogs,
+      actions: [
+        {
+          id: 'new-task',
+          action: 'new-task',
+          area: 'Ações',
+          title: 'Nova tarefa',
+          detail: 'Criar uma tarefa',
+          aliases: ['criar tarefa', 'adicionar tarefa'],
+        },
+        ...(areaOn('habits') && S.habits.some((habit) => isWaterHabit(habit) && habit.status === 'active')
+          ? [
+              {
+                id: 'add-water',
+                action: 'add-water',
+                area: 'Ações',
+                title: 'Registrar água',
+                detail: 'Adicionar um registro de hidratação',
+                aliases: ['água', 'hidratação', 'beber água'],
+              },
+            ]
+          : []),
+        ...(areaOn('finances')
+          ? [
+              {
+                id: 'open-finances',
+                action: 'open-finances',
+                area: 'Ações',
+                title: 'Ir para Finanças',
+                detail: 'Abrir a área financeira',
+                aliases: ['finanças', 'financeiro', 'dinheiro'],
+              },
+            ]
+          : []),
+      ],
+    },
+    query,
+  );
+  if (String(query).trim().length < 2)
+    return h`<p class="small muted">Digite pelo menos duas letras para buscar em ${searchAreas}.</p>`;
+  if (!results.length)
+    return areaEmpty(
+      'Nenhum resultado encontrado.',
+      `Tente outra palavra, nome, categoria ou descrição. Áreas pesquisadas: ${searchAreas}.`,
+      h`<button type="button" class="btn primary"
+        data-action="search-clear">${icon('search', 16)}Limpar busca</button>`,
+      'search',
+      'h3',
+      'global-search-empty',
+    );
+  const resultIcons = {
+    task: 'check',
+    'annual-goal': 'target',
+    transaction: 'wallet',
+    account: 'bank',
+    'finance-goal': 'target',
+    habit: 'sparkles',
+    cycle: 'heart',
+    action: 'plus',
+    water: 'droplet',
+  };
+  const queryTerms = norm(query).split(/\s+/).filter(Boolean);
+  const groups = [
+    ...results.reduce((map, item) => {
+      if (!map.has(item.area)) map.set(item.area, []);
+      map.get(item.area).push(item);
+      return map;
+    }, new Map()),
+  ];
+  return h`<div class="global-search-results">${groups.map(
+    ([area, items]) =>
+      h`<section class="global-search-group"
+        aria-label="Resultados em ${area}"><h3>${area}<span>${items.length}</span></h3><ul class="list">${items.map(
+          (item) => {
+            const titleText = norm(item.title);
+            const detailText = norm(item.detail);
+            const titleMatches = queryTerms.some((token) => titleText.includes(token));
+            const detailMatches = queryTerms.some((token) => detailText.includes(token));
+            const snippet =
+              !titleMatches && !detailMatches && item.matchText
+                ? highlightSearchText(item.matchText, query)
+                : highlightSearchText(item.detail || item.kind, query);
+            return h`<li><button type="button" class="global-search-result" data-action="search-result"
+            data-kind="${item.kind}" data-id="${item.id}" data-command="${item.action || ''}"><span
+            class="global-search-kind">${icon(resultIcons[item.kind] || 'search', 16)}</span><span class="grow"><b
+            class="ttl">${highlightSearchText(item.title, query)}</b><small
+            class="small muted">${snippet}</small></span>${icon('chevRight', 16)}</button></li>`;
+          },
+        )}</ul></section>`,
+  )}</div>`;
+}
+export function dlgSearch() {
+  const query = ui.dlg.d.query || '';
+  const searchAreas = globalSearchAreas();
+  return dlgWrap(
+    h`<div class="head global-search-head"><div><h2 id="dt">Buscar no Aurora</h2><p
+      class="small muted">${searchAreas}</p></div>${closeBtn}</div>
+    <label class="search global-search-input"><span
+      class="sr">Buscar em todas as áreas</span>${icon('search', 18)}<input id="f0" type="search" data-dlg="query"
+      value="${query}" placeholder="Tarefa, meta, hábito, conta ou descrição" autocomplete="off"></label>
+    <div id="global-search-results" aria-live="polite">${globalSearchResults(query)}</div>`,
+    h`    <span class="small muted">Atalho: Ctrl+K ou ⌘K · Esc para fechar</span><button class="btn back"
+      data-action="dlg-close">Fechar</button>`,
+  );
+}
+export function dlgWipe() {
+  return dlgWrap(
+    h`<div class="head destructive-heading"><span class="destructive-mark"
+      aria-hidden="true">${icon('alert', 22)}</span><div><p class="destructive-eyebrow">Ação permanente</p><h2
+      id="dt">Apagar os dados salvos?</h2></div>${closeBtn}</div>
+    <div class="destructive-summary"><p class="destructive-copy">Serão apagados estes dados:</p>
+    ${relationalDataWipeScope()}
+    <p class="small muted">Sua conta e seu acesso continuam ativos. Cópias antigas ainda não importadas serão preservadas.</p>
+    <aside class="destructive-note"
+      role="alert">${icon('alert', 18)}<span><b>Ação irreversível</b><small>Não será possível recuperar os dados apagados.</small></span></aside></div>`,
+    h`<button type="button" class="btn back" data-action="dlg-close">Cancelar e manter os dados</button><button
+      type="button" class="btn danger" data-action="wipe">Apagar permanentemente</button>`,
+    'destructive-dialog',
+  );
+}
+export function dlgWipeComplete() {
+  const warning = ui.dlg.d.warning;
+  return dlgWrap(
+    h`<div class="wipe-complete"><span class="wipe-complete-mark"
+      aria-hidden="true">${icon(warning ? 'alert' : 'check', 24)}</span><div class="wiz-h"><span
+      class="eyebrow">${warning ? 'Ação parcial' : 'Tudo pronto'}</span><h2
+      id="dt">Seus dados foram apagados</h2><p>${warning || 'As cópias antigas ainda não importadas foram preservadas. Sua conta continua ativa e você pode começar novamente.'}</p></div></div>`,
+    h`<button type="button" class="btn primary" data-action="wipe-home">Ir para o Início</button>`,
+    'wipe-complete-dialog',
+  );
+}

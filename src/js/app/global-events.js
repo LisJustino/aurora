@@ -200,6 +200,7 @@ export function registerGlobalEvents() {
         ui.dlg.d.openGroups = [...openGroups];
         ui.dlg.d.closedGroups = [...closedGroups];
       }
+      if (el.matches?.('[data-list-done]')) ui.listDoneOpen = el.open;
       if (el.tagName === 'DETAILS' && el.id) {
         ui.openDetails[el.id.replace('d-', '')] = el.open;
         if (el.open)
@@ -210,8 +211,31 @@ export function registerGlobalEvents() {
     },
     true,
   );
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLTextAreaElement) || !el.matches('[data-autogrow]')) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  });
   document.addEventListener('keydown', (e) => {
     if (handlePublicKeydown(e)) return;
+    const enterTarget = e.target instanceof HTMLTextAreaElement && e.target.matches('[data-enter-submit]');
+    if (enterTarget && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      e.target.form?.requestSubmit();
+      return;
+    }
+    if (e.key === 'Escape' && (ui.editingListItem || ui.editingTaskList || ui.creatingTaskList)) {
+      const insideListForm = e.target instanceof Element && e.target.closest('.lists-view form');
+      if (insideListForm) {
+        e.preventDefault();
+        ui.editingListItem = '';
+        ui.editingTaskList = false;
+        ui.creatingTaskList = false;
+        render();
+        return;
+      }
+    }
     const tab = e.target instanceof Element ? e.target.closest('[role="tab"]') : null;
     if (tab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
       const list = tab.closest('[role="tablist"]');

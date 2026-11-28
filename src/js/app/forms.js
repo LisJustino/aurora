@@ -33,6 +33,7 @@ import { hexOk } from '../features/appearance/palettes.js';
 import { MENU_ITEMS, normalizeVisibleMenuItems } from '../features/navigation/menu.js';
 import { REPEATS } from '../features/planning/recurrence.js';
 import {
+  SIMPLE_LIST_COLORS,
   SIMPLE_LIST_LIMITS,
   normalizeSimpleListName,
   parseSimpleListItems,
@@ -152,11 +153,14 @@ export const FORMS = {
       return toast('Já existe uma lista com esse nome.', 'info');
     }
     const snapshot = snapshotSlices(['settings']);
-    S.settings.lists = [...(S.settings.lists || []), { name, color: '#c97994' }];
+    const color = SIMPLE_LIST_COLORS[(S.settings.lists || []).length % SIMPLE_LIST_COLORS.length].value;
+    S.settings.lists = [...(S.settings.lists || []), { name, color }];
     ui.taskListName = name;
+    ui.taskListOpen = true;
+    ui.creatingTaskList = false;
     if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a criação da lista')) return;
     render();
-    toast(`Lista “${name}” criada.`, 'success');
+    requestAnimationFrame(() => document.querySelector('#planning-list-item-title')?.focus());
   },
   'planning-list-rename': (form, data) => {
     const oldName = String(form.dataset.name || '').trim();
@@ -214,9 +218,37 @@ export const FORMS = {
       ),
     );
     if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a adição do item')) return;
+    form.reset();
     render();
-    toast(`${parsed.items.length} ${plural(parsed.items.length, 'item adicionado', 'itens adicionados')}.`, 'success');
-    requestAnimationFrame(() => document.querySelector('#planning-list-item-title')?.focus());
+    if (parsed.items.length > 1) toast(`${parsed.items.length} itens adicionados.`, 'success');
+    requestAnimationFrame(() => {
+      const input = document.querySelector('#planning-list-item-title');
+      if (!input) return;
+      input.value = '';
+      input.style.height = '';
+      input.focus();
+    });
+  },
+  'planning-list-item-rename': (form, data) => {
+    const task = S.tasks.find((item) => item.id === form.dataset.id);
+    if (!task) {
+      ui.editingListItem = '';
+      return render();
+    }
+    const title = String(data.get('title') || '')
+      .trim()
+      .replace(/\s+/g, ' ');
+    if (!title) return fieldError('Escreva o item.', '[name="title"]');
+    if (title.length > SIMPLE_LIST_LIMITS.item) {
+      return fieldError(`O item pode ter até ${SIMPLE_LIST_LIMITS.item} caracteres.`, '[name="title"]');
+    }
+    ui.editingListItem = '';
+    if (title !== task.title) {
+      const snapshot = snapshotSlices(['tasks']);
+      task.title = title;
+      if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a edição do item')) return;
+    }
+    render();
   },
   'dlg-taskbulk': () => reviewBulkTasks(),
   'dlg-habitbulk': () => reviewBulkHabits(),
