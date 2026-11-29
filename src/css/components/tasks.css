@@ -226,7 +226,6 @@ details.card:not([open]) { gap: 0; }
 .tile h3 { margin-top: 2px; font-size: var(--text-md); }
 .tile .v { font: var(--weight-bold) var(--text-title)/1.2 var(--font-h); letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tile .s { color: var(--muted); font-size: var(--text-meta); }
-.tile .go { position: absolute; top: 14px; right: 12px; color: var(--muted); }
 .tile.off { border-style: solid; background: var(--surface); }
 .tile.off .mk { background: transparent; color: var(--muted); }
 .tile .mk[data-area],

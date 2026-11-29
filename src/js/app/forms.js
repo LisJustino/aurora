@@ -162,43 +162,6 @@ export const FORMS = {
     render();
     requestAnimationFrame(() => document.querySelector('#planning-list-item-title')?.focus());
   },
-  'planning-list-rename': (form, data) => {
-    const oldName = String(form.dataset.name || '').trim();
-    const rawName = String(data.get('name') || '');
-    const name = normalizeSimpleListName(rawName);
-    if (!name) {
-      return fieldError(
-        rawName.trim() ? 'O nome da lista deve ter até 30 caracteres.' : 'Escreva o nome da lista.',
-        '[name="name"]',
-      );
-    }
-    if (!S.settings.lists?.some((list) => simpleListNameKey(list.name) === simpleListNameKey(oldName))) {
-      ui.editingTaskList = false;
-      render();
-      return toast('Esta lista não está mais disponível.', 'info');
-    }
-    if (
-      S.settings.lists.some(
-        (list) =>
-          simpleListNameKey(list.name) === simpleListNameKey(name) &&
-          simpleListNameKey(list.name) !== simpleListNameKey(oldName),
-      )
-    ) {
-      return toast('Já existe uma lista com esse nome.', 'info');
-    }
-    const snapshot = snapshotSlices(['settings', 'tasks']);
-    S.settings.lists = S.settings.lists.map((list) =>
-      simpleListNameKey(list.name) === simpleListNameKey(oldName) ? { ...list, name } : list,
-    );
-    S.tasks.forEach((task) => {
-      if (simpleListNameKey(task.list) === simpleListNameKey(oldName)) task.list = name;
-    });
-    ui.taskListName = name;
-    ui.editingTaskList = false;
-    if (!saveSlicesWithRollback(['settings', 'tasks'], snapshot, true, 'a renomeação da lista')) return;
-    render();
-    toast('Lista renomeada.', 'success');
-  },
   'planning-list-item': (form, data) => {
     const list = String(form.dataset.list || '').trim();
     if (!S.settings.lists?.some((item) => item.name === list)) return toast('Escolha uma lista disponível.', 'info');
@@ -228,27 +191,6 @@ export const FORMS = {
       input.style.height = '';
       input.focus();
     });
-  },
-  'planning-list-item-rename': (form, data) => {
-    const task = S.tasks.find((item) => item.id === form.dataset.id);
-    if (!task) {
-      ui.editingListItem = '';
-      return render();
-    }
-    const title = String(data.get('title') || '')
-      .trim()
-      .replace(/\s+/g, ' ');
-    if (!title) return fieldError('Escreva o item.', '[name="title"]');
-    if (title.length > SIMPLE_LIST_LIMITS.item) {
-      return fieldError(`O item pode ter até ${SIMPLE_LIST_LIMITS.item} caracteres.`, '[name="title"]');
-    }
-    ui.editingListItem = '';
-    if (title !== task.title) {
-      const snapshot = snapshotSlices(['tasks']);
-      task.title = title;
-      if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a edição do item')) return;
-    }
-    render();
   },
   'dlg-taskbulk': () => reviewBulkTasks(),
   'dlg-habitbulk': () => reviewBulkHabits(),

@@ -5,12 +5,21 @@
 }
 
 #app .money, #dlg .money, #toast .money { text-transform: uppercase; }
-#app .proper-name, #dlg .proper-name, #toast .proper-name,
-#app .user-value, #dlg .user-value, #toast .user-value,
-#app .ttl, #dlg .ttl, #toast .ttl,
-#app .tgx, #dlg .tgx, #toast .tgx,
-#app .bank-logo, #dlg .bank-logo, #toast .bank-logo,
-#app .case-preserve, #dlg .case-preserve, #toast .case-preserve { text-transform: none; }
+#app .proper-name,
+#dlg .proper-name,
+#toast .proper-name,
+#app .user-value,
+#dlg .user-value,
+#toast .user-value,
+#app .ttl,
+#dlg .ttl,
+#toast .ttl,
+#app .bank-logo,
+#dlg .bank-logo,
+#toast .bank-logo,
+#app .case-preserve,
+#dlg .case-preserve,
+#toast .case-preserve { text-transform: none; }
 #app .expense-name, #dlg .expense-name, #toast .expense-name { text-transform: none; }
 #app input, #app textarea, #dlg input, #dlg textarea { text-transform: none; }
 
@@ -98,15 +107,6 @@ button, input, select, textarea { color: inherit; font: inherit; }
 button, a[href], input[type="button"], input[type="submit"], select, [role="button"], [role="tab"] { touch-action: manipulation; }
 button, [role="tab"], .nav a { -webkit-user-select: none; user-select: none; }
 a { color: inherit; }
-a.inline-link {
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: .18em;
-}
-a.inline-link:hover,
-a.inline-link:focus-visible { color: var(--accent); text-decoration-thickness: 2px; }
 
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--focus);
@@ -125,7 +125,6 @@ a.inline-link:focus-visible { color: var(--accent); text-decoration-thickness: 2
 }
 .muted { color: var(--muted); }
 .small { font-size: var(--text-sm); }
-.tiny { font-size: var(--text-xs); }
 
 body {
   background: var(--bg);

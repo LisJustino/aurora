@@ -9,7 +9,6 @@
   border-radius: var(--r-pill);
   background: var(--surface);
 }
-.aibar .aib-ic { display: grid; color: var(--accent); }
 .aibar input {
   min-width: 0;
   min-height: var(--control-sm);

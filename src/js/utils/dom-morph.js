@@ -47,6 +47,8 @@ function syncSpecialProps(fromEl, toEl) {
   const tag = fromEl.tagName;
   if (tag === 'INPUT') {
     if (fromEl.hasAttribute('data-keep')) return;
+    // campo em edição não perde o que a pessoa está digitando se a tela for redesenhada
+    if (fromEl.hasAttribute('data-keep-focused') && fromEl === fromEl.ownerDocument?.activeElement) return;
     const isCheckable = fromEl.type === 'checkbox' || fromEl.type === 'radio';
     if (isCheckable) {
       const nextChecked = toEl.hasAttribute('checked');
@@ -61,6 +63,7 @@ function syncSpecialProps(fromEl, toEl) {
   }
   if (tag === 'TEXTAREA') {
     if (fromEl.hasAttribute('data-keep')) return;
+    if (fromEl.hasAttribute('data-keep-focused') && fromEl === fromEl.ownerDocument?.activeElement) return;
     const nextValue = toEl.textContent ?? '';
     if (fromEl.value !== nextValue) fromEl.value = nextValue;
     return;

@@ -1700,11 +1700,6 @@
 .cycle-note {
   margin-top: var(--space-half);
 }
-.intro-choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
 
 @media (width < 900px) {
   .cycle-workspace {
@@ -2087,20 +2082,6 @@
   .page-title h1 {
     font-size: var(--text-page-title);
   }
-}
-.water-progress {
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--progress-tone) 14%, transparent);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--progress-tone) 10%, var(--surface));
-}
-.water-progress > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--progress-tone);
-  box-shadow: inset -1px 0 0 color-mix(in srgb, white 34%, transparent);
-  transition: width var(--duration-base) var(--ease-standard);
 }
 .main[data-route="agua"] > .lead,
 .main[data-route="ciclo"] > .lead {

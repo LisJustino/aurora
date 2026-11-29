@@ -38,12 +38,6 @@
 .head { justify-content: space-between; }
 .head > div { min-width: 0; }
 
-.grid2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: var(--space-4);
-}
-
 .compact-card-grid,
 .shortcut-grid {
   display: grid;
@@ -74,17 +68,6 @@
   transition: border-color var(--duration-base) var(--ease-standard), background-color var(--duration-base) var(--ease-standard);
 }
 
-.shortcut-card-icon {
-  display: grid;
-  width: var(--icon-box-md);
-  height: var(--icon-box-md);
-  flex: none;
-  place-items: center;
-  border-radius: var(--r-pill);
-  background: var(--soft2);
-  color: var(--accent);
-}
-
 /* Marca de ícone compartilhada: caixas de ícone em superfícies tonais (sm, md, lg + estados) */
 .icon-mark {
   display: grid;
@@ -107,36 +90,6 @@
 .icon-mark.neutral {
   border-color: var(--line);
   background: var(--surface-soft);
-  color: var(--muted);
-}
-
-.shortcut-card-icon svg,
-.shortcut-card-arrow svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.shortcut-card-copy {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-}
-
-.shortcut-card-title {
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-}
-
-.shortcut-card-description {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
-}
-
-.shortcut-card-arrow {
-  flex: none;
-  margin-inline-start: auto;
   color: var(--muted);
 }
 
@@ -221,7 +174,6 @@
   color: var(--on-hero);
 }
 
-.hero-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .hero .date { margin-bottom: 6px; color: var(--muted); font-size: var(--text-sm); }
 .hero .lead { max-width: 48ch; color: var(--muted); }
 .hero .btn { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
@@ -229,16 +181,6 @@
 
 .ringw { position: relative; width: 76px; height: 76px; flex: none; }
 .ringw svg { display: block; }
-.ringw .rt {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--ink);
-  font: var(--weight-bold) var(--text-base) var(--font-h);
-  font-variant-numeric: tabular-nums;
-}
-.ring-bg { stroke: var(--soft2); }
 @media (width <= 480px) {
   .card { padding: var(--card-padding-compact); }
   .hero { padding: var(--space-5); }

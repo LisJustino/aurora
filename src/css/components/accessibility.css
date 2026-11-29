@@ -1,4 +1,3 @@
-.accessibility-control { position: relative; }
 .accessibility-panel {
   position: fixed;
   z-index: var(--z-panel);
@@ -17,18 +16,6 @@
   box-shadow: var(--surface-highlight), var(--elev-2);
 }
 .accessibility-panel[hidden] { display: none; }
-.accessibility-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.accessibility-head h2 { font-size: var(--text-lg); }
-.accessibility-head p { margin-top: 4px; color: var(--muted); font-size: var(--text-meta); }
-.accessibility-font { display: grid; gap: var(--space-2); }
-.accessibility-group-label { font-size: var(--text-sm); font-weight: var(--weight-bold); }
-.accessibility-font-controls { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: var(--space-2); }
-.accessibility-font-controls .btn { min-height: var(--control-md); }
 .accessibility-options { display: grid; gap: var(--space-2); }
 .accessibility-option {
   display: flex;
@@ -61,10 +48,6 @@
   font-weight: var(--weight-bold);
 }
 .accessibility-option[aria-pressed="true"] .accessibility-state { color: var(--accent); }
-.accessibility-reset { width: 100%; }
-.accessibility-advanced { border-top: 1px solid var(--line); padding-top: var(--space-2); }
-.accessibility-advanced summary { min-height: var(--control-sm); color: var(--accent); font-size: var(--text-sm); font-weight: var(--weight-bold); cursor: pointer; }
-.accessibility-advanced .accessibility-options { padding-top: var(--space-2); }
 .accessibility-settings-options {
   width: 100%;
   max-width: 760px;
@@ -97,4 +80,3 @@
 
 /* Tema e acessibilidade: seletor de tema e atalho para Personalização */
 .accessibility-panel .seg button { min-height: var(--control-md); }
-.accessibility-more { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

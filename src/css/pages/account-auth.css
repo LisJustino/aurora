@@ -764,7 +764,6 @@
   .account-gate { min-height: 100dvh; padding-block: var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
   .account-intro-brand,
 
-
   .account-intro h2 { max-width: none; font-size: var(--text-xl); }
   .account-card { padding: var(--space-4); border-radius: var(--r); }
   .account-steps { gap: var(--space-1); }
@@ -1560,9 +1559,6 @@
 .account-art-svg .art-lock-body { fill: var(--art-rose); }
 .account-art-svg .art-lock-shine { fill: rgb(255 255 255 / 38%); }
 .account-art-svg .art-keyhole { fill: var(--art-ink); }
-.account-art-svg .art-sparkle { fill: var(--art-lilac); animation: account-art-twinkle 3.2s ease-in-out infinite; }
-.account-art-svg .art-sparkle.s2 { fill: var(--art-rose); animation-delay: .8s; }
-.account-art-svg .art-sparkle.s3 { animation-delay: 1.6s; }
 
 .account-preview { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--space-2); }
 .account-preview-card {
@@ -1607,7 +1603,6 @@
 .account-preview-card.is-habits svg { flex: none; width: 44px; height: 44px; transform: rotate(-90deg); }
 .account-preview-card.is-habits p { display: grid; margin: 0; line-height: 1.25; }
 .account-preview-card.is-habits b { font-size: var(--text-base); }
-.account-preview .ring-bg { fill: none; stroke: var(--art-rose-soft); stroke-width: 5; }
 .account-preview .ring-fg {
   fill: none;
   stroke: var(--accent);
@@ -1944,9 +1939,6 @@
 .account-success-svg .ok-halo { fill: color-mix(in srgb, var(--art-ok, var(--ok)) 16%, transparent); animation: account-art-beat 3s ease-in-out infinite; transform-origin: 60px 50px; }
 .account-success-svg .ok-disc { fill: var(--art-ok, var(--ok)); }
 .account-success-svg .ok-check { fill: none; stroke: var(--on-solid); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 0; animation: account-check-draw .6s .15s ease-out both; }
-.account-success-svg .art-sparkle { fill: var(--art-lilac, var(--area-cycle)); animation: account-art-twinkle 3.2s ease-in-out infinite; }
-.account-success-svg .art-sparkle.s2 { fill: var(--art-rose, var(--p)); animation-delay: .8s; }
-.account-success-svg .art-sparkle.s3 { animation-delay: 1.6s; }
 .account-success-hero strong { color: var(--art-ink, var(--ink)); font-size: var(--text-lg); letter-spacing: -.02em; }
 @keyframes account-check-draw { from { stroke-dashoffset: 60; } }
 /* Autenticação: refinos de tema escuro e etapas */

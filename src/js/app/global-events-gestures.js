@@ -95,7 +95,7 @@ export function registerGestureEvents() {
       if (
         !target?.closest('#main') ||
         target.closest(
-          'input, textarea, select, [contenteditable="true"], .habit-drag-handle, .habit-menu[open], .task-menu[open]',
+          'input, textarea, select, [contenteditable="true"], .habit-drag-handle, .list-item-handle, .habit-menu[open], .task-menu[open]',
         ) ||
         hasScrolledVerticalAncestor(target)
       )

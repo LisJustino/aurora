@@ -47,7 +47,6 @@
   background: var(--accent);
 }
 
-.nav-label-group { display: inline-flex; align-items: baseline; gap: 0; }
 .tab-label-group { display: inline-flex; align-items: baseline; gap: 0; white-space: nowrap; }
 .tab-label { color: inherit; }
 .nav-item[aria-current="page"] {
@@ -80,13 +79,6 @@
 }
 .nav-item[aria-current="page"] .tab-period { color: var(--accent); }
 .nav-item:focus-visible { outline-offset: -3px; }
-
-@media (width > 1200px) {
-  .topbar .nav .nav-area { display: flex; }
-  .dlg .more li.more-area,
-  .dlg .more li.more-profile { display: none; }
-}
-
 
 /* O cabeçalho integra-se ao fundo no topo e ganha superfície elevada durante a rolagem sem alterar altura. */
 .topbar {

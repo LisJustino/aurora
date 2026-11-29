@@ -67,8 +67,6 @@
 
 /* Carregamento estrutural (skeleton) reutilizável em qualquer área */
 .skeleton,
-.skeleton-line,
-.skeleton-circle,
 .skeleton-card {
   display: block;
   border-radius: var(--r-control);
@@ -81,15 +79,14 @@
   background-size: 200% 100%;
   animation: ds-skeleton-shimmer 1.4s var(--ease-standard) infinite;
 }
-.skeleton-line { height: 1em; width: 100%; }
-.skeleton-circle { width: var(--icon-box-md); height: var(--icon-box-md); border-radius: var(--r-pill); }
 .skeleton-card { min-height: 112px; border-radius: var(--r-card); }
 @keyframes ds-skeleton-shimmer {
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton, .skeleton-line, .skeleton-circle, .skeleton-card { animation: none; background: var(--soft2); }
+  .skeleton,
+.skeleton-card { animation: none; background: var(--soft2); }
 }
 :root[data-motion="reduce"] :is(.skeleton, .skeleton-line, .skeleton-circle, .skeleton-card) {
   animation: none;
@@ -184,7 +181,6 @@
 :root[data-motion="reduce"] .app.is-pull-settling > .main,
 :root[data-motion="reduce"] .app.is-pull-settling .pull-refresh-indicator { transition: none; }
 :root[data-motion="reduce"] .app.is-refreshing .pull-refresh-icon svg { animation: none; }
-
 
 /* Estados vazios usam sempre a mesma orientação: ícone, contexto e uma única ação de continuidade. */
 .empty {

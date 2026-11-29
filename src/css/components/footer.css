@@ -391,7 +391,6 @@
   }
 }
 
-
 @media (width <= 700px) {
   .app-footer { flex-direction: column; gap: var(--space-1); padding-bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom, 0px)); }
 

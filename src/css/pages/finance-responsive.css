@@ -9,15 +9,12 @@
 .finance-results-groups { display: flex; flex-direction: column; gap: var(--space-5); }
 .main[data-route="financas"] .scroll-x[role="group"] { scrollbar-width: none; }
 .main[data-route="financas"] .scroll-x[role="group"]::-webkit-scrollbar { display: none; }
-.fin-export-actions { justify-content: space-between; }
 .finance-compare-row { min-width: 0; justify-content: space-between; flex-wrap: nowrap; }
 .fin-income { color: var(--ok); }
-.lg.finance-income { background: var(--ok); }
 .budget-total-row { justify-content: space-between; }
 .budget-summary-note { margin-top: var(--space-2); }
 .goal-item { align-items: flex-start; }
 .goal-progress { margin: var(--space-2) 0 var(--space-1); }
-.lg.finance-expense { background: var(--bad); }
 .import-row-label {
   width: 100%;
   flex-wrap: nowrap;
@@ -25,9 +22,7 @@
   gap: var(--space-2);
   cursor: pointer;
 }
-.lg.finance-overdue { background: var(--bad); }
 .lg.finance-upcoming { background: var(--ok); }
-.lg.finance-settled { background: var(--line2); }
 
 @media (width >= 700px) {
   .fin-tools { flex-direction: row; align-items: center; justify-content: space-between; }

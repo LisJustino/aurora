@@ -77,6 +77,8 @@ O `hooks:install` ativa o hook de `pre-push`, que roda `npm run build` antes de 
 
 Os testes `test:seo` e `test:supabase:concurrency` precisam, respectivamente, do build feito e de um Postgres local na porta 54322. O fluxo completo está em `.github/workflows/tests.yml`.
 
+O `npm test` usa o `node --test` e roda em paralelo o `tests/run.js` e todo arquivo `tests/*-check.mjs`. Para criar um teste novo, basta criar um arquivo com esse final; ele falha se o script lançar um erro ou terminar com código diferente de zero.
+
 ## Variáveis de ambiente
 
 Usadas no build de produção e de pré-visualização:

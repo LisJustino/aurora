@@ -147,28 +147,49 @@ export function taskListHtml() {
 function listItemsOf(name) {
   return S.tasks.filter((task) => task.list === name);
 }
-function listItemRow(task) {
-  if (ui.editingListItem === task.id) {
-    return h`<li class="list-item is-editing" data-k="${task.id}">
-      <form id="planning-list-item-edit" class="list-item-edit" data-form="planning-list-item-rename"
-        data-id="${task.id}">
-        <label class="sr" for="planning-list-item-edit-title">Editar item</label>
-        <input id="planning-list-item-edit-title" name="title" type="text" maxlength="120"
-          value="${task.title}" autocomplete="off" required>
-        <button type="submit" class="ibtn" aria-label="Salvar item" title="Salvar">${icon('check', 18)}</button>
-        <button type="button" class="ibtn" data-action="planning-list-item-edit-cancel"
-          aria-label="Cancelar edição" title="Cancelar">${icon('close', 18)}</button>
-      </form>
-    </li>`;
-  }
-  return h`<li class="list-item ${task.done ? 'done' : ''}" data-k="${task.id}">
+function listItemRow(task, lists) {
+  const others = lists.filter((list) => list.name !== task.list);
+  return h`<li class="list-item ${task.done ? 'done' : ''}" data-k="${task.id}" data-id="${task.id}">
     <button type="button" class="list-check" role="checkbox" aria-checked="${String(task.done)}"
       aria-label="${task.done ? 'Desmarcar' : 'Marcar'}: ${task.title}" data-action="toggle"
       data-id="${task.id}"><span>${icon('check', 13)}</span></button>
-    <button type="button" class="list-item-title" data-action="planning-list-item-edit" data-id="${task.id}"
-      aria-label="Editar: ${task.title}">${task.title}</button>
-    <button type="button" class="ibtn list-item-delete" data-action="planning-list-item-delete"
-      data-id="${task.id}" aria-label="Apagar: ${task.title}" title="Apagar">${icon('close', 15)}</button>
+    <div class="list-item-body">
+      <textarea class="list-item-input" rows="1" maxlength="120" autocomplete="off" enterkeyhint="done"
+        aria-label="Item: ${task.title}" data-list-item-field="title" data-id="${task.id}" data-autogrow
+        data-keep-focused>${task.title}</textarea>
+      <input class="list-item-note" type="text" value="${task.notes || ''}" maxlength="80" autocomplete="off"
+        enterkeyhint="done" placeholder="Quantidade ou observação" aria-label="Observação de ${task.title}"
+        data-list-item-field="notes" data-id="${task.id}" data-keep-focused>
+    </div>
+    <details class="task-menu list-item-menu">
+      <summary class="ibtn task-menu-trigger" aria-label="Opções de ${task.title}" title="Opções">${icon(
+        'more',
+        17,
+      )}</summary>
+      <div class="task-menu-panel" role="group" aria-label="Opções do item">
+        ${
+          others.length
+            ? h`<p class="task-menu-label">Mover para</p>${others.map(
+                (list) => h`<button type="button" class="task-menu-item" data-action="planning-list-item-move"
+                  data-id="${task.id}" data-list="${list.name}">${icon(simpleListIcon(list.name), 15)}<span>${
+                    list.name
+                  }</span></button>`,
+              )}<hr class="task-menu-sep">`
+            : ''
+        }
+        <button type="button" class="task-menu-item is-danger" data-action="planning-list-item-delete"
+          data-id="${task.id}">${icon('trash', 15)}<span>Apagar item</span></button>
+      </div>
+    </details>
+    ${
+      task.done
+        ? ''
+        : h`<button type="button" class="ibtn list-item-handle" data-list-drag data-id="${task.id}"
+            aria-label="Reordenar ${task.title}: arraste ou use as setas" title="Arraste para reordenar">${icon(
+              'grip',
+              16,
+            )}</button>`
+    }
   </li>`;
 }
 function listTileStyle(list, index) {
@@ -242,25 +263,16 @@ function listDetail(lists, activeName) {
       <button type="button" class="ibtn list-detail-back" data-action="planning-list-back"
         aria-label="Voltar para as listas" title="Voltar">${icon('chevLeft', 20)}</button>
       <span class="list-tile-icon" aria-hidden="true">${icon(simpleListIcon(activeName), 18)}</span>
+      <h3 class="list-detail-title"><input class="list-title-input" type="text" value="${activeName}"
+        maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Nome da lista"
+        data-list-title-input data-name="${activeName}" data-keep-focused></h3>
       ${
-        ui.editingTaskList
-          ? h`<form id="planning-list-rename" class="list-rename" data-form="planning-list-rename"
-              data-name="${activeName}">
-              <label class="sr" for="planning-list-rename-name">Nome da lista</label>
-              <input id="planning-list-rename-name" name="name" type="text" maxlength="30"
-                value="${activeName}" autocomplete="off" required>
-              <button type="submit" class="ibtn" aria-label="Salvar nome" title="Salvar">${icon('check', 18)}</button>
-              <button type="button" class="ibtn" data-action="planning-list-rename-cancel"
-                aria-label="Cancelar" title="Cancelar">${icon('close', 18)}</button>
-            </form>`
-          : h`<h3 class="list-detail-title">${activeName}</h3>
-            ${
-              items.length
-                ? h`<span class="list-ring" role="img" aria-label="${doneItems.length} de ${items.length} marcados"
-                    style="--pct:${pct}"><span>${doneItems.length}/${items.length}</span></span>`
-                : ''
-            }
-            <details class="task-menu list-detail-menu">
+        items.length
+          ? h`<span class="list-ring" role="img" aria-label="${doneItems.length} de ${items.length} marcados"
+              style="--pct:${pct}"><span>${doneItems.length}/${items.length}</span></span>`
+          : ''
+      }
+      <details class="task-menu list-detail-menu">
               <summary class="ibtn task-menu-trigger" aria-label="Opções da lista ${activeName}"
                 title="Opções da lista">${icon('more', 18)}</summary>
               <div class="task-menu-panel" role="group" aria-label="Opções da lista">
@@ -271,7 +283,7 @@ function listDetail(lists, activeName) {
                     data-color="${option.value}"></button>`,
                 )}</div>
                 <hr class="task-menu-sep">
-                <button type="button" class="task-menu-item" data-action="planning-list-rename-mode">${icon(
+                <button type="button" class="task-menu-item" data-action="planning-list-rename-focus">${icon(
                   'pencil',
                   15,
                 )}<span>Renomear</span></button>
@@ -293,8 +305,7 @@ function listDetail(lists, activeName) {
                     : ''
                 }
               </div>
-            </details>`
-      }
+            </details>
     </header>
 
     <form class="list-add" data-form="planning-list-item" data-list="${activeName}">
@@ -311,7 +322,7 @@ function listDetail(lists, activeName) {
 
     ${
       openItems.length
-        ? h`<ul class="list-items" aria-label="Itens para marcar">${openItems.map(listItemRow)}</ul>`
+        ? h`<ul class="list-items" aria-label="Itens para marcar" data-list-sortable="${activeName}">${openItems.map((task) => listItemRow(task, lists))}</ul>`
         : items.length
           ? h`<p class="list-all-done"><span>${icon('check', 18)}</span>Tudo marcado nesta lista.</p>`
           : ''
@@ -324,7 +335,7 @@ function listDetail(lists, activeName) {
               16,
               'list-done-chev',
             )}</summary>
-            <ul class="list-items">${doneItems.map(listItemRow)}</ul>
+            <ul class="list-items">${doneItems.map((task) => listItemRow(task, lists))}</ul>
           </details>`
         : ''
     }

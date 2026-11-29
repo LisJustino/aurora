@@ -95,17 +95,6 @@
   min-width: 0;
   gap: var(--space-1);
 }
-.profile-settings-overview { margin-top: 0; }
-.profile-settings-overview h2 { margin: 0; font-family: var(--font-h); font-size: var(--text-section); }
-.compact-preview {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  max-width: 420px;
-  padding: 12px 14px;
-  border-radius: var(--r-group);
-  background: var(--surface-soft);
-}
 .danger-zone {
   border-color: color-mix(in srgb, var(--bad) 26%, var(--line));
   background: color-mix(in srgb, var(--bad-soft) 38%, var(--surface));
@@ -127,14 +116,8 @@
   line-height: 1.4;
 }
 .profile-settings-fields .f { align-content: start; }
-.backup-file-label { position: relative; cursor: pointer; }
-.backup-file-label:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
 
 @media (width <= 700px) {
-  .settings-overview { margin-top: -12px; padding: 0 var(--space-1); }
   .main[data-route="config"] .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .main[data-route="config"] .profile-settings-actions {
     padding-block: var(--space-3);

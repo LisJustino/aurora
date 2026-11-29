@@ -229,6 +229,17 @@ function setRouteDirection(from, to) {
 const clearRouteDirection = () => {
   delete document.documentElement.dataset.routeDir;
 };
+// Itens de lista quebram linha; sem field-sizing no navegador, a altura é ajustada aqui.
+const SIZES_FIELDS = typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content');
+function fitListItemFields(root) {
+  if (SIZES_FIELDS) return;
+  root.querySelectorAll('textarea.list-item-input').forEach((field) => {
+    if (!field.offsetParent) return;
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight}px`;
+  });
+}
+
 export function render() {
   if (!ui.preview && !S.settings.prefs.sample) {
     const day = today();
@@ -342,6 +353,7 @@ function renderApp(routeChanged, viewTransition) {
   morphHtml(app, shell(page).s);
   if (!routeChanged) animateProgressRings(app, previousProgressRings);
   initializeFaqDisclosure(app);
+  fitListItemFields(app);
   if (routeChanged && !viewTransition) {
     const main = app.querySelector('.main');
     if (main) {

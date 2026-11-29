@@ -11,6 +11,8 @@ import { applyProfileAvatarFile } from './settings.js';
 import { syncState, ui } from './state.js';
 import { registerDragEvents } from './global-events-drag.js';
 import { registerHabitReorder } from './habit-reorder.js';
+import { registerListReorder } from './list-reorder.js';
+import { renameSimpleList, revertListField, saveListItemField } from './actions-planning.js';
 import { registerGestureEvents, swallowSuppressedSwipeClick } from './global-events-gestures.js';
 import { registerInputEvents } from './global-events-input.js';
 
@@ -26,6 +28,7 @@ export function tick() {
 
 export function registerGlobalEvents() {
   registerDragEvents();
+  registerListReorder();
   registerHabitReorder();
   // Eventos globais
   document.addEventListener('visibilitychange', async () => {
@@ -142,6 +145,14 @@ export function registerGlobalEvents() {
   document.addEventListener('change', (e) => {
     const el = e.target,
       key = el.dataset && el.dataset.change;
+    if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches('[data-list-item-field]')) {
+      saveListItemField(el);
+      return;
+    }
+    if (el instanceof HTMLInputElement && el.matches('[data-list-title-input]')) {
+      renameSimpleList(el);
+      return;
+    }
     if (el.matches('[data-dlg="entryType"]') && ui.dlg?.d) {
       ui.dlg.d.entryType = el.value;
       ui.dlg.d.entryOptions = habitEntryOptions({ entryOptions: ui.dlg.d.entryOptions });
@@ -225,16 +236,27 @@ export function registerGlobalEvents() {
       e.target.form?.requestSubmit();
       return;
     }
-    if (e.key === 'Escape' && (ui.editingListItem || ui.editingTaskList || ui.creatingTaskList)) {
-      const insideListForm = e.target instanceof Element && e.target.closest('.lists-view form');
-      if (insideListForm) {
-        e.preventDefault();
-        ui.editingListItem = '';
-        ui.editingTaskList = false;
-        ui.creatingTaskList = false;
-        render();
-        return;
-      }
+    const listField =
+      (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) &&
+      e.target.matches('[data-list-item-field], [data-list-title-input]')
+        ? e.target
+        : null;
+    if (listField && !e.isComposing && (e.key === 'Enter' || e.key === 'Escape')) {
+      e.preventDefault();
+      if (e.key === 'Escape') revertListField(listField);
+      listField.blur();
+      return;
+    }
+    if (
+      e.key === 'Escape' &&
+      ui.creatingTaskList &&
+      e.target instanceof Element &&
+      e.target.closest('.lists-view form')
+    ) {
+      e.preventDefault();
+      ui.creatingTaskList = false;
+      render();
+      return;
     }
     const tab = e.target instanceof Element ? e.target.closest('[role="tab"]') : null;
     if (tab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {

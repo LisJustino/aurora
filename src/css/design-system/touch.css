@@ -6,15 +6,12 @@
 /* Áreas de toque: o desenho continua pequeno, a área clicável cresce */
 .pk, button.habit-dot, button.habit-month-day { position: relative; }
 .pk::after, button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
-a.inline-link { position: relative; }
-a.inline-link::after { content: ""; position: absolute; inset: -14px -6px; }
 .ibtn, .iconbtn { min-width: var(--control-sm); min-height: var(--control-sm); }
 
 /* Destaques das rotas compartilham superfície e elevação; a área continua identificada pelos detalhes. */
 .fin-hero,
 .cycle-overview,
-.weekly-review-hero,
-.profile-intro {
+.weekly-review-hero {
   border-radius: var(--r-hero);
   background: var(--surface-strong);
   box-shadow: var(--elev-1);
