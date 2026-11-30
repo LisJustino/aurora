@@ -265,7 +265,7 @@ function waterSummary() {
     { length: cupCount },
     (_, index) => h`<span class="water-cup${index < filledCups ? ' is-filled' : ''}"></span>`,
   );
-  return h`<section class="water-tracker water-tracker--quick" style="--hc:var(--area-water);--water-pct:${percent}%"
+  return h`<section class="water-tracker water-tracker--quick" style="--hc:var(--accent);--water-pct:${percent}%"
     aria-label="Acompanhamento de água">
     <div class="water-tracker-content">
       <div class="water-tracker-head">

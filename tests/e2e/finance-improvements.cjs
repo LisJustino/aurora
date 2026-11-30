@@ -75,10 +75,10 @@ const swipe = async (page, locator, direction) => {
   }), 'atalho de criação no celular fica no cabeçalho sem botão flutuante duplicado');
   check(await page.locator('.fin-section-option').count() === 5
     && await page.getByRole('tab', { name: 'Visão geral', exact: true }).count() === 1
-    && await page.getByRole('tab', { name: 'Contas e cartões', exact: true }).count() === 1,
+    && await page.getByRole('tab', { name: 'Contas', exact: true }).count() === 1,
   'navegação financeira agrupa as áreas em cinco seções claras');
-  check(await page.locator('.finance-privacy-note').count() === 1,
-    'aviso sobre conexão bancária aparece uma vez na visão geral');
+  check(await page.locator('.finance-privacy-note').count() === 0,
+    'aviso sobre conexão bancária fica na ajuda, fora da visão geral');
   await page.locator('.fin-section-option[data-t="contas"]').click();
   check(await page.locator('.finance-privacy-note').count() === 0,
     'aviso bancário não se repete nas outras seções');

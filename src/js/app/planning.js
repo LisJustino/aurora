@@ -8,7 +8,6 @@ import {
   renderGoogleCalendarPlanPanel,
   renderPlanningView,
   renderTaskCalendar,
-  renderTaskWeek,
 } from '../features/planning/view.js';
 import { norm, orderOf, plural } from './core.js';
 import { calendarAgenda, ymLabel } from './finance-view.js';
@@ -93,10 +92,11 @@ export function taskListHtml() {
       'h3',
     );
   }
-  const overdueActionBar = (count) =>
+  // No grupo "Atrasadas" o título já mostra a contagem; só o filtro precisa repeti-la.
+  const overdueActionBar = (count, showCount = true) =>
     count > 0
       ? h`<div class="overdue-bulk-bar" role="group" aria-label="Reagendar tarefas atrasadas">
-          <span class="small muted">${count} ${plural(count, 'tarefa atrasada', 'tarefas atrasadas')}</span>
+          ${showCount ? h`<span class="small muted">${count} ${plural(count, 'tarefa atrasada', 'tarefas atrasadas')}</span>` : ''}
           <div class="overdue-bulk-actions">
             <button type="button" class="btn sm" data-action="tasks-reschedule-overdue"
               data-when="today">${icon('calendarCheck', 15)}Mover para hoje</button>
@@ -135,7 +135,7 @@ export function taskListHtml() {
     const ev = l === 'Hoje' ? events : [];
     return it.length || ev.length
       ? h`<section class="grp"><h3 class="gh ${c}">${l}<span
-        class="n">${totalInGroup + ev.length}</span></h3>${l === 'Atrasadas' ? overdueActionBar(totalInGroup) : ''}${ev.length ? calendarEventsList(ev) : ''}${
+        class="n">${totalInGroup + ev.length}</span></h3>${l === 'Atrasadas' ? overdueActionBar(totalInGroup, false) : ''}${ev.length ? calendarEventsList(ev) : ''}${
           it.length
             ? h`<ul
         class="list">${it.map(taskRow)}</ul>`
@@ -374,15 +374,6 @@ export function viewPlanejar() {
         googleCalendarPlanPanel: () => renderGoogleCalendarPlanPanel(connectedGoogleCalendarAccounts()),
         agendaForMonth: calendarAgenda,
         calendarEventTaskKey,
-      }),
-    taskWeek: () =>
-      renderTaskWeek({
-        S,
-        ui,
-        weekStartDay,
-        today,
-        cap,
-        taskRow,
       }),
     weeklyReviewView,
     taskListHtml,

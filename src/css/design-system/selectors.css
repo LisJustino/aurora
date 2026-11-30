@@ -219,7 +219,5 @@
 @media (width < 700px) {
   .scroll-fade-x {
     padding-inline-end: var(--space-5);
-    -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--space-6)), transparent);
-    mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--space-6)), transparent);
   }
 }

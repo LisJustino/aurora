@@ -66,7 +66,7 @@ export const AREA_GUIDES = {
         icon: 'note',
         title: 'Criar várias tarefas de uma vez',
         text: 'Digite ou cole uma tarefa por linha com data, hora e #etiqueta (ex.: “Dentista amanhã 14h30 #saúde”) para criar todas de uma só vez.',
-        where: 'Topo → Várias',
+        where: 'Topo → seta ao lado de Nova tarefa',
       },
       {
         icon: 'target',
@@ -96,7 +96,7 @@ export const AREA_GUIDES = {
     steps: [
       {
         title: 'Adicione tarefas do jeito mais rápido',
-        text: 'Use Nova tarefa para preencher prazo, prioridade, repetição e etiquetas, ou clique em Várias para lançar uma lista inteira de uma vez.',
+        text: 'Use Nova tarefa para preencher prazo, prioridade, repetição e etiquetas, ou abra a seta ao lado dele e escolha Várias de uma vez para lançar uma lista inteira de uma vez.',
       },
       {
         title: 'Alterne entre as visões',
@@ -117,6 +117,12 @@ export const AREA_GUIDES = {
     icon: 'wallet',
     summary: 'Controle manual e privado das suas contas, cartões, lançamentos, orçamentos e relatórios.',
     features: [
+      {
+        icon: 'eyeOff',
+        title: 'Sem conexão bancária',
+        text: 'O aurora não se conecta ao seu banco nem pede senhas: tudo é lançado por você. Os detalhes estão na Política de Privacidade.',
+        where: 'Ajustes → Conta e ajuda',
+      },
       {
         icon: 'wallet',
         title: 'Resumo e modo discreto',

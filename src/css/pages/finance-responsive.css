@@ -70,16 +70,12 @@
 
   /* Dica de rolagem suave na borda direita dos chips sem cobrir bordas. */
   .main[data-route="financas"] .scroll-x[role="group"] {
-    -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, var(--ink) calc(100% - 24px), transparent);
   }
 }
 
 @media (width < 900px) {
   .main[data-route="financas"] .fin-section-menu {
     padding-right: var(--space-5);
-    mask-image: linear-gradient(to right, var(--ink) calc(100% - 28px), transparent);
-    -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - 28px), transparent);
   }
   .main[data-route="financas"] .fin-section-menu > .tab {
     padding-inline: var(--space-3);

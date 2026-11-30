@@ -156,7 +156,7 @@ export const monthNav = () =>
 export const FIN_TABS = [
   ['resumo', 'Visão geral', 'home'],
   ['lancamentos', 'Movimentações', 'list'],
-  ['contas', 'Contas e cartões', 'bank'],
+  ['contas', 'Contas', 'bank'],
   ['planejamento', 'Planejamento', 'target'],
   ['relatorios', 'Relatórios', 'pie'],
 ];

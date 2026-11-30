@@ -8,7 +8,7 @@ async function checkLandingInstallAndContrast(page) {
   const link = page.locator('.landing-trust-privacy a');
   const trustCards = page.locator('.landing-trust-grid > article');
   assert.equal(await trustCards.count(), 4, 'seção de confiança apresenta os quatro pilares');
-  assert.match(await trustCards.nth(3).innerText(), /Android.*iPhone/i);
+  assert.match(await trustCards.nth(3).innerText(), /computador e no celular/i);
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
     for (const width of [320, 390, 1280]) {
@@ -167,7 +167,7 @@ async function checkContrast(page) {
     assert.equal(await publicPage.locator('.theme-trigger').count(), 1, 'tema continua disponível no cabeçalho da landing');
 
     await publicPage.locator('.public-hero').getByRole('link', { name: 'Testar na demonstração' }).click();
-    await publicPage.getByRole('link', { name: 'Tarefas', exact: true }).waitFor();
+    await publicPage.getByRole('link', { name: 'Planejar', exact: true }).waitFor();
     assert.equal(await trigger.count(), 0, 'acessibilidade não fica no cabeçalho da demonstração');
 
     const systemPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -181,8 +181,13 @@ async function checkContrast(page) {
         window.__scrollCalls.push(options);
         return original.call(this, options);
       };
+      const originalScrollTo = window.scrollTo.bind(window);
+      window.scrollTo = (options, ...rest) => {
+        if (options && typeof options === 'object') window.__scrollCalls.push(options);
+        return originalScrollTo(options, ...rest);
+      };
     });
-    await systemPage.getByRole('link', { name: 'Tarefas', exact: true }).click();
+    await systemPage.getByRole('link', { name: 'Planejar', exact: true }).click();
     const systemScroll = await systemPage.evaluate(() => window.__scrollCalls.at(-1));
     assert.equal(systemScroll.behavior, 'auto', 'a demonstração deve respeitar a preferência de movimento do sistema');
     await systemPage.close();

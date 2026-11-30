@@ -144,18 +144,3 @@ export function cropProfileAvatar(bitmap, crop) {
   const side = Math.max(1, Math.min(PROFILE_AVATAR_OUTPUT_SIDE, Math.round(crop.size)));
   return encodeAvatar(bitmap, { sx: crop.sx, sy: crop.sy, sw: crop.size, sh: crop.size }, side, side);
 }
-
-export async function compressProfileAvatar(file) {
-  const bitmap = await openProfileAvatarFile(file);
-  try {
-    const scale = Math.min(1, PROFILE_AVATAR_OUTPUT_SIDE / Math.max(bitmap.width, bitmap.height));
-    return await encodeAvatar(
-      bitmap,
-      { sx: 0, sy: 0, sw: bitmap.width, sh: bitmap.height },
-      Math.max(1, Math.round(bitmap.width * scale)),
-      Math.max(1, Math.round(bitmap.height * scale)),
-    );
-  } finally {
-    bitmap.close();
-  }
-}

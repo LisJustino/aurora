@@ -346,7 +346,7 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
   }
 });
 
-test('aviso de conexão de Finanças aparece apenas na visão geral e no acesso bloqueado', () => {
+test('aviso de conexão de Finanças fica na ajuda e só aparece na tela de acesso bloqueado', () => {
   const options = {
     S: { finance: { accounts: [], tx: [] } },
     ui: { finTab: 'resumo', financeValuesHidden: false },
@@ -362,13 +362,13 @@ test('aviso de conexão de Finanças aparece apenas na visão geral e no acesso 
     ...options,
     gate: () => h`<section>Acesso necessário</section>`,
   }).s;
-  if ((overview.match(/finance-privacy-note/g) || []).length !== 1
+  if (overview.includes('finance-privacy-note')
     || overview.includes('finance-week-chart') || overview.includes('Despesas desta semana')
     || !overview.includes('<header>Finanças</header>') || !overview.includes('fin-section-content')
     || cards.includes('finance-privacy-note')
     || (locked.match(/finance-privacy-note/g) || []).length !== 1
     || !locked.includes('Acesso necessário')) {
-    throw new Error('O aviso deve aparecer na visão geral e no acesso bloqueado, sem repetição nas outras seções.');
+    throw new Error('O aviso de conexão deve sair das seções de Finanças e ficar só no acesso bloqueado.');
   }
 });
 
@@ -394,7 +394,6 @@ test('Planejar mantém listas e Calendário acessíveis junto às outras visuali
     plural: (count, singular, pluralForm) => count === 1 ? singular : pluralForm,
     today: () => '2026-11-18',
     taskCalendar: () => '<section>Calendário de tarefas e eventos</section>',
-    taskWeek: () => '<section>Semana</section>',
     weeklyReviewView: () => '<section>Revisão semanal</section>',
     taskListHtml: () => '<ul></ul>',
     taskListsHtml: () => '<section>Lista de compras</section>',

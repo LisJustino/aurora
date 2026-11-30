@@ -8,7 +8,7 @@ import { routePathFor } from '../core/router.js';
 import { renderFeedbackPrompt } from '../features/feedback/prompt.js';
 import { AREA_GUIDES } from '../features/area-guides.js';
 import { canAccessCycle } from '../features/cycle/access.js';
-import { renderFooterContent, renderLegalDialog } from '../features/footer/view.js';
+import { renderLegalDialog } from '../features/footer/view.js';
 import { normalizeProfileAppearance, timeBasedGreeting } from '../features/profile/model.js';
 import { habitIsSkipped, isWaterHabit } from '../features/habits/model.js';
 import { waterGoalForHabit, waterGoalReached, waterMlForDay } from '../features/habits/water-goal.js';
@@ -291,12 +291,6 @@ export function shell(body) {
       ${body}
       ${raw(renderLegalDialog())}
     </main>
-    ${
-      ui.preview
-        ? h`<footer
-      class="app-footer site-footer">${raw(renderFooterContent({ authenticated: false, preview: true, includeLegalDialog: false }))}</footer>`
-        : ''
-    }
   </div>`;
 }
 function persistenceStatus() {

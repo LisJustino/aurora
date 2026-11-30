@@ -58,11 +58,10 @@ export function renderHomeView(model, renderers) {
           ? h`, <span
       class="proper-name">${name}</span>`
           : ''
-      }<i>.</i></h1><div class="home-head-controls"><div
-      class="home-head-actions"><a class="home-action"
-      href="/planejar">${icon('calendar', 18)}Planejar${icon('chevRight', 16)}</a></div>${areaGuideButton('inicio')}</div></div><div
-      class="home-head-meta"><p class="date">${dateLabel}</p>${lead ? h`<p class="lead">${lead}</p>` : ''}${
-        todayTotal
+      }<i>.</i></h1><div class="home-head-controls">${areaGuideButton('inicio')}</div></div><div
+      class="home-head-meta"><p class="lead home-head-line"><span class="date">${dateLabel}</span>${lead ? h`<span class="home-head-sep" aria-hidden="true"> · </span>${lead}` : ''}</p>${
+        // O progresso só aparece aqui quando o bloco de hoje, com o cartão de Tarefas, está oculto.
+        todayTotal && !showHomeBlock('today')
           ? h`<span class="home-rhythm-pill" style="--rhythm-pct:${todayPercent}%" aria-hidden="true"><span
         class="home-rhythm-dial"></span><b>${todayDone}/${todayTotal}</b><span>${todayDone === todayTotal ? 'concluídas' : 'hoje'}</span></span>`
           : ''

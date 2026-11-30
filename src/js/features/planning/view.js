@@ -1,8 +1,7 @@
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { emptyState } from '../../utils/empty-state.js';
-import { DIAS, longDate, MESES_L, pad, pk, shortDate } from '../../utils/dates.js';
-import { tasksForWeek, weekDays } from './week.js';
+import { DIAS, longDate, MESES_L, pad } from '../../utils/dates.js';
 import { agendaLabel, agendaMarker } from './agenda.js';
 import { DEFAULT_HABIT_TARGET, HABIT_TARGETS, MAX_COUNT_TARGET, yearBalance } from './goal-progress.js';
 import { routePathFor } from '../../core/router.js';
@@ -22,7 +21,6 @@ export function renderPlanningView({
   plural,
   today,
   taskCalendar,
-  taskWeek,
   weeklyReviewView,
   taskListHtml,
   taskListsHtml,
@@ -41,9 +39,16 @@ export function renderPlanningView({
   return h`${areaPageTitle(
     'planejar',
     'Planejar',
-    h`<button type="button" class="btn sm"
-    data-action="task-bulk">${icon('list', 16)}Várias</button><button type="button" class="btn sm primary"
-    data-action="task-new">${icon('plus', 16)}Nova tarefa</button>`,
+    h`<div class="split-btn"><button type="button" class="btn sm primary"
+    data-action="task-new">${icon('plus', 16)}Nova tarefa</button><details class="task-menu split-btn-menu">
+      <summary class="btn sm primary" aria-label="Outras formas de adicionar" title="Outras formas de adicionar">${icon(
+        'chevDown',
+        16,
+      )}</summary>
+      <div class="task-menu-panel" role="group" aria-label="Outras formas de adicionar">
+        <button type="button" class="task-menu-item" data-action="task-bulk">${icon('list', 15)}<span>Várias de uma vez</span></button>
+      </div>
+    </details></div>`,
   )}
     <section class="surface-open plain" aria-labelledby="mt"><h2 id="mt" class="sr">${activeView[1]}</h2>
       <div class="tabs plan-view-segments" role="tablist"
@@ -62,7 +67,9 @@ export function renderPlanningView({
               ? taskCalendar()
               : planView === 'revisao'
                 ? weeklyReviewView()
-                : h`<div class="scroll-x" role="group"
+                : h`${planFilterToggle(filters, filterOptions, ui.planFiltersOpen)}<div class="plan-filters ${
+                  ui.planFiltersOpen || filters.q ? 'is-open' : ''
+                }" id="plan-filters"><div class="scroll-x" role="group"
                 aria-label="Filtrar tarefas">${filterOptions.map(
                   ([key, label]) => h`<button class="chip"
                 aria-pressed="${filters.f === key}" data-action="set-filter"
@@ -81,9 +88,21 @@ export function renderPlanningView({
           ['manual', 'Manual'],
         ].map(
           ([key, label]) => h`<option value="${key}" ${filters.sort === key ? raw('selected') : ''}>${label}</option>`,
-        )}</select></label></div>
+        )}</select></label></div></div>
       <div id="task-results" aria-live="polite" tabindex="-1">${taskListHtml()}</div>`
       }</div></section>`;
+}
+// No celular os filtros e a busca ficam recolhidos atrás deste botão.
+function planFilterToggle(filters, filterOptions, filtersOpen) {
+  const open = Boolean(filtersOpen || filters.q);
+  const current = filters.f.startsWith('etq:')
+    ? `#${filters.f.slice(4)}`
+    : (filterOptions.find(([key]) => key === filters.f) || [])[1];
+  const active = filters.f !== 'todas' || filters.q;
+  return h`<button type="button" class="btn sm plan-filter-toggle ${active ? 'is-active' : ''}"
+    data-action="plan-filters-toggle" aria-controls="plan-filters" aria-expanded="${String(open)}">${icon('sliders', 16)}<span>Filtrar${active && current ? h`<span class="plan-filter-current"> · ${current}</span>` : ''}${
+      filters.q ? h`<span class="plan-filter-current"> · “${filters.q}”</span>` : ''
+    }</span>${icon('chevDown', 15)}</button>`;
 }
 export function renderAnnualPlanView({ S, ui, plural, today }) {
   const currentYear = Number(today().slice(0, 4));
@@ -507,50 +526,6 @@ export function renderTaskCalendar({
               headingLevel: 'h4',
             })
       }</section>`;
-}
-
-export function renderTaskWeek({ S, ui, weekStartDay, today, cap, taskRow }) {
-  const days = weekDays(ui.taskWeek, weekStartDay());
-  const entries = tasksForWeek(
-    S.tasks.filter((task) => !String(task.groupId || '').startsWith('google-calendar:')),
-    days,
-  );
-  const first = pk(days[0]),
-    last = pk(days[6]);
-  const label =
-    first.getMonth() === last.getMonth()
-      ? `${first.getDate()}–${last.getDate()} ${MESES_L[last.getMonth()]} ${last.getFullYear()}`
-      : `${shortDate(days[0])}–${shortDate(days[6])}`;
-  return h`<div class="week-planner">
-    <div class="mnav"><button class="ibtn" data-action="tweek-nav" data-n="-1"
-      aria-label="Semana anterior">${icon('chevLeft', 20)}</button><b>${label}</b><button class="ibtn"
-      data-action="tweek-nav" data-n="1" aria-label="Próxima semana">${icon('chevRight', 20)}</button><button
-      class="btn sm" data-action="tweek-today">Esta semana</button></div>
-    <div class="week-days">${entries.map(
-      ({
-        day,
-        tasks,
-      }) => h`<section class="week-day${day === today() ? ' is-today' : ''}" aria-labelledby="week-${day}">
-      <div class="head"><h3
-        id="week-${day}">${cap(DIAS[pk(day).getDay()])} <span>${shortDate(day)}</span>${
-          day === today()
-            ? h` <span
-        class="badge">Hoje</span>`
-            : ''
-        }</h3><span
-        class="small muted">${tasks.filter((task) => !task.done).length} pendente(s)</span></div>
-      ${
-        tasks.length
-          ? h`<ul class="list">${tasks.map(taskRow)}</ul><button type="button" class="btn ghost sm"
-        data-action="week-add" data-d="${day}">${icon('plus', 15)}Adicionar tarefa</button>`
-          : h`<div
-        class="week-day-empty"><span class="small muted">Dia livre</span><button type="button" class="btn ghost sm"
-        data-action="week-add" data-d="${day}"
-        aria-label="Adicionar tarefa em ${cap(DIAS[pk(day).getDay()])} ${shortDate(day)}">${icon('plus', 15)}Adicionar</button></div>`
-      }
-    </section>`,
-    )}</div>
-  </div>`;
 }
 
 export function renderGoogleCalendarPlanPanel(accounts) {

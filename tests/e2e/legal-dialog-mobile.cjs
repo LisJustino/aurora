@@ -11,7 +11,9 @@ const viewports = [
 async function checkLegalDialog(page, label) {
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
-  await page.goto(process.argv[2] || 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
+  // o modal legal fica em Ajustes → Conta e ajuda; a landing usa links comuns
+  const base = (process.argv[2] || 'http://127.0.0.1:5173').replace(/\/$/, '');
+  await page.goto(`${base}/ajustes?preview&section=account`, { waitUntil: 'networkidle' });
   await page.locator('[data-legal-document="terms"]').first().click();
   await page.waitForSelector('dialog[data-legal-modal][open] .legal-document');
 

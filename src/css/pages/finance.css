@@ -311,10 +311,9 @@
   display: grid;
   min-width: 0;
   gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-control);
-  background: var(--surface-soft);
+  /* Faz parte do cartão do saldo: separada por uma linha, sem caixa própria. */
+  padding: var(--space-4) 0 0;
+  border-top: 1px solid var(--line);
 }
 .finance-projection .section-kicker { margin: 0; color: var(--muted); font-size: var(--text-xs); }
 .finance-projection > b { color: var(--ink); font-size: var(--text-xl); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -1348,7 +1347,7 @@
   align-items: center;
   gap: var(--space-5);
   padding: clamp(24px, 3vw, 34px);
-  border: 1px solid color-mix(in srgb, var(--area-finances) 24%, var(--border-card));
+  border: 1px solid var(--border-card);
   border-radius: var(--r-card);
   background:
     radial-gradient(640px 280px at 0% 0%, color-mix(in srgb, var(--area-finances) 16%, transparent), transparent 68%),
@@ -1394,10 +1393,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--area-finances) 20%, var(--line));
-  border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--area-finances) 8%, var(--surface-soft));
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
 }
 .finance-daily-room .section-kicker { margin: 0; color: var(--area-finances); font-size: var(--text-xs); font-weight: var(--weight-bold); }
 .finance-daily-room > b {
@@ -1529,7 +1526,7 @@
   .fin-hero-main { align-items: flex-start; flex-direction: column; gap: var(--space-4); }
   .fin-hero-actions { width: 100%; justify-content: flex-start; }
   .fin-hero-actions .btn { flex: 1 1 0; white-space: nowrap; }
-  .fin-hero-actions .btn[data-action="tx-bulk"] { flex-basis: 100%; }
+  .fin-hero-actions .btn[data-action="tx-bulk"] { flex: 0 0 auto; }
   .finance-projection { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; }
   .finance-projection .section-kicker,
   .finance-projection > p,
@@ -1944,5 +1941,14 @@
   }
   .flow-columns.is-year .flow-label {
     font-size: var(--text-xs);
+  }
+}
+
+/* No computador a estimativa fica ao lado do saldo: a divisão vira vertical. */
+@media (width > 700px) {
+  .main[data-route="financas"] .fin-hero .finance-projection {
+    padding: 0 0 0 var(--space-5);
+    border-top: 0;
+    border-left: 1px solid var(--line);
   }
 }

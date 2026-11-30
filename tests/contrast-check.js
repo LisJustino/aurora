@@ -174,7 +174,7 @@ for (const [paletteKey, [, p, pd]] of Object.entries(PALETTES)) {
           failures.push(`${paletteKey} · ${theme}/${contrast} · ${route} · anel: cor incorreta`);
         }
       }
-      if (route === 'habitos' && !sameColor(colorToRgb(getComputedStyle(main.querySelector('.water-tracker progress')).accentColor), toRgb('--area-water'))) {
+      if (route === 'habitos' && !sameColor(colorToRgb(getComputedStyle(main.querySelector('.water-tracker progress')).accentColor), toRgb('--accent'))) {
         failures.push(`${paletteKey} · ${theme}/${contrast} · água · progresso: cor incorreta`);
       }
     }

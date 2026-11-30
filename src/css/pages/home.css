@@ -232,7 +232,8 @@
   transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 .home-bento-tile--plan { --bento-tone: var(--area-plan); }
-.home-bento-tile--water { --bento-tone: var(--area-water); }
+/* Água acompanha a paleta, como em Hábitos. */
+.home-bento-tile--water { --bento-tone: var(--accent); }
 .home-bento-tile--finances { --bento-tone: var(--area-finances); }
 .home-bento-tile--cycle { --bento-tone: var(--area-cycle); }
 .home-bento-tile--habits { --bento-tone: var(--area-habits); }
@@ -316,16 +317,12 @@
   line-height: 1.3;
 }
 @media (width <= 700px) {
+  /* No celular os resumos ficam em grade 2×2, sem nada cortado na lateral. */
   .home-bento-strip {
-    display: flex;
-    overflow-x: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
-    padding-bottom: var(--space-1);
-    scrollbar-width: none;
   }
-  .home-bento-strip::-webkit-scrollbar { display: none; }
   .home-bento-tile {
-    flex: 0 0 156px;
     padding: var(--space-3);
     gap: var(--space-1);
   }
@@ -2049,7 +2046,7 @@
   background: transparent;
 }
 .home-today-card .list > .task.home-next-task {
-  background: var(--soft);
+  background: transparent;
 }
 .main[data-route="inicio"] .home-dashboard .strip > * {
   min-height: var(--row-height-standard);
@@ -2212,10 +2209,14 @@
   font-size: var(--text-section);
   letter-spacing: -0.035em;
 }
+/* O próximo passo é uma linha da lista com marca lateral, não um cartão dentro do cartão. */
 .main[data-route="inicio"] .home-today-card .list > .task.home-next-task {
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
-  border-radius: var(--r-group);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--p) 12%, var(--surface-strong)), color-mix(in srgb, var(--surface-soft) 65%, var(--surface-strong)));
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: var(--space-3);
 }
 .main[data-route="inicio"] .home-dashboard .strip > * {
   border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
@@ -3005,3 +3006,14 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Data e resumo do dia na mesma linha do topo do Início. */
+.main[data-route="inicio"] > .home-head .home-head-line .date {
+  display: inline;
+  color: var(--accent);
+  font-size: inherit;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main[data-route="inicio"] > .home-head .home-head-line .home-head-sep { color: var(--muted); }

@@ -359,6 +359,11 @@ export const PLANNING_ACTIONS = {
     openFinanceQuickAction(() => ACTIONS['tx-bulk']());
   },
   'focus-quick-task': () => openTaskDialog(today()),
+  'plan-filters-toggle': () => {
+    ui.planFiltersOpen = !(ui.planFiltersOpen || ui.filters.q);
+    if (!ui.planFiltersOpen && ui.filters.q) ui.filters.q = '';
+    render();
+  },
   'task-bulk': () => dlgOpen('taskbulk', { step: 'edit', text: '', rows: [] }),
   'taskbulk-back': () => {
     if (ui.dlg?.type === 'taskbulk') {
@@ -781,18 +786,6 @@ export const PLANNING_ACTIONS = {
   'tcal-day': (el) => {
     ui.taskDay = el.dataset.d;
     render();
-  },
-  'tweek-nav': (el) => {
-    ui.taskWeek = addDays(ui.taskWeek, Number(el.dataset.n) * 7);
-    render();
-  },
-  'tweek-today': () => {
-    ui.taskWeek = today();
-    render();
-  },
-  'week-add': (el) => {
-    if (!isDay(el.dataset.d)) return;
-    openTaskDialog(el.dataset.d);
   },
   'del-task': (el) => {
     const task = findTask(el.dataset.id);

@@ -1,6 +1,6 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { renderSuggestionForm } from '../features/footer/view.js';
+import { renderFaqList, renderSuggestionForm } from '../features/footer/view.js';
 import { CONTACT_EMAIL } from '../features/footer/suggestions.js';
 import {
   normalizeProfileAppearance,
@@ -185,6 +185,10 @@ export function accountSettings(s) {
         data-legal-document="terms">Termos de Uso</button><button type="button" class="btn sm"
         data-legal-document="privacy">Política de Privacidade</button><a class="btn ghost sm"
         href="mailto:${CONTACT_EMAIL}">Falar com o Aurora</a></div>
+      <details class="footer-faq account-faq" id="d-account-faq">
+        <summary>Perguntas frequentes <span aria-hidden="true">${icon('chevDown', 16)}</span></summary>
+        ${raw(renderFaqList({ includeSuggestion: ui.preview }))}
+      </details>
     </section>
     <section class="card settings-section-card account-delete-card danger-zone" aria-labelledby="account-delete-title">
       <div class="settings-section-heading account-delete-heading"><div><h2

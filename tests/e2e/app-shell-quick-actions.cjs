@@ -259,7 +259,7 @@ const check = (passed, name, detail = '') => {
   check(homeOrder.onboarding === undefined, 'cartão de primeiro acesso não aparece na demonstração com tarefas fictícias');
   check(homeOrder.summary === undefined || homeOrder.plan < homeOrder.summary, 'plano de hoje aparece antes dos resumos no layout padrão');
   check(homeOrder.areas === undefined || homeOrder.areas >= homeOrder.primaryBottom, 'atalhos das áreas ficam depois do plano e dos resumos');
-  check(await page.locator('.home-head .home-action[href="/planejar"]').count() === 1, 'cabeçalho oferece uma ação direta para planejar o dia');
+  check(await page.locator('.home-head .home-action[href="/planejar"]').count() === 0, 'cabeçalho não repete o atalho de Planejar da navegação');
   check(await page.locator('.home-quick-card .home-quick-form').isVisible(), 'formulário rápido permanece acessível fora dos blocos adicionais');
   check(await page.locator('.home-tools [data-action="quick-action-task"]').count() === 0, 'atalho favorito de tarefa não duplica o formulário rápido');
   check(await page.locator('.home-inbox-reminder').count() === 0
@@ -425,6 +425,9 @@ const check = (passed, name, detail = '') => {
     'organizar tarefas sem data abre Planejar já filtrado');
   await page.locator('.nav a[href="/inicio"]').click();
   await page.locator('.nav a[href="/planejar"]').click();
+  // no celular os filtros ficam atrás do botão Filtrar
+  const filterToggle = page.locator('[data-action="plan-filters-toggle"]:visible');
+  if ((await filterToggle.count()) && (await filterToggle.getAttribute('aria-expanded')) !== 'true') await filterToggle.click();
   await page.locator('[aria-label="Filtrar tarefas"] [data-f="todas"]').click();
   await page.locator('.nav a[href="/inicio"]').click();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -648,9 +651,9 @@ const check = (passed, name, detail = '') => {
     'barra superior permanece no topo ao alternar entre telas', JSON.stringify(headerAfterRouteChanges));
   await page.locator('#plan-tab-lista').focus();
   await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(() => document.activeElement?.id === 'plan-tab-anual');
-  check(await page.locator('#plan-tab-anual').getAttribute('aria-selected') === 'true'
-    && await page.locator('#plan-panel').getAttribute('aria-labelledby') === 'plan-tab-anual',
+  await page.waitForFunction(() => document.activeElement?.id === 'plan-tab-listas');
+  check(await page.locator('#plan-tab-listas').getAttribute('aria-selected') === 'true'
+    && await page.locator('#plan-panel').getAttribute('aria-labelledby') === 'plan-tab-listas',
   'setas selecionam a visão de Planejar e mantêm o foco');
   await page.locator('.nav a[href="/financas"]').click();
   await page.locator('#fin-tab-resumo').focus();

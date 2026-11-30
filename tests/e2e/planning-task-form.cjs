@@ -18,13 +18,16 @@ const check = (passed, name, detail = '') => {
   });
   await page.goto(`${BASE}/?preview#planejar`);
 
-  await page.locator('.plan-view-control').waitFor({ state: 'visible' });
+  await page.locator('.plan-view-segments').waitFor({ state: 'visible' });
   check(await page.locator('.planning-overview, .planning-overview-stat, .planning-shortcuts').count() === 0,
     'Planejar não duplica filtros nem ocupa espaço com um cartão introdutório');
-  check(await page.locator('.plan-view-control [data-action="plan-view"]').count() === 5,
+  check(await page.locator('.plan-view-segments [data-action="plan-view"]').count() === 5,
     'Planejar oferece cinco modos no controle segmentado');
-  check(await page.locator('.plan-view-control [data-action="plan-view"] svg').count() === 5,
+  check(await page.locator('.plan-view-segments [data-action="plan-view"] svg').count() === 5,
     'cada modo de Planejar apresenta um ícone');
+  // no celular os filtros ficam atrás do botão Filtrar
+  const filterToggle = page.locator('[data-action="plan-filters-toggle"]:visible');
+  if ((await filterToggle.count()) && (await filterToggle.getAttribute('aria-expanded')) !== 'true') await filterToggle.click();
   const upcomingFilter = page.locator('[aria-label="Filtrar tarefas"] [data-f="proximas"]');
   await upcomingFilter.click();
   const upcomingChip = page.locator('[aria-label="Filtrar tarefas"] [data-f="proximas"]');
@@ -43,16 +46,14 @@ const check = (passed, name, detail = '') => {
   check(await page.locator('.planning-quick-entry').count() === 0, 'Planejar não oferece tarefa rápida');
   check(await page.getByText('Plano por etapas', { exact: true }).count() === 0, 'Planejar não oferece o fluxo por etapas');
   await page.getByRole('button', { name: 'Nova tarefa' }).first().click();
-  const dialog = page.locator('#dlg [role="dialog"]');
+  const dialog = page.locator('#dlg .dlg');
   await dialog.waitFor({ state: 'visible' });
-  check(await page.locator('#dlg .dlg-handle:visible').count() === 0, 'modal não apresenta alça de arraste');
+  check(await page.locator('#dlg .dlg-handle:visible').count() === 1, 'no celular o modal abre como folha com alça de arraste');
   check(await page.locator('#dlg [data-dlg="title"]').evaluate((input) => parseFloat(getComputedStyle(input).fontSize)) >= 16,
     'campo do modal no celular evita zoom automático');
   check(await page.locator('#dlg input[type="time"]').count() === 1, 'formulário completo inclui o campo de horário');
-  check(await page.evaluate(() => {
-    const active = document.activeElement;
-    return !(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || active instanceof HTMLSelectElement);
-  }), 'abrir modal não foca um campo nem abre o teclado');
+  check(await page.evaluate(() => document.activeElement?.matches('[data-dlg="title"]')),
+    'nova tarefa já abre com o título em foco para digitar');
   const timeBox = await page.locator('#dlg input[type="time"]').boundingBox();
   check(Boolean(timeBox && timeBox.x >= 0 && timeBox.x + timeBox.width <= 390), 'campo de horário cabe na largura mobile');
   check(await page.locator('#dlg .task-icon-picker input[type="radio"]').count() >= 20, 'formulário oferece uma variedade de ícones');
@@ -87,12 +88,6 @@ const check = (passed, name, detail = '') => {
   const calendarEmpty = page.locator('.empty[role="status"]').filter({ hasText: 'Nada marcado para este dia.' });
   await calendarEmpty.getByRole('button', { name: 'Adicionar tarefa neste dia' }).click();
   check(await page.locator('#dlg [data-dlg="due"]').inputValue() === calendarDate, 'ação do calendário pré-seleciona o dia vazio');
-  await page.locator('#dlg [data-action="dlg-close"]').first().click();
-  await page.locator('[data-action="plan-view"][data-v="semana"]').click();
-  const weekAction = page.locator('.week-day .empty[role="status"] [data-action="week-add"]').first();
-  const weekDate = await weekAction.getAttribute('data-d');
-  await weekAction.click();
-  check(await page.locator('#dlg [data-dlg="due"]').inputValue() === weekDate, 'ação da semana pré-seleciona o dia vazio');
   await page.locator('#dlg [data-action="dlg-close"]').first().click();
   await page.setViewportSize({ width: 320, height: 568 });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Planejar não tem overflow horizontal em 320 px');

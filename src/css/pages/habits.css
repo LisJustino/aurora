@@ -27,35 +27,6 @@
 .habit-loading span:nth-child(2) { width: 90%; }
 .habit-loading span:nth-child(3) { width: 70%; }
 
-.week-planner { display: flex; flex-direction: column; gap: var(--space-3); }
-.week-planner > .mnav { flex-wrap: wrap; }
-.week-planner > .mnav > b { min-width: 0; flex: 1; text-align: center; }
-.week-days { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
-.week-day {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-group);
-  background: var(--surface-strong);
-}
-.week-day.is-today { border-left: 4px solid var(--accent); }
-.week-day > .head { align-items: center; margin: 0; }
-.week-day h3 { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
-.week-day .list { min-width: 0; }
-.week-day > .btn { align-self: flex-start; }
-.week-day-empty {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.week-day-empty > .btn { min-width: 0; min-height: var(--control-md); padding-inline: var(--space-2); }
-
 .habit-schedule { min-width: 0; margin: 0; padding: 0; border: 0; }
 .habit-schedule legend { margin-bottom: 8px; font-size: var(--text-sm); font-weight: var(--weight-bold); }
 .habit-weekday-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
@@ -147,9 +118,6 @@
   .weekly-plan-actions { justify-content: stretch; }
   .weekly-plan-actions .btn { flex: 1 1 120px; }
   .review-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .week-days { grid-template-columns: minmax(0, 1fr); }
-  .week-planner > .mnav { gap: var(--space-2); }
-  .week-planner > .mnav > b { font-size: var(--text-sm); }
 }
 @media (width < 480px) {
   .habit-weekday-picker { gap: var(--space-1); }
@@ -280,7 +248,7 @@
   gap: var(--space-3);
   overflow: hidden;
   padding: var(--card-padding);
-  border: 1px solid color-mix(in srgb, var(--hc, var(--area-water)) 22%, var(--border-card));
+  border: 1px solid var(--border-card);
   border-radius: var(--r-card);
   background: var(--surface-strong);
   box-shadow: var(--elev-2), var(--surface-highlight);
@@ -291,7 +259,8 @@
   z-index: 0;
   inset: 0 auto 0 0;
   width: var(--water-pct, 0%);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--hc, var(--area-water)) 22%, transparent) 0%, color-mix(in srgb, var(--hc, var(--area-water)) 11%, transparent) 78%, transparent 100%);
+  /* Sem faixa de fundo: o progresso já aparece nos segmentos abaixo do total. */
+  background: transparent;
   pointer-events: none;
   transition: width var(--duration-slow) var(--ease-decelerate);
 }
@@ -718,18 +687,6 @@ button.habit-month-day.is-done:not(:disabled):hover { background: color-mix(in s
 .habit-others .habit-dot.is-today { border-color: color-mix(in srgb, var(--hc) 38%, var(--line)); background: color-mix(in srgb, var(--hc) 5%, var(--surface)); }
 .habit-today .habit-dot.is-today .habit-dot-day,
 .habit-others .habit-dot.is-today .habit-dot-day { color: var(--hc); }
-.week-day > .btn { min-height: var(--control-md); }
-@media (width < 900px) {
-  .week-day.is-today { order: -1; }
-}
-@media (width >= 900px) {
-  .week-days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
-  .week-day { padding: var(--space-2); }
-  .week-day > .head { align-items: flex-start; flex-direction: column; }
-  .week-day .list > .task { flex-wrap: wrap; padding: var(--space-2); }
-  .week-day .task .tt { flex-basis: calc(100% - 44px); }
-  .week-day-empty { align-items: flex-start; flex-direction: column; }
-}
 
 @media (width <= 700px) {
   .main[data-route="habitos"] > .lead { margin-top: -12px; padding-inline: 4px; font-size: var(--text-md); }

@@ -15,18 +15,10 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
   await page.goto(`${base}/?preview#planejar`);
   assert.equal(await page.locator('h2').filter({ hasText: /^Planos/ }).count(), 0);
 
-  await page.locator('[data-action="plan-view"][data-v="semana"]').click();
+  // a visão de semana saiu do Planejar; o calendário cobre os dias
   for (const width of [390, 1366]) {
     await page.setViewportSize({ width, height: 900 });
-    assert.equal(await page.locator('.week-day').count(), 7);
-    assert.equal(await page.locator('.week-day .empty-state').count(), 0);
-    const emptyDays = page.locator('.week-day-empty');
-    for (const day of await emptyDays.all()) {
-      const button = day.locator('button[data-action="week-add"]');
-      assert.equal(await button.count(), 1);
-      assert.equal((await button.getAttribute('aria-label')).startsWith('Adicionar tarefa em '), true);
-      assert.equal(await day.evaluate((element) => element.getBoundingClientRect().height < 100), true);
-    }
+    assert.equal(await page.locator('[data-action="plan-view"][data-v="semana"]').count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
 
@@ -46,12 +38,12 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
   await page.locator('[data-action="plan-view"][data-v="lista"]').click();
   assert.equal(await page.locator('#task-results .task').filter({ hasText: 'Pesquisar destinos e custos' }).count(), 1);
 
-  await page.locator('[data-action="weekly-open-review"]').click();
+  await page.locator('[data-action="plan-view"][data-v="revisao"]').click();
   assert.equal(await page.locator('#weekly-overdue-title').count(), 1);
   assert.equal(await page.locator('#weekly-next-title').count(), 1);
   await page.locator('[data-action="weekly-reflection-save"][data-v="Mais pausas"]').click();
   assert.equal((await page.locator('#toast').textContent()).includes('Reflexão semanal salva'), true);
-  assert.equal(await page.locator('.weekly-reflection [aria-pressed="true"]').textContent(), 'Mais pausas');
+  assert.equal((await page.locator('#weekly-reflection-title').textContent()).trim(), 'Mais pausas');
   await page.locator('[data-action="plan-view"][data-v="lista"]').click();
   assert.equal(await page.locator('#task-results .task').filter({ hasText: 'Mais pausas' }).count(), 0);
 

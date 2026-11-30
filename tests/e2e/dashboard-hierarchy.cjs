@@ -22,7 +22,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
         card: document.querySelector('.home-today-card').classList.contains('card'),
         radius: getComputedStyle(row).borderRadius,
         hasProgressRing: Boolean(document.querySelector('.home-head .ringw')),
-        planLink: document.querySelector('.home-head-actions a.home-action')?.getAttribute('href'),
+        planLink: document.querySelector('.home-head a.home-action') !== null,
         heroHeight: document.querySelector('.home-head').getBoundingClientRect().height,
         quickIsVisible: Boolean(document.querySelector('.home-quick-card')
           && !document.querySelector('.home-quick-card').closest('.home-extras')),
@@ -39,7 +39,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
     assert.equal(home.card, false);
     assert.equal(home.radius, '0px');
     assert.equal(home.hasProgressRing, false);
-    assert.equal(home.planLink, '/planejar');
+    assert.equal(home.planLink, false, 'o topo do Início não repete o atalho para Planejar da navegação');
     assert.equal(home.quickIsVisible, true);
     const visibleBlockTops = home.hierarchy.filter((top) => top >= 0);
     assert(home.hierarchy[0] >= 0

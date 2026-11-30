@@ -1223,3 +1223,5 @@
   .main[data-route="config"] .settings-switch,
   .main[data-route="config"] .settings-switch::before { transition: none; }
 }
+
+.main[data-route="config"] .account-faq { margin-top: var(--space-3); }

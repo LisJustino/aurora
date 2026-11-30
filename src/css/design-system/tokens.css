@@ -322,7 +322,7 @@
   --muted: #c2bcb4;
   --line: rgba(242, 236, 228, 0.09);
   --line-strong: #8d857c;
-  --border-card: color-mix(in srgb, var(--ink) 16%, transparent);
+  --border-card: color-mix(in srgb, var(--ink) 9%, transparent);
   --border-chip: color-mix(in srgb, var(--ink) 25%, var(--line));
   --accent: color-mix(in srgb, var(--p) 72%, #fff);
   --soft: color-mix(in srgb, var(--p) 12%, var(--surface));
@@ -348,7 +348,7 @@
   --brand-surface: color-mix(in srgb, var(--p) 9%, var(--surface));
   --elev-1: 0 2px 4px rgb(0 0 0 / 38%), 0 12px 28px -8px rgb(0 0 0 / 56%);
   --elev-2: 0 8px 20px rgb(0 0 0 / 48%), 0 28px 64px -14px rgb(0 0 0 / 74%);
-  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 9%);
+  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 4%);
   --ambient-glow: 24%;
   --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
   --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);
@@ -376,7 +376,7 @@
     --muted: #c2bcb4;
     --line: rgba(242, 236, 228, 0.09);
     --line-strong: #8d857c;
-    --border-card: color-mix(in srgb, var(--ink) 16%, transparent);
+    --border-card: color-mix(in srgb, var(--ink) 9%, transparent);
     --border-chip: color-mix(in srgb, var(--ink) 25%, var(--line));
     --accent: color-mix(in srgb, var(--p) 72%, #fff);
     --soft: color-mix(in srgb, var(--p) 12%, var(--surface));
@@ -402,7 +402,7 @@
     --brand-surface: color-mix(in srgb, var(--p) 9%, var(--surface));
     --elev-1: 0 2px 4px rgb(0 0 0 / 38%), 0 12px 28px -8px rgb(0 0 0 / 56%);
     --elev-2: 0 8px 20px rgb(0 0 0 / 48%), 0 28px 64px -14px rgb(0 0 0 / 74%);
-    --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 9%);
+    --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 4%);
     --ambient-glow: 24%;
     --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
     --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);

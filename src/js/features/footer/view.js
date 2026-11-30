@@ -28,6 +28,42 @@ export function renderSuggestionForm() {
   </div>`;
 }
 
+/** Perguntas frequentes, usadas no rodapé público e em Ajustes → Conta e ajuda. */
+export function renderFaqList({ includeSuggestion = true } = {}) {
+  return `<div class="footer-faq-content">
+          <details>
+            <summary>A demonstração usa meus dados?<span class="footer-faq-disclosure"
+              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
+            <p>Não. Ela usa apenas informações fictícias, não acessa sua conta e não salva alterações.</p>
+          </details>
+          <details>
+            <summary>Preciso de uma conta?<span class="footer-faq-disclosure"
+              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
+            <p>Você pode explorar a demonstração sem cadastro. Para guardar seus próprios registros, crie uma conta.</p>
+          </details>
+          <details>
+            <summary>O que acontece sem conexão?<span class="footer-faq-disclosure"
+              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
+            <p>O Aurora avisa quando está sem conexão e bloqueia novas gravações. Alterações offline não são sincronizadas automaticamente.</p>
+          </details>
+          <details>
+            <summary>Como posso apagar meus dados?<span class="footer-faq-disclosure"
+              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
+            <p>Inicie a exclusão permanente da conta em Ajustes → Seu perfil. Itens excluídos recentemente podem ser recuperados em Ajustes → Dados e recuperação.</p>
+          </details>
+${includeSuggestion ? `          <details>
+            <summary>Como envio uma sugestão?<span class="footer-faq-disclosure"
+              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
+            ${renderSuggestionForm()}
+          </details>` : ''}
+          <details>
+            <summary>Como entro em contato com quem criou o Aurora?<span class="footer-faq-disclosure"
+              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
+            <p>Elisa da Silva Justino: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
+          </details>
+        </div>`;
+}
+
 export function renderFooterContent({
   authenticated = false,
   accountError = false,
@@ -90,38 +126,7 @@ export function renderFooterContent({
         includeFaq
           ? `<details class="footer-faq">
         <summary>Perguntas frequentes <span aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-        <div class="footer-faq-content">
-          <details>
-            <summary>A demonstração usa meus dados?<span class="footer-faq-disclosure"
-              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Não. Ela usa apenas informações fictícias, não acessa sua conta e não salva alterações.</p>
-          </details>
-          <details>
-            <summary>Preciso de uma conta?<span class="footer-faq-disclosure"
-              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Você pode explorar a demonstração sem cadastro. Para guardar seus próprios registros, crie uma conta.</p>
-          </details>
-          <details>
-            <summary>O que acontece sem conexão?<span class="footer-faq-disclosure"
-              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>O Aurora avisa quando está sem conexão e bloqueia novas gravações. Alterações offline não são sincronizadas automaticamente.</p>
-          </details>
-          <details>
-            <summary>Como posso apagar meus dados?<span class="footer-faq-disclosure"
-              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Inicie a exclusão permanente da conta em Ajustes → Seu perfil. Itens excluídos recentemente podem ser recuperados em Ajustes → Dados e recuperação.</p>
-          </details>
-          <details>
-            <summary>Como envio uma sugestão?<span class="footer-faq-disclosure"
-              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            ${renderSuggestionForm()}
-          </details>
-          <details>
-            <summary>Como entro em contato com quem criou o Aurora?<span class="footer-faq-disclosure"
-              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Elisa da Silva Justino: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
-          </details>
-        </div>
+        ${renderFaqList()}
       </details>`
           : ''
       }

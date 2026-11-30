@@ -139,14 +139,6 @@ export const clock = (seconds) => {
  * @param {number} seconds
  * @returns {string}
  */
-export const dur = (seconds) => {
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 1) return seconds > 0 ? '<1 min' : '0 min';
-  const hours = Math.floor(minutes / 60),
-    remainder = minutes % 60;
-  return hours ? (remainder ? `${hours} h ${remainder} min` : `${hours} h`) : `${minutes} min`;
-};
-
 /**
  * Accepts `YYYY-MM-DD` or loosely separated `YYYY/M/D` and returns a valid day key or `''`.
  * @param {unknown} value

@@ -271,8 +271,7 @@ export function renderHabitsView(dependencies) {
     'habit-ideas': suggestions.length
       ? h`<details class="card habit-ideas${firstUse ? ' is-first-use' : ''}" id="d-ideas" ${ideasOpen}>
         <summary><span class="habit-summary-copy"><span
-          class="habit-summary-title"><b>${firstUse ? 'Escolha seus primeiros hábitos' : 'Ideias de hábitos'}</b><span
-          class="habit-count">${suggestions.length}</span></span><small>${firstUse ? 'Comece com uma pequena mudança; você pode personalizar depois.' : 'Encontre uma ideia e personalize antes de adicionar.'}</small></span>${icon('chevDown', 18, 'chev')}</summary>
+          class="habit-summary-title"><b>${firstUse ? 'Escolha seus primeiros hábitos' : 'Ideias de hábitos'}</b></span><small>${firstUse ? 'Comece com uma pequena mudança; você pode personalizar depois.' : 'Encontre uma ideia e personalize antes de adicionar.'} ${suggestions.length} ideias.</small></span>${icon('chevDown', 18, 'chev')}</summary>
         <div class="habit-idea-tools" ${initialIdeaPreview ? raw('hidden') : ''}>
           <label class="search habit-idea-search"><span
             class="sr">Buscar ideias de hábitos</span>${icon('search', 18)}<input type="search"

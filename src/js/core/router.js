@@ -205,10 +205,6 @@ export function accountHashForMode(mode) {
   return null;
 }
 
-export function isPublicAccountHash(hash) {
-  return accountModeFromHash(hash) !== null;
-}
-
 export function postSignOutPath(locationLike) {
   const url = new URL(locationLike.href);
   url.pathname = '/';

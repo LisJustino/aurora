@@ -372,7 +372,7 @@ export function finQuickEntry() {
     <div class="finance-quick-row">
       <span class="finance-quick-icon" aria-hidden="true">${icon('sparkles', 16)}</span>
       <input id="finance-quick-input" type="text" maxlength="120" autocomplete="off"
-        placeholder="Lançamento rápido: mercado 85,50 · +salario 3200 · uber 24 ontem cartao #viagem"
+        placeholder="Ex.: mercado 85,50"
         aria-label="Lançamento rápido por texto" aria-describedby="finance-quick-preview">
       <button type="submit" class="btn sm primary" disabled>Lançar</button>
     </div>

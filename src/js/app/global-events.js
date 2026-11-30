@@ -6,7 +6,7 @@ import { ACTIONS, focusQuickActionsTrigger } from './actions.js';
 import { dialogDraftSnapshot, dialogTracksDirty, dlgClose, dlgOpen, setPath } from './dialogs.js';
 import { CHANGES, FORMS, SETTINGS_INPUT_CHANGES } from './forms.js';
 import { loadAccountData, Persist } from './persistence.js';
-import { describeDialogOpener, render } from './render.js';
+import { describeDialogOpener, isScrollStrip, markScrollEdges, render, updateScrollEdge } from './render.js';
 import { applyProfileAvatarFile } from './settings.js';
 import { syncState, ui } from './state.js';
 import { registerDragEvents } from './global-events-drag.js';
@@ -29,6 +29,14 @@ export function tick() {
 export function registerGlobalEvents() {
   registerDragEvents();
   registerListReorder();
+  document.addEventListener(
+    'scroll',
+    (e) => {
+      if (isScrollStrip(e.target)) updateScrollEdge(e.target);
+    },
+    { capture: true, passive: true },
+  );
+  window.addEventListener('resize', () => markScrollEdges(document), { passive: true });
   registerHabitReorder();
   // Eventos globais
   document.addEventListener('visibilitychange', async () => {

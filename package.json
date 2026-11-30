@@ -18,6 +18,7 @@
     "visuals:generate": "node scripts/generate-visual-screenshots.mjs && node scripts/generate-landing-area-previews.mjs && node scripts/generate-social-image.mjs",
     "test": "node --test \"tests/run.js\" \"tests/*-check.mjs\"",
     "test:seo": "node tests/seo-audit.mjs",
+    "test:e2e": "node tests/e2e/run-all.cjs",
     "test:e2e:ci": "node tests/e2e/ci-smoke.cjs",
     "test:supabase:concurrency": "node tests/supabase-concurrency.mjs",
     "test:e2e:google-calendar": "node tests/e2e/google-calendar.cjs"
