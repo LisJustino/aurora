@@ -2,9 +2,6 @@ import { renderPublicHeader } from '../appearance/public-controls.js';
 import { initializeFaqDisclosure } from '../footer/view.js';
 import { iconSvg } from '../../utils/icons.js';
 import { APP_URL, demo, login, privacy, signup } from './links.js';
-import { renderLandingDemo, stopLandingDemo } from './demo.js';
-
-export { renderLandingDemo };
 
 const landingControllers = new WeakMap();
 const landingState = { tutorialArea: 'hoje' };
@@ -14,66 +11,78 @@ const LANDING_TUTORIALS = [
     title: 'Hoje',
     icon: 'sun',
     color: 'var(--area-plan)',
-    heading: 'O seu dia, numa tela só',
-    description: 'Ao abrir o Aurora, você vê na hora o que é para hoje: tarefas, hábitos e os atalhos que escolheu deixar por perto.',
-    steps: ['Tarefas atrasadas e do dia em destaque', 'Anote algo novo sem sair da tela', 'Escolha quais blocos aparecem'],
+    heading: 'Veja o dia inteiro sem abrir três telas',
+    description:
+      'O que vence hoje, seus hábitos da semana e os próximos compromissos aparecem logo de cara — só o essencial, sem poluição.',
+    steps: [
+      'Prioridades e prazos do dia em destaque',
+      'Anote uma ideia nova sem sair da tela',
+      'Escolha exatamente quais blocos aparecem',
+    ],
     image: '/src/assets/tutorials/landing/hoje.webp',
     imageMobile: '/assets/landing-areas/hoje-mobile.webp',
-    alt: 'Tela inicial do Aurora com tarefas e atalhos para o dia.',
+    alt: 'Tela inicial do Aurora mostrando o dia da Elisa com tarefas, próximos compromissos e resumo da semana.',
   },
   {
     id: 'tarefas',
     title: 'Tarefas',
     icon: 'calendarCheck',
     color: 'var(--area-plan)',
-    heading: 'Tire as pendências da cabeça',
-    description: 'Anote o que precisa fazer, com prazo e prioridade se quiser, e veja tudo em lista, calendário ou semana.',
-    steps: ['Prazo e prioridade em segundos', 'Lista, calendário ou visão da semana', 'Busca e filtros para achar qualquer coisa'],
+    heading: 'Tire da cabeça sem transformar tudo em urgência',
+    description:
+      'Anote rápido o que precisa resolver, defina prazo só quando fizer sentido e alterne entre lista, calendário ou visão semanal.',
+    steps: ['Prazo, prioridade e tags em segundos', 'Lista, calendário mensal ou semana', 'Busca e filtros diretos'],
     image: '/src/assets/tutorials/landing/tarefas.webp',
     imageMobile: '/assets/landing-areas/tarefas-mobile.webp',
-    alt: 'Tela de tarefas do Aurora com opções de lista, calendário e semana.',
+    alt: 'Tela de tarefas do Aurora com tarefas organizadas por prazo e prioridade.',
   },
   {
     id: 'habitos',
     title: 'Hábitos',
     icon: 'repeat',
     color: 'var(--area-habits)',
-    heading: 'Hábitos que cabem na sua semana',
-    description: 'Escolha o que quer repetir e em quais dias. Quando a rotina mudar, é só ajustar.',
-    steps: ['Dias da semana para cada hábito', 'Marque o que fez ou pule um dia', 'Sequência e meta de água'],
+    heading: 'Constância leve, no ritmo da sua semana',
+    description:
+      'Escolha em quais dias quer praticar cada hábito, acompanhe sua hidratação e registre até dias anteriores quando esquecer.',
+    steps: ['Dias flexíveis para cada hábito', 'Marque, pule ou registre outro dia', 'Meta diária de água integrada'],
     image: '/src/assets/tutorials/landing/habitos.webp',
     imageMobile: '/assets/landing-areas/habitos-mobile.webp',
-    alt: 'Tela de hábitos do Aurora com acompanhamento semanal.',
+    alt: 'Tela de hábitos do Aurora com acompanhamento semanal de leitura, caminhada, alongamento e água.',
   },
   {
     id: 'financas',
     title: 'Finanças',
     icon: 'wallet',
     color: 'var(--area-finances)',
-    heading: 'Saiba para onde vai o dinheiro',
-    description: 'Anote contas, receitas e despesas para acompanhar o que entra e o que sai. O Aurora não acessa seu banco.',
-    steps: ['Contas e saldos num só lugar', 'Receitas, despesas e transferências', 'Relatórios para entender o mês'],
+    heading: 'Clareza sobre o mês, sem conectar seu banco',
+    description:
+      'Acompanhe contas, cartões, entradas, gastos e metas num só lugar para saber quanto ainda cabe no mês com tranquilidade.',
+    steps: ['Contas, cartões e saldos claros', 'Orçamentos por categoria e metas', 'Gastos fixos e previsão do mês'],
     image: '/src/assets/tutorials/landing/financas.webp',
     imageMobile: '/assets/landing-areas/financas-mobile.webp',
-    alt: 'Tela de finanças do Aurora com contas e lançamentos.',
+    alt: 'Tela de finanças do Aurora com saldo mensal, contas, movimentações e metas.',
   },
   {
     id: 'ciclo',
     title: 'Ciclo',
     icon: 'heart',
     color: 'var(--area-cycle)',
-    heading: 'Seu ciclo junto com o resto da rotina',
-    description: 'Anote períodos e sintomas e consulte datas e médias. É um acompanhamento informativo e as estimativas podem variar.',
-    steps: ['Início e fim de cada período', 'Sintomas e observações do dia', 'Calendário e médias do ciclo'],
+    heading: 'Seu ciclo ao lado do resto da rotina',
+    description:
+      'Registre períodos, fluxo e sintomas e consulte o calendário e as médias com privacidade. Acompanhamento informativo que não substitui orientação médica.',
+    steps: [
+      'Registro simples de dias e sintomas',
+      'Calendário claro e médias do ciclo',
+      'Opcional e controlado por você',
+    ],
     image: '/src/assets/tutorials/landing/ciclo.webp',
     imageMobile: '/assets/landing-areas/ciclo-mobile.webp',
-    alt: 'Tela de Ciclo do Aurora com calendário e registros informativos.',
+    alt: 'Tela de ciclo do Aurora com calendário e acompanhamento informativo.',
   },
 ];
 
 export function renderLanding(root) {
   landingControllers.get(root)?.();
-  stopLandingDemo(root);
   document.title = 'Aurora — tarefas, hábitos, finanças e ciclo num app só';
   if (!root.querySelector?.('.public-site[data-prerendered]')) root.innerHTML = landingMarkup();
   initializeLandingTutorials(root);
@@ -109,11 +118,16 @@ function initializeLandingTutorials(root) {
     const tab = event.target.closest('[data-landing-tutorial-tab]');
     const index = tabs.indexOf(tab);
     if (index < 0) return;
-    const nextIndex = event.key === 'ArrowRight' || event.key === 'ArrowDown'
-      ? (index + 1) % tabs.length
-      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-        ? (index - 1 + tabs.length) % tabs.length
-        : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+    const nextIndex =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        ? (index + 1) % tabs.length
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? (index - 1 + tabs.length) % tabs.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? tabs.length - 1
+              : -1;
     if (nextIndex < 0) return;
     event.preventDefault();
     const nextTab = tabs[nextIndex];
@@ -134,10 +148,14 @@ function landingFooter() {
   return `<footer class="landing-footer">
     <div class="landing-footer-card">
       <div class="landing-footer-primary">
-        <a class="landing-footer-brand" href="${APP_URL}/" data-public-action="landing" aria-label="aurora., página inicial">
+        <a class="landing-footer-brand" href="${APP_URL}/" data-public-action="landing"
+          aria-label="aurora., página inicial">
           <img src="${logo}" alt="" width="36" height="36"><span>aurora<span>.</span></span>
         </a>
         <p>Uma rotina inteira, num app só.</p>
+        <a class="landing-footer-cta" href="${signup}" data-public-action="signup">
+          Criar conta grátis ${iconSvg('arrow', 18)}
+        </a>
       </div>
       <nav class="landing-footer-nav" aria-label="Links do Aurora">
         <div class="landing-footer-link-group">
@@ -148,6 +166,13 @@ function landingFooter() {
         </div>
         <div class="landing-footer-link-group">
           <h2>Explorar</h2>
+          <a href="#areas">Áreas da rotina</a>
+          <a href="#steps">Como começar</a>
+          <a href="#faq">Perguntas</a>
+          <button type="button" class="landing-footer-link" data-action="pwa-install">Instalar app</button>
+        </div>
+        <div class="landing-footer-link-group">
+          <h2>Legal</h2>
           <a href="${privacy}">Privacidade</a>
           <a href="${APP_URL}/terms.html">Termos de uso</a>
         </div>
@@ -162,11 +187,8 @@ function landingFooter() {
 
 export function landingMarkup() {
   const activeTutorialArea = LANDING_TUTORIALS.some(({ id }) => id === landingState.tutorialArea)
-    ? landingState.tutorialArea : 'hoje';
-  const desktopLight = '/src/assets/landing-desktop.webp';
-  const desktopDark = '/src/assets/landing-desktop-dark.webp';
-  const mobileLight = '/src/assets/landing-mobile.webp';
-  const mobileDark = '/src/assets/landing-mobile-dark.webp';
+    ? landingState.tutorialArea
+    : 'hoje';
   return `
     <div class="public-site landing-marketing">
       <a class="skip" href="#landing-main" data-public-action="skip">Pular para o conteúdo principal</a>
@@ -174,45 +196,41 @@ export function landingMarkup() {
       <main class="public-main" id="landing-main" tabindex="-1">
         <section class="public-hero landing-hero" aria-labelledby="landing-title">
           <div class="landing-hero-copy">
-            <p class="public-eyebrow">App de organização pessoal</p>
             <h1 id="landing-title" class="type-editorial-display">Sua rotina inteira,<br><em>num app só.</em></h1>
-            <p class="landing-hero-lead">Tarefas, hábitos, finanças e ciclo no mesmo lugar. Abra, veja o que é para hoje e deixe o resto para depois, sem planilha e sem cinco apps diferentes.</p>
+            <p class="landing-hero-lead">Abra pela manhã e veja em segundos o que realmente importa hoje — tarefas, hábitos, finanças e ciclo num espaço calmo, sem planilhas nem cinco apps disputando sua atenção.</p>
             <div class="landing-hero-actions">
-              <a class="btn primary large" href="${signup}" data-public-action="signup">Criar minha conta grátis ${iconSvg('arrow', 20)}</a>
-              <a class="btn ghost large" href="${demo}" data-public-action="demo">Testar sem cadastro</a>
+              <a class="btn primary large" href="${signup}"
+                data-public-action="signup">Criar minha conta grátis</a>
+              <a class="landing-hero-secondary" href="${demo}" data-public-action="demo">Testar na demonstração</a>
             </div>
             <ul class="landing-proof-list" aria-label="Informações rápidas">
-              <li>Grátis, sem cartão</li><li>Funciona no celular</li><li>Em português</li>
+              <li>Grátis, sem cartão</li><li>No navegador ou no celular</li><li>Em português</li>
             </ul>
           </div>
-          <figure class="landing-hero-visual">
-            <div class="landing-hero-desktop">
-              <img class="landing-screen-light" src="${desktopLight}" width="1280" height="720" alt="Visão clara do Aurora no computador, com tarefas e áreas da rotina organizadas." fetchpriority="high">
-              <img class="landing-screen-dark" src="${desktopDark}" width="1280" height="720" alt="Visão escura do Aurora no computador, com tarefas e áreas da rotina organizadas." fetchpriority="high">
-            </div>
-            <div class="landing-hero-phone">
-              <img class="landing-screen-light" src="${mobileLight}" width="612" height="680" alt="Visão clara do Aurora no celular, com tarefas do dia." fetchpriority="high">
-              <img class="landing-screen-dark" src="${mobileDark}" width="612" height="680" alt="Visão escura do Aurora no celular, com tarefas do dia." fetchpriority="high">
-            </div>
-            <figcaption class="visually-hidden">O Aurora funciona no computador e no celular.</figcaption>
-          </figure>
         </section>
 
-        <section class="public-tutorials landing-section" id="areas" aria-labelledby="public-tutorials-title" data-landing-areas>
+        <section class="public-tutorials landing-section" id="areas" aria-labelledby="public-tutorials-title"
+          data-landing-areas>
           <div class="public-section-heading landing-section-heading">
-            <p class="public-eyebrow">O que dá para organizar</p>
-            <h2 id="public-tutorials-title" class="type-editorial-title">Cinco partes da sua vida, sem trocar de app.</h2>
+            <h2 id="public-tutorials-title"
+              class="type-editorial-title">Um lugar calmo para cada parte do dia.</h2>
           </div>
           <div class="landing-tutorial-tabs" role="tablist" aria-label="Áreas da sua rotina">
             ${LANDING_TUTORIALS.map((area) => {
               const selected = area.id === activeTutorialArea;
-              return `<button type="button" class="landing-tutorial-tab" role="tab" id="landing-tutorial-tab-${area.id}" aria-controls="landing-tutorial-panel-${area.id}" aria-selected="${selected}" tabindex="${selected ? '0' : '-1'}" data-landing-tutorial-tab="${area.id}" style="--area-icon:${area.color}"><span class="landing-tab-icon">${iconSvg(area.icon, 20)}</span>${area.title}</button>`;
+              return `<button type="button" class="landing-tutorial-tab" role="tab" id="landing-tutorial-tab-${area.id}"
+                aria-controls="landing-tutorial-panel-${area.id}" aria-selected="${selected}"
+                tabindex="${selected ? '0' : '-1'}" data-landing-tutorial-tab="${area.id}"
+                style="--area-icon:${area.color}"><span
+                class="landing-tab-icon">${iconSvg(area.icon, 20)}</span>${area.title}</button>`;
             }).join('')}
           </div>
           <div class="landing-tutorial-panels">
             ${LANDING_TUTORIALS.map((area) => {
               const selected = area.id === activeTutorialArea;
-              return `<section class="landing-tutorial-panel" role="tabpanel" id="landing-tutorial-panel-${area.id}" aria-labelledby="landing-tutorial-tab-${area.id}" tabindex="0" data-landing-tutorial-panel="${area.id}" data-area="${area.id}"${selected ? '' : ' hidden'}>
+              return `<section class="landing-tutorial-panel" role="tabpanel" id="landing-tutorial-panel-${area.id}"
+                aria-labelledby="landing-tutorial-tab-${area.id}" tabindex="0" data-landing-tutorial-panel="${area.id}"
+                data-area="${area.id}"${selected ? '' : ' hidden'}>
                 <div class="landing-area-copy">
                   <h3>${area.heading}</h3>
                   <p>${area.description}</p>
@@ -225,8 +243,10 @@ export function landingMarkup() {
                     <img src="${area.image}" alt="${area.alt}" loading="lazy" width="1280" height="720">
                   </picture>
                   <picture class="landing-screen-dark">
-                    <source media="(max-width: 700px)" srcset="${area.imageMobile.replace('-mobile.webp', '-mobile-dark.webp')} 2x" type="image/webp">
-                    <img src="${area.image.replace('.webp', '-dark.webp')}" alt="${area.alt}" loading="lazy" width="1280" height="720">
+                    <source media="(max-width: 700px)"
+                      srcset="${area.imageMobile.replace('-mobile.webp', '-mobile-dark.webp')} 2x" type="image/webp">
+                    <img src="${area.image.replace('.webp', '-dark.webp')}" alt="${area.alt}" loading="lazy"
+                      width="1280" height="720">
                   </picture>
                 </div>
               </section>`;
@@ -236,56 +256,53 @@ export function landingMarkup() {
 
         <section class="landing-steps landing-section" id="steps" aria-labelledby="landing-steps-title">
           <div class="public-section-heading landing-section-heading">
-            <p class="public-eyebrow">Como começar</p>
-            <h2 id="landing-steps-title" class="type-editorial-title">Três passos e o dia já fica mais leve.</h2>
+            <h2 id="landing-steps-title" class="type-editorial-title">Comece em um minuto.</h2>
           </div>
           <ol class="landing-steps-grid">
-            <li><span>1</span><h3>Crie sua conta</h3><p>É grátis e não pede cartão. Funciona direto no navegador.</p></li>
-            <li><span>2</span><h3>Anote o que está pendente</h3><p>Tarefas, contas, hábitos: coloque tudo do jeito que vier à cabeça.</p></li>
-            <li><span>3</span><h3>Escolha o que cabe hoje</h3><p>O Aurora mostra o seu dia. O resto fica guardado para quando der.</p></li>
+            <li><span>01</span><h3>Despeje o que está na mente</h3><p>Anote pendências, ideias e contas soltas em segundos, sem a pressão de categorizar tudo no primeiro instante.</p></li>
+            <li><span>02</span><h3>Ajuste aos seus ritmos</h3><p>Escolha quais hábitos praticar nos dias certos e defina metas reais para o mês. O app se molda à sua rotina viva.</p></li>
+            <li><span>03</span><h3>Comece a manhã com calma</h3><p>A tela Hoje reúne as prioridades imediatas. O que não é para hoje fica guardado, sem gerar ruído ou sobrecarga.</p></li>
           </ol>
-          <a class="btn primary large landing-steps-cta" href="${signup}" data-public-action="signup">Começar agora, é grátis</a>
         </section>
 
         <section class="public-trust landing-trust landing-section" aria-labelledby="public-trust-title">
           <div class="public-section-heading landing-section-heading">
-            <p class="public-eyebrow">Pode confiar</p>
-            <h2 id="public-trust-title" class="type-editorial-title">Simples de usar, tranquilo de confiar.</h2>
+            <h2 id="public-trust-title" class="type-editorial-title">Feito para dar paz, não para prender sua atenção.</h2>
+            <p class="landing-trust-privacy">Quer ler os detalhes? <a
+              href="${privacy}">Política de Privacidade</a>.</p>
           </div>
           <div class="landing-trust-grid">
-            <article><span>${iconSvg('sparkles', 22)}</span><div><h3>Grátis de verdade</h3><p>Você usa tudo sem pagar e sem informar cartão.</p></div></article>
-            <article><span>${iconSvg('download', 22)}</span><div><h3>Seus dados são seus</h3><p>Baixe uma cópia dos seus registros ou exclua a conta quando quiser, nos Ajustes.</p></div></article>
-            <article><span>${iconSvg('bank', 22)}</span><div><h3>Não acessa seu banco</h3><p>Você anota receitas e despesas. Nenhuma conta bancária é conectada.</p></div></article>
-            <article><span>${iconSvg('grid', 22)}</span><div><h3>Vira app no celular</h3><p>Adicione o Aurora à tela inicial no Android ou no iPhone e abra com um toque.</p></div></article>
+            <article><div><h3>Espaço limpo e sem distrações</h3><p>Ambiente pensado para o seu foco: sem anúncios, sem notificações caça-cliques e sem truques para reter sua atenção.</p></div></article>
+            <article><div><h3>Seus dados pertencem a você</h3><p>Nada de dados trancados. Baixe uma cópia completa dos seus registros a qualquer momento ou exclua sua conta em segundos direto nos Ajustes.</p></div></article>
+            <article><div><h3>Sem conexão com bancos</h3><p>Controle financeiro seguro e sob seu domínio: você anota o que desejar sem nunca precisar compartilhar senhas ou chaves bancárias.</p></div></article>
+            <article><div><h3>Funciona no computador e no celular</h3><p>Acesse pelo navegador ou adicione à tela inicial com um toque. Rápido, leve e pronto para acompanhar sua rotina em qualquer dispositivo.</p></div></article>
           </div>
-          <p class="landing-trust-privacy">Quer os detalhes? <a href="${privacy}">Leia a Política de Privacidade.</a></p>
         </section>
 
         <section class="public-faq landing-faq landing-section" id="faq" aria-labelledby="public-faq-title">
           <div class="public-section-heading landing-section-heading">
-            <p class="public-eyebrow">Perguntas</p>
-            <h2 id="public-faq-title" class="type-editorial-title">Antes de começar.</h2>
+            <h2 id="public-faq-title" class="type-editorial-title">Perguntas frequentes.</h2>
           </div>
           <div class="public-faq-list">
             <details class="public-faq-item" name="landing-faq">
-              <summary>O Aurora é grátis?</summary>
-              <p>Sim. É grátis e você não precisa informar cartão.</p>
+              <summary>O Aurora é realmente gratuito?</summary>
+              <p>Sim, 100% gratuito. Não há assinaturas pagas escondidas, limite artificial no número de tarefas ou cobranças futuras.</p>
             </details>
             <details class="public-faq-item" name="landing-faq">
               <summary>Posso testar antes de criar conta?</summary>
-              <p>Pode. A demonstração usa dados de exemplo: você adiciona uma tarefa e marca um hábito para ver como funciona. Nada fica salvo quando você sai.</p>
+              <p>Pode. A demonstração interativa traz dados de exemplo para você experimentar as telas de tarefas, hábitos e finanças na prática, sem precisar informar seu e-mail.</p>
             </details>
             <details class="public-faq-item" name="landing-faq">
-              <summary>Preciso baixar alguma coisa?</summary>
-              <p>Não. O Aurora funciona pelo navegador do celular ou do computador. Se quiser, adicione um atalho na tela inicial do celular.</p>
+              <summary>Preciso instalar pela loja de aplicativos?</summary>
+              <p>Não é obrigatório. O Aurora roda direto no navegador e pode ser instalado na tela de início do seu Android ou iPhone com um toque (PWA), ocupando quase nenhum espaço.</p>
             </details>
             <details class="public-faq-item" name="landing-faq">
-              <summary>O Aurora se conecta ao meu banco?</summary>
-              <p>Não. Ele não acessa sua conta bancária. Você anota cada receita, despesa ou cartão.</p>
+              <summary>Como funcionam as finanças sem integração bancária?</summary>
+              <p>Você tem total autonomia e privacidade: registra suas despesas, receitas e cartões no seu ritmo, acompanhando orçamentos e saldo mensal sem nunca expor suas credenciais bancárias.</p>
             </details>
             <details class="public-faq-item" name="landing-faq">
               <summary>Posso levar meus dados ou apagar a conta?</summary>
-              <p>Sim. Em Ajustes, você baixa uma cópia dos seus registros ou inicia a exclusão da conta e dos dados.</p>
+              <p>Sim. Em Ajustes, você pode exportar um backup legível de todos os seus registros ou iniciar a exclusão imediata e definitiva da sua conta e de todos os dados associados.</p>
             </details>
             <details class="public-faq-item" name="landing-faq">
               <summary>O que posso fazer em Ciclo?</summary>
@@ -295,15 +312,18 @@ export function landingMarkup() {
         </section>
 
         <section class="public-closing landing-final-cta landing-section" aria-labelledby="public-closing-title">
-          <h2 id="public-closing-title" class="type-editorial-title">Menos coisa na cabeça.<br><em>Mais dia para viver.</em></h2>
-          <p>Crie sua conta grátis e organize o que importa hoje.</p>
+          <h2 id="public-closing-title"
+            class="type-editorial-title">Menos coisa na cabeça.<br><em>Mais dia para viver.</em></h2>
+          <p>Comece em poucos minutos e sinta o alívio de uma rotina com clareza e sem ansiedade.</p>
           <div class="landing-final-actions">
-            <a class="btn primary large" href="${signup}" data-public-action="signup">Criar minha conta grátis ${iconSvg('arrow', 20)}</a>
-            <a class="landing-text-link" href="${demo}" data-public-action="demo">ou testar sem cadastro</a>
+            <a class="btn primary large" href="${signup}"
+              data-public-action="signup">Criar minha conta grátis</a>
+            <a class="landing-text-link" href="${demo}" data-public-action="demo">ou explorar a demonstração</a>
           </div>
         </section>
       </main>
       ${landingFooter()}
-      <a class="public-mobile-cta btn primary" href="${signup}" data-public-action="signup" aria-hidden="true" hidden>Criar minha conta grátis</a>
+      <a class="public-mobile-cta btn primary" href="${signup}" data-public-action="signup" aria-hidden="true"
+        hidden>Criar minha conta grátis</a>
     </div>`;
 }

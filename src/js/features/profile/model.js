@@ -17,6 +17,8 @@ export const PROFILE_AVATARS = Object.freeze([
   Object.freeze(['leaf', 'Folha']),
   Object.freeze(['flower', 'Flor']),
   Object.freeze(['activity', 'Energia']),
+  Object.freeze(['sun', 'Sol']),
+  Object.freeze(['moon', 'Lua']),
 ]);
 
 export const PROFILE_AVATAR_COLORS = Object.freeze([
@@ -27,7 +29,7 @@ export const PROFILE_AVATAR_COLORS = Object.freeze([
   Object.freeze(['ocean', 'Oceano']),
   Object.freeze(['teal', 'Turquesa']),
   Object.freeze(['sage', 'Sálvia']),
-  Object.freeze(['amber', 'Âmbar']),
+  Object.freeze(['amber', 'âmbar']),
 ]);
 
 export const PROFILE_GREETING_STYLES = Object.freeze([

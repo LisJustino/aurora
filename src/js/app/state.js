@@ -1,0 +1,552 @@
+import { $ } from '../utils/dom.js';
+import { dk, today } from '../utils/dates.js';
+import { isPlainObject } from '../core/data-integrity.js';
+import { createToastController } from '../features/feedback/toast.js';
+import { normalizeProfileAppearance, PROFILE_APPEARANCE_DEFAULT } from '../features/profile/model.js';
+import { defaultHomeModes, defaultHomeShortcuts } from '../features/home/personalization.js';
+import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
+import { DEFAULT_MENU_ORDER, DEFAULT_VISIBLE_MENU_ITEMS } from '../features/navigation/menu.js';
+import { DEF_LISTS, defaultHomeLayout, defCats, preserveCopyTerms, SEX } from './core.js';
+import { Persist, saveSlices } from './persistence.js';
+import { render } from './render.js';
+import { toast } from './samples-backup.js';
+import { normalizeSettings } from './state-validation.js';
+
+// Estado do app. Validação dos dados em state-validation.js e categorias em state-categories.js.
+
+export {
+  normalizeSettings,
+  currentProfileAge,
+  isText,
+  isNonEmptyText,
+  isFiniteValue,
+  isSafeInteger,
+  isValidTask,
+  isValidCycleLog,
+  isValidTrashEntry,
+  normalizeSlice,
+} from './state-validation.js';
+export {
+  weekStartDay,
+  plannedTasks,
+  allTags,
+  categoryEntries,
+  topCategoryNames,
+  categoryMatch,
+  catNames,
+  catInfo,
+} from './state-categories.js';
+
+// Estado
+export const defaults = () => ({
+  tasks: [],
+  habits: [],
+  settings: {
+    profile: { name: '', preferredName: '', sex: '', age: null, weightKg: null, heightCm: null },
+    areas: { finances: false, gym: false, water: false, cycle: false, habits: false },
+    theme: 'rose',
+    look: { ...LOOK_DEFAULT },
+    lists: DEF_LISTS.map((x) => ({ ...x })),
+    cats: defCats(),
+    weightTracking: false,
+    onboardingComplete: false,
+    introSeen: false,
+    prefs: {
+      waterGoalMl: 2000,
+      vibrationEnabled: true,
+      financeValuesHidden: false,
+      cycleDiscreet: false,
+      backupReminderSnoozedUntil: null,
+      birthday: null,
+      birthdayCorrectionUsed: false,
+      areaTutorialsSeen: [],
+      firstStepsDismissed: false,
+      firstStepsStarted: false,
+      menuOrder: [...DEFAULT_MENU_ORDER],
+      visibleMenuItems: [...DEFAULT_VISIBLE_MENU_ITEMS],
+      homeLayout: defaultHomeLayout(),
+      homeMode: 'overview',
+      homeModes: defaultHomeModes(),
+      homeShortcuts: defaultHomeShortcuts(),
+      homeMessage: '',
+      areaColors: {},
+      profileAppearance: { ...PROFILE_APPEARANCE_DEFAULT },
+      annualPlans: {},
+      financeCategoryRules: [],
+      financeBudgetSettings: {},
+      lastBackup: null,
+      feedbackPromptNextAt: null,
+      sample: false,
+      weeklyReviewReminder: false,
+      weeklyReflection: null,
+      trash: [],
+    },
+  },
+  water: [],
+  gym: { templates: [], logs: [] },
+  finance: { accounts: [], tx: [], budgets: {}, goals: [], recurring: [] },
+  cycle: [],
+  cycleLog: {},
+  weight: [],
+});
+export const SLICES = Object.keys(defaults());
+export let S = defaults();
+export let accountSession = null;
+export let releaseNoticePending = false;
+export let pwaRegistration = null;
+export let pwaReloading = false;
+export let pwaApplying = false;
+export let pwaUpdateAutoBlocked = false;
+export let pwaSupportPromise = null;
+export const syncState = {
+  pending: new Set(),
+  failed: new Set(),
+  conflicts: new Set(),
+};
+export const ui = {
+  preview: false,
+  feedbackPromptVisible: false,
+  feedbackPromptScheduleAttempted: false,
+  dragId: null,
+  quickActionsOpen: false,
+  planView: 'lista',
+  taskListName: 'Pessoal',
+  taskListOpen: false,
+  creatingTaskList: false,
+  listDoneOpen: true,
+  annualYear: String(Math.max(2026, Number(today().slice(0, 4)) + 1)),
+  annualEditingGoalId: '',
+  annualGoalFormOpen: false,
+  annualGoalQuarter: '',
+  annualGoalDraft: null,
+  annualIdeaCategory: 'all',
+  annualIdeaQuery: '',
+  taskCal: dk().slice(0, 7),
+  taskWeek: today(),
+  taskDay: dk(),
+  googleCalendar: { status: 'disconnected', accounts: [], error: '', requestId: 0 },
+  habitMonth: today().slice(0, 7),
+  habitTab: 'hoje',
+  habitReordering: false,
+  habitHistoryId: '',
+  habitWeekOpen: {},
+  habitSuggestions: null,
+  habitIdeaCategory: 'all',
+  habitIdeaTag: 'all',
+  habitIdeasExpanded: false,
+  profileDraft: null,
+  profileSaving: false,
+  profileImageBusy: false,
+  settingsDraft: null,
+  settingsDraftBase: null,
+  settingsMenuOpen: false,
+  settingsSaving: false,
+  route: 'inicio',
+  status: 'local',
+  toast: null,
+  dlg: null,
+  dlgPending: null,
+  confirmPrevious: null,
+  confirmResolver: null,
+  confirmedAction: null,
+  returnDialog: null,
+  focusActive: false,
+  financeValuesHidden: false,
+  financeWeekDay: '',
+  settingsTab: 'profile',
+  trashFilter: 'all',
+  trashQuery: '',
+  pwaUpdateAvailable: false,
+  pwaUpdateDismissed: false,
+  exploreNoticeDismissed: false,
+  filters: { f: 'todas', q: '', sort: 'prazo' },
+  finMonth: dk().slice(0, 7),
+  finTab: 'resumo',
+  finPlanTab: 'limites',
+  finReportTab: 'resumo',
+  finViewMode: 'lista',
+  finCalDay: '',
+  finTag: '',
+  finFlowRange: '6m',
+  finForecastDays: 30,
+  finForecastExpanded: false,
+  finBudgetQ: '',
+  finInvoiceShift: {},
+  finFilter: 'todos',
+  finAcc: '',
+  finQ: '',
+  finCat: '',
+  repKind: 'out',
+  repAcc: '',
+  repCat: '',
+  repBasis: 'competence',
+  calMonth: dk().slice(0, 7),
+  cycSymptomFilter: '',
+  openDetails: {},
+  persistFailed: new Set(),
+  persistError: '',
+  persistBlocked: new Set(),
+  integrityIssues: {},
+  legacyImport: {
+    step: 'start',
+    browserData: null,
+    discovery: null,
+    error: '',
+    busy: false,
+    completed: false,
+    cleanup: null,
+    cleanupConfirmed: false,
+  },
+};
+ui.habitCelebrationDay = '';
+export const toastController = createToastController({
+  readToast: () => ui.toast,
+  writeToast: (toast) => {
+    ui.toast = toast;
+  },
+  getContext: () => ({ top: Boolean(ui.dlg || ui.quickActionsOpen) }),
+  getOverride: () => {
+    if (Object.keys(ui.integrityIssues).length) {
+      const slices = Object.keys(ui.integrityIssues).join(', ');
+      return `Dados inválidos em ${slices}. A gravação está bloqueada; revise Dados e recuperação em Ajustes.`;
+    }
+    if (ui.persistFailed.size) {
+      return {
+        message: 'Não foi possível salvar as alterações. Confira sua conexão e tente novamente.',
+        details: ui.persistError,
+      };
+    }
+    return null;
+  },
+  normalizeMessage: preserveCopyTerms,
+});
+ui.cycleConsentBusy = false;
+ui.cycleConsentError = '';
+export const stamps = {};
+const cloneSettings = (settings) => JSON.parse(JSON.stringify(settings));
+export function sameJsonValue(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((value, index) => sameJsonValue(value, b[index]))
+    );
+  }
+  const keysA = Object.keys(a).sort();
+  const keysB = Object.keys(b).sort();
+  return (
+    keysA.length === keysB.length && keysA.every((key, index) => key === keysB[index] && sameJsonValue(a[key], b[key]))
+  );
+}
+function mergeSettingsDraft(base, draft, current) {
+  if (isPlainObject(base) && isPlainObject(draft) && isPlainObject(current)) {
+    const merged = { ...current };
+    Object.keys(draft).forEach((key) => {
+      if (Object.hasOwn(base, key)) merged[key] = mergeSettingsDraft(base[key], draft[key], current[key]);
+      else merged[key] = cloneSettings(draft[key]);
+    });
+    return merged;
+  }
+  return JSON.stringify(base) === JSON.stringify(draft) ? current : cloneSettings(draft);
+}
+export function settingsView() {
+  return ui.settingsDraft ? mergeSettingsDraft(ui.settingsDraftBase, ui.settingsDraft, S.settings) : S.settings;
+}
+export function withoutRemovedStudyTrash(entries) {
+  if (!Array.isArray(entries)) return entries;
+  const removedCollections = new Set(['subjects', 'sessions', 'timer.subject']);
+  return entries.flatMap((entry) => {
+    if (!Array.isArray(entry?.records)) return [entry];
+    const records = entry.records.filter((record) => !removedCollections.has(record?.collection));
+    return records.length ? [{ ...entry, records }] : [];
+  });
+}
+export function updateSettingsDraft(update, shouldRender = true) {
+  if (!ui.settingsDraft) {
+    ui.settingsDraftBase = cloneSettings(S.settings);
+    ui.settingsDraft = cloneSettings(S.settings);
+  }
+  update(ui.settingsDraft);
+  if (shouldRender) render();
+  scheduleSettingsAutosave();
+}
+export function settingsDraftDirty() {
+  return Boolean(ui.settingsDraft && JSON.stringify(settingsView()) !== JSON.stringify(S.settings));
+}
+let settingsAutosaveTimer = null;
+export let profileAutosaveTimer = null;
+function scheduleSettingsAutosave() {
+  clearTimeout(settingsAutosaveTimer);
+  settingsAutosaveTimer = setTimeout(() => {
+    settingsAutosaveTimer = null;
+    void saveSettingsDraft();
+  }, 250);
+}
+export function scheduleProfileAutosave(delay = 500) {
+  clearTimeout(profileAutosaveTimer);
+  profileAutosaveTimer = null;
+  if (!ui.profileDraft) return;
+  profileAutosaveTimer = setTimeout(() => {
+    profileAutosaveTimer = null;
+    if (ui.profileSaving || ui.settingsSaving || ui.profileImageBusy) return;
+    void saveProfileDraft();
+  }, delay);
+}
+export async function saveSettingsDraft() {
+  if (!settingsDraftDirty()) return true;
+  if (ui.settingsSaving || ui.profileSaving) return false;
+  const previousSettings = cloneSettings(S.settings);
+  const draft = settingsView();
+  let saveAgain = false;
+  ui.settingsSaving = true;
+  render();
+  try {
+    S.settings = normalizeSettings(draft);
+    if (!saveSlices('settings')) {
+      S.settings = previousSettings;
+      return false;
+    }
+    if (!ui.preview && !(await Persist.flush())) {
+      S.settings = previousSettings;
+      return false;
+    }
+    const latestDraft = settingsView();
+    if (sameJsonValue(latestDraft, S.settings)) {
+      ui.settingsDraft = null;
+      ui.settingsDraftBase = null;
+    } else {
+      ui.settingsDraftBase = cloneSettings(S.settings);
+      ui.settingsDraft = cloneSettings(latestDraft);
+      saveAgain = true;
+    }
+    if (!saveAgain) toast(ui.preview ? 'Salvo nesta demonstração.' : 'Salvo.', 'success');
+    return !saveAgain;
+  } catch (error) {
+    console.error('Aurora: não foi possível preparar os ajustes para salvar.', error);
+    S.settings = previousSettings;
+    toast('Não foi possível salvar os ajustes. Suas alterações continuam na tela; tente novamente.', 'error');
+    return false;
+  } finally {
+    ui.settingsSaving = false;
+    render();
+    if (saveAgain) scheduleSettingsAutosave();
+    if (ui.profileDraft) scheduleProfileAutosave();
+  }
+}
+export async function saveProfileDraft() {
+  clearTimeout(profileAutosaveTimer);
+  profileAutosaveTimer = null;
+  if (!ui.profileDraft) return true;
+  if (ui.profileSaving || ui.settingsSaving || ui.profileImageBusy) return false;
+  const draft = {
+    ...ui.profileDraft,
+    appearance: normalizeProfileAppearance(ui.profileDraft.appearance),
+  };
+  const ageInput = String(draft.age ?? '').trim();
+  const age = ageInput ? Number(ageInput) : null;
+  if (!draft.name.trim()) {
+    toast('Informe seu nome.', 'error');
+    $('#pname')?.focus();
+    return false;
+  }
+  if (!draft.preferredName.trim()) {
+    toast('Informe como prefere ser chamado(a).', 'error');
+    $('#ppreferred')?.focus();
+    return false;
+  }
+  if (!Object.hasOwn(SEX, draft.sex)) {
+    toast('Selecione uma identidade de gênero.', 'error');
+    $('#psex')?.focus();
+    return false;
+  }
+  if (ageInput && (!Number.isInteger(age) || age < 0 || age > 120)) {
+    toast('A idade deve ser um número inteiro entre 0 e 120 anos.', 'error');
+    $('#page')?.focus();
+    return false;
+  }
+  const previousSettings = cloneSettings(S.settings);
+  ui.profileSaving = true;
+  let saveAgain = false;
+  let renderAfterSave = false;
+  try {
+    Object.assign(S.settings.profile, {
+      name: draft.name.trim().slice(0, 50),
+      preferredName: draft.preferredName.trim().slice(0, 50),
+      sex: draft.sex,
+      age,
+    });
+    S.settings.prefs.profileAppearance = normalizeProfileAppearance(draft.appearance);
+    if (!saveSlices('settings')) {
+      S.settings = previousSettings;
+      toast('Não foi possível salvar as alterações. Tente novamente.', 'error');
+      renderAfterSave = true;
+      return false;
+    }
+    if (!ui.preview && !(await Persist.flush())) {
+      S.settings = previousSettings;
+      renderAfterSave = true;
+      return false;
+    }
+    if (!ui.profileDraft || sameJsonValue(ui.profileDraft, draft)) {
+      ui.profileDraft = null;
+      toast(
+        ui.preview
+          ? 'Alterações aplicadas nesta demonstração; elas não serão salvas após sair.'
+          : 'Perfil salvo automaticamente.',
+        'success',
+      );
+    } else {
+      saveAgain = true;
+    }
+    return !saveAgain;
+  } catch (error) {
+    S.settings = previousSettings;
+    console.error('Aurora: não foi possível salvar o perfil.', error);
+    toast('Não foi possível salvar o perfil. Suas alterações continuam na tela; tente novamente.', 'error');
+    renderAfterSave = true;
+    return false;
+  } finally {
+    ui.profileSaving = false;
+    if (renderAfterSave) render();
+    if (saveAgain) scheduleProfileAutosave();
+    if (settingsDraftDirty()) scheduleSettingsAutosave();
+  }
+}
+export let habitsTemplate = null;
+export let habitsTemplatePromise = null;
+export let habitsTemplateError = false;
+export let renderHabitsView = null;
+export let loadHabitsTemplate = null;
+export let renderHabitsTemplate = null;
+export let estimatedCyclePhase = null;
+export let renderCycleView = null;
+export let cycleDialogViews = null;
+export let cycleModulesPromise = null;
+export let financeDialogViews = null;
+export let financePrivacyNotice = null;
+export let renderFinanceView = null;
+export let financeModulesPromise = null;
+export let renderedRoute = null;
+export const routeScrollPositions = new Map();
+export function setS(value) {
+  S = value;
+  return value;
+}
+
+export function setAccountSession(value) {
+  accountSession = value;
+  return value;
+}
+
+export function setReleaseNoticePending(value) {
+  releaseNoticePending = value;
+  return value;
+}
+
+export function setPwaRegistration(value) {
+  pwaRegistration = value;
+  return value;
+}
+
+export function setPwaReloading(value) {
+  pwaReloading = value;
+  return value;
+}
+
+export function setPwaApplying(value) {
+  pwaApplying = value;
+  return value;
+}
+
+export function setPwaUpdateAutoBlocked(value) {
+  pwaUpdateAutoBlocked = value;
+  return value;
+}
+
+export function setPwaSupportPromise(value) {
+  pwaSupportPromise = value;
+  return value;
+}
+
+export function setProfileAutosaveTimer(value) {
+  profileAutosaveTimer = value;
+  return value;
+}
+
+export function setHabitsTemplate(value) {
+  habitsTemplate = value;
+  return value;
+}
+
+export function setHabitsTemplatePromise(value) {
+  habitsTemplatePromise = value;
+  return value;
+}
+
+export function setHabitsTemplateError(value) {
+  habitsTemplateError = value;
+  return value;
+}
+
+export function setRenderHabitsView(value) {
+  renderHabitsView = value;
+  return value;
+}
+
+export function setLoadHabitsTemplate(value) {
+  loadHabitsTemplate = value;
+  return value;
+}
+
+export function setRenderHabitsTemplate(value) {
+  renderHabitsTemplate = value;
+  return value;
+}
+
+export function setEstimatedCyclePhase(value) {
+  estimatedCyclePhase = value;
+  return value;
+}
+
+export function setRenderCycleView(value) {
+  renderCycleView = value;
+  return value;
+}
+
+export function setCycleDialogViews(value) {
+  cycleDialogViews = value;
+  return value;
+}
+
+export function setCycleModulesPromise(value) {
+  cycleModulesPromise = value;
+  return value;
+}
+
+export function setFinanceDialogViews(value) {
+  financeDialogViews = value;
+  return value;
+}
+
+export function setFinancePrivacyNotice(value) {
+  financePrivacyNotice = value;
+  return value;
+}
+
+export function setRenderFinanceView(value) {
+  renderFinanceView = value;
+  return value;
+}
+
+export function setFinanceModulesPromise(value) {
+  financeModulesPromise = value;
+  return value;
+}
+
+export function setRenderedRoute(value) {
+  renderedRoute = value;
+  return value;
+}

@@ -62,6 +62,11 @@ import { APPEARANCE_PRESETS, LOOK_DEFAULT, PALETTES, darkenFor, hexOk, lum, pale
 import { renderPublicHeader } from '../src/js/features/appearance/public-controls.js';
 import { nextDue } from '../src/js/features/planning/recurrence.js';
 import { parseQuickDate } from '../src/js/features/planning/quick-date.js';
+import {
+  normalizeSimpleListName,
+  parseSimpleListItems,
+  simpleListNameKey,
+} from '../src/js/features/planning/simple-lists.js';
 import { matchCategoryRule, normalizeCategoryRules } from '../src/js/features/finance/category-rules.js';
 import { searchRecords } from '../src/js/features/search/search.js';
 import { filteredTasks, todayTasks } from '../src/js/features/planning/task-selection.js';
@@ -88,8 +93,12 @@ import {
   SUGGESTED_HABITS,
   SUGGESTED_HABIT_CATEGORIES,
   SUGGESTED_HABIT_TAGS,
+  applyWeightToWaterHabits,
   habitStats,
   habitDayOverview,
+  habitEntryType,
+  habitEntryOptions,
+  habitEntryForDay,
   habitMonthStats,
   habitWeekDailyProgress,
   habitWeekReview,
@@ -97,6 +106,8 @@ import {
   habitWeeklyTarget,
   isValidHabit,
   normalizeHabits,
+  pauseAllActiveHabits,
+  resumeAllPausedHabits,
 } from '../src/js/features/habits/model.js';
 import {
   estimateWaterGoal,
@@ -110,6 +121,7 @@ import {
   waterMlForDay,
   waterWeekProgress,
 } from '../src/js/features/habits/water-goal.js';
+import { weightChange } from '../src/js/features/habits/weight-tracking.js';
 import { filterWeightInput } from '../src/js/features/profile/weight.js';
 import {
   ageFromBirthdayReference,
@@ -144,11 +156,20 @@ import {
 } from '../src/js/features/home/personalization.js';
 import { weeklyReview } from '../src/js/features/planning/week.js';
 import {
+  composeDescWithTags,
+  extractFinanceTags,
+  parseQuickFinanceEntry,
+  stripFinanceTags,
+} from '../src/js/features/finance/quick-entry.js';
+import {
+  filterTrashEntries,
   isTrashExpired,
   isValidTrashEntry,
   normalizeTrash,
   sortTrashEntriesByExpiry,
   trashDaysRemaining,
+  trashEntryCategory,
+  trashEntryDisplay,
   TRASH_RETENTION_MS,
 } from '../src/js/features/trash/model.js';
 import { isValidCycleSexualLog } from '../src/js/features/cycle/log.js';
@@ -178,6 +199,11 @@ import {
   renderFeedbackPrompt,
 } from '../src/js/features/feedback/prompt.js';
 import { IC, ICON_SIZES, icon, iconSvg } from '../src/js/utils/icons.js';
+import { readAppSource } from './app-source.mjs';
+
+// Compara HTML e código sem depender de quebras de linha e vírgulas finais
+const flatHtml = (value) => String(value).replace(/\s+/g, ' ');
+const flatCode = (value) => String(value).replace(/\s+/g, '').replace(/,(?=[)\]}])/g, '');
 import { emptyState } from '../src/js/utils/empty-state.js';
 import { h } from '../src/js/utils/dom.js';
 
@@ -195,6 +221,23 @@ const test = (name, run) => {
     });
   }
 };
+
+test('listas simples normalizam nomes e aceitam itens colados em lote', () => {
+  const parsed = parseSimpleListItems(' - café\r\n2. frutas\n\n pão ');
+  const tooManyItems = parseSimpleListItems(Array.from({ length: 31 }, (_, index) => `Item ${index}`).join('\n'));
+  const tooLongItem = parseSimpleListItems('x'.repeat(121));
+  if (
+    normalizeSimpleListName('  Feira  ') !== 'Feira' ||
+    normalizeSimpleListName('x'.repeat(31)) !== '' ||
+    simpleListNameKey('  CAFÉ ') !== simpleListNameKey('café') ||
+    parsed.error ||
+    parsed.items.join('|') !== 'café|frutas|pão' ||
+    !tooManyItems.error ||
+    !tooLongItem.error
+  ) {
+    throw new Error('Nomes devem ser limitados e a entrada em lote deve validar até 30 linhas de 120 caracteres.');
+  }
+});
 
 test('convite de feedback respeita os cinco dias e direciona para o formulário no app', () => {
   const now = Date.UTC(2026, 0, 1);
@@ -297,10 +340,9 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
     || pastEstimate.includes('Próximo início estimado')
     || !futureEstimate.includes('Próximo início estimado')
     || futureEstimate.includes('Data estimada já passou')
-    || !pastEstimate.includes('Mais registrados nos últimos 90 dias')
-    || !pastEstimate.includes('cramps')
-    || !pastEstimate.includes('não indica causa nem diagnóstico')) {
-    throw new Error('O Ciclo deve sinalizar datas estimadas passadas e resumir registros sem inferências.');
+    || pastEstimate.includes('Mais registrados nos últimos 90 dias')
+    || !pastEstimate.includes('cramps')) {
+    throw new Error('O Ciclo deve sinalizar datas estimadas passadas e não mostrar o resumo de registros dos últimos 90 dias.');
   }
 });
 
@@ -330,10 +372,22 @@ test('aviso de conexão de Finanças aparece apenas na visão geral e no acesso 
   }
 });
 
-test('Planejar mantém Calendário acessível junto às outras visualizações', () => {
-  const html = renderPlanningView({
+test('Movimentações financeiras oferece apenas a lista de lançamentos', () => {
+  const source = readAppSource();
+  if (
+    source.includes('data-action="fin-view"') ||
+    source.includes('data-action="fin-day"') ||
+    source.includes('data-action="tx-new-day"') ||
+    source.includes('export function finCal()')
+  ) {
+    throw new Error('Movimentações financeiras não deve oferecer a antiga visão de calendário.');
+  }
+});
+
+test('Planejar mantém listas e Calendário acessíveis junto às outras visualizações', () => {
+  const renderPlan = (planView) => renderPlanningView({
     S: { settings: { prefs: { annualPlans: {} } } },
-    ui: { planView: 'revisao', filters: { f: 'todas', q: '', sort: 'prazo' } },
+    ui: { planView, filters: { f: 'todas', q: '', sort: 'prazo' } },
     filterOptions: [],
     allTags: () => [],
     areaPageTitle: (_route, _title, action) => h`<header>${action}</header>`,
@@ -343,16 +397,30 @@ test('Planejar mantém Calendário acessível junto às outras visualizações',
     taskWeek: () => '<section>Semana</section>',
     weeklyReviewView: () => '<section>Revisão semanal</section>',
     taskListHtml: () => '<ul></ul>',
+    taskListsHtml: () => '<section>Lista de compras</section>',
   }).s;
-  const expectedViews = ['lista', 'calendario', 'revisao', 'anual'];
+  const html = renderPlan('revisao');
+  const expectedViews = ['lista', 'listas', 'calendario', 'revisao', 'anual'];
+  const taskTabIndex = html.indexOf('id="plan-tab-lista"');
+  const annualTabIndex = html.indexOf('id="plan-tab-anual"');
+  const calendarTabIndex = html.indexOf('id="plan-tab-calendario"');
   if (!expectedViews.every((view) => html.includes(`id="plan-tab-${view}"`))
     || html.includes('id="plan-tab-semana"')
+    || !(taskTabIndex < html.indexOf('id="plan-tab-listas"')
+      && html.indexOf('id="plan-tab-listas"') < annualTabIndex
+      && annualTabIndex < calendarTabIndex)
     || !html.includes('aria-labelledby="plan-tab-revisao"')
     || !html.includes('Revisão semanal')
     || !html.includes('data-action="task-new"')
     || html.includes('plan-tool-review')
     || html.includes('>Ver tarefas</button>')) {
     throw new Error('Todas as visualizações, incluindo o Calendário, devem estar acessíveis no mesmo seletor.');
+  }
+  const listsHtml = renderPlan('listas');
+  if (!listsHtml.includes('aria-selected="true"')
+    || !listsHtml.includes('Lista de compras')
+    || !listsHtml.includes('aria-labelledby="plan-tab-listas"')) {
+    throw new Error('A visualização de Listas deve renderizar o painel selecionado e sua lista.');
   }
   const calendarsPanel = renderGoogleCalendarPlanPanel([
     { selectedIds: ['primary', 'work'] },
@@ -411,7 +479,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     sampleBanner: () => '',
     taskRow: () => '',
   };
-  const html = renderHomeView(model, renderers).s;
+  const html = flatHtml(renderHomeView(model, renderers).s);
   const quickIndex = html.indexOf('class="card surface-open home-quick-card"');
   const todayIndex = html.indexOf('class="home-today-card"');
   const habitsIndex = html.indexOf('HABITS');
@@ -457,10 +525,10 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
       throw new Error('Ocultar Hoje também deve ocultar os próximos compromissos e o progresso semanal.');
     }
   }
-  const cycleHtml = renderHomeView({
+  const cycleHtml = flatHtml(renderHomeView({
     ...model,
     daySummary: { ...model.daySummary, cycle: { day: 12 } },
-  }, renderers).s;
+  }, renderers).s);
   if (!cycleHtml.includes('href="/ciclo" aria-label="Ciclo, dia 12 do ciclo"')
     || !cycleHtml.includes('home-day-chip-count" aria-hidden="true">12')) {
     throw new Error('A faixa deve exibir o dia de Ciclo recebido do modelo.');
@@ -541,6 +609,8 @@ test('seleção de tarefas preserva filtros, ordenação e dados originais', () 
     || select('todas', 'reuniao') !== 'Sem data'
     || select('todas', '', 'prazo') !== 'Revisão,Próxima,Sem data,Feita'
     || select('concluidas', '', 'recentes') !== 'Feita'
+    || select('historico', '', 'prazo') !== 'Feita,Antiga'
+    || select('historico', 'antiga', 'prazo') !== 'Antiga'
     || select('pendentes', '', 'prioridade') !== 'Próxima,Revisão,Sem data') {
     throw new Error('Filtros ou ordenação de tarefas foram alterados.');
   }
@@ -587,7 +657,7 @@ test('catálogo do Plano anual tem ideias por categoria e busca sem acentos', ()
 });
 
 test('inicia os alertas antes de aguardar o service worker', () => {
-  const source = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
+  const source = readAppSource();
   const start = source.indexOf('async function continueAuthenticatedAurora(');
   const end = source.indexOf('\nexport async function startAuthenticatedAurora', start);
   if (start < 0 || end <= start) throw new Error('Não foi possível localizar a inicialização dos dados autenticados.');
@@ -598,7 +668,7 @@ test('inicia os alertas antes de aguardar o service worker', () => {
 });
 
 test('falha ao carregar dados oferece tentar novamente e sair', () => {
-  const source = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
+  const source = readAppSource();
   const start = source.indexOf('function showAccountDataLoadError(');
   const end = source.indexOf('\nasync function continueAuthenticatedAurora', start);
   const continuation = source.slice(end, source.indexOf('\nexport async function startAuthenticatedAurora', end));
@@ -611,14 +681,21 @@ test('falha ao carregar dados oferece tentar novamente e sair', () => {
   }
 });
 
-test('confirmações nativas foram substituídas e o feedback de persistência não exibe horários salvos', () => {
-  const source = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
+test('indicador só aparece durante a gravação ou quando requer atenção', () => {
+  const source = readAppSource();
   if (source.includes('window.confirm')) throw new Error('Ainda há confirmação nativa no app.');
   if (source.includes('Salvo às')
-    || !source.includes('Salvando…')
-    || !source.includes('Falha ao salvar; tente novamente')
-    || !source.includes('Alterações feitas offline não serão salvas')) {
-    throw new Error('O shell não deve exibir horários de salvamento e deve manter avisos de erro e conexão.');
+    || source.includes('Tudo salvo e sincronizado')
+    || source.includes('data-status="saved"')
+    || !source.includes('Salvando alterações…')
+    || !source.includes('Não foi possível sincronizar.')
+    || !source.includes('Sua conta mudou em outro dispositivo')
+    || !source.includes('Sem conexão · alterações serão salvas neste aparelho e sincronizadas ao reconectar.')
+    || !source.includes('Alterações feitas offline não serão salvas')
+    || !source.includes('class="sync-status"')
+    || source.includes('persistenceNotice()')
+    || source.includes('class="save-indicator')) {
+    throw new Error('O shell não deve mostrar confirmação de sucesso; só deve avisar durante gravação ou quando há algo a resolver.');
   }
 });
 
@@ -638,31 +715,30 @@ test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', 
   if (documentStub.title !== landingTitle) throw new Error('A landing deve atualizar o título da aba.');
   const entryHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const expectedContent = [
-    'App de organização pessoal',
     'Sua rotina inteira,',
     'num app só.',
     'Criar minha conta grátis',
-    'Testar sem cadastro',
+    'Testar na demonstração',
     'Grátis, sem cartão',
-    'Funciona no celular',
+    'No navegador ou no celular',
     'Em português',
-    'Cinco partes da sua vida, sem trocar de app.',
-    'O seu dia, numa tela só',
-    'Tire as pendências da cabeça',
-    'Hábitos que cabem na sua semana',
-    'Saiba para onde vai o dinheiro',
-    'Seu ciclo junto com o resto da rotina',
-    'Três passos e o dia já fica mais leve.',
-    'Simples de usar, tranquilo de confiar.',
-    'Seus dados são seus',
-    'Não acessa seu banco',
-    'Vira app no celular',
+    'Um lugar calmo para cada parte do dia.',
+    'Veja o dia inteiro sem abrir três telas',
+    'Tire da cabeça sem transformar tudo em urgência',
+    'Constância leve, no ritmo da sua semana',
+    'Clareza sobre o mês, sem conectar seu banco',
+    'Seu ciclo ao lado do resto da rotina',
+    'Comece em um minuto.',
+    'Feito para dar paz, não para prender sua atenção.',
+    'Seus dados pertencem a você',
+    'Sem conexão com bancos',
+    'Funciona no computador e no celular',
     'Posso testar antes de criar conta?',
     'Posso levar meus dados ou apagar a conta?',
     'Com seu consentimento, você anota datas e sintomas e consulta médias.',
     'Menos coisa na cabeça.',
     'Mais dia para viver.',
-    'Leia a Política de Privacidade.',
+    'Política de Privacidade',
   ];
   expectedContent.forEach((text) => {
     if (!markup.includes(text)) throw new Error(`Conteúdo ausente na landing: ${text}`);
@@ -672,8 +748,7 @@ test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', 
   const hero = markup.slice(heroStart, heroEnd);
   if (hero.indexOf('data-public-action="signup"') < 0
     || hero.indexOf('data-public-action="signup"') > hero.indexOf('data-public-action="demo"')
-    || !hero.includes('btn primary large')
-    || !hero.includes('landing-hero-phone')) {
+    || !hero.includes('btn primary large')) {
     throw new Error('O cadastro deve ser a ação principal e aparecer antes da demonstração no hero.');
   }
   const sectionMarkers = [
@@ -740,7 +815,7 @@ test('cabeçalho de autenticação compartilha navegação e ação principal da
 });
 
 test('modal de cartão organiza identificação, pagamento e limite em seções claras', () => {
-  const mainJs = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
+  const mainJs = readAppSource();
   const financeCss = readFileSync(new URL('../src/css/pages/finance.css', import.meta.url), 'utf8');
   if (!mainJs.includes('Identificação')
     || !mainJs.includes('Pagamento da fatura')
@@ -888,13 +963,65 @@ test('busca local ordena por relevância e inclui ações sem expor registros au
     tasks: [
       { id: 'weak', title: 'Revisar orçamento', notes: 'Acompanhar finanças depois' },
       { id: 'strong', title: 'Finanças' },
+      { id: 'multi', title: 'Dentista', tags: ['saúde'], dueDate: '2026-11-12' },
     ],
+    accounts: [{ id: 'acc-1', name: 'Nubank Principal', type: 'checking' }],
+    transactions: [{ id: 'tx-1', desc: 'Mercado', category: 'Alimentação', accountId: 'acc-1', date: '2026-04-10' }],
+    financeGoals: [{ id: 'fg-1', name: 'Viagem Japão', deadline: '2027-05-01' }],
+    annualPlans: {
+      2027: {
+        intention: 'Mais calma',
+        goals: [{ id: 'ag-1', title: 'Correr 10km', action: 'Treinar 3x', done: false }],
+      },
+    },
     actions: [{ id: 'finance', action: 'open-finances', area: 'Ações', title: 'Ir para Finanças', aliases: ['financeiro'] }],
   }, 'finanças');
   equal(results[0].id, 'strong');
   equal(results[1].kind, 'action');
   equal(results[2].id, 'weak');
   equal(searchRecords({ tasks: [] }, 'x').length, 0);
+
+  const multi = searchRecords({
+    tasks: [{ id: 'multi', title: 'Dentista', tags: ['saúde'] }],
+    accounts: [{ id: 'acc-1', name: 'Nubank Principal', type: 'checking' }],
+    transactions: [{ id: 'tx-1', desc: 'Mercado', category: 'Alimentação', accountId: 'acc-1', date: '2026-04-10' }],
+    financeGoals: [{ id: 'fg-1', name: 'Viagem Japão', deadline: '2027-05-01' }],
+    annualPlans: {
+      2027: { intention: 'Mais calma', goals: [{ id: 'ag-1', title: 'Correr 10km', action: 'Treinar', done: false }] },
+    },
+  }, 'mercado nubank');
+  equal(multi.length, 1);
+  equal(multi[0].id, 'tx-1');
+
+  const annual = searchRecords({
+    annualPlans: {
+      2027: { intention: 'Mais calma', goals: [{ id: 'ag-1', title: 'Correr 10km', action: 'Treinar', done: false }] },
+    },
+  }, 'correr 2027');
+  equal(annual.length, 1);
+  equal(annual[0].kind, 'annual-goal');
+
+  const fgRes = searchRecords({
+    financeGoals: [{ id: 'fg-1', name: 'Viagem Japão', deadline: '2027-05-01' }],
+  }, 'japao');
+  equal(fgRes.length, 1);
+  equal(fgRes[0].kind, 'finance-goal');
+});
+
+test('pausa global de hábitos protege sequências e ignora arquivados', () => {
+  const habits = [
+    { id: 'h1', name: 'Ler', days: [0, 1, 2, 3, 4, 5, 6], completions: ['2026-11-01'], status: 'active' },
+    { id: 'h2', name: 'Antigo', days: [1, 3, 5], completions: [], status: 'archived' },
+  ];
+  equal(pauseAllActiveHabits(habits, '2026-11-02'), 1);
+  equal(habits[0].status, 'paused');
+  equal(habits[0].pausedFrom, '2026-11-02');
+  equal(habits[1].status, 'archived');
+  equal(resumeAllPausedHabits(habits, '2026-11-04'), 1);
+  equal(habits[0].status, 'active');
+  equal(habits[0].pausedFrom, undefined);
+  equal(habits[0].skipped.join(','), '2026-11-02,2026-11-03,2026-11-04');
+  equal(habits[1].status, 'archived');
 });
 
 test('catálogo de ícones mantém estilo, acessibilidade e entradas válidas', () => {
@@ -939,8 +1066,13 @@ test('orientações cobrem as telas e esclarecem a privacidade financeira', () =
       ok(step.title);
       ok(step.text);
     });
-    ok(guide.video.endsWith('.mp4'));
-    ok(guide.poster.endsWith('.webp'));
+    ok(Array.isArray(guide.features) && guide.features.length >= 4);
+    guide.features.forEach((feature) => {
+      ok(feature.title);
+      ok(feature.text);
+      ok(feature.where);
+    });
+    ok(Array.isArray(guide.tips) && guide.tips.length >= 2);
   });
   equal(Object.hasOwn(AREA_GUIDES, 'config'), false);
   ok(AREA_GUIDES.financas.steps.some((step) => step.text.includes('manualmente')));
@@ -988,6 +1120,22 @@ test('aniversário de 29 de fevereiro é contado em 28 de fevereiro nos anos com
   equal(ageFromBirthdayReference(birthday, new Date(2025, 1, 28)), 25);
 });
 
+test('o peso atualiza a meta dos hábitos de água e ignora os demais', () => {
+  const habits = [
+    { id: 'a', name: 'Beber água', tracking: 'water', waterGoalMl: 2000 },
+    { id: 'b', name: 'Ler', waterGoalMl: 1234 },
+    { id: 'c', name: 'Medir peso', tracking: 'weight' },
+  ];
+  equal(applyWeightToWaterHabits(habits, 60, 40), 2100);
+  equal(habits[0].waterGoalMl, 2100);
+  equal(habits[1].waterGoalMl, 1234);
+  equal('waterGoalMl' in habits[2], false);
+  equal(applyWeightToWaterHabits(habits, 60, 40), null);
+  equal(applyWeightToWaterHabits(habits, 500, 40), null);
+  equal(habits[0].waterGoalMl, 2100);
+  equal(applyWeightToWaterHabits([{ id: 'x', name: 'Ler' }], 60, 40), null);
+});
+
 test('sugestão de água considera idade registrada e usa referência adulta quando ausente', () => {
   const infant = estimateWaterGoal({ weightKg: 60, age: 0 });
   const middleAge = estimateWaterGoal({ weightKg: 60, age: 40 });
@@ -1024,6 +1172,31 @@ test('campo de peso aceita números e um separador decimal, removendo letras', (
   equal(filterWeightInput('70,2.3'), '70,23');
 });
 
+test('hábito de peso compara a medição atual com a última medição anterior', () => {
+  const entries = [
+    { id: 'a', date: '2026-11-20', kg: 70 },
+    { id: 'b', date: '2026-11-22', kg: 69.5 },
+  ];
+  const loss = weightChange(entries, '2026-11-23', 69);
+  equal(loss.direction, 'loss');
+  equal(loss.difference, 0.5);
+  const gain = weightChange(entries, '2026-11-23', 70.2);
+  equal(gain.direction, 'gain');
+  equal(gain.difference, 0.7);
+  const same = weightChange(entries, '2026-11-23', 69.5);
+  equal(same.direction, 'same');
+  equal(same.difference, 0);
+  equal(weightChange([], '2026-11-23', 69.5), null);
+});
+
+test('hábitos podem usar marcação, texto ou seleção', () => {
+  equal(habitEntryType({}), 'check');
+  equal(habitEntryType({ entryType: 'text' }), 'text');
+  equal(habitEntryType({ entryType: 'select' }), 'select');
+  equal(habitEntryOptions({ entryOptions: ['Fácil', 'Fácil', '', 'Difícil'] }).join(','), 'Fácil,Difícil');
+  equal(habitEntryForDay({ entries: [{ day: '2026-11-23', value: 'Moderado' }] }, '2026-11-23'), 'Moderado');
+});
+
 
 test('a lixeira valida registros e rejeita identificadores duplicados', () => {
   const record = { collection: 'tasks', key: 'task-1', index: 0, value: { id: 'task-1' } };
@@ -1057,8 +1230,72 @@ test('a lixeira prioriza os itens que vencem primeiro sem alterar a lista origin
   equal(entries[0], newest);
 });
 
+test('a entrada rápida financeira reconhece tipo, valor, data, cartão, parcelas e tags', () => {
+  const accounts = [
+    { id: 'acc-1', name: 'Conta principal', type: 'checking' },
+    { id: 'card-1', name: 'Nubank', type: 'credit' },
+  ];
+  const opts = {
+    todayIso: '2026-11-26',
+    accounts,
+    guessCategory: (desc, kind) => (kind === 'in' ? 'Salário' : /mercado/i.test(desc) ? 'Alimentação' : 'Outros'),
+    defaultOutAccountId: 'acc-1',
+    defaultInAccountId: 'acc-1',
+  };
+
+  const expense = parseQuickFinanceEntry('mercado 85,50 ontem cartao #casa #mes', opts);
+  equal(expense.valid, true);
+  equal(expense.kind, 'out');
+  equal(expense.cents, 8550);
+  equal(expense.date, '2026-11-25');
+  equal(expense.accountId, 'card-1');
+  equal(expense.category, 'Alimentação');
+  equal(expense.tags.join(','), 'casa,mes');
+  equal(expense.cleanDesc, 'mercado');
+
+  const income = parseQuickFinanceEntry('+freela design 1.250,00 pendente', opts);
+  equal(income.valid, true);
+  equal(income.kind, 'in');
+  equal(income.cents, 125000);
+  equal(income.paid, false);
+  equal(income.accountId, 'acc-1');
+
+  const parcel = parseQuickFinanceEntry('3x tenis 300 cartao', opts);
+  equal(parcel.valid, true);
+  equal(parcel.installments, 3);
+  equal(parcel.cents, 30000);
+
+  equal(extractFinanceTags('Uber aeroporto #Viagem #trabalho #viagem').join(','), 'viagem,trabalho');
+  equal(stripFinanceTags('Uber aeroporto #Viagem #trabalho'), 'Uber aeroporto');
+  equal(composeDescWithTags('Uber aeroporto', 'viagem, #reembolso'), 'Uber aeroporto #viagem #reembolso');
+});
+
+test('a lixeira categoriza, limpa prefixos e filtra por área e busca sem acento', () => {
+  const entries = [
+    { id: 't1', deletedAt: 1000, label: 'Tarefa: Marcar consulta médica', records: [{ collection: 'tasks', key: '1' }] },
+    { id: 'h1', deletedAt: 2000, label: 'Hábito: Meditar', records: [{ collection: 'habits', key: '2' }] },
+    { id: 'f1', deletedAt: 3000, label: 'Lançamento: Mercado', records: [{ collection: 'finance.tx', key: '3' }] },
+    { id: 'c1', deletedAt: 4000, label: 'Período: 10/11', records: [{ collection: 'cycle', key: '4' }] },
+  ];
+
+  equal(trashEntryCategory(entries[0]), 'tasks');
+  equal(trashEntryCategory(entries[1]), 'habits');
+  equal(trashEntryCategory(entries[2]), 'finance');
+  equal(trashEntryCategory(entries[3]), 'cycle');
+
+  const taskDisplay = trashEntryDisplay(entries[0]);
+  equal(taskDisplay.title, 'Marcar consulta médica');
+  equal(taskDisplay.badgeLabel, 'Tarefa');
+  equal(taskDisplay.tone, 'planning');
+
+  equal(filterTrashEntries(entries, { category: 'finance' }).map((entry) => entry.id).join(','), 'f1');
+  equal(filterTrashEntries(entries, { query: 'medica' }).map((entry) => entry.id).join(','), 't1');
+  equal(filterTrashEntries(entries, { category: 'habits', query: 'meditar' }).map((entry) => entry.id).join(','), 'h1');
+  equal(filterTrashEntries(entries, { category: 'cycle', query: 'mercado' }).length, 0);
+});
+
 test('o backup preserva o tema personalizado em vez de reverter para a paleta base', () => {
-  const source = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
+  const source = readAppSource();
   ok(source.includes("theme: s.theme"), 'o backup precisa manter a seleção de tema atual');
   ok(!source.includes("theme: s.theme === 'custom' ? 'rose' : s.theme"), 'não pode forçar a cor personalizada de volta para a paleta rosé');
 });
@@ -2132,7 +2369,7 @@ test('ícone e cor de exibição têm padrão seguro', () => {
 });
 
 test('catálogo de ideias tem ids únicos, ícones e cores válidos', () => {
-  equal(SUGGESTED_HABITS.length, 98);
+  equal(SUGGESTED_HABITS.length, 99);
   equal(new Set(SUGGESTED_HABITS.map((item) => item.id)).size, SUGGESTED_HABITS.length);
   for (const id of ['water', 'reading', 'training', 'pause', 'dental-care', 'active-break', 'study', 'connect', 'mindful-meal', 'make-bed', 'five-minute-tidy', 'plan-rest', 'walk-with-dog', 'learn-language', 'weekly-reflection', 'try-new-recipe', 'clear-desk', 'weekly-reset', 'wash-face', 'yoga-at-home', 'brain-dump', 'prepare-lunch', 'check-daily-budget']) {
     ok(SUGGESTED_HABITS.some((item) => item.id === id), id);
@@ -2233,20 +2470,21 @@ test('a tela inicial acompanha o tema do sistema até a aparência da conta carr
     },
   });
 
-  equal(attributes['data-theme'], undefined);
+  equal(attributes['data-theme'], 'dark');
   equal(root.style.colorScheme, 'dark');
   equal(root.style.backgroundColor, '#1c1b19');
   equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
 
   browserWindow.auroraManifestTheme.setMode('light');
   equal(attributes['data-theme'], 'light');
-  equal(root.style.backgroundColor, '#f5f3ed');
+  equal(root.style.backgroundColor, '#faf8f5');
   equal(manifestHref, 'https://aurora.test/manifest-light.webmanifest');
 
   browserWindow.auroraManifestTheme.setMode('auto');
+  equal(attributes['data-theme'], 'dark');
   systemTheme.matches = false;
   systemTheme.listener();
-  equal(attributes['data-theme'], undefined);
+  equal(attributes['data-theme'], 'light');
   equal(root.style.colorScheme, 'light');
 });
 
@@ -2327,9 +2565,9 @@ test('Ciclo só é acessível para mulheres, exceto na demonstração fictícia'
 });
 
 test('Home só oferece Ciclo nas áreas opcionais para perfis elegíveis', () => {
-  const source = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
+  const source = readAppSource();
   const start = source.indexOf('function areaTiles() {');
-  const end = source.indexOf('\n/* ---------- Ciclo ---------- */', start);
+  const end = source.indexOf('\n}\n', start);
   if (start < 0 || end <= start) throw new Error('Não foi possível localizar as áreas opcionais da Home.');
   const areaTiles = source.slice(start, end);
   if (!areaTiles.includes('canAccessCycle(S.settings.profile, ui.preview)')) {
@@ -2339,8 +2577,9 @@ test('Home só oferece Ciclo nas áreas opcionais para perfis elegíveis', () =>
   const onboardingEnd = source.indexOf('\nfunction dlgExport()', onboardingStart);
   if (onboardingStart < 0 || onboardingEnd <= onboardingStart) throw new Error('Não foi possível localizar o onboarding.');
   const onboarding = source.slice(onboardingStart, onboardingEnd);
-  equal(onboarding.includes("ONBOARDING_NEEDS.filter((need) => need.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview))"), true);
-  equal(onboarding.includes("ONBOARDING_AREAS.filter((area) => area.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview))"), true);
+  const flatOnboarding = flatCode(onboarding);
+  equal(flatOnboarding.includes(flatCode("ONBOARDING_NEEDS.filter((need) => need.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview))")), true);
+  equal(flatOnboarding.includes(flatCode("ONBOARDING_AREAS.filter((area) => area.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview))")), true);
 });
 
 test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () => {

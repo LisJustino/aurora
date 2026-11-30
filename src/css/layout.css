@@ -1,4 +1,5 @@
 .app {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--space-6);
@@ -7,6 +8,31 @@
   min-height: 100vh;
   min-height: 100dvh;
   margin-inline: auto;
+  --app-atmosphere: var(--p);
+}
+
+.app:has(> .main[data-route="financas"]) { --app-atmosphere: var(--area-finances); }
+.app:has(> .main[data-route="habitos"]) { --app-atmosphere: var(--area-habits); }
+.app:has(> .main[data-route="ciclo"]) { --app-atmosphere: var(--area-cycle); }
+.app:has(> .main[data-route="planejar"]) { --app-atmosphere: var(--area-plan); }
+
+.app::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: min(580px, 68vh);
+  pointer-events: none;
+  background:
+    radial-gradient(1080px 440px at 14% -8%, color-mix(in srgb, var(--app-atmosphere) var(--ambient-glow), transparent), transparent 66%),
+    radial-gradient(840px 380px at 88% -4%, var(--ambient-warmth), transparent 64%);
+  transition: opacity var(--duration-slow) var(--ease-standard);
+}
+
+.app > .main,
+.app > .app-footer {
+  position: relative;
+  z-index: 1;
 }
 
 #app > .app-definitions {
@@ -19,7 +45,7 @@
 .main {
   display: flex;
   flex-direction: column;
-  gap: clamp(var(--space-6), 3vw, var(--space-7));
+  gap: var(--section-gap);
   width: 100%;
   max-width: none;
   min-width: 0;
@@ -27,19 +53,16 @@
   padding: clamp(var(--space-6), 3vw, var(--space-7)) var(--gut-r) calc(var(--nav-h) + 36px + env(safe-area-inset-bottom, 0px)) var(--gut-l);
 }
 
-.main.route-enter { animation: route-enter var(--duration-base) var(--ease-standard) both; }
+.main.route-enter { animation: route-enter var(--duration-base) var(--ease-decelerate) both; }
 @keyframes route-enter {
-  from { opacity: 0; transform: translateX(var(--route-shift, 0px)); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .main { view-transition-name: route-page; }
-/* A direção segue a ordem das abas: avançar entra pela direita, voltar entra pela esquerda. */
-:root[data-route-dir="forward"] { --route-shift: 22px; }
-:root[data-route-dir="back"] { --route-shift: -22px; }
-::view-transition-old(route-page) { animation: 140ms var(--ease-standard) both route-page-out; }
-::view-transition-new(route-page) { animation: 220ms var(--ease-standard) both route-page-in; }
-@keyframes route-page-out { to { opacity: 0; transform: translateX(calc(var(--route-shift, 6px) * -.6)); } }
-@keyframes route-page-in { from { opacity: 0; transform: translateX(var(--route-shift, 6px)); } }
+::view-transition-old(route-page) { animation: 100ms var(--ease-standard) both route-page-out; }
+::view-transition-new(route-page) { animation: 150ms var(--ease-standard) both route-page-in; }
+@keyframes route-page-out { to { opacity: 0; } }
+@keyframes route-page-in { from { opacity: 0; } }
 
 .topbar {
   position: sticky;
@@ -91,8 +114,9 @@
 }
 
 .wordmark {
-  font: var(--weight-bold) var(--text-xl)/1 var(--font-h);
-  letter-spacing: -.035em;
+  font: var(--font-editorial-weight) var(--text-xl)/1 var(--font-editorial);
+  letter-spacing: var(--tracking-editorial);
+  font-variation-settings: "opsz" 32;
 }
 
 .pill {
@@ -144,7 +168,7 @@
   height: var(--icon-box-sm);
   place-items: center;
   border-radius: var(--r-pill);
-  transition: background-color .18s ease, color .18s ease, transform .18s ease;
+  transition: background-color var(--duration-base) var(--ease-standard), color var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-standard);
 }
 
 .nav-enable-areas .ni { background: var(--soft2); color: var(--accent); }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { RelationalAccountStore } from '../src/js/data/relational-account-store.js';
 import {
   isValidCycleSexualLog,
@@ -70,6 +70,15 @@ const taskIconsMigration = await readFile(
 );
 assert.match(taskIconsMigration, /add column if not exists icon_key text/i);
 assert.doesNotMatch(taskIconsMigration, /update\s+public\.tasks/i);
+const ownerEnforcementMigration = await readFile(
+  new URL('../supabase/migrations/20261127000000_relational_owner_enforcement.sql', import.meta.url),
+  'utf8',
+);
+assert.match(ownerEnforcementMigration, /create or replace function public\.enforce_authenticated_owner/i);
+assert.match(ownerEnforcementMigration, /new\.user_id := \(select auth\.uid\(\)\)/i);
+assert.match(ownerEnforcementMigration, /before insert or update of user_id/i);
+assert.match(ownerEnforcementMigration, /for each row execute function public\.enforce_authenticated_owner/i);
+assert.match(ownerEnforcementMigration, /Uma sessão autenticada é obrigatória/i);
 const taskIntegrationKeysMigration = await readFile(
   new URL('../supabase/migrations/20261118000000_task_integration_keys.sql', import.meta.url),
   'utf8',
@@ -183,6 +192,11 @@ assert.match(studyRemovalMigration, /drop table if exists public\.study_sessions
 assert.match(studyRemovalMigration, /drop table if exists public\.study_subjects/i);
 assert.match(studyRemovalMigration, /drop column if exists subject_id/i);
 assert.match(studyRemovalMigration, /check \(timer_kind = 'pomodoro'\)/i);
+const pomodoroRemovalMigration = await readFile(new URL('../supabase/migrations/20261123230000_remove_pomodoro_data.sql', import.meta.url), 'utf8');
+for (const table of ['pomodoro_daily_stats', 'timer_state', 'push_subscriptions']) {
+  assert.match(pomodoroRemovalMigration, new RegExp(`delete from public\\.${table};`));
+}
+assert.doesNotMatch(pomodoroRemovalMigration, /drop table/i);
 assert.match(studyRemovalMigration, /slice_count <> 10/i);
 const activeAllowlist = studyRemovalMigration.match(
   /table_allowlist constant text\[\] := array\[([\s\S]*?)\];/i,
@@ -283,7 +297,6 @@ const state = {
     introSeen: true,
   },
   tasks: [{ id: 'legacy-task-id', title: 'Tarefa', done: false, priority: 'normal', icon: 'book', subtasks: [], tags: [] }],
-  pomodoro: { elapsedSeconds: 120, startedAt: null, phase: 'focus', phaseElapsedSeconds: 120, completedPomodoros: 3, dailyCompletedPomodoros: 2, dailyCompletedOn: '2026-10-29', history: { '2026-10-29': 2 } },
   habits: [{
     id: 'water-habit',
     name: 'Beber água',
@@ -463,9 +476,8 @@ assert.deepEqual(changeByTable.get('user_settings')[0].enabled_areas, { finances
 assert.equal(changeByTable.has('push_subscriptions'), false);
 assert.equal(changeByTable.has('study_subjects'), false);
 assert.equal(changeByTable.has('study_sessions'), false);
-assert.equal(changeByTable.get('timer_state')[0].timer_kind, 'pomodoro');
-assert.equal(Object.hasOwn(changeByTable.get('timer_state')[0], 'subject_id'), false);
-assert.equal(changeByTable.get('pomodoro_daily_stats')[0].completed_count, 2);
+assert.equal(changeByTable.has('timer_state'), false);
+assert.equal(changeByTable.has('pomodoro_daily_stats'), false);
 assert.equal(changeByTable.get('gym_templates')[0].name, 'Treino antigo');
 assert.equal(changeByTable.get('gym_template_exercises')[0].name, 'Alongamento');
 assert.equal(changeByTable.get('gym_logs')[0].notes, 'Registro preservado');
@@ -515,9 +527,7 @@ const loadedState = await new RelationalAccountStore(loadClient, userId).load();
 assert.equal(loadedState.settings.areas.gym, true);
 assert.equal(loadedState.settings.prefs.annualPlans[2027].goals[0].taskId, 'legacy-task-id');
 assert.deepEqual(loadedState.settings.prefs.weeklyReflection, { weekOf: '2026-11-02', text: 'Mais pausas' });
-assert.equal(loadedState.pomodoro.elapsedSeconds, 120);
-assert.equal(loadedState.pomodoro.completedPomodoros, 3);
-assert.deepEqual(loadedState.pomodoro.history, { '2026-10-29': 2 });
+assert.equal(Object.hasOwn(loadedState, 'pomodoro'), false);
 assert.deepEqual(loadedState.gym.templates[0].exercises, ['Alongamento']);
 assert.equal(loadedState.gym.templates[0].id, 'legacy-template');
 assert.equal(loadedState.gym.logs[0].id, 'legacy-workout');
@@ -745,6 +755,16 @@ const accountRows = {
     preferences: { onboardingComplete: true, introSeen: true },
     enabled_areas: { finances: true },
   }],
+  task_lists: [{
+    id: '36a24b2c-0d9c-48c6-ae92-f1ad4b2e01d5',
+    user_id: userId,
+    name: 'Compras',
+    color: '#72a578',
+    sort_order: 1,
+    is_test_data: false,
+    deleted_at: null,
+    updated_at: versionStamp,
+  }],
   tasks: [{
     id: '68a24b2c-0d9c-48c6-ae92-f1ad4b2e01d5',
     title: 'Tarefa válida',
@@ -789,6 +809,28 @@ const accountRows = {
     is_test_data: false,
     deleted_at: null,
     updated_at: versionStamp,
+  }, {
+    id: '68a24b2c-0d9c-48c6-ae92-f1ad4b2e01d7',
+    title: 'Comprar frutas',
+    is_completed: false,
+    tag: null,
+    list_id: '36a24b2c-0d9c-48c6-ae92-f1ad4b2e01d5',
+    group_key: null,
+    group_title: null,
+    due_date: null,
+    priority: 'normal',
+    task_created_at: '2026-10-30T12:00:00.000Z',
+    completed_at: null,
+    planned_time: null,
+    repeat_rule: 'none',
+    remind_minutes: null,
+    notes: null,
+    sort_order: 1,
+    focus_seconds: 0,
+    icon_key: null,
+    is_test_data: false,
+    deleted_at: null,
+    updated_at: versionStamp,
   }],
 };
 const loadingClient = {
@@ -801,7 +843,7 @@ const loadingClient = {
 };
 const loaded = await new RelationalAccountStore(loadingClient, userId).load();
 assert.ok(Array.isArray(loaded.tasks));
-assert.equal(loaded.tasks.length, 2);
+assert.equal(loaded.tasks.length, 3);
 assert.equal(loaded.tasks[0].title, 'Tarefa válida');
 assert.equal(loaded.tasks[0].dueDate, null);
 assert.equal(loaded.tasks[0].priority, 'normal');
@@ -809,6 +851,7 @@ assert.equal(loaded.tasks[0].focusSeconds, 0);
 assert.equal(loaded.tasks[0].icon, 'book');
 assert.equal(Object.values(loaded.tasks[0]).includes(undefined), false);
 assert.equal(loaded.tasks[1].icon, undefined, 'tarefas antigas sem ícone continuam sem o campo');
+assert.equal(loaded.tasks[2].list, 'Compras', 'itens vinculados à lista precisam sobreviver à leitura relacional');
 for (const field of ['tag', 'list', 'groupId', 'groupTitle', 'doneAt', 'time', 'repeat', 'remind', 'notes', 'tags', 'subtasks', 'sample']) {
   assert.equal(Object.hasOwn(loaded.tasks[0], field), false, `${field} should be omitted when empty`);
 }
@@ -820,8 +863,8 @@ assert.deepEqual(loaded.settings.areas, { finances: true });
 
 const snapshotTableNames = [
   'profiles', 'user_settings', 'task_lists', 'tags', 'tasks', 'subtasks',
-  'task_tag_assignments', 'weekly_reflections', 'daily_checkins', 'timer_state',
-  'pomodoro_daily_stats', 'habits', 'habit_logs', 'water_logs', 'gym_templates',
+  'task_tag_assignments', 'weekly_reflections', 'daily_checkins',
+  'habits', 'habit_logs', 'water_logs', 'gym_templates',
   'gym_template_exercises', 'gym_logs', 'finance_accounts', 'finance_recurrences',
   'finance_transactions', 'finance_budgets', 'finance_goals', 'cycle_periods',
   'cycle_days', 'weight_logs', 'trash_records',
@@ -842,8 +885,9 @@ const snapshotStore = new RelationalAccountStore({
 }, userId);
 const snapshotState = await snapshotStore.load({ includeCycle: false });
 assert.deepEqual(snapshotCalls, [{ name: 'load_relational_account', args: { p_include_cycle: false } }]);
-assert.equal(snapshotState.tasks.length, 2);
+assert.equal(snapshotState.tasks.length, 3);
 assert.equal(snapshotState.tasks[0].title, 'Tarefa válida');
+assert.equal(snapshotState.tasks[2].list, 'Compras');
 assert.equal(snapshotStore.rowVersions.get('tasks').get(snapshotState.tasks[0].id), versionStamp);
 assert.deepEqual(snapshotState.cycle, []);
 assert.deepEqual(snapshotState.cycleLog, {});
@@ -881,7 +925,6 @@ const recoveryClient = {
 };
 const recoveryStore = new RelationalAccountStore(recoveryClient, userId);
 const recoveryBaseline = await recoveryStore.load();
-recoveryBaseline.pomodoro = null;
 const recoveryDraft = structuredClone(recoveryBaseline);
 recoveryDraft.tasks[0].title = 'Rascunho recuperável';
 const taskVersion = recoveryStore.rowVersions.get('tasks').get(recoveryDraft.tasks[0].id);
@@ -920,5 +963,132 @@ try {
 } finally {
   console.error = originalConsoleError;
 }
+
+// O banco precisa aceitar todo valor de `tracking` que o app grava (o hábito de peso usa 'weight')
+{
+  const dir = new URL('../supabase/migrations/', import.meta.url);
+  const files = (await readdir(dir)).filter((name) => name.endsWith('.sql')).sort();
+  let rule = '';
+  for (const name of files) {
+    const text = await readFile(new URL(name, dir), 'utf8');
+    if (/habits_tracking_check|tracking text check/.test(text)) rule = text.match(/tracking[^;]*?\)\s*(?:,|;|$)/m)?.[0] || text;
+  }
+  for (const value of ['water', 'weight']) {
+    assert.ok(rule.includes(`'${value}'`), `a regra de habits.tracking no banco deve aceitar '${value}'`);
+  }
+}
+
+// Alternar um dia de hábito entre concluído e pulado reutiliza o mesmo UUID (sem colidir com unique(habit_id, log_date)).
+const legacyHabitUuid = '68a24b2c-0d9c-48c6-ae92-f1ad4b2e0201';
+const legacyLogUuid = '68a24b2c-0d9c-48c6-ae92-f1ad4b2e0202';
+const habitToggleWrites = [];
+const habitToggleClient = {
+  from(table) {
+    const tables = {
+      habits: [{
+        id: legacyHabitUuid,
+        user_id: userId,
+        legacy_id: 'habit-toggle',
+        name: 'Caminhar',
+        scheduled_days: [0, 1, 2, 3, 4, 5, 6],
+        status: 'active',
+        paused_from: null,
+        paused_days: [],
+        tracking: null,
+        icon: null,
+        color: null,
+        weekly_goal: null,
+        is_test_data: false,
+        deleted_at: null,
+        updated_at: versionStamp,
+      }],
+      habit_logs: [{
+        id: legacyLogUuid,
+        user_id: userId,
+        legacy_id: 'habit-toggle|completed|2026-11-20',
+        habit_id: legacyHabitUuid,
+        log_date: '2026-11-20',
+        status: 'completed',
+        note: null,
+        is_test_data: false,
+        deleted_at: null,
+        updated_at: versionStamp,
+      }],
+    };
+    return {
+      select() { return this; },
+      async range() { return { data: tables[table] || [], error: null }; },
+    };
+  },
+  async rpc(name, args) {
+    if (name === 'load_relational_account') {
+      return { data: null, error: { code: 'PGRST202', message: 'function not found' } };
+    }
+    habitToggleWrites.push(args.p_changes);
+    return {
+      data: args.p_changes.map(({ table, rows }) => ({
+        table,
+        rows: rows.map((row) => ({
+          id: table === 'profiles' || table === 'user_settings' ? `stored-${table}` : row.id,
+          user_id: row.user_id,
+          updated_at: '2026-11-20T12:01:00.000Z',
+        })),
+      })),
+      error: null,
+    };
+  },
+};
+const habitToggleStore = new RelationalAccountStore(habitToggleClient, userId);
+const habitLoaded = await habitToggleStore.load();
+assert.deepEqual(habitLoaded.habits[0].completions, ['2026-11-20']);
+const habitSwitched = structuredClone(habitLoaded);
+habitSwitched.habits[0].completions = [];
+habitSwitched.habits[0].skipped = ['2026-11-20'];
+await habitToggleStore.save(habitSwitched, habitLoaded);
+const toggledLogs = habitToggleWrites[0].find(({ table }) => table === 'habit_logs').rows;
+assert.equal(toggledLogs.length, 1);
+assert.equal(toggledLogs[0].id, legacyLogUuid);
+assert.equal(toggledLogs[0].status, 'skipped');
+assert.equal(toggledLogs[0].deleted_at, null);
+assert.equal(toggledLogs[0].expected_updated_at, versionStamp);
+
+// Migration aditiva de segurança e limpeza relacional.
+const hardeningMigration = await readFile(
+  new URL('../supabase/migrations/20261125213000_security_and_cleanup_hardening.sql', import.meta.url),
+  'utf8',
+);
+assert.match(hardeningMigration, /revoke all on function public\.submit_public_suggestion\(text, text\) from public, anon, authenticated/i);
+assert.match(hardeningMigration, /grant execute on function public\.submit_public_suggestion\(text, text\) to service_role/i);
+assert.match(hardeningMigration, /drop policy if exists "Owners can manage their own tasks" on public\.tasks/i);
+assert.match(hardeningMigration, /'finance_transactions', 'finance_recurrences'/i);
+assert.match(hardeningMigration, /array\['checking', 'savings', 'investment'\]::text\[\]/i);
+assert.match(hardeningMigration, /if metadata \? 'age' then[\s\S]*metadata_age::integer < 16/i);
+
+// AbortSignal em save() impede que uma resposta tardia contamine rowVersions após timeout.
+let releaseSlowRpc;
+const slowRpcClient = {
+  rpc(_name, args) {
+    return new Promise((resolve) => {
+      releaseSlowRpc = () => resolve({
+        data: args.p_changes.map(({ table, rows }) => ({
+          table,
+          rows: rows.map((row) => ({
+            id: table === 'profiles' || table === 'user_settings' ? `stored-${table}` : row.id,
+            user_id: row.user_id,
+            updated_at: '2026-11-25T23:59:59.000Z',
+          })),
+        })),
+        error: null,
+      });
+    });
+  },
+};
+const abortStore = new RelationalAccountStore(slowRpcClient, userId);
+const abortController = new AbortController();
+const pendingSave = abortStore.save(state, null, { signal: abortController.signal });
+abortController.abort();
+releaseSlowRpc();
+await assert.rejects(pendingSave, /A nuvem não respondeu a tempo/);
+assert.equal(abortStore.rowVersions.get('tasks').size, 0, 'save abortado não deve mutar rowVersions');
 
 console.log('relational-store-check: all checks passed');

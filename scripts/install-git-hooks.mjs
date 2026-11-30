@@ -31,5 +31,5 @@ execFileSync("git", ["config", "--local", "core.hooksPath", ".githooks"], {
   stdio: "inherit",
 });
 console.log(
-  "Hook pre-push instalado: npm run build será executado antes de cada push.",
+  "Hook pre-push instalado: checagem dos módulos, lint, formatação e build rodam antes de cada push.",
 );

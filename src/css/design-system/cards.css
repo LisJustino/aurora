@@ -4,11 +4,11 @@
   flex-direction: column;
   gap: var(--card-content-gap);
   padding: var(--card-padding);
-  border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--line));
+  border: 1px solid var(--border-card);
   border-radius: var(--r-card);
   background: var(--surface-strong);
-  box-shadow: var(--elev-1);
-  transition: border-color var(--duration-base) var(--ease-standard), background-color var(--duration-base) var(--ease-standard);
+  box-shadow: var(--elev-1), var(--surface-highlight);
+  transition: border-color var(--duration-base) var(--ease-standard), background-color var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
 }
 
 .card.flat {
@@ -37,12 +37,6 @@
 
 .head { justify-content: space-between; }
 .head > div { min-width: 0; }
-
-.grid2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: var(--space-4);
-}
 
 .compact-card-grid,
 .shortcut-grid {
@@ -74,52 +68,46 @@
   transition: border-color var(--duration-base) var(--ease-standard), background-color var(--duration-base) var(--ease-standard);
 }
 
-.shortcut-card-icon {
+/* Marca de ícone compartilhada: caixas de ícone em superfícies tonais (sm, md, lg + estados) */
+.icon-mark {
   display: grid;
   width: var(--icon-box-md);
   height: var(--icon-box-md);
   flex: none;
   place-items: center;
-  border-radius: var(--r-pill);
-  background: var(--soft2);
-  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--icon-mark-tone, var(--accent)) 18%, transparent);
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--icon-mark-tone, var(--accent)) 12%, var(--surface));
+  color: var(--icon-mark-tone, var(--accent));
 }
-
-.shortcut-card-icon svg,
-.shortcut-card-arrow svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.shortcut-card-copy {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-}
-
-.shortcut-card-title {
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-}
-
-.shortcut-card-description {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
-}
-
-.shortcut-card-arrow {
-  flex: none;
-  margin-inline-start: auto;
+.icon-mark.sm { width: var(--icon-box-sm); height: var(--icon-box-sm); }
+.icon-mark.lg { width: var(--icon-box-lg); height: var(--icon-box-lg); }
+.icon-mark.pill { border-radius: var(--r-pill); }
+.icon-mark.area { --icon-mark-tone: var(--area, var(--accent)); }
+.icon-mark.ok { --icon-mark-tone: var(--ok); }
+.icon-mark.warn { --icon-mark-tone: var(--warn); }
+.icon-mark.bad { --icon-mark-tone: var(--bad); }
+.icon-mark.neutral {
+  border-color: var(--line);
+  background: var(--surface-soft);
   color: var(--muted);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .shortcut-card:hover {
     border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-    background: var(--surface-soft);
+    background: var(--surface-hover);
   }
+  .strip a:hover {
+    border-color: var(--border-hover);
+    background: var(--soft);
+  }
+  .hero .btn:hover { background: var(--soft); }
+}
+
+.shortcut-card:active,
+.strip a:active {
+  background: var(--surface-press);
 }
 
 .strip {
@@ -143,10 +131,6 @@
   transition: border-color var(--duration-base) var(--ease-standard), background-color var(--duration-base) var(--ease-standard);
 }
 
-.strip a:hover {
-  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
-  background: var(--soft);
-}
 .strip b { font: var(--weight-bold) var(--text-2xl)/var(--leading-tight) var(--font-h); font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
 .strip span { color: var(--muted); font-size: var(--text-meta); line-height: 1.4; }
 
@@ -190,25 +174,13 @@
   color: var(--on-hero);
 }
 
-.hero-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .hero .date { margin-bottom: 6px; color: var(--muted); font-size: var(--text-sm); }
 .hero .lead { max-width: 48ch; color: var(--muted); }
 .hero .btn { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
-.hero .btn:hover { background: var(--soft); }
 .hero .btn.primary { border-color: var(--btn); background: var(--btn); color: var(--on-btn); }
 
 .ringw { position: relative; width: 76px; height: 76px; flex: none; }
 .ringw svg { display: block; }
-.ringw .rt {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--ink);
-  font: var(--weight-bold) var(--text-base) var(--font-h);
-  font-variant-numeric: tabular-nums;
-}
-.ring-bg { stroke: var(--soft2); }
 @media (width <= 480px) {
   .card { padding: var(--card-padding-compact); }
   .hero { padding: var(--space-5); }
