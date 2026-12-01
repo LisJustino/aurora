@@ -97,7 +97,8 @@ export function renderHabitsView(dependencies) {
   const visibleTodays = todays.filter((habit) => !isWaterHabit(habit) || habit === waterHabit);
   const waterTodayMl = waterMlForDay(S.water, currentDay);
   const dayComplete = eligibleToday > 0 && doneN === eligibleToday;
-  const ideasOpen = ui.openDetails.ideas ? raw('open') : '';
+  // No primeiro uso as ideias são o único bloco da tela e já vêm abertas.
+  const ideasOpen = firstUse || ui.openDetails.ideas ? raw('open') : '';
   const suggestionGroups = SUGGESTED_HABIT_CATEGORIES.map((category) => ({
     ...category,
     habits: suggestions
@@ -271,7 +272,13 @@ export function renderHabitsView(dependencies) {
     'habit-ideas': suggestions.length
       ? h`<details class="card habit-ideas${firstUse ? ' is-first-use' : ''}" id="d-ideas" ${ideasOpen}>
         <summary><span class="habit-summary-copy"><span
-          class="habit-summary-title"><b>${firstUse ? 'Escolha seus primeiros hábitos' : 'Ideias de hábitos'}</b></span><small>${firstUse ? 'Comece com uma pequena mudança; você pode personalizar depois.' : 'Encontre uma ideia e personalize antes de adicionar.'} ${suggestions.length} ideias.</small></span>${icon('chevDown', 18, 'chev')}</summary>
+          class="habit-summary-title"><b>${firstUse ? 'Seu primeiro hábito começa pequeno' : 'Ideias de hábitos'}</b></span><small>${firstUse ? 'Escolha uma ideia para personalizar ou crie o seu do zero.' : `Encontre uma ideia e personalize antes de adicionar. ${suggestions.length} ideias.`}</small></span>${icon('chevDown', 18, 'chev')}</summary>
+        ${
+          firstUse
+            ? h`<div class="habit-ideas-start"><button type="button" class="btn primary"
+          data-action="habit-new">${icon('plus', 16)}Criar do zero</button></div>`
+            : ''
+        }
         <div class="habit-idea-tools" ${initialIdeaPreview ? raw('hidden') : ''}>
           <label class="search habit-idea-search"><span
             class="sr">Buscar ideias de hábitos</span>${icon('search', 18)}<input type="search"
@@ -427,7 +434,7 @@ export function renderHabitsView(dependencies) {
   const panels = {
     hoje: reordering
       ? `${reorderSection}`
-      : `${waterTracker}${todaySection}${othersSection}${utilityBar}${parts['habit-ideas']}${parts['archived-habits']}`,
+      : `${waterTracker}${firstUse && suggestions.length ? '' : todaySection}${othersSection}${utilityBar}${parts['habit-ideas']}${parts['archived-habits']}`,
     historico: live.length
       ? `${parts['week-overview']}${parts['habit-insights']}${historySection}`
       : emptyState({

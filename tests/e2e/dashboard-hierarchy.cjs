@@ -26,7 +26,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
         heroHeight: document.querySelector('.home-head').getBoundingClientRect().height,
         quickIsVisible: Boolean(document.querySelector('.home-quick-card')
           && !document.querySelector('.home-quick-card').closest('.home-extras')),
-        hierarchy: ['.home-today-block', '.home-day-summary', '.home-quick-card', '.home-habits-block']
+        hierarchy: ['.home-today-block', '.home-quick-card', '.home-habits-block']
           .map((selector) => [...document.querySelectorAll(selector)]
             .find((element) => element.offsetParent !== null)?.getBoundingClientRect().top ?? -1),
         todayTop: document.querySelector('.home-today-card').getBoundingClientRect().top,
@@ -44,7 +44,6 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
     const visibleBlockTops = home.hierarchy.filter((top) => top >= 0);
     assert(home.hierarchy[0] >= 0
       && home.hierarchy[1] >= 0
-      && home.hierarchy[2] >= 0
       && visibleBlockTops.every((top, index) => !index || visibleBlockTops[index - 1] < top));
     assert(home.sampleBannerHeight < 100, `aviso compacto em mobile (${home.sampleBannerHeight}px)`);
     assert(home.todayTop < home.viewportHeight, 'Hoje aparece na primeira tela do celular');

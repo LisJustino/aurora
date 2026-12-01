@@ -42,7 +42,7 @@ import {
 import { parseQuickDate } from '../features/planning/quick-date.js';
 import { weekDays } from '../features/planning/week.js';
 import { ACTIONS, focusQuickActionsTrigger, recordWaterEntry } from './actions.js';
-import { isTime, norm, parseTags, plural, PRIO, saveActiveHomeMode } from './core.js';
+import { isTime, norm, parseTags, plural, saveActiveHomeMode } from './core.js';
 import { cycleLogDraft, cyclePeriodKey, dayLog, hasAnyLog, syncLatestCycleWeight } from './cycle.js';
 import { dlgClose, reviewBulkHabits, reviewBulkTasks } from './dialogs.js';
 import { reviewBulkEntry } from './finance-dialogs.js';
@@ -136,6 +136,15 @@ async function deleteAccountFromSettings(form) {
     showError('Não foi possível confirmar a exclusão. Verifique o estado da conta antes de tentar novamente.');
   }
 }
+// Lê a prioridade escrita no lançamento rápido do Início e devolve o título sem a marca.
+export function parseQuickPriority(text) {
+  const match = String(text).match(/(^|\s)!(alta|baixa|normal)?(?=\s|$)/i);
+  if (!match) return { title: String(text).trim(), priority: 'normal' };
+  const word = (match[2] || 'alta').toLowerCase();
+  const priority = word === 'alta' ? 'high' : word === 'baixa' ? 'low' : 'normal';
+  return { title: String(text).replace(match[0], ' ').replace(/\s+/g, ' ').trim(), priority };
+}
+
 export const FORMS = {
   'planning-list-create': (form, data) => {
     if ((S.settings.lists || []).length >= SIMPLE_LIST_LIMITS.lists) {
@@ -280,11 +289,11 @@ export const FORMS = {
   'home-quick-task': (f, d) => {
     const title = String(d.get('title') || '').trim();
     if (!title) return toast('Escreva uma tarefa.', 'info');
-    const kind = String(d.get('kind') || 'task');
-    if (!['task', 'appointment'].includes(kind)) return toast('Escolha um tipo de registro válido.', 'info');
-    const priority = String(d.get('priority') || 'normal');
-    if (!Object.hasOwn(PRIO, priority)) return toast('Escolha uma prioridade válida.', 'info');
-    const date = parseQuickDate(title, today());
+    // Prioridade vem do texto: “!” ou “!alta”, “!baixa”. Compromisso é a etiqueta #compromisso.
+    const quick = parseQuickPriority(title);
+    const priority = quick.priority;
+    const kind = /(^|\s)#compromisso\b/i.test(quick.title) ? 'appointment' : 'task';
+    const date = parseQuickDate(quick.title, today());
     if (date.error) return toast(date.error, 'info');
     if (!date.title) return toast('Escreva o título da tarefa além da data.', 'info');
     if (kind === 'appointment' && (!date.recognized || !date.time)) {

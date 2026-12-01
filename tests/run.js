@@ -482,7 +482,13 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   const quickIndex = html.indexOf('class="card surface-open home-quick-card"');
   const todayIndex = html.indexOf('class="home-today-card"');
   const habitsIndex = html.indexOf('HABITS');
-  const summaryIndex = html.indexOf('class="home-day-summary card"');
+  // O resumo repete os números de Hoje: só aparece quando o bloco Hoje está oculto.
+  const withoutToday = (blockId) => blockId !== 'today';
+  const summaryHtml = flatHtml(renderHomeView({ ...model, showHomeBlock: withoutToday }, renderers).s);
+  if (html.includes('class="home-day-summary card"')) {
+    throw new Error('O resumo do dia não deve repetir os números quando o bloco Hoje está visível.');
+  }
+  const summaryIndex = summaryHtml.indexOf('class="home-day-summary card"');
   if (html.includes('Mais do Início') || html.includes('class="home-extras"')) {
     throw new Error('A Home não deve exibir a seção Mais do Início.');
   }
@@ -490,19 +496,19 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     || ![
       ['home-today-block', 'today'],
       ['home-habits-block', 'habits'],
-      ['home-day-summary card', 'summary'],
       ['card surface-open home-quick-card', 'quick'],
-    ].every(([className, id]) => html.includes(`class="${className}" style="order:${defaultBlockOrder.indexOf(id)}"`))) {
+    ].every(([className, id]) => html.includes(`class="${className}" style="order:${defaultBlockOrder.indexOf(id)}"`))
+    || !summaryHtml.includes(`class="home-day-summary card" style="order:${defaultBlockOrder.indexOf('summary')}"`)) {
     throw new Error('A Home deve aplicar a ordem configurada aos blocos.');
   }
-  if (!html.includes('aria-label="Tarefas, 2 de 3 feitas"')
-    || !html.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
-    || !html.includes('aria-label="Água, 750 de 2.000 mililitros"')
-    || !html.includes('home-day-chip-count" aria-hidden="true">38%')
+  if (!summaryHtml.includes('aria-label="Tarefas, 2 de 3 feitas"')
+    || !summaryHtml.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
+    || !summaryHtml.includes('aria-label="Água, 750 de 2.000 mililitros"')
+    || !summaryHtml.includes('home-day-chip-count" aria-hidden="true">38%')
     || !html.includes('aria-valuetext="3 de 5 tarefas concluídas"')
-    || !html.includes('name="kind"')
-    || !html.includes('value="appointment">Compromisso')
-    || !html.includes('name="priority"')
+    || !html.includes('data-form="home-quick-task"')
+    || html.includes('name="kind"')
+    || html.includes('name="priority"')
     || !html.includes('UPCOMING')
     || html.includes('href="/ciclo"')) {
     throw new Error('A Home deve apresentar dados acessíveis, captura configurável e ocultar Ciclo sem consentimento.');
@@ -515,7 +521,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   ]) {
     const hiddenBlockHtml = renderHomeView({
       ...model,
-      showHomeBlock: (blockId) => blockId !== id,
+      showHomeBlock: (blockId) => blockId !== id && (id === 'today' || blockId !== 'today'),
     }, renderers).s;
     if (hiddenBlockHtml.includes(selector)) {
       throw new Error(`O bloco ${id} deve desaparecer quando desativado.`);
@@ -526,6 +532,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const cycleHtml = flatHtml(renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, cycle: { day: 12 } },
   }, renderers).s);
   if (!cycleHtml.includes('href="/ciclo" aria-label="Ciclo, dia 12 do ciclo"')
@@ -534,10 +541,12 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const upcomingHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     financeUpcoming: { count: 2, cents: 35000, overdue: 1, days: 14, hidden: false },
   }, renderers).s;
   const hiddenUpcomingHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     financeUpcoming: { count: 1, cents: 12000, overdue: 0, days: 14, hidden: true },
   }, renderers).s;
   if (!upcomingHtml.includes('class="home-day-upcoming has-overdue" href="/financas"')
@@ -551,6 +560,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const noWaterHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, water: null },
   }, renderers).s;
   if (noWaterHtml.includes('href="/agua"') || noWaterHtml.includes('home-day-chip--water')) {
@@ -558,6 +568,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const noHabitsHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, habits: null, water: null },
   }, renderers).s;
   if (noHabitsHtml.includes('href="/habitos"') || noHabitsHtml.includes('home-day-chip--habits')) {
@@ -573,6 +584,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const hiddenBalanceHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: true } },
   }, renderers).s;
   if (!hiddenBalanceHtml.includes('Saldo atual nas contas oculto')
@@ -581,6 +593,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const visibleBalanceHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: false } },
   }, renderers).s;
   if (!/Saldo atual nas contas: R\$[^0-9]*123,45/.test(visibleBalanceHtml)) {

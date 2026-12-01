@@ -80,7 +80,7 @@ export function profileSettings(s) {
       <div class="profile-appearance-heading"><div><h3
         id="profile-appearance-title">Identidade visual</h3><p>Escolha um símbolo e uma cor para o seu perfil.</p></div><button
         type="button" class="btn sm"
-        data-action="profile-appearance-reset" ${defaultProfileAppearance || profileControlsDisabled ? raw('disabled') : ''}>Restaurar padrão</button></div>
+        data-action="profile-appearance-reset" ${defaultProfileAppearance ? raw('hidden') : ''} ${profileControlsDisabled ? raw('disabled') : ''}>Restaurar padrão</button></div>
       <div class="profile-appearance-controls">
         <div class="profile-appearance-option">
           <span class="appearance-settings-label">Foto de perfil</span>
@@ -98,7 +98,7 @@ export function profileSettings(s) {
             <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp"
               data-profile-avatar-file hidden>
           </div>
-          <p class="profile-avatar-upload-help">JPG, PNG ou WebP até 8 MB. Você escolhe o corte e a posição; a imagem será reduzida para até 240 KB. A foto é salva nas preferências da conta, protegida pelas regras de acesso (sem criptografia ponta a ponta) e sincronizada entre dispositivos.</p>
+          <p class="profile-avatar-upload-help">JPG, PNG ou WebP até 8 MB, sincronizada entre seus dispositivos.</p>
           ${
             ui.profileImageBusy
               ? h`<p class="profile-avatar-upload-status" role="status"

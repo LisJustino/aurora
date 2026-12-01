@@ -50,9 +50,16 @@
 
 :is(
   .main[data-route="inicio"] .home-quick-copy h2.type-editorial-title,
-  .main[data-route="inicio"] .home-today-card > .head h2.type-editorial-title,
-  .account-gate > .account-card h1.type-editorial-title
+  .main[data-route="inicio"] .home-today-card > .head h2.type-editorial-title
 ) {
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-section);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
+  line-height: var(--leading-tight);
+}
+.account-gate > .account-card h1.type-editorial-title {
   color: var(--ink);
   font-family: var(--font-editorial);
   font-size: var(--text-editorial-title);
@@ -63,5 +70,7 @@
 }
 
 @media (width <= 700px) {
-  :root { --text-editorial-display: clamp(2.3rem, 10vw, 3rem); }
+  :root {
+    --text-editorial-display: clamp(2.3rem, 10vw, 3rem);
+  }
 }

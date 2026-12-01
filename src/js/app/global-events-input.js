@@ -242,7 +242,7 @@ export function registerInputEvents() {
       if (submit) submit.disabled = !parsed.valid;
       if (preview) {
         if (parsed.empty) {
-          preview.textContent = 'Ex.: mercado 85,50 · +salario 3200 · uber 24 ontem cartao #trabalho';
+          preview.textContent = 'Use + para receita, “ontem” para a data e #etiquetas.';
           preview.dataset.state = 'idle';
         } else if (!parsed.valid) {
           preview.textContent = parsed.error || 'Digite descrição e valor.';

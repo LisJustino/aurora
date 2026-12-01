@@ -874,10 +874,10 @@ const swipe = async (page, locator, direction) => {
   'celular mantém o atalho financeiro no cabeçalho sem botão flutuante duplicado');
   await page.setViewportSize({ width: 1366, height: 768 });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Finanças não tem overflow horizontal em desktop');
-  check(await page.locator('.finance-fab-trigger').isVisible()
-    && await page.locator('.finance-quick-control').evaluate((control) => getComputedStyle(control).position === 'fixed')
+  check(await page.locator('.finance-header-trigger').isVisible()
+    && await page.locator('.finance-fab-trigger').isHidden()
     && !await page.locator('.global-quick-fab').count(),
-  'desktop usa o mesmo atalho financeiro flutuante');
+  'desktop usa o mesmo atalho do cabeçalho, sem botão flutuante');
   await openFinanceQuickActions();
   check(await page.locator('.finance-actions-backdrop').isVisible()
     && await page.locator('.finance-quick-actions-menu').isVisible(),

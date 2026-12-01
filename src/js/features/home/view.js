@@ -85,7 +85,8 @@ export function renderHomeView(model, renderers) {
     <div class="home-dashboard no-optional-areas">
       <div class="home-primary">
         ${
-          showHomeBlock('summary')
+          // O resumo repete os números do bloco de hoje; só aparece quando esse bloco está oculto.
+          showHomeBlock('summary') && !showHomeBlock('today')
             ? h`<section class="home-day-summary card" ${raw(homeBlockStyle('summary'))}
               aria-labelledby="home-day-summary-title">
           <h2 id="home-day-summary-title">Resumo do dia</h2>
@@ -185,19 +186,12 @@ export function renderHomeView(model, renderers) {
           <div class="home-quick-copy"><span class="home-quick-mark"
             aria-hidden="true">${icon('plus', 18)}</span><div><h2 id="home-quick-title"
             class="type-editorial-title">Qual é o próximo passo<i>?</i></h2><p
-            id="home-quick-help">Use “amanhã 14h” ou um dia da semana. Compromissos precisam de dia e hora.</p></div></div>
+            id="home-quick-help">Escreva e aperte Enter. Entende “amanhã 14h”, “!” para prioridade alta e #etiquetas.</p></div></div>
           <form class="home-quick-form" data-form="home-quick-task">
             <label class="sr" for="home-quick-title-input">Nova tarefa ou compromisso</label>
             <input id="home-quick-title-input" name="title" type="text" maxlength="120" autocomplete="off"
               enterkeyhint="done" placeholder="Ex.: revisar apresentação amanhã 14h"
               aria-describedby="home-quick-help home-quick-date-preview" required>
-            <label class="sr" for="home-quick-kind">Tipo de registro</label>
-            <select id="home-quick-kind" name="kind" aria-label="Tipo de registro"><option
-              value="task">Tarefa</option><option value="appointment">Compromisso</option></select>
-            <label class="sr" for="home-quick-priority">Prioridade</label>
-            <select id="home-quick-priority" name="priority" aria-label="Prioridade"><option
-              value="normal">Normal</option><option value="high">Alta</option><option
-              value="low">Baixa</option></select>
             <button class="btn primary home-quick-submit" type="submit" disabled>${icon('plus', 16)}Adicionar</button>
             <span id="home-quick-date-preview" class="home-quick-date badge" aria-live="polite">Hoje</span>
           </form>
@@ -247,9 +241,14 @@ export function renderHomeView(model, renderers) {
                   ? h`<a class="home-bento-tile home-bento-tile--habits" href="/habitos" style="--bento-pct:${daySummary.habits.total ? Math.round((daySummary.habits.done / daySummary.habits.total) * 100) : 0}%">
               <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('check', 16)}</span><span
                 class="home-bento-label">Hábitos</span></div>
-              <b class="home-bento-value">${daySummary.habits.done}/${daySummary.habits.total}</b>
+              ${
+                daySummary.habits.total
+                  ? h`<b class="home-bento-value">${daySummary.habits.done}/${daySummary.habits.total}</b>
               <span class="home-bento-bar" aria-hidden="true"><i></i></span>
-              <span class="home-bento-sub">${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : 'Em dia'}</span>
+              <span class="home-bento-sub">${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : 'Todos feitos'}</span>`
+                  : h`<b class="home-bento-value is-muted">Nenhum hoje</b>
+              <span class="home-bento-sub">Toque para criar um hábito</span>`
+              }
             </a>`
                   : ''
             }
@@ -315,14 +314,10 @@ export function renderHomeView(model, renderers) {
               href="/planejar">Planejar</a></div>
             ${
               weekTotal
-                ? h`<div class="home-week-progress-copy"><b>${weekProgress.completed} de ${weekTotal}</b><span
-                  class="home-week-pct" aria-hidden="true">${weekPercent}%</span><span
-                  class="home-week-label">tarefas resolvidas ou planejadas</span></div>
-                <div class="home-week-progress-track" role="progressbar" aria-label="Tarefas concluídas nesta semana"
+                ? h`<p class="home-week-progress-copy" role="progressbar" aria-label="Tarefas concluídas nesta semana"
                   aria-valuemin="0" aria-valuemax="100" aria-valuenow="${weekPercent}"
-                  aria-valuetext="${weekProgress.completed} de ${weekTotal} tarefas concluídas">
-                  <span style="width: ${weekPercent}%"></span>
-                </div>
+                  aria-valuetext="${weekProgress.completed} de ${weekTotal} tarefas concluídas"><b>${weekProgress.completed} de ${weekTotal}</b>
+                  <span class="home-week-label">tarefas da semana</span></p>
                 <div class="home-week-rhythm" aria-hidden="true">${weekDayLabels.map(
                   (label, index) => h`<span
                   class="home-week-day${index === todayWeekday ? ' is-today' : index < todayWeekday ? ' is-past' : ''}"><i></i><span>${label}</span></span>`,

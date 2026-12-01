@@ -376,7 +376,7 @@ export function finQuickEntry() {
         aria-label="Lançamento rápido por texto" aria-describedby="finance-quick-preview">
       <button type="submit" class="btn sm primary" disabled>Lançar</button>
     </div>
-    <p id="finance-quick-preview" class="finance-quick-preview" data-state="idle" aria-live="polite">Ex.: mercado 85,50 · +salario 3200 · uber 24 ontem cartao #trabalho</p>
+    <p id="finance-quick-preview" class="finance-quick-preview" data-state="idle" aria-live="polite">Use + para receita, “ontem” para a data e #etiquetas.</p>
   </form>`;
 }
 export function finResumo() {

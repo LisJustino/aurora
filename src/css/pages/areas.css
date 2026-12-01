@@ -61,10 +61,15 @@
   align-items: center;
   gap: var(--space-5);
   padding: var(--card-padding);
-  border: 1px solid color-mix(in srgb, var(--area-cycle) 26%, var(--border-card));
+  border: 1px solid
+    color-mix(in srgb, var(--area-cycle) 26%, var(--border-card));
   border-radius: var(--r-card);
   background:
-    radial-gradient(620px 260px at 0% 0%, color-mix(in srgb, var(--area-cycle) 17%, transparent), transparent 68%),
+    radial-gradient(
+      620px 260px at 0% 0%,
+      color-mix(in srgb, var(--area-cycle) 17%, transparent),
+      transparent 68%
+    ),
     var(--surface-strong);
   box-shadow: var(--elev-2), var(--surface-highlight);
 }
@@ -166,10 +171,18 @@
   height: 100%;
   border-radius: var(--r-pill);
 }
-.cycle-seg.is-period { background: color-mix(in srgb, var(--area-cycle) 75%, var(--surface)); }
-.cycle-seg.is-follicular { background: color-mix(in srgb, var(--area-cycle) 24%, var(--surface-soft)); }
-.cycle-seg.is-fertile { background: color-mix(in srgb, var(--area-water) 55%, var(--surface-soft)); }
-.cycle-seg.is-luteal { background: color-mix(in srgb, var(--p) 26%, var(--surface-soft)); }
+.cycle-seg.is-period {
+  background: color-mix(in srgb, var(--area-cycle) 75%, var(--surface));
+}
+.cycle-seg.is-follicular {
+  background: color-mix(in srgb, var(--area-cycle) 24%, var(--surface-soft));
+}
+.cycle-seg.is-fertile {
+  background: color-mix(in srgb, var(--area-water) 55%, var(--surface-soft));
+}
+.cycle-seg.is-luteal {
+  background: color-mix(in srgb, var(--p) 26%, var(--surface-soft));
+}
 .cycle-phase-pin {
   position: absolute;
   top: 50%;
@@ -195,16 +208,19 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+  margin-top: var(--space-3);
   padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
+/* Métricas soltas dentro do cartão do ciclo, separadas por uma linha fina em vez de caixas aninhadas. */
 .cycle-metric {
   display: grid;
   min-width: 0;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--area-cycle) 16%, var(--border-card));
-  border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--area-cycle) 5%, var(--surface-soft));
+}
+.cycle-metric + .cycle-metric {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--line);
 }
 .cycle-metric-label {
   color: var(--muted);
@@ -635,14 +651,11 @@
   flex: none;
   color: var(--muted);
 }
-.cycle-day-summary-box {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-group);
-  background: var(--surface-soft);
-}
+/* Sem registro, o resumo do dia é só texto; a caixa aparece quando há algo registrado. */
 .cycle-day-summary-box.has-log {
-  border-color: color-mix(in srgb, var(--area-cycle) 20%, var(--line));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--area-cycle) 20%, var(--line));
+  border-radius: var(--r-group);
   background: color-mix(in srgb, var(--area-cycle) 5%, var(--surface));
 }
 .cycle-day-summary {
@@ -1761,9 +1774,6 @@
   .cycle-overview-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
-  }
-  .cycle-metric + .cycle-metric {
-    padding-inline-start: var(--space-3);
   }
   .cycle-calendar-card,
   .cycle-day-entry {
