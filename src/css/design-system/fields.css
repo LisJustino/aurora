@@ -12,7 +12,7 @@ label.f {
   gap: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 input[type="text"], input[type="email"], input[type="password"], input[type="number"],
@@ -24,13 +24,15 @@ input[type="week"], input[type="search"], input[type="tel"], input[type="url"], 
   min-width: 0;
   min-height: var(--control-height);
   padding: 10px 12px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 48%, var(--line));
   border-radius: var(--r-control);
   background: var(--surface);
   color: var(--ink);
   font-size: max(16px, var(--text-base));
   font-weight: var(--weight-regular);
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
+:root[data-contrast="high"] :is(input, select, textarea) { border-color: var(--line-strong); }
 
 input[type="date"] { appearance: none; -webkit-appearance: none; line-height: 1.2; }
 input[type="date"]::-webkit-date-and-time-value { min-height: 1.2em; text-align: left; }
@@ -51,6 +53,9 @@ select {
 }
 
 textarea { min-height: 92px; resize: vertical; }
+@media (hover: hover) and (pointer: fine) {
+  :is(input, select, textarea):hover:not(:disabled):not(:focus) { border-color: var(--line-strong); }
+}
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; opacity: .58; }
 :is(input, select, textarea)[aria-invalid="true"]:not(:disabled),
@@ -60,7 +65,7 @@ input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; opacit
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 16%, transparent);
 }
 :is(input, select, textarea)[aria-invalid="true"]:focus-visible { outline-color: var(--focus); }
-.field-err { display: block; margin-top: var(--space-half); color: var(--bad); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.field-err { display: block; margin-top: var(--space-half); color: var(--bad); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: .82; }
 input[type="checkbox"] {
   display: inline-grid;

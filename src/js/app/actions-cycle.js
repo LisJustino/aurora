@@ -1,6 +1,8 @@
 import { esc } from '../utils/dom.js';
-import { isDay, longDate, shortDate, today } from '../utils/dates.js';
+import { addDays, dayDiff, isDay, longDate, shortDate, today } from '../utils/dates.js';
 import { cycleStats } from '../features/cycle/calculations.js';
+import { MAX_CYCLE_PERIOD_DAYS } from '../features/cycle/period.js';
+import { parseWaterWeightKg } from '../features/habits/water-goal.js';
 import { buildCycleReport, CYCLE_REPORT_PRINT_CSS, cycleReportHtml } from '../features/cycle/report.js';
 import {
   CYCLE_DATA_CONSENT_VERSION,
@@ -17,14 +19,23 @@ import {
   cyclePeriodEnd,
   cyclePeriodKey,
   dayLog,
+  hasAnyLog,
   syncLatestCycleWeight,
 } from './cycle.js';
-import { confirmInDialog, dlgOpen, requestActionConfirmation, saveCycleLogDay } from './dialogs.js';
-import { commit, createTrashRecord, moveRecordsToTrash, restoreTrashEntry, saveSlices } from './persistence.js';
+import { confirmInDialog, createDialog, dlgOpen, requestActionConfirmation, saveCycleLogDay } from './dialogs.js';
+import {
+  commit,
+  createTrashRecord,
+  moveRecordsToTrash,
+  restoreTrashEntry,
+  saveSlices,
+  saveSlicesWithRollback,
+  snapshotSlices,
+} from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
-import { vibrateFeedback } from './shell.js';
-import { accountSession, S, ui } from './state.js';
+import { fieldError, vibrateFeedback } from './shell.js';
+import { accountSession, isValidCycleLog, S, ui } from './state.js';
 
 export const CYCLE_ACTIONS = {
   'cycle-consent-revoke': async () => {
@@ -145,6 +156,29 @@ export const CYCLE_ACTIONS = {
     else log.flow = value;
     if (saveCycleLogDay(day, log)) vibrateFeedback('light');
   },
+  'cyc-single-quick': (el) => {
+    const category = el.dataset.c,
+      value = el.dataset.v;
+    const group = CYC.find(({ id }) => id === category);
+    if (
+      !group ||
+      !group.single ||
+      !['energy', 'sleep'].includes(category) ||
+      !group.opts.some(([optionValue]) => optionValue === value)
+    )
+      return;
+    const day = ui.cycDay && ui.cycDay <= today() ? ui.cycDay : today();
+    const log = structuredClone(dayLog(day));
+    if (log[category] === value) delete log[category];
+    else log[category] = value;
+    if (saveCycleLogDay(day, log)) vibrateFeedback('light');
+  },
+  'cal-jump': (el) => {
+    const ym = String(el.dataset.ym || '');
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    ui.calMonth = ym;
+    render();
+  },
   'cyc-med-quick': (el) => {
     if (!['yes', 'no'].includes(el.dataset.v)) return;
     const day = today();
@@ -226,11 +260,55 @@ export const CYCLE_ACTIONS = {
   },
   'cyc-open': () => {
     const day = ui.cycDay && ui.cycDay <= today() ? ui.cycDay : today();
+    ui.cycleLogSearch = '';
     dlgOpen('cycle-log', { day, log: cycleLogDraft(dayLog(day)) });
   },
   'cyc-flow-open': () => {
     const day = ui.cycDay && ui.cycDay <= today() ? ui.cycDay : today();
+    ui.cycleLogSearch = '';
     dlgOpen('cycle-log', { day, log: cycleLogDraft(dayLog(day)), quickFlow: true });
+  },
+  'cyc-search-clear': () => {
+    ui.cycleLogSearch = '';
+    render();
+    document.getElementById('cycle-log-search')?.focus();
+  },
+  'cyc-pill-remove': (el) => {
+    if (ui.dlg?.type !== 'cycle-log') return;
+    const category = el.dataset.c,
+      value = el.dataset.v,
+      l = ui.dlg.d.log;
+    const group = CYC.find((item) => item.id === category);
+    if (group) {
+      if (group.single) delete l[category];
+      else if (Array.isArray(l[category])) {
+        l[category] = l[category].filter((item) => item !== value);
+        if (!l[category].length) delete l[category];
+      }
+    } else if (category === 'sexualActivity') {
+      delete l.sexualActivity;
+      delete l.contraceptionMethods;
+    } else if (category === 'orgasmOccurred') {
+      delete l.orgasmOccurred;
+      delete l.orgasmCount;
+    } else if (
+      [
+        'libido',
+        'masturbationActivity',
+        'sexToysUsed',
+        'weightKg',
+        'ovulationTestResult',
+        'pregnancyTestResult',
+        'medicationTaken',
+        'note',
+      ].includes(category)
+    ) {
+      delete l[category];
+    } else {
+      return;
+    }
+    ui.dlg.dirty = true;
+    render();
   },
   'cyc-period-open': () => {
     const day = ui.cycDay && ui.cycDay <= today() ? ui.cycDay : today();
@@ -251,8 +329,116 @@ export const CYCLE_ACTIONS = {
     render();
     if (saved) {
       vibrateFeedback('success');
-      toast('Início registrado para hoje. Você pode ajustar o último dia depois.', 'success');
+      toast('Início registrado para hoje. Você pode encerrar quando terminar.', 'success');
     }
+  },
+  'cyc-start-day': (el) => {
+    const day = String(el.dataset.d || '');
+    const tdy = today();
+    if (!isDay(day) || day > tdy) return;
+    if (S.cycle.some((period) => period.start <= day && cyclePeriodEnd(period) >= day)) {
+      ui.cycDay = day;
+      render();
+      return toast('Este dia já faz parte de um período registrado.', 'info');
+    }
+    if (dayDiff(tdy, day) <= 5) {
+      S.cycle.push({ start: day, end: null });
+      ui.cycDay = day;
+      ui.calMonth = day.slice(0, 7);
+      const saved = saveSlices('cycle');
+      render();
+      if (saved) {
+        vibrateFeedback('success');
+        toast(`Início registrado em ${shortDate(day)}. Você pode encerrar quando terminar.`, 'success');
+      }
+      return;
+    }
+    const suggestedEnd = addDays(day, Math.min(4, dayDiff(tdy, day)));
+    dlgOpen('cycle-period', { start: day, end: suggestedEnd });
+  },
+  'cyc-end-today': (el) => {
+    const index = Number(el.dataset.index);
+    const period = Number.isInteger(index) ? S.cycle[index] : S.cycle.find((item) => !item.end);
+    const resolvedIndex = period ? S.cycle.indexOf(period) : -1;
+    if (resolvedIndex < 0 || period.end) return toast('Nenhum período em andamento para encerrar.', 'info');
+    const tdy = today();
+    const maxEnd = addDays(period.start, MAX_CYCLE_PERIOD_DAYS - 1);
+    const endDay = tdy <= maxEnd ? tdy : maxEnd;
+    if (endDay < period.start) return toast('Revise as datas deste período.', 'info');
+    S.cycle[resolvedIndex] = { ...period, end: endDay };
+    ui.cycDay = endDay;
+    ui.calMonth = endDay.slice(0, 7);
+    const saved = saveSlices('cycle');
+    render();
+    if (saved) {
+      vibrateFeedback('success');
+      toast(`Período encerrado em ${shortDate(endDay)}.`, 'success');
+    }
+  },
+  'cyc-end-day': (el) => {
+    const index = Number(el.dataset.index);
+    const day = String(el.dataset.d || '');
+    const period = Number.isInteger(index) ? S.cycle[index] : null;
+    if (!period || period.end || !isDay(day) || day < period.start || day > today()) {
+      return toast('Não foi possível encerrar o período nesta data.', 'info');
+    }
+    if (dayDiff(day, period.start) + 1 > MAX_CYCLE_PERIOD_DAYS) {
+      return toast(`O período pode ter até ${MAX_CYCLE_PERIOD_DAYS} dias.`, 'error');
+    }
+    S.cycle[index] = { ...period, end: day };
+    ui.cycDay = day;
+    ui.calMonth = day.slice(0, 7);
+    const saved = saveSlices('cycle');
+    render();
+    if (saved) {
+      vibrateFeedback('success');
+      toast(`Período encerrado em ${shortDate(day)}.`, 'success');
+    }
+  },
+  'cyc-dlg-day': (el) => {
+    if (ui.dlg?.type !== 'cycle-log') return;
+    const step = Number(el.dataset.n);
+    if (step !== -1 && step !== 1) return;
+    const currentDay = ui.dlg.d.day;
+    const nextDay = addDays(currentDay, step);
+    const tdy = today();
+    if (!isDay(nextDay) || nextDay > tdy) return;
+    if (ui.dlg.dirty || ui.dlg.d.dirty) {
+      const log = cycleLogDraft(ui.dlg.d.log);
+      if (typeof log.weightKg === 'string') {
+        const value = log.weightKg.trim();
+        if (!value) delete log.weightKg;
+        else {
+          const weightKg = parseWaterWeightKg(value);
+          if (weightKg === null) return fieldError('O peso deve estar entre 20 e 400 kg.', '[data-dlg="log.weightKg"]');
+          log.weightKg = weightKg;
+        }
+      }
+      if (!isValidCycleLog(log)) return toast('Revise o registro antes de trocar de dia.', 'info');
+      if (typeof log.note === 'string') {
+        log.note = log.note.trim().slice(0, 500);
+        if (!log.note) delete log.note;
+      }
+      if (log.sexualActivity !== true) delete log.contraceptionMethods;
+      else if (!log.contraceptionMethods?.length) delete log.contraceptionMethods;
+      if (!log.masturbationActivity) delete log.masturbationActivity;
+      if (!log.sexToysUsed) delete log.sexToysUsed;
+      const previousWeight = dayLog(currentDay).weightKg;
+      const weightChanged = previousWeight !== log.weightKg;
+      const slices = weightChanged ? ['cycleLog', 'settings', 'habits'] : ['cycleLog'];
+      const snapshot = snapshotSlices(slices);
+      if (hasAnyLog(log)) S.cycleLog[currentDay] = log;
+      else delete S.cycleLog[currentDay];
+      if (weightChanged && Object.values(S.cycleLog).some((entry) => Number.isFinite(entry?.weightKg))) {
+        syncLatestCycleWeight();
+      }
+      if (!saveSlicesWithRollback(slices, snapshot, false, 'registro do ciclo')) return;
+    }
+    ui.cycDay = nextDay;
+    ui.calMonth = nextDay.slice(0, 7);
+    ui.cycleLogSearch = '';
+    ui.dlg = createDialog('cycle-log', { day: nextDay, log: cycleLogDraft(dayLog(nextDay)) });
+    render();
   },
   'cyc-period-edit': (el) => {
     const index = Number(el.dataset.index);
@@ -302,9 +488,10 @@ export const CYCLE_ACTIONS = {
       l[c.id] = a.includes(v) ? a.filter((x) => x !== v) : [...a, v];
     }
     ui.dlg.dirty = true;
-    if (c.id !== 'flow') {
-      ui.dlg.d.openGroups = [...new Set([...(ui.dlg.d.openGroups || []), c.id])];
-      ui.dlg.d.closedGroups = (ui.dlg.d.closedGroups || []).filter((group) => group !== c.id);
+    const keepGroup = el.dataset.keepGroup || (c.id !== 'flow' ? c.id : '');
+    if (keepGroup) {
+      ui.dlg.d.openGroups = [...new Set([...(ui.dlg.d.openGroups || []), keepGroup])];
+      ui.dlg.d.closedGroups = (ui.dlg.d.closedGroups || []).filter((group) => group !== keepGroup);
     }
     render();
   },

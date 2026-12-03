@@ -39,7 +39,7 @@ import { areaOn, completionFeedback, vibrateFeedback } from './shell.js';
 import { S, ui } from './state.js';
 
 export const HABIT_ACTIONS = {
-  'quick-action-water': () => {
+  'quick-action-water': (el) => {
     const habit = S.habits.find((item) => isWaterHabit(item) && item.status === 'active');
     ui.quickActionsOpen = false;
     if (!habit && !S.habits.some(isWaterHabit)) {
@@ -56,11 +56,12 @@ export const HABIT_ACTIONS = {
       });
       return;
     }
+    const fromQuickMenu = Boolean(el?.closest?.('#quick-actions-menu'));
     render();
     const amount = parseWaterMl('250');
     if (amount === null) return toast('Não foi possível registrar um copo de água.', 'error');
     recordWaterEntry(amount, habit);
-    focusQuickActionsTrigger();
+    if (fromQuickMenu) focusQuickActionsTrigger();
   },
   'habit-bulk': () => dlgOpen('habitbulk', { step: 'edit', text: '', rows: [] }),
   'habitbulk-back': () => {

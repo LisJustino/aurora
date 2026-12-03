@@ -50,7 +50,7 @@ export function focusQuickActionsTrigger() {
   const trigger = [...document.querySelectorAll('.nav-quick-trigger')].find(
     (element) => element.getClientRects().length > 0,
   );
-  trigger?.focus();
+  trigger?.focus({ preventScroll: true });
 }
 
 export const ACTIONS = {};

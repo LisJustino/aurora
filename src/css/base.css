@@ -34,6 +34,7 @@ html {
   --keyboard-offset: 0px;
   scroll-padding-top: calc(var(--topbar-height) + env(safe-area-inset-top, 0px) + var(--space-3));
   scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--keyboard-offset));
+  overflow-anchor: none;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -59,8 +60,14 @@ body {
   font: var(--text-base)/var(--leading-body) var(--font);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   letter-spacing: var(--tracking-normal);
   overscroll-behavior-y: none;
+}
+
+b, strong {
+  font-weight: var(--weight-semibold);
 }
 
 img, svg { max-width: 100%; }
@@ -84,25 +91,20 @@ h1, h2, h3 {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-h);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
   line-height: var(--leading-tight);
   text-wrap: balance;
 }
 
-h1, h2 {
-  font-family: var(--font-h);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-}
-
-h1 { font-size: var(--text-page-title); line-height: var(--leading-editorial); }
-h2 { font-size: var(--text-title); }
-h3 { font-size: var(--text-lg); }
+h1 { font-size: var(--text-page-title); letter-spacing: var(--tracking-tight); line-height: var(--leading-editorial); }
+h2 { font-size: var(--text-title); letter-spacing: var(--tracking-snug); }
+h3 { font-size: var(--text-lg); letter-spacing: var(--tracking-normal); line-height: var(--leading-snug); }
 .wordmark i { color: var(--accent); font-style: normal; }
 p { margin: 0; }
 
 button, input, select, textarea { color: inherit; font: inherit; }
+input, textarea { caret-color: var(--accent); }
 button, a[href], input[type="button"], input[type="submit"], select, [role="button"], [role="tab"] { touch-action: manipulation; }
 button, [role="tab"], .nav a { -webkit-user-select: none; user-select: none; }
 a { color: inherit; }

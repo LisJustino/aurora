@@ -60,7 +60,7 @@
 .home-mode-option[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .home-mode-option small { color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
 .home-message-field { display: grid; max-width: 760px; gap: var(--space-2); }
-.home-message-field > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.home-message-field > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .home-message-field > span small,
 .home-message-count { color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-regular); }
 .home-message-field textarea { width: 100%; min-width: 0; min-height: 68px; resize: vertical; }
@@ -83,8 +83,8 @@
   padding: 6px 10px 3px;
   color: var(--muted);
   font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: .1em;
+  font-weight: var(--weight-medium);
+  letter-spacing: .08em;
 }
 .settings-menu-group {
   display: grid;
@@ -114,7 +114,7 @@
 .settings-unsaved-bar[hidden] { display: none; }
 .settings-unsaved-bar > span {
   color: var(--ink);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
 }
 .main[data-route="config"] .settings-layout { grid-template-columns: 232px minmax(0, 1fr); gap: var(--space-5); }
 .main[data-route="config"] .settings-menu {

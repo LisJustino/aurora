@@ -18,7 +18,13 @@ export function renderFinanceView({ S, ui, gate, areaPageTitle, financePrivacyNo
     data-action="finance-values-toggle" aria-pressed="${String(ui.financeValuesHidden)}"
     aria-label="${ui.financeValuesHidden ? 'Mostrar valores financeiros' : 'Ocultar valores financeiros'}"
     title="${ui.financeValuesHidden ? 'Mostrar valores' : 'Ocultar valores'}">${icon(ui.financeValuesHidden ? 'eyeOff' : 'eye', 18)}</button>`;
-  const createAction = h`<span class="finance-page-actions">${visibilityAction}</span>`;
+  const primaryAction = noAccounts
+    ? h`<button type="button" class="btn sm primary" data-action="acct-new">${icon('plus', 16)}Nova conta</button>`
+    : h`<button type="button" class="btn sm primary" data-action="tx-new" data-kind="out">${icon(
+        'plus',
+        16,
+      )}Lançamento</button>`;
+  const createAction = h`<span class="finance-page-actions">${visibilityAction}${primaryAction}</span>`;
   const emptyAccounts = h`<section class="surface-open">${emptyState({
     title: 'Nenhuma conta ainda.',
     description: 'Crie uma conta e comece a registrar seus movimentos.',

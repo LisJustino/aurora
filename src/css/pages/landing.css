@@ -877,7 +877,7 @@ html:has(.landing-marketing) {
   gap: var(--space-2);
 }
 
-.landing-footer-brand { display: inline-flex; min-height: var(--target-size); align-items: center; gap: var(--space-2); color: var(--ink); font-size: var(--text-xl); font-weight: var(--weight-bold); text-decoration: none; }
+.landing-footer-brand { display: inline-flex; min-height: var(--target-size); align-items: center; gap: var(--space-2); color: var(--ink); font-size: var(--text-xl); font-weight: var(--weight-semibold); text-decoration: none; }
 .landing-footer-brand img { width: 36px; height: 36px; }
 .landing-footer-primary > p {
   max-width: 22ch;
@@ -2465,8 +2465,8 @@ html:has(.landing-marketing) { overflow-x: clip; }
   }
 }
 .landing-trust-grid article {
-  display: grid;
-  align-content: start;
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-5);
   border: 1px solid var(--border-card);
@@ -2626,9 +2626,6 @@ html:has(.landing-marketing) { overflow-x: clip; }
     border: 1px solid var(--line);
     border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--surface) 75%, transparent);
-  }
-  .landing-marketing .landing-proof-list li + li::before {
-    display: none;
   }
   .landing-marketing .landing-final-actions {
     align-items: center;

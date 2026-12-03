@@ -1,5 +1,4 @@
-/* Task calendar and secondary task controls */
-.tcal-wrap { display: flex; width: min(100%, 420px); flex-direction: column; gap: var(--space-3); }
+/* Secondary task controls */
 .mi { display: inline-flex; align-items: center; gap: var(--space-1); }
 .subl .grow { padding: 8px 0; }
 .st-done { color: var(--muted); text-decoration: line-through; }

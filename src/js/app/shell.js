@@ -112,7 +112,7 @@ export function updateAccessibilityLook(updates, focusId) {
   updateSettingsDraft((settings) => {
     settings.look = { ...settings.look, ...updates };
   });
-  if (focusId) document.getElementById(focusId)?.focus();
+  if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 export function shell(body) {
   const overdue = S.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today()).length;
@@ -172,6 +172,8 @@ export function shell(body) {
     : h`
       <button type="button" data-action="quick-action-task"><span
         class="ni">${icon('calendarCheck', 18)}</span><span>Nova tarefa</span></button>
+      <button type="button" data-action="quick-action-list"><span
+        class="ni">${icon('note', 18)}</span><span>Nova lista</span></button>
       ${
         areaOn('habits')
           ? h`<button type="button" data-action="quick-action-habit"><span
@@ -239,6 +241,7 @@ export function shell(body) {
       )}</div>`
         : ''
     }
+    <button class="profile-menu-item" type="button" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
     <a class="profile-menu-item profile-menu-account-item"
       href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
     ${
@@ -253,6 +256,7 @@ export function shell(body) {
     <summary class="iconbtn header-account-trigger" aria-label="Perfil e conta"
       title="Perfil e conta">${profileAvatarMarkup(accountAppearance, 'profile-menu-avatar', 20)}</summary>
     <div class="header-account-panel" role="group" aria-label="Perfil e conta">
+      <button class="profile-menu-item" type="button" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
       <a class="profile-menu-item"
         href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
       ${
@@ -374,9 +378,7 @@ export function weeklyReviewView() {
   );
 }
 
-export function profileGreeting(style) {
-  if (style === 'hello') return 'Olá';
-  if (style === 'oi') return 'Oi';
+export function profileGreeting() {
   return timeBasedGreeting();
 }
 export function profileAvatarMarkup(appearance, className = 'profile-greeting-avatar', iconSize = 22) {
@@ -388,11 +390,11 @@ export function profileAvatarMarkup(appearance, className = 'profile-greeting-av
   return h`<span class="${className}" style="--profile-avatar-color:${color}" aria-hidden="true">${content}</span>`;
 }
 const PAGE_CONTEXT = {
-  Planejar: ['Tarefas e prazos', 'Crie tarefas, organize a semana e acompanhe itens atrasados.'],
-  Finanças: ['Contas e lançamentos', 'Acompanhe saldos, receitas, despesas e objetivos.'],
-  Ciclo: ['Ciclo menstrual', 'Registre menstruação e sintomas para consultar o histórico e as estimativas.'],
-  Hábitos: ['Registro de hábitos', 'Marque os dias realizados e consulte a frequência semanal.'],
-  Ajustes: ['Perfil e preferências', 'Edite o perfil, organize as áreas e ajuste as preferências do aplicativo.'],
+  Planejar: ['Tarefas e prazos', 'Tarefas, listas, plano anual, calendário e revisão.'],
+  Finanças: ['Contas e lançamentos', 'Contas, lançamentos, orçamentos e metas.'],
+  Ciclo: ['Ciclo menstrual', 'Períodos, sintomas e estimativas em um só lugar.'],
+  Hábitos: ['Registro de hábitos', 'Rotina diária, hidratação e histórico semanal.'],
+  Ajustes: ['Perfil e preferências', 'Perfil, aparência, áreas e dados da sua conta.'],
 };
 export const pageTitle = (title, action = '') => {
   const [eyebrow, description] = PAGE_CONTEXT[title] || [];

@@ -1,13 +1,15 @@
 /*
  * Hierarquia tipográfica do Aurora:
- * - Figtree (--font-sans / --font) em toda a interface, títulos, navegação, formulários e números.
- * - Newsreader (--font-brand) exclusivamente na marca aurora.
+ * - Figtree (--font-sans / --font / --font-brand) em toda a interface, títulos, navegação, formulários, números e marca.
  */
 .type-editorial-display,
 .type-editorial-title {
   font-family: var(--font-editorial);
   font-variation-settings: "opsz" 36;
   text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
 }
 
 .section-kicker {
@@ -61,8 +63,8 @@
   color: var(--ink);
   font-family: var(--font);
   font-size: var(--text-section);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
   line-height: var(--leading-tight);
 }
 .account-gate > .account-card h1.type-editorial-title {

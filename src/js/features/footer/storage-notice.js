@@ -63,7 +63,7 @@ export function showGoogleRevocationNoticeIfNeeded() {
   message.append(link, '.');
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn primary';
+  button.className = 'btn sm';
   button.textContent = 'Entendi';
   button.addEventListener('click', () => {
     notice.remove();
@@ -99,7 +99,7 @@ export function showStorageNotice() {
   message.append(link, '.');
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn primary';
+  button.className = 'btn sm';
   button.textContent = 'Entendi';
   button.addEventListener('click', () => {
     remember();

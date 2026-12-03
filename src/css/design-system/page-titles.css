@@ -149,13 +149,13 @@
   .main
     > .page-title:has(
       .area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle)
-    ) {
+    ):not(:has(.area-page-extra .btn.primary)) {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
   .main
     > .page-title:has(
       .area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle)
-    )
+    ):not(:has(.area-page-extra .btn.primary))
     .area-page-extra {
     grid-column: 2;
     grid-row: 1;
@@ -165,16 +165,15 @@
   .main
     > .page-title:has(
       .area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle)
-    )
+    ):not(:has(.area-page-extra .btn.primary))
     .area-page-actions {
     grid-column: 3;
     grid-row: 1;
   }
 }
 
-/* Cabeçalho curto em todas as áreas: título e botão "?" padronizado no topo direito (web e celular). */
-.main > .page-title .page-title-eyebrow,
-.main > .page-title .page-title-copy > p {
+/* Cabeçalho unificado em todas as áreas: título + subtítulo curto de 1 linha e ação principal + "?" no topo direito. */
+.main > .page-title .page-title-eyebrow {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -182,6 +181,12 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.main > .page-title .page-title-copy > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
 }
 .main > .page-title {
   align-items: center;
@@ -202,6 +207,13 @@
   border-radius: var(--r-pill);
   background: var(--surface);
   color: var(--accent);
+}
+.finance-page-actions,
+.cycle-page-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 .main > .page-title :is(.finance-visibility-toggle, .cycle-discreet-toggle) {
   width: var(--control-md);

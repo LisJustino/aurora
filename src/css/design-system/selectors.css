@@ -27,9 +27,9 @@
   border: 1px solid transparent;
 }
 .seg button[aria-pressed="true"] {
-  border-color: var(--seg-thumb-border);
-  background: var(--seg-thumb);
-  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--seg-thumb-border));
+  background: color-mix(in srgb, var(--p) 12%, var(--seg-thumb));
+  color: var(--accent);
   box-shadow: var(--seg-thumb-shadow);
   font-weight: var(--weight-semibold);
 }
@@ -40,19 +40,31 @@
   font-weight: var(--weight-semibold);
 }
 .tabs {
-  display: flex;
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
   align-items: center;
   gap: var(--space-1);
   overflow-x: auto;
   padding: var(--space-1);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-card);
   border-radius: var(--r-group);
   background: var(--seg-track);
   scrollbar-width: none;
   overscroll-behavior-inline: contain;
   scroll-padding-inline: var(--space-2);
   scroll-snap-type: x proximity;
+}
+@media (width <= 700px) {
+  .tabs {
+    display: flex;
+    width: 100%;
+  }
+  .tabs[data-scroll-right="true"] {
+    padding-inline-end: var(--space-5);
+    mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--space-6)), transparent);
+  }
 }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
@@ -82,6 +94,12 @@
   font-weight: var(--weight-semibold);
 }
 .tab:focus-visible { outline-offset: -3px; }
+@media (width <= 700px) {
+  .tabs > .tab {
+    padding-inline: var(--space-3);
+    font-size: var(--text-meta);
+  }
+}
 @media (width <= 480px) {
   .tabs > .tab { min-height: var(--target-size); }
 }
@@ -177,7 +195,7 @@
   }
 }
 
-.f > .lbl { color: var(--muted); font-size: var(--text-meta); font-weight: var(--weight-semibold); }
+.f > .lbl { color: var(--muted); font-size: var(--text-meta); font-weight: var(--weight-medium); }
 .seg {
   display: flex;
   gap: var(--space-1);
@@ -200,7 +218,7 @@
   background: transparent;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 .seg button:focus-visible { z-index: 1; }

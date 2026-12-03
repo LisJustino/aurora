@@ -177,6 +177,7 @@ export function registerGlobalEvents() {
       dialogTracksDirty(ui.dlg) &&
       el instanceof Element &&
       el.closest('#dlg') &&
+      !el.hasAttribute('data-no-dirty') &&
       el.matches('input:not([type="file"]),textarea,select')
     )
       ui.dlg.dirty = true;
@@ -206,7 +207,7 @@ export function registerGlobalEvents() {
     'toggle',
     (e) => {
       const el = e.target;
-      if (el.matches?.('.cycle-symptom-group') && ui.dlg?.type === 'cycle-log') {
+      if (el.matches?.('.cycle-symptom-group') && ui.dlg?.type === 'cycle-log' && !ui.cycleLogSearch) {
         const openGroups = new Set(ui.dlg.d.openGroups || []);
         const closedGroups = new Set(ui.dlg.d.closedGroups || []);
         if (el.open) {

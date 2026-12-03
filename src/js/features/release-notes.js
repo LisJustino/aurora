@@ -1,40 +1,41 @@
 export const CURATED_RELEASE = Object.freeze({
-  id: '2026-12-02',
-  dateLabel: '2 de dezembro',
+  id: '2026-12-03',
+  dateLabel: '3 de dezembro',
   title: 'O que há de novo no Aurora',
-  intro: 'Preparamos melhorias para deixar sua rotina mais simples de acompanhar no celular e no computador.',
+  intro:
+    'Unificamos o visual de todas as abas, renovamos Listas em Planejar, redesenhamos o Histórico de Hábitos e deixamos o Ciclo e as cores do tema ainda melhores.',
   items: Object.freeze([
     Object.freeze({
-      icon: 'check',
+      icon: 'note',
       badge: 'Novidade',
       tone: 'new',
-      title: 'Listas em Planejar de cara nova',
+      title: 'Listas renovadas em Planejar com 10 modelos prontos',
       description:
-        'Cada lista tem seu cartão. Edite nomes e itens direto, adicione observações, reordene e mova itens entre listas.',
+        'Comece do zero ou escolha modelos de Livros, Filmes, Restaurantes, Desejos, Presentes, Mala de viagem, Mercado e Ideias — com pastas, destaques, envio para Tarefas e cópia para o WhatsApp.',
     }),
     Object.freeze({
-      icon: 'sparkles',
-      badge: 'Melhoria',
-      tone: 'improvement',
-      title: 'Visual mais limpo',
+      icon: 'heart',
+      badge: 'Novidade',
+      tone: 'new',
+      title: 'Ciclo com roda de fases e Histórico de Hábitos mais claro',
       description:
-        'Início, Planejar, Finanças, Hábitos, Ciclo e Perfil com menos repetição e mais espaço para o que importa.',
+        'Acompanhe o ciclo na roda proporcional de fases com diário ampliado e veja sua evolução de hábitos com calendário mensal limpo ao lado do mapa de 12 meses.',
     }),
     Object.freeze({
-      icon: 'help',
+      icon: 'palette',
       badge: 'Melhoria',
       tone: 'improvement',
-      title: 'Privacidade e termos atualizados',
+      title: 'Visual unificado em todas as abas e paletas mais vivas',
       description:
-        'A Política de Privacidade e os Termos de Uso foram revisados. Você encontra os dois em Ajustes → Conta e ajuda.',
+        'Cabeçalhos, abas, cartões e cores agora seguem a mesma linguagem em todo o aplicativo, com tela de carregamento alinhada ao tema escolhido.',
     }),
     Object.freeze({
-      icon: 'calendarCheck',
-      badge: 'Melhoria',
-      tone: 'improvement',
-      title: 'Carregamento mais leve',
+      icon: 'check',
+      badge: 'Correção',
+      tone: 'fix',
+      title: 'Ações suaves, espaçamento compacto e links corrigidos',
       description:
-        'Partes do app agora são carregadas só quando necessário.',
+        'Corrigimos o salto de tela ao registrar água, o botão de espaçamento Compacto em Ajustes, a sobreposição do rodapé e o link de contato nos Termos.',
     }),
   ]),
 });

@@ -2,7 +2,15 @@ import { $ } from '../utils/dom.js';
 import { addDays, isDay, shortDate, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { taskIconKey } from '../features/planning/task-icons.js';
-import { isSimpleListItem, SIMPLE_LIST_COLORS, simpleListNameKey } from '../features/planning/simple-lists.js';
+import {
+  formatSimpleListForCopy,
+  isSimpleListItem,
+  SIMPLE_LIST_COLORS,
+  SIMPLE_LIST_FOLDERS,
+  SIMPLE_LIST_LIMITS,
+  SIMPLE_LIST_TEMPLATES,
+  simpleListNameKey,
+} from '../features/planning/simple-lists.js';
 import { ANNUAL_PLAN_IDEA_CATEGORIES, ANNUAL_PLAN_IDEAS } from '../features/planning/annual-plan.js';
 import { MAX_COUNT_TARGET } from '../features/planning/goal-progress.js';
 import { playMotion, prefersReducedMotion } from '../utils/motion.js';
@@ -46,11 +54,151 @@ export const PLANNING_ACTIONS = {
     ui.taskListName = name;
     ui.taskListOpen = true;
     ui.creatingTaskList = false;
+    ui.listQuery = '';
+    ui.listFilter = 'all';
     render();
     requestAnimationFrame(() => {
       const view = document.querySelector('.lists-view');
       if (view && view.getBoundingClientRect().top < 0) view.scrollIntoView({ block: 'start' });
-      if (window.matchMedia('(width > 900px)').matches) document.querySelector('#planning-list-item-title')?.focus();
+      if (window.matchMedia('(width > 900px)').matches)
+        document.querySelector('#planning-list-item-title')?.focus({ preventScroll: true });
+    });
+  },
+  'planning-list-folder-filter': (el) => {
+    const folder = String(el.dataset.folder || 'all');
+    ui.listFolder = folder;
+    if (folder !== 'all') {
+      const firstInFolder = S.settings.lists?.find((item) => item.folder === folder);
+      if (firstInFolder && findSimpleList(ui.taskListName)?.folder !== folder) {
+        ui.taskListName = firstInFolder.name;
+        ui.listQuery = '';
+        ui.listFilter = 'all';
+      }
+    }
+    render();
+  },
+  'planning-list-set-folder': (el) => {
+    const list = findSimpleList(el.dataset.name);
+    if (!list) return;
+    const rawFolder = String(el.dataset.folder || '').trim();
+    const folder = SIMPLE_LIST_FOLDERS.includes(rawFolder) ? rawFolder : '';
+    if ((list.folder || '') === folder) return;
+    const snapshot = snapshotSlices(['settings']);
+    S.settings.lists = S.settings.lists.map((item) => {
+      if (item !== list) return item;
+      const next = { ...item };
+      if (folder) next.folder = folder;
+      else delete next.folder;
+      return next;
+    });
+    if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a pasta da lista')) return;
+    document.querySelector('.list-detail-menu')?.removeAttribute('open');
+    render();
+  },
+  'planning-list-pin': (el) => {
+    const list = findSimpleList(el.dataset.name);
+    if (!list) return;
+    const index = S.settings.lists.indexOf(list);
+    if (index <= 0) return;
+    const snapshot = snapshotSlices(['settings']);
+    S.settings.lists = [list, ...S.settings.lists.filter((item) => item !== list)];
+    if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a fixação da lista')) return;
+    document.querySelector('.list-detail-menu')?.removeAttribute('open');
+    render();
+    toast(`Lista “${list.name}” fixada no topo.`, 'success');
+  },
+  'planning-list-duplicate': (el) => {
+    const list = findSimpleList(el.dataset.name);
+    if (!list) return;
+    if ((S.settings.lists || []).length >= SIMPLE_LIST_LIMITS.lists) {
+      return toast(`Você já atingiu o limite de ${SIMPLE_LIST_LIMITS.lists} listas.`, 'info');
+    }
+    const base = list.name
+      .replace(/\s*\(\d+\)$/, '')
+      .slice(0, 24)
+      .trim();
+    let copyName = `${base} (2)`.slice(0, SIMPLE_LIST_LIMITS.name);
+    let n = 2;
+    while (findSimpleList(copyName) && n < 99) {
+      n += 1;
+      copyName = `${base} (${n})`.slice(0, SIMPLE_LIST_LIMITS.name);
+    }
+    if (findSimpleList(copyName)) return toast('Não foi possível criar uma cópia agora.', 'info');
+    const sourceItems = S.tasks
+      .filter((task) => task.list === list.name)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const snapshot = snapshotSlices(['settings', 'tasks']);
+    const nextList = { name: copyName, color: list.color, ...(list.folder ? { folder: list.folder } : {}) };
+    S.settings.lists = [...S.settings.lists, nextList];
+    sourceItems.forEach((item, idx) => {
+      S.tasks.push(
+        mkTask({
+          title: item.title,
+          dueDate: null,
+          priority: item.priority || 'normal',
+          list: copyName,
+          order: idx,
+          ...(item.notes ? { notes: item.notes } : {}),
+        }),
+      );
+    });
+    if (!saveSlicesWithRollback(['settings', 'tasks'], snapshot, true, 'a duplicação da lista')) return;
+    ui.taskListName = copyName;
+    ui.listQuery = '';
+    ui.listFilter = 'all';
+    document.querySelector('.list-detail-menu')?.removeAttribute('open');
+    render();
+    toast(`Lista duplicada como “${copyName}”.`, 'success');
+  },
+  'planning-lists-tab': (el) => {
+    ui.listsTab = el.dataset.tab === 'modelos' ? 'modelos' : 'minhas';
+    if (ui.listsTab === 'modelos') ui.creatingTaskList = false;
+    render();
+  },
+  'planning-list-templates-open': () => {
+    ui.listsTab = 'modelos';
+    ui.creatingTaskList = false;
+    render();
+  },
+  'planning-list-template-category': (el) => {
+    ui.listTemplateCategory = String(el.dataset.category || 'all');
+    render();
+  },
+  'planning-list-filter': (el) => {
+    ui.listFilter = el.dataset.filter === 'starred' ? 'starred' : 'all';
+    render();
+  },
+  'planning-list-search-clear': () => {
+    ui.listQuery = '';
+    ui.listFilter = 'all';
+    render();
+  },
+  'planning-list-item-star': (el) => {
+    const task = findTask(el.dataset.id);
+    if (!task || !isSimpleListItem(task)) return;
+    const snapshot = snapshotSlices(['tasks']);
+    task.priority = task.priority === 'alta' ? 'normal' : 'alta';
+    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'o destaque do item')) return;
+    vibrateFeedback('light');
+    render();
+  },
+  'planning-list-item-to-task': (el) => {
+    const task = findTask(el.dataset.id);
+    if (!task || !isSimpleListItem(task)) return;
+    const previousList = task.list;
+    const previousDue = task.dueDate;
+    const snapshot = snapshotSlices(['tasks']);
+    delete task.list;
+    task.dueDate = today();
+    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'o envio para tarefas')) return;
+    render();
+    toast('Item enviado para Tarefas de hoje.', 'action', () => {
+      const current = findTask(task.id);
+      if (!current) return;
+      const undoSnapshot = snapshotSlices(['tasks']);
+      current.list = previousList;
+      current.dueDate = previousDue;
+      if (saveSlicesWithRollback(['tasks'], undoSnapshot, true, 'a volta do item para a lista')) render();
     });
   },
   'planning-list-color': (el) => {
@@ -67,13 +215,109 @@ export const PLANNING_ACTIONS = {
     render();
   },
   'planning-list-create-mode': () => {
+    ui.listsTab = 'minhas';
     ui.creatingTaskList = true;
     render();
-    requestAnimationFrame(() => document.querySelector('#planning-new-list')?.focus());
+    requestAnimationFrame(() => document.querySelector('#planning-new-list')?.focus({ preventScroll: true }));
+  },
+  'planning-list-create-open': () => {
+    ui.listsTab = 'minhas';
+    ui.creatingTaskList = true;
+    render();
+    requestAnimationFrame(() => {
+      const input = document.querySelector('#planning-new-list');
+      input?.scrollIntoView({ block: 'nearest' });
+      input?.focus({ preventScroll: true });
+    });
   },
   'planning-list-create-cancel': () => {
     ui.creatingTaskList = false;
     render();
+  },
+  'planning-list-template': (el) => {
+    const tpl = SIMPLE_LIST_TEMPLATES.find((item) => item.id === el.dataset.template);
+    if (!tpl) return;
+    const existing = findSimpleList(tpl.name);
+    if (existing) {
+      ui.listsTab = 'minhas';
+      ui.taskListName = existing.name;
+      ui.taskListOpen = true;
+      ui.creatingTaskList = false;
+      render();
+      toast(`Lista “${existing.name}” aberta.`, 'info');
+      return;
+    }
+    if ((S.settings.lists || []).length >= SIMPLE_LIST_LIMITS.lists) {
+      return toast(`Você já atingiu o limite de ${SIMPLE_LIST_LIMITS.lists} listas.`, 'info');
+    }
+    const snapshot = snapshotSlices(['settings', 'tasks']);
+    S.settings.lists = [
+      ...(S.settings.lists || []),
+      { name: tpl.name, color: tpl.color, ...(tpl.folder ? { folder: tpl.folder } : {}) },
+    ];
+    tpl.items.forEach((title, index) => {
+      S.tasks.push(
+        mkTask({
+          title,
+          dueDate: null,
+          priority: 'normal',
+          list: tpl.name,
+          order: index,
+        }),
+      );
+    });
+    ui.listsTab = 'minhas';
+    ui.taskListName = tpl.name;
+    ui.taskListOpen = true;
+    ui.creatingTaskList = false;
+    if (!saveSlicesWithRollback(['settings', 'tasks'], snapshot, true, 'a criação da lista por modelo')) return;
+    render();
+    toast(`Lista “${tpl.name}” criada com ${tpl.items.length} itens.`, 'success');
+  },
+  'planning-list-suggest-add': (el) => {
+    const list = findSimpleList(el.dataset.list);
+    const title = String(el.dataset.item || '').trim();
+    if (!list || !title) return;
+    const snapshot = snapshotSlices(['tasks']);
+    const order = S.tasks.filter((task) => task.list === list.name).length;
+    S.tasks.push(
+      mkTask({
+        title,
+        dueDate: null,
+        priority: 'normal',
+        list: list.name,
+        order,
+      }),
+    );
+    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a adição da sugestão')) return;
+    vibrateFeedback('light');
+    render();
+  },
+  'planning-list-copy': async (el) => {
+    const list = findSimpleList(el.dataset.name);
+    if (!list) return;
+    document.querySelector('.list-detail-menu')?.removeAttribute('open');
+    const items = S.tasks.filter((task) => task.list === list.name).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    if (!items.length) return toast('A lista está vazia.', 'info');
+    const text = formatSimpleListForCopy(list.name, items);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.append(helper);
+        helper.select();
+        document.execCommand('copy');
+        helper.remove();
+      }
+      toast('Lista copiada para compartilhar.', 'success');
+    } catch {
+      toast('Não foi possível copiar a lista agora.', 'info');
+    }
   },
   'planning-list-item-delete': (el) => {
     const task = findTask(el.dataset.id);
@@ -153,7 +397,7 @@ export const PLANNING_ACTIONS = {
   },
   'planning-list-delete': (el) => {
     const list = findSimpleList(el.dataset.name);
-    if (!list || S.settings.lists.length < 2) return;
+    if (!list) return;
     const items = S.tasks.filter((task) => task.list === list.name);
     if (ui.confirmedAction !== 'planning-list-delete') {
       return requestActionConfirmation(
@@ -236,6 +480,15 @@ export const PLANNING_ACTIONS = {
   'quick-action-task': () => {
     ui.quickActionsOpen = false;
     openTaskDialog(today());
+  },
+  'quick-action-list': () => {
+    ui.quickActionsOpen = false;
+    ui.planView = 'listas';
+    ui.listsTab = 'minhas';
+    ui.creatingTaskList = true;
+    if (ui.route === 'planejar') render();
+    else nav('planejar');
+    requestAnimationFrame(() => document.querySelector('#planning-new-list')?.focus({ preventScroll: true }));
   },
   'quick-action-bulk': () => {
     openFinanceQuickAction(() => ACTIONS['tx-bulk']());

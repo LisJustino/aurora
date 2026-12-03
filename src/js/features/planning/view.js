@@ -27,19 +27,32 @@ export function renderPlanningView({
 }) {
   const filters = ui.filters;
   const annualPlanView = () => renderAnnualPlanView({ S, ui, plural, today });
+  const pendingTasksCount = (S.tasks || []).filter(
+    (task) => !task.done && !(typeof task.list === 'string' && task.list.trim()),
+  ).length;
+  const listsCount = (S.settings.lists || []).length;
+  const annualGoalsCount = ((S.settings.prefs.annualPlans || {})[ui.annualYear]?.goals || []).length;
   const views = [
-    ['lista', 'Tarefas', 'list'],
-    ['listas', 'Listas', 'note'],
-    ['anual', 'Plano anual', 'target'],
-    ['calendario', 'Calendário', 'calendar'],
-    ['revisao', 'Revisão', 'chart'],
+    ['lista', 'Tarefas', 'list', pendingTasksCount],
+    ['listas', 'Listas', 'note', listsCount],
+    ['anual', 'Plano anual', 'target', annualGoalsCount],
+    ['calendario', 'Calendário', 'calendar', 0],
+    ['revisao', 'Revisão', 'chart', 0],
   ];
   const planView = ui.planView === 'semana' ? 'calendario' : ui.planView;
   const activeView = views.find(([value]) => value === planView) || views[0];
-  return h`${areaPageTitle(
-    'planejar',
-    'Planejar',
-    h`<div class="split-btn"><button type="button" class="btn sm primary"
+  const headerCta =
+    planView === 'listas'
+      ? h`<button type="button" class="btn sm primary" data-action="planning-list-create-open">${icon(
+          'plus',
+          16,
+        )}Nova lista</button>`
+      : planView === 'anual'
+        ? h`<button type="button" class="btn sm primary" data-action="annual-goal-add" data-quarter="">${icon(
+            'plus',
+            16,
+          )}Nova conquista</button>`
+        : h`<div class="split-btn"><button type="button" class="btn sm primary"
     data-action="task-new">${icon('plus', 16)}Nova tarefa</button><details class="task-menu split-btn-menu">
       <summary class="btn sm primary" aria-label="Outras formas de adicionar" title="Outras formas de adicionar">${icon(
         'chevDown',
@@ -48,15 +61,17 @@ export function renderPlanningView({
       <div class="task-menu-panel" role="group" aria-label="Outras formas de adicionar">
         <button type="button" class="task-menu-item" data-action="task-bulk">${icon('list', 15)}<span>Várias de uma vez</span></button>
       </div>
-    </details></div>`,
-  )}
+    </details></div>`;
+  return h`${areaPageTitle('planejar', 'Planejar', headerCta)}
     <section class="surface-open plain" aria-labelledby="mt"><h2 id="mt" class="sr">${activeView[1]}</h2>
       <div class="tabs plan-view-segments" role="tablist"
         aria-label="Visualizações do Planejar">${views.map(
-          ([value, label, ic]) => h`<button type="button" class="tab"
+          ([value, label, ic, count]) => h`<button type="button" class="tab"
         role="tab" id="plan-tab-${value}" aria-controls="plan-panel" tabindex="${planView === value ? '0' : '-1'}"
         data-action="plan-view" data-v="${value}"
-        aria-selected="${String(planView === value)}">${icon(ic, 18)}<span>${label}</span></button>`,
+        aria-selected="${String(planView === value)}">${icon(ic, 18)}<span>${label}</span>${
+          count ? h`<span class="plan-tab-count" aria-hidden="true">${count}</span>` : ''
+        }</button>`,
         )}</div>
       <div id="plan-panel" role="tabpanel" aria-labelledby="plan-tab-${activeView[0]}">${
         planView === 'listas'
@@ -348,8 +363,8 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
               : emptyState({
                   title: id ? 'Ainda sem conquistas neste período.' : 'Sem conquistas sem data.',
                   description: 'Você pode escolher um passo pequeno ou deixar este espaço em aberto.',
-                  action: h`<button type="button" class="btn primary" data-action="annual-goal-add"
-                    data-quarter="${id}">Adicionar conquista</button>`,
+                  action: h`<button type="button" class="btn sm" data-action="annual-goal-add"
+                    data-quarter="${id}">${icon('plus', 15)}Adicionar conquista</button>`,
                   iconName: 'target',
                   headingLevel: 'h5',
                   className: 'annual-quarter-empty',
@@ -460,12 +475,39 @@ export function renderTaskCalendar({
       : event.calendarName && event.accountLabel
         ? `${event.calendarName} · ${event.accountLabel}`
         : event.calendarName || event.accountLabel || 'Google Calendar';
-  return h`<div class="tcal-wrap"><div class="mnav"><button class="ibtn" data-action="tcal-month" data-n="-1"
-    aria-label="Mês anterior">${icon('chevLeft', 20)}</button><b>${cap(ymLabel(ym))}</b><button class="ibtn"
+  return h`<div class="tcal-layout"><div class="tcal-wrap"><div class="mnav"><button type="button" class="ibtn" data-action="tcal-month" data-n="-1"
+    aria-label="Mês anterior">${icon('chevLeft', 20)}</button><b>${cap(ymLabel(ym))}</b><button type="button" class="ibtn"
     data-action="tcal-month" data-n="1" aria-label="Próximo mês">${icon('chevRight', 20)}</button></div>
     <div class="tcal" role="group"
-      aria-label="Calendário de tarefas, contas, ciclo e eventos das agendas conectadas">${weekdays.map((weekday) => h`<em>${weekday}</em>`)}${raw(cells.join(''))}</div></div>
-    ${googleCalendarPlanPanel()}
+      aria-label="Calendário de tarefas, contas, ciclo e eventos das agendas conectadas">${weekdays.map((weekday) => h`<em>${weekday}</em>`)}${raw(cells.join(''))}</div>
+    <div class="tcal-legend" aria-hidden="true"><span><u class="has-tasks"></u>Tarefas</span><span><u class="dn"></u>Concluídas</span><span><u class="google-event-dot"></u>Agenda</span></div></div>
+    <div class="tcal-detail"><section class="card tcal-day-card"><div class="head"><h3>${ui.taskDay === tdy ? 'Hoje' : cap(longDate(ui.taskDay))}</h3><span
+      class="small muted">${day.filter((task) => !task.done).length} pendente(s)</span></div>
+      ${
+        day.length
+          ? h`<ul class="list">${day.map(taskRow)}</ul><button type="button" class="btn sm" data-action="task-new"
+            data-due="${ui.taskDay}">${icon('plus', 16)}Adicionar tarefa neste dia</button>`
+          : emptyState({
+              title: 'Dia livre.',
+              description: 'Nada marcado para este dia. Você pode adicionar uma tarefa se fizer sentido.',
+              action: h`<button type="button" class="btn primary" data-action="task-new"
+                data-due="${ui.taskDay}">${icon('plus', 16)}Adicionar tarefa neste dia</button>`,
+              iconName: 'calendarCheck',
+              headingLevel: 'h4',
+            })
+      }</section>
+    ${
+      (agenda[ui.taskDay] || []).length
+        ? h`<section class="surface-open agenda-day" aria-labelledby="agenda-day-title">
+      <div class="head"><h3 id="agenda-day-title">Contas e ciclo · ${cap(longDate(ui.taskDay))}</h3></div>
+      <ul class="agenda-day-list">${agenda[ui.taskDay].map(
+        (item) => h`<li class="agenda-${item.kind}"><span
+        class="agenda-day-icon">${icon(item.kind === 'cycle' ? 'heart' : 'wallet', 16)}</span><span
+        class="grow">${item.label}</span>${item.amount ? h`<b>${item.amount}</b>` : ''}</li>`,
+      )}</ul>
+    </section>`
+        : ''
+    }
     ${
       connectedAccounts.length
         ? h`<section class="surface-open google-calendar-day" aria-labelledby="google-calendar-day-title">
@@ -498,34 +540,8 @@ export function renderTaskCalendar({
       }
     </section>`
         : ''
-    }
-    ${
-      (agenda[ui.taskDay] || []).length
-        ? h`<section class="surface-open agenda-day" aria-labelledby="agenda-day-title">
-      <div class="head"><h3 id="agenda-day-title">Contas e ciclo · ${cap(longDate(ui.taskDay))}</h3></div>
-      <ul class="agenda-day-list">${agenda[ui.taskDay].map(
-        (item) => h`<li class="agenda-${item.kind}"><span
-        class="agenda-day-icon">${icon(item.kind === 'cycle' ? 'heart' : 'wallet', 16)}</span><span
-        class="grow">${item.label}</span>${item.amount ? h`<b>${item.amount}</b>` : ''}</li>`,
-      )}</ul>
-    </section>`
-        : ''
-    }
-    <section class="card"><div class="head"><h3>${ui.taskDay === tdy ? 'Hoje' : cap(longDate(ui.taskDay))}</h3><span
-      class="small muted">${day.filter((task) => !task.done).length} pendente(s)</span></div>
-      ${
-        day.length
-          ? h`<ul class="list">${day.map(taskRow)}</ul><button type="button" class="btn sm" data-action="task-new"
-            data-due="${ui.taskDay}">${icon('plus', 16)}Adicionar tarefa neste dia</button>`
-          : emptyState({
-              title: 'Dia livre.',
-              description: 'Nada marcado para este dia. Você pode adicionar uma tarefa se fizer sentido.',
-              action: h`<button type="button" class="btn primary" data-action="task-new"
-                data-due="${ui.taskDay}">${icon('plus', 16)}Adicionar tarefa neste dia</button>`,
-              iconName: 'calendarCheck',
-              headingLevel: 'h4',
-            })
-      }</section>`;
+    }</div></div>
+    ${googleCalendarPlanPanel()}`;
 }
 
 export function renderGoogleCalendarPlanPanel(accounts) {

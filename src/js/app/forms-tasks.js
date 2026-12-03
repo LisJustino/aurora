@@ -39,10 +39,15 @@ export const TASK_FORMS = {
     }
     const snapshot = snapshotSlices(['settings']);
     const color = SIMPLE_LIST_COLORS[(S.settings.lists || []).length % SIMPLE_LIST_COLORS.length].value;
-    S.settings.lists = [...(S.settings.lists || []), { name, color }];
+    const rawFolder = String(data.get('folder') || '')
+      .trim()
+      .slice(0, 30);
+    S.settings.lists = [...(S.settings.lists || []), { name, color, ...(rawFolder ? { folder: rawFolder } : {}) }];
     ui.taskListName = name;
     ui.taskListOpen = true;
     ui.creatingTaskList = false;
+    ui.listQuery = '';
+    ui.listFilter = 'all';
     if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a criação da lista')) return;
     render();
     requestAnimationFrame(() => document.querySelector('#planning-list-item-title')?.focus());

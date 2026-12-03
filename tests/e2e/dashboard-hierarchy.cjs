@@ -89,7 +89,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
     assert.equal(await page.locator('[aria-label="Filtrar tarefas"] [data-f="atrasadas"]').getAttribute('aria-pressed'), 'true');
     await page.locator('[role="tab"][data-action="plan-view"][data-v="anual"]').click();
     const annualYear = Number(await page.locator('[data-change="annual-plan-year"]').inputValue());
-    assert.equal(annualYear, new Date().getFullYear() + 1);
+    assert.equal(annualYear, Math.max(2026, new Date().getFullYear()));
     const annualYears = await page.locator('[data-change="annual-plan-year"] option').evaluateAll((options) => options.map((option) => Number(option.value)));
     assert(annualYears.includes(2026));
     assert(annualYears.every((year) => year >= 2026));

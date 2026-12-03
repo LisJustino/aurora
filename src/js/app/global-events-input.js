@@ -20,7 +20,7 @@ import { accById, accountDisplayName, isCredit, txListHtml } from './finance-vie
 import { SETTINGS_INPUT_CHANGES, CHANGES } from './forms.js';
 import { updateHabitIdeaFilters } from './habits.js';
 import { listArr } from './onboarding.js';
-import { taskListHtml, updateAnnualIdeaFilters } from './planning.js';
+import { listItemsBodyHtml, taskListHtml, updateAnnualIdeaFilters } from './planning.js';
 import { render } from './render.js';
 import { firstName, profileDraftFromSettings, profileDraftHasChanges, trashResultsHtml } from './settings.js';
 import { profileGreeting } from './shell.js';
@@ -70,6 +70,11 @@ export function registerInputEvents() {
         .map((option) => option.trim())
         .filter(Boolean);
     }
+    if (el instanceof HTMLInputElement && el.hasAttribute('data-cycle-search') && ui.dlg?.type === 'cycle-log') {
+      ui.cycleLogSearch = el.value;
+      render();
+      return;
+    }
     const changeKey = el.dataset && el.dataset.change;
     if (SETTINGS_INPUT_CHANGES.has(changeKey) && CHANGES[changeKey]) CHANGES[changeKey](el);
     const isTransactionCategoryField = ui.dlg?.type === 'tx' && ['category', 'subcategory'].includes(el.dataset?.dlg);
@@ -80,6 +85,7 @@ export function registerInputEvents() {
       !opensCategoryDialog &&
       el instanceof Element &&
       el.closest('#dlg') &&
+      !el.hasAttribute('data-no-dirty') &&
       el.matches('input:not([type="file"]),textarea,select')
     )
       ui.dlg.dirty = true;
@@ -292,6 +298,11 @@ export function registerInputEvents() {
       ui.filters.q = el.value;
       const r = $('#task-results');
       if (r) r.innerHTML = taskListHtml().s;
+    }
+    if (el.dataset.input === 'list-search') {
+      ui.listQuery = el.value;
+      const body = $('#list-items-body');
+      if (body && ui.taskListName) body.innerHTML = listItemsBodyHtml(ui.taskListName).s;
     }
     if (el.dataset.input === 'habit-ideas-search') {
       ui.habitIdeaQuery = el.value;

@@ -61,8 +61,8 @@
   margin: 8px 0 0;
   color: var(--on-hero-home);
   font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  line-height: 1.45;
+  font-weight: var(--weight-medium);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .home-profile-avatar {
@@ -105,7 +105,7 @@
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: var(--r-control);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   transition:
     border-color var(--duration-base) var(--ease-standard),
     background-color var(--duration-base) var(--ease-standard);
@@ -237,7 +237,7 @@
 }
 /* Água acompanha a paleta, como em Hábitos. */
 .home-bento-tile--water {
-  --bento-tone: var(--accent);
+  --bento-tone: var(--area-water);
 }
 .home-bento-tile--finances {
   --bento-tone: var(--area-finances);
@@ -415,30 +415,25 @@
   align-items: center;
   gap: var(--space-2);
 }
-.home-quick-form input,
-.home-quick-form select {
-  min-width: 0;
-  min-height: var(--control-field);
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line-strong));
-  border-radius: var(--r-control);
-  background: var(--surface);
-  color: var(--ink);
-}
 .home-quick-form input {
+  min-width: 0;
+  min-height: var(--control-md);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 34%, var(--line));
+  border-radius: var(--r-control);
+  background: var(--surface-raised);
+  color: var(--ink);
   flex: 1 1 200px;
-  padding: 0 15px;
+  padding: 0 var(--space-3);
 }
-.home-quick-form select {
-  flex: 0 1 140px;
-  padding: 0 28px 0 12px;
+.home-quick-form .ds-select {
+  flex: 0 1 150px;
+  min-width: 0;
 }
-.home-quick-form input:focus,
-.home-quick-form select:focus {
+.home-quick-form input:focus {
   border-color: var(--accent);
   box-shadow: var(--focus-ring-shadow);
 }
-.home-quick-form input:focus-visible,
-.home-quick-form select:focus-visible {
+.home-quick-form input:focus-visible {
   outline-offset: var(--space-half);
 }
 .home-quick-form .home-quick-submit {
@@ -611,39 +606,18 @@
 .home-week-progress > .btn {
   justify-self: start;
 }
-.home-week-rhythm {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-1);
-  padding-top: var(--space-1);
-}
-.home-week-day {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-}
-.home-week-day > i {
-  display: block;
+.home-week-bar {
   width: 100%;
-  height: 5px;
+  height: 8px;
+  overflow: hidden;
   border-radius: var(--r-pill);
-  background: var(--surface-soft);
+  background: var(--seg-track);
 }
-.home-week-day.is-past > i {
-  background: color-mix(in srgb, var(--accent) 34%, var(--surface-soft));
-}
-.home-week-day.is-today > i {
+.home-week-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
   background: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.home-week-day > span {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-}
-.home-week-day.is-today > span {
-  color: var(--accent);
-  font-weight: var(--weight-bold);
 }
 .home-dashboard .strip {
   display: grid;
@@ -969,9 +943,6 @@
   }
 }
 @media (width <= 700px) {
-  .main[data-route="inicio"] .home-primary > .home-quick-card {
-    order: 3 !important;
-  }
   .home-first-steps-list {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1240,7 +1211,7 @@
   cursor: pointer;
   font-family: inherit;
   font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   text-decoration: none;
   transition:
     border-color var(--duration-base) var(--ease-standard),
@@ -2116,14 +2087,14 @@
   font-size: var(--text-section);
   letter-spacing: 0;
 }
-/* O próximo passo é uma linha da lista com marca lateral, não um cartão dentro do cartão. */
+/* O próximo passo recebe destaque tonal suave sem barra lateral. */
 .main[data-route="inicio"] .home-today-card .list > .task.home-next-task {
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: inset 3px 0 0 var(--accent);
-  padding-left: var(--space-3);
+  margin-block: var(--space-1);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  border-radius: var(--r-group);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  box-shadow: none;
+  padding-inline: var(--space-3);
 }
 .main[data-route="inicio"] .home-dashboard .strip > * {
   border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
@@ -2258,8 +2229,10 @@
   min-height: 48px;
   align-items: center;
   gap: var(--space-2);
-  padding: 0 0 0 var(--space-3);
-  border-left: 2px solid var(--area-finances);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--area-finances) 22%, var(--line));
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--area-finances) 5%, var(--surface));
   color: inherit;
   text-decoration: none;
 }
@@ -2285,7 +2258,8 @@
   font-variant-numeric: tabular-nums;
 }
 .home-day-upcoming.has-overdue {
-  border-left-color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 28%, var(--line));
+  background: color-mix(in srgb, var(--bad) 6%, var(--surface));
 }
 .home-day-upcoming:focus-visible {
   outline: 2px solid var(--focus);
@@ -2523,14 +2497,14 @@
 }
 .main[data-route="inicio"] .home-day-next-task {
   min-height: var(--control-lg);
-  padding: 0 0 0 var(--space-3);
-  border: 0;
-  border-left: 2px solid var(--accent);
-  border-radius: 0;
-  background: transparent;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
 }
 .main[data-route="inicio"] .home-day-next-task.is-overdue {
-  border-left-color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 28%, var(--line));
+  background: color-mix(in srgb, var(--bad) 5%, var(--surface));
 }
 .main[data-route="inicio"] .home-day-next-task.is-overdue small {
   color: var(--bad);
@@ -2694,11 +2668,10 @@
     gap: var(--space-3);
   }
 }
-.main[data-route="inicio"] .home-quick-form input,
-.main[data-route="inicio"] .home-quick-form select {
-  border-color: color-mix(in srgb, var(--line-strong) 40%, var(--line));
+.main[data-route="inicio"] .home-quick-form input {
+  border-color: color-mix(in srgb, var(--line-strong) 34%, var(--line));
   border-radius: var(--r-control);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 
 .main[data-route="inicio"] .home-primary .home-today-card,
@@ -2817,10 +2790,9 @@
 .main[data-route="inicio"] .home-day-next-task {
   min-height: 56px;
   padding-inline: var(--space-3);
-  border-left-width: 3px;
   border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-  transition: background-color var(--duration-fast) var(--ease-standard);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .main[data-route="inicio"] .home-day-next-task:hover {
@@ -2925,21 +2897,43 @@
   gap: var(--space-2);
 }
 
-/* Data e resumo do dia na mesma linha do topo do Início. */
-.main[data-route="inicio"] > .home-head .home-head-line .date {
-  display: inline;
+/* Data alinhada ao lado da saudação no topo do Início, com respiro. */
+.main[data-route="inicio"] > .home-head .home-head-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+.main[data-route="inicio"] > .home-head .home-head-date {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r-pill);
+  background: var(--surface-raised);
   color: var(--accent);
-  font-size: inherit;
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   letter-spacing: 0;
   text-transform: none;
+  white-space: nowrap;
 }
-.main[data-route="inicio"] > .home-head .home-head-line .home-head-sep {
-  color: var(--muted);
+@media (width <= 480px) {
+  .main[data-route="inicio"] > .home-head .home-greeting {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .main[data-route="inicio"] > .home-head .home-head-controls {
+    gap: var(--space-2);
+  }
+  .main[data-route="inicio"] > .home-head .home-head-date {
+    padding: var(--space-half) var(--space-2);
+    font-size: var(--text-xs);
+  }
 }
 
 /* Cartão de hábitos sem nada programado para hoje */
 .home-bento-value.is-muted {
   color: var(--muted);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
 }

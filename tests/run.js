@@ -386,8 +386,8 @@ test('Movimentações financeiras oferece apenas a lista de lançamentos', () =>
 
 test('Planejar mantém listas e Calendário acessíveis junto às outras visualizações', () => {
   const renderPlan = (planView) => renderPlanningView({
-    S: { settings: { prefs: { annualPlans: {} } } },
-    ui: { planView, filters: { f: 'todas', q: '', sort: 'prazo' } },
+    S: { tasks: [], settings: { lists: [{ name: 'Livros', color: '#8e7bb8' }], prefs: { annualPlans: {} } } },
+    ui: { planView, annualYear: '2026', filters: { f: 'todas', q: '', sort: 'prazo' } },
     filterOptions: [],
     allTags: () => [],
     areaPageTitle: (_route, _title, action) => h`<header>${action}</header>`,
@@ -399,7 +399,7 @@ test('Planejar mantém listas e Calendário acessíveis junto às outras visuali
     taskListsHtml: () => '<section>Lista de compras</section>',
   }).s;
   const html = renderPlan('revisao');
-  const expectedViews = ['lista', 'listas', 'calendario', 'revisao', 'anual'];
+  const expectedViews = ['lista', 'listas', 'anual', 'calendario', 'revisao'];
   const taskTabIndex = html.indexOf('id="plan-tab-lista"');
   const annualTabIndex = html.indexOf('id="plan-tab-anual"');
   const calendarTabIndex = html.indexOf('id="plan-tab-calendario"');
@@ -461,7 +461,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     openCompleted: false,
     financeAccountsCount: 0,
     showHomeBlock: () => true,
-    homeBlockStyle: (id) => `style="order:${defaultBlockOrder.indexOf(id)}"`,
+    homeBlockOrder: defaultBlockOrder,
   };
   const renderers = {
     areaGuideButton: () => '',
@@ -492,14 +492,18 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   if (html.includes('Mais do Início') || html.includes('class="home-extras"')) {
     throw new Error('A Home não deve exibir a seção Mais do Início.');
   }
-  if (quickIndex < 0 || todayIndex < 0 || habitsIndex < 0 || summaryIndex < 0
-    || ![
-      ['home-today-block', 'today'],
-      ['home-habits-block', 'habits'],
-      ['card surface-open home-quick-card', 'quick'],
-    ].every(([className, id]) => html.includes(`class="${className}" style="order:${defaultBlockOrder.indexOf(id)}"`))
-    || !summaryHtml.includes(`class="home-day-summary card" style="order:${defaultBlockOrder.indexOf('summary')}"`)) {
-    throw new Error('A Home deve aplicar a ordem configurada aos blocos.');
+  const reversedHtml = flatHtml(
+    renderHomeView({ ...model, homeBlockOrder: ['quick', 'today', 'habits', 'summary'] }, renderers).s,
+  );
+  if (
+    quickIndex < 0
+    || todayIndex < 0
+    || habitsIndex < 0
+    || summaryIndex < 0
+    || !(todayIndex < habitsIndex && habitsIndex < quickIndex)
+    || !(reversedHtml.indexOf('class="card surface-open home-quick-card"') < reversedHtml.indexOf('class="home-today-block"'))
+  ) {
+    throw new Error('A Home deve aplicar a ordem configurada aos blocos no DOM.');
   }
   if (!summaryHtml.includes('aria-label="Tarefas, 2 de 3 feitas"')
     || !summaryHtml.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
@@ -2445,7 +2449,7 @@ test('o tema padrão do Aurora é claro', () => {
   equal(LOOK_DEFAULT.mode, 'light');
 });
 
-test('a tela inicial acompanha o tema do sistema até a aparência da conta carregar', () => {
+test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no padrão claro', () => {
   const attributes = {};
   const root = {
     style: {},
@@ -2456,9 +2460,15 @@ test('a tela inicial acompanha o tema do sistema até a aparência da conta carr
     matches: true,
     addEventListener(_name, listener) { this.listener = listener; },
   };
+  const storage = new Map();
   const browserWindow = {
     matchMedia: () => systemTheme,
     addEventListener() {},
+    localStorage: {
+      getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => storage.set(key, String(value)),
+      removeItem: (key) => storage.delete(key),
+    },
   };
   let manifestHref = 'https://aurora.test/manifest.webmanifest';
   const manifest = {
@@ -2479,18 +2489,21 @@ test('a tela inicial acompanha o tema do sistema até a aparência da conta carr
         if (selector === 'meta[name="apple-mobile-web-app-status-bar-style"]') return statusBar;
         return null;
       },
+      querySelectorAll() { return []; },
     },
   });
 
-  equal(attributes['data-theme'], 'dark');
-  equal(root.style.colorScheme, 'dark');
-  equal(root.style.backgroundColor, '#121110');
-  equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
-
-  browserWindow.auroraManifestTheme.setMode('light');
+  // Sem modo salvo, segue o padrão claro do Aurora mesmo se o sistema estiver em modo escuro.
   equal(attributes['data-theme'], 'light');
+  equal(root.style.colorScheme, 'light');
   equal(root.style.backgroundColor, '#f6f4f0');
   equal(manifestHref, 'https://aurora.test/manifest-light.webmanifest');
+
+  browserWindow.auroraManifestTheme.setMode('dark');
+  equal(attributes['data-theme'], 'dark');
+  equal(root.style.backgroundColor, '#121110');
+  equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
+  equal(storage.get('aurora.theme-mode'), 'dark');
 
   browserWindow.auroraManifestTheme.setMode('auto');
   equal(attributes['data-theme'], 'dark');

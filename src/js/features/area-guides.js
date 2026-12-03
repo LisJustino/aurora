@@ -9,21 +9,21 @@ export const AREA_GUIDES = {
     features: [
       {
         icon: 'calendarCheck',
-        title: 'Resumo do dia',
-        text: 'Acompanhe em um olhar quantas tarefas, eventos do Google Agenda, hábitos e água já foram feitos hoje, além da próxima tarefa pendente.',
-        where: 'Bloco Resumo do dia',
+        title: 'Pulso do dia e bloco Hoje',
+        text: 'Veja em um olhar suas tarefas do dia, hidratação, saldo, ciclo e hábitos, além da lista de atrasadas e prioridades de hoje.',
+        where: 'Topo do Início',
       },
       {
         icon: 'plus',
         title: 'Captura rápida e botão +',
-        text: 'Anote uma tarefa na hora pelo campo de captura rápida ou toque no + no topo para criar tarefa, hábito, água, lançamento ou registro do ciclo.',
+        text: 'Anote uma tarefa no campo “Qual é o próximo passo?” ou toque no + no topo para criar tarefa, lista, hábito, água ou lançamento.',
         where: 'Topo do app → +',
       },
       {
-        icon: 'droplet',
-        title: 'Hábitos e água direto daqui',
-        text: 'Marque os hábitos programados para hoje e registre 250 mL de água sem precisar sair da tela inicial.',
-        where: 'Bloco Hábitos de hoje',
+        icon: 'search',
+        title: 'Busca global em qualquer tela',
+        text: 'Encontre tarefas, listas, hábitos, lançamentos ou registros do ciclo pelo menu do seu perfil ou pelo atalho Ctrl+K (ou /).',
+        where: 'Perfil → Buscar no Aurora',
       },
       {
         icon: 'sliders',
@@ -35,11 +35,11 @@ export const AREA_GUIDES = {
     steps: [
       {
         title: 'Veja o que importa hoje',
-        text: 'Confira a próxima tarefa no Resumo do dia e os itens atrasados ou programados para hoje.',
+        text: 'Confira os cartões de pulso no topo e os itens atrasados ou programados em Hoje.',
       },
       {
         title: 'Marque e registre rápido',
-        text: 'Conclua tarefas, dê check nos hábitos do dia e use o botão + no topo sempre que precisar anotar algo novo.',
+        text: 'Conclua tarefas, acompanhe sua semana e use o botão + no topo sempre que precisar anotar algo novo.',
       },
       {
         title: 'Adapte o painel à sua rotina',
@@ -47,7 +47,7 @@ export const AREA_GUIDES = {
       },
     ],
     tips: [
-      'Pressione Ctrl+K (ou /) em qualquer tela para abrir a busca global e encontrar tarefas, hábitos, lançamentos ou anotações.',
+      'No desktop, pressione Ctrl+K (ou /) em qualquer tela para abrir a busca global. No celular, ela está em Perfil → Buscar no Aurora.',
       'No domingo, o painel pode lembrar você de abrir a Revisão semanal para fechar a semana com calma.',
     ],
   },
@@ -82,8 +82,8 @@ export const AREA_GUIDES = {
       },
       {
         icon: 'note',
-        title: 'Listas',
-        text: 'Monte listas de mercado, presentes ou mala. Escreva o item e aperte Enter, ou cole vários de uma vez, um por linha. Os itens não entram nas suas tarefas.',
+        title: 'Listas e coleções prontas',
+        text: 'Monte listas de livros, filmes, restaurantes, desejos, viagens, mercado ou ideias com 10 modelos prontos, pastas, destaques e cópia para WhatsApp — sem misturar com tarefas.',
         where: 'Aba Listas',
       },
       {

@@ -236,7 +236,7 @@ export function viewInicio() {
   const homeMessage = homePrefs.homeMessage;
   const sundayReview = pk(todayKey).getDay() === 0;
   const showHomeBlock = (id) => homeLayout.visible.includes(id);
-  const homeBlockStyle = (id) => `style="order:${homeLayout.order.indexOf(id)}"`;
+  const homeBlockOrder = homeLayout.order;
   const emptyWorkspace =
     !S.tasks.length && !S.habits.some((habit) => (habit.status || 'active') === 'active') && !S.finance.accounts.length;
   const nextTask = showHomeBlock('today') ? overdue[0] || dueToday[0] : null;
@@ -346,7 +346,7 @@ export function viewInicio() {
       financeUpcoming,
       backupNotice,
       showHomeBlock,
-      homeBlockStyle,
+      homeBlockOrder,
     },
     {
       areaGuideButton,

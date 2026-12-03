@@ -107,7 +107,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
           };
         });
         assert.ok(cohesion.font.includes('Figtree'), `${route} ${width}px: títulos em Figtree`);
-        assert.ok(cohesion.brandFont.includes('Newsreader'), `${route} ${width}px: marca aurora. em Newsreader`);
+        assert.ok(cohesion.brandFont.includes('Figtree'), `${route} ${width}px: marca aurora. em Figtree`);
         assert.ok(cohesion.bodyFont.includes('Figtree'), `${route} ${width}px: tipografia operacional Figtree`);
         assert.equal(cohesion.background, 'rgba(0, 0, 0, 0)', `${route} ${width}px: cabeçalho aberto`);
         assert.equal(cohesion.borderBottom, 'solid', `${route} ${width}px: divisor editorial`);

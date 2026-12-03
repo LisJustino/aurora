@@ -74,7 +74,7 @@ export const GENERAL_ACTIONS = {
     render();
     requestAnimationFrame(() => {
       const target = opening ? document.querySelector('#quick-actions-menu button') : null;
-      if (target) target.focus();
+      if (target) target.focus({ preventScroll: true });
       else focusQuickActionsTrigger();
     });
   },
@@ -151,7 +151,10 @@ export const GENERAL_ACTIONS = {
       .querySelector(`[data-action="finance-trend-range"][data-v="${ui.financeTrendRange}"]`)
       ?.focus({ preventScroll: true });
   },
-  'search-open': () => dlgOpen('search', { query: '' }),
+  'search-open': (el) => {
+    el?.closest('details')?.removeAttribute('open');
+    dlgOpen('search', { query: '' });
+  },
   'search-clear': () => {
     if (ui.dlg?.type !== 'search') return;
     ui.dlg.d.query = '';
@@ -182,6 +185,14 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'task') {
       const task = findTask(el.dataset.id);
       if (!task) return toast('Esta tarefa não está mais disponível.', 'info');
+      if (task.list) {
+        ui.planView = 'listas';
+        ui.listsTab = 'minhas';
+        ui.taskListName = task.list;
+        ui.taskListOpen = true;
+        nav('planejar');
+        return;
+      }
       ui.planView = 'lista';
       ui.filters.f = task.done && !taskCompletedOn(task, today()) ? 'historico' : 'todas';
       ui.filters.q = task.title || query;
@@ -215,6 +226,10 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'habit') {
       if (!S.habits.some((habit) => habit.id === el.dataset.id))
         return toast('Este hábito não está mais disponível.', 'info');
+      nav('habitos');
+      return;
+    }
+    if (el.dataset.kind === 'water') {
       nav('habitos');
       return;
     }

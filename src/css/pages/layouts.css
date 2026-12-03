@@ -231,9 +231,6 @@
   background: var(--surface);
   box-shadow: var(--card-shadow);
 }
-.main[data-route="planejar"] .plan-view-segments {
-  width: 100%;
-}
 #plan-panel {
   display: flex;
   min-width: 0;
@@ -247,11 +244,7 @@
   gap: var(--space-3);
 }
 
-/* O calendário fica centrado no cartão e usa melhor a largura em desktop. */
-.main[data-route="planejar"] .tcal-wrap {
-  width: min(100%, 760px);
-  align-self: center;
-}
+/* O calendário de Planejar usa o layout unificado de duas colunas (.tcal-layout) definido em tasks.css */
 
 @media (width <= 700px) {
   .main[data-route="planejar"] > .card.plain {
@@ -262,21 +255,6 @@
 @media (width <= 480px) {
   .main[data-route="planejar"] > .card.plain {
     padding: 14px;
-  }
-  .main[data-route="planejar"] .plan-view-segments {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-  }
-  .main[data-route="planejar"] .plan-view-segments > .tab {
-    min-height: var(--target-size);
-  }
-}
-
-@media (width <= 700px) {
-  .main[data-route="planejar"] .tcal .tc {
-    min-height: var(--control-field);
   }
 }
 .main[data-route="planejar"] > .lead {

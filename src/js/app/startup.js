@@ -177,7 +177,7 @@ export async function maybeOpenReleaseNotes() {
 
 const RETURN_TO_KEY = 'aurora:return-to';
 const SESSION_EXPIRED_KEY = 'aurora:session-expired';
-const RETURN_TO_PATTERN = /^\/(?:inicio|planejar|financas|habitos|ciclo|config)(?:\?[\w=&%.-]*)?$/;
+const RETURN_TO_PATTERN = /^\/(?:inicio|planejar|listas|financas|habitos|ciclo|config)(?:\?[\w=&%.-]*)?$/;
 let intentionalSignOut = false;
 
 function readStorage(key) {

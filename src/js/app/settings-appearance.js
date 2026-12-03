@@ -48,8 +48,8 @@ export function aparencia(s) {
     !L.readable &&
     !L.highlightLinks &&
     !L.reduceMotion;
-  return h`<form class="card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
-    <div class="appearance-settings-heading"><div><h2
+  return h`<form class="card settings-section-card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
+    <div class="settings-section-heading has-action appearance-settings-heading"><div><h2
       id="appearance-settings-title">Aparência e leitura</h2><p>Ajuste o tema, as cores, a leitura, a acessibilidade e o comportamento da rotina. As alterações são salvas automaticamente.</p></div><button
       type="button" class="btn sm"
       data-action="appearance-reset" ${defaultAppearance ? raw('disabled') : ''}>Restaurar padrão visual</button></div>

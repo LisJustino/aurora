@@ -247,7 +247,7 @@
   color: var(--area, var(--accent));
 }
 .empty-state .empty-copy { min-width: 0; justify-items: start; gap: var(--space-1); }
-.empty-state-title { margin: 0; color: var(--ink); font-size: var(--text-base); font-weight: var(--weight-bold); letter-spacing: -.02em; }
+.empty-state-title { margin: 0; color: var(--ink); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-snug); }
 .empty-state-description { max-width: 48ch; margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
 .empty-state .empty-action { justify-content: flex-end; margin: 0; }
 .empty-state .empty-action:empty { display: none; }
@@ -346,28 +346,28 @@
   z-index: var(--z-toast);
   inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   display: flex;
-  max-width: 760px;
+  max-width: 680px;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   margin-inline: auto;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--ink);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r-card);
+  background: var(--surface-raised);
+  box-shadow: var(--elev-2);
+  color: var(--muted);
 }
-.storage-notice p { margin: 0; font-size: var(--text-sm); }
-.storage-notice a { color: inherit; text-decoration: underline; }
+.storage-notice p { margin: 0; font-size: var(--text-xs); line-height: var(--leading-body); }
+.storage-notice a { color: var(--ink); text-decoration: underline; }
 .storage-notice > .btn { flex: none; }
-html.has-storage-notice { scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+html.has-storage-notice { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 /* Acima da barra de baixo (demonstração no celular), para não cobrir a navegação. */
 @media (width < 900px) {
   body:has(.nav-item) .storage-notice { bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (width <= 480px) {
-  .storage-notice { flex-direction: column; align-items: stretch; }
+  .storage-notice { flex-direction: row; align-items: center; padding: var(--space-2) var(--space-3); }
 }
 
 .offline-banner {

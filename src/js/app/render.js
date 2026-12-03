@@ -93,8 +93,13 @@ export {
 };
 
 // Tarefas (reuso)
-export function taskRow(t, reviewNextWeek = false, homeNextStep = false) {
-  return renderTaskRow(t, reviewNextWeek, homeNextStep, { route: ui.route, sort: ui.filters.sort });
+export function taskRow(t, reviewNextWeek = false, homeNextStep = false, options = {}) {
+  const safeOptions = options && typeof options === 'object' ? options : {};
+  return renderTaskRow(t, reviewNextWeek, homeNextStep, {
+    route: ui.route,
+    sort: ui.filters.sort,
+    hideTodayBadge: Boolean(safeOptions.hideTodayBadge),
+  });
 }
 export const prioOptions = (cur) =>
   Object.entries(PRIO).map(([k, v]) => h`<option value="${k}" ${k === cur ? raw('selected') : ''}>${v}</option>`);
@@ -317,6 +322,8 @@ function scheduleRouteSkeleton(delay = 120) {
 }
 function renderApp(routeChanged, viewTransition) {
   acquireActiveScrollLocks();
+  const scrollLocked = document.documentElement.hasAttribute('data-scroll-locked');
+  const preservedScroll = !routeChanged && !ui.dlg && !scrollLocked ? { x: window.scrollX, y: window.scrollY } : null;
   ui.dirty = false;
   applyTheme();
   document.querySelectorAll('#app details[id^="d-"]').forEach((details) => {
@@ -359,7 +366,7 @@ function renderApp(routeChanged, viewTransition) {
   if (af && keep[af] !== undefined) {
     const el = document.getElementById(af);
     if (el) {
-      el.focus();
+      el.focus({ preventScroll: true });
       try {
         el.setSelectionRange(el.value.length, el.value.length);
       } catch (e) {
@@ -381,6 +388,14 @@ function renderApp(routeChanged, viewTransition) {
   renderPwaUpdateNotice();
   if (ui.pwaUpdateAvailable && !pwaUpdateAutoBlocked && !hasUnsavedPwaChanges()) {
     void applyPwaUpdate({ automatic: true });
+  }
+  if (
+    preservedScroll &&
+    !ui.dlg &&
+    !document.documentElement.hasAttribute('data-scroll-locked') &&
+    (window.scrollX !== preservedScroll.x || window.scrollY !== preservedScroll.y)
+  ) {
+    window.scrollTo({ left: preservedScroll.x, top: preservedScroll.y, behavior: 'instant' });
   }
   tick();
 }
@@ -749,6 +764,8 @@ export function onRoute() {
   ui.route = resolved.route;
   if (ui.route === 'planejar' && new URLSearchParams(query).get('revisao') === 'semana') {
     ui.planView = 'revisao';
+  } else if (ui.route === 'planejar' && new URLSearchParams(query).get('aba') === 'listas') {
+    ui.planView = 'listas';
   }
   const routeChanged = wasBooted && previousRoute !== ui.route;
   if (routeChanged) routeScrollPositions.set(previousRoute, previousScroll);

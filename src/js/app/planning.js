@@ -3,7 +3,17 @@ import { icon } from '../utils/icons.js';
 import { isoDay, today } from '../utils/dates.js';
 import { filteredTasks as selectFilteredTasks } from '../features/planning/task-selection.js';
 import { filterAnnualPlanIdeas } from '../features/planning/annual-plan.js';
-import { SIMPLE_LIST_COLORS, simpleListColor, simpleListIcon } from '../features/planning/simple-lists.js';
+import {
+  SIMPLE_LIST_COLORS,
+  SIMPLE_LIST_FOLDERS,
+  SIMPLE_LIST_TEMPLATE_CATEGORIES,
+  SIMPLE_LIST_TEMPLATES,
+  simpleListColor,
+  simpleListIcon,
+  simpleListNameKey,
+  simpleListPlaceholders,
+  simpleListSuggestions,
+} from '../features/planning/simple-lists.js';
 import { norm, orderOf, plural } from './core.js';
 import { calendarAgenda, ymLabel } from './finance-view.js';
 import {
@@ -129,11 +139,11 @@ export function taskListHtml() {
     const totalInGroup = all.filter(fn).length;
     const ev = l === 'Hoje' ? events : [];
     return it.length || ev.length
-      ? h`<section class="grp"><h3 class="gh ${c}">${l}<span
-        class="n">${totalInGroup + ev.length}</span></h3>${l === 'Atrasadas' ? overdueActionBar(totalInGroup, false) : ''}${ev.length ? calendarEventsList(ev) : ''}${
+      ? h`<section class="grp"><h2 class="gh ${c}">${l}<span
+        class="n">${totalInGroup + ev.length}</span></h2>${l === 'Atrasadas' ? overdueActionBar(totalInGroup, false) : ''}${ev.length ? calendarEventsList(ev) : ''}${
           it.length
             ? h`<ul
-        class="list">${it.map(taskRow)}</ul>`
+        class="list">${it.map((task) => taskRow(task, false, false, { hideTodayBadge: l === 'Hoje' }))}</ul>`
             : ''
         }</section>`
       : '';
@@ -144,16 +154,21 @@ function listItemsOf(name) {
 }
 function listItemRow(task, lists) {
   const others = lists.filter((list) => list.name !== task.list);
-  return h`<li class="list-item ${task.done ? 'done' : ''}" data-k="${task.id}" data-id="${task.id}">
+  const starred = task.priority === 'alta';
+  const notePlaceholder = simpleListPlaceholders(task.list).note;
+  return h`<li class="list-item ${task.done ? 'done' : ''} ${starred ? 'is-starred' : ''}" data-k="${task.id}" data-id="${task.id}">
     <button type="button" class="list-check" role="checkbox" aria-checked="${String(task.done)}"
       aria-label="${task.done ? 'Desmarcar' : 'Marcar'}: ${task.title}" data-action="toggle"
       data-id="${task.id}"><span>${icon('check', 13)}</span></button>
     <div class="list-item-body">
-      <textarea class="list-item-input" rows="1" maxlength="120" autocomplete="off" enterkeyhint="done"
-        aria-label="Item: ${task.title}" data-list-item-field="title" data-id="${task.id}" data-autogrow
-        data-keep-focused>${task.title}</textarea>
+      <div class="list-item-title-row">
+        ${starred ? h`<span class="list-item-star" title="Em destaque" aria-label="Em destaque">${icon('sparkles', 13)}</span>` : ''}
+        <textarea class="list-item-input" rows="1" maxlength="120" autocomplete="off" enterkeyhint="done"
+          aria-label="Item: ${task.title}" data-list-item-field="title" data-id="${task.id}" data-autogrow
+          data-keep-focused>${task.title}</textarea>
+      </div>
       <input class="list-item-note" type="text" value="${task.notes || ''}" maxlength="80" autocomplete="off"
-        enterkeyhint="done" placeholder="Quantidade ou observação" aria-label="Observação de ${task.title}"
+        enterkeyhint="done" placeholder="${notePlaceholder}" aria-label="Observação de ${task.title}"
         data-list-item-field="notes" data-id="${task.id}" data-keep-focused>
     </div>
     <details class="task-menu list-item-menu">
@@ -162,6 +177,11 @@ function listItemRow(task, lists) {
         17,
       )}</summary>
       <div class="task-menu-panel" role="group" aria-label="Opções do item">
+        <button type="button" class="task-menu-item" data-action="planning-list-item-star"
+          data-id="${task.id}">${icon('sparkles', 15)}<span>${starred ? 'Remover destaque' : 'Destacar item'}</span></button>
+        <button type="button" class="task-menu-item" data-action="planning-list-item-to-task"
+          data-id="${task.id}">${icon('calendarCheck', 15)}<span>Enviar para Tarefas</span></button>
+        <hr class="task-menu-sep">
         ${
           others.length
             ? h`<p class="task-menu-label">Mover para</p>${others.map(
@@ -193,7 +213,7 @@ function listTileStyle(list, index) {
 function listTile(list, index, activeName) {
   const items = listItemsOf(list.name).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const open = items.filter((task) => !task.done);
-  const preview = open.slice(0, 3);
+  const preview = open.slice(0, 2);
   const active = list.name === activeName;
   return h`<li><button type="button" class="list-tile ${active ? 'is-active' : ''}" ${listTileStyle(list, index)}
     ${active ? raw('aria-current="true"') : ''} data-action="planning-list-select" data-name="${list.name}"
@@ -204,148 +224,373 @@ function listTile(list, index, activeName) {
           : 'tudo marcado'
         : 'vazia'
     }">
-    <span class="list-tile-top">
-      <span class="list-tile-icon" aria-hidden="true">${icon(simpleListIcon(list.name), 17)}</span>
-      <span class="list-tile-count" aria-hidden="true">${
-        items.length ? (open.length ? open.length : icon('check', 16)) : ''
+    <span class="list-tile-icon" aria-hidden="true">${icon(simpleListIcon(list.name), 16)}</span>
+    <span class="list-tile-copy">
+      <span class="list-tile-name">${list.name}</span>
+      <span class="list-tile-preview" aria-hidden="true">${
+        preview.length
+          ? h`${preview.map((task) => h`<span>${task.title}</span>`)}${
+              open.length > preview.length ? h`<span class="more">+${open.length - preview.length}</span>` : ''
+            }`
+          : h`<span class="muted-line">${items.length ? 'Tudo marcado' : 'Vazia'}</span>`
       }</span>
     </span>
-    <span class="list-tile-name">${list.name}</span>
-    <span class="list-tile-preview" aria-hidden="true">${
-      preview.length
-        ? h`${preview.map((task) => h`<span>${task.title}</span>`)}${
-            open.length > preview.length ? h`<span class="more">+${open.length - preview.length}</span>` : ''
-          }`
-        : h`<span class="muted-line">${items.length ? 'Tudo marcado' : 'Vazia'}</span>`
-    }</span>
+    ${
+      items.length
+        ? h`<span class="list-tile-count" aria-hidden="true">${open.length ? open.length : icon('check', 13)}</span>`
+        : ''
+    }
   </button></li>`;
 }
 function listsIndex(lists, activeName) {
-  return h`<div class="lists-index" aria-label="Suas listas">
-    <ul class="list-tiles">
-      ${lists.map((list, index) => listTile(list, index, activeName))}
-      <li>${
-        ui.creatingTaskList
-          ? h`<form id="planning-list-create" class="list-tile list-tile-create" data-form="planning-list-create">
-              <label class="list-tile-name" for="planning-new-list">Nova lista</label>
-              <input id="planning-new-list" name="name" type="text" maxlength="30"
-                autocomplete="off" placeholder="Ex.: Feira de sábado" enterkeyhint="done" required>
-              <span class="list-tile-create-actions">
-                <button type="button" class="btn sm ghost" data-action="planning-list-create-cancel">Cancelar</button>
-                <button type="submit" class="btn sm primary">Criar</button>
-              </span>
-            </form>`
-          : h`<button type="button" class="list-tile list-tile-new" data-action="planning-list-create-mode">
-              <span class="list-tile-icon" aria-hidden="true">${icon('plus', 18)}</span>
-              <span class="list-tile-name">Nova lista</span>
-            </button>`
-      }</li>
+  const hasFolders = lists.some((list) => Boolean(list.folder));
+  const groups = [];
+  if (hasFolders) {
+    const byFolder = new Map();
+    lists.forEach((list, idx) => {
+      const key = list.folder || 'Geral';
+      if (!byFolder.has(key)) byFolder.set(key, []);
+      byFolder.get(key).push({ list, idx });
+    });
+    byFolder.forEach((entries, label) => groups.push({ label, entries }));
+  } else {
+    groups.push({ label: 'Suas listas', entries: lists.map((list, idx) => ({ list, idx })) });
+  }
+  return h`<aside class="lists-index" aria-label="Suas listas">
+    ${groups.map(
+      (group) => h`<div class="lists-rail-group">
+        <p class="lists-rail-label">${group.label}</p>
+        <ul class="list-tiles list-switcher">
+          ${group.entries.map(({ list, idx }) => listTile(list, idx, activeName))}
+        </ul>
+      </div>`,
+    )}
+    <div class="list-tile-new-item">
+      <button type="button" class="list-tile list-tile-new" data-action="planning-list-create-mode">
+        <span class="list-tile-icon" aria-hidden="true">${icon('plus', 16)}</span>
+        <span class="list-tile-copy"><span class="list-tile-name">Nova lista</span></span>
+      </button>
+    </div>
+  </aside>`;
+}
+function listCreateCard() {
+  return h`<form id="planning-list-create" class="list-create-card" data-form="planning-list-create">
+    <div class="list-create-head">
+      <label class="list-create-title" for="planning-new-list">Nova lista</label>
+      <button type="button" class="ibtn list-create-close" data-action="planning-list-create-cancel"
+        aria-label="Cancelar nova lista" title="Fechar">${icon('close', 18)}</button>
+    </div>
+    <div class="list-create-row">
+      <input id="planning-new-list" name="name" type="text" maxlength="30"
+        autocomplete="off" placeholder="Ex.: Livros de verão, Desejos, Feira…" enterkeyhint="done" required>
+      <label class="list-create-folder-field"><span class="sr">Pasta</span><select name="folder" aria-label="Pasta opcional">
+        <option value="">Sem pasta</option>
+        ${SIMPLE_LIST_FOLDERS.map((folder) => h`<option value="${folder}">${folder}</option>`)}
+      </select></label>
+      <button type="submit" class="btn sm primary">Criar</button>
+    </div>
+    <p class="list-create-foot">
+      <span>Prefere começar de algo pronto?</span>
+      <button type="button" class="link-btn" data-action="planning-lists-tab" data-tab="modelos">Ver modelos prontos</button>
+    </p>
+  </form>`;
+}
+function templateCard(tpl, existing) {
+  const exists = existing.has(simpleListNameKey(tpl.name));
+  const preview = tpl.items.slice(0, 3);
+  return h`<article class="list-template-card" style="--list-c:${tpl.color}">
+    <header class="list-template-card-head">
+      <span class="list-template-icon" aria-hidden="true">${icon(simpleListIcon(tpl.name), 17)}</span>
+      <div class="list-template-card-title">
+        <h3>${tpl.name}</h3>
+        <span class="list-template-card-folder">${tpl.folder}</span>
+      </div>
+    </header>
+    <ul class="list-template-preview" aria-label="Itens incluídos">
+      ${preview.map((item) => h`<li>${item}</li>`)}
+      ${tpl.items.length > preview.length ? h`<li class="more">+${tpl.items.length - preview.length} itens</li>` : ''}
     </ul>
+    <footer class="list-template-card-foot">
+      <span class="small muted">${tpl.items.length} ${plural(tpl.items.length, 'item', 'itens')}</span>
+      <button type="button" class="btn sm ${exists ? 'ghost' : ''}" data-action="planning-list-template"
+        data-template="${tpl.id}">${exists ? 'Abrir lista' : 'Usar modelo'}</button>
+    </footer>
+  </article>`;
+}
+function listsTemplatesView(lists) {
+  const existing = new Set(lists.map((list) => simpleListNameKey(list.name)));
+  const activeCat = ui.listTemplateCategory || 'all';
+  const templates =
+    activeCat === 'all' ? SIMPLE_LIST_TEMPLATES : SIMPLE_LIST_TEMPLATES.filter((tpl) => tpl.category === activeCat);
+  return h`<section class="lists-templates-view" id="list-templates-gallery" aria-label="Modelos prontos de listas">
+    <div class="lists-templates-bar">
+      <div class="chips" role="group" aria-label="Filtrar modelos por tema">
+        ${SIMPLE_LIST_TEMPLATE_CATEGORIES.map(
+          (cat) => h`<button type="button" class="chip" data-action="planning-list-template-category"
+            data-category="${cat.id}" aria-pressed="${String(activeCat === cat.id)}">${cat.label}</button>`,
+        )}
+      </div>
+    </div>
+    <div class="list-template-cards">
+      ${templates.map((tpl) => templateCard(tpl, existing))}
+    </div>
+  </section>`;
+}
+function listsEmptyState(lists) {
+  const existing = new Set(lists.map((list) => simpleListNameKey(list.name)));
+  const featuredIds = new Set(['livros', 'mercado', 'viagem']);
+  const featured = SIMPLE_LIST_TEMPLATES.filter((tpl) => featuredIds.has(tpl.id));
+  return h`<div class="lists-empty-stack">
+    <section class="card lists-empty-card">
+      <div class="lists-empty-head">
+        <span class="lists-empty-icon" aria-hidden="true">${icon('note', 24)}</span>
+        <div class="lists-empty-copy">
+          <h2>Sua primeira lista começa aqui</h2>
+          <p>Guarde livros, filmes, lugares, desejos, viagens, mercado ou ideias — tudo separado das suas tarefas.</p>
+        </div>
+        <div class="lists-empty-actions">
+          <button type="button" class="btn sm primary" data-action="planning-list-create-mode">${icon(
+            'plus',
+            16,
+          )}Criar lista</button>
+          <button type="button" class="btn sm ghost" data-action="planning-lists-tab" data-tab="modelos">Ver modelos</button>
+        </div>
+      </div>
+    </section>
+    <div class="lists-featured-section">
+      <div class="lists-featured-head">
+        <h3>Comece em um toque</h3>
+        <button type="button" class="btn sm ghost" data-action="planning-lists-tab" data-tab="modelos">Ver todos os ${SIMPLE_LIST_TEMPLATES.length} modelos</button>
+      </div>
+      <div class="list-template-cards">
+        ${featured.map((tpl) => templateCard(tpl, existing))}
+      </div>
+    </div>
   </div>`;
+}
+export function listItemsBodyHtml(activeName) {
+  const lists = S.settings.lists || [];
+  const items = listItemsOf(activeName).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const needle = norm(ui.listQuery || '');
+  const filterStarred = ui.listFilter === 'starred';
+  const filtered = items.filter((task) => {
+    if (filterStarred && task.priority !== 'alta') return false;
+    if (!needle) return true;
+    return norm(task.title).includes(needle) || norm(task.notes || '').includes(needle);
+  });
+  const openItems = filtered.filter((task) => !task.done);
+  const doneItems = filtered
+    .filter((task) => task.done)
+    .sort((a, b) => String(b.doneAt || '').localeCompare(String(a.doneAt || '')));
+  const suggestions = items.length ? [] : simpleListSuggestions(activeName);
+  const hasFilter = Boolean(needle || filterStarred);
+
+  if (!items.length) {
+    return h`<div class="list-suggestions" aria-label="Sugestões para começar">
+      <p class="list-suggestions-label">Toque para adicionar rápido</p>
+      <div class="list-suggestions-chips">
+        ${suggestions.map(
+          (suggestion) => h`<button type="button" class="chip list-suggestion-chip"
+            data-action="planning-list-suggest-add" data-list="${activeName}"
+            data-item="${suggestion}">${icon('plus', 14)}<span>${suggestion}</span></button>`,
+        )}
+      </div>
+      ${
+        ui.creatingTaskList
+          ? ''
+          : h`<button type="button" class="btn ghost sm list-templates-trigger"
+              data-action="planning-lists-tab" data-tab="modelos">${icon('sparkles', 15)}<span>Explorar modelos prontos</span></button>`
+      }
+    </div>`;
+  }
+  if (hasFilter && !filtered.length) {
+    return h`<div class="list-empty-filter">
+      <p class="small muted">Nenhum item encontrado com esse filtro.</p>
+      <button type="button" class="btn ghost sm" data-action="planning-list-search-clear">Mostrar todos os itens</button>
+    </div>`;
+  }
+  return h`${
+    openItems.length
+      ? h`<ul class="list-items" aria-label="Itens para marcar" data-list-sortable="${activeName}">${openItems.map((task) => listItemRow(task, lists))}</ul>`
+      : h`<p class="list-all-done"><span>${icon('check', 18)}</span>Tudo marcado nesta lista.</p>`
+  }
+  ${
+    doneItems.length
+      ? h`<details class="list-done" ${ui.listDoneOpen === false ? '' : raw('open')} data-list-done>
+          <summary>Marcados <span class="n">${doneItems.length}</span>${icon(
+            'chevDown',
+            16,
+            'list-done-chev',
+          )}</summary>
+          <ul class="list-items">${doneItems.map((task) => listItemRow(task, lists))}</ul>
+        </details>`
+      : ''
+  }`;
 }
 function listDetail(lists, activeName) {
   const index = lists.findIndex((list) => list.name === activeName);
   const list = lists[index];
   const color = simpleListColor(list, index);
   const items = listItemsOf(activeName).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  const openItems = items.filter((task) => !task.done);
-  const doneItems = items
-    .filter((task) => task.done)
-    .sort((a, b) => String(b.doneAt || '').localeCompare(String(a.doneAt || '')));
+  const doneItems = items.filter((task) => task.done);
+  const starredCount = items.filter((task) => task.priority === 'alta').length;
   const pct = items.length ? Math.round((doneItems.length / items.length) * 100) : 0;
+  const placeholders = simpleListPlaceholders(activeName);
+  const showToolbar = items.length >= 5 || starredCount > 0 || Boolean(ui.listQuery);
   return h`<div class="list-detail" ${listTileStyle(list, index)} aria-label="${activeName}">
     <header class="list-detail-head">
-      <button type="button" class="ibtn list-detail-back" data-action="planning-list-back"
-        aria-label="Voltar para as listas" title="Voltar">${icon('chevLeft', 20)}</button>
-      <span class="list-tile-icon" aria-hidden="true">${icon(simpleListIcon(activeName), 18)}</span>
-      <h3 class="list-detail-title"><input class="list-title-input" type="text" value="${activeName}"
-        maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Nome da lista"
-        data-list-title-input data-name="${activeName}" data-keep-focused></h3>
+      <span class="list-detail-icon" aria-hidden="true">${icon(simpleListIcon(activeName), 18)}</span>
+      <div class="list-detail-heading">
+        <h3 class="list-detail-title"><input class="list-title-input" type="text" value="${activeName}"
+          maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Nome da lista"
+          data-list-title-input data-name="${activeName}" data-keep-focused></h3>
+        ${list.folder ? h`<span class="list-folder-tag">${icon('folder', 12)}<span>${list.folder}</span></span>` : ''}
+      </div>
       ${
         items.length
-          ? h`<span class="list-ring" role="img" aria-label="${doneItems.length} de ${items.length} marcados"
-              style="--pct:${pct}"><span>${doneItems.length}/${items.length}</span></span>`
+          ? h`<span class="list-progress-count" aria-label="${doneItems.length} de ${items.length} marcados">${
+              doneItems.length
+            }/${items.length}</span>
+            <button type="button" class="btn ghost sm list-copy-btn" data-action="planning-list-copy"
+              data-name="${activeName}" aria-label="Copiar lista ${activeName}" title="Copiar para WhatsApp">${icon(
+                'copy',
+                15,
+              )}<span class="list-copy-label">Copiar</span></button>`
           : ''
       }
       <details class="task-menu list-detail-menu">
-              <summary class="ibtn task-menu-trigger" aria-label="Opções da lista ${activeName}"
-                title="Opções da lista">${icon('more', 18)}</summary>
-              <div class="task-menu-panel" role="group" aria-label="Opções da lista">
-                <div class="list-color-picker" role="group" aria-label="Cor da lista">${SIMPLE_LIST_COLORS.map(
-                  (option) => h`<button type="button" class="list-swatch" style="--sw:${option.value}"
-                    aria-label="Cor ${option.label}" aria-pressed="${String(option.value === color)}"
-                    data-action="planning-list-color" data-name="${activeName}"
-                    data-color="${option.value}"></button>`,
-                )}</div>
-                <hr class="task-menu-sep">
-                <button type="button" class="task-menu-item" data-action="planning-list-rename-focus">${icon(
-                  'pencil',
-                  15,
-                )}<span>Renomear</span></button>
-                ${
-                  doneItems.length
-                    ? h`<button type="button" class="task-menu-item" data-action="planning-list-reopen-completed"
-                        data-name="${activeName}">${icon('undo', 15)}<span>Desmarcar todos</span></button>
-                      <button type="button" class="task-menu-item" data-action="planning-list-clear-completed"
-                        data-name="${activeName}">${icon('check', 15)}<span>Apagar marcados</span></button>`
-                    : ''
-                }
-                ${
-                  lists.length > 1
-                    ? h`<hr class="task-menu-sep"><button type="button" class="task-menu-item is-danger"
-                        data-action="planning-list-delete" data-name="${activeName}">${icon(
-                          'trash',
-                          15,
-                        )}<span>Excluir lista</span></button>`
-                    : ''
-                }
-              </div>
-            </details>
+        <summary class="ibtn task-menu-trigger" aria-label="Opções da lista ${activeName}"
+          title="Opções da lista">${icon('more', 18)}</summary>
+        <div class="task-menu-panel" role="group" aria-label="Opções da lista">
+          <div class="list-color-picker" role="group" aria-label="Cor da lista">${SIMPLE_LIST_COLORS.map(
+            (option) => h`<button type="button" class="list-swatch" style="--sw:${option.value}"
+              aria-label="Cor ${option.label}" aria-pressed="${String(option.value === color)}"
+              data-action="planning-list-color" data-name="${activeName}"
+              data-color="${option.value}"></button>`,
+          )}</div>
+          <hr class="task-menu-sep">
+          <p class="task-menu-label">Pasta</p>
+          <div class="list-menu-folders" role="group" aria-label="Pasta da lista">
+            ${SIMPLE_LIST_FOLDERS.map(
+              (folder) => h`<button type="button" class="list-menu-folder-chip" data-action="planning-list-set-folder"
+                data-name="${activeName}" data-folder="${folder}"
+                aria-pressed="${String(list.folder === folder)}">${folder}</button>`,
+            )}
+            ${
+              list.folder
+                ? h`<button type="button" class="list-menu-folder-chip" data-action="planning-list-set-folder"
+                    data-name="${activeName}" data-folder="">Sem pasta</button>`
+                : ''
+            }
+          </div>
+          <hr class="task-menu-sep">
+          <button type="button" class="task-menu-item" data-action="planning-list-rename-focus">${icon(
+            'pencil',
+            15,
+          )}<span>Renomear</span></button>
+          ${
+            index > 0
+              ? h`<button type="button" class="task-menu-item" data-action="planning-list-pin"
+                  data-name="${activeName}">${icon('arrowUp', 15)}<span>Fixar no topo</span></button>`
+              : ''
+          }
+          <button type="button" class="task-menu-item" data-action="planning-list-duplicate"
+            data-name="${activeName}">${icon('copy', 15)}<span>Duplicar lista</span></button>
+          ${
+            items.length
+              ? h`<button type="button" class="task-menu-item" data-action="planning-list-copy"
+                  data-name="${activeName}">${icon('list', 15)}<span>Copiar texto</span></button>`
+              : ''
+          }
+          ${
+            doneItems.length
+              ? h`<button type="button" class="task-menu-item" data-action="planning-list-reopen-completed"
+                  data-name="${activeName}">${icon('undo', 15)}<span>Desmarcar todos</span></button>
+                <button type="button" class="task-menu-item" data-action="planning-list-clear-completed"
+                  data-name="${activeName}">${icon('check', 15)}<span>Apagar marcados</span></button>`
+              : ''
+          }
+          <hr class="task-menu-sep"><button type="button" class="task-menu-item is-danger"
+            data-action="planning-list-delete" data-name="${activeName}">${icon(
+              'trash',
+              15,
+            )}<span>Excluir lista</span></button>
+        </div>
+      </details>
+      ${
+        items.length
+          ? h`<span class="list-progress-track" aria-hidden="true"><span class="list-progress-fill" style="width:${pct}%"></span></span>`
+          : ''
+      }
     </header>
 
     <form class="list-add" data-form="planning-list-item" data-list="${activeName}">
       <label class="sr" for="planning-list-item-title">Adicionar itens em ${activeName}</label>
       <span class="list-add-icon" aria-hidden="true">${icon('plus', 16)}</span>
       <textarea id="planning-list-item-title" name="items" rows="1" maxlength="4000" data-autogrow
-        data-enter-submit autocomplete="off" enterkeyhint="done" placeholder="Adicionar item"
+        data-enter-submit autocomplete="off" enterkeyhint="done" placeholder="${placeholders.add}"
         aria-describedby="planning-list-item-hint" required></textarea>
       <button type="submit" class="ibtn list-add-submit" aria-label="Adicionar"
         title="Adicionar">${icon('arrowUp', 18)}</button>
     </form>
     <p id="planning-list-item-hint" class="list-add-hint ${items.length ? 'sr' : ''}">Escreva e aperte Enter.
-      Pode colar vários itens de uma vez, um por linha.</p>
+      Você também pode colar uma lista inteira de uma vez.</p>
 
     ${
-      openItems.length
-        ? h`<ul class="list-items" aria-label="Itens para marcar" data-list-sortable="${activeName}">${openItems.map((task) => listItemRow(task, lists))}</ul>`
-        : items.length
-          ? h`<p class="list-all-done"><span>${icon('check', 18)}</span>Tudo marcado nesta lista.</p>`
-          : ''
-    }
-    ${
-      doneItems.length
-        ? h`<details class="list-done" ${ui.listDoneOpen === false ? '' : raw('open')} data-list-done>
-            <summary>Marcados <span class="n">${doneItems.length}</span>${icon(
-              'chevDown',
-              16,
-              'list-done-chev',
-            )}</summary>
-            <ul class="list-items">${doneItems.map((task) => listItemRow(task, lists))}</ul>
-          </details>`
+      showToolbar
+        ? h`<div class="list-detail-toolbar">
+            <label class="search list-search-field"><span class="sr">Buscar nesta lista</span>${icon('search', 16)}<input
+              type="search" data-input="list-search" data-keep value="${ui.listQuery || ''}"
+              placeholder="Buscar em ${activeName}…"></label>
+            ${
+              starredCount
+                ? h`<div class="list-filter-pills" role="group" aria-label="Filtrar itens">
+                    <button type="button" class="list-folder-chip" data-action="planning-list-filter"
+                      data-filter="all" aria-pressed="${String(ui.listFilter !== 'starred')}">Todos</button>
+                    <button type="button" class="list-folder-chip" data-action="planning-list-filter"
+                      data-filter="starred" aria-pressed="${String(ui.listFilter === 'starred')}">${icon('sparkles', 12)}<span>Destaques (${starredCount})</span></button>
+                  </div>`
+                : ''
+            }
+          </div>`
         : ''
     }
+
+    <div id="list-items-body">${listItemsBodyHtml(activeName)}</div>
   </div>`;
 }
 export function taskListsHtml() {
   const lists = S.settings.lists || [];
+  const activeTab = ui.listsTab === 'modelos' ? 'modelos' : 'minhas';
   const names = lists.map((list) => list.name);
   if (names.length && !names.includes(ui.taskListName)) ui.taskListName = names[0];
-  const activeName = names.length ? ui.taskListName : '';
-  return h`<section class="lists-view ${ui.taskListOpen && activeName ? 'is-detail' : ''}"
-    aria-label="Listas">
+  if (!names.length) ui.taskListName = '';
+  const activeName = ui.taskListName;
+  const subnav = h`<div class="lists-subnav" role="group" aria-label="Visão de Listas">
+    <button type="button" class="chip" data-action="planning-lists-tab" data-tab="minhas"
+      aria-pressed="${String(activeTab === 'minhas')}">${icon('list', 15)}<span>Minhas listas</span>${
+        lists.length ? h`<span class="lists-tab-count">${lists.length}</span>` : ''
+      }</button>
+    <button type="button" class="chip" data-action="planning-lists-tab" data-tab="modelos"
+      aria-pressed="${String(activeTab === 'modelos')}">${icon('sparkles', 15)}<span>Modelos prontos</span></button>
+  </div>`;
+  if (activeTab === 'modelos') {
+    return h`<div class="lists-page-section">${subnav}${listsTemplatesView(lists)}</div>`;
+  }
+  if (!names.length) {
+    return h`<div class="lists-page-section">${subnav}<section class="lists-view is-empty" aria-label="Minhas listas">
+      <div class="lists-workspace">
+        ${ui.creatingTaskList ? listCreateCard() : listsEmptyState(lists)}
+      </div>
+    </section></div>`;
+  }
+  return h`<div class="lists-page-section">${subnav}<section class="lists-view" aria-label="Minhas listas">
     ${listsIndex(lists, activeName)}
-    ${activeName ? listDetail(lists, activeName) : ''}
-  </section>`;
+    <div class="lists-workspace">
+      ${ui.creatingTaskList ? listCreateCard() : ''}
+      ${activeName ? listDetail(lists, activeName) : ''}
+    </div>
+  </section></div>`;
 }
 export function viewPlanejar() {
   if (!planningViewBundle) return '';
