@@ -183,8 +183,7 @@ export function renderHomeView(model, renderers) {
           showHomeBlock('quick')
             ? h`<section class="card surface-open home-quick-card" ${raw(homeBlockStyle('quick'))}
               aria-labelledby="home-quick-title">
-          <div class="home-quick-copy"><span class="home-quick-mark"
-            aria-hidden="true">${icon('plus', 18)}</span><div><h2 id="home-quick-title"
+          <div class="home-quick-copy"><div><h2 id="home-quick-title"
             class="type-editorial-title">Qual é o próximo passo<i>?</i></h2><p
             id="home-quick-help">Escreva e aperte Enter. Entende “amanhã 14h”, “!” para prioridade alta e #etiquetas.</p></div></div>
           <form class="home-quick-form" data-form="home-quick-task">
@@ -204,7 +203,7 @@ export function renderHomeView(model, renderers) {
           <div class="home-bento-strip" aria-label="Pulso de hoje">
             <a class="home-bento-tile home-bento-tile--plan" href="/planejar" style="--bento-pct:${todayPercent}%">
               <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('calendarCheck', 16)}</span><span
-                class="home-bento-label">Tarefas</span><span class="home-bento-ring" aria-hidden="true"></span></div>
+                class="home-bento-label">Tarefas</span></div>
               <b class="home-bento-value">${todayDone}/${todayTotal}</b>
               <span class="home-bento-sub">${todayTotal ? `${todayPercent}% concluído hoje` : 'Dia livre'}</span>
             </a>
@@ -214,7 +213,6 @@ export function renderHomeView(model, renderers) {
               <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('water', 16)}</span><span
                 class="home-bento-label">Hidratação</span></div>
               <b class="home-bento-value">${daySummary.water.percent}%</b>
-              <span class="home-bento-bar" aria-hidden="true"><i></i></span>
               <span class="home-bento-sub">${daySummary.water.total.toLocaleString('pt-BR')} / ${daySummary.water.goal.toLocaleString('pt-BR')} mL</span>
             </a>`
                 : ''
@@ -244,10 +242,9 @@ export function renderHomeView(model, renderers) {
               ${
                 daySummary.habits.total
                   ? h`<b class="home-bento-value">${daySummary.habits.done}/${daySummary.habits.total}</b>
-              <span class="home-bento-bar" aria-hidden="true"><i></i></span>
               <span class="home-bento-sub">${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : 'Todos feitos'}</span>`
                   : h`<b class="home-bento-value is-muted">Nenhum hoje</b>
-              <span class="home-bento-sub">Toque para criar um hábito</span>`
+              <span class="home-bento-sub">Criar hábito</span>`
               }
             </a>`
                   : ''

@@ -1,4 +1,4 @@
-import { saveListOrder } from './actions-planning.js';
+import { saveListOrder } from './list-actions.js';
 
 const EDGE = 72;
 const SCROLL_STEP = 14;

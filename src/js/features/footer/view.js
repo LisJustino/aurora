@@ -49,13 +49,17 @@ export function renderFaqList({ includeSuggestion = true } = {}) {
           <details>
             <summary>Como posso apagar meus dados?<span class="footer-faq-disclosure"
               aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Inicie a exclusão permanente da conta em Ajustes → Seu perfil. Itens excluídos recentemente podem ser recuperados em Ajustes → Dados e recuperação.</p>
+            <p>Inicie a exclusão permanente da conta em Ajustes → Meu perfil. Itens excluídos recentemente podem ser recuperados em Ajustes → Dados e recuperação.</p>
           </details>
-${includeSuggestion ? `          <details>
+${
+  includeSuggestion
+    ? `          <details>
             <summary>Como envio uma sugestão?<span class="footer-faq-disclosure"
               aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
             ${renderSuggestionForm()}
-          </details>` : ''}
+          </details>`
+    : ''
+}
           <details>
             <summary>Como entro em contato com quem criou o Aurora?<span class="footer-faq-disclosure"
               aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>

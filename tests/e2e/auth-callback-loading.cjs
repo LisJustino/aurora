@@ -118,9 +118,11 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
     assert.equal(await cssPage.locator('.demo-main .home-head').evaluate((header) => getComputedStyle(header).display), 'flex');
     assert.equal(await cssPage.locator('#app').getAttribute('aria-busy'), null);
     await cssPage.close();
+    const authCssFile = readdirSync(assets).find((file) => /^auth-.*\.css$/.test(file));
+    const authCss = authCssFile ? `/assets/${authCssFile}` : fullCss;
     const accountPage = await browser.newPage({ serviceWorkers: 'block' });
     const accountCss = accountPage.waitForResponse((response) =>
-      new URL(response.url()).pathname === fullCss && response.ok());
+      new URL(response.url()).pathname === authCss && response.ok());
     await accountPage.goto(`${BASE}/entrar`, { waitUntil: 'domcontentloaded' });
     await accountCss;
     await accountPage.close();
@@ -157,8 +159,22 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
     offlinePage.on('console', (msg) => console.log('OFFLINE PAGE LOG:', msg.text()));
     offlinePage.on('pageerror', (err) => console.log('OFFLINE PAGE ERROR:', err));
     await offlinePage.goto(BASE, { waitUntil: 'load' });
-    await offlinePage.waitForFunction(async (href) => Boolean(navigator.serviceWorker.controller)
-      && Boolean(await caches.match(new URL(href, location.origin).href)), fullCss);
+    const offlineDeadline = Date.now() + 15000;
+    let offlineCached = false;
+    while (Date.now() < offlineDeadline) {
+      offlineCached = await offlinePage.evaluate(async (href) => {
+        if (!navigator.serviceWorker.controller) return false;
+        const demoHref = document.querySelector('meta[name="aurora-demo-chunk"]')?.content;
+        const targets = [href, ...(demoHref ? [demoHref] : [])];
+        for (const target of targets) {
+          if (!(await caches.match(new URL(target, location.origin).href))) return false;
+        }
+        return true;
+      }, fullCss);
+      if (offlineCached) break;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+    assert.equal(offlineCached, true, 'o service worker deve armazenar estilos e script da demonstração antes de ficar offline');
     await offlineContext.setOffline(true);
     await offlinePage.locator('.public-hero [data-public-action="demo"]').click();
     await offlinePage.locator('.demo-main .home-head').waitFor();

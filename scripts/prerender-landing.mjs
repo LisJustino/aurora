@@ -23,6 +23,8 @@ const assetFiles = await readdir(resolve(root, 'dist', 'assets'));
 const appStylesheetFile = assetFiles.find((file) => /^main-[A-Za-z0-9_-]+\.css$/.test(file));
 const appStylesheet = appStylesheetFile ? `/assets/${appStylesheetFile}` : null;
 if (!appStylesheet) throw new Error('Folha de estilos da aplicação não encontrada no build.');
+const demoChunkFile = assetFiles.find((file) => /^landing-demo-[A-Za-z0-9_-]+\.js$/.test(file));
+const demoChunk = demoChunkFile ? `/assets/${demoChunkFile}` : null;
 const headers = await readFile(resolve(root, 'dist', '_headers'), 'utf8');
 const scriptPolicy = headers.match(/^\s*Content-Security-Policy:.*?script-src\s+([^;]+)/m)?.[1];
 async function inlineScript(name) {
@@ -40,7 +42,11 @@ if (!html.includes(appearanceTag)) throw new Error('Script de aparência não en
 const match = html.match(/<div id="app">([\s\S]*?)<\/div>\s*<script src="\/landing-guard\.js"><\/script>/);
 if (!match) throw new Error('Marcador #app não encontrado em dist/index.html.');
 
-const replaced = html.replace(appearanceTag, () => appearance).replace('</head>', `  <meta name="aurora-app-css" content="${appStylesheet}">\n</head>`).replace(
+const offlineMetaTags = [
+  `  <meta name="aurora-app-css" content="${appStylesheet}">`,
+  ...(demoChunk ? [`  <meta name="aurora-demo-chunk" content="${demoChunk}">`] : []),
+].join('\n');
+const replaced = html.replace(appearanceTag, () => appearance).replace('</head>', `${offlineMetaTags}\n</head>`).replace(
   match[0],
   () => `<div id="app">${markup}</div>\n  <template id="app-skeleton">${match[1]}</template>\n  ${guard}`,
 );

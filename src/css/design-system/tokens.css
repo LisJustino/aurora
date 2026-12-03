@@ -21,34 +21,7 @@
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url("../../fonts/newsreader-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: "Newsreader";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
   src: url("../../fonts/newsreader-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: "Newsreader";
-  font-style: italic;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url("../../fonts/newsreader-italic-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: "Newsreader";
-  font-style: italic;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url("../../fonts/newsreader-italic-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -64,14 +37,14 @@
   --on-solid: #fff; /* texto/ícone sobre cor sólida (círculos, selos, cores de área) */
 
   /* Canvas e superfícies */
-  --bg: #ebe5dc;
-  --canvas-initial: #faf8f5;
-  --loading-canvas-dark: #1c1b19;
-  --bg-strong: #dfd8cc;
+  --bg: #f6f4f0;
+  --canvas-initial: #f6f4f0;
+  --loading-canvas-dark: #121110;
+  --bg-strong: #ece8e1;
   --surface: #ffffff;
   --surface-strong: #ffffff;
   --surface-raised: #ffffff;
-  --surface-soft: #f5f1ea;
+  --surface-soft: #f2efe9;
   --surface-hover: var(--surface-soft);
   --surface-press: var(--soft);
   --surface-chip: color-mix(in srgb, var(--surface-strong) 84%, transparent);
@@ -93,11 +66,11 @@
   --muted: #5a5550;
 
   /* Bordas e foco */
-  --line: rgba(34, 27, 21, .10);
+  --line: rgba(31, 29, 27, .08);
   --line-strong: #7b736a;
   --line2: var(--line-strong);
   --border-subtle: var(--line);
-  --border-card: rgba(34, 27, 21, .08);
+  --border-card: rgba(31, 29, 27, .075);
   --border-chip: var(--line);
   --border-hover: color-mix(in srgb, var(--accent) 32%, var(--line));
   --ring: color-mix(in srgb, var(--p) 62%, #fff);
@@ -118,7 +91,7 @@
   --area-plan: var(--pd);
   --area-habits: #5a5fa8;
   --area-water: #216f86;
-  --area-finances: #397650;
+  --area-finances: #2f6644;
   --area-cycle: #8b4e78;
   --priority-low: #3f7f93;
 
@@ -133,15 +106,15 @@
 
   /* Elevação, brilho de superfície e controles segmentados */
   --elev-0: none;
-  --elev-1: 0 1px 2px rgb(34 26 20 / 6%), 0 6px 18px -4px rgb(34 26 20 / 9%), 0 16px 32px -12px rgb(34 26 20 / 6%);
-  --elev-2: 0 4px 10px rgb(34 26 20 / 7%), 0 18px 38px -8px rgb(34 26 20 / 13%), 0 32px 64px -16px rgb(34 26 20 / 10%);
-  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 95%);
-  --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 26%);
-  --btn-surface-shadow: 0 1px 2px rgb(34 26 20 / 8%), 0 4px 10px -4px rgb(34 26 20 / 11%);
-  --seg-track: color-mix(in srgb, var(--bg-strong) 72%, var(--surface));
+  --elev-1: 0 1px 2px rgb(24 20 16 / 4%), 0 2px 6px -2px rgb(24 20 16 / 4%);
+  --elev-2: 0 6px 16px -4px rgb(24 20 16 / 8%), 0 18px 36px -12px rgb(24 20 16 / 10%);
+  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 92%);
+  --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 22%);
+  --btn-surface-shadow: 0 1px 2px rgb(24 20 16 / 5%);
+  --seg-track: color-mix(in srgb, var(--bg-strong) 84%, var(--surface));
   --seg-thumb: var(--surface-strong);
-  --seg-thumb-border: rgba(34, 27, 21, .06);
-  --seg-thumb-shadow: 0 2px 6px rgb(34 26 20 / 10%), 0 1px 2px rgb(34 26 20 / 5%);
+  --seg-thumb-border: rgba(31, 29, 27, .07);
+  --seg-thumb-shadow: 0 1px 3px rgb(24 20 16 / 8%), 0 1px 1px rgb(24 20 16 / 4%);
   --shadow: var(--elev-2);
   --shadow-sm: var(--elev-1);
   --card-shadow: var(--elev-1);
@@ -149,10 +122,11 @@
   --focus-ring-shadow: 0 0 0 4px var(--focus-soft);
   --current-control-shadow: inset 0 0 0 1px var(--accent);
 
-  /* Famílias tipográficas: Figtree (interface/números) + Newsreader (títulos editoriais e marca) */
+  /* Famílias tipográficas: Figtree em toda a plataforma + Newsreader exclusivamente na marca aurora. */
   --font-sans: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-readable: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-editorial: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-brand: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-editorial: var(--font-sans);
   --font: var(--font-sans);
   --font-h: var(--font-sans);
 
@@ -173,7 +147,7 @@
   --space-12: 80px;
 
   /* Ritmo semântico (responde globalmente a data-density="compact") */
-  --section-gap: clamp(var(--space-6), 3vw, var(--space-7));
+  --section-gap: clamp(var(--space-5), 2.5vw, var(--space-6));
   --card-padding: var(--space-5);
   --card-padding-compact: clamp(var(--space-4), 5vw, var(--space-5));
   --card-content-gap: var(--space-4);
@@ -247,10 +221,10 @@
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
-  --font-editorial-weight: var(--weight-medium);
+  --font-editorial-weight: var(--weight-bold);
   --leading-none: 1;
   --leading-compact: 1.05;
-  --leading-editorial: 1.08;
+  --leading-editorial: 1.12;
   --leading-tight: 1.2;
   --leading-snug: 1.25;
   --leading-heading: 1.35;
@@ -258,7 +232,7 @@
   --leading-relaxed: 1.6;
   --tracking-none: 0;
   --tracking-tight: -.025em;
-  --tracking-editorial: -.02em;
+  --tracking-editorial: var(--tracking-tight);
   --tracking-normal: -.005em;
   --tracking-wide: .08em;
 
@@ -293,10 +267,10 @@
   --z-toast: 60;
   --z-skip: 100;
 
-  /* Três raios funcionais: controle (12px), cartão (20px) e superfície de destaque (28px) + pílula */
-  --r-sm: 12px;
-  --r-card: 20px;
-  --r-hero: 28px;
+  /* Três raios funcionais: controle (10px), cartão (18px) e superfície de destaque (26px) + pílula */
+  --r-sm: 10px;
+  --r-card: 18px;
+  --r-hero: 26px;
   --r-pill: 999px;
   --r-control: var(--r-sm);
   --r-group: var(--r-sm);
@@ -323,7 +297,7 @@
   --line: rgba(242, 236, 228, 0.09);
   --line-strong: #8d857c;
   --border-card: color-mix(in srgb, var(--ink) 9%, transparent);
-  --border-chip: color-mix(in srgb, var(--ink) 25%, var(--line));
+  --border-chip: rgba(242, 236, 228, 0.14);
   --accent: color-mix(in srgb, var(--p) 72%, #fff);
   --soft: color-mix(in srgb, var(--p) 12%, var(--surface));
   --soft2: color-mix(in srgb, var(--p) 20%, var(--surface));
@@ -346,9 +320,9 @@
   --hero: color-mix(in srgb, var(--p) 5%, var(--surface-strong));
   --hero-home: color-mix(in srgb, var(--p) 6%, var(--surface));
   --brand-surface: color-mix(in srgb, var(--p) 9%, var(--surface));
-  --elev-1: 0 2px 4px rgb(0 0 0 / 38%), 0 12px 28px -8px rgb(0 0 0 / 56%);
-  --elev-2: 0 8px 20px rgb(0 0 0 / 48%), 0 28px 64px -14px rgb(0 0 0 / 74%);
-  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 4%);
+  --elev-1: 0 1px 2px rgb(0 0 0 / 28%), 0 4px 12px -4px rgb(0 0 0 / 34%);
+  --elev-2: 0 8px 20px -4px rgb(0 0 0 / 44%), 0 20px 44px -12px rgb(0 0 0 / 54%);
+  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
   --ambient-glow: 24%;
   --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
   --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);
@@ -377,7 +351,7 @@
     --line: rgba(242, 236, 228, 0.09);
     --line-strong: #8d857c;
     --border-card: color-mix(in srgb, var(--ink) 9%, transparent);
-    --border-chip: color-mix(in srgb, var(--ink) 25%, var(--line));
+    --border-chip: rgba(242, 236, 228, 0.14);
     --accent: color-mix(in srgb, var(--p) 72%, #fff);
     --soft: color-mix(in srgb, var(--p) 12%, var(--surface));
     --soft2: color-mix(in srgb, var(--p) 20%, var(--surface));
@@ -400,9 +374,9 @@
     --hero: color-mix(in srgb, var(--p) 5%, var(--surface-strong));
     --hero-home: color-mix(in srgb, var(--p) 6%, var(--surface));
     --brand-surface: color-mix(in srgb, var(--p) 9%, var(--surface));
-    --elev-1: 0 2px 4px rgb(0 0 0 / 38%), 0 12px 28px -8px rgb(0 0 0 / 56%);
-    --elev-2: 0 8px 20px rgb(0 0 0 / 48%), 0 28px 64px -14px rgb(0 0 0 / 74%);
-    --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 4%);
+    --elev-1: 0 1px 2px rgb(0 0 0 / 28%), 0 4px 12px -4px rgb(0 0 0 / 34%);
+    --elev-2: 0 8px 20px -4px rgb(0 0 0 / 44%), 0 20px 44px -12px rgb(0 0 0 / 54%);
+    --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
     --ambient-glow: 24%;
     --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
     --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);

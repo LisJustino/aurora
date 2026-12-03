@@ -58,6 +58,7 @@
   --font: var(--font-readable);
   --font-h: var(--font-readable);
   --font-editorial: var(--font-readable);
+  --font-brand: var(--font-readable);
   --leading-body: 1.8;
 }
 :root[data-readable="true"] body { letter-spacing: .02em; }

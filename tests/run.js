@@ -1645,7 +1645,7 @@ test('ao excluir a conta, navega para a landing pública', () => {
   equal(destinations.join(','), '/');
 });
 
-test('ao sair de Ajustes, prepara o retorno na aba Seu perfil', () => {
+test('ao sair de Ajustes, prepara o retorno na aba Meu perfil', () => {
   equal(
     settingsRootPath({ href: 'https://aurora.local/config?source=pwa&section=data' }),
     '/ajustes?source=pwa',
@@ -2484,12 +2484,12 @@ test('a tela inicial acompanha o tema do sistema até a aparência da conta carr
 
   equal(attributes['data-theme'], 'dark');
   equal(root.style.colorScheme, 'dark');
-  equal(root.style.backgroundColor, '#1c1b19');
+  equal(root.style.backgroundColor, '#121110');
   equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
 
   browserWindow.auroraManifestTheme.setMode('light');
   equal(attributes['data-theme'], 'light');
-  equal(root.style.backgroundColor, '#faf8f5');
+  equal(root.style.backgroundColor, '#f6f4f0');
   equal(manifestHref, 'https://aurora.test/manifest-light.webmanifest');
 
   browserWindow.auroraManifestTheme.setMode('auto');

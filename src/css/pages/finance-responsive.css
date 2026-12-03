@@ -273,10 +273,10 @@
 
 /* Menos caixas: navegação de mês sem moldura e dias da lista sem cartão dentro do cartão. */
 .main[data-route="financas"] .mnav {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding: var(--space-half) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
 }
 .finance-results-groups .grp {
   padding: 0;

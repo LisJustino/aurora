@@ -12,8 +12,8 @@ import {
   handlePublicKeydown,
 } from './features/appearance/public-controls.js';
 import { renderLanding } from './features/landing/view.js';
-import { renderLandingDemo, stopLandingDemo } from './features/landing/demo.js';
 import { initializeLegalDialogEvents } from './features/footer/legal-dialog.js';
+import { showStorageNotice } from './features/footer/storage-notice.js';
 import { normalizeSuggestionMessage } from './features/footer/suggestions.js';
 import { showPwaInstallPrompt, startPwaInstallPrompt } from './services/pwa-install.js';
 import {
@@ -32,6 +32,7 @@ if (isNativeApp()) {
 }
 const routeMeta = document.querySelector('meta[name="aurora-route"]')?.content === 'landing';
 const localPreview = Boolean(import.meta.env.DEV && new URLSearchParams(location.search).has('preview'));
+if (!isNativeApp() && !localPreview) showStorageNotice();
 let publicPwaCleanup = () => {};
 let publicConnectionCleanup = () => {};
 
@@ -199,11 +200,15 @@ function startPublicPwaSupport() {
       let announcedWorker = null;
       const installingWorkers = [];
       const prepareOfflineStyles = () => {
-        const stylesheet = document.querySelector('meta[name="aurora-app-css"]')?.content;
-        if (!stylesheet || !active) return;
+        const urls = [
+          document.querySelector('meta[name="aurora-app-css"]')?.content,
+          document.querySelector('meta[name="aurora-demo-chunk"]')?.content,
+        ].filter(Boolean);
+        if (!urls.length || !active) return;
         void navigator.serviceWorker.ready
           .then((readyRegistration) => {
-            if (active) readyRegistration.active?.postMessage({ type: 'CACHE_PUBLIC_STYLES', url: stylesheet });
+            if (!active) return;
+            urls.forEach((url) => readyRegistration.active?.postMessage({ type: 'CACHE_PUBLIC_STYLES', url }));
           })
           .catch((error) => {
             console.warn('O Aurora não conseguiu preparar os estilos offline.', error);
@@ -321,8 +326,8 @@ if (
       mobileCtaCleanup();
       root.setAttribute('aria-busy', 'true');
       const requestedPath = renderedPublicPath;
-      void import('../css/main.css')
-        .then(() => {
+      void Promise.all([import('../css/main.css'), import('./features/landing/demo.js')])
+        .then(([, { renderLandingDemo, stopLandingDemo }]) => {
           stopLoadedDemo = stopLandingDemo;
           if (`${location.pathname}${location.search}` !== requestedPath || !isDemoLocation(location)) return;
           renderLandingDemo(root);

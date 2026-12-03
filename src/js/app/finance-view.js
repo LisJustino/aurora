@@ -1,11 +1,8 @@
 import { areaPageTitle, gate } from './shell.js';
-import { financePrivacyNotice, renderFinanceView, S, ui } from './state.js';
+import { financePanelViews, financePrivacyNotice, renderFinanceView, S, ui } from './state.js';
 import { finSectionPicker } from './finance-view-parts.js';
 import { finResumo } from './finance-view-summary.js';
 import { finLanc } from './finance-view-transactions.js';
-import { finContasCartoes } from './finance-view-accounts.js';
-import { finPlanejamento } from './finance-view-planning.js';
-import { finRel } from './finance-view-reports.js';
 
 // Finanças (contas, cartões, lançamentos, orçamento, relatórios).
 // Cada aba fica no seu arquivo finance-view-*.js; aqui só a montagem da tela e as reexportações.
@@ -42,9 +39,9 @@ export function viewFinancas() {
     panels: {
       resumo: finResumo,
       lancamentos: finLanc,
-      contas: finContasCartoes,
-      planejamento: finPlanejamento,
-      relatorios: finRel,
+      contas: financePanelViews?.contas,
+      planejamento: financePanelViews?.planejamento,
+      relatorios: financePanelViews?.relatorios,
     },
   });
 }

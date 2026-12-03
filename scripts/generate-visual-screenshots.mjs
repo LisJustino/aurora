@@ -53,6 +53,9 @@ try {
       await page.evaluate(async (color) => {
         await document.fonts.ready;
         if (color) document.documentElement.setAttribute('data-theme', color);
+        document.querySelectorAll('.storage-notice').forEach((node) => {
+          node.hidden = true;
+        });
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       }, capture.colorScheme || '');
       if (errors.length) throw new AggregateError(errors, `Could not render ${capture.route}.`);

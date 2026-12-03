@@ -1,4 +1,3 @@
-import { renderSettingsView } from '../features/settings/view.js';
 import { viewCiclo } from './cycle.js';
 import { viewFinancas } from './finance-view.js';
 import { googleCalendarSettingsPanel } from './google-agenda.js';
@@ -6,10 +5,8 @@ import { viewHabits } from './habits.js';
 import { viewInicio } from './home.js';
 import { viewPlanejar } from './planning.js';
 import { pageTitle, tabLabel } from './shell.js';
-import { S, ui } from './state.js';
-import { aparencia } from './settings-appearance.js';
+import { S, settingsViewBundle, ui } from './state.js';
 import { profileSettings, accountSettings } from './settings-profile.js';
-import { areasNavigationSettings, homeSettings } from './settings-home.js';
 import { dataSettings } from './settings-data.js';
 
 // Ajustes: abas, rotas e montagem da tela. Cada aba fica no seu arquivo settings-*.js.
@@ -39,7 +36,7 @@ const LEGACY_SETTINGS_TABS = {
 };
 export const settingsTabId = (id) => LEGACY_SETTINGS_TABS[id] || id;
 export const SETTINGS_SECTIONS = [
-  ['profile', 'Seu perfil', 'user', 'Nome, saudação e idade'],
+  ['profile', 'Meu perfil', 'user', 'Nome, foto e saudação'],
   ['personalization', 'Aparência e leitura', 'sun', 'Tema, cores e acessibilidade'],
   ['home', 'Tela inicial', 'home', 'Modo e blocos da tela inicial'],
   ['areas-navigation', 'Áreas e menu', 'grid', 'Ativar áreas e organizar o menu'],
@@ -54,7 +51,8 @@ const SETTINGS_SECTION_GROUPS = [
   { label: 'Dados e cuidado', items: ['calendars', 'data', 'mental-health'] },
 ];
 function viewConfig() {
-  return renderSettingsView({
+  if (!settingsViewBundle) return '';
+  return settingsViewBundle.renderSettingsView({
     S,
     ui,
     sections: SETTINGS_SECTIONS,
@@ -63,9 +61,9 @@ function viewConfig() {
     tabLabel,
     pageTitle,
     renderers: {
-      appearance: aparencia,
-      home: homeSettings,
-      areasNavigation: areasNavigationSettings,
+      appearance: settingsViewBundle.aparencia,
+      home: settingsViewBundle.homeSettings,
+      areasNavigation: settingsViewBundle.areasNavigationSettings,
       data: dataSettings,
       calendars: googleCalendarSettingsPanel,
       account: accountSettings,

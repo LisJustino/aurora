@@ -2,7 +2,12 @@ import { esc } from '../utils/dom.js';
 import { isDay, longDate, shortDate, today } from '../utils/dates.js';
 import { cycleStats } from '../features/cycle/calculations.js';
 import { buildCycleReport, CYCLE_REPORT_PRINT_CSS, cycleReportHtml } from '../features/cycle/report.js';
-import { createCycleDataConsentRevocationMetadata, hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
+import {
+  CYCLE_DATA_CONSENT_VERSION,
+  createCycleDataConsentRevocationMetadata,
+  hasCurrentCycleDataConsent,
+} from '../services/cycle-consent.js';
+import { recordLegalConsentEvents } from '../services/account-consent.js';
 import { CYCLE_CONTRACEPTION_METHODS, CYCLE_TEST_RESULTS } from '../features/cycle/log.js';
 import { plural } from './core.js';
 import {
@@ -25,7 +30,7 @@ export const CYCLE_ACTIONS = {
   'cycle-consent-revoke': async () => {
     if (ui.cycleConsentBusy || !accountSession?.client?.auth?.updateUser) return;
     const confirmed = await confirmInDialog(
-      'Retirar o consentimento vai bloquear a área Ciclo, mas não apaga os registros já salvos. Para pedir a exclusão, use o contato da Política de Privacidade ou exclua sua conta em Ajustes → Seu perfil.',
+      'Retirar o consentimento vai bloquear a área Ciclo, mas não apaga os registros já salvos. Para pedir a exclusão, use o contato da Política de Privacidade ou exclua sua conta em Ajustes → Meu perfil.',
     );
     if (!confirmed) return;
     ui.cycleConsentBusy = true;
@@ -39,10 +44,70 @@ export const CYCLE_ACTIONS = {
         throw new Error('O provedor não confirmou a revogação do consentimento.');
       }
       accountSession.user = data.user;
+      await recordLegalConsentEvents(accountSession.client, [
+        { documentType: 'cycle', documentVersion: CYCLE_DATA_CONSENT_VERSION, action: 'revoked' },
+      ]);
       toast('Consentimento retirado. Ciclo foi bloqueado; os registros existentes foram mantidos.', 'error');
     } catch (error) {
       console.error('Aurora: não foi possível retirar o consentimento para dados de Ciclo.', error);
       toast('Não foi possível retirar o consentimento. Confira sua conexão e tente novamente.', 'warning');
+    } finally {
+      ui.cycleConsentBusy = false;
+      render();
+    }
+  },
+  'cycle-consent-revoke-delete': async () => {
+    if (ui.cycleConsentBusy || !accountSession?.client?.auth?.updateUser) return;
+    const confirmed = await confirmInDialog(
+      'Esta ação apaga permanentemente todos os períodos, registros diários e itens de Ciclo na lixeira, além de retirar o consentimento e bloquear a área Ciclo. O peso do Perfil e a meta de água dos Hábitos serão mantidos. Essa exclusão não pode ser desfeita.',
+    );
+    if (!confirmed) return;
+    ui.cycleConsentBusy = true;
+    render();
+    try {
+      let purgedOnServer = false;
+      if (typeof accountSession.client.rpc === 'function') {
+        const { error: purgeError } = await accountSession.client.rpc('purge_cycle_data');
+        if (!purgeError) {
+          purgedOnServer = true;
+        } else if (purgeError.code !== 'PGRST202' && purgeError.code !== '42883') {
+          console.error('Aurora: não foi possível apagar os dados de Ciclo no servidor.', purgeError);
+          throw purgeError;
+        }
+      }
+      S.cycle = [];
+      S.cycleLog = {};
+      if (Array.isArray(S.settings?.prefs?.trash)) {
+        S.settings.prefs.trash = S.settings.prefs.trash.filter(
+          (entry) =>
+            !entry?.records?.every((record) => record?.collection === 'cycle' || record?.collection === 'cycleLog'),
+        );
+      }
+      ui.cycDay = '';
+      if (!purgedOnServer) {
+        saveSlices(['cycle', 'cycleLog', 'settings']);
+      }
+      const { data, error } = await accountSession.client.auth.updateUser({
+        data: createCycleDataConsentRevocationMetadata(),
+      });
+      if (error) throw error;
+      if (!data?.user || data.user.id !== accountSession.user?.id || hasCurrentCycleDataConsent(data.user)) {
+        throw new Error('O provedor não confirmou a revogação do consentimento.');
+      }
+      accountSession.user = data.user;
+      await recordLegalConsentEvents(accountSession.client, [
+        { documentType: 'cycle', documentVersion: CYCLE_DATA_CONSENT_VERSION, action: 'revoked' },
+      ]);
+      toast(
+        'Consentimento retirado e registros de Ciclo apagados permanentemente. O peso do Perfil e a meta de água foram mantidos.',
+        'success',
+      );
+    } catch (error) {
+      console.error('Aurora: não foi possível apagar os dados e retirar o consentimento de Ciclo.', error);
+      toast(
+        'Não foi possível concluir a exclusão dos registros de Ciclo. Confira sua conexão e tente novamente.',
+        'warning',
+      );
     } finally {
       ui.cycleConsentBusy = false;
       render();

@@ -12,7 +12,7 @@ import { syncState, ui } from './state.js';
 import { registerDragEvents } from './global-events-drag.js';
 import { registerHabitReorder } from './habit-reorder.js';
 import { registerListReorder } from './list-reorder.js';
-import { renameSimpleList, revertListField, saveListItemField } from './actions-planning.js';
+import { renameSimpleList, revertListField, saveListItemField } from './list-actions.js';
 import { registerGestureEvents, swallowSuppressedSwipeClick } from './global-events-gestures.js';
 import { registerInputEvents } from './global-events-input.js';
 

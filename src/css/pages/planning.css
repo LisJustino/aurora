@@ -46,14 +46,22 @@
 
 /* Nova tarefa com menu para "Várias de uma vez" */
 .split-btn { display: inline-flex; align-items: stretch; }
-.split-btn > .btn { border-start-end-radius: 0; border-end-end-radius: 0; }
+.split-btn > .btn {
+  min-height: var(--control-sm);
+  height: var(--control-sm);
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.split-btn-menu { display: flex; align-items: stretch; }
 .split-btn-menu > summary.btn {
-  height: 100%;
+  box-sizing: border-box;
+  min-height: var(--control-sm);
+  height: var(--control-sm);
   min-width: 0;
   padding-inline: var(--space-2);
   border-start-start-radius: 0;
   border-end-start-radius: 0;
-  border-left: 1px solid color-mix(in srgb, var(--on-accent, #fff) 30%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--on-accent, #fff) 28%, transparent);
   list-style: none;
 }
 .split-btn-menu > summary::-webkit-details-marker { display: none; }

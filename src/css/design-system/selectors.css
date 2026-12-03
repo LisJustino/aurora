@@ -169,7 +169,7 @@
   .appearance-settings-option .appearance-segment-label {
     overflow-wrap: anywhere;
   }
-  .appearance-settings .appearance-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .appearance-settings .appearance-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .appearance-settings .appearance-swatches .swatch span {
     overflow: visible;
     overflow-wrap: anywhere;

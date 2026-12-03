@@ -45,7 +45,7 @@ function homeInboxReminder(tasks) {
   return h`<section class="notice home-inbox-reminder" aria-labelledby="home-inbox-title">
     ${icon('inbox', 18)}
     <div class="grow"><b
-      id="home-inbox-title">${tasks.length} ${plural(tasks.length, 'tarefa sem data', 'tarefas sem data')}</b><span>Escolha o que você quer planejar agora; o restante pode esperar.</span></div>
+      id="home-inbox-title">${tasks.length} ${plural(tasks.length, 'tarefa sem data', 'tarefas sem data')}</b><span>Escolha as que importam agora.</span></div>
     <a class="btn ghost sm" href="/planejar" data-action="filter-inbox">Organizar tarefas</a>
   </section>`;
 }
@@ -268,7 +268,7 @@ export function viewInicio() {
             ? 'Tarefas e agenda em dia.'
             : `Ainda há ${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')} para concluir hoje.`
           : !hasOtherDayItems
-            ? 'Seu dia está livre por enquanto. Que tal planejar algo?'
+            ? 'Nada marcado para hoje.'
             : 'Tudo concluído por hoje. Aproveite o resto do dia.')) + habitNote;
   const waterTotal = waterMlForDay(S.water, todayKey);
   const waterHabit =

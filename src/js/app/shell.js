@@ -9,6 +9,7 @@ import { renderFeedbackPrompt } from '../features/feedback/prompt.js';
 import { AREA_GUIDES } from '../features/area-guides.js';
 import { canAccessCycle } from '../features/cycle/access.js';
 import { renderLegalDialog } from '../features/footer/view.js';
+import { CONTACT_EMAIL } from '../features/footer/suggestions.js';
 import { normalizeProfileAppearance, timeBasedGreeting } from '../features/profile/model.js';
 import { habitIsSkipped, isWaterHabit } from '../features/habits/model.js';
 import { waterGoalForHabit, waterGoalReached, waterMlForDay } from '../features/habits/water-goal.js';
@@ -291,6 +292,15 @@ export function shell(body) {
       ${body}
       ${raw(renderLegalDialog())}
     </main>
+    <footer class="app-footer app-footer-compact" aria-label="Informações legais e contato">
+      <nav class="app-footer-links" aria-label="Documentos e contato">
+        <button type="button" class="app-footer-link" data-legal-document="terms">Termos de Uso</button>
+        <span class="app-footer-sep" aria-hidden="true">·</span>
+        <button type="button" class="app-footer-link" data-legal-document="privacy">Política de Privacidade</button>
+        <span class="app-footer-sep" aria-hidden="true">·</span>
+        <a class="app-footer-link" href="mailto:${CONTACT_EMAIL}">Contato</a>
+      </nav>
+    </footer>
   </div>`;
 }
 function persistenceStatus() {

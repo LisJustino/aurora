@@ -2,6 +2,7 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
   gap: 0 var(--space-6);
   width: 100%;
   max-width: none;
@@ -16,18 +17,10 @@
 .app:has(> .main[data-route="ciclo"]) { --app-atmosphere: var(--area-cycle); }
 .app:has(> .main[data-route="planejar"]) { --app-atmosphere: var(--area-plan); }
 
-.app::before {
-  content: "";
-  position: fixed;
-  z-index: 0;
-  inset: 0 0 auto;
-  height: min(580px, 68vh);
-  pointer-events: none;
-  background:
-    radial-gradient(1080px 440px at 14% -8%, color-mix(in srgb, var(--app-atmosphere) var(--ambient-glow), transparent), transparent 66%),
-    radial-gradient(840px 380px at 88% -4%, var(--ambient-warmth), transparent 64%);
-  transition: opacity var(--duration-slow) var(--ease-standard);
-}
+.app > .topbar { grid-row: 1; }
+.app > .main { grid-row: 2; }
+.app > .app-footer { grid-row: 3; }
+.app:has(> .app-footer-compact) > .main { padding-bottom: var(--space-6); }
 
 .app > .main,
 .app > .app-footer {
@@ -114,8 +107,8 @@
 }
 
 .wordmark {
-  font: var(--font-editorial-weight) var(--text-xl)/1 var(--font-editorial);
-  letter-spacing: var(--tracking-editorial);
+  font: var(--weight-semibold) var(--text-xl)/1 var(--font-brand);
+  letter-spacing: -.02em;
   font-variation-settings: "opsz" 32;
 }
 

@@ -195,17 +195,14 @@ const check = (passed, name, detail = '') => {
       width: innerWidth,
       brandVisible: getComputedStyle(document.querySelector('.topbar .wordmark')).display !== 'none',
       collapseToggleHidden: !document.querySelector('.sidebar-toggle'),
-      dockedAsFloatingCapsule: (() => {
+      dockedBottomBar: (() => {
         const nav = document.querySelector('.topbar .nav');
         const bounds = nav.getBoundingClientRect();
         const style = getComputedStyle(nav);
         return style.position === 'fixed'
-          && bounds.left >= 7 && bounds.left <= 9
-          && bounds.right <= innerWidth - 7 && bounds.right >= innerWidth - 9
-          && bounds.bottom >= innerHeight - 9 && bounds.bottom <= innerHeight - 7
-          && style.borderTopLeftRadius === style.borderTopRightRadius
-          && style.borderTopLeftRadius === style.borderBottomLeftRadius
-          && style.borderTopLeftRadius === style.borderBottomRightRadius;
+          && Math.abs(bounds.left) <= 1
+          && Math.abs(bounds.right - innerWidth) <= 1
+          && Math.abs(bounds.bottom - innerHeight) <= 1;
       })(),
       actionsInsideBackground: (() => {
         const nav = document.querySelector('.topbar .nav');
@@ -234,8 +231,8 @@ const check = (passed, name, detail = '') => {
       headerGap: parseFloat(getComputedStyle(document.querySelector('.app > .topbar .header-actions')).gap),
     })));
   }
-  check(mobileNavLabels.every(({ dockedAsFloatingCapsule }) => dockedAsFloatingCapsule),
-    'dock móvel fica flutuante, com recuo e cantos arredondados entre 320 e 430 px', JSON.stringify(mobileNavLabels));
+  check(mobileNavLabels.every(({ dockedBottomBar }) => dockedBottomBar),
+    'barra inferior móvel fica ancorada na base em toda a largura entre 320 e 430 px', JSON.stringify(mobileNavLabels));
   check(mobileNavLabels.every(({ actionsInsideBackground }) => actionsInsideBackground),
     'atalhos do dock ficam dentro do fundo entre 320 e 430 px', JSON.stringify(mobileNavLabels));
   check(mobileNavLabels.every(({ labelsFit }) => labelsFit), 'nomes do dock móvel não são cortados entre 320 e 430 px', JSON.stringify(mobileNavLabels));

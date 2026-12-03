@@ -664,4 +664,50 @@ begin
 end;
 $$;
 
+do $$
+declare
+  has_rls boolean;
+  has_force_rls boolean;
+  policy_count integer;
+  event_count integer;
+begin
+  if to_regclass('public.legal_consent_events') is not null then
+    select c.relrowsecurity, c.relforcerowsecurity
+    into has_rls, has_force_rls
+    from pg_class as c
+    join pg_namespace as n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname = 'legal_consent_events';
+
+    if has_rls is distinct from true or has_force_rls is distinct from true then
+      raise exception 'RLS and FORCE RLS must be enabled on public.legal_consent_events';
+    end if;
+
+    select count(*) into policy_count
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'legal_consent_events'
+      and cmd = 'SELECT'
+      and 'authenticated' = any(roles)
+      and not (roles && array['public', 'anon']::name[]);
+    if policy_count <> 1 then
+      raise exception 'Expected exactly one private SELECT policy on public.legal_consent_events; found %', policy_count;
+    end if;
+
+    perform public.record_legal_consent_event('terms', '2.1', 'accepted');
+    select count(*) into event_count from public.legal_consent_events;
+    if event_count <> 1 then
+      raise exception 'User A must see its recorded legal consent event; got %', event_count;
+    end if;
+
+    begin
+      delete from public.legal_consent_events;
+      raise exception 'Authenticated users must not be allowed to delete legal_consent_events';
+    exception
+      when insufficient_privilege then
+        null;
+    end;
+  end if;
+end;
+$$;
+
 rollback;

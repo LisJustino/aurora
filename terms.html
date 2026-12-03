@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Termos de Uso do Aurora: regras de uso da conta, responsabilidades e limites do serviço de planner, hábitos e finanças.">
-  <meta name="aurora-legal-version" content="2.0">
+  <meta name="aurora-legal-version" content="2.1">
   <link rel="canonical" href="https://aurora-rotinas.com.br/terms">
-  <meta name="theme-color" content="#faf8f5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f4f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="512x512" href="/icons/favicon-512.png">
@@ -19,11 +19,11 @@
   <header class="legal-header">
     <a class="legal-brand" href="/" aria-label="aurora., página inicial"><img src="/icons/favicon.svg" alt="" width="36" height="36">aurora<span>.</span></a>
     <nav aria-label="Documentos legais">
-      <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>
+      <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Política de Privacidade<span class="sr"> (abre em nova aba)</span></a>
     </nav>
   </header>
   <main class="legal-document" id="conteudo">
-    <p class="legal-eyebrow">aurora. · versão 2.0 · 16 de novembro de 2026</p>
+    <p class="legal-eyebrow">aurora. · versão 2.1 · 2 de dezembro de 2026</p>
     <h1>Termos de Uso</h1>
     <aside class="legal-summary" aria-labelledby="terms-summary">
       <h2 id="terms-summary">Em resumo</h2>
@@ -45,12 +45,17 @@
         <li><a href="#terms-backup">Registros e cópias</a></li>
         <li><a href="#terms-limits">Limites dos recursos</a></li>
         <li><a href="#terms-availability">Disponibilidade e alterações</a></li>
+        <li><a href="#terms-ip">Propriedade intelectual e créditos</a></li>
+        <li><a href="#terms-liability">Garantias e responsabilidade</a></li>
+        <li><a href="#terms-ending">Encerramento</a></li>
+        <li><a href="#terms-law">Lei aplicável</a></li>
+        <li><a href="#terms-accessibility">Acessibilidade</a></li>
         <li><a href="#terms-contact">Contato</a></li>
       </ol>
     </nav>
     <section id="terms-about">
       <h2>1. Sobre o Aurora e o aceite</h2>
-      <p>O Aurora é uma ferramenta de organização pessoal. Estes termos descrevem as condições de uso do site e de seus recursos. Ao criar uma conta, você declara que leu e aceita estes termos e a <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>. A demonstração pública usa dados fictícios e não cria uma conta. O aceite da versão atualizada também é necessário para continuar usando uma conta existente.</p>
+      <p>O Aurora é uma ferramenta de organização pessoal. Estes termos descrevem as condições de uso do site e de seus recursos. Ao criar uma conta, você declara que leu e aceita estes termos e a <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Política de Privacidade<span class="sr"> (abre em nova aba)</span></a>. A demonstração pública usa dados fictícios e não cria uma conta. O aceite da versão atualizada também é necessário para continuar usando uma conta existente.</p>
     </section>
 
     <section id="terms-account">
@@ -70,23 +75,50 @@
 
     <section id="terms-limits">
       <h2>5. Limites dos recursos</h2>
-      <p>O Aurora é uma ferramenta de organização, não substitui orientação médica, psicológica, financeira ou profissional. As informações de ciclo são gerais e não servem para diagnóstico ou contracepção. Antes de abrir Ciclo, o app pede consentimento específico para tratar os dados de saúde que você decidir registrar; as outras áreas podem ser usadas sem esse consentimento. Recursos opcionais, como avisos Push de Hábitos e a visualização somente de leitura do Google Calendar em Planejar, dependem do navegador, do dispositivo, da permissão concedida e de serviços externos; a entrega ou disponibilidade não é garantida.</p>
+      <p>O Aurora é uma ferramenta de organização, não substitui orientação médica, psicológica, financeira ou profissional. As informações de Ciclo são estimativas matemáticas gerais baseadas exclusivamente nos registros informados, não constituem dispositivo médico nem servem para diagnóstico, contracepção ou controle de fertilidade. Antes de abrir Ciclo, o app pede consentimento específico para tratar os dados de saúde que você decidir registrar; as outras áreas podem ser usadas sem esse consentimento. Recursos opcionais, como a visualização somente de leitura do Google Calendar em Planejar, dependem do navegador, do dispositivo, da permissão concedida e de serviços externos; a entrega ou disponibilidade não é garantida.</p>
     </section>
 
     <section id="terms-availability">
       <h2>6. Disponibilidade e alterações</h2>
       <p>O serviço pode ser atualizado, interrompido ou ter recursos alterados para manutenção, segurança ou evolução do produto. O Aurora não promete disponibilidade ininterrupta. A versão e a data de atualização destes termos aparecem neste documento. Quando uma atualização exigir novo aceite, a pessoa autenticada poderá aceitar para continuar ou recusar.</p>
-      <p>Se uma pessoa autenticada recusar os documentos atualizados, o Aurora informa que a conta e os dados associados serão excluídos permanentemente. A exclusão só acontece depois de uma confirmação final, digitando <strong>EXCLUIR</strong>. Se a operação segura de exclusão não estiver disponível ou falhar, a conta não será apresentada como excluída e não poderá continuar sem o aceite; a pessoa poderá tentar novamente ou voltar para aceitar.</p>
+      <p>Se uma pessoa autenticada recusar os documentos atualizados, o Aurora informa que a conta e os dados associados serão excluídos permanentemente e disponibiliza um botão para baixar uma cópia dos dados em JSON antes de confirmar. A exclusão só acontece depois de uma confirmação final, digitando <strong>EXCLUIR</strong>. Se a operação segura de exclusão não estiver disponível ou falhar, a conta não será apresentada como excluída e não poderá continuar sem o aceite; a pessoa poderá tentar novamente ou voltar para aceitar.</p>
+    </section>
+
+    <section id="terms-ip">
+      <h2>7. Propriedade intelectual e créditos</h2>
+      <p>O nome, a marca, o código, o design e os textos do Aurora pertencem a Elisa da Silva Justino ou são usados com permissão, e não podem ser copiados ou redistribuídos como se fossem de outra pessoa. As imagens de demonstração e as capturas de tela da página inicial foram produzidas pelo próprio Aurora, com dados fictícios. As fontes Figtree e Newsreader são distribuídas sob a licença SIL Open Font License 1.1 (o texto da licença acompanha os arquivos do app). Bibliotecas de terceiros, como Supabase e Capacitor, seguem as licenças abertas de seus autores. Os registros que você cria continuam sendo seus.</p>
+      <p>Os logotipos de bancos mostrados no app pertencem às respectivas instituições e aparecem apenas para identificá-las; o Aurora não tem parceria nem vínculo com elas. Titulares de marcas exibidas podem solicitar ajuste ou remoção pelo canal de contato destes Termos.</p>
+    </section>
+
+    <section id="terms-liability">
+      <h2>8. Garantias e responsabilidade</h2>
+      <p>O Aurora é oferecido gratuitamente atualmente, como está e conforme a disponibilidade; caso recursos pagos venham a ser oferecidos no futuro, você será avisada com antecedência, sem cobrança automática nem bloqueio da exportação dos seus dados. Fazemos o possível para manter o serviço seguro e funcionando, mas não garantimos que ele ficará livre de erros ou interrupções, nem que os dados nunca serão perdidos. Por isso, recomendamos exportar backups com frequência.</p>
+      <p>Nos limites da lei, o Aurora não responde por decisões tomadas com base nas informações do app (financeiras, de saúde ou outras), nem por danos indiretos, perda de lucros ou de dados causados por falha do seu dispositivo, da sua conexão ou de serviços de terceiros. Nada nestes termos afasta direitos que a lei garante a você, inclusive os do Código de Defesa do Consumidor, quando aplicáveis.</p>
+    </section>
+
+    <section id="terms-ending">
+      <h2>9. Encerramento</h2>
+      <p>Você pode parar de usar o Aurora e excluir sua conta a qualquer momento em Ajustes. Podemos suspender ou encerrar contas que violem estes termos ou coloquem a segurança do serviço em risco, avisando quando possível. Se o serviço for descontinuado, avisaremos com antecedência razoável para que você exporte seus dados.</p>
+    </section>
+
+    <section id="terms-law">
+      <h2>10. Lei aplicável</h2>
+      <p>Estes termos seguem as leis do Brasil. Para resolver divergências, tentamos primeiro um acordo pelo contato abaixo; se não for possível, vale o foro do seu domicílio, quando você for consumidora, ou o foro da comarca de domicílio da responsável pelo Aurora nos demais casos.</p>
+    </section>
+
+    <section id="terms-accessibility">
+      <h2>11. Acessibilidade</h2>
+      <p>O Aurora busca seguir a Lei Brasileira de Inclusão (Lei nº 13.146/2015, art. 63) e as diretrizes WCAG 2.1 nível AA, oferecendo navegação por teclado, links para pular ao conteúdo, ajuste de tamanho de fonte, opção de fonte legível, destaque de links e respeito à preferência de redução de movimento. Se encontrar alguma barreira de acessibilidade, avise pelo contato abaixo para priorizarmos a correção.</p>
     </section>
 
     <section id="terms-contact">
-      <h2>7. Contato</h2>
-      <p>Quem administra o Aurora é Elisa da Silva Justino. Para dúvidas ou solicitações, escreva para <a href="mailto:lisjustino@gmail.com">lisjustino@gmail.com</a>.</p>
+      <h2>12. Contato</h2>
+      <p>Quem administra o Aurora é Elisa da Silva Justino. Para dúvidas ou solicitações, escreva para <a href="mailto:contato@aurora-rotinas.com.br">contato@aurora-rotinas.com.br</a>.</p>
     </section>
 
     <footer class="legal-document-footer">
       <a href="/">Voltar ao Aurora</a>
-      <span>Versão 2.0 · última atualização: 16 de novembro de 2026</span>
+      <span>Versão 2.1 · última atualização: 2 de dezembro de 2026</span>
     </footer>
   </main>
 </body>

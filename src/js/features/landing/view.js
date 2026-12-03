@@ -21,7 +21,7 @@ const LANDING_TUTORIALS = [
     ],
     image: '/src/assets/tutorials/landing/hoje.webp',
     imageMobile: '/assets/landing-areas/hoje-mobile.webp',
-    alt: 'Tela inicial do Aurora mostrando o dia da Elisa com tarefas, próximos compromissos e resumo da semana.',
+    alt: 'Tela inicial do Aurora mostrando o dia de uma pessoa de exemplo, com tarefas, próximos compromissos e resumo da semana.',
   },
   {
     id: 'tarefas',
@@ -272,10 +272,10 @@ export function landingMarkup() {
               href="${privacy}">Política de Privacidade</a>.</p>
           </div>
           <div class="landing-trust-grid">
-            <article><div><h3>Espaço limpo e sem distrações</h3><p>Ambiente pensado para o seu foco: sem anúncios, sem notificações caça-cliques e sem truques para reter sua atenção.</p></div></article>
-            <article><div><h3>Seus dados pertencem a você</h3><p>Nada de dados trancados. Baixe uma cópia completa dos seus registros a qualquer momento ou exclua sua conta em segundos direto nos Ajustes.</p></div></article>
-            <article><div><h3>Sem conexão com bancos</h3><p>Controle financeiro seguro e sob seu domínio: você anota o que desejar sem nunca precisar compartilhar senhas ou chaves bancárias.</p></div></article>
-            <article><div><h3>Funciona no computador e no celular</h3><p>Acesse pelo navegador ou adicione à tela inicial com um toque. Rápido, leve e pronto para acompanhar sua rotina em qualquer dispositivo.</p></div></article>
+            <article><span class="icon-mark sm" aria-hidden="true">${iconSvg('sparkles', 17)}</span><div><h3>Espaço limpo e sem distrações</h3><p>Ambiente pensado para o seu foco: sem anúncios, sem notificações caça-cliques e sem truques para reter sua atenção.</p></div></article>
+            <article><span class="icon-mark sm" aria-hidden="true">${iconSvg('shield', 17)}</span><div><h3>Seus dados pertencem a você</h3><p>Nada de dados trancados. Baixe uma cópia completa dos seus registros a qualquer momento ou exclua sua conta direto nos Ajustes.</p></div></article>
+            <article><span class="icon-mark sm" aria-hidden="true">${iconSvg('wallet', 17)}</span><div><h3>Sem conexão com bancos</h3><p>Controle financeiro sob seu domínio: você anota o que desejar sem nunca precisar compartilhar senhas ou chaves bancárias.</p></div></article>
+            <article><span class="icon-mark sm" aria-hidden="true">${iconSvg('check', 17)}</span><div><h3>Funciona no computador e no celular</h3><p>Acesse pelo navegador ou adicione à tela inicial com um toque. Rápido, leve e pronto para acompanhar sua rotina em qualquer dispositivo.</p></div></article>
           </div>
         </section>
 
@@ -286,7 +286,7 @@ export function landingMarkup() {
           <div class="public-faq-list">
             <details class="public-faq-item" name="landing-faq">
               <summary>O Aurora é realmente gratuito?</summary>
-              <p>Sim, 100% gratuito. Não há assinaturas pagas escondidas, limite artificial no número de tarefas ou cobranças futuras.</p>
+              <p>Sim. Hoje o Aurora é gratuito, sem assinatura nem limite artificial de tarefas. Se isso mudar, avisaremos antes e você poderá exportar seus dados.</p>
             </details>
             <details class="public-faq-item" name="landing-faq">
               <summary>Posso testar antes de criar conta?</summary>

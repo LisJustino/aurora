@@ -91,9 +91,9 @@ export function renderWeeklyReviewView(model, { taskRow }) {
       <p class="small muted" role="status">Sua resposta está salva na revisão desta semana.</p>
     </section>`
         : h`<section class="card weekly-reflection" aria-labelledby="weekly-reflection-title">
-      <div class="head"><div><p class="section-kicker">Um convite, sem pressa</p><h2
+      <div class="head"><div><p class="section-kicker">Reflexão da semana</p><h2
         id="weekly-reflection-title">O que você quer levar para a próxima semana?</h2></div></div>
-      <p class="small muted">Se quiser, escolha um atalho ou escreva uma nota curta para a próxima semana.</p>
+      <p class="small muted">Escolha um atalho ou escreva uma nota curta.</p>
       <div class="weekly-review-choices" role="group" aria-label="Respostas rápidas">
         ${['Menos tarefas', 'Mais pausas', 'Manter assim'].map(
           (choice) => h`<button type="button" class="btn"

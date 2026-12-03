@@ -68,8 +68,8 @@ export function renderPlanningView({
               : planView === 'revisao'
                 ? weeklyReviewView()
                 : h`${planFilterToggle(filters, filterOptions, ui.planFiltersOpen)}<div class="plan-filters ${
-                  ui.planFiltersOpen || filters.q ? 'is-open' : ''
-                }" id="plan-filters"><div class="scroll-x" role="group"
+                    ui.planFiltersOpen || filters.q ? 'is-open' : ''
+                  }" id="plan-filters"><div class="scroll-x" role="group"
                 aria-label="Filtrar tarefas">${filterOptions.map(
                   ([key, label]) => h`<button class="chip"
                 aria-pressed="${filters.f === key}" data-action="set-filter"

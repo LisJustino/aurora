@@ -82,7 +82,7 @@ export function renderCycleView({
             ? [
                 `Dia ${dn} do ciclo`,
                 st.avg
-                  ? `Ciclo médio de ${st.avg} dias. Registre sintomas ou fluxo quando fizer sentido.`
+                  ? `Ciclo médio de ${st.avg} dias.`
                   : 'Acompanhe seu ritmo registrando sintomas ou fluxo quando quiser.',
               ]
             : hasCycleHistory
@@ -177,7 +177,7 @@ export function renderCycleView({
       !hasCycleHistory && !hasCycleRecords
         ? h`<section class="surface-open cycle-start-empty">${emptyState({
             title: 'Seu ciclo começa no seu tempo.',
-            description: 'Quando quiser, registre um período ou uma anotação. Você pode acompanhar sem pressa.',
+            description: 'Registre um período ou uma anotação para começar.',
             action: h`<button type="button" class="btn primary"
               data-action="cyc-period-open">${icon('calendar', 16)}Registrar primeiro período</button>`,
             iconName: 'calendar',
@@ -215,7 +215,7 @@ export function renderCycleView({
               <div class="cycle-overview-actions">
                 <button type="button" class="btn primary" data-action="cyc-start-today">${icon('plus', 16)}Começou hoje</button>
                 <button type="button" class="btn" data-action="cyc-period-open">${icon('calendar', 16)}Registrar período</button>
-                <button type="button" class="btn ghost" data-action="cyc-period-past">Período anterior</button>
+                <button type="button" class="btn" data-action="cyc-period-past">Período anterior</button>
               </div>
             </header>
             ${
@@ -515,17 +515,17 @@ export function renderCycleView({
         <div class="cycle-health-sources" aria-label="Fontes de saúde">
           <span>Fontes:</span>
           <a href="https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/i/ist" target="_blank"
-            rel="noopener noreferrer">Ministério da Saúde · ISTs</a>
+            rel="noopener noreferrer">Ministério da Saúde · ISTs<span class="sr"> (abre em nova aba)</span></a>
           <a href="https://bvsms.saude.gov.br/bvs/publicacoes/saude_sexual_saude_reprodutiva.pdf" target="_blank"
-            rel="noopener noreferrer">Ministério da Saúde · contracepção e fertilidade</a>
+            rel="noopener noreferrer">Ministério da Saúde · contracepção e fertilidade<span class="sr"> (abre em nova aba)</span></a>
           <a href="https://www.febrasgo.org.br/noticia/menstruacao-e-ovulacao-tem-tudo-a-ver-sim/" target="_blank"
-            rel="noopener noreferrer">FEBRASGO · variações menstruais</a>
+            rel="noopener noreferrer">FEBRASGO · variações menstruais<span class="sr"> (abre em nova aba)</span></a>
           <a href="https://www.febrasgo.org.br/noticia/sentir-dor-abdominal-intensa-durante-o-periodo-menstrual-nao-e-normal/"
-            target="_blank" rel="noopener noreferrer">FEBRASGO · dor menstrual</a>
+            target="_blank" rel="noopener noreferrer">FEBRASGO · dor menstrual<span class="sr"> (abre em nova aba)</span></a>
           <a href="https://www.febrasgo.org.br/noticia/cancer-do-colo-do-utero-nao-espere-os-sintomas-eles-nem-sempre-aparecem/"
-            target="_blank" rel="noopener noreferrer">FEBRASGO · sangramento fora do período ou após sexo</a>
+            target="_blank" rel="noopener noreferrer">FEBRASGO · sangramento fora do período ou após sexo<span class="sr"> (abre em nova aba)</span></a>
           <a href="https://www.gov.br/saude/pt-br/composicao/saes/samu-192" target="_blank"
-            rel="noopener noreferrer">Ministério da Saúde · SAMU 192</a>
+            rel="noopener noreferrer">Ministério da Saúde · SAMU 192<span class="sr"> (abre em nova aba)</span></a>
         </div>
       </div>
     </details>
@@ -534,17 +534,19 @@ export function renderCycleView({
         <span class="cycle-accordion-icon is-muted" aria-hidden="true">${icon('shield', 17)}</span>
         <span class="cycle-accordion-copy">
           <strong>Privacidade do Ciclo</strong>
-          <small>Consentimento, exclusão recuperável e dados compartilhados</small>
+          <small>Consentimento, exclusão e dados compartilhados</small>
         </span>
         ${icon('chevDown', 18)}
       </summary>
       <div class="cycle-consent-management-content">
-        <span>Você pode retirar o consentimento quando quiser. Isso bloqueia Ciclo, mas não apaga registros. Antes de retirar, pode mover períodos e registros diários para a lixeira por 30 dias. O peso do Perfil e a meta de água dos Hábitos são compartilhados e serão mantidos.</span>
+        <span>Você pode retirar o consentimento quando quiser. Retirar apenas o consentimento bloqueia Ciclo sem apagar registros; se preferir, pode mover registros para a lixeira por 30 dias ou retirar o consentimento e apagar todos os registros de Ciclo permanentemente. O peso do Perfil e a meta de água dos Hábitos são compartilhados e serão mantidos.</span>
         <div class="cycle-consent-management-actions">
-          <button type="button" class="btn danger sm"
+          <button type="button" class="btn back sm"
             data-action="cycle-clear-all" ${S.cycle.length || Object.keys(S.cycleLog).length ? '' : raw('disabled')}>Mover registros para a lixeira</button>
           <button type="button" class="btn back sm"
             data-action="cycle-consent-revoke" ${ui.cycleConsentBusy ? raw('disabled aria-busy="true"') : ''}>Retirar consentimento</button>
+          <button type="button" class="btn danger sm"
+            data-action="cycle-consent-revoke-delete" ${ui.cycleConsentBusy ? raw('disabled aria-busy="true"') : ''}>Retirar consentimento e apagar dados</button>
         </div>
       </div>
     </details>

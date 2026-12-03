@@ -48,65 +48,98 @@ export function profileSettings(s) {
     <form id="profile-settings-form" class="card profile-settings" aria-labelledby="settings-profile-title"
       data-form="settings-profile" novalidate>
     <div class="profile-settings-heading"><h2
-      id="settings-profile-title">Seu perfil</h2><p>É assim que o Aurora se apresenta para você. Suas alterações são salvas automaticamente.</p></div>
-    <div class="profile-greeting-preview" aria-live="polite">${profileAvatarMarkup(appearance)}<span
-      class="profile-greeting-copy"><span>Prévia na tela Início</span><b><span
-      id="profile-preview-greeting">${profileGreeting(appearance.greeting)}</span>, <span id="profile-preview-name"
-      class="proper-name">${p.preferredName.trim() || p.name.trim() || 'Seu nome'}</span>.</b></span></div>
+      id="settings-profile-title">Meu perfil</h2><p>É assim que o Aurora se apresenta para você. Suas alterações são salvas automaticamente.</p></div>
+    <div class="profile-greeting-preview" aria-live="polite">
+      <div class="profile-greeting-main">${profileAvatarMarkup(appearance)}<span
+        class="profile-greeting-copy"><span>Prévia na tela Início</span><b><span
+        id="profile-preview-greeting">${profileGreeting(appearance.greeting)}</span>, <span id="profile-preview-name"
+        class="proper-name">${p.preferredName.trim() || p.name.trim() || 'Seu nome'}</span>.</b></span></div>
+      <div class="profile-avatar-upload-block">
+        <div class="profile-avatar-upload-actions">
+          <button type="button" class="btn sm"
+            data-action="profile-avatar-choose" ${profileControlsDisabled ? raw('disabled') : ''}>${ui.profileImageBusy ? 'Preparando foto…' : appearance.avatarImage ? 'Trocar foto' : 'Escolher foto'}</button>
+          ${
+            appearance.avatarImage
+              ? h`<button type="button" class="btn sm"
+            data-action="profile-avatar-adjust" ${profileControlsDisabled ? raw('disabled') : ''}>Ajustar</button><button
+            type="button" class="btn sm ghost"
+            data-action="profile-avatar-remove" ${profileControlsDisabled ? raw('disabled') : ''}>Remover</button>`
+              : ''
+          }
+          <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp"
+            data-profile-avatar-file hidden>
+        </div>
+        <p class="profile-avatar-upload-help">JPG, PNG ou WebP até 8 MB.</p>
+        ${
+          ui.profileImageBusy
+            ? h`<p class="profile-avatar-upload-status" role="status"
+          aria-live="polite">Preparando foto…</p>`
+            : ''
+        }
+      </div>
+    </div>
     <section class="profile-settings-group" aria-labelledby="profile-name-title">
-      <div><h3 id="profile-name-title">Informações do perfil</h3></div>
+      <div><h3 id="profile-name-title">Informações pessoais</h3></div>
       <div class="form profile-settings-fields">
         <label class="f" for="pname">Nome<input type="text" id="pname" data-profile-field="name" value="${p.name}"
           maxlength="50" autocomplete="name" required></label>
-        <label class="f" for="ppreferred">Como prefere ser chamada?<input type="text" id="ppreferred"
+        <label class="f" for="ppreferred">Nome na saudação<input type="text" id="ppreferred"
           data-profile-field="preferredName" value="${p.preferredName}" maxlength="50" autocomplete="nickname"
           aria-describedby="profile-preferred-help" placeholder="${firstName(p.name) || 'Elisa'}"><span
-          class="profile-field-help" id="profile-preferred-help">É o nome que aparece na saudação.</span></label>
-        <label class="f" for="psex">Identidade de gênero · obrigatória<select id="psex" data-profile-field="sex"
-          aria-describedby="profile-sex-help" required><option
+          class="profile-field-help" id="profile-preferred-help">Como o Aurora chama você na tela Início.</span></label>
+        <label class="f profile-field-full" for="psex">Identidade de gênero · obrigatória<select id="psex"
+          data-profile-field="sex" aria-describedby="profile-sex-help" required><option
           value="">Selecione uma opção</option>${Object.entries(SEX).map(
             ([key, label]) => h`<option
           value="${key}" ${p.sex === key ? raw('selected') : ''}>${label}</option>`,
           )}</select><span
           class="profile-field-help"
-          id="profile-sex-help">Selecione uma opção. Ciclo fica disponível apenas para mulheres.</span></label>
-        <label class="f" for="page">Idade · opcional<input type="number" id="page" data-profile-field="age" min="0"
-          max="120" step="1" inputmode="numeric" aria-describedby="profile-age-help" value="${p.age}"
-          placeholder="Opcional"><span class="profile-field-help"
-          id="profile-age-help">Usamos só para sugerir a meta de água nos Hábitos.</span></label>
+          id="profile-sex-help">Usado apenas para liberar a área Ciclo.</span></label>
       </div>
     </section>
     <section class="profile-settings-group" aria-labelledby="profile-appearance-title">
       <div class="profile-appearance-heading"><div><h3
-        id="profile-appearance-title">Identidade visual</h3><p>Escolha um símbolo e uma cor para o seu perfil.</p></div><button
+        id="profile-appearance-title">${appearance.avatarImage ? 'Saudação e símbolo' : 'Símbolo, cor e saudação'}</h3><p>${
+          appearance.avatarImage
+            ? 'Escolha como o Aurora cumprimenta você. O símbolo e a cor só aparecem se você remover a foto.'
+            : 'Personalize o ícone do seu perfil e como o Aurora cumprimenta você.'
+        }</p></div><button
         type="button" class="btn sm"
         data-action="profile-appearance-reset" ${defaultProfileAppearance ? raw('hidden') : ''} ${profileControlsDisabled ? raw('disabled') : ''}>Restaurar padrão</button></div>
       <div class="profile-appearance-controls">
-        <div class="profile-appearance-option">
-          <span class="appearance-settings-label">Foto de perfil</span>
-          <div class="profile-avatar-upload-actions">
-            <button type="button" class="btn sm"
-              data-action="profile-avatar-choose" ${profileControlsDisabled ? raw('disabled') : ''}>${ui.profileImageBusy ? 'Preparando foto…' : 'Escolher foto'}</button>
-            ${
-              appearance.avatarImage
-                ? h`<button type="button" class="btn sm"
-              data-action="profile-avatar-adjust" ${profileControlsDisabled ? raw('disabled') : ''}>Ajustar enquadramento</button><button
-              type="button" class="btn sm"
-              data-action="profile-avatar-remove" ${profileControlsDisabled ? raw('disabled') : ''}>Remover foto</button>`
-                : ''
-            }
-            <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp"
-              data-profile-avatar-file hidden>
+        ${
+          appearance.avatarImage
+            ? h`<div class="profile-appearance-option"><span class="appearance-settings-label">Saudação</span><div
+          class="seg" role="group" aria-label="Estilo da saudação">${PROFILE_GREETING_STYLES.map(
+            ([id, label]) => h`<button type="button"
+          data-action="profile-appearance" data-k="greeting" data-v="${id}"
+          aria-pressed="${String(appearance.greeting === id)}" ${profileControlsDisabled ? raw('disabled') : ''}>${
+            id === 'dynamic' ? 'Por horário' : label
+          }</button>`,
+          )}</div></div>
+        <details class="profile-symbol-disclosure">
+          <summary>Símbolo e cor alternativos (caso remova a foto) ${icon('chevDown', 16)}</summary>
+          <div class="profile-symbol-disclosure-body">
+            <div class="profile-appearance-option"><span class="appearance-settings-label">Símbolo</span><div
+              class="profile-avatar-options" role="group"
+              aria-label="Símbolo do perfil">${PROFILE_AVATARS.map(
+                ([id, label]) => h`<button type="button"
+              class="profile-avatar-option" data-action="profile-appearance" data-k="avatar" data-v="${id}"
+              aria-label="${label}" title="${label}"
+              aria-pressed="${String(appearance.avatar === id)}">${icon(id, 20)}</button>`,
+              )}</div></div>
+            <div class="profile-appearance-option"><span class="appearance-settings-label">Cor</span><div
+              class="profile-avatar-colors" role="group"
+              aria-label="Cor do símbolo">${PROFILE_AVATAR_COLORS.map(
+                ([id, label]) => h`<button type="button"
+              class="profile-avatar-color" data-action="profile-appearance" data-k="avatarColor" data-v="${id}"
+              aria-label="${label}" title="${label}" aria-pressed="${String(appearance.avatarColor === id)}"><span
+              style="--profile-avatar-color:${PALETTES[id][1]}"
+              aria-hidden="true">${appearance.avatarColor === id ? icon('check', 13) : ''}</span></button>`,
+              )}</div></div>
           </div>
-          <p class="profile-avatar-upload-help">JPG, PNG ou WebP até 8 MB, sincronizada entre seus dispositivos.</p>
-          ${
-            ui.profileImageBusy
-              ? h`<p class="profile-avatar-upload-status" role="status"
-            aria-live="polite">Preparando foto…</p>`
-              : ''
-          }
-        </div>
-        <div class="profile-appearance-option"><span class="appearance-settings-label">Símbolo</span><div
+        </details>`
+            : h`<div class="profile-appearance-option"><span class="appearance-settings-label">Símbolo</span><div
           class="profile-avatar-options" role="group"
           aria-label="Símbolo do perfil">${PROFILE_AVATARS.map(
             ([id, label]) => h`<button type="button"
@@ -121,7 +154,7 @@ export function profileSettings(s) {
           class="profile-avatar-color" data-action="profile-appearance" data-k="avatarColor" data-v="${id}"
           aria-label="${label}" title="${label}" aria-pressed="${String(appearance.avatarColor === id)}"><span
           style="--profile-avatar-color:${PALETTES[id][1]}"
-          aria-hidden="true">${appearance.avatarColor === id ? icon('check', 12) : ''}</span></button>`,
+          aria-hidden="true">${appearance.avatarColor === id ? icon('check', 13) : ''}</span></button>`,
           )}</div></div>
         <div class="profile-appearance-option"><span class="appearance-settings-label">Saudação</span><div
           class="seg" role="group" aria-label="Estilo da saudação">${PROFILE_GREETING_STYLES.map(
@@ -130,7 +163,8 @@ export function profileSettings(s) {
           aria-pressed="${String(appearance.greeting === id)}" ${profileControlsDisabled ? raw('disabled') : ''}>${
             id === 'dynamic' ? 'Por horário' : label
           }</button>`,
-          )}</div></div>
+          )}</div></div>`
+        }
       </div>
     </section>
   </form>
@@ -183,7 +217,7 @@ export function accountSettings(s) {
       <div class="row account-resource-actions"><button type="button" class="btn sm"
         data-action="release-notes-open">${icon('sparkles', 15)}Novidades</button><button type="button" class="btn sm"
         data-legal-document="terms">Termos de Uso</button><button type="button" class="btn sm"
-        data-legal-document="privacy">Política de Privacidade</button><a class="btn ghost sm"
+        data-legal-document="privacy">Política de Privacidade</button><a class="btn sm"
         href="mailto:${CONTACT_EMAIL}">Falar com o Aurora</a></div>
       <details class="footer-faq account-faq" id="d-account-faq">
         <summary>Perguntas frequentes <span aria-hidden="true">${icon('chevDown', 16)}</span></summary>

@@ -96,7 +96,7 @@ export function finTools() {
       data-action="tx-bulk">${icon('list', 16)}Cadastrar vários</button><label
       class="btn sm fin-import-action">${icon('upload', 16)}Importar extrato<input type="file" class="sr"
       accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import"
-      aria-label="Importar extrato CSV ou OFX"></label><button type="button" class="btn ghost sm"
+      aria-label="Importar extrato CSV ou OFX"></label><button type="button" class="btn sm"
       data-action="fin-csv">${icon('download', 16)}<span>Exportar <span
       class="case-preserve">CSV</span></span></button></div></div>`;
 }

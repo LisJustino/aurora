@@ -70,7 +70,7 @@ export function txListHtml() {
       filtered ? 'Nenhum lançamento encontrado.' : 'Nenhum lançamento neste mês.',
       filtered
         ? 'Ajuste os filtros ou limpe a busca para ver outros lançamentos.'
-        : 'Quando registrar algo, ele aparecerá nesta lista.',
+        : 'Os lançamentos do mês aparecem aqui.',
       filtered
         ? h`<button type="button" class="btn primary" data-action="fin-filters-clear">Limpar filtros</button>`
         : h`<button type="button" class="btn primary"

@@ -69,7 +69,7 @@
   padding-inline: var(--space-3);
   border-color: transparent;
   background: transparent;
-  color: var(--accent);
+  color: var(--muted);
   font-weight: var(--weight-semibold);
   box-shadow: none;
 }

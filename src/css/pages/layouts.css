@@ -312,24 +312,14 @@
   letter-spacing: 0.07em;
 }
 .main[data-route="planejar"] .grp .gh .n {
-  display: inline-grid;
-  min-width: 21px;
-  height: 21px;
-  place-items: center;
-  padding-inline: 5px;
-  border-radius: var(--r-pill);
-  background: var(--soft2);
-  color: var(--accent);
+  color: var(--muted);
   font-size: var(--text-xs);
   letter-spacing: 0;
 }
 .main[data-route="planejar"] .grp .gh.bad {
   color: var(--bad);
 }
-.main[data-route="planejar"] .grp .gh.bad .n {
-  background: var(--bad-soft);
-  color: var(--bad);
-}
+
 /* Todos os grupos (Atrasadas, Próximas, Sem data…) num cartão só, separados por linhas. */
 .main[data-route="planejar"] .task-results-groups {
   gap: 0;

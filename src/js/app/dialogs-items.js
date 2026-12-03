@@ -30,9 +30,7 @@ export function dlgTask() {
     subs = d.subs || [],
     creating = d.create === true;
   return dlgWrap(
-    h`<div class="head task-dialog-head"><span class="task-dialog-mark"
-      aria-hidden="true">${icon(creating ? 'plus' : 'check', 20)}</span><div><p
-      class="task-dialog-eyebrow">${creating ? 'planejamento completo' : 'organize os detalhes'}</p><h2
+    h`<div class="head task-dialog-head"><div><h2
       id="dt">${creating ? 'Nova tarefa' : 'Editar tarefa'}</h2></div>${closeBtn}</div>
     <form id="dlgform" class="form task-form" data-form="dlg-task" novalidate>${dlgField(
       'Título',
@@ -113,7 +111,7 @@ export function dlgTask() {
       ? h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary"
         type="submit" form="dlgform">Adicionar tarefa</button>`
       : h`<button type="button" class="btn danger back" data-action="del-task-dlg"
-        aria-label="Excluir tarefa">${icon('trash', 18)}</button><button type="button" class="btn back"
+        aria-label="Excluir tarefa">${icon('trash', 18)}Excluir</button><button type="button" class="btn back"
         data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit"
         form="dlgform">Salvar</button>`,
     'task-dialog',

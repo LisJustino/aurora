@@ -336,8 +336,7 @@ export function renderHabitsView(dependencies) {
           class="habit-idea-tag">${tag.title}</span>`,
           )}</span>`
               : ''
-          }<span
-          class="habit-idea-cta">${icon('plus', 14)}Personalizar</span></span></button>`,
+          }</span></button>`,
           )}</div></section>`,
           )}</div>
         <button type="button" class="btn ghost sm habit-ideas-expand" data-action="habit-ideas-expand"

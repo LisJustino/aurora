@@ -67,9 +67,15 @@
 .home-message-count { text-align: right; }
 
 @media (width <= 700px) {
+  .home-layout-settings > .settings-section-heading {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--space-3);
+  }
   .home-layout-item { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .home-layout-controls { justify-content: flex-end; }
   .home-mode-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-mode-option { min-height: 64px; padding: var(--space-3); }
 }
 
 .settings-menu-heading {

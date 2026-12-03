@@ -4,11 +4,6 @@ import { isoDay, today } from '../utils/dates.js';
 import { filteredTasks as selectFilteredTasks } from '../features/planning/task-selection.js';
 import { filterAnnualPlanIdeas } from '../features/planning/annual-plan.js';
 import { SIMPLE_LIST_COLORS, simpleListColor, simpleListIcon } from '../features/planning/simple-lists.js';
-import {
-  renderGoogleCalendarPlanPanel,
-  renderPlanningView,
-  renderTaskCalendar,
-} from '../features/planning/view.js';
 import { norm, orderOf, plural } from './core.js';
 import { calendarAgenda, ymLabel } from './finance-view.js';
 import {
@@ -19,7 +14,7 @@ import {
 } from './google-agenda.js';
 import { taskRow } from './render.js';
 import { areaEmpty, areaPageTitle, cap, weeklyReviewView } from './shell.js';
-import { allTags, plannedTasks, S, ui, weekStartDay } from './state.js';
+import { allTags, plannedTasks, planningViewBundle, S, ui, weekStartDay } from './state.js';
 
 const FILTERS = [
   ['todas', 'Todas'],
@@ -100,7 +95,7 @@ export function taskListHtml() {
           <div class="overdue-bulk-actions">
             <button type="button" class="btn sm" data-action="tasks-reschedule-overdue"
               data-when="today">${icon('calendarCheck', 15)}Mover para hoje</button>
-            <button type="button" class="btn sm ghost" data-action="tasks-reschedule-overdue"
+            <button type="button" class="btn sm" data-action="tasks-reschedule-overdue"
               data-when="tomorrow">${icon('calendar', 15)}Para amanhã</button>
           </div>
         </div>`
@@ -353,6 +348,8 @@ export function taskListsHtml() {
   </section>`;
 }
 export function viewPlanejar() {
+  if (!planningViewBundle) return '';
+  const { renderGoogleCalendarPlanPanel, renderPlanningView, renderTaskCalendar } = planningViewBundle;
   return renderPlanningView({
     S,
     ui,

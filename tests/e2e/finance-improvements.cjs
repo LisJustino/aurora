@@ -66,7 +66,7 @@ const swipe = async (page, locator, direction) => {
     const fab = control?.querySelector('.finance-fab-trigger');
     const headerTrigger = document.querySelector('.header-actions .finance-header-trigger');
     const headerBounds = headerTrigger?.getBoundingClientRect();
-    return Math.abs(nav.bottom - (innerHeight - 8)) <= 1
+    return Math.abs(nav.bottom - innerHeight) <= 1
       && getComputedStyle(control).position === 'fixed'
       && getComputedStyle(fab).display === 'none'
       && headerBounds?.width >= 40 && headerBounds.height >= 40

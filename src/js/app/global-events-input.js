@@ -92,7 +92,7 @@ export function registerInputEvents() {
         name: $('#pname')?.value || '',
         preferredName: preferredInput?.value || '',
         sex: $('#psex')?.value || '',
-        age: $('#page')?.value || '',
+        age: $('#page')?.value ?? (S.settings.profile.age == null ? '' : String(S.settings.profile.age)),
         appearance: ui.profileDraft?.appearance || profileDraftFromSettings(S.settings).appearance,
       };
       ui.profileDraft = profileDraftHasChanges(draft, S.settings.profile, S.settings.prefs.profileAppearance)

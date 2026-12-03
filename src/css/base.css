@@ -91,13 +91,12 @@ h1, h2, h3 {
 }
 
 h1, h2 {
-  font-family: var(--font-editorial);
-  font-weight: var(--font-editorial-weight);
-  letter-spacing: var(--tracking-editorial);
-  font-variation-settings: "opsz" 32;
+  font-family: var(--font-h);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
 }
 
-h1 { font-size: var(--text-page-title); line-height: var(--leading-editorial); font-variation-settings: "opsz" 40; }
+h1 { font-size: var(--text-page-title); line-height: var(--leading-editorial); }
 h2 { font-size: var(--text-title); }
 h3 { font-size: var(--text-lg); }
 .wordmark i { color: var(--accent); font-style: normal; }

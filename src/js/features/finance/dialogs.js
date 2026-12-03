@@ -279,7 +279,7 @@ export function createFinanceDialogViews(dependencies) {
     </form>`,
       h`${
         edit
-          ? h`<button class="btn danger back" data-action="tx-del-dlg">${icon('trash', 18)}</button>`
+          ? h`<button class="btn danger back" data-action="tx-del-dlg">${icon('trash', 18)}Excluir</button>`
           : h`<button
         class="btn back" data-action="dlg-close">Cancelar</button>${
           canContinue

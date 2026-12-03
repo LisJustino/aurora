@@ -50,13 +50,13 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
               dialogShadow,
             };
           }, route === '/' ? '.public-hero' : '.home-head');
-          assert.deepEqual(styles.tokens, ['12px', '20px', '28px', '999px', 'none']);
-          assert.deepEqual(styles.aliases, ['12px', '12px', '12px', '28px']);
+          assert.deepEqual(styles.tokens, ['10px', '18px', '26px', '999px', 'none']);
+          assert.deepEqual(styles.aliases, ['10px', '10px', '10px', '26px']);
           assert.equal(styles.heroRadius, '0px', `${route} ${width}px ${theme}: destaque editorial sem cartão`);
           assert.equal(styles.heroShadow, 'none', `${route} ${width}px ${theme}: destaque sem elevação de cartão`);
-          assert.equal(styles.cardRadius, '20px', `${route} ${width}px ${theme}: painel da demonstração usa cartão compartilhado`);
+          assert.equal(styles.cardRadius, route.includes('preview') ? '14px' : '18px', `${route} ${width}px ${theme}: painel da demonstração usa cartão compartilhado`);
           assert.notEqual(styles.cardShadow, 'none', `${route} ${width}px ${theme}: painel usa elevação compartilhada`);
-          assert.equal(styles.dialogRadius, width < 900 ? '28px 28px 0px 0px' : '28px');
+          assert.equal(styles.dialogRadius, width < 900 ? '26px 26px 0px 0px' : '26px');
           assert.equal(styles.dialogShadow, styles.expected);
           themeShadows.push(styles.expected);
         }
@@ -83,11 +83,12 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
         await page.waitForFunction((expected) => document.querySelector('.main[data-route]')?.dataset.route === expected, route);
         await page.waitForFunction(() => {
           const heading = document.querySelector('.main > .page-title h1') || document.querySelector('.home-head h1');
-          return heading && getComputedStyle(heading).fontFamily.includes('Newsreader');
+          return heading && getComputedStyle(heading).fontFamily.includes('Figtree');
         });
         const cohesion = await page.evaluate(() => {
           const title = document.querySelector('.main > .page-title') || document.querySelector('.home-head');
           const heading = title.querySelector('h1');
+          const brand = document.querySelector('.brand .wordmark');
           const probe = document.createElement('span');
           probe.style.color = 'var(--accent)';
           document.body.append(probe);
@@ -96,6 +97,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
           const selectedTab = document.querySelector('.fin-section-menu .tab[aria-selected="true"]');
           return {
             font: getComputedStyle(heading).fontFamily,
+            brandFont: brand ? getComputedStyle(brand).fontFamily : '',
             bodyFont: getComputedStyle(document.body).fontFamily,
             background: getComputedStyle(title).backgroundColor,
             borderBottom: getComputedStyle(title).borderBottomStyle,
@@ -104,7 +106,8 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
             overflow: document.documentElement.scrollWidth > innerWidth,
           };
         });
-        assert.ok(cohesion.font.includes('Newsreader'), `${route} ${width}px: tipografia editorial Newsreader`);
+        assert.ok(cohesion.font.includes('Figtree'), `${route} ${width}px: títulos em Figtree`);
+        assert.ok(cohesion.brandFont.includes('Newsreader'), `${route} ${width}px: marca aurora. em Newsreader`);
         assert.ok(cohesion.bodyFont.includes('Figtree'), `${route} ${width}px: tipografia operacional Figtree`);
         assert.equal(cohesion.background, 'rgba(0, 0, 0, 0)', `${route} ${width}px: cabeçalho aberto`);
         assert.equal(cohesion.borderBottom, 'solid', `${route} ${width}px: divisor editorial`);
@@ -143,7 +146,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
     console.log(await page.locator('#status').textContent());
 
     await page.goto(`${base}/?preview#inicio`);
-    await page.locator('.home-quick-mark').waitFor();
+    await page.locator('.home-quick-card').waitFor();
     for (const width of [360, 390, 768, 1024, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       for (const theme of ['light', 'dark']) {
@@ -155,13 +158,13 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
           });
           return {
             nav: sizes('.nav a.nav-item .ni'),
-            home: sizes('.home-quick-mark, .home-tool-icon'),
+            home: sizes('.home-tool-icon'),
             current: document.querySelectorAll('.nav a.nav-item[aria-current="page"]').length,
             overflow: document.documentElement.scrollWidth > innerWidth,
           };
         });
         assert.ok(layout.nav.length > 0 && layout.nav.every(([w, h]) => ['24px','32px','40px'].includes(w) && w === h), `${width}px ${theme}: ícones de navegação`);
-        assert.ok(layout.home.length > 0 && layout.home.every(([w, h]) => (w === '40px' || w === '44px') && w === h), `${width}px ${theme}: ícones do Início`);
+        assert.ok(layout.home.every(([w, h]) => (w === '40px' || w === '44px') && w === h), `${width}px ${theme}: ícones do Início`);
         assert.equal(layout.current, 1, `${width}px ${theme}: uma área atual`);
         assert.equal(layout.overflow, false, `${width}px ${theme}: sem rolagem horizontal`);
         await page.keyboard.press('Tab');

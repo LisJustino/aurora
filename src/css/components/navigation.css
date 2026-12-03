@@ -80,12 +80,12 @@
 .nav-item[aria-current="page"] .tab-period { color: var(--accent); }
 .nav-item:focus-visible { outline-offset: -3px; }
 
-/* O cabeçalho integra-se ao fundo no topo e ganha superfície elevada durante a rolagem sem alterar altura. */
+/* Cabeçalho aterrado com borda fina e superfície translúcida limpa. */
 .topbar {
   min-height: var(--topbar-height);
-  padding-block: 10px;
-  border-bottom-color: transparent;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  padding-block: 8px;
+  border-bottom-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   box-shadow: var(--elev-0);
   -webkit-backdrop-filter: blur(var(--header-blur)) saturate(1.1);
   backdrop-filter: blur(var(--header-blur)) saturate(1.1);
@@ -97,17 +97,18 @@
 
 :root[data-scrolled="true"] .topbar {
   border-bottom-color: var(--line);
-  background: color-mix(in srgb, var(--surface-strong) 92%, transparent);
+  background: color-mix(in srgb, var(--surface-strong) 96%, transparent);
   box-shadow: var(--elev-1);
 }
 
 .wordmark { font-size: var(--text-title); }
 .brand .wordmark i { color: var(--accent); }
-.account-public-header .wordmark { display: none; }
 
 html[data-scroll-locked="true"] .app > .topbar,
 html[data-scroll-locked="true"] .public-site > .public-topbar {
-  transform: translate(var(--scroll-lock-offset-x), var(--scroll-lock-offset-y));
+  position: relative;
+  top: var(--scroll-lock-offset-y);
+  left: var(--scroll-lock-offset-x);
 }
 
 .topbar .nav a {

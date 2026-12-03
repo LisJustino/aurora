@@ -49,10 +49,10 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--ink);
-  font-family: var(--font-editorial);
+  font-family: var(--font-brand);
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-editorial);
+  letter-spacing: -.02em;
   text-decoration: none;
 }
 
@@ -91,7 +91,7 @@
 
 .legal-document h1 {
   margin: 0 0 var(--space-5);
-  font-size: var(--text-display);
+  font-size: var(--text-page-title);
   line-height: var(--leading-tight);
 }
 

@@ -1,48 +1,40 @@
 export const CURATED_RELEASE = Object.freeze({
-  id: '2026-11-26',
-  dateLabel: '26 de novembro',
+  id: '2026-12-02',
+  dateLabel: '2 de dezembro',
   title: 'O que há de novo no Aurora',
   intro: 'Preparamos melhorias para deixar sua rotina mais simples de acompanhar no celular e no computador.',
   items: Object.freeze([
     Object.freeze({
-      icon: 'sparkles',
+      icon: 'check',
       badge: 'Novidade',
       tone: 'new',
-      title: 'Hábitos mais fáceis de controlar',
+      title: 'Listas em Planejar de cara nova',
       description:
-        'Edite, pule o dia, pause ou abra o histórico direto pelo menu ⋯ em cada hábito, e veja os hábitos de outros dias na mesma tela.',
+        'Cada lista tem seu cartão. Edite nomes e itens direto, adicione observações, reordene e mova itens entre listas.',
     }),
     Object.freeze({
-      icon: 'droplet',
+      icon: 'sparkles',
       badge: 'Melhoria',
       tone: 'improvement',
-      title: 'Água e registro de outros dias',
+      title: 'Visual mais limpo',
       description:
-        'Acompanhe sua meta de água em um único cartão e marque vários hábitos de uma data anterior de uma só vez.',
-    }),
-    Object.freeze({
-      icon: 'sliders',
-      badge: 'Melhoria',
-      tone: 'improvement',
-      title: 'Menu de Ajustes mais prático no celular',
-      description:
-        'Toque na barra no topo de Ajustes para abrir todas as seções organizadas por grupo, sem precisar rolar para o lado.',
+        'Início, Planejar, Finanças, Hábitos, Ciclo e Perfil com menos repetição e mais espaço para o que importa.',
     }),
     Object.freeze({
       icon: 'help',
-      badge: 'Novidade',
-      tone: 'new',
-      title: 'Guias “Como usar?” refeitos',
+      badge: 'Melhoria',
+      tone: 'improvement',
+      title: 'Privacidade e termos atualizados',
       description:
-        'Toque no ícone ? no canto superior direito de qualquer área para conhecer tudo o que você pode fazer ali, com dicas rápidas.',
+        'A Política de Privacidade e os Termos de Uso foram revisados. Você encontra os dois em Ajustes → Conta e ajuda.',
     }),
     Object.freeze({
       icon: 'calendarCheck',
-      badge: 'Correção',
-      tone: 'fix',
-      title: 'Resumo do dia mais preciso',
+      badge: 'Melhoria',
+      tone: 'improvement',
+      title: 'Carregamento mais leve',
       description:
-        'A tela inicial agora contabiliza corretamente tarefas de hoje, atrasadas e concluídas, inclusive quando a data é escolhida no celular.',
+        'Partes do app agora são carregadas só quando necessário.',
     }),
   ]),
 });

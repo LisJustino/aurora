@@ -9,7 +9,7 @@
   color: var(--muted);
   font: var(--weight-bold) var(--text-meta)/1.4 var(--font);
 }
-.gh .n { padding: 1px 8px; border-radius: var(--r-pill); background: var(--soft2); color: var(--ink); font-size: var(--text-xs); }
+.gh .n { color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); }
 .gh.bad { color: var(--bad); }
 
 .task .tt {
@@ -106,6 +106,20 @@
 .task-icon-picker label > span { display: grid; min-height: var(--control-md); place-items: center; border: 1px solid var(--line); border-radius: var(--r-group); background: var(--surface); color: var(--ink); cursor: pointer; }
 .task-icon-picker input:checked + span { border-color: var(--accent); background: var(--soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .task-icon-picker input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (width < 700px) {
+  .task-icon-picker {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .task-icon-picker::-webkit-scrollbar { display: none; }
+  .task-icon-picker label {
+    flex: 0 0 44px;
+    scroll-snap-align: start;
+  }
+}
 
 .chk {
   display: grid;
@@ -418,16 +432,12 @@ details.card:not([open]) { gap: 0; }
   .tile.water { grid-column: auto; }
 }
 
-.task .meta { font-size: var(--text-xs); }
+.task .meta { gap: var(--space-1) var(--space-3); font-size: var(--text-xs); }
+/* Metadados em texto simples; só atraso, hoje e prioridade alta ganham cor. */
 .task .meta-chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 22px;
-  padding-inline: 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface-soft);
   color: var(--muted);
   max-width: min(45vw, 22ch);
   overflow: hidden;
@@ -436,17 +446,8 @@ details.card:not([open]) { gap: 0; }
 }
 .task .meta-chip .ic { flex: none; }
 .task .meta-chip.m-bad,
-.task .meta-chip.m-hi { border-color: color-mix(in srgb, var(--bad) 24%, var(--line)); }
-.task .meta-chip.m-warn { border-color: color-mix(in srgb, var(--warn) 24%, var(--line)); }
-.task .meta-chip.m-bad,
-.task .meta-chip.m-hi {
-  background: var(--bad-soft);
-  color: var(--bad);
-}
-.task .meta-chip.m-warn {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
+.task .meta-chip.m-hi { color: var(--bad); }
+.task .meta-chip.m-warn { color: var(--warn); }
 .task .meta-overflow {
   border-color: transparent;
   background: var(--soft2);

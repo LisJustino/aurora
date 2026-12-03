@@ -10,7 +10,6 @@ import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { animateProgressRings, captureProgressRings, prefersReducedMotion } from '../utils/motion.js';
 import { MAX_CYCLE_PERIOD_DAYS } from '../features/cycle/period.js';
 import { HOME_AREA_COLORS, homeAreaColorValue, normalizeHomeAreaColors } from '../features/home/personalization.js';
-import { isNativeApp } from '../utils/platform.js';
 import { habitIsSkipped } from '../features/habits/model.js';
 import { paletteColors } from '../features/appearance/palettes.js';
 import { renderTaskRow } from '../features/planning/task-row.js';
@@ -19,14 +18,14 @@ import { syncNativeAppearance, updateAppIconBadge } from '../services/native-exp
 import { CYCLE_CONTRACEPTION_METHODS, CYCLE_TEST_RESULTS } from '../features/cycle/log.js';
 import { CAT_ICONS, CATEGORY_ICON_LABELS, LIST_COLORS, PRIO } from './core.js';
 import { CYC, CYC_ICON, CYC_OPTION_ICON, CYC_SHORT_LABEL, cycLabel } from './cycle.js';
-import { closeBtn, confirmInDialog, dlgField, dlgWrap, profileSetupComplete, renderDialog } from './dialogs.js';
+import { closeBtn, dlgField, dlgWrap, profileSetupComplete, renderDialog } from './dialogs.js';
 import { anticipationCandidates } from './finance-dialogs.js';
 import { recById } from './finance-extras.js';
 import { accById, accName, accountOptionLabel, isCredit } from './finance-view.js';
 import { tick } from './global-events.js';
 import { requestHabitsTemplate } from './habits.js';
 import { habitCompletedFor } from './home.js';
-import { Persist, saveSlices } from './persistence.js';
+import { saveSlices } from './persistence.js';
 import { toast } from './samples-backup.js';
 import { ROUTES, SETTINGS_SECTIONS, settingsTabId } from './settings.js';
 import {
@@ -47,11 +46,9 @@ import {
   cycleModulesPromise,
   financeDialogViews,
   financeModulesPromise,
+  planningModulesPromise,
+  planningViewBundle,
   profileAutosaveTimer,
-  pwaApplying,
-  pwaRegistration,
-  pwaReloading,
-  pwaSupportPromise,
   pwaUpdateAutoBlocked,
   renderedRoute,
   routeScrollPositions,
@@ -62,17 +59,18 @@ import {
   setEstimatedCyclePhase,
   setFinanceDialogViews,
   setFinanceModulesPromise,
+  setFinancePanelViews,
   setFinancePrivacyNotice,
+  setPlanningModulesPromise,
+  setPlanningViewBundle,
   setProfileAutosaveTimer,
-  setPwaApplying,
-  setPwaRegistration,
-  setPwaReloading,
-  setPwaSupportPromise,
-  setPwaUpdateAutoBlocked,
   setRenderCycleView,
   setRenderedRoute,
   setRenderFinanceView,
-  settingsDraftDirty,
+  setSettingsModulesPromise,
+  setSettingsViewBundle,
+  settingsModulesPromise,
+  settingsViewBundle,
   plannedTasks,
   settingsView,
   syncState,
@@ -80,6 +78,19 @@ import {
   topCategoryNames,
   ui,
 } from './state.js';
+import { applyPwaUpdate, hasUnsavedPwaChanges, registerPwaSupport, renderPwaUpdateNotice } from './pwa-update.js';
+import { describeDialogOpener, restoreDialogOpener } from './dialog-opener.js';
+import { isScrollStrip, markScrollEdges, updateScrollEdge } from './scroll-edges.js';
+export {
+  applyPwaUpdate,
+  registerPwaSupport,
+  renderPwaUpdateNotice,
+  describeDialogOpener,
+  restoreDialogOpener,
+  isScrollStrip,
+  markScrollEdges,
+  updateScrollEdge,
+};
 
 // Tarefas (reuso)
 export function taskRow(t, reviewNextWeek = false, homeNextStep = false) {
@@ -170,35 +181,6 @@ export function accessibilityOption(id, action, label, description, pressed) {
     class="accessibility-option-copy"><b>${label}</b><small>${description}</small></span><span
     class="accessibility-state" aria-hidden="true">${pressed ? 'Ativado' : 'Desativado'}</span></button>`;
 }
-export function describeDialogOpener(target, { viaPointer = false } = {}) {
-  if (!(target instanceof HTMLElement) || target === document.body || target === document.documentElement) return null;
-  return {
-    element: target,
-    viaPointer: Boolean(viaPointer),
-    tag: target.tagName,
-    id: target.id,
-    data: { ...target.dataset },
-    label: target.getAttribute('aria-label'),
-    href: target.getAttribute('href'),
-    text: target.textContent.trim().replace(/\s+/g, ' '),
-  };
-}
-export function restoreDialogOpener(opener) {
-  if (!opener || opener.viaPointer) return;
-  let target = opener.element?.isConnected ? opener.element : null;
-  if (!target && opener.id) target = document.getElementById(opener.id);
-  if (!target) {
-    const candidates = $$('#app button, #app a[href], #app input, #app select, #app textarea, #app [tabindex]');
-    target = candidates.find((candidate) => {
-      if (candidate.tagName !== opener.tag) return false;
-      if (opener.label && candidate.getAttribute('aria-label') !== opener.label) return false;
-      if (opener.href && candidate.getAttribute('href') !== opener.href) return false;
-      if (opener.text && candidate.textContent.trim().replace(/\s+/g, ' ') !== opener.text) return false;
-      return Object.entries(opener.data).every(([key, value]) => candidate.dataset[key] === value);
-    });
-  }
-  target?.focus({ preventScroll: true });
-}
 function cycleDataConsentGate() {
   return h`${pageTitle('Ciclo')}
     <section class="card cycle-consent-card" aria-labelledby="cycle-consent-title">
@@ -240,20 +222,6 @@ function fitListItemFields(root) {
   });
 }
 
-// Abas e filtros que rolam para o lado: marca qual borda ainda esconde conteúdo.
-const SCROLL_STRIPS = '.tabs, .scroll-x, .scroll-fade-x, .main[data-route="planejar"] .chips';
-export function updateScrollEdge(strip) {
-  const max = strip.scrollWidth - strip.clientWidth;
-  if (max <= 2) return void strip.removeAttribute('data-scroll-edge');
-  const atStart = strip.scrollLeft <= 2;
-  const atEnd = strip.scrollLeft >= max - 2;
-  strip.dataset.scrollEdge = atStart ? 'end' : atEnd ? 'start' : 'both';
-}
-export function markScrollEdges(root) {
-  root.querySelectorAll(SCROLL_STRIPS).forEach(updateScrollEdge);
-}
-export const isScrollStrip = (el) => el instanceof Element && el.matches(SCROLL_STRIPS);
-
 export function render() {
   if (!ui.preview && !S.settings.prefs.sample) {
     const day = today();
@@ -275,6 +243,8 @@ export function render() {
   if (routeChanged && !reducedMotion) setRouteDirection(renderedRoute, ui.route);
   if (routeChanged && !reducedMotion && typeof document.startViewTransition === 'function') {
     const transition = document.startViewTransition(() => renderApp(true, true));
+    transition.ready.catch(() => {});
+    transition.updateCallbackDone.catch(() => {});
     transition.finished.catch(() => {}).finally(clearRouteDirection);
     return;
   }
@@ -414,139 +384,6 @@ function renderApp(routeChanged, viewTransition) {
   }
   tick();
 }
-function hasUnsavedPwaChanges() {
-  return settingsDraftDirty() || Boolean(ui.profileDraft) || Boolean(ui.dlg) || ui.persistFailed.size > 0;
-}
-export function renderPwaUpdateNotice() {
-  let notice = $('#pwa-update-notice');
-  if (!ui.pwaUpdateAvailable || ui.pwaUpdateDismissed || ui.dlg) {
-    notice?.remove();
-    return;
-  }
-  if (notice) return;
-  notice = document.createElement('section');
-  notice.id = 'pwa-update-notice';
-  notice.className = 'pwa-update-notice';
-  notice.setAttribute('role', 'status');
-  notice.setAttribute('aria-label', 'Atualização do Aurora disponível');
-  const message = document.createElement('p');
-  message.textContent = 'Nova versão disponível. Atualize quando terminar o que estiver fazendo.';
-  const actions = document.createElement('div');
-  actions.className = 'pwa-update-actions';
-  const dismiss = document.createElement('button');
-  dismiss.type = 'button';
-  dismiss.className = 'btn back';
-  dismiss.dataset.action = 'pwa-update-dismiss';
-  dismiss.textContent = 'Agora não';
-  const apply = document.createElement('button');
-  apply.type = 'button';
-  apply.className = 'btn primary';
-  apply.dataset.action = 'pwa-update-apply';
-  apply.textContent = 'Atualizar';
-  actions.append(dismiss, apply);
-  notice.append(message, actions);
-  document.body.append(notice);
-}
-function watchPwaRegistration(registration) {
-  setPwaRegistration(registration);
-  let announcedWorker = null;
-  const announceWaitingWorker = () => {
-    const waiting = registration.waiting;
-    if (!waiting || !navigator.serviceWorker.controller || waiting === announcedWorker) return;
-    announcedWorker = waiting;
-    ui.pwaUpdateAvailable = true;
-    ui.pwaUpdateDismissed = false;
-    setPwaUpdateAutoBlocked(false);
-    renderPwaUpdateNotice();
-    void applyPwaUpdate({ automatic: true });
-  };
-  registration.addEventListener('updatefound', () => {
-    const installing = registration.installing;
-    installing?.addEventListener('statechange', () => {
-      if (installing.state === 'installed') announceWaitingWorker();
-    });
-  });
-  announceWaitingWorker();
-  const checkForUpdate = () => {
-    if (document.visibilityState !== 'hidden') {
-      void registration.update().catch((error) => {
-        console.warn('O Aurora não conseguiu verificar se há uma atualização disponível.', error);
-      });
-    }
-  };
-  window.addEventListener('focus', checkForUpdate);
-  document.addEventListener('visibilitychange', checkForUpdate);
-}
-export function registerPwaSupport() {
-  if (
-    !import.meta.env.PROD ||
-    import.meta.env.VITE_PWA_ENABLED === 'false' ||
-    isNativeApp() ||
-    !('serviceWorker' in navigator)
-  )
-    return Promise.resolve(null);
-  if (!pwaSupportPromise) {
-    setPwaSupportPromise(
-      (async () => {
-        try {
-          const registration = await navigator.serviceWorker.register('/service-worker.js');
-          watchPwaRegistration(registration);
-          await navigator.serviceWorker.ready;
-          return registration;
-        } catch (error) {
-          setPwaSupportPromise(null);
-          console.error('O Aurora não conseguiu iniciar o suporte offline.', error);
-          return null;
-        }
-      })(),
-    );
-  }
-  return pwaSupportPromise;
-}
-export async function applyPwaUpdate({ automatic = false } = {}) {
-  if (pwaReloading || pwaApplying) return;
-  if (!automatic) setPwaUpdateAutoBlocked(false);
-  const waiting = pwaRegistration?.waiting;
-  if (!waiting) {
-    ui.pwaUpdateAvailable = false;
-    renderPwaUpdateNotice();
-    if (!automatic) toast('Não há uma atualização aguardando. Tente recarregar o app mais tarde.', 'info');
-    return;
-  }
-  if (hasUnsavedPwaChanges()) {
-    if (automatic) return;
-    if (
-      !(await confirmInDialog(
-        'Há alterações que ainda não foram salvas. Aplicar a atualização pode descartá-las. Deseja continuar?',
-      ))
-    )
-      return;
-  }
-  setPwaApplying(true);
-  try {
-    if (Persist.store && !(await Persist.flush())) {
-      setPwaUpdateAutoBlocked(true);
-      toast('A atualização foi adiada porque não foi possível confirmar os dados salvos. Tente novamente.', 'error');
-      return;
-    }
-    setPwaReloading(true);
-    const button = $('[data-action="pwa-update-apply"]');
-    if (button) {
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-    }
-    navigator.serviceWorker.addEventListener(
-      'controllerchange',
-      () => {
-        window.location.reload();
-      },
-      { once: true },
-    );
-    waiting.postMessage({ type: 'SKIP_WAITING' });
-  } finally {
-    setPwaApplying(false);
-  }
-}
 export function setToast(msg, tone, undo) {
   toastController.show(msg, tone, undo);
 }
@@ -616,8 +453,14 @@ function loadFinanceModules() {
   if (financeDialogViews) return Promise.resolve();
   setFinanceModulesPromise(
     financeModulesPromise ||
-      Promise.all([import('../features/finance/dialogs.js'), import('../features/finance/view.js')])
-        .then(([dialogs, view]) => {
+      Promise.all([
+        import('../features/finance/dialogs.js'),
+        import('../features/finance/view.js'),
+        import('./finance-view-accounts.js'),
+        import('./finance-view-planning.js'),
+        import('./finance-view-reports.js'),
+      ])
+        .then(([dialogs, view, accounts, planning, reports]) => {
           setFinanceDialogViews(
             dialogs.createFinanceDialogViews({
               ui,
@@ -645,6 +488,11 @@ function loadFinanceModules() {
           );
           setFinancePrivacyNotice(view.financePrivacyNotice);
           setRenderFinanceView(view.renderFinanceView);
+          setFinancePanelViews({
+            contas: accounts.finContasCartoes,
+            planejamento: planning.finPlanejamento,
+            relatorios: reports.finRel,
+          });
         })
         .catch((error) => {
           setFinanceModulesPromise(null);
@@ -652,6 +500,49 @@ function loadFinanceModules() {
         }),
   );
   return financeModulesPromise;
+}
+function loadPlanningModules() {
+  if (planningViewBundle) return Promise.resolve();
+  setPlanningModulesPromise(
+    planningModulesPromise ||
+      import('../features/planning/view.js')
+        .then((view) => {
+          setPlanningViewBundle({
+            renderGoogleCalendarPlanPanel: view.renderGoogleCalendarPlanPanel,
+            renderPlanningView: view.renderPlanningView,
+            renderTaskCalendar: view.renderTaskCalendar,
+          });
+        })
+        .catch((error) => {
+          setPlanningModulesPromise(null);
+          throw error;
+        }),
+  );
+  return planningModulesPromise;
+}
+function loadSettingsModules() {
+  if (settingsViewBundle) return Promise.resolve();
+  setSettingsModulesPromise(
+    settingsModulesPromise ||
+      Promise.all([
+        import('../features/settings/view.js'),
+        import('./settings-appearance.js'),
+        import('./settings-home.js'),
+      ])
+        .then(([view, appearance, home]) => {
+          setSettingsViewBundle({
+            renderSettingsView: view.renderSettingsView,
+            aparencia: appearance.aparencia,
+            homeSettings: home.homeSettings,
+            areasNavigationSettings: home.areasNavigationSettings,
+          });
+        })
+        .catch((error) => {
+          setSettingsModulesPromise(null);
+          throw error;
+        }),
+  );
+  return settingsModulesPromise;
 }
 function loadCycleModules() {
   if (cycleDialogViews) return Promise.resolve();
@@ -692,7 +583,15 @@ function loadCycleModules() {
 }
 export function preloadInitialRouteModule() {
   const route = routeFromLocation(location, new Set(Object.keys(ROUTES))).route;
-  if (route === 'financas') {
+  if (route === 'planejar') {
+    void loadPlanningModules().catch((error) => {
+      console.warn('Aurora: não foi possível antecipar o carregamento de Planejar.', error);
+    });
+  } else if (route === 'config') {
+    void loadSettingsModules().catch((error) => {
+      console.warn('Aurora: não foi possível antecipar o carregamento de Ajustes.', error);
+    });
+  } else if (route === 'financas') {
     void loadFinanceModules().catch((error) => {
       console.warn('Aurora: não foi possível antecipar o carregamento de Finanças.', error);
     });
@@ -707,6 +606,12 @@ export function preloadInitialRouteModule() {
 export function preloadEnabledRouteModules() {
   const preload = () => {
     if (!accountSession || navigator.onLine === false) return;
+    void loadPlanningModules().catch((error) => {
+      console.warn('Aurora: não foi possível preparar Planejar para a próxima navegação.', error);
+    });
+    void loadSettingsModules().catch((error) => {
+      console.warn('Aurora: não foi possível preparar Ajustes para a próxima navegação.', error);
+    });
     if (areaOn('finances')) {
       void loadFinanceModules().catch((error) => {
         console.warn('Aurora: não foi possível preparar Finanças para a próxima navegação.', error);
@@ -761,7 +666,7 @@ export function onRoute() {
     toast(
       hasProfileSex
         ? 'Ciclo está disponível apenas para mulheres.'
-        : 'Preencha sua identidade de gênero em Ajustes → Seu perfil. Ciclo está disponível apenas para mulheres.',
+        : 'Preencha sua identidade de gênero em Ajustes → Meu perfil. Ciclo está disponível apenas para mulheres.',
       'info',
     );
   }
@@ -777,6 +682,36 @@ export function onRoute() {
         console.error('Aurora: não foi possível carregar a área de Ciclo.', error);
         history.replaceState(null, '', '/inicio');
         toast('Não foi possível carregar Ciclo. Atualize a página e tente novamente.', 'error');
+      });
+    return;
+  }
+  if (resolved.route === 'planejar' && !planningViewBundle) {
+    const stopSkeleton = scheduleRouteSkeleton();
+    void loadPlanningModules()
+      .then(() => {
+        stopSkeleton();
+        if (routeFromLocation(location, new Set(Object.keys(ROUTES))).route === 'planejar') onRoute();
+      })
+      .catch((error) => {
+        if (stopSkeleton()) render();
+        console.error('Aurora: não foi possível carregar a área de Planejar.', error);
+        history.replaceState(null, '', '/inicio');
+        toast('Não foi possível carregar Planejar. Atualize a página e tente novamente.', 'error');
+      });
+    return;
+  }
+  if (resolved.route === 'config' && !settingsViewBundle) {
+    const stopSkeleton = scheduleRouteSkeleton();
+    void loadSettingsModules()
+      .then(() => {
+        stopSkeleton();
+        if (routeFromLocation(location, new Set(Object.keys(ROUTES))).route === 'config') onRoute();
+      })
+      .catch((error) => {
+        if (stopSkeleton()) render();
+        console.error('Aurora: não foi possível carregar os Ajustes.', error);
+        history.replaceState(null, '', '/inicio');
+        toast('Não foi possível carregar Ajustes. Atualize a página e tente novamente.', 'error');
       });
     return;
   }

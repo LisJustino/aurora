@@ -9,7 +9,7 @@ const footerWithSuggestions = renderFooterContent({ suggestionForm: true });
 const suggestionForms = [...footerWithSuggestions.matchAll(/<form class="footer-suggestion-form"[\s\S]*?<\/form>/g)]
   .map(([form]) => form);
 const sharedSuggestionForm = renderSuggestionForm().match(/<form class="footer-suggestion-form"[\s\S]*?<\/form>/)?.[0];
-assert.equal(CONTACT_EMAIL, 'lisjustino@gmail.com');
+assert.equal(CONTACT_EMAIL, 'contato@aurora-rotinas.com.br');
 assert.equal(suggestionForms.length, 2);
 assert.equal(suggestionForms[0], suggestionForms[1]);
 assert.equal(suggestionForms[0], sharedSuggestionForm);

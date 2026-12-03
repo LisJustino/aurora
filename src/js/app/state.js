@@ -428,7 +428,12 @@ export let cycleModulesPromise = null;
 export let financeDialogViews = null;
 export let financePrivacyNotice = null;
 export let renderFinanceView = null;
+export let financePanelViews = null;
 export let financeModulesPromise = null;
+export let planningViewBundle = null;
+export let planningModulesPromise = null;
+export let settingsViewBundle = null;
+export let settingsModulesPromise = null;
 export let renderedRoute = null;
 export const routeScrollPositions = new Map();
 export function setS(value) {
@@ -541,8 +546,33 @@ export function setRenderFinanceView(value) {
   return value;
 }
 
+export function setFinancePanelViews(value) {
+  financePanelViews = value;
+  return value;
+}
+
 export function setFinanceModulesPromise(value) {
   financeModulesPromise = value;
+  return value;
+}
+
+export function setPlanningViewBundle(value) {
+  planningViewBundle = value;
+  return value;
+}
+
+export function setPlanningModulesPromise(value) {
+  planningModulesPromise = value;
+  return value;
+}
+
+export function setSettingsViewBundle(value) {
+  settingsViewBundle = value;
+  return value;
+}
+
+export function setSettingsModulesPromise(value) {
+  settingsModulesPromise = value;
   return value;
 }
 
