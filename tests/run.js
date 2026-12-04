@@ -113,6 +113,7 @@ import {
   estimateWaterGoal,
   isValidWaterGoalMl,
   normalizeWaterHabit,
+  parseQuickWaterCapture,
   parseWaterMl,
   parseWaterWeightKg,
   waterGoalFromName,
@@ -138,6 +139,7 @@ import {
 } from '../src/js/features/profile/model.js';
 import { isProfileAvatarImageData, PROFILE_AVATAR_MAX_BYTES } from '../src/js/features/profile/avatar-image.js';
 import { canAccessCycle } from '../src/js/features/cycle/access.js';
+import { isLikelyQuickFinanceCapture } from '../src/js/features/finance/quick-entry.js';
 import { habitCreatedOn, habitStartedOnOrBefore, isValidHabitCreatedAt } from '../src/js/features/habits/dates.js';
 import {
   defaultHomeLayout,
@@ -386,8 +388,8 @@ test('Movimentações financeiras oferece apenas a lista de lançamentos', () =>
 
 test('Planejar mantém listas e Calendário acessíveis junto às outras visualizações', () => {
   const renderPlan = (planView) => renderPlanningView({
-    S: { settings: { prefs: { annualPlans: {} } } },
-    ui: { planView, filters: { f: 'todas', q: '', sort: 'prazo' } },
+    S: { tasks: [], settings: { lists: [{ name: 'Livros', color: '#8e7bb8' }], prefs: { annualPlans: {} } } },
+    ui: { planView, annualYear: '2026', filters: { f: 'todas', q: '', sort: 'prazo' } },
     filterOptions: [],
     allTags: () => [],
     areaPageTitle: (_route, _title, action) => h`<header>${action}</header>`,
@@ -399,7 +401,7 @@ test('Planejar mantém listas e Calendário acessíveis junto às outras visuali
     taskListsHtml: () => '<section>Lista de compras</section>',
   }).s;
   const html = renderPlan('revisao');
-  const expectedViews = ['lista', 'listas', 'calendario', 'revisao', 'anual'];
+  const expectedViews = ['lista', 'listas', 'anual', 'calendario', 'revisao'];
   const taskTabIndex = html.indexOf('id="plan-tab-lista"');
   const annualTabIndex = html.indexOf('id="plan-tab-anual"');
   const calendarTabIndex = html.indexOf('id="plan-tab-calendario"');
@@ -461,7 +463,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     openCompleted: false,
     financeAccountsCount: 0,
     showHomeBlock: () => true,
-    homeBlockStyle: (id) => `style="order:${defaultBlockOrder.indexOf(id)}"`,
+    homeBlockOrder: defaultBlockOrder,
   };
   const renderers = {
     areaGuideButton: () => '',
@@ -492,14 +494,18 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   if (html.includes('Mais do Início') || html.includes('class="home-extras"')) {
     throw new Error('A Home não deve exibir a seção Mais do Início.');
   }
-  if (quickIndex < 0 || todayIndex < 0 || habitsIndex < 0 || summaryIndex < 0
-    || ![
-      ['home-today-block', 'today'],
-      ['home-habits-block', 'habits'],
-      ['card surface-open home-quick-card', 'quick'],
-    ].every(([className, id]) => html.includes(`class="${className}" style="order:${defaultBlockOrder.indexOf(id)}"`))
-    || !summaryHtml.includes(`class="home-day-summary card" style="order:${defaultBlockOrder.indexOf('summary')}"`)) {
-    throw new Error('A Home deve aplicar a ordem configurada aos blocos.');
+  const reversedHtml = flatHtml(
+    renderHomeView({ ...model, homeBlockOrder: ['quick', 'today', 'habits', 'summary'] }, renderers).s,
+  );
+  if (
+    quickIndex < 0
+    || todayIndex < 0
+    || habitsIndex < 0
+    || summaryIndex < 0
+    || !(todayIndex < habitsIndex && habitsIndex < quickIndex)
+    || !(reversedHtml.indexOf('class="card surface-open home-quick-card"') < reversedHtml.indexOf('class="home-today-block"'))
+  ) {
+    throw new Error('A Home deve aplicar a ordem configurada aos blocos no DOM.');
   }
   if (!summaryHtml.includes('aria-label="Tarefas, 2 de 3 feitas"')
     || !summaryHtml.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
@@ -2445,7 +2451,7 @@ test('o tema padrão do Aurora é claro', () => {
   equal(LOOK_DEFAULT.mode, 'light');
 });
 
-test('a tela inicial acompanha o tema do sistema até a aparência da conta carregar', () => {
+test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no padrão claro', () => {
   const attributes = {};
   const root = {
     style: {},
@@ -2456,9 +2462,15 @@ test('a tela inicial acompanha o tema do sistema até a aparência da conta carr
     matches: true,
     addEventListener(_name, listener) { this.listener = listener; },
   };
+  const storage = new Map();
   const browserWindow = {
     matchMedia: () => systemTheme,
     addEventListener() {},
+    localStorage: {
+      getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => storage.set(key, String(value)),
+      removeItem: (key) => storage.delete(key),
+    },
   };
   let manifestHref = 'https://aurora.test/manifest.webmanifest';
   const manifest = {
@@ -2479,18 +2491,21 @@ test('a tela inicial acompanha o tema do sistema até a aparência da conta carr
         if (selector === 'meta[name="apple-mobile-web-app-status-bar-style"]') return statusBar;
         return null;
       },
+      querySelectorAll() { return []; },
     },
   });
 
-  equal(attributes['data-theme'], 'dark');
-  equal(root.style.colorScheme, 'dark');
-  equal(root.style.backgroundColor, '#121110');
-  equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
-
-  browserWindow.auroraManifestTheme.setMode('light');
+  // Sem modo salvo, segue o padrão claro do Aurora mesmo se o sistema estiver em modo escuro.
   equal(attributes['data-theme'], 'light');
+  equal(root.style.colorScheme, 'light');
   equal(root.style.backgroundColor, '#f6f4f0');
   equal(manifestHref, 'https://aurora.test/manifest-light.webmanifest');
+
+  browserWindow.auroraManifestTheme.setMode('dark');
+  equal(attributes['data-theme'], 'dark');
+  equal(root.style.backgroundColor, '#121110');
+  equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
+  equal(storage.get('aurora.theme-mode'), 'dark');
 
   browserWindow.auroraManifestTheme.setMode('auto');
   equal(attributes['data-theme'], 'dark');
@@ -2567,31 +2582,47 @@ test('foto de perfil aceita apenas imagem JPEG dentro do limite salvo', () => {
   equal(Object.hasOwn(normalizeProfileAppearance({ avatarImage: 'invalid' }), 'avatarImage'), false);
 });
 
-test('Ciclo só é acessível para mulheres, exceto na demonstração fictícia', () => {
-  equal(canAccessCycle({ sex: '' }), false);
-  equal(canAccessCycle({ sex: 'm' }), false);
-  equal(canAccessCycle({ sex: 'nb' }), false);
-  equal(canAccessCycle({ sex: 'n' }), false);
+test('Ciclo pode ser ativado livremente por qualquer perfil sem gate de gênero', () => {
+  equal(canAccessCycle({ sex: '' }), true);
+  equal(canAccessCycle({ sex: 'm' }), true);
+  equal(canAccessCycle({ sex: 'nb' }), true);
+  equal(canAccessCycle({ sex: 'n' }), true);
   equal(canAccessCycle({ sex: 'f' }), true);
   equal(canAccessCycle({ sex: '' }, true), true);
 });
 
-test('Home só oferece Ciclo nas áreas opcionais para perfis elegíveis', () => {
+test('captura rápida do Início identifica finanças sem falso positivo em tarefas', () => {
+  equal(isLikelyQuickFinanceCapture('mercado 85,50'), true);
+  equal(isLikelyQuickFinanceCapture('almoço R$ 42'), true);
+  equal(isLikelyQuickFinanceCapture('+freela 300'), true);
+  equal(isLikelyQuickFinanceCapture('gastei 35 farmácia'), true);
+  equal(isLikelyQuickFinanceCapture('recebi 500 consultoria'), true);
+  equal(isLikelyQuickFinanceCapture('revisar apresentação amanhã 14h'), false);
+  equal(isLikelyQuickFinanceCapture('comprar 2 livros'), false);
+  equal(isLikelyQuickFinanceCapture('pagar boleto dia 15'), false);
+  equal(isLikelyQuickFinanceCapture('consulta 85,50 #compromisso'), false);
+});
+
+test('captura rápida do Início identifica água sem falso positivo em tarefas', () => {
+  equal(parseQuickWaterCapture('água 300ml'), 300);
+  equal(parseQuickWaterCapture('agua 500'), 500);
+  equal(parseQuickWaterCapture('beber 250ml'), 250);
+  equal(parseQuickWaterCapture('agua 1,5l'), 1500);
+  equal(parseQuickWaterCapture('300ml de água'), 300);
+  equal(parseQuickWaterCapture('400ml'), 400);
+  equal(parseQuickWaterCapture('comprar 2 garrafas'), null);
+  equal(parseQuickWaterCapture('mercado 85,50'), null);
+  equal(parseQuickWaterCapture('água 300ml #compromisso'), null);
+});
+
+test('Home e onboarding oferecem Ciclo como área opcional sem gate de gênero', () => {
   const source = readAppSource();
   const start = source.indexOf('function areaTiles() {');
   const end = source.indexOf('\n}\n', start);
   if (start < 0 || end <= start) throw new Error('Não foi possível localizar as áreas opcionais da Home.');
   const areaTiles = source.slice(start, end);
-  if (!areaTiles.includes('canAccessCycle(S.settings.profile, ui.preview)')) {
-    throw new Error('A Home não deve oferecer Ciclo para perfis sem acesso à área.');
-  }
-  const onboardingStart = source.indexOf('function dlgOnboard() {');
-  const onboardingEnd = source.indexOf('\nfunction dlgExport()', onboardingStart);
-  if (onboardingStart < 0 || onboardingEnd <= onboardingStart) throw new Error('Não foi possível localizar o onboarding.');
-  const onboarding = source.slice(onboardingStart, onboardingEnd);
-  const flatOnboarding = flatCode(onboarding);
-  equal(flatOnboarding.includes(flatCode("ONBOARDING_NEEDS.filter((need) => need.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview))")), true);
-  equal(flatOnboarding.includes(flatCode("ONBOARDING_AREAS.filter((area) => area.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview))")), true);
+  equal(areaTiles.includes("['cycle', 'heart']"), true);
+  equal(source.includes('Ciclo está disponível apenas para mulheres'), false);
 });
 
 test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () => {

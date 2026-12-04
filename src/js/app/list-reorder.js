@@ -88,6 +88,12 @@ export function registerListReorder() {
   document.addEventListener('pointercancel', (event) => {
     if (drag && event.pointerId === drag.pointerId) finish(false);
   });
+  document.addEventListener('lostpointercapture', (event) => {
+    if (drag && event.pointerId === drag.pointerId) finish(false);
+  });
+  window.addEventListener('blur', () => {
+    if (drag) finish(false);
+  });
   document.addEventListener('keydown', (event) => {
     const handle = event.target instanceof Element ? event.target.closest('.list-item-handle') : null;
     if (!handle || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;

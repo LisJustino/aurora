@@ -10,6 +10,8 @@ import {
   parseSimpleListItems,
   simpleListNameKey,
 } from '../features/planning/simple-lists.js';
+import { isLikelyQuickFinanceCapture } from '../features/finance/quick-entry.js';
+import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
 import { parseQuickDate } from '../features/planning/quick-date.js';
 import { isTime, norm, parseTags } from './core.js';
 import { dlgClose } from './dialogs.js';
@@ -17,9 +19,18 @@ import { homeFirstTaskSlices } from './home.js';
 import { commit, saveSlices, saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { render } from './render.js';
 import { findTask, mkTask, toast } from './samples-backup.js';
-import { fieldError } from './shell.js';
+import { areaOn, fieldError } from './shell.js';
 import { S, ui } from './state.js';
 import { parseQuickPriority } from './forms-parse.js';
+
+let homeQuickFinanceHandler = null;
+export function registerHomeQuickFinance(handler) {
+  homeQuickFinanceHandler = handler;
+}
+let homeQuickWaterHandler = null;
+export function registerHomeQuickWater(handler) {
+  homeQuickWaterHandler = handler;
+}
 
 export const TASK_FORMS = {
   'planning-list-create': (form, data) => {
@@ -39,10 +50,15 @@ export const TASK_FORMS = {
     }
     const snapshot = snapshotSlices(['settings']);
     const color = SIMPLE_LIST_COLORS[(S.settings.lists || []).length % SIMPLE_LIST_COLORS.length].value;
-    S.settings.lists = [...(S.settings.lists || []), { name, color }];
+    const rawFolder = String(data.get('folder') || '')
+      .trim()
+      .slice(0, 30);
+    S.settings.lists = [...(S.settings.lists || []), { name, color, ...(rawFolder ? { folder: rawFolder } : {}) }];
     ui.taskListName = name;
     ui.taskListOpen = true;
     ui.creatingTaskList = false;
+    ui.listQuery = '';
+    ui.listFilter = 'all';
     if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a criação da lista')) return;
     render();
     requestAnimationFrame(() => document.querySelector('#planning-list-item-title')?.focus());
@@ -80,6 +96,19 @@ export const TASK_FORMS = {
   'home-quick-task': (f, d) => {
     const title = String(d.get('title') || '').trim();
     if (!title) return toast('Escreva uma tarefa.', 'info');
+    const waterMl = areaOn('habits') ? parseQuickWaterCapture(title) : null;
+    if (waterMl && homeQuickWaterHandler?.(waterMl)) {
+      requestAnimationFrame(() => $('#home-quick-title-input')?.focus({ preventScroll: true }));
+      return;
+    }
+    if (
+      areaOn('finances') &&
+      S.finance.accounts.length > 0 &&
+      isLikelyQuickFinanceCapture(title) &&
+      homeQuickFinanceHandler?.(title, { focusSelector: '#home-quick-title-input', silentInvalid: true })
+    ) {
+      return;
+    }
     // Prioridade vem do texto: “!” ou “!alta”, “!baixa”. Compromisso é a etiqueta #compromisso.
     const quick = parseQuickPriority(title);
     const priority = quick.priority;

@@ -4,7 +4,8 @@ import { today, longDate } from '../utils/dates.js';
 import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { filterWeightInput } from '../features/profile/weight.js';
 import { HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
-import { parseQuickFinanceEntry } from '../features/finance/quick-entry.js';
+import { isLikelyQuickFinanceCapture, parseQuickFinanceEntry } from '../features/finance/quick-entry.js';
+import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
 import { parseQuickDate } from '../features/planning/quick-date.js';
 import { LIST_COLORS, OTHER_BANK, findBankByName } from './core.js';
 import {
@@ -20,10 +21,10 @@ import { accById, accountDisplayName, isCredit, txListHtml } from './finance-vie
 import { SETTINGS_INPUT_CHANGES, CHANGES } from './forms.js';
 import { updateHabitIdeaFilters } from './habits.js';
 import { listArr } from './onboarding.js';
-import { taskListHtml, updateAnnualIdeaFilters } from './planning.js';
+import { listItemsBodyHtml, taskListHtml, updateAnnualIdeaFilters } from './planning.js';
 import { render } from './render.js';
 import { firstName, profileDraftFromSettings, profileDraftHasChanges, trashResultsHtml } from './settings.js';
-import { profileGreeting } from './shell.js';
+import { areaOn, profileGreeting } from './shell.js';
 import { ui, S, scheduleProfileAutosave, categoryMatch } from './state.js';
 
 export function registerInputEvents() {
@@ -70,6 +71,11 @@ export function registerInputEvents() {
         .map((option) => option.trim())
         .filter(Boolean);
     }
+    if (el instanceof HTMLInputElement && el.hasAttribute('data-cycle-search') && ui.dlg?.type === 'cycle-log') {
+      ui.cycleLogSearch = el.value;
+      render();
+      return;
+    }
     const changeKey = el.dataset && el.dataset.change;
     if (SETTINGS_INPUT_CHANGES.has(changeKey) && CHANGES[changeKey]) CHANGES[changeKey](el);
     const isTransactionCategoryField = ui.dlg?.type === 'tx' && ['category', 'subcategory'].includes(el.dataset?.dlg);
@@ -80,6 +86,7 @@ export function registerInputEvents() {
       !opensCategoryDialog &&
       el instanceof Element &&
       el.closest('#dlg') &&
+      !el.hasAttribute('data-no-dirty') &&
       el.matches('input:not([type="file"]),textarea,select')
     )
       ui.dlg.dirty = true;
@@ -217,13 +224,48 @@ export function registerInputEvents() {
       }
     }
     if (el.id === 'home-quick-title-input') {
-      const date = parseQuickDate(el.value, today());
       const preview = $('#home-quick-date-preview');
-      if (preview)
+      const rawValue = el.value.trim();
+      let handledSpecial = false;
+      const waterMl = rawValue && areaOn('habits') ? parseQuickWaterCapture(rawValue) : null;
+      if (waterMl && preview) {
+        preview.textContent = `Hidratação · +${waterMl.toLocaleString('pt-BR')} mL`;
+        preview.dataset.kind = 'water';
+        handledSpecial = true;
+      } else if (
+        rawValue &&
+        areaOn('finances') &&
+        S.finance.accounts.length > 0 &&
+        isLikelyQuickFinanceCapture(rawValue)
+      ) {
+        const outDefaults = recentTransactionDefaults('out');
+        const inDefaults = recentTransactionDefaults('in');
+        const parsed = parseQuickFinanceEntry(rawValue, {
+          todayIso: today(),
+          accounts: S.finance.accounts,
+          accountDisplayName,
+          isCredit,
+          guessCategory,
+          defaultOutAccountId: outDefaults.accountId,
+          defaultInAccountId: inDefaults.accountId,
+        });
+        if (parsed.valid && preview) {
+          const moneyStr = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+            parsed.cents / 100,
+          );
+          preview.textContent = `Finanças · ${parsed.kind === 'in' ? '+' : '-'}${moneyStr} · ${parsed.category}`;
+          preview.dataset.kind = 'finance';
+          handledSpecial = true;
+        }
+      }
+      if (!handledSpecial && preview) {
+        const date = parseQuickDate(el.value, today());
+        delete preview.dataset.kind;
         preview.textContent =
           date.error || `${date.date === today() ? 'Hoje' : longDate(date.date)}${date.time ? ` · ${date.time}` : ''}`;
+      }
       const submit = el.form?.querySelector('button[type="submit"]');
-      if (submit) submit.disabled = !el.value.trim();
+      if (submit) submit.disabled = !rawValue;
     }
     if (el.id === 'finance-quick-input') {
       const outDefaults = recentTransactionDefaults('out');
@@ -292,6 +334,11 @@ export function registerInputEvents() {
       ui.filters.q = el.value;
       const r = $('#task-results');
       if (r) r.innerHTML = taskListHtml().s;
+    }
+    if (el.dataset.input === 'list-search') {
+      ui.listQuery = el.value;
+      const body = $('#list-items-body');
+      if (body && ui.taskListName) body.innerHTML = listItemsBodyHtml(ui.taskListName).s;
     }
     if (el.dataset.input === 'habit-ideas-search') {
       ui.habitIdeaQuery = el.value;

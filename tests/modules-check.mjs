@@ -1,9 +1,13 @@
 // Confere se todos os módulos de src/js carregam juntos: sintaxe válida, caminhos de import
 // que existem, nomes importados que o outro arquivo realmente exporta e nenhum ciclo novo.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { dirname, relative, resolve } from "node:path";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 const root = resolve(import.meta.dirname, "..");
 const srcDir = resolve(root, "src/js");
@@ -91,15 +95,31 @@ function resolveSpecifier(file, specifier) {
   return null;
 }
 
+const syntaxErrors = new Map();
+const concurrency = Math.min(12, Math.max(4, availableParallelism()));
+let nextIndex = 0;
+await Promise.all(
+  Array.from({ length: Math.min(concurrency, files.length) }, async () => {
+    while (nextIndex < files.length) {
+      const file = files[nextIndex++];
+      try {
+        await execFileAsync(process.execPath, ["--check", file], {
+          encoding: "utf8",
+        });
+      } catch (error) {
+        const stderr = typeof error?.stderr === "string" ? error.stderr : "";
+        const reason =
+          stderr.split("\n").find((line) => /Error/.test(line)) ??
+          "erro de sintaxe";
+        syntaxErrors.set(file, reason.trim());
+      }
+    }
+  }),
+);
+
 for (const file of files) {
-  const check = spawnSync(process.execPath, ["--check", file], {
-    encoding: "utf8",
-  });
-  if (check.status !== 0) {
-    const reason =
-      check.stderr.split("\n").find((line) => /Error/.test(line)) ??
-      "erro de sintaxe";
-    problems.push(`${show(file)}: ${reason.trim()}`);
+  if (syntaxErrors.has(file)) {
+    problems.push(`${show(file)}: ${syntaxErrors.get(file)}`);
     continue;
   }
 

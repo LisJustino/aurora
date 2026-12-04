@@ -27,6 +27,24 @@ export function parseWaterMl(value) {
   return Number.isSafeInteger(ml) && ml >= 1 && ml <= 10000 ? ml : null;
 }
 
+export function parseQuickWaterCapture(input) {
+  const raw = String(input ?? '').trim();
+  if (!raw || /(?:^|\s)(?:#compromisso\b|r\$\s*\d)/i.test(raw)) return null;
+  const match =
+    raw.match(
+      /^(?:[áa]gua|beber(?:\s+[áa]gua)?|hidrata[çc][ãa]o|copo(?:\s+d[e']?\s*[áa]gua)?)\s+(\d+(?:[.,]\d{1,2})?)\s*(ml|l|litros?)?$/i,
+    ) ||
+    raw.match(/^(\d+(?:[.,]\d{1,2})?)\s*(ml|l|litros?)\s+(?:de\s+)?(?:[áa]gua|hidrata[çc][ãa]o)$/i) ||
+    raw.match(/^(\d{2,4})\s*(ml)$/i);
+  if (!match) return null;
+  const numeric = Number(match[1].replace(',', '.'));
+  const unit = (match[2] || '').toLowerCase();
+  if (!Number.isFinite(numeric) || numeric <= 0) return null;
+  const ml = unit.startsWith('l') ? Math.round(numeric * 1000) : Math.round(numeric);
+  if (!Number.isInteger(ml) || ml < 50 || ml > 5000) return null;
+  return ml;
+}
+
 export function waterGoalFromName(name, fallback = 2000) {
   const match = String(name ?? '').match(/(\d[\d. ]*)\s*mL\/dia/i);
   const goal = match ? Number(match[1].replace(/\D/g, '')) : fallback;

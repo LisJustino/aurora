@@ -25,6 +25,7 @@ const loadCss = async (url, seen = new Set()) => {
 const seenCss = new Set();
 const files = [
   ...await loadCss('/src/css/main.css', seenCss),
+  ...await loadCss('/src/css/auth.css', seenCss),
   ...await loadCss('/src/css/public.css', seenCss),
 ];
 const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '');

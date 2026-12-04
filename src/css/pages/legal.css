@@ -52,7 +52,7 @@
   font-family: var(--font-brand);
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
-  letter-spacing: -.02em;
+  letter-spacing: -.03em;
   text-decoration: none;
 }
 
@@ -73,7 +73,7 @@
 
 .legal-document {
   box-sizing: border-box;
-  width: min(100% - var(--space-4) * 2, 820px);
+  width: min(100% - var(--space-4) * 2, 680px);
   margin: var(--space-7) auto;
   padding: clamp(var(--space-4), 5vw, var(--space-7));
   border: 1px solid var(--border-card);
@@ -107,10 +107,12 @@
 .legal-summary,
 .legal-index {
   margin: var(--space-5) 0;
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-control);
-  background: var(--surface-soft);
+  padding: var(--space-4) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
 }
 .legal-summary ul,
 .legal-index ol {
@@ -123,6 +125,7 @@
 
 .legal-document p,
 .legal-document li {
+  max-width: 65ch;
   color: var(--muted);
   font-size: var(--text-base);
   line-height: var(--leading-relaxed);

@@ -58,6 +58,17 @@ export const addMonths = (key, amount) => {
   return dk(date);
 };
 
+export const shiftMonth = (ym, n) => {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+};
+
+export const ymLabel = (ym) => {
+  const [y, m] = ym.split('-').map(Number);
+  return `${MESES_L[m - 1]} de ${y}`;
+};
+
 /**
  * Whole calendar days between two keys (`a - b`). Rounded so DST shifts don't matter.
  * @param {DayKey} a

@@ -36,29 +36,30 @@
   --on-btn: #fff;
   --on-solid: #fff; /* texto/ícone sobre cor sólida (círculos, selos, cores de área) */
 
-  /* Canvas e superfícies */
-  --bg: #f6f4f0;
+  /* Canvas e superfícies (respondem suavemente à paleta escolhida em --p) */
+  --bg: color-mix(in srgb, var(--p) 6%, #f7f6f4);
   --canvas-initial: #f6f4f0;
   --loading-canvas-dark: #121110;
-  --bg-strong: #ece8e1;
+  --bg-strong: color-mix(in srgb, var(--p) 10%, #efede9);
   --surface: #ffffff;
   --surface-strong: #ffffff;
   --surface-raised: #ffffff;
-  --surface-soft: #f2efe9;
+  --surface-soft: color-mix(in srgb, var(--p) 7%, #f5f4f2);
   --surface-hover: var(--surface-soft);
   --surface-press: var(--soft);
   --surface-chip: color-mix(in srgb, var(--surface-strong) 84%, transparent);
   --surface-chip-active-base: var(--surface-strong);
-  --surface-chip-active-tint: 0%;
-  --soft: color-mix(in srgb, var(--p) 9%, var(--surface));
-  --soft2: color-mix(in srgb, var(--p) 16%, var(--surface));
-  --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
-  --hero-home: color-mix(in srgb, var(--p) 4%, var(--surface));
-  --brand-surface: color-mix(in srgb, var(--p) 5%, var(--surface));
-  --brand-surface-strong: color-mix(in srgb, var(--p) 19%, var(--surface));
+  --surface-chip-active-tint: 12%;
+  --soft: color-mix(in srgb, var(--p) 12%, var(--surface));
+  --soft2: color-mix(in srgb, var(--p) 20%, var(--surface));
+  --hero: color-mix(in srgb, var(--p) 10%, var(--surface-strong));
+  --hero-home: color-mix(in srgb, var(--p) 6%, var(--surface));
+  --brand-surface: color-mix(in srgb, var(--p) 7%, var(--surface));
+  --brand-surface-strong: color-mix(in srgb, var(--p) 20%, var(--surface));
   --on-hero-home: var(--ink);
   --on-hero: var(--ink);
   --ambient-glow: 30%;
+  --app-glow: 16%;
   --ambient-warmth: color-mix(in srgb, #f2be92 32%, transparent);
 
   /* Texto */
@@ -70,12 +71,12 @@
   --line-strong: #7b736a;
   --line2: var(--line-strong);
   --border-subtle: var(--line);
-  --border-card: rgba(31, 29, 27, .075);
+  --border-card: color-mix(in srgb, var(--p) 14%, rgba(31, 29, 27, .07));
   --border-chip: var(--line);
-  --border-hover: color-mix(in srgb, var(--accent) 32%, var(--line));
+  --border-hover: color-mix(in srgb, var(--accent) 34%, var(--line));
   --ring: color-mix(in srgb, var(--p) 62%, #fff);
-  --focus-soft: color-mix(in srgb, var(--p) 18%, transparent);
-  --focus: #68423e;
+  --focus-soft: color-mix(in srgb, var(--p) 20%, transparent);
+  --focus: color-mix(in srgb, var(--accent) 82%, var(--ink));
   --focus-ring-width: 3px;
   --scrim: color-mix(in srgb, var(--ink) 40%, transparent);
 
@@ -111,9 +112,9 @@
   --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 92%);
   --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 22%);
   --btn-surface-shadow: 0 1px 2px rgb(24 20 16 / 5%);
-  --seg-track: color-mix(in srgb, var(--bg-strong) 84%, var(--surface));
+  --seg-track: color-mix(in srgb, var(--p) 9%, var(--bg-strong));
   --seg-thumb: var(--surface-strong);
-  --seg-thumb-border: rgba(31, 29, 27, .07);
+  --seg-thumb-border: color-mix(in srgb, var(--accent) 18%, rgba(31, 29, 27, .07));
   --seg-thumb-shadow: 0 1px 3px rgb(24 20 16 / 8%), 0 1px 1px rgb(24 20 16 / 4%);
   --shadow: var(--elev-2);
   --shadow-sm: var(--elev-1);
@@ -122,11 +123,11 @@
   --focus-ring-shadow: 0 0 0 4px var(--focus-soft);
   --current-control-shadow: inset 0 0 0 1px var(--accent);
 
-  /* Famílias tipográficas: Figtree em toda a plataforma + Newsreader exclusivamente na marca aurora. */
+  /* Famílias tipográficas: Figtree na interface e Newsreader nos títulos editoriais. */
   --font-sans: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-readable: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-brand: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-editorial: var(--font-sans);
+  --font-brand: var(--font-sans);
+  --font-editorial: "Newsreader", Georgia, "Times New Roman", serif;
   --font: var(--font-sans);
   --font-h: var(--font-sans);
 
@@ -216,25 +217,26 @@
   --text-timer: clamp(2.75rem, 12vw, 4rem);
   --text-chart-label: clamp(.5rem, 2.4vw, var(--text-xs));
 
-  /* Pesos, entrelinhas e espaçamento entre letras */
+  /* Pesos (calibrados para a fonte variável Figtree), entrelinhas e espaçamento */
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-semibold: 600;
-  --weight-bold: 700;
-  --font-editorial-weight: var(--weight-bold);
+  --weight-semibold: 575;
+  --weight-bold: 650;
+  --font-editorial-weight: var(--weight-semibold);
   --leading-none: 1;
   --leading-compact: 1.05;
   --leading-editorial: 1.12;
   --leading-tight: 1.2;
   --leading-snug: 1.25;
   --leading-heading: 1.35;
-  --leading-body: 1.5;
-  --leading-relaxed: 1.6;
+  --leading-body: 1.55;
+  --leading-relaxed: 1.65;
   --tracking-none: 0;
-  --tracking-tight: -.025em;
+  --tracking-tight: -.026em;
+  --tracking-snug: -.014em;
   --tracking-editorial: var(--tracking-tight);
-  --tracking-normal: -.005em;
-  --tracking-wide: .08em;
+  --tracking-normal: 0;
+  --tracking-wide: .07em;
 
   /* Layout, controles, movimento e camadas */
   --content-width: 1040px;
@@ -283,27 +285,27 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #121110;
-  --bg-strong: #191715;
-  --surface: #1e1c1a;
-  --surface-strong: #221f1d;
-  --surface-raised: #2b2724;
-  --surface-soft: #191715;
+  --bg: color-mix(in srgb, var(--p) 5%, #121110);
+  --bg-strong: color-mix(in srgb, var(--p) 8%, #191715);
+  --surface: color-mix(in srgb, var(--p) 4%, #1e1c1a);
+  --surface-strong: color-mix(in srgb, var(--p) 5%, #221f1d);
+  --surface-raised: color-mix(in srgb, var(--p) 8%, #2b2724);
+  --surface-soft: color-mix(in srgb, var(--p) 7%, #191715);
   --surface-chip: color-mix(in srgb, var(--surface) 88%, var(--bg));
   --surface-chip-active-base: var(--surface-raised);
-  --surface-chip-active-tint: 16%;
+  --surface-chip-active-tint: 20%;
   --ink: #f3f0ec;
   --muted: #c2bcb4;
   --line: rgba(242, 236, 228, 0.09);
   --line-strong: #8d857c;
-  --border-card: color-mix(in srgb, var(--ink) 9%, transparent);
+  --border-card: color-mix(in srgb, var(--p) 14%, color-mix(in srgb, var(--ink) 8%, transparent));
   --border-chip: rgba(242, 236, 228, 0.14);
-  --accent: color-mix(in srgb, var(--p) 72%, #fff);
-  --soft: color-mix(in srgb, var(--p) 12%, var(--surface));
-  --soft2: color-mix(in srgb, var(--p) 20%, var(--surface));
-  --ring: color-mix(in srgb, var(--p) 72%, #fff);
-  --focus-soft: color-mix(in srgb, var(--p) 24%, transparent);
-  --focus: #edc6bc;
+  --accent: color-mix(in srgb, var(--p) 74%, #fff);
+  --soft: color-mix(in srgb, var(--p) 15%, var(--surface));
+  --soft2: color-mix(in srgb, var(--p) 24%, var(--surface));
+  --ring: color-mix(in srgb, var(--p) 74%, #fff);
+  --focus-soft: color-mix(in srgb, var(--p) 26%, transparent);
+  --focus: color-mix(in srgb, var(--p) 72%, #fff);
   --scrim: rgb(0 0 0 / 58%);
   --ok: #8bd0a6;
   --ok-soft: #1d3026;
@@ -317,47 +319,48 @@
   --area-finances: #8fcea0;
   --area-cycle: #d997bd;
   --priority-low: #8ccddd;
-  --hero: color-mix(in srgb, var(--p) 5%, var(--surface-strong));
-  --hero-home: color-mix(in srgb, var(--p) 6%, var(--surface));
-  --brand-surface: color-mix(in srgb, var(--p) 9%, var(--surface));
+  --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
+  --hero-home: color-mix(in srgb, var(--p) 8%, var(--surface));
+  --brand-surface: color-mix(in srgb, var(--p) 11%, var(--surface));
   --elev-1: 0 1px 2px rgb(0 0 0 / 28%), 0 4px 12px -4px rgb(0 0 0 / 34%);
   --elev-2: 0 8px 20px -4px rgb(0 0 0 / 44%), 0 20px 44px -12px rgb(0 0 0 / 54%);
   --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
   --ambient-glow: 24%;
+  --app-glow: 14%;
   --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
   --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);
   --btn-surface-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-  --seg-track: color-mix(in srgb, var(--bg) 55%, var(--bg-strong));
+  --seg-track: color-mix(in srgb, var(--p) 8%, var(--bg));
   --seg-thumb: var(--surface-raised);
-  --seg-thumb-border: color-mix(in srgb, var(--ink) 12%, transparent);
+  --seg-thumb-border: color-mix(in srgb, var(--accent) 26%, transparent);
   --seg-thumb-shadow: 0 1px 3px rgb(0 0 0 / 48%), 0 1px 1px rgb(0 0 0 / 28%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: #121110;
+    --bg: color-mix(in srgb, var(--p) 5%, #121110);
     --canvas-initial: var(--loading-canvas-dark);
-    --bg-strong: #191715;
-    --surface: #1e1c1a;
-    --surface-strong: #221f1d;
-    --surface-raised: #2b2724;
-    --surface-soft: #191715;
+    --bg-strong: color-mix(in srgb, var(--p) 8%, #191715);
+    --surface: color-mix(in srgb, var(--p) 4%, #1e1c1a);
+    --surface-strong: color-mix(in srgb, var(--p) 5%, #221f1d);
+    --surface-raised: color-mix(in srgb, var(--p) 8%, #2b2724);
+    --surface-soft: color-mix(in srgb, var(--p) 7%, #191715);
     --surface-chip: color-mix(in srgb, var(--surface) 88%, var(--bg));
     --surface-chip-active-base: var(--surface-raised);
-    --surface-chip-active-tint: 16%;
+    --surface-chip-active-tint: 20%;
     --ink: #f3f0ec;
     --muted: #c2bcb4;
     --line: rgba(242, 236, 228, 0.09);
     --line-strong: #8d857c;
-    --border-card: color-mix(in srgb, var(--ink) 9%, transparent);
+    --border-card: color-mix(in srgb, var(--p) 14%, color-mix(in srgb, var(--ink) 8%, transparent));
     --border-chip: rgba(242, 236, 228, 0.14);
-    --accent: color-mix(in srgb, var(--p) 72%, #fff);
-    --soft: color-mix(in srgb, var(--p) 12%, var(--surface));
-    --soft2: color-mix(in srgb, var(--p) 20%, var(--surface));
-    --ring: color-mix(in srgb, var(--p) 72%, #fff);
-    --focus-soft: color-mix(in srgb, var(--p) 24%, transparent);
-    --focus: #edc6bc;
+    --accent: color-mix(in srgb, var(--p) 74%, #fff);
+    --soft: color-mix(in srgb, var(--p) 15%, var(--surface));
+    --soft2: color-mix(in srgb, var(--p) 24%, var(--surface));
+    --ring: color-mix(in srgb, var(--p) 74%, #fff);
+    --focus-soft: color-mix(in srgb, var(--p) 26%, transparent);
+    --focus: color-mix(in srgb, var(--p) 72%, #fff);
     --scrim: rgb(0 0 0 / 58%);
     --ok: #8bd0a6;
     --ok-soft: #1d3026;
@@ -371,25 +374,27 @@
     --area-finances: #8fcea0;
     --area-cycle: #d997bd;
     --priority-low: #8ccddd;
-    --hero: color-mix(in srgb, var(--p) 5%, var(--surface-strong));
-    --hero-home: color-mix(in srgb, var(--p) 6%, var(--surface));
-    --brand-surface: color-mix(in srgb, var(--p) 9%, var(--surface));
+    --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
+    --hero-home: color-mix(in srgb, var(--p) 8%, var(--surface));
+    --brand-surface: color-mix(in srgb, var(--p) 11%, var(--surface));
     --elev-1: 0 1px 2px rgb(0 0 0 / 28%), 0 4px 12px -4px rgb(0 0 0 / 34%);
     --elev-2: 0 8px 20px -4px rgb(0 0 0 / 44%), 0 20px 44px -12px rgb(0 0 0 / 54%);
     --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
     --ambient-glow: 24%;
+    --app-glow: 14%;
     --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
     --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);
     --btn-surface-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-    --seg-track: color-mix(in srgb, var(--bg) 55%, var(--bg-strong));
+    --seg-track: color-mix(in srgb, var(--p) 8%, var(--bg));
     --seg-thumb: var(--surface-raised);
-    --seg-thumb-border: color-mix(in srgb, var(--ink) 12%, transparent);
+    --seg-thumb-border: color-mix(in srgb, var(--accent) 26%, transparent);
     --seg-thumb-shadow: 0 1px 3px rgb(0 0 0 / 48%), 0 1px 1px rgb(0 0 0 / 28%);
   }
 }
 
 :root[data-contrast="high"] {
   --ambient-glow: 0%;
+  --app-glow: 0%;
   --ambient-warmth: transparent;
   --muted: #403840;
   --line: rgb(75 58 68 / 58%);
@@ -418,6 +423,12 @@
   --priority-low: #a6e7f5;
 }
 
+/* Fonte do sistema no modo leitura fácil usa pesos discretos padrão */
+:root[data-readable="true"] {
+  --weight-semibold: 600;
+  --weight-bold: 700;
+}
+
 /* Densidade compacta global dirigida por tokens */
 :root[data-density="compact"] {
   --section-gap: var(--space-4);
@@ -432,7 +443,14 @@
   --dialog-padding-compact: var(--space-3);
 }
 
-:is(.main, .nav-item, .dlg-back)[data-route="planejar"] { --area: var(--area-plan); }
+@media (pointer: coarse), (width <= 700px) {
+  :root {
+    --control-sm: var(--target-size);
+  }
+}
+
+:is(.main, .nav-item, .dlg-back)[data-route="planejar"],
+:is(.main, .nav-item, .dlg-back)[data-route="listas"] { --area: var(--area-plan); }
 :is(.main, .nav-item, .dlg-back)[data-route="habitos"] { --area: var(--area-habits); }
 :is(.main, .nav-item, .dlg-back)[data-route="agua"] { --area: var(--area-water); }
 :is(.main, .nav-item, .dlg-back)[data-route="financas"] { --area: var(--area-finances); }

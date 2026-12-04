@@ -9,6 +9,7 @@ function routeParts(value) {
 
 function canonicalRoute(route) {
   if (route === 'agua') return 'habitos';
+  if (route === 'listas') return 'planejar';
   if (route === 'pessoal' || route === 'academia') return 'inicio';
   if (route === 'perfil' || route === 'ajustes') return 'config';
   return route;
@@ -79,6 +80,11 @@ export function routeFromLocation(locationLike, availableRoutes, fallbackRoute =
   if (settingsPath?.section || routeValue === 'perfil') {
     const params = new URLSearchParams(query);
     params.set('section', settingsPath?.section || 'profile');
+    query = params.toString();
+  }
+  if (routeValue === 'listas') {
+    const params = new URLSearchParams(query);
+    params.set('aba', 'listas');
     query = params.toString();
   }
 

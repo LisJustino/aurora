@@ -60,7 +60,7 @@ export const SETTINGS_ACTIONS = {
   },
   'accessibility-mode': (el) => {
     setThemeMode(el.dataset.v);
-    document.getElementById(el.id)?.focus();
+    document.getElementById(el.id)?.focus({ preventScroll: true });
   },
   'accessibility-contrast': (el) => updateAccessibilityLook({ contrast: !settingsView().look.contrast }, el.id),
   'accessibility-readable': (el) => updateAccessibilityLook({ readable: !settingsView().look.readable }, el.id),
@@ -75,7 +75,7 @@ export const SETTINGS_ACTIONS = {
       settings.prefs.vibrationEnabled = next;
     });
     if (next) vibrateFeedback('light');
-    if (el.id) document.getElementById(el.id)?.focus();
+    if (el.id) document.getElementById(el.id)?.focus({ preventScroll: true });
   },
   'settings-menu-toggle': () => {
     ui.settingsMenuOpen = !ui.settingsMenuOpen;
@@ -245,7 +245,7 @@ export const SETTINGS_ACTIONS = {
     updateSettingsDraft((settings) => {
       settings.prefs.weeklyReviewReminder = next;
     });
-    if (el.id) document.getElementById(el.id)?.focus();
+    if (el.id) document.getElementById(el.id)?.focus({ preventScroll: true });
   },
   'preferences-finance-hidden': (el) => {
     const next = settingsView().prefs.financeValuesHidden !== true;
@@ -253,14 +253,14 @@ export const SETTINGS_ACTIONS = {
     updateSettingsDraft((settings) => {
       settings.prefs.financeValuesHidden = next;
     });
-    if (el.id) document.getElementById(el.id)?.focus();
+    if (el.id) document.getElementById(el.id)?.focus({ preventScroll: true });
   },
   'preferences-cycle-discreet': (el) => {
     const next = settingsView().prefs.cycleDiscreet !== true;
     updateSettingsDraft((settings) => {
       settings.prefs.cycleDiscreet = next;
     });
-    if (el.id) document.getElementById(el.id)?.focus();
+    if (el.id) document.getElementById(el.id)?.focus({ preventScroll: true });
   },
   'home-message-preset': (el) => {
     const value = String(el.dataset.v || '').trim();

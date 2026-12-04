@@ -132,33 +132,9 @@
   }
 }
 
-@media (width < 900px) {
-  .main[data-route="financas"] .fin-section-menu {
-    padding-right: var(--space-5);
-  }
-  .main[data-route="financas"] .fin-section-menu > .tab {
-    padding-inline: var(--space-3);
-    font-size: var(--text-meta);
-  }
-}
-
 @media (width <= 480px) {
   .main[data-route="financas"] .fin-section-content {
     gap: var(--space-4);
-  }
-  .main[data-route="financas"] .finance-account-tabs {
-    width: 100%;
-  }
-  .main[data-route="financas"] .fin-section-menu {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-padding-inline: var(--space-2);
-    scroll-snap-type: x proximity;
-  }
-  .main[data-route="financas"] .fin-section-option {
-    min-height: var(--target-size);
-    scroll-snap-align: start;
   }
   .main[data-route="financas"] .fin-tools-actions {
     flex-wrap: wrap;
@@ -235,7 +211,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  background: color-mix(in srgb, var(--area-finances) 7%, var(--surface-soft));
 }
 .fin-sum-label {
   color: var(--muted);
@@ -328,7 +303,7 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: rgb(18 24 33 / 56%);
+  background: var(--scrim);
 }
 /* O "+" de Finanças fica no cabeçalho em todas as larguras, como nas outras telas; o menu abre logo abaixo do topo. */
 .app:has(> .main[data-route="financas"]) > .finance-quick-control {
@@ -406,8 +381,10 @@
   display: block;
 }
 .bulk-entry-error {
-  border-left: 3px solid var(--bad);
-  padding-left: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--bad) 28%, var(--line));
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--bad-soft) 55%, var(--surface));
 }
 .bulk-entry-error-text {
   display: flex;

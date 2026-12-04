@@ -440,7 +440,8 @@ export function renderDialog() {
       : null;
   const afSel = af ? dialogFocusSnapshot(el, af) : null;
   const prevScroll = !opening ? (el.querySelector('.dlg-body') || {}).scrollTop : 0;
-  const prevDetails = !opening && !typeChanged ? [...el.querySelectorAll('details')].map((item) => item.open) : null;
+  const prevDetails =
+    !opening && !typeChanged && !isCycleLog ? [...el.querySelectorAll('details')].map((item) => item.open) : null;
   if (opening) {
     if (!ui.lastFocus) ui.lastFocus = describeDialogOpener(document.activeElement);
     el = document.createElement('dialog');

@@ -1,5 +1,5 @@
 import { $ } from '../utils/dom.js';
-import { today } from '../utils/dates.js';
+import { shiftMonth, today } from '../utils/dates.js';
 import { taskCompletedOn } from '../features/planning/task-selection.js';
 import { AREA_GUIDES } from '../features/area-guides.js';
 import { prefersReducedMotion } from '../utils/motion.js';
@@ -13,11 +13,12 @@ import {
   dlgDiscardChanges,
   dlgKeepEditing,
   dlgOpen,
+  globalSearchResults,
   requestActionConfirmation,
   settleDialogConfirmation,
 } from './dialogs.js';
 import { newTxDlg } from './finance-dialogs.js';
-import { shiftMonth, txListHtml } from './finance-view.js';
+import { txListHtml } from './finance-view.js';
 import {
   commit,
   deleteTrashEntryPermanently,
@@ -74,7 +75,7 @@ export const GENERAL_ACTIONS = {
     render();
     requestAnimationFrame(() => {
       const target = opening ? document.querySelector('#quick-actions-menu button') : null;
-      if (target) target.focus();
+      if (target) target.focus({ preventScroll: true });
       else focusQuickActionsTrigger();
     });
   },
@@ -151,12 +152,25 @@ export const GENERAL_ACTIONS = {
       .querySelector(`[data-action="finance-trend-range"][data-v="${ui.financeTrendRange}"]`)
       ?.focus({ preventScroll: true });
   },
-  'search-open': () => dlgOpen('search', { query: '' }),
+  'search-open': (el) => {
+    el?.closest('details')?.removeAttribute('open');
+    dlgOpen('search', { query: '' });
+  },
   'search-clear': () => {
     if (ui.dlg?.type !== 'search') return;
     ui.dlg.d.query = '';
     render();
     requestAnimationFrame(() => $('#f0')?.focus({ preventScroll: true }));
+  },
+  'search-quick-task': (el) => {
+    ACTIONS.toggle?.(el);
+    const results = $('#global-search-results');
+    if (results && ui.dlg?.type === 'search') results.innerHTML = globalSearchResults(ui.dlg.d.query || '').s;
+  },
+  'search-quick-tx': (el) => {
+    ACTIONS['tx-paid']?.(el);
+    const results = $('#global-search-results');
+    if (results && ui.dlg?.type === 'search') results.innerHTML = globalSearchResults(ui.dlg.d.query || '').s;
   },
   'search-result': (el) => {
     const query = ui.dlg?.d.query || '';
@@ -182,6 +196,14 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'task') {
       const task = findTask(el.dataset.id);
       if (!task) return toast('Esta tarefa não está mais disponível.', 'info');
+      if (task.list) {
+        ui.planView = 'listas';
+        ui.listsTab = 'minhas';
+        ui.taskListName = task.list;
+        ui.taskListOpen = true;
+        nav('planejar');
+        return;
+      }
       ui.planView = 'lista';
       ui.filters.f = task.done && !taskCompletedOn(task, today()) ? 'historico' : 'todas';
       ui.filters.q = task.title || query;
@@ -215,6 +237,10 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'habit') {
       if (!S.habits.some((habit) => habit.id === el.dataset.id))
         return toast('Este hábito não está mais disponível.', 'info');
+      nav('habitos');
+      return;
+    }
+    if (el.dataset.kind === 'water') {
       nav('habitos');
       return;
     }

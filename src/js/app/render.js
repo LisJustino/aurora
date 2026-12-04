@@ -4,7 +4,6 @@ import { icon } from '../utils/icons.js';
 import { pk, today } from '../utils/dates.js';
 import { routeFromLocation, routePathFor, settingsRootPath } from '../core/router.js';
 import { feedbackPromptNextAt, isFeedbackPromptDue } from '../features/feedback/prompt.js';
-import { canAccessCycle } from '../features/cycle/access.js';
 import { initializeFaqDisclosure } from '../features/footer/view.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { animateProgressRings, captureProgressRings, prefersReducedMotion } from '../utils/motion.js';
@@ -50,6 +49,7 @@ import {
   planningViewBundle,
   profileAutosaveTimer,
   pwaUpdateAutoBlocked,
+  registerStateHooks,
   renderedRoute,
   routeScrollPositions,
   S,
@@ -93,8 +93,13 @@ export {
 };
 
 // Tarefas (reuso)
-export function taskRow(t, reviewNextWeek = false, homeNextStep = false) {
-  return renderTaskRow(t, reviewNextWeek, homeNextStep, { route: ui.route, sort: ui.filters.sort });
+export function taskRow(t, reviewNextWeek = false, homeNextStep = false, options = {}) {
+  const safeOptions = options && typeof options === 'object' ? options : {};
+  return renderTaskRow(t, reviewNextWeek, homeNextStep, {
+    route: ui.route,
+    sort: ui.filters.sort,
+    hideTodayBadge: Boolean(safeOptions.hideTodayBadge),
+  });
 }
 export const prioOptions = (cur) =>
   Object.entries(PRIO).map(([k, v]) => h`<option value="${k}" ${k === cur ? raw('selected') : ''}>${v}</option>`);
@@ -316,7 +321,10 @@ function scheduleRouteSkeleton(delay = 120) {
   };
 }
 function renderApp(routeChanged, viewTransition) {
+  if (!$('#app')) return;
   acquireActiveScrollLocks();
+  const scrollLocked = document.documentElement.hasAttribute('data-scroll-locked');
+  const preservedScroll = !routeChanged && !ui.dlg && !scrollLocked ? { x: window.scrollX, y: window.scrollY } : null;
   ui.dirty = false;
   applyTheme();
   document.querySelectorAll('#app details[id^="d-"]').forEach((details) => {
@@ -359,7 +367,7 @@ function renderApp(routeChanged, viewTransition) {
   if (af && keep[af] !== undefined) {
     const el = document.getElementById(af);
     if (el) {
-      el.focus();
+      el.focus({ preventScroll: true });
       try {
         el.setSelectionRange(el.value.length, el.value.length);
       } catch (e) {
@@ -381,6 +389,14 @@ function renderApp(routeChanged, viewTransition) {
   renderPwaUpdateNotice();
   if (ui.pwaUpdateAvailable && !pwaUpdateAutoBlocked && !hasUnsavedPwaChanges()) {
     void applyPwaUpdate({ automatic: true });
+  }
+  if (
+    preservedScroll &&
+    !ui.dlg &&
+    !document.documentElement.hasAttribute('data-scroll-locked') &&
+    (window.scrollX !== preservedScroll.x || window.scrollY !== preservedScroll.y)
+  ) {
+    window.scrollTo({ left: preservedScroll.x, top: preservedScroll.y, behavior: 'instant' });
   }
   tick();
 }
@@ -656,20 +672,6 @@ export function onRoute() {
   ui.quickActionsOpen = false;
   const fallbackRoute = document.querySelector('meta[name="aurora-route"]')?.content || 'inicio';
   const resolved = routeFromLocation(location, new Set(Object.keys(ROUTES)), fallbackRoute);
-  if (resolved.route === 'ciclo' && !canAccessCycle(S.settings.profile, ui.preview)) {
-    const hasProfileSex = Boolean(S.settings.profile.sex);
-    const destination = hasProfileSex ? '/inicio' : routePathFor('config?section=profile');
-    history.replaceState(null, '', destination);
-    resolved.route = hasProfileSex ? 'inicio' : 'config';
-    resolved.query = hasProfileSex ? '' : 'section=profile';
-    resolved.replacePath = null;
-    toast(
-      hasProfileSex
-        ? 'Ciclo está disponível apenas para mulheres.'
-        : 'Preencha sua identidade de gênero em Ajustes → Meu perfil. Ciclo está disponível apenas para mulheres.',
-      'info',
-    );
-  }
   if (resolved.route === 'ciclo' && !cycleDialogViews) {
     const stopSkeleton = scheduleRouteSkeleton();
     void loadCycleModules()
@@ -749,6 +751,8 @@ export function onRoute() {
   ui.route = resolved.route;
   if (ui.route === 'planejar' && new URLSearchParams(query).get('revisao') === 'semana') {
     ui.planView = 'revisao';
+  } else if (ui.route === 'planejar' && new URLSearchParams(query).get('aba') === 'listas') {
+    ui.planView = 'listas';
   }
   const routeChanged = wasBooted && previousRoute !== ui.route;
   if (routeChanged) routeScrollPositions.set(previousRoute, previousScroll);
@@ -791,6 +795,7 @@ export function setActiveRouteLocationKey(value) {
 }
 
 export function registerRender() {
+  registerStateHooks({ render });
   window.addEventListener('scroll', syncHeaderScrollState, { passive: true });
   document.addEventListener('transitionend', (event) => {
     if (event.target instanceof Element && event.target.matches('.app > .topbar')) syncTopbarOffset();

@@ -257,7 +257,7 @@ export function finResumo() {
           class="finance-summary-icon"
           aria-hidden="true">${icon('arrowDown', 16)}</span><span>Despesas</span><b>${money(st.outAll)}</b><span
           class="finance-flow-track" aria-hidden="true"><i
-          style="width:${Math.round((st.outAll / flowMax) * 100)}%"></i></span><small>${money(st.outPaid)} pagas · ${money(st.outPending)} pendentes</small></button>
+          style="width:${Math.round((st.outAll / flowMax) * 100)}%"></i></span><small>${money(st.outPaid)} pagas · ${money(st.outPending)} pendentes${st.outAll - st.outPaid - st.outPending > 0 ? ` · ${money(st.outAll - st.outPaid - st.outPending)} no cartão` : ''}</small></button>
         <button type="button" class="finance-summary-stat is-result${result < 0 ? ' is-negative' : ''}"
           data-action="fin-go" data-t="lancamentos" data-f="todos" data-clear-fin-filters
           aria-label="Ver lançamentos do mês para conferir o resultado"><span class="finance-summary-icon"

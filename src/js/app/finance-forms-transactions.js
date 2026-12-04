@@ -18,6 +18,69 @@ import { toast } from './samples-backup.js';
 import { brl, fieldError, vibrateFeedback } from './shell.js';
 import { S, ui, catNames } from './state.js';
 
+export function saveQuickFinanceEntryText(
+  rawText,
+  { focusSelector = '#finance-quick-input', silentInvalid = false } = {},
+) {
+  const outDefaults = recentTransactionDefaults('out');
+  const inDefaults = recentTransactionDefaults('in');
+  const parsed = parseQuickFinanceEntry(rawText, {
+    todayIso: today(),
+    accounts: S.finance.accounts,
+    accountDisplayName,
+    isCredit,
+    guessCategory,
+    defaultOutAccountId: outDefaults.accountId,
+    defaultInAccountId: inDefaults.accountId,
+  });
+  if (!parsed.valid) {
+    if (!silentInvalid && !parsed.empty && parsed.error) toast(parsed.error, 'info');
+    return false;
+  }
+  const createdIds = [];
+  const gid = parsed.installments > 1 ? newId() : undefined;
+  for (let index = 0; index < parsed.installments; index++) {
+    const part =
+      parsed.installments > 1
+        ? Math.floor(parsed.cents / parsed.installments) +
+          (index === 0 ? parsed.cents - Math.floor(parsed.cents / parsed.installments) * parsed.installments : 0)
+        : parsed.cents;
+    const txDate = addMonths(parsed.date, index);
+    const paid = parsed.isCreditAccount ? true : index === 0 ? parsed.paid : false;
+    const id = newId();
+    createdIds.push(id);
+    S.finance.tx.push({
+      id,
+      type: parsed.kind,
+      accountId: parsed.accountId,
+      category: parsed.category,
+      desc:
+        parsed.installments > 1
+          ? composeDescWithTags(`${parsed.cleanDesc} (${index + 1}/${parsed.installments})`, parsed.tags)
+          : parsed.desc,
+      cents: part,
+      date: txDate,
+      ...(paid && !parsed.isCreditAccount ? { settledDate: txDate <= today() ? txDate : today() } : {}),
+      paid,
+      ...(gid ? { groupId: gid } : {}),
+      createdAt: Date.now() + index,
+    });
+  }
+  ui.finMonth = parsed.date.slice(0, 7);
+  commit('finance');
+  vibrateFeedback('success');
+  const label = parsed.kind === 'in' ? 'Receita' : 'Despesa';
+  toast(`${label} registrada: ${parsed.cleanDesc} · ${brl(parsed.cents)}.`, 'action', () => {
+    const idSet = new Set(createdIds);
+    S.finance.tx = S.finance.tx.filter((item) => !idSet.has(item.id));
+    commit('finance');
+  });
+  if (focusSelector) {
+    requestAnimationFrame(() => document.querySelector(focusSelector)?.focus({ preventScroll: true }));
+  }
+  return true;
+}
+
 export const FINANCE_TRANSACTION_FORMS = {
   'dlg-txanticipate': () => {
     const d = ui.dlg.d,
@@ -65,62 +128,8 @@ export const FINANCE_TRANSACTION_FORMS = {
   'finance-quick-add': (f) => {
     const input = f.querySelector('#finance-quick-input');
     const rawText = input?.value || '';
-    const outDefaults = recentTransactionDefaults('out');
-    const inDefaults = recentTransactionDefaults('in');
-    const parsed = parseQuickFinanceEntry(rawText, {
-      todayIso: today(),
-      accounts: S.finance.accounts,
-      accountDisplayName,
-      isCredit,
-      guessCategory,
-      defaultOutAccountId: outDefaults.accountId,
-      defaultInAccountId: inDefaults.accountId,
-    });
-    if (!parsed.valid) {
-      if (!parsed.empty && parsed.error) toast(parsed.error, 'info');
-      input?.focus();
-      return;
-    }
-    const createdIds = [];
-    const gid = parsed.installments > 1 ? newId() : undefined;
-    for (let index = 0; index < parsed.installments; index++) {
-      const part =
-        parsed.installments > 1
-          ? Math.floor(parsed.cents / parsed.installments) +
-            (index === 0 ? parsed.cents - Math.floor(parsed.cents / parsed.installments) * parsed.installments : 0)
-          : parsed.cents;
-      const txDate = addMonths(parsed.date, index);
-      const paid = parsed.isCreditAccount ? true : index === 0 ? parsed.paid : false;
-      const id = newId();
-      createdIds.push(id);
-      S.finance.tx.push({
-        id,
-        type: parsed.kind,
-        accountId: parsed.accountId,
-        category: parsed.category,
-        desc:
-          parsed.installments > 1
-            ? composeDescWithTags(`${parsed.cleanDesc} (${index + 1}/${parsed.installments})`, parsed.tags)
-            : parsed.desc,
-        cents: part,
-        date: txDate,
-        ...(paid && !parsed.isCreditAccount ? { settledDate: txDate <= today() ? txDate : today() } : {}),
-        paid,
-        ...(gid ? { groupId: gid } : {}),
-        createdAt: Date.now() + index,
-      });
-    }
-    ui.finMonth = parsed.date.slice(0, 7);
-    if (input) input.value = '';
-    commit('finance');
-    vibrateFeedback('success');
-    const label = parsed.kind === 'in' ? 'Receita' : 'Despesa';
-    toast(`${label} registrada: ${parsed.cleanDesc} · ${brl(parsed.cents)}.`, 'action', () => {
-      const idSet = new Set(createdIds);
-      S.finance.tx = S.finance.tx.filter((item) => !idSet.has(item.id));
-      commit('finance');
-    });
-    requestAnimationFrame(() => document.getElementById('finance-quick-input')?.focus({ preventScroll: true }));
+    const saved = saveQuickFinanceEntryText(rawText, { focusSelector: '#finance-quick-input' });
+    if (!saved) input?.focus();
   },
   'dlg-tx': () => {
     const d = ui.dlg.d,

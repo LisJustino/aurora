@@ -6,14 +6,16 @@
   color: var(--area, var(--accent));
 }
 
-/* Um destaque por tela: o bloco principal de Finanças preserva superfície limpa com brilho sutil da área. */
-.main[data-route="financas"] .fin-hero {
-  background-color: var(--surface-strong);
-  border-color: color-mix(
-    in srgb,
-    var(--area-finances) 18%,
-    var(--border-card)
-  );
+/* Superfícies unificadas em todas as 7 abas: mesmo contorno, elevação e linguagem visual. */
+.main[data-route="financas"] .fin-hero,
+.main[data-route="ciclo"] .cycle-overview,
+.main[data-route="ciclo"] .cycle-calendar-card,
+.main[data-route="ciclo"] .cycle-day-card,
+.main[data-route="inicio"] .card,
+.main[data-route="inicio"] .home-day-chip {
+  border-color: var(--border-card);
+  background-color: var(--surface-raised);
+  box-shadow: var(--elev-1);
 }
 
 /* Valores monetários nunca quebram no meio. */
@@ -74,8 +76,8 @@
 .main[data-route] .type-editorial-title:not(h1) {
   font-family: var(--font);
   font-variation-settings: normal;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
 }
 
 /* Botões secundários sem sombra; o contorno fino basta. */

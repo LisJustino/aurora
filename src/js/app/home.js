@@ -4,7 +4,6 @@ import { addDays, longDate, pk, today } from '../utils/dates.js';
 import { routePathFor } from '../core/router.js';
 import { netAccountBalance } from '../features/finance/calculations.js';
 import { todayTasks as selectTodayTasks } from '../features/planning/task-selection.js';
-import { canAccessCycle } from '../features/cycle/access.js';
 import { cycleDayNumber, cycleStats } from '../features/cycle/calculations.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { normalizeProfileAppearance } from '../features/profile/model.js';
@@ -236,7 +235,7 @@ export function viewInicio() {
   const homeMessage = homePrefs.homeMessage;
   const sundayReview = pk(todayKey).getDay() === 0;
   const showHomeBlock = (id) => homeLayout.visible.includes(id);
-  const homeBlockStyle = (id) => `style="order:${homeLayout.order.indexOf(id)}"`;
+  const homeBlockOrder = homeLayout.order;
   const emptyWorkspace =
     !S.tasks.length && !S.habits.some((habit) => (habit.status || 'active') === 'active') && !S.finance.accounts.length;
   const nextTask = showHomeBlock('today') ? overdue[0] || dueToday[0] : null;
@@ -346,7 +345,7 @@ export function viewInicio() {
       financeUpcoming,
       backupNotice,
       showHomeBlock,
-      homeBlockStyle,
+      homeBlockOrder,
     },
     {
       areaGuideButton,
@@ -365,7 +364,7 @@ export function viewInicio() {
 function areaTiles() {
   const defs = [
     ['finances', 'wallet'],
-    ...(canAccessCycle(S.settings.profile, ui.preview) ? [['cycle', 'heart']] : []),
+    ['cycle', 'heart'],
   ].filter(([a]) => !areaOn(a));
   if (!defs.length) return '';
   return h`<div class="head"><h2 id="ar">Áreas opcionais</h2><a class="btn ghost sm"

@@ -36,7 +36,7 @@ const LEGACY_SETTINGS_TABS = {
 };
 export const settingsTabId = (id) => LEGACY_SETTINGS_TABS[id] || id;
 export const SETTINGS_SECTIONS = [
-  ['profile', 'Meu perfil', 'user', 'Nome, foto e saudação'],
+  ['profile', 'Meu perfil', 'user', 'Nome, foto e símbolo'],
   ['personalization', 'Aparência e leitura', 'sun', 'Tema, cores e acessibilidade'],
   ['home', 'Tela inicial', 'home', 'Modo e blocos da tela inicial'],
   ['areas-navigation', 'Áreas e menu', 'grid', 'Ativar áreas e organizar o menu'],

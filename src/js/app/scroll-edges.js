@@ -1,5 +1,5 @@
 // Abas e filtros que rolam para o lado: marca qual borda ainda esconde conteúdo.
-const SCROLL_STRIPS = '.tabs, .scroll-x, .scroll-fade-x, .main[data-route="planejar"] .chips';
+const SCROLL_STRIPS = '.tabs, .scroll-x, .scroll-fade-x, .lists-index, .main[data-route="planejar"] .chips';
 export function updateScrollEdge(strip) {
   const max = strip.scrollWidth - strip.clientWidth;
   if (max <= 2) return void strip.removeAttribute('data-scroll-edge');

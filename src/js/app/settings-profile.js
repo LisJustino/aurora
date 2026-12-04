@@ -7,7 +7,6 @@ import {
   PROFILE_APPEARANCE_DEFAULT,
   PROFILE_AVATAR_COLORS,
   PROFILE_AVATARS,
-  PROFILE_GREETING_STYLES,
 } from '../features/profile/model.js';
 import { openProfileAvatarData, openProfileAvatarFile } from '../features/profile/avatar-image.js';
 import { PALETTES } from '../features/appearance/palettes.js';
@@ -45,15 +44,15 @@ export function profileSettings(s) {
   const defaultProfileAppearance = sameJsonValue(appearance, PROFILE_APPEARANCE_DEFAULT);
   const profileControlsDisabled = ui.profileSaving || ui.profileImageBusy;
   return h`<div class="profile-settings-container">
-    <form id="profile-settings-form" class="card profile-settings" aria-labelledby="settings-profile-title"
+    <form id="profile-settings-form" class="card settings-section-card profile-settings" aria-labelledby="settings-profile-title"
       data-form="settings-profile" novalidate>
-    <div class="profile-settings-heading"><h2
-      id="settings-profile-title">Meu perfil</h2><p>É assim que o Aurora se apresenta para você. Suas alterações são salvas automaticamente.</p></div>
+    <div class="settings-section-heading profile-settings-heading"><div><h2
+      id="settings-profile-title">Meu perfil</h2><p>É assim que o Aurora se apresenta para você. Suas alterações são salvas automaticamente.</p></div></div>
     <div class="profile-greeting-preview" aria-live="polite">
       <div class="profile-greeting-main">${profileAvatarMarkup(appearance)}<span
         class="profile-greeting-copy"><span>Prévia na tela Início</span><b><span
         id="profile-preview-greeting">${profileGreeting(appearance.greeting)}</span>, <span id="profile-preview-name"
-        class="proper-name">${p.preferredName.trim() || p.name.trim() || 'Seu nome'}</span>.</b></span></div>
+        class="proper-name">${p.preferredName.trim() || p.name.trim() || 'Seu nome'}</span><i class="profile-preview-dot">.</i></b></span></div>
       <div class="profile-avatar-upload-block">
         <div class="profile-avatar-upload-actions">
           <button type="button" class="btn sm"
@@ -87,37 +86,29 @@ export function profileSettings(s) {
           data-profile-field="preferredName" value="${p.preferredName}" maxlength="50" autocomplete="nickname"
           aria-describedby="profile-preferred-help" placeholder="${firstName(p.name) || 'Elisa'}"><span
           class="profile-field-help" id="profile-preferred-help">Como o Aurora chama você na tela Início.</span></label>
-        <label class="f profile-field-full" for="psex">Identidade de gênero · obrigatória<select id="psex"
-          data-profile-field="sex" aria-describedby="profile-sex-help" required><option
-          value="">Selecione uma opção</option>${Object.entries(SEX).map(
+        <label class="f profile-field-full" for="psex">Identidade de gênero · opcional<select id="psex"
+          data-profile-field="sex" aria-describedby="profile-sex-help"><option
+          value="">Prefiro não selecionar</option>${Object.entries(SEX).map(
             ([key, label]) => h`<option
           value="${key}" ${p.sex === key ? raw('selected') : ''}>${label}</option>`,
           )}</select><span
           class="profile-field-help"
-          id="profile-sex-help">Usado apenas para liberar a área Ciclo.</span></label>
+          id="profile-sex-help">Opcional. A área Ciclo pode ser ativada livremente em Áreas e menu.</span></label>
       </div>
     </section>
     <section class="profile-settings-group" aria-labelledby="profile-appearance-title">
       <div class="profile-appearance-heading"><div><h3
-        id="profile-appearance-title">${appearance.avatarImage ? 'Saudação e símbolo' : 'Símbolo, cor e saudação'}</h3><p>${
+        id="profile-appearance-title">${appearance.avatarImage ? 'Símbolo e cor alternativos' : 'Símbolo e cor'}</h3><p>${
           appearance.avatarImage
-            ? 'Escolha como o Aurora cumprimenta você. O símbolo e a cor só aparecem se você remover a foto.'
-            : 'Personalize o ícone do seu perfil e como o Aurora cumprimenta você.'
+            ? 'O símbolo e a cor só aparecem se você remover a foto.'
+            : 'Personalize o ícone e a cor exibidos ao lado do seu nome.'
         }</p></div><button
         type="button" class="btn sm"
         data-action="profile-appearance-reset" ${defaultProfileAppearance ? raw('hidden') : ''} ${profileControlsDisabled ? raw('disabled') : ''}>Restaurar padrão</button></div>
       <div class="profile-appearance-controls">
         ${
           appearance.avatarImage
-            ? h`<div class="profile-appearance-option"><span class="appearance-settings-label">Saudação</span><div
-          class="seg" role="group" aria-label="Estilo da saudação">${PROFILE_GREETING_STYLES.map(
-            ([id, label]) => h`<button type="button"
-          data-action="profile-appearance" data-k="greeting" data-v="${id}"
-          aria-pressed="${String(appearance.greeting === id)}" ${profileControlsDisabled ? raw('disabled') : ''}>${
-            id === 'dynamic' ? 'Por horário' : label
-          }</button>`,
-          )}</div></div>
-        <details class="profile-symbol-disclosure">
+            ? h`<details class="profile-symbol-disclosure">
           <summary>Símbolo e cor alternativos (caso remova a foto) ${icon('chevDown', 16)}</summary>
           <div class="profile-symbol-disclosure-body">
             <div class="profile-appearance-option"><span class="appearance-settings-label">Símbolo</span><div
@@ -155,14 +146,6 @@ export function profileSettings(s) {
           aria-label="${label}" title="${label}" aria-pressed="${String(appearance.avatarColor === id)}"><span
           style="--profile-avatar-color:${PALETTES[id][1]}"
           aria-hidden="true">${appearance.avatarColor === id ? icon('check', 13) : ''}</span></button>`,
-          )}</div></div>
-        <div class="profile-appearance-option"><span class="appearance-settings-label">Saudação</span><div
-          class="seg" role="group" aria-label="Estilo da saudação">${PROFILE_GREETING_STYLES.map(
-            ([id, label]) => h`<button type="button"
-          data-action="profile-appearance" data-k="greeting" data-v="${id}"
-          aria-pressed="${String(appearance.greeting === id)}" ${profileControlsDisabled ? raw('disabled') : ''}>${
-            id === 'dynamic' ? 'Por horário' : label
-          }</button>`,
           )}</div></div>`
         }
       </div>
@@ -205,8 +188,8 @@ export function accountSettings(s) {
     ${
       !ui.preview
         ? h`<section class="card settings-section-card account-feedback-card" aria-labelledby="account-feedback-title">
-      <div class="settings-section-heading"><h2
-        id="account-feedback-title">Ajude a melhorar o Aurora</h2><p>Conte uma ideia, melhoria ou algo que não funcionou como esperado.</p></div>
+      <div class="settings-section-heading"><div><h2
+        id="account-feedback-title">Ajude a melhorar o Aurora</h2><p>Conte uma ideia, melhoria ou algo que não funcionou como esperado.</p></div></div>
       ${raw(renderSuggestionForm())}
     </section>`
         : ''

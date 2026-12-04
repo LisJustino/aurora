@@ -55,7 +55,12 @@ export function filteredTx() {
       ];
       return searchTerms.some((term) => norm(term || '').includes(q));
     })
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+    .sort(
+      (a, b) =>
+        Number(isPaid(a)) - Number(isPaid(b)) ||
+        (isPaid(a) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) ||
+        (b.createdAt || 0) - (a.createdAt || 0),
+    );
 }
 export function txListHtml() {
   const all = filteredTx();
@@ -79,30 +84,63 @@ export function txListHtml() {
       'h3',
     );
   }
-  const days = [];
-  r.forEach((t) => {
-    const l = days[days.length - 1];
-    if (l && l.d === t.date) l.items.push(t);
-    else days.push({ d: t.date, items: [t] });
-  });
-  const netByDay = new Map();
-  all.forEach((t) =>
-    netByDay.set(t.date, (netByDay.get(t.date) || 0) + (t.type === 'in' ? t.cents : t.type === 'out' ? -t.cents : 0)),
-  );
   const selectedAccount = ui.finAcc ? accById(ui.finAcc) : null;
   const showRunningBalance = Boolean(selectedAccount && !isCredit(selectedAccount));
-  return h`<div class="finance-results-groups">${days.map((g) => {
-    const net = netByDay.get(g.d);
-    const dayBalance = showRunningBalance ? accountBalanceOn(selectedAccount, S.finance.tx, g.d) : null;
-    return h`<section class="grp"><h3 class="gh">${g.d === today() ? 'Hoje' : cap(longDate(g.d))}<span
-      class="grow"></span>${
-        dayBalance !== null
-          ? h`<span class="gbal ${dayBalance < 0 ? 'neg' : ''}">Saldo ${money(dayBalance)}</span>`
-          : ''
-      }<span
-      class="gsum ${net > 0 ? 'pos' : ''}">${net ? h`${net > 0 ? '+' : '−'}${money(Math.abs(net))}` : ''}</span></h3><ul
-      class="list">${g.items.map(finRow)}</ul></section>`;
-  })}</div>
+  const pendingAll = all.filter((t) => !isPaid(t));
+  const paidAll = all.filter((t) => isPaid(t));
+  const pendingVisible = r.filter((t) => !isPaid(t));
+  const paidVisible = r.filter((t) => isPaid(t));
+  const pendingTitle = ui.finFilter === 'out' ? 'A pagar' : ui.finFilter === 'in' ? 'A receber' : 'Pendentes';
+  const paidTitle =
+    ui.finFilter === 'out'
+      ? 'Pagos'
+      : ui.finFilter === 'in'
+        ? 'Recebidos'
+        : ui.finFilter === 'tr'
+          ? 'Concluídas'
+          : 'Pagos e recebidos';
+  const renderDayGroups = (visibleItems, bucketAll) => {
+    const days = [];
+    visibleItems.forEach((t) => {
+      const l = days[days.length - 1];
+      if (l && l.d === t.date) l.items.push(t);
+      else days.push({ d: t.date, items: [t] });
+    });
+    const netByDay = new Map();
+    bucketAll.forEach((t) =>
+      netByDay.set(t.date, (netByDay.get(t.date) || 0) + (t.type === 'in' ? t.cents : t.type === 'out' ? -t.cents : 0)),
+    );
+    return days.map((g) => {
+      const net = netByDay.get(g.d);
+      const dayBalance = showRunningBalance ? accountBalanceOn(selectedAccount, S.finance.tx, g.d) : null;
+      return h`<section class="grp"><h3 class="gh">${g.d === today() ? 'Hoje' : cap(longDate(g.d))}<span
+        class="grow"></span>${
+          dayBalance !== null
+            ? h`<span class="gbal ${dayBalance < 0 ? 'neg' : ''}">Saldo ${money(dayBalance)}</span>`
+            : ''
+        }<span
+        class="gsum ${net > 0 ? 'pos' : ''}">${net ? h`${net > 0 ? '+' : '−'}${money(Math.abs(net))}` : ''}</span></h3><ul
+        class="list">${g.items.map(finRow)}</ul></section>`;
+    });
+  };
+  const showSectionHeaders = pendingVisible.length > 0 && paidVisible.length > 0;
+  return h`<div class="finance-results-groups">${
+    pendingVisible.length
+      ? h`<div class="fin-status-section fin-status-pending">${
+          showSectionHeaders
+            ? h`<div class="fin-status-heading"><span>${pendingTitle}</span><span class="fin-status-count">${pendingAll.length}</span></div>`
+            : ''
+        }${renderDayGroups(pendingVisible, pendingAll)}</div>`
+      : ''
+  }${
+    paidVisible.length
+      ? h`<div class="fin-status-section fin-status-settled${showSectionHeaders ? ' has-divider' : ''}">${
+          showSectionHeaders
+            ? h`<div class="fin-status-heading"><span>${paidTitle}</span><span class="fin-status-count">${paidAll.length}</span></div>`
+            : ''
+        }${renderDayGroups(paidVisible, paidAll)}</div>`
+      : ''
+  }</div>
     ${
       all.length > r.length
         ? h`<p class="small muted">Mostrando ${r.length} de ${all.length} lançamentos</p><button
@@ -166,9 +204,11 @@ function finCalendarHtml() {
   const dayBucket = byDay.get(selectedDay);
   const dayDues = cardDueByDay.get(selectedDay) || [];
   return h`<div class="finance-calendar">
-    <div class="fin-cal-head" aria-hidden="true">${weekHeaders.map((label) => h`<span>${label}</span>`)}</div>
-    <div class="fin-cal-grid" role="grid" aria-label="Calendário financeiro de ${ymLabel(ym)}">${cells}</div>
-    <div class="fin-cal-legend" aria-hidden="true"><span><i class="is-in"></i>Receita</span><span><i class="is-out"></i>Despesa</span><span><i class="is-due"></i>Pendente / fatura</span></div>
+    <div class="fin-cal-card">
+      <div class="fin-cal-head" aria-hidden="true">${weekHeaders.map((label) => h`<span>${label}</span>`)}</div>
+      <div class="fin-cal-grid" role="grid" aria-label="Calendário financeiro de ${ymLabel(ym)}">${cells}</div>
+      <div class="fin-cal-legend" aria-hidden="true"><span><i class="is-in"></i>Receita</span><span><i class="is-out"></i>Despesa</span><span><i class="is-due"></i>Pendente / fatura</span></div>
+    </div>
     <div class="fin-cal-day-panel">
       <div class="head"><div><h3>${selectedDay === today() ? 'Hoje' : cap(longDate(selectedDay))}</h3><p class="small muted">${
         dayBucket
@@ -252,7 +292,7 @@ function finLancList() {
           class="fin-sum-value fin-income">${money(st.inAll)}</b></div>
         <div class="fin-sum-item"><span class="fin-sum-label">Despesas</span><b
           class="fin-sum-value fin-expense">${money(st.outAll)}</b></div>
-        <div class="fin-sum-item fin-sum-balance"><span class="fin-sum-label">${selectedProjected !== null ? `Previsto (${accountDisplayName(selectedAccount)})` : 'Saldo do mês'}</span><b
+        <div class="fin-sum-item fin-sum-balance"><span class="fin-sum-label">${selectedProjected !== null ? `Previsto (${accountDisplayName(selectedAccount)})` : 'Resultado do mês'}</span><b
           class="fin-sum-value ${(selectedProjected !== null ? selectedProjected : balance) < 0 ? 'fin-expense' : (selectedProjected !== null ? selectedProjected : balance) > 0 ? 'fin-income' : ''}">${(selectedProjected !== null ? selectedProjected : balance) < 0 ? '−' : ''}${money(Math.abs(selectedProjected !== null ? selectedProjected : balance))}</b></div>
       </div>
       <div id="tx-results" aria-live="polite" tabindex="-1">${viewMode === 'calendario' ? finCalendarHtml() : txListHtml()}</div></section>`;

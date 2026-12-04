@@ -49,8 +49,8 @@
   margin: 0;
   color: var(--accent);
   font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: -.06em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -.03em;
 }
 
 .account-intro h2 {
@@ -74,7 +74,7 @@
   margin: 0;
   color: var(--accent);
   font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .account-card h1 {
@@ -302,8 +302,7 @@
   font-weight: var(--weight-semibold);
 }
 
-.account-field input,
-.account-field .ds-select__trigger {
+.account-field input {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--control-field);
@@ -320,9 +319,7 @@
 .account-field .ds-select__trigger[aria-invalid="true"] { border-color: var(--bad); }
 
 .account-field .ds-select__trigger {
-  cursor: pointer;
-  color: var(--ink);
-  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+  scroll-margin-block: var(--space-5);
 }
 
 .account-field input:focus-visible,
@@ -1167,7 +1164,7 @@
 .account-gate.is-public-account .account-intro .wordmark {
   color: var(--ink);
   font-size: var(--text-account-brand);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .account-gate.is-public-account .account-intro .wordmark span { color: var(--accent); }
@@ -1180,8 +1177,8 @@
   margin: 0;
   color: var(--ink);
   font-size: var(--text-page-title);
-  line-height: 1.04;
-  letter-spacing: -.055em;
+  line-height: 1.06;
+  letter-spacing: var(--tracking-tight);
 }
 
 .account-gate.is-public-account .account-intro-description {
@@ -1292,10 +1289,7 @@
 
 .account-gate.is-public-account .account-field input,
 .account-gate.is-public-account .account-field .ds-select__trigger {
-  min-height: var(--control-lg);
-  border-color: var(--line-strong);
-  border-radius: var(--r-control);
-  background-color: var(--surface);
+  min-height: var(--control-field);
 }
 
 .account-gate.is-public-account .account-field input[name="name"],

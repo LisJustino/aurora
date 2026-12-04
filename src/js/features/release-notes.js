@@ -1,40 +1,41 @@
 export const CURATED_RELEASE = Object.freeze({
-  id: '2026-12-02',
-  dateLabel: '2 de dezembro',
+  id: '2026-12-03',
+  dateLabel: '3 de dezembro',
   title: 'O que há de novo no Aurora',
-  intro: 'Preparamos melhorias para deixar sua rotina mais simples de acompanhar no celular e no computador.',
+  intro:
+    'Unificamos calendários e controles em todas as abas, separamos pendentes e pagos em Finanças, liberamos o Ciclo sem restrição de perfil e deixamos a captura rápida do Início ainda mais inteligente.',
   items: Object.freeze([
     Object.freeze({
-      icon: 'check',
+      icon: 'wallet',
       badge: 'Novidade',
       tone: 'new',
-      title: 'Listas em Planejar de cara nova',
+      title: 'Movimentações separando pendentes e pagos + captura rápida no Início',
       description:
-        'Cada lista tem seu cartão. Edite nomes e itens direto, adicione observações, reordene e mova itens entre listas.',
+        'O que já foi pago ou recebido desce automaticamente para uma seção própria, sem se misturar com o que ainda falta pagar. No Início, você também pode digitar gastos como “mercado 85,50” direto na barra rápida.',
     }),
     Object.freeze({
-      icon: 'sparkles',
-      badge: 'Melhoria',
-      tone: 'improvement',
-      title: 'Visual mais limpo',
+      icon: 'heart',
+      badge: 'Novidade',
+      tone: 'new',
+      title: 'Ciclo livre em Áreas e menu e calendários unificados',
       description:
-        'Início, Planejar, Finanças, Hábitos, Ciclo e Perfil com menos repetição e mais espaço para o que importa.',
+        'Qualquer pessoa pode ativar o Ciclo em Áreas e menu (mantendo o consentimento de privacidade). Planejar, Finanças, Hábitos e Ciclo agora compartilham calendários limpos em duas colunas.',
     }),
     Object.freeze({
-      icon: 'help',
+      icon: 'note',
       badge: 'Melhoria',
       tone: 'improvement',
-      title: 'Privacidade e termos atualizados',
+      title: 'Listas renovadas em Planejar e Hábitos mais leves',
       description:
-        'A Política de Privacidade e os Termos de Uso foram revisados. Você encontra os dois em Ajustes → Conta e ajuda.',
+        'Comece Listas com 10 modelos prontos e aproveite a tela de Hábitos sem botões duplicados, com criação guiada e catálogo de sugestões mais organizado.',
     }),
     Object.freeze({
-      icon: 'calendarCheck',
-      badge: 'Melhoria',
-      tone: 'improvement',
-      title: 'Carregamento mais leve',
+      icon: 'check',
+      badge: 'Correção',
+      tone: 'fix',
+      title: 'Sincronização mais segura e navegação mais rápida',
       description:
-        'Partes do app agora são carregadas só quando necessário.',
+        'Suas alterações não somem se a conexão oscilar, o arraste de itens não fica preso ao alternar de janela e o carregamento das telas ficou mais leve.',
     }),
   ]),
 });

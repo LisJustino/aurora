@@ -23,7 +23,7 @@ import { fieldError } from './shell.js';
 import { setIntentionalSignOut } from './startup.js';
 import { accountSession, catNames, S, saveProfileDraft, saveSettingsDraft, ui, weekStartDay } from './state.js';
 import { CYCLE_FORMS } from './forms-cycle.js';
-import { TASK_FORMS } from './forms-tasks.js';
+import { registerHomeQuickWater, TASK_FORMS } from './forms-tasks.js';
 import { HABIT_FORMS } from './forms-habits.js';
 import { num, parseQuickPriority } from './forms-parse.js';
 import { CHANGES } from './forms-changes.js';
@@ -83,7 +83,7 @@ async function deleteAccountFromSettings(form) {
     } catch (error) {
       console.error('Aurora: a conta foi excluída, mas a sessão local não foi encerrada.', error);
     }
-    Persist.wipe();
+    await Persist.wipe();
     resetGoogleCalendarState();
     history.replaceState(null, '', postSignOutPath(location));
     location.reload();
@@ -199,5 +199,11 @@ const flushDirty = () => {
 };
 
 export function registerForms() {
+  registerHomeQuickWater((amount) =>
+    recordWaterEntry(
+      amount,
+      S.habits.find((habit) => isWaterHabit(habit) && habit.status === 'active'),
+    ),
+  );
   document.addEventListener('click', () => setTimeout(flushDirty, 0));
 }

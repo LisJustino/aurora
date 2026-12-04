@@ -7,10 +7,23 @@ import { defaultHomeModes, defaultHomeShortcuts } from '../features/home/persona
 import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
 import { DEFAULT_MENU_ORDER, DEFAULT_VISIBLE_MENU_ITEMS } from '../features/navigation/menu.js';
 import { DEF_LISTS, defaultHomeLayout, defCats, preserveCopyTerms, SEX } from './core.js';
-import { Persist, saveSlices } from './persistence.js';
-import { render } from './render.js';
-import { toast } from './samples-backup.js';
 import { normalizeSettings } from './state-validation.js';
+
+const stateHooks = {
+  render: () => {},
+  saveSlices: () => false,
+  flush: async () => false,
+  hasPendingSnapshot: () => false,
+};
+export function registerStateHooks(hooks) {
+  Object.assign(stateHooks, hooks);
+}
+export function requestRender() {
+  stateHooks.render();
+}
+export function showToast(msg, tone, undo) {
+  toastController.show(msg, tone, undo);
+}
 
 // Estado do app. Validação dos dados em state-validation.js e categorias em state-categories.js.
 
@@ -110,11 +123,16 @@ export const ui = {
   dragId: null,
   quickActionsOpen: false,
   planView: 'lista',
-  taskListName: 'Pessoal',
+  taskListName: '',
   taskListOpen: false,
   creatingTaskList: false,
   listDoneOpen: true,
-  annualYear: String(Math.max(2026, Number(today().slice(0, 4)) + 1)),
+  listQuery: '',
+  listFilter: 'all',
+  listFolder: 'all',
+  listsTab: 'minhas',
+  listTemplateCategory: 'all',
+  annualYear: String(Math.max(2026, Number(today().slice(0, 4)))),
   annualEditingGoalId: '',
   annualGoalFormOpen: false,
   annualGoalQuarter: '',
@@ -182,10 +200,12 @@ export const ui = {
   repBasis: 'competence',
   calMonth: dk().slice(0, 7),
   cycSymptomFilter: '',
+  cycleLogSearch: '',
   openDetails: {},
   persistFailed: new Set(),
   persistError: '',
   persistBlocked: new Set(),
+  offlineConflict: null,
   integrityIssues: {},
   legacyImport: {
     step: 'start',
@@ -270,7 +290,7 @@ export function updateSettingsDraft(update, shouldRender = true) {
     ui.settingsDraft = cloneSettings(S.settings);
   }
   update(ui.settingsDraft);
-  if (shouldRender) render();
+  if (shouldRender) stateHooks.render();
   scheduleSettingsAutosave();
 }
 export function settingsDraftDirty() {
@@ -302,15 +322,17 @@ export async function saveSettingsDraft() {
   const draft = settingsView();
   let saveAgain = false;
   ui.settingsSaving = true;
-  render();
+  stateHooks.render();
   try {
     S.settings = normalizeSettings(draft);
-    if (!saveSlices('settings')) {
+    if (!stateHooks.saveSlices('settings')) {
       S.settings = previousSettings;
       return false;
     }
-    if (!ui.preview && !(await Persist.flush())) {
-      S.settings = previousSettings;
+    if (!ui.preview && !(await stateHooks.flush())) {
+      if (syncState.conflicts.size || !stateHooks.hasPendingSnapshot()) {
+        S.settings = previousSettings;
+      }
       return false;
     }
     const latestDraft = settingsView();
@@ -322,16 +344,16 @@ export async function saveSettingsDraft() {
       ui.settingsDraft = cloneSettings(latestDraft);
       saveAgain = true;
     }
-    if (!saveAgain) toast(ui.preview ? 'Salvo nesta demonstração.' : 'Salvo.', 'success');
+    if (!saveAgain) showToast(ui.preview ? 'Salvo nesta demonstração.' : 'Salvo.', 'success');
     return !saveAgain;
   } catch (error) {
     console.error('Aurora: não foi possível preparar os ajustes para salvar.', error);
     S.settings = previousSettings;
-    toast('Não foi possível salvar os ajustes. Suas alterações continuam na tela; tente novamente.', 'error');
+    showToast('Não foi possível salvar os ajustes. Suas alterações continuam na tela; tente novamente.', 'error');
     return false;
   } finally {
     ui.settingsSaving = false;
-    render();
+    stateHooks.render();
     if (saveAgain) scheduleSettingsAutosave();
     if (ui.profileDraft) scheduleProfileAutosave();
   }
@@ -348,22 +370,22 @@ export async function saveProfileDraft() {
   const ageInput = String(draft.age ?? '').trim();
   const age = ageInput ? Number(ageInput) : null;
   if (!draft.name.trim()) {
-    toast('Informe seu nome.', 'error');
+    showToast('Informe seu nome.', 'error');
     $('#pname')?.focus();
     return false;
   }
   if (!draft.preferredName.trim()) {
-    toast('Informe como prefere ser chamado(a).', 'error');
+    showToast('Informe como prefere ser chamado(a).', 'error');
     $('#ppreferred')?.focus();
     return false;
   }
-  if (!Object.hasOwn(SEX, draft.sex)) {
-    toast('Selecione uma identidade de gênero.', 'error');
+  if (draft.sex && !Object.hasOwn(SEX, draft.sex)) {
+    showToast('Selecione uma identidade de gênero válida.', 'error');
     $('#psex')?.focus();
     return false;
   }
   if (ageInput && (!Number.isInteger(age) || age < 0 || age > 120)) {
-    toast('A idade deve ser um número inteiro entre 0 e 120 anos.', 'error');
+    showToast('A idade deve ser um número inteiro entre 0 e 120 anos.', 'error');
     $('#page')?.focus();
     return false;
   }
@@ -379,20 +401,24 @@ export async function saveProfileDraft() {
       age,
     });
     S.settings.prefs.profileAppearance = normalizeProfileAppearance(draft.appearance);
-    if (!saveSlices('settings')) {
+    if (!stateHooks.saveSlices('settings')) {
       S.settings = previousSettings;
-      toast('Não foi possível salvar as alterações. Tente novamente.', 'error');
+      showToast('Não foi possível salvar as alterações. Tente novamente.', 'error');
       renderAfterSave = true;
       return false;
     }
-    if (!ui.preview && !(await Persist.flush())) {
-      S.settings = previousSettings;
+    if (!ui.preview && !(await stateHooks.flush())) {
+      if (syncState.conflicts.size || !stateHooks.hasPendingSnapshot()) {
+        S.settings = previousSettings;
+      } else if (!ui.profileDraft || sameJsonValue(ui.profileDraft, draft)) {
+        ui.profileDraft = null;
+      }
       renderAfterSave = true;
       return false;
     }
     if (!ui.profileDraft || sameJsonValue(ui.profileDraft, draft)) {
       ui.profileDraft = null;
-      toast(
+      showToast(
         ui.preview
           ? 'Alterações aplicadas nesta demonstração; elas não serão salvas após sair.'
           : 'Perfil salvo automaticamente.',
@@ -405,12 +431,12 @@ export async function saveProfileDraft() {
   } catch (error) {
     S.settings = previousSettings;
     console.error('Aurora: não foi possível salvar o perfil.', error);
-    toast('Não foi possível salvar o perfil. Suas alterações continuam na tela; tente novamente.', 'error');
+    showToast('Não foi possível salvar o perfil. Suas alterações continuam na tela; tente novamente.', 'error');
     renderAfterSave = true;
     return false;
   } finally {
     ui.profileSaving = false;
-    if (renderAfterSave) render();
+    if (renderAfterSave) stateHooks.render();
     if (saveAgain) scheduleProfileAutosave();
     if (settingsDraftDirty()) scheduleSettingsAutosave();
   }

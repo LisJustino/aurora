@@ -284,34 +284,7 @@
 }
 
 .public-site.landing-marketing {
-  --p: oklch(0.736 0.092 357.2);
-  --pd: oklch(0.492 0.103 354);
-  --plum: oklch(0.369 0.068 346.2);
-  --bg: oklch(0.946 0.008 76.6);
-  --bg-strong: oklch(0.912 0.011 67.7);
-  --surface: oklch(1 0 0);
-  --surface-strong: var(--surface);
-  --surface-raised: oklch(1 0 0);
-  --surface-soft: oklch(0.962 0.009 75.4);
-  --soft: color-mix(in oklch, var(--p) 7%, var(--surface));
-  --soft2: color-mix(in oklch, var(--p) 14%, var(--surface));
-  --brand-surface: color-mix(in oklch, var(--p) 4%, var(--surface));
-  --brand-surface-strong: color-mix(in oklch, var(--p) 19%, var(--surface));
-  --ink: oklch(0.258 0.005 67.6);
-  --muted: oklch(0.487 0.007 75.4);
-  --line: oklch(0.442 0.018 61 / 14%);
-  --line-strong: oklch(0.581 0.017 70.7);
-  --focus: oklch(0.422 0.054 26.2);
-  --focus-soft: color-mix(in oklch, var(--p) 18%, transparent);
-  --bad: oklch(0.482 0.161 20);
-  --accent: var(--pd);
-  --btn: var(--pd);
-  --on-btn: white;
-  --brand-ink: var(--pd);
-  --area-plan: var(--pd);
-  --area-habits: oklch(0.516 0.114 278.6);
-  --area-finances: oklch(0.514 0.088 154.5);
-  --area-cycle: oklch(0.51 0.099 339.8);
+  --brand-ink: var(--accent);
   --public-hero-start: oklch(0.313 0.03 22.2);
   --public-hero-end: oklch(0.478 0.059 23.9);
   --public-hero-ink: oklch(0.988 0.008 61.5);
@@ -320,79 +293,14 @@
   --public-hero-line: color-mix(in oklch, var(--public-hero-ink) 14%, transparent);
   --public-hero-button-ink: oklch(0.355 0.043 23.8);
   --gradient-public-hero: linear-gradient(135deg, var(--public-hero-start), var(--public-hero-end));
-  --preview-phone-frame: oklch(0.404 0.024 334.1);
-  --landing-on-primary: oklch(1 0 0);
+  --landing-on-primary: var(--on-btn);
   --landing-phone-radius: 42px;
   --landing-phone-screen-radius: 34px;
   --landing-tab-icon-size: 28px;
   --landing-dot-size: 9px;
-  --elev-1: 0 1px 2px oklch(0.25 0.01 60 / 5%), 0 8px 20px -10px oklch(0.25 0.01 60 / 9%);
-  --elev-2: 0 2px 6px oklch(0.25 0.01 60 / 6%), 0 20px 44px -18px oklch(0.25 0.01 60 / 18%);
   width: 100%;
   background: var(--bg);
   color: var(--ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .public-site.landing-marketing {
-    color-scheme: dark;
-    --brand-ink: color-mix(in oklch, var(--p) 72%, white);
-    --bg: oklch(0.195 0.004 84.6);
-    --bg-strong: oklch(0.225 0.005 91.6);
-    --surface: oklch(0.248 0.005 78.2);
-    --surface-strong: var(--surface);
-    --surface-raised: oklch(0.285 0.007 67.5);
-    --surface-soft: var(--surface-raised);
-    --soft: color-mix(in oklch, var(--p) 12%, var(--surface));
-    --soft2: color-mix(in oklch, var(--p) 20%, var(--surface));
-    --brand-surface: color-mix(in oklch, var(--p) 9%, var(--surface));
-    --brand-surface-strong: color-mix(in oklch, var(--p) 16%, var(--surface));
-    --ink: oklch(0.953 0.006 75.4);
-    --muted: oklch(0.817 0.012 71.9);
-    --line: oklch(0.825 0.017 70.5 / 17%);
-    --line-strong: oklch(0.641 0.016 70.8);
-    --focus: oklch(0.857 0.047 34.7);
-    --focus-soft: color-mix(in oklch, var(--p) 24%, transparent);
-    --bad: oklch(0.78 0.1 15);
-    --accent: var(--brand-ink);
-    --btn: oklch(0.492 0.103 354);
-    --area-plan: color-mix(in oklch, var(--pd) 35%, white);
-    --area-habits: oklch(0.811 0.097 281.4);
-    --area-finances: oklch(0.796 0.092 152.4);
-    --area-cycle: oklch(0.752 0.093 344.1);
-    --elev-1: 0 14px 28px -22px oklch(0 0 0 / 80%);
-    --elev-2: 0 28px 64px -34px oklch(0 0 0 / 78%);
-  }
-}
-
-:root[data-theme="dark"] .public-site.landing-marketing {
-  color-scheme: dark;
-  --brand-ink: color-mix(in oklch, var(--p) 72%, white);
-  --bg: oklch(0.195 0.004 84.6);
-  --bg-strong: oklch(0.225 0.005 91.6);
-  --surface: oklch(0.248 0.005 78.2);
-  --surface-strong: var(--surface);
-  --surface-raised: oklch(0.285 0.007 67.5);
-  --surface-soft: var(--surface-raised);
-  --soft: color-mix(in oklch, var(--p) 12%, var(--surface));
-  --soft2: color-mix(in oklch, var(--p) 20%, var(--surface));
-  --brand-surface: color-mix(in oklch, var(--p) 9%, var(--surface));
-  --brand-surface-strong: color-mix(in oklch, var(--p) 16%, var(--surface));
-  --ink: oklch(0.953 0.006 75.4);
-  --muted: oklch(0.817 0.012 71.9);
-  --line: oklch(0.825 0.017 70.5 / 17%);
-  --line-strong: oklch(0.641 0.016 70.8);
-  --focus: oklch(0.857 0.047 34.7);
-  --focus-soft: color-mix(in oklch, var(--p) 24%, transparent);
-  --bad: oklch(0.78 0.1 15);
-  --accent: var(--brand-ink);
-  --btn: oklch(0.492 0.103 354);
-  --area-plan: color-mix(in oklch, var(--pd) 35%, white);
-  --area-habits: oklch(0.811 0.097 281.4);
-  --area-finances: oklch(0.796 0.092 152.4);
-  --area-cycle: oklch(0.752 0.093 344.1);
-  --elev-1: 0 14px 28px -22px oklch(0 0 0 / 80%);
-  --elev-2: 0 28px 64px -34px oklch(0 0 0 / 78%);
 }
 
 html:has(.landing-marketing) {
@@ -418,6 +326,15 @@ html:has(.landing-marketing) {
   background: color-mix(in oklch, var(--surface-raised) 88%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
+}
+
+@media (width <= 700px) {
+  .public-site > .public-topbar,
+  .landing-marketing .public-topbar {
+    background: var(--surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .landing-marketing .public-topbar .wordmark { display: block; color: var(--ink); }
@@ -877,7 +794,7 @@ html:has(.landing-marketing) {
   gap: var(--space-2);
 }
 
-.landing-footer-brand { display: inline-flex; min-height: var(--target-size); align-items: center; gap: var(--space-2); color: var(--ink); font-size: var(--text-xl); font-weight: var(--weight-bold); text-decoration: none; }
+.landing-footer-brand { display: inline-flex; min-height: var(--target-size); align-items: center; gap: var(--space-2); color: var(--ink); font-size: var(--text-xl); font-weight: var(--weight-semibold); text-decoration: none; }
 .landing-footer-brand img { width: 36px; height: 36px; }
 .landing-footer-primary > p {
   max-width: 22ch;
@@ -1662,18 +1579,7 @@ html:has(.landing-marketing) {
 
 /* O brilho do hero não pode ser cortado numa caixa; a página só evita rolagem lateral. */
 html:has(.landing-marketing) { overflow-x: clip; }
-.public-site.landing-marketing { overflow-x: clip; }
-.public-site.landing-marketing .public-hero {
-  overflow: visible;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  padding-block: clamp(var(--space-5), 4vw, var(--space-8));
-}
-.public-site.landing-marketing .public-hero::before {
-  inset: -18% -14% -8%;
-  background:
-    radial-gradient(ellipse at 80% 30%, color-mix(in oklch, var(--p) 20%, transparent), transparent 62%),
-    radial-gradient(ellipse at 8% 10%, color-mix(in oklch, var(--p) 9%, transparent), transparent 55%);
-}
+.public-site.landing-marketing { position: relative; overflow-x: clip; }
 
 .public-site.landing-marketing .public-hero h1.type-editorial-display {
   max-width: none;
@@ -1682,13 +1588,6 @@ html:has(.landing-marketing) { overflow-x: clip; }
   line-height: 1.06;
   text-wrap: balance;
 }
-.landing-marketing .landing-hero-lead { max-width: 46ch; }
-.landing-marketing .landing-hero-actions { margin-top: var(--space-6); }
-.landing-marketing .landing-proof-list {
-  margin-top: var(--space-5);
-  color: var(--muted);
-}
-.landing-marketing .landing-proof-list li::before { content: "✓"; font-weight: var(--weight-bold); }
 
 /* Títulos de seção: um degrau mais firmes e com respiro normal entre letras. */
 .landing-marketing .public-section-heading h2,
@@ -1747,19 +1646,12 @@ html:has(.landing-marketing) { overflow-x: clip; }
 }
 .landing-marketing .public-faq-item p { padding: 0 0 var(--space-3); }
 
-@media (width <= 899px) {
-  .public-site.landing-marketing .public-hero { grid-template-columns: minmax(0, 1fr); }
-}
 @media (width <= 700px) {
   .landing-marketing .landing-steps {
     margin-inline: 0;
     border-radius: var(--r-card);
   }
   .landing-marketing .landing-hero-actions { margin-top: var(--space-5); }
-}
-
-@media (900px <= width < 1200px) {
-  .public-site.landing-marketing .public-hero { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
 }
 
 /* Revisão visual (nov/2026): ritmo das seções, "Como começar" alinhado, abas com pista de rolagem e rodapé mais compacto. */
@@ -1955,10 +1847,6 @@ html:has(.landing-marketing) { overflow-x: clip; }
 .public-signup-label { display: inline; }
 .public-account-action { gap: 0; }
 
-.public-site.landing-marketing {
-  background: var(--bg);
-}
-
 /* Cabeçalho silencioso e direto: sem cápsula flutuante exagerada nem pílulas em excesso */
 .landing-marketing .public-topbar {
   border-bottom: 1px solid var(--line);
@@ -2045,9 +1933,6 @@ html:has(.landing-marketing) { overflow-x: clip; }
 }
 
 /* Ritmo editorial com luz de amanhecer e superfícies esculpidas */
-.public-site.landing-marketing {
-  position: relative;
-}
 .public-site.landing-marketing::before {
   content: "";
   position: fixed;
@@ -2071,12 +1956,13 @@ html:has(.landing-marketing) { overflow-x: clip; }
   padding-block: clamp(var(--space-7), 6vw, var(--space-10)) var(--space-11);
 }
 
-/* Hero centralizado com vitrine flutuante estilo Things 3 / Apple Journal */
+/* Hero dividido acima da dobra no desktop e empilhado com vitrine limpa no mobile */
 .public-site.landing-marketing .public-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: none;
   justify-items: center;
+  align-items: center;
   gap: clamp(var(--space-6), 5vw, var(--space-8));
   padding-block: 0;
   border: 0;
@@ -2090,7 +1976,42 @@ html:has(.landing-marketing) { overflow-x: clip; }
   display: grid;
   justify-items: center;
   width: 100%;
-  max-width: 720px;
+  max-width: 640px;
+}
+.landing-marketing .landing-hero-visual {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+}
+.landing-marketing .landing-hero-preview {
+  width: min(100%, 620px);
+  box-shadow: var(--elev-2);
+}
+@media (width >= 900px) {
+  .public-site.landing-marketing .public-main {
+    padding-top: clamp(var(--space-6), 4.5vw, var(--space-9));
+  }
+  .public-site.landing-marketing .public-hero {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.14fr);
+    justify-items: start;
+    gap: clamp(var(--space-6), 4vw, var(--space-9));
+    text-align: left;
+  }
+  .landing-marketing .landing-hero-copy {
+    justify-items: start;
+    max-width: 540px;
+  }
+  .landing-marketing .landing-hero-actions,
+  .landing-marketing .landing-proof-list {
+    justify-content: flex-start;
+  }
+  .landing-marketing .landing-hero-visual {
+    justify-items: stretch;
+  }
+  .landing-marketing .landing-hero-preview {
+    width: 100%;
+  }
 }
 .landing-marketing .public-hero h1 em,
 .landing-marketing .landing-final-cta h2 em {
@@ -2166,6 +2087,12 @@ html:has(.landing-marketing) { overflow-x: clip; }
   justify-content: center;
   gap: var(--space-2);
   margin-top: var(--space-5);
+}
+@media (width >= 900px) {
+  .landing-marketing .landing-hero-actions,
+  .landing-marketing .landing-proof-list {
+    justify-content: flex-start;
+  }
 }
 .landing-marketing .landing-proof-list li {
   display: inline-flex;
@@ -2465,8 +2392,8 @@ html:has(.landing-marketing) { overflow-x: clip; }
   }
 }
 .landing-trust-grid article {
-  display: grid;
-  align-content: start;
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-5);
   border: 1px solid var(--border-card);
@@ -2599,7 +2526,14 @@ html:has(.landing-marketing) { overflow-x: clip; }
 
 @media (width <= 700px) {
   .landing-marketing .public-topbar {
+    min-height: 58px;
     padding-block: var(--space-2);
+  }
+  .landing-marketing .public-header-nav {
+    display: none;
+  }
+  .landing-marketing .landing-hero-preview {
+    width: min(100%, 340px);
   }
   .landing-marketing .public-hero {
     text-align: center;
@@ -2626,9 +2560,6 @@ html:has(.landing-marketing) { overflow-x: clip; }
     border: 1px solid var(--line);
     border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--surface) 75%, transparent);
-  }
-  .landing-marketing .landing-proof-list li + li::before {
-    display: none;
   }
   .landing-marketing .landing-final-actions {
     align-items: center;

@@ -147,7 +147,7 @@ export function initializeLegalDialogEvents() {
       return;
     }
 
-    const trigger = target.closest('[data-legal-document]');
+    const trigger = dialog ? null : target.closest('[data-legal-document]');
     const linkedDocument = dialog && !target.closest('[data-legal-direct]') ? target.closest('a[href]') : null;
     const linkedPath = linkedDocument ? new URL(linkedDocument.href, location.href).pathname : '';
     const documentName =

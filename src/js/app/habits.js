@@ -62,7 +62,7 @@ export function habitMonthlyHistory(habit) {
       aria-label="Mês anterior">${icon('chevLeft', 18)}</button><b>${cap(ymLabel(ui.habitMonth))}</b><button
       class="ibtn" type="button" data-action="habit-month" data-n="1"
       aria-label="Próximo mês" ${ui.habitMonth >= today().slice(0, 7) ? raw('disabled') : ''}>${icon('chevRight', 18)}</button></div>
-    <p class="small muted">${stats.completed} de ${stats.scheduled} dias programados concluídos até hoje neste mês.</p>
+    <p class="small muted">${stats.completed} de ${stats.scheduled} ${plural(stats.scheduled, 'dia programado concluído', 'dias programados concluídos')} até hoje neste mês.</p>
     <div class="habit-month-grid" role="group" aria-label="Calendário de ${habit.name} em ${ymLabel(ui.habitMonth)}">
       ${Array.from({ length: 7 }, (_, index) => DIAS[(weekStartDay() + index) % 7]).map(
         (day) => h`<span
@@ -124,9 +124,12 @@ export function habitYearHeat(habit) {
         title="${longDate(cell.day)}${cell.skipped ? ' · pulado' : ''}"></span>`,
         )}</div></div>`,
       )}</div>
-    <p class="habit-year-legend small muted"><span class="habit-year-cell"></span>não programado <span
-      class="habit-year-cell is-missed"></span>não feito <span class="habit-year-cell is-skipped"></span>pulado <span
-      class="habit-year-cell is-done"></span>feito</p>
+    <p class="habit-year-legend small muted">
+      <span class="habit-year-legend-item"><span class="habit-year-cell"></span>sem meta</span>
+      <span class="habit-year-legend-item"><span class="habit-year-cell is-missed"></span>não feito</span>
+      <span class="habit-year-legend-item"><span class="habit-year-cell is-skipped"></span>pulado</span>
+      <span class="habit-year-legend-item"><span class="habit-year-cell is-done"></span>feito</span>
+    </p>
   </section>`;
 }
 export function updateHabitIdeaFilters() {
@@ -243,9 +246,8 @@ export function habitWaterTracker(habit) {
   );
   return h`<section class="water-tracker" style="--hc:${habitColor(habit)};--water-pct:${percent}%" aria-label="Acompanhamento de água">
     <div class="water-tracker-head">
-      <div class="water-tracker-summary"><span class="section-kicker">${habit.name}</span><div
+      <div class="water-tracker-summary"><div class="water-tracker-kicker-row"><span class="section-kicker">${habit.name}</span><span class="water-tracker-pct" aria-hidden="true">${percent}%</span></div><div
         class="water-tracker-metric"><b class="water-tracker-value">${total.toLocaleString('pt-BR')} mL</b><span>de ${target.toLocaleString('pt-BR')} mL${remaining ? ` · faltam ${remaining.toLocaleString('pt-BR')} mL` : ' · meta atingida'}</span></div></div>
-      <span class="water-tracker-pct" aria-hidden="true">${percent}%</span>
     </div>
     <div class="water-tracker-cups" aria-hidden="true">${cups}</div>
     <progress value="${Math.min(total, target)}" max="${target}"
@@ -265,13 +267,12 @@ function waterSummary() {
     { length: cupCount },
     (_, index) => h`<span class="water-cup${index < filledCups ? ' is-filled' : ''}"></span>`,
   );
-  return h`<section class="water-tracker water-tracker--quick" style="--hc:var(--accent);--water-pct:${percent}%"
+  return h`<section class="water-tracker water-tracker--quick" style="--hc:var(--area-water);--water-pct:${percent}%"
     aria-label="Acompanhamento de água">
     <div class="water-tracker-content">
       <div class="water-tracker-head">
-        <div class="water-tracker-summary"><span class="section-kicker">Água</span><div
+        <div class="water-tracker-summary"><div class="water-tracker-kicker-row"><span class="section-kicker">Água</span><span class="water-tracker-pct" aria-hidden="true">${percent}%</span></div><div
           class="water-tracker-metric"><b class="water-tracker-value">${total.toLocaleString('pt-BR')} mL</b><span>de ${target.toLocaleString('pt-BR')} mL${remaining ? ` · faltam ${remaining.toLocaleString('pt-BR')} mL` : ' · meta atingida'}</span></div></div>
-        <span class="water-tracker-pct" aria-hidden="true">${percent}%</span>
       </div>
       <div class="water-tracker-cups" aria-hidden="true">${cups}</div>
       <progress value="${Math.min(total, target)}" max="${target}"

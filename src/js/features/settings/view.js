@@ -29,13 +29,11 @@ function renderSettingsSectionContent(s, p, selectedTab, renderers) {
     case 'calendars':
       return renderers.calendars();
     case 'mental-health':
-      return h`<section class="surface-open mental-health-support" aria-labelledby="mental-health-title">
-      <div class="mental-health-hero">
-        <span class="mental-health-mark" aria-hidden="true">${icon('heart', 24)}</span>
+      return h`<section class="surface-open settings-section-card mental-health-support" aria-labelledby="mental-health-title">
+      <div class="settings-section-heading">
         <div>
-          <p class="section-kicker">Um espaço de cuidado</p>
-          <h2 id="mental-health-title">Você não precisa passar por isso sozinho.</h2>
-          <p>Pedir apoio também é um jeito de cuidar de si. Quando estiver difícil, escolher o próximo passo pode começar em pequenos gestos.</p>
+          <h2 id="mental-health-title">Apoio psicológico</h2>
+          <p>Você não precisa passar por isso sozinho. Pedir apoio também é um jeito de cuidar de si — quando estiver difícil, começar pode ser um passo pequeno.</p>
         </div>
       </div>
       <div class="mental-health-resource-grid">

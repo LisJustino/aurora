@@ -114,40 +114,47 @@ export function googleCalendarSettingsPanel() {
     authorizing: 'Aguardando sua autorização do Google…',
     'loading-calendars': 'Carregando seus calendários…',
   }[state.status];
-  return h`<section class="card google-calendar-panel" aria-labelledby="google-calendar-settings-title">
-    <div class="head">
-      <div><h2 id="google-calendar-settings-title">Google Calendar</h2><span class="badge">Somente leitura</span></div>
+  return h`<section class="card settings-section-card google-calendar-panel" aria-labelledby="google-calendar-settings-title">
+    <div class="settings-section-heading has-action">
+      <div>
+        <h2 id="google-calendar-settings-title">Google Calendar</h2>
+        <p>Conecte várias contas Google e escolha quais calendários aparecem em Planejar. O Aurora não cria nem altera eventos. ${googleCalendar.persistent() ? 'A conexão fica guardada com segurança na sua conta Aurora e se renova sozinha: você só precisa autorizar uma vez, até remover a conta aqui ou nas permissões do Google.' : 'Nesta demonstração, autorizações e eventos ficam somente nesta aba e precisam ser conectados novamente ao recarregar a página.'}</p>
+      </div>
+      <span class="account-status-pill is-neutral">${icon('eye', 14)}<span>Somente leitura</span></span>
     </div>
-    <p class="small muted">Conecte várias contas Google e escolha quais calendários aparecem em Planejar. O Aurora não cria nem altera eventos. ${googleCalendar.persistent() ? 'A conexão fica guardada com segurança na sua conta Aurora e se renova sozinha: você só precisa autorizar uma vez, até remover a conta aqui ou nas permissões do Google.' : 'Nesta demonstração, autorizações e eventos ficam somente nesta aba e precisam ser conectados novamente ao recarregar a página.'}</p>
-    ${
-      !configured
-        ? h`<p class="small"
-      role="alert">Integração indisponível: configure <code>VITE_GOOGLE_CALENDAR_CLIENT_ID</code> neste ambiente.</p>`
-        : ''
-    }
-    ${
-      configured && !prepared && !busy
-        ? h`<button type="button" class="btn"
-      data-action="google-calendar-prepare">${state.status === 'error' ? 'Tentar novamente' : 'Adicionar conta Google'}</button>`
-        : ''
-    }
-    ${
-      configured && prepared && !busy
-        ? h`<button type="button" class="btn primary"
-      data-action="google-calendar-authorize">Autorizar acesso do Google Calendar</button>`
-        : ''
-    }
-    ${statusText ? h`<p class="small muted" role="status" aria-live="polite">${statusText}</p>` : ''}
-    ${state.error ? h`<p class="small google-calendar-error" role="alert">${state.error}</p>` : ''}
+    <div class="settings-group google-calendar-connect-group">
+      ${
+        !configured
+          ? h`<p class="small"
+        role="alert">Integração indisponível: configure <code>VITE_GOOGLE_CALENDAR_CLIENT_ID</code> neste ambiente.</p>`
+          : ''
+      }
+      <div class="google-calendar-actions">
+        ${
+          configured && !prepared && !busy
+            ? h`<button type="button" class="btn primary"
+          data-action="google-calendar-prepare">${icon('plus', 16)}${state.status === 'error' ? 'Tentar novamente' : 'Adicionar conta Google'}</button>`
+            : ''
+        }
+        ${
+          configured && prepared && !busy
+            ? h`<button type="button" class="btn primary"
+          data-action="google-calendar-authorize">${icon('calendar', 16)}Autorizar acesso do Google Calendar</button>`
+            : ''
+        }
+      </div>
+      ${statusText ? h`<p class="small muted" role="status" aria-live="polite">${statusText}</p>` : ''}
+      ${state.error ? h`<p class="small google-calendar-error" role="alert">${state.error}</p>` : ''}
+    </div>
     ${
       state.accounts.length
-        ? h`<div class="google-calendar-accounts" aria-label="Contas Google conectadas">${state.accounts.map(
+        ? h`<div class="settings-group google-calendar-accounts" aria-label="Contas Google conectadas">${state.accounts.map(
             (account) => {
               const selected = new Set(account.selectedIds);
               const connected = account.service.isConnected();
               return h`<section class="google-calendar-account" aria-labelledby="google-calendar-account-${account.id}">
         <div class="head"><div><h3 id="google-calendar-account-${account.id}">${account.label}</h3><span
-          class="badge">${connected ? 'Conectada' : 'Acesso expirado · remova e adicione novamente'}</span></div>
+          class="account-status-pill ${connected ? 'is-ok' : 'is-warn'}">${connected ? 'Conectada' : 'Acesso expirado · remova e adicione novamente'}</span></div>
           <div class="row"><button type="button" class="btn sm" data-action="google-calendar-refresh"
             data-account-id="${account.id}" ${!connected || account.status === 'loading-events' ? raw('disabled') : ''}>Atualizar</button><button
             type="button" class="btn sm ghost" data-action="google-calendar-disconnect"
@@ -177,7 +184,7 @@ export function googleCalendarSettingsPanel() {
           )}</div>`
         : ''
     }
-    <p class="fine">Para remover uma permissão concedida ao Aurora, gerencie o acesso nas <a
+    <p class="fine google-calendar-footnote">Para remover uma permissão concedida ao Aurora, gerencie o acesso nas <a
       href="https://myaccount.google.com/permissions" target="_blank"
       rel="noopener noreferrer">permissões da sua Conta Google</a>.</p>
   </section>`;

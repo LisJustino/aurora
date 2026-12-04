@@ -51,8 +51,8 @@
 .footer-brand-mark .wordmark {
   color: var(--ink);
   font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: -.04em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -.03em;
 }
 
 .footer-brand-mark .wordmark span {
@@ -417,15 +417,20 @@
 
 .app-footer-compact .app-footer-link {
   display: inline-flex;
-  min-height: 36px;
+  min-height: var(--control-sm);
   align-items: center;
-  padding-inline: var(--space-half);
+  padding-inline: var(--space-1);
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-decoration: none;
   cursor: pointer;
+}
+@media (width <= 700px) {
+  .app-footer-compact .app-footer-link {
+    min-height: var(--target-size);
+  }
 }
 
 .app-footer-compact .app-footer-link:hover {

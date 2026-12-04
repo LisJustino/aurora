@@ -7,10 +7,12 @@ import { render } from './render.js';
 import { toast } from './samples-backup.js';
 import { fieldError } from './shell.js';
 import { S, ui } from './state.js';
-import { FINANCE_TRANSACTION_FORMS } from './finance-forms-transactions.js';
+import { FINANCE_TRANSACTION_FORMS, saveQuickFinanceEntryText } from './finance-forms-transactions.js';
 import { FINANCE_ACCOUNT_FORMS } from './finance-forms-accounts.js';
+import { registerHomeQuickFinance } from './forms-tasks.js';
 
 export function registerFinanceForms() {
+  registerHomeQuickFinance(saveQuickFinanceEntryText);
   Object.assign(FORMS, {
     'annual-intention': (form, data) => {
       const intention = String(data.get('intention') || '').trim();

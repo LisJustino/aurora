@@ -69,6 +69,7 @@ function renderAccountLoading(root) {
 }
 
 function showAccountDataLoadError(root, error, user) {
+  void import('../../css/pages/account-auth.css').catch(() => {});
   root.replaceChildren();
   const layout = document.createElement('div');
   layout.className = 'account-page';
@@ -105,7 +106,7 @@ function showAccountDataLoadError(root, error, user) {
     try {
       const { error: signOutError } = await accountSession.client.auth.signOut({ scope: 'local' });
       if (signOutError) throw signOutError;
-      Persist.wipe();
+      await Persist.wipe();
       resetGoogleCalendarState();
       setAccountSession(null);
       history.replaceState(null, '', postSignOutPath(location));
@@ -177,7 +178,7 @@ export async function maybeOpenReleaseNotes() {
 
 const RETURN_TO_KEY = 'aurora:return-to';
 const SESSION_EXPIRED_KEY = 'aurora:session-expired';
-const RETURN_TO_PATTERN = /^\/(?:inicio|planejar|financas|habitos|ciclo|config)(?:\?[\w=&%.-]*)?$/;
+const RETURN_TO_PATTERN = /^\/(?:inicio|planejar|listas|financas|habitos|ciclo|config)(?:\?[\w=&%.-]*)?$/;
 let intentionalSignOut = false;
 
 function readStorage(key) {
@@ -203,13 +204,13 @@ function rememberRequestedRoute() {
 }
 
 function watchSessionExpiry(client) {
-  client.auth.onAuthStateChange((event) => {
+  client.auth.onAuthStateChange(async (event) => {
     if (event !== 'SIGNED_OUT' || intentionalSignOut || !accountSession) return;
     const returnTo = `${location.pathname}${location.search}`;
     setAccountSession(null);
     if (RETURN_TO_PATTERN.test(returnTo)) writeStorage(RETURN_TO_KEY, returnTo);
     writeStorage(SESSION_EXPIRED_KEY, '1');
-    Persist.wipe();
+    await Persist.wipe();
     resetGoogleCalendarState();
     history.replaceState(null, '', accountPathForMode('login'));
     location.reload();
@@ -232,7 +233,8 @@ export async function startAuthenticatedAurora(
   writeStorage(SESSION_EXPIRED_KEY, null);
   let resolvedAccount = preauthenticatedAccount;
   if (!resolvedAccount) {
-    const { requireAccount } = await import('../services/account-auth.js');
+    const authStylesReady = import('../../css/pages/account-auth.css').catch(() => {});
+    const [{ requireAccount }] = await Promise.all([import('../services/account-auth.js'), authStylesReady]);
     resolvedAccount = await requireAccount(root, initialMode, {
       allowPublicReturn,
       initialNotice: sessionExpired ? 'Sua sessão expirou. Entre novamente para continuar.' : '',
@@ -242,6 +244,7 @@ export async function startAuthenticatedAurora(
       onAccountDeleted: () => {
         redirectToPublicLanding(location);
       },
+      authStylesReady,
     });
   }
   setAccountSession(resolvedAccount);
@@ -287,6 +290,7 @@ async function showPublicDemo(root) {
 }
 
 export function showAccountStartupError(root, message) {
+  void import('../../css/pages/account-auth.css').catch(() => {});
   root.replaceChildren();
   const layout = document.createElement('div');
   layout.className = 'account-page';
@@ -477,7 +481,7 @@ export function registerStartup() {
       toast('Não foi possível encerrar a sessão. Tente novamente antes de compartilhar este dispositivo.', 'info');
       return;
     }
-    Persist.wipe();
+    await Persist.wipe();
     resetGoogleCalendarState();
     history.replaceState(null, '', postSignOutPath(location));
     location.reload();

@@ -1,20 +1,35 @@
 import { clearOfflinePending, readOfflinePending, writeOfflinePending } from '../data/offline-queue.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { createBirthdayReferenceFromParts } from '../features/profile/birthday.js';
-import { render } from './render.js';
-import { toast } from './samples-backup.js';
 import {
   accountSession,
   defaults,
   normalizeSlice,
+  registerStateHooks,
+  requestRender,
   S,
   sameJsonValue,
   setS,
+  showToast,
   SLICES,
   stamps,
   syncState,
   ui,
 } from './state.js';
+
+const toast = showToast;
+const render = requestRender;
+
+function baseSlicesFor(slices, confirmedState) {
+  if (!confirmedState || typeof confirmedState !== 'object') return null;
+  const result = {};
+  for (const slice of slices) {
+    if (SLICES.includes(slice) && Object.hasOwn(confirmedState, slice)) {
+      result[slice] = confirmedState[slice];
+    }
+  }
+  return Object.keys(result).length ? result : null;
+}
 
 // Persistência (local e relacional)
 export const Persist = {
@@ -64,6 +79,7 @@ export const Persist = {
         snapshot: this.pendingSnapshot,
         slices: [...this.offlineQueuedSlices],
         count: this.offlineQueuedCount,
+        baseSlices: baseSlicesFor(this.offlineQueuedSlices, this.confirmedState),
       });
       if (wasEmpty) {
         toast('Sem conexão: alteração salva neste aparelho e será sincronizada ao reconectar.', 'info');
@@ -86,10 +102,12 @@ export const Persist = {
     }
     if (navigator.onLine === false) {
       if (this.userId) {
+        const queuedSlices = [...(this.offlineQueuedSlices.size ? this.offlineQueuedSlices : syncState.pending)];
         void writeOfflinePending(this.userId, {
           snapshot: this.pendingSnapshot,
-          slices: [...(this.offlineQueuedSlices.size ? this.offlineQueuedSlices : syncState.pending)],
+          slices: queuedSlices,
           count: Math.max(1, this.offlineQueuedCount),
+          baseSlices: baseSlicesFor(queuedSlices, this.confirmedState),
         });
       }
       return false;
@@ -121,7 +139,16 @@ export const Persist = {
           supersededRetries = 0;
           this.offlineQueuedCount = 0;
           this.offlineQueuedSlices.clear();
-          void clearOfflinePending(this.userId);
+          if (ui.offlineConflict && this.userId) {
+            void writeOfflinePending(this.userId, {
+              snapshot: ui.offlineConflict.snapshot,
+              slices: ui.offlineConflict.slices,
+              count: ui.offlineConflict.slices.length,
+              baseSlices: baseSlicesFor(ui.offlineConflict.slices, this.confirmedState),
+            });
+          } else {
+            void clearOfflinePending(this.userId);
+          }
           syncState.pending.clear();
           syncState.failed.clear();
           syncState.conflicts.clear();
@@ -137,6 +164,7 @@ export const Persist = {
               snapshot: this.pendingSnapshot,
               slices: [...this.offlineQueuedSlices],
               count: this.offlineQueuedCount,
+              baseSlices: baseSlicesFor(this.offlineQueuedSlices, this.confirmedState),
             });
             return false;
           }
@@ -147,11 +175,6 @@ export const Persist = {
           }
           if (!this.pendingSnapshot) {
             this.pendingSnapshot = snapshot;
-            if (this.confirmedState && sameJsonValue(S, snapshot)) {
-              setS(JSON.parse(JSON.stringify(this.confirmedState)));
-            }
-          } else if (this.confirmedState && sameJsonValue(S, this.pendingSnapshot)) {
-            setS(JSON.parse(JSON.stringify(this.confirmedState)));
           }
           syncState.pending.forEach((slice) => syncState.failed.add(slice));
           syncState.failed.add('account');
@@ -162,11 +185,25 @@ export const Persist = {
               ? error.message.replace(/^Não foi possível salvar as alterações na conta\.\s*/, '').slice(0, 200)
               : '';
           if (isVersionConflict) {
+            if (this.confirmedState && sameJsonValue(S, this.pendingSnapshot)) {
+              setS(JSON.parse(JSON.stringify(this.confirmedState)));
+            }
             this.offlineQueuedCount = 0;
             this.offlineQueuedSlices.clear();
             void clearOfflinePending(this.userId);
             syncState.conflicts.add('account');
           } else {
+            const failedSlices = [...syncState.failed].filter((slice) => SLICES.includes(slice));
+            failedSlices.forEach((slice) => this.offlineQueuedSlices.add(slice));
+            if (this.userId) {
+              const backupSlices = this.offlineQueuedSlices.size ? [...this.offlineQueuedSlices] : SLICES;
+              void writeOfflinePending(this.userId, {
+                snapshot: this.pendingSnapshot,
+                slices: backupSlices,
+                count: Math.max(1, this.offlineQueuedCount),
+                baseSlices: baseSlicesFor(backupSlices, this.confirmedState),
+              });
+            }
             console.error('Aurora: a gravação relacional não foi confirmada.', error);
             toast(
               error instanceof Error
@@ -200,8 +237,8 @@ export const Persist = {
       ui.persistError = '';
       setS(JSON.parse(JSON.stringify(this.pendingSnapshot)));
       syncState.pending.add('account');
-      syncState.failed.delete('account');
-      ui.persistFailed.delete('account');
+      syncState.failed.clear();
+      ui.persistFailed.clear();
       void this.flush();
       render();
     }
@@ -246,11 +283,12 @@ export const Persist = {
     this.pendingSnapshot = null;
     this.offlineQueuedCount = 0;
     this.offlineQueuedSlices.clear();
-    if (previousUserId) void clearOfflinePending(previousUserId);
+    ui.offlineConflict = null;
     this.rawTables = null;
     this.store = null;
     this.userId = '';
     this.confirmedState = null;
+    return previousUserId ? clearOfflinePending(previousUserId) : Promise.resolve(true);
   },
 };
 export async function loadAccountData() {
@@ -280,13 +318,24 @@ export async function loadAccountData() {
   syncState.failed.clear();
   persistFailed.forEach((slice) => syncState.failed.add(slice));
   Persist.confirmedState = JSON.parse(JSON.stringify(S));
+  ui.offlineConflict = null;
   if (Persist.userId && !persistBlocked.size) {
     const queued = await readOfflinePending(Persist.userId);
     if (queued?.snapshot) {
       const targetSlices = queued.slices.length ? queued.slices.filter((slice) => SLICES.includes(slice)) : SLICES;
       let appliedAny = false;
+      const conflictingSlices = [];
+      const conflictingSnapshot = {};
       for (const slice of targetSlices) {
         if (!Object.hasOwn(queued.snapshot, slice)) continue;
+        if (queued.baseSlices && Object.hasOwn(queued.baseSlices, slice)) {
+          const normalizedBase = normalizeSlice(slice, queued.baseSlices[slice]);
+          if (!normalizedBase.invalidCount && !sameJsonValue(S[slice], normalizedBase.value)) {
+            conflictingSlices.push(slice);
+            conflictingSnapshot[slice] = queued.snapshot[slice];
+            continue;
+          }
+        }
         const normalized = normalizeSlice(slice, queued.snapshot[slice]);
         if (!normalized.invalidCount) {
           S[slice] = normalized.value;
@@ -295,12 +344,19 @@ export async function loadAccountData() {
           appliedAny = true;
         }
       }
+      if (conflictingSlices.length > 0) {
+        ui.offlineConflict = {
+          slices: conflictingSlices,
+          snapshot: conflictingSnapshot,
+          savedAt: queued.updatedAt,
+        };
+      }
       if (appliedAny) {
         ui.financeValuesHidden = S.settings.prefs.financeValuesHidden;
         Persist.offlineQueuedCount = queued.count;
         Persist.pendingSnapshot = JSON.parse(JSON.stringify(S));
         if (navigator.onLine !== false) void Persist.flush();
-      } else {
+      } else if (!conflictingSlices.length) {
         void clearOfflinePending(Persist.userId);
       }
     }
@@ -328,6 +384,11 @@ export const saveSlices = (...ks) => {
   }
   return saved;
 };
+registerStateHooks({
+  saveSlices,
+  flush: () => Persist.flush(),
+  hasPendingSnapshot: () => Boolean(Persist.pendingSnapshot),
+});
 export const commit = (...ks) => {
   if (saveSlices(...ks)) render();
 };

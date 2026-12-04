@@ -1,8 +1,8 @@
 import { $ } from '../utils/dom.js';
-import { addDays, isDay, shortDate, today } from '../utils/dates.js';
+import { addDays, isDay, shiftMonth, shortDate, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { taskIconKey } from '../features/planning/task-icons.js';
-import { isSimpleListItem, SIMPLE_LIST_COLORS, simpleListNameKey } from '../features/planning/simple-lists.js';
+import { isSimpleListItem } from '../features/planning/simple-lists.js';
 import { ANNUAL_PLAN_IDEA_CATEGORIES, ANNUAL_PLAN_IDEAS } from '../features/planning/annual-plan.js';
 import { MAX_COUNT_TARGET } from '../features/planning/goal-progress.js';
 import { playMotion, prefersReducedMotion } from '../utils/motion.js';
@@ -12,7 +12,6 @@ import { ACTIONS } from './actions.js';
 import { plural } from './core.js';
 
 import { applyBulkTasks, askDiscardDialog, dlgClose, dlgOpen, requestActionConfirmation } from './dialogs.js';
-import { shiftMonth } from './finance-view.js';
 import { moveTask } from './global-events-drag.js';
 import {
   authorizeGoogleCalendar,
@@ -37,155 +36,7 @@ import { findTask, mkTask, openTaskDialog, toast } from './samples-backup.js';
 import { completionFeedback, vibrateFeedback } from './shell.js';
 import { S, settingsView, ui, weekStartDay } from './state.js';
 
-import { deleteListItem, findSimpleList } from './list-actions.js';
-
 export const PLANNING_ACTIONS = {
-  'planning-list-select': (el) => {
-    const name = findSimpleList(el.dataset.name)?.name;
-    if (!name) return;
-    ui.taskListName = name;
-    ui.taskListOpen = true;
-    ui.creatingTaskList = false;
-    render();
-    requestAnimationFrame(() => {
-      const view = document.querySelector('.lists-view');
-      if (view && view.getBoundingClientRect().top < 0) view.scrollIntoView({ block: 'start' });
-      if (window.matchMedia('(width > 900px)').matches) document.querySelector('#planning-list-item-title')?.focus();
-    });
-  },
-  'planning-list-color': (el) => {
-    const list = findSimpleList(el.dataset.name);
-    const color = SIMPLE_LIST_COLORS.find((option) => option.value === el.dataset.color)?.value;
-    if (!list || !color || list.color === color) return;
-    const snapshot = snapshotSlices(['settings']);
-    S.settings.lists = S.settings.lists.map((item) => (item === list ? { ...item, color } : item));
-    if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a cor da lista')) return;
-    render();
-  },
-  'planning-list-back': () => {
-    ui.taskListOpen = false;
-    render();
-  },
-  'planning-list-create-mode': () => {
-    ui.creatingTaskList = true;
-    render();
-    requestAnimationFrame(() => document.querySelector('#planning-new-list')?.focus());
-  },
-  'planning-list-create-cancel': () => {
-    ui.creatingTaskList = false;
-    render();
-  },
-  'planning-list-item-delete': (el) => {
-    const task = findTask(el.dataset.id);
-    if (task) deleteListItem(task);
-  },
-  'planning-list-item-move': (el) => {
-    const task = findTask(el.dataset.id);
-    const target = findSimpleList(el.dataset.list);
-    if (!task || !isSimpleListItem(task) || !target || target.name === task.list) return;
-    const from = task.list;
-    const previousOrder = task.order;
-    const snapshot = snapshotSlices(['tasks']);
-    task.list = target.name;
-    task.order = S.tasks.filter((item) => item.list === target.name && item !== task).length;
-    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a mudança de lista do item')) return;
-    render();
-    toast(`Item movido para “${target.name}”.`, 'action', () => {
-      const current = findTask(task.id);
-      if (!current || !findSimpleList(from)) return;
-      const undoSnapshot = snapshotSlices(['tasks']);
-      current.list = from;
-      current.order = previousOrder;
-      if (saveSlicesWithRollback(['tasks'], undoSnapshot, true, 'a volta do item para a lista')) render();
-    });
-  },
-  'planning-list-clear-completed': (el) => {
-    const list = findSimpleList(el.dataset.name);
-    if (!list) return;
-    const completed = S.tasks.filter((task) => task.done && task.list === list.name);
-    if (!completed.length) return;
-    const ids = new Set(completed.map((task) => task.id));
-    const records = completed.map((task) => createTrashRecord('tasks', task.id, S.tasks.indexOf(task), task));
-    const entry = moveRecordsToTrash(`Itens marcados de ${list.name} (${completed.length})`, records, ['tasks'], () => {
-      S.tasks = S.tasks.filter((task) => !ids.has(task.id));
-    });
-    if (!entry) return;
-    render();
-    toast(`${completed.length} ${plural(completed.length, 'item apagado', 'itens apagados')}.`, 'action', () =>
-      restoreTrashEntry(entry.id),
-    );
-  },
-  'planning-list-reopen-completed': (el) => {
-    const list = S.settings.lists?.find((item) => simpleListNameKey(item.name) === simpleListNameKey(el.dataset.name));
-    if (!list) return;
-    const completed = S.tasks.filter(
-      (task) => task.done && simpleListNameKey(task.list) === simpleListNameKey(list.name),
-    );
-    if (!completed.length) return;
-
-    const previousState = completed.map((task) => ({ id: task.id, doneAt: task.doneAt }));
-    const snapshot = snapshotSlices(['tasks']);
-    completed.forEach((task) => {
-      task.done = false;
-      task.doneAt = undefined;
-    });
-    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a reabertura dos itens da lista')) return;
-    render();
-    toast(`${completed.length} ${plural(completed.length, 'item reaberto', 'itens reabertos')}.`, 'action', () => {
-      const undoSnapshot = snapshotSlices(['tasks']);
-      previousState.forEach(({ id, doneAt }) => {
-        const task = findTask(id);
-        if (!task) return;
-        task.done = true;
-        if (doneAt === undefined) delete task.doneAt;
-        else task.doneAt = doneAt;
-      });
-      if (saveSlicesWithRollback(['tasks'], undoSnapshot, true, 'a restauração dos itens concluídos')) {
-        render();
-      }
-    });
-  },
-  'planning-list-rename-focus': () => {
-    document.querySelector('.list-detail-menu')?.removeAttribute('open');
-    const input = document.querySelector('[data-list-title-input]');
-    input?.focus();
-    input?.select();
-  },
-  'planning-list-delete': (el) => {
-    const list = findSimpleList(el.dataset.name);
-    if (!list || S.settings.lists.length < 2) return;
-    const items = S.tasks.filter((task) => task.list === list.name);
-    if (ui.confirmedAction !== 'planning-list-delete') {
-      return requestActionConfirmation(
-        'planning-list-delete',
-        { name: list.name },
-        'Excluir lista?',
-        items.length
-          ? `A lista “${list.name}” e ${plural(items.length, 'o item dela', `os ${items.length} itens dela`)} ` +
-              'serão apagados.'
-          : `A lista “${list.name}” será apagada.`,
-        'Excluir lista',
-      );
-    }
-    const position = S.settings.lists.indexOf(list);
-    const removed = items.map((task) => ({ task, index: S.tasks.indexOf(task) }));
-    const snapshot = snapshotSlices(['settings', 'tasks']);
-    S.settings.lists = S.settings.lists.filter((item) => item !== list);
-    S.tasks = S.tasks.filter((task) => task.list !== list.name);
-    ui.taskListName = S.settings.lists[Math.max(0, position - 1)]?.name || '';
-    ui.taskListOpen = false;
-    if (!saveSlicesWithRollback(['settings', 'tasks'], snapshot, true, 'a exclusão da lista')) return;
-    render();
-    toast(`Lista “${list.name}” excluída.`, 'action', () => {
-      if (findSimpleList(list.name)) return;
-      const undoSnapshot = snapshotSlices(['settings', 'tasks']);
-      S.settings.lists.splice(Math.min(position, S.settings.lists.length), 0, list);
-      removed.forEach(({ task, index }) => S.tasks.splice(Math.min(index, S.tasks.length), 0, task));
-      ui.taskListName = list.name;
-      ui.taskListOpen = true;
-      if (saveSlicesWithRollback(['settings', 'tasks'], undoSnapshot, true, 'a restauração da lista')) render();
-    });
-  },
   'edit-task': (el) => {
     const task = findTask(el.dataset.id);
     if (task)
@@ -236,6 +87,15 @@ export const PLANNING_ACTIONS = {
   'quick-action-task': () => {
     ui.quickActionsOpen = false;
     openTaskDialog(today());
+  },
+  'quick-action-list': () => {
+    ui.quickActionsOpen = false;
+    ui.planView = 'listas';
+    ui.listsTab = 'minhas';
+    ui.creatingTaskList = true;
+    if (ui.route === 'planejar') render();
+    else nav('planejar');
+    requestAnimationFrame(() => document.querySelector('#planning-new-list')?.focus({ preventScroll: true }));
   },
   'quick-action-bulk': () => {
     openFinanceQuickAction(() => ACTIONS['tx-bulk']());

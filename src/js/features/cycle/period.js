@@ -2,6 +2,7 @@ import { addDays, dayDiff, isDay } from '../../utils/dates.js';
 
 export const MAX_CYCLE_PERIOD_DAYS = 15;
 export const MAX_CYCLE_LOG_RANGE_DAYS = 31;
+export const cyclePeriodKey = (period) => `${period.start}|${period.end || ''}`;
 const BATCH_SYMPTOM_CATEGORIES = Object.freeze(['pain', 'mood', 'digestion', 'skin']);
 
 export function createCyclePeriod(start, end, today) {

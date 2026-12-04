@@ -85,4 +85,10 @@ export function registerHabitReorder() {
   document.addEventListener('pointercancel', (event) => {
     if (drag && event.pointerId === drag.pointerId) finish(false);
   });
+  document.addEventListener('lostpointercapture', (event) => {
+    if (drag && event.pointerId === drag.pointerId) finish(false);
+  });
+  window.addEventListener('blur', () => {
+    if (drag) finish(false);
+  });
 }

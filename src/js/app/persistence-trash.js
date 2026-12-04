@@ -2,10 +2,23 @@ import { $ } from '../utils/dom.js';
 import { newId } from '../utils/ids.js';
 import { isPlainObject } from '../core/data-integrity.js';
 import { isTrashExpired } from '../features/trash/model.js';
-import { cyclePeriodKey, syncLatestCycleWeight } from './cycle.js';
-import { toast } from './samples-backup.js';
-import { isValidTrashEntry, S, ui } from './state.js';
+import { cyclePeriodKey } from '../features/cycle/period.js';
+import { applyWeightToWaterHabits } from '../features/habits/model.js';
+import { estimateWaterGoal } from '../features/habits/water-goal.js';
+import { isValidTrashEntry, S, showToast as toast, ui } from './state.js';
 import { cloneSlice, saveSlicesWithRollback, snapshotSlices } from './persistence.js';
+
+export function syncLatestCycleWeight() {
+  const latest = Object.entries(S.cycleLog)
+    .filter(([, log]) => Number.isFinite(log?.weightKg))
+    .sort(([dayA], [dayB]) => dayB.localeCompare(dayA))[0];
+  if (!latest) return false;
+  const [, log] = latest;
+  if (!estimateWaterGoal({ weightKg: log.weightKg, age: S.settings.profile.age })) return false;
+  S.settings.profile.weightKg = log.weightKg;
+  applyWeightToWaterHabits(S.habits, log.weightKg, S.settings.profile.age);
+  return true;
+}
 
 // Lixeira: mover, restaurar e apagar registros
 function trashSlice(collection) {

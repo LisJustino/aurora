@@ -20,7 +20,7 @@
   border-radius: var(--button-radius);
   background: var(--surface-raised);
   color: var(--ink);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   text-align: center;
   overflow-wrap: anywhere;
   text-decoration: none;
@@ -44,7 +44,7 @@
   border-color: transparent;
   background: var(--btn);
   color: var(--on-btn);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   box-shadow: var(--btn-highlight), var(--btn-surface-shadow);
 }
 .btn.primary:active {
@@ -70,7 +70,7 @@
   border-color: transparent;
   background: transparent;
   color: var(--muted);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   box-shadow: none;
 }
 .btn.ghost:active {

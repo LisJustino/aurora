@@ -45,7 +45,7 @@
   flex: none;
   color: var(--muted);
   font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
 }
 .accessibility-option[aria-pressed="true"] .accessibility-state { color: var(--accent); }
 .accessibility-settings-options {
@@ -81,3 +81,59 @@
 
 /* Tema e acessibilidade: seletor de tema e atalho para Personalização */
 .accessibility-panel .seg button { min-height: var(--control-md); }
+
+/* Impressão / exportação em PDF limpa (Finanças, Ciclo e resumos) */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  .topbar,
+  .nav,
+  .app-footer,
+  .sync-status,
+  .toast,
+  .skip,
+  .sample-banner,
+  .storage-notice,
+  .area-guide-btn,
+  .fin-tools,
+  .fin-quick,
+  .home-quick-card,
+  .btn,
+  .iconbtn,
+  .ibtn {
+    display: none;
+  }
+  body,
+  .app,
+  .main {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .card,
+  .grp,
+  .fin-status-section {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  body:has(#dlg[open]) .app {
+    display: none;
+  }
+  #dlg[open] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  #dlg::backdrop {
+    display: none;
+  }
+}

@@ -73,6 +73,7 @@ const check = (passed, name, detail = '') => {
   check(await page.locator('#dlg [data-dlg="due"]').getAttribute('aria-invalid') === 'true',
     'horário exige prazo explícito');
   await page.locator('#dlg [data-dlg="due"]').fill('2026-11-15');
+  await page.locator('#dlg .task-icon-disclosure summary').click();
   await page.getByRole('radio', { name: 'Estudos' }).check();
   await page.locator('#dlg button[form="dlgform"]').click();
   const createdTask = page.locator('.task').filter({ hasText: 'Revisar leitura' });

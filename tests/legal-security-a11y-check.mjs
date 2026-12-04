@@ -27,6 +27,8 @@ const storageNoticeSource = readFileSync(
   'utf8',
 );
 const cycleViewSource = readFileSync(new URL('../src/js/features/cycle/view.js', import.meta.url), 'utf8');
+const financeViewSource = readFileSync(new URL('../src/js/features/finance/view.js', import.meta.url), 'utf8');
+const legalDialogSource = readFileSync(new URL('../src/js/features/footer/legal-dialog.js', import.meta.url), 'utf8');
 const shellSource = readFileSync(new URL('../src/js/app/shell.js', import.meta.url), 'utf8');
 
 // Segurança: CSP bloqueia plugins/object e Edge Functions endurecidas.
@@ -80,6 +82,12 @@ assert.match(shellSource, /data-legal-document="terms"/);
 assert.match(shellSource, /data-legal-document="privacy"/);
 assert.match(shellSource, /mailto:\$\{CONTACT_EMAIL\}/);
 assert.match(dialogsSource, /el\.setAttribute\('aria-label', 'Diálogo do Aurora'\)/);
+// Regressões críticas: cabeçalhos semanais do Ciclo respeitam weekStartDay(),
+// Finanças com 0 contas usa acct-new (nunca acc-new morto) e modal legal não intercepta mailto:.
+assert.match(cycleViewSource, /DIAS\[\(weekStartDay\(\) \+ i\) % 7\]/);
+assert.match(financeViewSource, /data-action="acct-new"/);
+assert.doesNotMatch(financeViewSource, /data-action="acc-new"/);
+assert.match(legalDialogSource, /const trigger = dialog \? null : target\.closest\('\[data-legal-document\]'\)/);
 
 // Serviços de cliente: detalhes da exclusão, auditoria de consentimento e exportação pré-exclusão.
 const recordedCalls = [];

@@ -1,4 +1,5 @@
 import { $ } from '../utils/dom.js';
+import { clearOfflinePending } from '../data/offline-queue.js';
 import { backupSnoozeUntil } from '../features/backup/reminder.js';
 import { confirmInDialog, createDialog, dlgOpen, requestActionConfirmation } from './dialogs.js';
 import { commit, Persist, saveSlices } from './persistence.js';
@@ -30,6 +31,33 @@ export const DATA_ACTIONS = {
     void exportRecoveryData();
   },
   'persist-retry': () => Persist.retryPending(),
+  'offline-conflict-export': () => {
+    if (!ui.offlineConflict) return;
+    const payload = JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        savedOfflineAt: new Date(ui.offlineConflict.savedAt || Date.now()).toISOString(),
+        slices: ui.offlineConflict.slices,
+        data: ui.offlineConflict.snapshot,
+      },
+      null,
+      2,
+    );
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `aurora-conflito-offline-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Cópia local das alterações offline baixada.', 'success');
+  },
+  'offline-conflict-discard': () => {
+    ui.offlineConflict = null;
+    if (Persist.userId && !Persist.pendingSnapshot) void clearOfflinePending(Persist.userId);
+    render();
+    toast('Alterações offline descartadas; os dados da nuvem foram mantidos.', 'info');
+  },
   'legacy-import-discover': () => {
     void discoverLegacyImport();
   },

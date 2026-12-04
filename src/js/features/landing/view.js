@@ -4,7 +4,7 @@ import { iconSvg } from '../../utils/icons.js';
 import { APP_URL, demo, login, privacy, signup } from './links.js';
 
 const landingControllers = new WeakMap();
-const landingState = { tutorialArea: 'hoje' };
+const landingState = { tutorialArea: 'tarefas' };
 const LANDING_TUTORIALS = [
   {
     id: 'hoje',
@@ -206,6 +206,23 @@ export function landingMarkup() {
             <ul class="landing-proof-list" aria-label="Informações rápidas">
               <li>Grátis, sem cartão</li><li>No navegador ou no celular</li><li>Em português</li>
             </ul>
+          </div>
+          <div class="landing-hero-visual">
+            <div class="landing-area-preview landing-hero-preview">
+              <div class="landing-preview-chrome" aria-hidden="true"><i></i><i></i><i></i></div>
+              <picture class="landing-screen-light">
+                <source media="(max-width: 700px)" srcset="/src/assets/landing-mobile.webp 2x" type="image/webp">
+                <img src="/src/assets/landing-desktop.webp"
+                  alt="Tela inicial do Aurora mostrando o dia organizado com tarefas, hábitos, água e finanças."
+                  fetchpriority="high" decoding="async" width="1280" height="760">
+              </picture>
+              <picture class="landing-screen-dark">
+                <source media="(max-width: 700px)" srcset="/src/assets/landing-mobile-dark.webp 2x" type="image/webp">
+                <img src="/src/assets/landing-desktop-dark.webp"
+                  alt="Tela inicial do Aurora no modo escuro mostrando o dia organizado com tarefas, hábitos, água e finanças."
+                  fetchpriority="high" decoding="async" width="1280" height="760">
+              </picture>
+            </div>
           </div>
         </section>
 

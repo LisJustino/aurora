@@ -52,6 +52,7 @@ body:has(#app > .app-skeleton) { overflow: hidden; }
     max(var(--space-5), env(safe-area-inset-bottom, 0px));
   background: var(--loading-canvas);
   color: var(--loading-ink);
+  transition: none;
 }
 
 @media (prefers-color-scheme: dark) {

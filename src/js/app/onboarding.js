@@ -1,7 +1,6 @@
 import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { AREA_GUIDE_IDS, AREA_GUIDES } from '../features/area-guides.js';
-import { canAccessCycle } from '../features/cycle/access.js';
 import { hexOk, PALETTES } from '../features/appearance/palettes.js';
 import { CAT_ICONS, categoryLeafName, LIST_COLORS, norm } from './core.js';
 import {
@@ -76,7 +75,7 @@ export function onboardingTourAreas(draft) {
   return ONBOARDING_TOUR_AREAS.filter(({ id }) => {
     if (!AREA_GUIDES[id]) return false;
     if (id === 'inicio' || id === 'planejar') return true;
-    return draft.areas[id] && (id !== 'ciclo' || canAccessCycle(S.settings.profile, ui.preview));
+    return draft.areas[id];
   });
 }
 export function refreshOnboardingRecommendations(draft) {
@@ -95,12 +94,8 @@ export function refreshOnboardingRecommendations(draft) {
 function dlgOnboard() {
   const d = ui.dlg.d,
     st = d.step;
-  const onboardingNeeds = ONBOARDING_NEEDS.filter(
-    (need) => need.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview),
-  );
-  const onboardingAreas = ONBOARDING_AREAS.filter(
-    (area) => area.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview),
-  );
+  const onboardingNeeds = ONBOARDING_NEEDS;
+  const onboardingAreas = ONBOARDING_AREAS;
   const dots = h`<div class="steps" aria-label="Passo ${st + 1} de 5">${[0, 1, 2, 3, 4].map(
     (i) => h`<i
     class="${i <= st ? 'on' : ''}"></i>`,
@@ -127,16 +122,12 @@ function dlgOnboard() {
         title: 'Finanças',
         description: 'Cadastre contas manualmente e acompanhe receitas, gastos e objetivos.',
       },
-      ...(canAccessCycle(S.settings.profile, ui.preview)
-        ? [
-            {
-              id: 'ciclo',
-              icon: 'heart',
-              title: 'Ciclo',
-              description: 'Registre informações e consulte estimativas baseadas no seu histórico.',
-            },
-          ]
-        : []),
+      {
+        id: 'ciclo',
+        icon: 'heart',
+        title: 'Ciclo',
+        description: 'Registre informações e consulte estimativas baseadas no seu histórico.',
+      },
     ];
     body = h`${dots}<div class="onboard-overview">
       <div class="onboard-intro"><span class="onboard-brand">${brandIcon(52)}</span><div class="wiz-h"><span
@@ -148,12 +139,7 @@ function dlgOnboard() {
         class="onboard-overview-card"><span class="mk">${icon(area.icon, 20)}</span><span
         class="tx"><b>${area.title}</b><span>${area.description}</span></span></article>`,
         )}</div>
-      ${
-        canAccessCycle(S.settings.profile, ui.preview)
-          ? h`<p
-        class="fine">${icon('info', 15)} Ciclo é opcional e só fica disponível com consentimento específico.</p>`
-          : ''
-      }
+      <p class="fine">${icon('info', 15)} Ciclo é opcional e só fica disponível com consentimento específico.</p>
     </div>`;
     foot = h`<button class="btn back" data-action="ob-skip">Pular personalização</button><button class="btn primary"
       data-action="ob-next">Vamos personalizar</button>`;
@@ -278,9 +264,7 @@ function dlgAreaTutorial() {
         role="alert">Não foi possível localizar o guia desta área.</p>`,
       h`<button class="btn back" data-action="dlg-close">Fechar</button>`,
     );
-  const availableGuides = AREA_GUIDE_IDS.filter(
-    (id) => id !== 'ciclo' || canAccessCycle(S.settings.profile, ui.preview),
-  );
+  const availableGuides = AREA_GUIDE_IDS;
   const features = Array.isArray(guide.features) ? guide.features : [];
   const tips = Array.isArray(guide.tips) ? guide.tips : [];
   return dlgWrap(

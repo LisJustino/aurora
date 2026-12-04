@@ -16,6 +16,33 @@ const areas = [
   { id: 'ciclo', route: 'ciclo' },
 ];
 
+async function prepareCapturePage(page, theme, { hideOverflow = false } = {}) {
+  await page.evaluate(
+    async ({ color, clip }) => {
+      await document.fonts.ready;
+      document.documentElement.setAttribute('data-theme', color);
+      if (clip) {
+        document.documentElement.style.scrollbarGutter = 'auto';
+        document.documentElement.style.overflow = 'hidden';
+      }
+      document.querySelectorAll('.sample-banner, .main > .notice, .storage-notice').forEach((node) => {
+        node.remove();
+      });
+      const heading = document.querySelector('.home-head h1');
+      if (heading) {
+        const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          node.textContent = node.textContent
+            .replace(/Boa tarde|Boa noite/g, 'Bom dia')
+            .replace(/Pessoa/g, 'Elisa');
+        }
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    },
+    { color: theme, clip: hideOverflow },
+  );
+}
+
 async function encodeWebp(page, screenshot, quality) {
   const dataUrl = await page.evaluate(async ({ base64, q }) => {
     const image = new Image();
@@ -78,23 +105,7 @@ try {
         const response = await page.goto(`${baseUrl}/?preview#${area.route}`, { waitUntil: 'networkidle' });
         if (!response?.ok()) throw new Error(`Could not load ${area.route}: ${response?.status()}`);
         await page.locator(`.main[data-route="${area.route}"]`).waitFor({ state: 'visible' });
-        await page.evaluate(async (color) => {
-          await document.fonts.ready;
-          document.documentElement.setAttribute('data-theme', color);
-          document.querySelectorAll('.main > .notice').forEach((node) => {
-            node.hidden = true;
-          });
-          const heading = document.querySelector('.home-head h1');
-          if (heading) {
-            const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-              if (node.textContent.includes('Pessoa')) {
-                node.textContent = node.textContent.replace('Pessoa', 'Elisa');
-              }
-            }
-          }
-          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        }, theme);
+        await prepareCapturePage(page, theme);
 
         const screenshot = await page.screenshot({ type: 'png', animations: 'disabled' });
         const image = await encodeWebp(page, screenshot, 0.96);
@@ -133,25 +144,7 @@ try {
         const response = await page.goto(`${baseUrl}/?preview#${area.route}`, { waitUntil: 'networkidle' });
         if (!response?.ok()) throw new Error(`Could not load desktop ${area.route}: ${response?.status()}`);
         await page.locator(`.main[data-route="${area.route}"]`).waitFor({ state: 'visible' });
-        await page.evaluate(async (color) => {
-          await document.fonts.ready;
-          document.documentElement.setAttribute('data-theme', color);
-          document.documentElement.style.scrollbarGutter = 'auto';
-          document.documentElement.style.overflow = 'hidden';
-          document.querySelectorAll('.main > .notice').forEach((node) => {
-            node.hidden = true;
-          });
-          const heading = document.querySelector('.home-head h1');
-          if (heading) {
-            const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-              if (node.textContent.includes('Pessoa')) {
-                node.textContent = node.textContent.replace('Pessoa', 'Elisa');
-              }
-            }
-          }
-          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        }, theme);
+        await prepareCapturePage(page, theme, { hideOverflow: true });
 
         const screenshot = await page.screenshot({ type: 'png', animations: 'disabled' });
         const image = await encodeWebp(page, screenshot, 0.94);
@@ -184,25 +177,7 @@ try {
       const response = await page.goto(`${baseUrl}/?preview#inicio`, { waitUntil: 'networkidle' });
       if (!response?.ok()) throw new Error(`Could not load desktop hero: ${response?.status()}`);
       await page.locator('.main[data-route="inicio"]').waitFor({ state: 'visible' });
-      await page.evaluate(async (color) => {
-        await document.fonts.ready;
-        document.documentElement.setAttribute('data-theme', color);
-        document.documentElement.style.scrollbarGutter = 'auto';
-        document.documentElement.style.overflow = 'hidden';
-        document.querySelectorAll('.main > .notice').forEach((node) => {
-          node.hidden = true;
-        });
-        const heading = document.querySelector('.home-head h1');
-        if (heading) {
-          const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (node.textContent.includes('Pessoa')) {
-              node.textContent = node.textContent.replace('Pessoa', 'Elisa');
-            }
-          }
-        }
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      }, theme);
+      await prepareCapturePage(page, theme, { hideOverflow: true });
 
       const screenshot = await page.screenshot({ type: 'png', animations: 'disabled' });
       const image = await encodeWebp(page, screenshot, 0.94);

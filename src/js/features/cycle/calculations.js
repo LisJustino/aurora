@@ -2,6 +2,11 @@ import { addDays, dayDiff } from '../../utils/dates.js';
 import { cyclePeriodDays } from './period.js';
 
 const RECENT_INTERVAL_LIMIT = 6;
+const DEFAULT_PREDICTED_PERIOD_DAYS = 5;
+const TYPICAL_CYCLE_MIN = 21;
+const TYPICAL_CYCLE_MAX = 35;
+const TYPICAL_PERIOD_MIN = 2;
+const TYPICAL_PERIOD_MAX = 7;
 
 export function periodDaySet(cycleLog, periods, asOfDate) {
   const days = new Set();
@@ -187,4 +192,87 @@ export function symptomPhasePatterns(cycleLog, stats, asOfDate, getLabel) {
       inBucket: entry.inBucket,
       percent: Math.round(entry.share * 100),
     }));
+}
+
+export function averagePeriodLength(starts, periodSet, limit = RECENT_INTERVAL_LIMIT) {
+  const history = cycleHistory(starts, periodSet, 12);
+  const lengths = history
+    .filter((row) => row.periodLength > 0)
+    .slice(0, limit)
+    .map((row) => row.periodLength);
+  if (!lengths.length) return null;
+  const avg = Math.round(lengths.reduce((sum, length) => sum + length, 0) / lengths.length);
+  return { avg, count: lengths.length };
+}
+
+export function upcomingCycleForecasts(stats, avgPeriod, asOfDate, count = 3) {
+  if (!stats?.avg || !stats?.next || !asOfDate || stats.next < asOfDate) return [];
+  const periodSpan = Math.max(1, Math.min(avgPeriod || DEFAULT_PREDICTED_PERIOD_DAYS, Math.max(1, stats.avg - 1)));
+  const ovulationOffset = stats.avg - 14 - 1;
+  const forecasts = [];
+  for (let index = 0; index < count; index += 1) {
+    const start = addDays(stats.next, stats.avg * index);
+    const end = addDays(start, periodSpan - 1);
+    const fertile =
+      stats.canEstimateFertility && ovulationOffset >= 0
+        ? {
+            ovulationDay: addDays(start, ovulationOffset),
+            fertileStart: addDays(start, Math.max(0, ovulationOffset - 5)),
+            fertileEnd: addDays(start, ovulationOffset),
+          }
+        : null;
+    forecasts.push({
+      index,
+      start,
+      end,
+      monthKey: start.slice(0, 7),
+      periodLength: periodSpan,
+      ...fertile,
+    });
+  }
+  return forecasts;
+}
+
+export function predictedPeriodDaySet(forecasts) {
+  const days = new Set();
+  (Array.isArray(forecasts) ? forecasts : []).forEach((forecast) => {
+    if (!forecast?.start || !forecast?.end) return;
+    const span = Math.max(0, dayDiff(forecast.end, forecast.start));
+    for (let offset = 0; offset <= span; offset += 1) {
+      days.add(addDays(forecast.start, offset));
+    }
+  });
+  return days;
+}
+
+export function cycleRegularitySummary(stats, avgPeriodInfo) {
+  const avgCycle = stats?.avg ?? null;
+  const variation = stats?.variation ?? null;
+  const avgPeriod = avgPeriodInfo?.avg ?? null;
+  const regular = variation !== null && !stats?.hasOutOfRangeRecentInterval && variation < 8;
+  return {
+    cycleLength: avgCycle
+      ? {
+          value: avgCycle,
+          inTypicalRange: avgCycle >= TYPICAL_CYCLE_MIN && avgCycle <= TYPICAL_CYCLE_MAX,
+          rangeLabel: `${TYPICAL_CYCLE_MIN} a ${TYPICAL_CYCLE_MAX} dias`,
+        }
+      : null,
+    variation:
+      variation !== null
+        ? {
+            value: variation,
+            regular,
+            hasOutOfRange: Boolean(stats?.hasOutOfRangeRecentInterval),
+          }
+        : null,
+    periodLength: avgPeriod
+      ? {
+          value: avgPeriod,
+          count: avgPeriodInfo.count,
+          inTypicalRange: avgPeriod >= TYPICAL_PERIOD_MIN && avgPeriod <= TYPICAL_PERIOD_MAX,
+          rangeLabel: `${TYPICAL_PERIOD_MIN} a ${TYPICAL_PERIOD_MAX} dias`,
+        }
+      : null,
+  };
 }

@@ -100,6 +100,14 @@ export function setupSheetDrag() {
     // Se o fechamento foi barrado (ex.: confirmação de descarte), a folha volta para o lugar.
     if (sheet.isConnected && document.getElementById('dlg')?.contains(sheet)) reset(sheet, dialogEl);
   };
+  const cancelDrag = () => {
+    if (!drag) return;
+    const { sheet, dialogEl } = drag;
+    drag = null;
+    reset(sheet, dialogEl);
+  };
   document.addEventListener('pointerup', finish);
   document.addEventListener('pointercancel', finish);
+  document.addEventListener('lostpointercapture', finish);
+  window.addEventListener('blur', cancelDrag);
 }

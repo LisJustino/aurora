@@ -91,14 +91,17 @@ const recWhen = (r) => `dia ${r.day} · ${accName(r.accountId)} · ${r.category}
 
 // ferramentas da aba Lançamentos
 export function finTools() {
-  return h`<div class="fin-tools"><div class="row fin-tools-actions"><button type="button" class="btn sm primary"
-      data-action="tx-new">${icon('plus', 16)}Novo</button><button type="button" class="btn sm"
-      data-action="tx-bulk">${icon('list', 16)}Cadastrar vários</button><label
-      class="btn sm fin-import-action">${icon('upload', 16)}Importar extrato<input type="file" class="sr"
-      accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import"
-      aria-label="Importar extrato CSV ou OFX"></label><button type="button" class="btn sm"
-      data-action="fin-csv">${icon('download', 16)}<span>Exportar <span
-      class="case-preserve">CSV</span></span></button></div></div>`;
+  return h`<div class="fin-tools"><div class="row fin-tools-actions"><details class="task-menu fin-tools-menu">
+      <summary class="btn sm" aria-label="Mais ações de movimentações">${icon('more', 16)}<span>Mais ações</span></summary>
+      <div class="task-menu-panel" role="group" aria-label="Mais ações de movimentações">
+        <button type="button" class="task-menu-item" data-action="tx-bulk">${icon('list', 15)}<span>Cadastrar vários</span></button>
+        <label class="task-menu-item fin-import-action">${icon('upload', 15)}<span>Importar extrato</span><input type="file" class="sr"
+          accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import"
+          aria-label="Importar extrato CSV ou OFX"></label>
+        <button type="button" class="task-menu-item" data-action="fin-csv">${icon('download', 15)}<span>Exportar <span
+          class="case-preserve">CSV</span></span></button>
+      </div>
+    </details></div></div>`;
 }
 // fixas: lista e edição
 function dlgRecurList() {

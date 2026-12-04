@@ -146,4 +146,19 @@ assert.equal(mixedFrom.childNodes[0].tagName, 'SPAN');
 assert.strictEqual(mixedFrom.childNodes[1], keep);
 assert.equal(keep.textContent, 'Atualizado');
 
+// 4. Sibling buttons sharing data-k with distinct data-v (e.g. Confortável / Compacto) never duplicate.
+const segFrom = el('div', { class: 'seg' }, [
+  el('button', { 'data-k': 'density', 'data-v': 'comfy', 'aria-pressed': 'true' }, ['Confortável']),
+  el('button', { 'data-k': 'density', 'data-v': 'compact', 'aria-pressed': 'false' }, ['Compacto']),
+]);
+for (let step = 0; step < 3; step += 1) {
+  const segTo = el('div', { class: 'seg' }, [
+    el('button', { 'data-k': 'density', 'data-v': 'comfy', 'aria-pressed': String(step % 2 === 1) }, ['Confortável']),
+    el('button', { 'data-k': 'density', 'data-v': 'compact', 'aria-pressed': String(step % 2 === 0) }, ['Compacto']),
+  ]);
+  morphChildNodes(segFrom, segTo);
+  assert.equal(segFrom.childNodes.length, 2, 'botões segmentados com mesmo data-k nunca podem duplicar');
+  assert.equal(segFrom.childNodes[1].textContent, 'Compacto');
+}
+
 console.log('dom-morph-check: ok');

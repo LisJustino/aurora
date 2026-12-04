@@ -13,6 +13,7 @@ import { S, ui } from './state.js';
 import { CYCLE_ACTIONS } from './actions-cycle.js';
 import { HABIT_ACTIONS } from './actions-habits.js';
 import { PLANNING_ACTIONS } from './actions-planning.js';
+import { PLANNING_LIST_ACTIONS } from './actions-planning-lists.js';
 import { SETTINGS_ACTIONS } from './actions-settings.js';
 import { DATA_ACTIONS } from './actions-data.js';
 import { ONBOARDING_ACTIONS } from './actions-onboarding.js';
@@ -50,7 +51,7 @@ export function focusQuickActionsTrigger() {
   const trigger = [...document.querySelectorAll('.nav-quick-trigger')].find(
     (element) => element.getClientRects().length > 0,
   );
-  trigger?.focus();
+  trigger?.focus({ preventScroll: true });
 }
 
 export const ACTIONS = {};
@@ -93,6 +94,7 @@ export function registerActions() {
     CYCLE_ACTIONS,
     HABIT_ACTIONS,
     PLANNING_ACTIONS,
+    PLANNING_LIST_ACTIONS,
     SETTINGS_ACTIONS,
     DATA_ACTIONS,
     ONBOARDING_ACTIONS,
