@@ -148,7 +148,7 @@ export function shell(body) {
         ${
           S.finance.accounts.length > 1
             ? h`<button type="button" data-action="quick-action-finance"
-          data-kind="tr"><span class="ni">${icon('repeat', 18)}</span><span>Transferência</span></button>`
+          data-kind="tr"><span class="ni">${icon('repeat', 18)}</span><span>Transferência entre suas contas</span></button>`
             : ''
         }
         <button type="button" data-action="quick-action-finance" data-kind="in"><span

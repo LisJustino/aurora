@@ -2,7 +2,7 @@ import { h } from '../utils/dom.js';
 import { parseMoney } from '../utils/currency.js';
 import { isDay, today, addMonths } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
-import { ACCOUNT_TYPES } from '../features/finance/accounts.js';
+import { ACCOUNT_TYPES, accountFormBalance } from '../features/finance/accounts.js';
 import { normalizeBudgetSettings } from '../features/finance/budget-insights.js';
 import { hexOk } from '../features/appearance/palettes.js';
 import { findBankByName, norm, OTHER_BANK, CAT_ICONS, categoryLeafName } from './core.js';
@@ -31,8 +31,9 @@ export const FINANCE_ACCOUNT_FORMS = {
       .slice(0, 40);
     const knownBank = findBankByName(bankName);
     const bank = norm(bankName) === norm('Outro / não listado') ? OTHER_BANK : knownBank ? knownBank[0] : bankName;
-    const bal = d.balance.trim() ? parseMoney(d.balance) : 0,
+    const typed = d.balance.trim() ? parseMoney(d.balance) : 0,
       lim = d.limit && d.limit.trim() ? parseMoney(d.limit) : 0;
+    const bal = accountFormBalance(d.type, typed);
     if (!Number.isSafeInteger(bal) || !Number.isSafeInteger(lim) || lim < 0)
       return toast('Confira os valores digitados. Use valores em reais, como 1.234,56.', 'warning');
     const cl = d.closing.trim() ? Number(d.closing) : 0,

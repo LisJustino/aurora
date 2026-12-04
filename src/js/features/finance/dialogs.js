@@ -171,7 +171,12 @@ export function createFinanceDialogViews(dependencies) {
           'full',
         )}`
       }
-      ${formSection(tr ? 'Contas da transferência' : 'Conta e período')}
+      ${
+        tr
+          ? h`<p class="small muted full">Use para mover dinheiro entre as suas próprias contas. Para pagar ou enviar a outra pessoa, escolha Despesa.</p>`
+          : ''
+      }
+      ${formSection(tr ? 'Suas contas' : 'Conta e período')}
       ${dlgField(
         tr ? 'Sai de' : 'Conta',
         h`<select data-dlg="accountId">${accs.map(

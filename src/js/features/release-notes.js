@@ -1,10 +1,18 @@
 export const CURATED_RELEASE = Object.freeze({
-  id: '2026-12-03',
-  dateLabel: '3 de dezembro',
+  id: '2026-12-04',
+  dateLabel: '4 de dezembro',
   title: 'O que há de novo no Aurora',
   intro:
     'Unificamos calendários e controles em todas as abas, separamos pendentes e pagos em Finanças, liberamos o Ciclo sem restrição de perfil e deixamos a captura rápida do Início ainda mais inteligente.',
   items: Object.freeze([
+    Object.freeze({
+      icon: 'wallet',
+      badge: 'Correção',
+      tone: 'fix',
+      title: 'Cartão: limite e fatura corrigidos',
+      description:
+        'Compras e parcelas agora consomem o limite mesmo quando o cartão já começou com um valor usado. Se o seu cartão foi cadastrado assim, edite-o e confira a dívida atual. Em cartões só com vencimento, compras feitas depois dele vão para a próxima fatura.',
+    }),
     Object.freeze({
       icon: 'wallet',
       badge: 'Novidade',

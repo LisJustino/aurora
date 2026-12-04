@@ -273,7 +273,9 @@ export function monthlyCloseSummary(transactions, month, accountForId) {
 export function invoiceMonth(card, date, shiftMonth, parseDate) {
   const parsed = parseDate(date);
   let month = `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`;
-  if (card.closingDay && parsed.getDate() > card.closingDay) month = shiftMonth(month, 1);
+  // Sem dia de fechamento, o vencimento serve de corte: a compra nunca cai numa fatura já vencida.
+  const cutoff = card.closingDay || card.dueDay;
+  if (cutoff && parsed.getDate() > cutoff) month = shiftMonth(month, 1);
   return month;
 }
 
