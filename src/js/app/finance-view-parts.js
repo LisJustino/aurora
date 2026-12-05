@@ -156,9 +156,7 @@ export const monthNav = () =>
 export const FIN_TABS = [
   ['resumo', 'Visão geral', 'home'],
   ['lancamentos', 'Movimentações', 'list'],
-  ['contas', 'Contas', 'bank'],
   ['planejamento', 'Planejamento', 'target'],
-  ['relatorios', 'Relatórios', 'pie'],
 ];
 export const finSectionPicker = () => {
   const [key] = FIN_TABS.find(([id]) => id === ui.finTab) || FIN_TABS[0];
@@ -178,6 +176,7 @@ export const FIN_PLAN_TABS = [
   ['limites', 'Limites'],
   ['objetivos', 'Objetivos'],
   ['compromissos', 'Fixos e parcelas'],
+  ['relatorios', 'Relatórios'],
 ];
 export const FIN_REPORT_TABS = [
   ['resumo', 'Resumo'],
@@ -211,11 +210,8 @@ export const finPlanPicker = (counts) => {
 };
 export const finReportPicker = () => {
   const active = FIN_REPORT_TABS.some(([id]) => id === ui.finReportTab) ? ui.finReportTab : 'resumo';
-  return h`<div class="tabs finance-sub-tabs finance-report-tabs" role="tablist"
-    aria-label="Seções de relatórios">${FIN_REPORT_TABS.map(
-      ([id, label]) => h`<button type="button"
-    class="tab finance-report-option" role="tab" id="fin-report-tab-${id}" aria-controls="fin-report-panel"
-    tabindex="${active === id ? '0' : '-1'}" data-action="fin-report-tab" data-t="${id}"
-    aria-selected="${active === id}">${label}</button>`,
-    )}</div>`;
+  return h`<label class="finance-report-picker"><span class="small muted">Relatório</span><select
+    data-change="fin-report">${FIN_REPORT_TABS.map(
+      ([id, label]) => h`<option value="${id}" ${id === active ? raw('selected') : ''}>${label}</option>`,
+    )}</select></label>`;
 };

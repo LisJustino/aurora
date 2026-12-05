@@ -3,7 +3,7 @@ import { budgetSettingsFor } from '../features/finance/budget-insights.js';
 import { ACTIONS } from './actions.js';
 import { dlgOpen, requestActionConfirmation } from './dialogs.js';
 import { moneyIn } from './finance-dialogs.js';
-import { accById, isCredit, cardInfo, nextCardDueDate } from './finance-view.js';
+import { accById, isCredit, cardInfo, cardStatements, nextCardDueDate } from './finance-view.js';
 import { moveRecordsToTrash, createTrashRecord, restoreTrashEntry } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
@@ -100,7 +100,7 @@ export function registerFinanceBudgetActions() {
       if (source)
         dlgOpen('payinv', {
           cardId: card.id,
-          amount: moneyIn(Math.min(info.total || info.used, info.used) || info.used),
+          amount: moneyIn(cardStatements(card).payable[0]?.cents || info.used),
           from: source.id,
           mode: 'single',
           times: '2',

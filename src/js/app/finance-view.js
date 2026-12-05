@@ -1,3 +1,4 @@
+import { h } from '../utils/dom.js';
 import { areaPageTitle, gate } from './shell.js';
 import { financePanelViews, financePrivacyNotice, renderFinanceView, S, ui } from './state.js';
 import { finSectionPicker } from './finance-view-parts.js';
@@ -21,6 +22,7 @@ export {
   accBalance,
   byCategory,
   cardInfo,
+  cardStatements,
   nextCardDueDate,
   scheduledInvoicePrincipal,
 } from './finance-view-base.js';
@@ -37,11 +39,12 @@ export function viewFinancas() {
     financePrivacyNotice,
     finSectionPicker,
     panels: {
-      resumo: finResumo,
+      resumo: () =>
+        finResumo(
+          h`<section class="finance-accounts-section" aria-label="Contas e cartões">${financePanelViews?.contas()}</section>`,
+        ),
       lancamentos: finLanc,
-      contas: financePanelViews?.contas,
       planejamento: financePanelViews?.planejamento,
-      relatorios: financePanelViews?.relatorios,
     },
   });
 }

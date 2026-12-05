@@ -356,5 +356,5 @@ export function finRel() {
       ${monthlyFlowChart(ym, avgOut)}`;
   }
   return h`${active !== 'comparar' && active !== 'projecao' ? monthNav() : ''}${finReportPicker()}<div id="fin-report-panel" role="tabpanel"
-    aria-labelledby="fin-report-tab-${active}">${content}</div>`;
+    aria-label="Relatório selecionado">${content}</div>`;
 }

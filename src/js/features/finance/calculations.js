@@ -118,6 +118,12 @@ export function projectedNetAccountBalance(accounts, transactions, throughDate, 
   return netAccountBalance(accounts, transactions) + pendingImpact - invoiceImpact;
 }
 
+export function accountForecastOn(account, transactions, date) {
+  return transactions
+    .filter((tx) => !isPaid(tx) && tx.date <= date && (tx.accountId === account.id || tx.toAccountId === account.id))
+    .reduce((sum, tx) => sum + signedAmount(tx, account.id), accountBalanceOn(account, transactions, date));
+}
+
 export function goalMonthlyPlan(goal, savedCents, asOfDate) {
   const remainingCents = Math.max(0, (goal.targetCents || 0) - savedCents);
   if (!remainingCents) return { remainingCents: 0, complete: true, months: 0, perMonthCents: 0, overdue: false };
@@ -322,7 +328,11 @@ export function cardInfo(finance, card, currentDate, helpers) {
     )
     .reduce((sum, transaction) => sum + transaction.cents, 0);
   const dueDate = invoiceDueDate(card, month, shiftMonth);
-  const used = Math.max(0, -balanceFor(card));
+  // Assinatura só ocupa o limite quando chega o dia; parcelamento ocupa o total desde a compra.
+  const futureRecurring = finance.tx
+    .filter((tx) => tx.accountId === card.id && tx.type === 'out' && tx.recId && tx.date > currentDate)
+    .reduce((sum, tx) => sum + tx.cents, 0);
+  const used = Math.max(0, -balanceFor(card) - futureRecurring);
   return {
     ym: month,
     total,
@@ -330,4 +340,40 @@ export function cardInfo(finance, card, currentDate, helpers) {
     used,
     avail: card.limitCents ? Math.max(0, card.limitCents - used) : null,
   };
+}
+
+// O que falta pagar de cada fatura. Os pagamentos abatem sempre a fatura mais antiga.
+export function cardStatements(finance, card, currentDate, helpers) {
+  const { shiftMonth, parseDate } = helpers;
+  const openMonth = invoiceMonth(card, currentDate, shiftMonth, parseDate);
+  const scheduled = finance.tx
+    .filter((tx) => tx.invoiceInstallment && tx.toAccountId === card.id && !isPaid(tx))
+    .reduce((sum, tx) => sum + tx.cents - (tx.interestCents || 0), 0);
+  const owed = Math.max(0, -accountBalance(card, finance.tx) - scheduled);
+  const byMonth = new Map();
+  let hasClosedPurchase = false;
+  for (const tx of finance.tx) {
+    if (tx.accountId !== card.id || tx.type !== 'out') continue;
+    const month = invoiceMonth(card, tx.date, shiftMonth, parseDate);
+    if (month < openMonth) hasClosedPurchase = true;
+    else byMonth.set(month, (byMonth.get(month) || 0) + tx.cents);
+  }
+  const fromOpen = [...byMonth.values()].reduce((sum, cents) => sum + cents, 0);
+  const closedCents = Math.max(0, owed - fromOpen);
+  let remaining = owed - closedCents;
+  const upcoming = [];
+  for (const month of [...byMonth.keys()].sort().reverse()) {
+    const cents = Math.min(byMonth.get(month), remaining);
+    remaining -= cents;
+    if (cents > 0) upcoming.unshift({ month, cents, dueDate: invoiceDueDate(card, month, shiftMonth) });
+  }
+  let closed = null;
+  if (closedCents > 0) {
+    let month = shiftMonth(openMonth, -1);
+    const due = invoiceDueDate(card, month, shiftMonth);
+    // Dívida inicial do cadastro, sem compras antigas, não nasce vencida.
+    if (!hasClosedPurchase && due && due < currentDate) month = openMonth;
+    closed = { month, cents: closedCents, dueDate: invoiceDueDate(card, month, shiftMonth) };
+  }
+  return { openMonth, closed, upcoming, payable: closed ? [closed, ...upcoming] : upcoming };
 }

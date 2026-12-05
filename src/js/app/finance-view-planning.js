@@ -6,7 +6,7 @@ import { budgetSettingsFor } from '../features/finance/budget-insights.js';
 import { norm } from './core.js';
 import { recList } from './finance-extras.js';
 import { areaEmpty, expenseTitle, money } from './shell.js';
-import { catNames, S, ui } from './state.js';
+import { catNames, financePanelViews, S, ui } from './state.js';
 import { outMeta, accountDisplayName } from './finance-view-base.js';
 import {
   catChip,
@@ -30,7 +30,7 @@ function budgetRowHtml(r) {
     class="ttl expense-name">${expenseTitle(r.n)}</span>${
       r.lim
         ? h`<span
-    class="meta2">Até hoje: ${money(r.realized)} · data futura: ${money(r.upcoming)} · total ${money(r.sp)} de ${money(r.lim)}${
+    class="meta2">${money(r.sp)} de ${money(r.lim)}${
       over
         ? h` · <span
     class="m-bad">acima em ${money(r.sp - r.lim)}</span>`
@@ -42,7 +42,7 @@ function budgetRowHtml(r) {
         : ''
     }${budBar(r.sp, r.lim)}`
         : h`<span
-    class="meta2">${r.sp ? h`Até hoje: ${money(r.realized)} · data futura: ${money(r.upcoming)} · total ${money(r.sp)} · ` : ''}sem limite</span>`
+    class="meta2">${r.sp ? h`${money(r.sp)} · ` : ''}sem limite</span>`
     }</span>${icon('chevRight', 16)}</button></li>`;
 }
 function finPlanLimites(ym) {
@@ -50,8 +50,6 @@ function finPlanLimites(ym) {
     asOfDate = today();
   const budgetTotals = expenseBudgetByCategory(F.tx, ym, asOfDate);
   const spent = Object.fromEntries(budgetTotals.total);
-  const throughToday = Object.fromEntries(budgetTotals.throughToday);
-  const afterToday = Object.fromEntries(budgetTotals.afterToday);
   const names = [...new Set([...catNames('out'), ...Object.keys(spent), ...Object.keys(F.budgets)])].filter(
     (n) => n !== 'Estudos' || spent[n] || F.budgets[n],
   );
@@ -59,8 +57,6 @@ function finPlanLimites(ym) {
     .map((n) => ({
       n,
       sp: spent[n] || 0,
-      realized: throughToday[n] || 0,
-      upcoming: afterToday[n] || 0,
       lim: (F.budgets[n] || {}).cents || 0,
     }))
     .sort((a, b) => (b.lim > 0) - (a.lim > 0) || b.sp - a.sp);
@@ -71,8 +67,6 @@ function finPlanLimites(ym) {
   const limited = rows.filter((r) => r.lim > 0),
     tl = limited.reduce((s, r) => s + r.lim, 0),
     ts = limited.reduce((s, r) => s + r.sp, 0);
-  const totalRealized = limited.reduce((s, r) => s + r.realized, 0);
-  const totalUpcoming = limited.reduce((s, r) => s + r.upcoming, 0);
   const currentMonth = ym === asOfDate.slice(0, 7);
   const [budgetYear, budgetMonth] = ym.split('-').map(Number);
   const budgetDays = new Date(budgetYear, budgetMonth, 0).getDate();
@@ -85,8 +79,7 @@ function finPlanLimites(ym) {
         limited.length
           ? h`<div><div class="row budget-total-row"><b>${money(ts)}</b><span
         class="small muted">de ${money(tl)}</span></div>${budBar(ts, tl)}<p
-        class="small budget-summary-note ${ts > tl ? 'err' : 'muted'}">${ts > tl ? h`Passou ${money(ts - tl)} do limite total.` : h`Restam ${money(tl - ts)} nas categorias com limite.`}</p><p
-        class="small muted">Do total, ${money(totalRealized)} têm data até hoje e ${money(totalUpcoming)} têm data futura. O limite soma ambos; a situação de pagamento é independente da data.</p>${
+        class="small budget-summary-note ${ts > tl ? 'err' : 'muted'}">${ts > tl ? h`Passou ${money(ts - tl)} do limite total.` : h`Restam ${money(tl - ts)} nas categorias com limite.`}</p>${
           currentMonth
             ? h`<p
         class="small budget-daily-room">${dailyRoom ? h`Você ainda pode gastar cerca de ${money(dailyRoom)} por dia nos próximos ${daysLeft} dias.` : ts >= tl ? 'Os limites mensais já foram atingidos.' : `Sem valor restante nos limites para os próximos ${daysLeft} dias.`}</p>`
@@ -166,9 +159,11 @@ export function finPlanejamento() {
   const content =
     active === 'objetivos'
       ? finPlanObjetivos()
-      : active === 'compromissos'
-        ? h`${finInstallments()}${finFixas()}`
-        : finPlanLimites(ym);
+      : active === 'relatorios'
+        ? financePanelViews.relatorios()
+        : active === 'compromissos'
+          ? h`${finInstallments()}${finFixas()}`
+          : finPlanLimites(ym);
   return h`${active === 'limites' ? monthNav() : ''}${finPlanPicker({
     limites: limitCount,
     objetivos: goalCount,

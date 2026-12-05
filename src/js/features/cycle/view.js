@@ -587,9 +587,11 @@ export function renderCycleView({
                   (item) =>
                     h`<span class="cycle-log-tag is-${item.tone}">${icon(item.icon, 13)}<span>${item.text}</span></span>`,
                 )}</div>`
-              : h`<p class="cycle-day-summary">${st.set.has(sel) ? 'Este dia faz parte de um período registrado. Se quiser, marque o fluxo abaixo ou abra o registro completo.' : hasCycleHistory ? 'Nenhum registro ainda neste dia. Marque o fluxo, energia ou sinais com um toque.' : 'Ainda não há registro neste dia. Marque o fluxo abaixo para começar.'}</p>`
+              : h`<p class="cycle-day-summary">${st.set.has(sel) ? 'Este dia faz parte de um período registrado. Se quiser, use o Registro rápido ou abra o registro completo.' : hasCycleHistory ? 'Nenhum registro ainda neste dia. Use o Registro rápido para marcar fluxo, energia ou sinais.' : 'Ainda não há registro neste dia. Use o Registro rápido para começar.'}</p>`
           }
         </div>
+        <details class="cycle-quick-details" id="d-cycle-quick" ${ui.openDetails['cycle-quick'] ? raw('open') : ''}>
+        <summary><span>Registro rápido</span>${icon('chevDown', 16)}</summary>
         <div class="cycle-quick-flow" role="group" aria-label="Fluxo do dia">
           <span class="cycle-quick-label">Fluxo do dia</span>
           <div class="cycle-quick-flow-grid">
@@ -622,6 +624,7 @@ export function renderCycleView({
           )}</div>`
             : ''
         }
+        </details>
         ${
           sel === tdy && medicationInUse && typeof log.medicationTaken !== 'boolean'
             ? h`<div class="cycle-med-reminder"

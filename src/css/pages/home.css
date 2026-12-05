@@ -316,14 +316,6 @@
     grid-column: 1;
     grid-row: 2 / span 2;
   }
-  .home-today-block > .home-upcoming-card {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .home-today-block > .home-week-progress {
-    grid-column: 2;
-    grid-row: 3;
-  }
   .main[data-route="inicio"] .home-day-summary {
     grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
     align-items: center;
@@ -539,96 +531,6 @@
   margin-top: 10px;
   opacity: 0.72;
 }
-.home-upcoming-card,
-.home-week-progress {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-3);
-  padding: clamp(16px, 2vw, 22px);
-  border-color: var(--line);
-  background: var(--surface);
-  box-shadow: var(--elev-1);
-}
-.home-upcoming-card > .head,
-.home-week-progress > .head {
-  align-items: center;
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: 0;
-}
-.home-upcoming-card > .head .btn,
-.home-week-progress > .head .btn {
-  flex: none;
-  white-space: nowrap;
-}
-.home-upcoming-card .list {
-  gap: 0;
-  margin: 0;
-}
-.home-upcoming-card .list > .task {
-  margin: 0;
-  padding: var(--space-3) 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-}
-.home-upcoming-card .list > .task:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.home-upcoming-card .list > .task:first-child {
-  padding-top: var(--space-1);
-}
-.home-upcoming-card > .head h2,
-.home-week-progress > .head h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-.home-week-progress-copy {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
-}
-.home-week-progress-copy b {
-  font-family: var(--font);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.home-week-label {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.home-week-progress-copy span,
-.home-week-progress-empty {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.home-week-progress-empty {
-  margin: 0;
-}
-.home-week-progress > .btn {
-  justify-self: start;
-}
-.home-week-bar {
-  width: 100%;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: var(--seg-track);
-}
-.home-week-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: var(--r-pill);
-  background: var(--accent);
-}
 .home-dashboard .strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -682,34 +584,6 @@
 .home-habit-row > .grow > b,
 .home-habit-row > .grow > span {
   overflow-wrap: anywhere;
-}
-.home-inbox-reminder {
-  align-items: center;
-  padding: var(--space-3) var(--space-4);
-  border-color: var(--line);
-  border-radius: var(--r-group);
-  background: var(--surface);
-}
-.home-inbox-reminder > .ic {
-  flex: none;
-  color: var(--accent);
-}
-.home-inbox-reminder .grow {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-}
-.home-inbox-reminder .grow > span {
-  color: var(--muted);
-  font-size: var(--text-meta);
-}
-.home-upcoming-card .list {
-  margin: 0;
-}
-.home-upcoming-more {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-meta);
 }
 .home-next-task .task-title-line {
   flex-direction: column;
@@ -2779,14 +2653,6 @@
   .main[data-route="inicio"] .home-day-chip:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-}
-
-.main[data-route="inicio"] .surface-open.home-week-progress {
-  padding: var(--card-padding);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface-strong);
-  box-shadow: var(--elev-1);
 }
 
 /* Resumo do dia: no desktop os indicadores dividem a linha em vez de deixar um sozinho embaixo. */

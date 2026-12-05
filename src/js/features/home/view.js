@@ -11,7 +11,6 @@ export function renderHomeView(model, renderers) {
     daySummary,
     calendarEvents = [],
     pendingCalendarEvents = [],
-    weekProgress,
     homeMessage,
     lead,
     tt,
@@ -34,10 +33,8 @@ export function renderHomeView(model, renderers) {
     empty,
     homeFirstSteps,
     homeHabitCheckins,
-    homeInboxReminder,
     profileAvatarMarkup,
     sampleBanner,
-    homeUpcomingTasks,
     calendarEventsList,
     taskRow,
   } = renderers;
@@ -45,8 +42,6 @@ export function renderHomeView(model, renderers) {
   const todayTotal = daySummary.tasks.total;
   const todayDone = daySummary.tasks.done;
   const todayPercent = todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0;
-  const weekTotal = weekProgress.completed + weekProgress.pending;
-  const weekPercent = weekTotal ? Math.round((weekProgress.completed / weekTotal) * 100) : 0;
 
   const primaryBlocks = {
     summary:
@@ -277,21 +272,6 @@ export function renderHomeView(model, renderers) {
                   )
             }
           </section>
-          ${homeUpcomingTasks()}
-          <section class="surface-open home-week-progress" aria-labelledby="home-week-progress-title">
-            <div class="head"><div><h2 id="home-week-progress-title">Esta semana</h2></div><a class="btn ghost sm"
-              href="/planejar">Planejar</a></div>
-            ${
-              weekTotal
-                ? h`<p class="home-week-progress-copy" role="progressbar" aria-label="Tarefas concluídas nesta semana"
-                  aria-valuemin="0" aria-valuemax="100" aria-valuenow="${weekPercent}"
-                  aria-valuetext="${weekProgress.completed} de ${weekTotal} tarefas concluídas"><b>${weekProgress.completed} de ${weekTotal}</b>
-                  <span class="home-week-label">tarefas concluídas (${weekPercent}%)</span></p>
-                <div class="home-week-bar" aria-hidden="true"><span style="width:${weekPercent}%"></span></div>`
-                : h`<p class="home-week-progress-empty">Sua semana ainda está em aberto. Uma tarefa já ajuda a começar.</p><a
-                  class="btn sm" href="/planejar">${icon('plus', 16)}Adicionar tarefa</a>`
-            }
-          </section>
         </div>`
       : '',
     habits: showHomeBlock('habits') ? h`<div class="home-habits-block">${homeHabitCheckins(false)}</div>` : '',
@@ -336,7 +316,6 @@ export function renderHomeView(model, renderers) {
       <div class="home-primary">${orderedBlocks}</div>
     </div>
     ${optionalAreas ? h`<section class="surface-open home-areas" aria-labelledby="ar">${optionalAreas}</section>` : ''}
-    ${homeInboxReminder(inbox)}
     ${
       sundayReview
         ? h`<section class="card home-next-action home-weekly-review"

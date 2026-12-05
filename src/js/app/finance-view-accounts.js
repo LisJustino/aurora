@@ -14,22 +14,25 @@ import {
   shiftMonth,
   ymLabel,
   accBalance,
-  netBalance,
   cardInfo,
+  cardStatements,
   cardDueLabel,
 } from './finance-view-base.js';
 import { catChip, accountChip, finRow, finAccountPicker } from './finance-view-parts.js';
 
 // Finanças: aba Contas e cartões
-function invoiceStatusBadge(invoice, todayIso) {
+function invoiceStatusBadge(invoice, statements, todayIso) {
   if (!invoice.total) return h`<span class="badge">Sem compras</span>`;
+  const pending = statements.payable.some((statement) => statement.month === invoice.month);
+  if (!pending) return h`<span class="badge ok">Paga</span>`;
   if (invoice.dueDate && invoice.dueDate < todayIso) return h`<span class="badge bad">Vencida</span>`;
   if (invoice.dueDate && invoice.dueDate === todayIso) return h`<span class="badge warn">Vence hoje</span>`;
-  if (invoice.closingDate && invoice.closingDate <= todayIso) return h`<span class="badge warn">Fechada</span>`;
+  if (invoice.month < statements.openMonth) return h`<span class="badge warn">Fechada</span>`;
   return h`<span class="badge ok">Aberta</span>`;
 }
 function creditCardCard(card, paymentAccounts) {
   const info = cardInfo(card),
+    statements = cardStatements(card),
     percent = card.limitCents ? Math.min(100, Math.round((info.used / card.limitCents) * 100)) : 0;
   const shift = ui.finInvoiceShift?.[card.id] || 0;
   const month = shiftMonth(info.ym, shift);
@@ -59,9 +62,16 @@ function creditCardCard(card, paymentAccounts) {
         ? h`<span
     class="user-value">${bankName}</span> · `
         : ''
-    }${card.closingDay ? 'Fecha dia ' + card.closingDay : ''}${card.dueDay ? ' · vence dia ' + card.dueDay : ''}</span>${cardDueLabel(info.due)}</span><button
+    }${card.closingDay ? 'Fecha dia ' + card.closingDay : ''}${card.dueDay ? ' · vence dia ' + card.dueDay : ''}</span>${cardDueLabel(statements.payable[0]?.dueDate)}</span><button
     class="ibtn" data-action="acct-edit" data-id="${card.id}"
     aria-label="Editar cartão ${name}${bankName ? ', ' + bankName : ''}">${icon('pencil', 18)}</button></div>
+    ${
+      statements.closed
+        ? h`<p class="notice warn"><span>Fatura fechada a pagar: <b>${money(statements.closed.cents)}</b>${
+            statements.closed.dueDate ? ` · vence ${shortDate(statements.closed.dueDate)}` : ''
+          }</span></p>`
+        : ''
+    }
     <div class="cc-invoice-inline">
       <div class="cc-invoice-nav">
         <button type="button" class="ibtn" data-action="invoice-shift" data-id="${card.id}"
@@ -72,7 +82,7 @@ function creditCardCard(card, paymentAccounts) {
       </div>
       <div class="cc-metrics">
         <div class="cc-metric-main">
-          <span class="small muted">Valor da fatura ${invoiceStatusBadge(invoice, today())}</span>
+          <span class="small muted">Valor da fatura ${invoiceStatusBadge(invoice, statements, today())}</span>
           <b class="cc-v">${money(invoice.total)}</b>
         </div>
         ${
@@ -193,24 +203,22 @@ function finCartoes() {
 }
 export function finContasCartoes() {
   const active = ui.finAccountTab === 'cartoes' ? 'cartoes' : 'contas';
-  const accounts = S.finance.accounts.filter((account) => !isCredit(account));
   const cards = S.finance.accounts.filter(isCredit);
-  const balance = netBalance();
-  const outstanding = cards.reduce((sum, card) => sum + cardInfo(card).used, 0);
-  return h`<div class="finance-accounts-overview" role="group" aria-label="Resumo de contas e cartões">
-      <button type="button" class="card flat finance-account-summary-tile${active === 'contas' ? ' is-active' : ''}"
-        data-action="fin-account-tab" data-t="contas">
-        <span class="small muted">Saldo em contas</span>
-        <b class="fh-v ${balance < 0 ? 'neg' : ''}">${money(balance)}</b>
-        <small class="muted">${accounts.length} ${plural(accounts.length, 'conta ativa', 'contas ativas')} · sem cartões</small>
-      </button>
+  const statements = cards.map(cardStatements);
+  const dueNow = statements.reduce((sum, item) => sum + (item.closed?.cents || 0), 0);
+  const next = statements.reduce((sum, item) => sum + item.upcoming.reduce((total, s) => total + s.cents, 0), 0);
+  return h`${
+    cards.length
+      ? h`<div class="finance-accounts-overview is-single" role="group" aria-label="Resumo dos cartões">
       <button type="button" class="card flat finance-account-summary-tile${active === 'cartoes' ? ' is-active' : ''}"
         data-action="fin-account-tab" data-t="cartoes">
-        <span class="small muted">Em aberto nos cartões</span>
-        <b class="fh-v">${money(outstanding)}</b>
-        <small class="muted">${cards.length} ${plural(cards.length, 'cartão', 'cartões')} · fora do saldo em contas</small>
+        <span class="small muted">A pagar agora nos cartões</span>
+        <b class="fh-v">${money(dueNow)}</b>
+        <small class="muted">${cards.length} ${plural(cards.length, 'cartão', 'cartões')} · próximas faturas ${money(next)}</small>
       </button>
-    </div>
+    </div>`
+      : ''
+  }
     ${finAccountPicker()}<div id="fin-account-panel" role="tabpanel"
     aria-labelledby="fin-account-tab-${active}">${active === 'cartoes' ? finCartoes() : finContas()}</div>`;
 }

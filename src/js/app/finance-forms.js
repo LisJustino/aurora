@@ -93,6 +93,10 @@ export function registerFinanceForms() {
     ...FINANCE_ACCOUNT_FORMS,
   });
   Object.assign(CHANGES, {
+    'fin-report': (el) => {
+      ui.finReportTab = el.value;
+      render();
+    },
     'fin-cat': (el) => {
       ui.finCat = el.value;
       render();

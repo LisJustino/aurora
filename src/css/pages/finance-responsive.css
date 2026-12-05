@@ -78,17 +78,8 @@
 }
 
 /* Filtros recolhíveis: no celular só o botão aparece e a lista sobe na tela. */
-.main[data-route="financas"] .fin-filter-bar {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
 .main[data-route="financas"] .fin-filter-toggle {
   display: none;
-}
-.fin-filter-bar > .btn.ghost {
-  margin-left: auto;
 }
 .fin-filter-count {
   display: inline-grid;
@@ -111,9 +102,6 @@
   .fin-filter-row .search {
     grid-column: 1 / -1;
   }
-  .main[data-route="financas"] .fin-filter-bar {
-    display: flex;
-  }
   .main[data-route="financas"] .fin-filter-toggle {
     display: inline-flex;
     gap: var(--space-2);
@@ -122,9 +110,6 @@
     border-color: color-mix(in srgb, var(--area-finances) 40%, var(--line));
     background: color-mix(in srgb, var(--area-finances) 9%, var(--surface));
     color: var(--area-finances);
-  }
-  .fin-filter-row[data-collapsed] {
-    display: none;
   }
 
   /* Dica de rolagem suave na borda direita dos chips sem cobrir bordas. */

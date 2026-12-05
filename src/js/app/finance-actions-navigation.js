@@ -166,14 +166,16 @@ export function registerFinanceNavigationActions() {
     },
     'fin-go': (el) => {
       const target = el.dataset.t;
-      ui.finTab = target === 'cartoes' ? 'contas' : target === 'orcamento' ? 'planejamento' : target;
+      const accounts = target === 'contas' || target === 'cartoes';
+      const reports = target === 'relatorios';
+      ui.finTab = accounts ? 'resumo' : reports || target === 'orcamento' ? 'planejamento' : target;
       if (target === 'cartoes' || el.dataset.sub === 'cartoes') ui.finAccountTab = 'cartoes';
       if (el.dataset.sub === 'contas') ui.finAccountTab = 'contas';
-      if (ui.finTab === 'planejamento' && FIN_PLAN_TABS.some(([key]) => key === el.dataset.sub)) {
+      if (reports) {
+        ui.finPlanTab = 'relatorios';
+        if (FIN_REPORT_TABS.some(([key]) => key === el.dataset.sub)) ui.finReportTab = el.dataset.sub;
+      } else if (ui.finTab === 'planejamento' && FIN_PLAN_TABS.some(([key]) => key === el.dataset.sub)) {
         ui.finPlanTab = el.dataset.sub;
-      }
-      if (ui.finTab === 'relatorios' && FIN_REPORT_TABS.some(([key]) => key === el.dataset.sub)) {
-        ui.finReportTab = el.dataset.sub;
       }
       if (el.hasAttribute('data-clear-fin-filters')) {
         ui.finQ = '';
@@ -185,6 +187,7 @@ export function registerFinanceNavigationActions() {
       render();
       window.scrollTo(0, 0);
       requestAnimationFrame(() => {
+        if (accounts) return $('.finance-accounts-section')?.scrollIntoView({ block: 'start' });
         const selected = $(`.fin-section-option[data-t="${ui.finTab}"]`);
         selected?.focus({ preventScroll: true });
         selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

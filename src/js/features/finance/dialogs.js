@@ -96,6 +96,11 @@ export function createFinanceDialogViews(dependencies) {
         ([k, l]) => h`<button type="button" aria-pressed="${d.kind === k}"
       data-action="tx-kind" data-k="${k}">${l}</button>`,
       )}</div>
+    ${
+      edit
+        ? ''
+        : h`<button type="button" class="btn ghost sm" data-action="tx-bulk">${icon('list', 15)}Cadastrar vários</button>`
+    }
     <form id="dlgform" class="form" data-form="dlg-tx">
       ${formSection('Detalhes do lançamento')}
       ${dlgField(

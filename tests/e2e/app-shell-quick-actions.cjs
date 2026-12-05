@@ -658,6 +658,7 @@ const check = (passed, name, detail = '') => {
   await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-lancamentos');
   check(await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-lancamentos',
     'setas selecionam a seção de Finanças e mantêm o foco');
+  await page.locator('[data-action="fin-filters-toggle"]').click();
   await page.locator('.fin-view-toggle [data-mode="calendario"]').click();
   check(await page.locator('.fin-view-toggle [data-mode="calendario"]').getAttribute('aria-pressed') === 'true'
     && await page.locator('.fin-view-toggle [data-mode="lista"]').getAttribute('aria-pressed') === 'false',

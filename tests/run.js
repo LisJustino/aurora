@@ -447,7 +447,6 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
       water: { total: 750, goal: 2000, percent: 38 },
       cycle: null,
     },
-    weekProgress: { completed: 3, pending: 2 },
     homeMessage: '',
     lead: '',
     tt: [],
@@ -474,7 +473,6 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     },
     homeFirstSteps: () => '',
     homeHabitCheckins: () => 'HABITS',
-    homeInboxReminder: () => '',
     homeUpcomingTasks: () => 'UPCOMING',
     profileAvatarMarkup: () => '',
     sampleBanner: () => '',
@@ -511,11 +509,11 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     || !summaryHtml.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
     || !summaryHtml.includes('aria-label="Água, 750 de 2.000 mililitros"')
     || !summaryHtml.includes('home-day-chip-count" aria-hidden="true">38%')
-    || !html.includes('aria-valuetext="3 de 5 tarefas concluídas"')
+    || html.includes('home-week-progress')
     || !html.includes('data-form="home-quick-task"')
     || html.includes('name="kind"')
     || html.includes('name="priority"')
-    || !html.includes('UPCOMING')
+    || html.includes('UPCOMING')
     || html.includes('href="/ciclo"')) {
     throw new Error('A Home deve apresentar dados acessíveis, captura configurável e ocultar Ciclo sem consentimento.');
   }
@@ -532,7 +530,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     if (hiddenBlockHtml.includes(selector)) {
       throw new Error(`O bloco ${id} deve desaparecer quando desativado.`);
     }
-    if (id === 'today' && (hiddenBlockHtml.includes('UPCOMING') || hiddenBlockHtml.includes('home-week-progress'))) {
+    if (id === 'today' && hiddenBlockHtml.includes('home-today-block')) {
       throw new Error('Ocultar Hoje também deve ocultar os próximos compromissos e o progresso semanal.');
     }
   }
@@ -579,14 +577,6 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }, renderers).s;
   if (noHabitsHtml.includes('href="/habitos"') || noHabitsHtml.includes('home-day-chip--habits')) {
     throw new Error('A faixa deve ocultar Hábitos quando a área está desativada.');
-  }
-  const noWeekTasksHtml = renderHomeView({
-    ...model,
-    weekProgress: { completed: 0, pending: 0 },
-  }, renderers).s;
-  if (!noWeekTasksHtml.includes('Sua semana ainda está em aberto.')
-    || noWeekTasksHtml.includes('home-week-progress-track')) {
-    throw new Error('O progresso semanal sem registros deve mostrar uma orientação, sem percentuais artificiais.');
   }
   const hiddenBalanceHtml = renderHomeView({
     ...model,
