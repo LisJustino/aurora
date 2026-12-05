@@ -222,7 +222,7 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'account') {
       if (!S.finance.accounts.some((account) => account.id === el.dataset.id))
         return toast('Esta conta não está mais disponível.', 'info');
-      ui.finTab = 'contas';
+      ui.finTab = 'resumo';
       nav('financas');
       return;
     }

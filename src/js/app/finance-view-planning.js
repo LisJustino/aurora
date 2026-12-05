@@ -6,7 +6,7 @@ import { budgetSettingsFor } from '../features/finance/budget-insights.js';
 import { norm } from './core.js';
 import { recList } from './finance-extras.js';
 import { areaEmpty, expenseTitle, money } from './shell.js';
-import { catNames, S, ui } from './state.js';
+import { catNames, financePanelViews, S, ui } from './state.js';
 import { outMeta, accountDisplayName } from './finance-view-base.js';
 import {
   catChip,
@@ -166,9 +166,11 @@ export function finPlanejamento() {
   const content =
     active === 'objetivos'
       ? finPlanObjetivos()
-      : active === 'compromissos'
-        ? h`${finInstallments()}${finFixas()}`
-        : finPlanLimites(ym);
+      : active === 'relatorios'
+        ? financePanelViews.relatorios()
+        : active === 'compromissos'
+          ? h`${finInstallments()}${finFixas()}`
+          : finPlanLimites(ym);
   return h`${active === 'limites' ? monthNav() : ''}${finPlanPicker({
     limites: limitCount,
     objetivos: goalCount,

@@ -35,5 +35,5 @@ export function renderFinanceView({ S, ui, gate, areaPageTitle, financePrivacyNo
   })}</section>`;
   return h`${areaPageTitle('financas', 'Finanças', createAction)}
     <div class="fin-section-content">${finSectionPicker()}<div id="fin-panel" role="tabpanel"
-      aria-labelledby="fin-tab-${ui.finTab}">${noAccounts && ui.finTab !== 'contas' ? emptyAccounts : panel()}</div></div>`;
+      aria-labelledby="fin-tab-${ui.finTab}">${noAccounts ? emptyAccounts : panel()}</div></div>`;
 }

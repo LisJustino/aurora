@@ -126,20 +126,20 @@ export const AREA_GUIDES = {
       {
         icon: 'wallet',
         title: 'Resumo e modo discreto',
-        text: 'Acompanhe saldo total, entradas, saídas do mês e alertas de vencimento. Toque no ícone de olho no topo para ocultar todos os valores.',
-        where: 'Aba Resumo e Topo → 👁',
+        text: 'Acompanhe saldo total, o que vence e as entradas e saídas do mês. Toque no ícone de olho no topo para ocultar todos os valores.',
+        where: 'Visão geral e Topo → 👁',
       },
       {
         icon: 'list',
         title: 'Lançamentos e entrada em lote',
-        text: 'Registre receitas, despesas, parcelas e transferências entre contas. Use o botão Vários para cadastrar múltiplos lançamentos de uma vez.',
-        where: 'Aba Lançamentos',
+        text: 'Registre receitas, despesas, parcelas e transferências entre contas. Toque em Lançamento e em "Cadastrar vários" para registrar uma lista de uma vez.',
+        where: 'Aba Movimentações',
       },
       {
         icon: 'card',
         title: 'Contas e cartões de crédito',
         text: 'Cadastre contas correntes, carteiras e cartões com fechamento e vencimento para acompanhar faturas e registrar pagamentos.',
-        where: 'Aba Contas',
+        where: 'Visão geral → Contas e cartões',
       },
       {
         icon: 'target',
@@ -151,13 +151,13 @@ export const AREA_GUIDES = {
         icon: 'chart',
         title: 'Relatórios e comparativos',
         text: 'Compare meses, veja para onde vai a maior parte dos gastos por categoria e acompanhe a evolução do saldo ao longo do tempo.',
-        where: 'Aba Relatórios',
+        where: 'Planejamento → Relatórios',
       },
     ],
     steps: [
       {
         title: 'Cadastre suas contas e cartões',
-        text: 'Na aba Contas, cadastre manualmente cada conta ou carteira com o saldo inicial e, se usar, adicione seus cartões de crédito.',
+        text: 'Na Visão geral, em Contas e cartões, cadastre manualmente cada conta ou carteira com o saldo inicial e, se usar, adicione seus cartões de crédito.',
       },
       {
         title: 'Registre entradas, saídas e transferências',
@@ -165,7 +165,7 @@ export const AREA_GUIDES = {
       },
       {
         title: 'Planeje e acompanhe o mês',
-        text: 'Configure orçamentos e contas fixas em Planejamento e confira o andamento no Resumo e nos Relatórios.',
+        text: 'Configure orçamentos e contas fixas em Planejamento e confira o andamento na Visão geral e em Planejamento → Relatórios.',
       },
     ],
     tips: [

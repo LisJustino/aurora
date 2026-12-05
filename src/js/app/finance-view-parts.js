@@ -156,9 +156,7 @@ export const monthNav = () =>
 export const FIN_TABS = [
   ['resumo', 'Visão geral', 'home'],
   ['lancamentos', 'Movimentações', 'list'],
-  ['contas', 'Contas', 'bank'],
   ['planejamento', 'Planejamento', 'target'],
-  ['relatorios', 'Relatórios', 'pie'],
 ];
 export const finSectionPicker = () => {
   const [key] = FIN_TABS.find(([id]) => id === ui.finTab) || FIN_TABS[0];
@@ -178,6 +176,7 @@ export const FIN_PLAN_TABS = [
   ['limites', 'Limites'],
   ['objetivos', 'Objetivos'],
   ['compromissos', 'Fixos e parcelas'],
+  ['relatorios', 'Relatórios'],
 ];
 export const FIN_REPORT_TABS = [
   ['resumo', 'Resumo'],

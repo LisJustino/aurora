@@ -1,7 +1,7 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { longDate, pad, today } from '../utils/dates.js';
-import { accountBalanceOn } from '../features/finance/calculations.js';
+import { accountBalanceOn, accountForecastOn } from '../features/finance/calculations.js';
 import { extractFinanceTags } from '../features/finance/quick-entry.js';
 import { bankFieldValue, norm, plural } from './core.js';
 import { finTools } from './finance-extras.js';
@@ -17,7 +17,7 @@ import {
   accountOptionLabel,
   ymLabel,
   monthStats,
-  cardInfo,
+  cardStatements,
 } from './finance-view-base.js';
 import { finRow, monthNav } from './finance-view-parts.js';
 import { finQuickEntry } from './finance-view-summary.js';
@@ -171,12 +171,13 @@ function finCalendarHtml() {
   });
   const cardDueByDay = new Map();
   S.finance.accounts.filter(isCredit).forEach((card) => {
-    const info = cardInfo(card);
-    if (info.due && info.due.startsWith(`${ym}-`) && info.used > 0) {
-      const list = cardDueByDay.get(info.due) || [];
-      list.push({ name: accountDisplayName(card), cents: info.total || info.used, id: card.id });
-      cardDueByDay.set(info.due, list);
-    }
+    cardStatements(card)
+      .payable.filter((statement) => statement.dueDate?.startsWith(`${ym}-`))
+      .forEach((statement) => {
+        const list = cardDueByDay.get(statement.dueDate) || [];
+        list.push({ name: accountDisplayName(card), cents: statement.cents, id: card.id });
+        cardDueByDay.set(statement.dueDate, list);
+      });
   });
   const selectedDay =
     ui.finCalDay && ui.finCalDay.startsWith(`${ym}-`)
@@ -234,29 +235,34 @@ export function finLanc() {
 }
 function finLancList() {
   const st = monthStats(ui.finMonth);
-  const balance = st.inAll - st.outAll;
-  const activeFilters = (ui.finQ ? 1 : 0) + (ui.finAcc ? 1 : 0) + (ui.finCat ? 1 : 0) + (ui.finTag ? 1 : 0);
+  const activeFilters = [ui.finFilter !== 'todos', ui.finAcc, ui.finCat, ui.finTag].filter(Boolean).length;
   const filtersOpen = Boolean(ui.finFiltersOpen);
   const viewMode = ui.finViewMode === 'calendario' ? 'calendario' : 'lista';
   const allTags = [...new Set(S.finance.tx.flatMap((tx) => extractFinanceTags(tx.desc)))].slice(0, 12);
   const selectedAccount = ui.finAcc ? accById(ui.finAcc) : null;
   const monthEnd = `${ui.finMonth}-${pad(new Date(Number(ui.finMonth.slice(0, 4)), Number(ui.finMonth.slice(5)), 0).getDate())}`;
   const selectedProjected =
-    selectedAccount && !isCredit(selectedAccount) ? accountBalanceOn(selectedAccount, S.finance.tx, monthEnd) : null;
+    selectedAccount && !isCredit(selectedAccount) ? accountForecastOn(selectedAccount, S.finance.tx, monthEnd) : null;
   return h`<section class="card finance-transactions-card">
-      <div class="fin-lanc-header">
+      <div class="row fin-search-bar"><label
+        class="search"><span class="sr">Buscar lançamentos</span>${icon('search', 18)}<input type="search" id="fq"
+        data-keep value="${ui.finQ}" placeholder="Buscar" data-input="fin-search"></label><button
+        type="button" class="btn sm fin-filter-toggle" data-action="fin-filters-toggle"
+        aria-expanded="${String(filtersOpen)}" aria-controls="fin-filter-panel">${icon('sliders', 16)}Filtrar${
+          activeFilters
+            ? h`<span class="fin-filter-count"
+        aria-label="${activeFilters} ${plural(activeFilters, 'filtro ativo', 'filtros ativos')}">${activeFilters}</span>`
+            : ''
+        }</button>${finTools()}</div>
+      <div class="fin-filter-panel" id="fin-filter-panel" ${filtersOpen ? '' : raw('hidden')}>
         <div class="scroll-x" role="group" aria-label="Filtrar lançamentos">${FIN_FILTERS.map(
           ([k, l]) => h`<button class="chip"
         aria-pressed="${ui.finFilter === k}" data-action="fin-filter" data-f="${k}">${l}</button>`,
         )}</div>
-        <div class="fin-lanc-right">
           <div class="seg sm fin-view-toggle" role="group" aria-label="Modo de exibição">
             <button type="button" aria-pressed="${String(viewMode === 'lista')}" data-action="fin-view-mode" data-mode="lista">${icon('list', 14)}Lista</button>
             <button type="button" aria-pressed="${String(viewMode === 'calendario')}" data-action="fin-view-mode" data-mode="calendario">${icon('calendar', 14)}Calendário</button>
           </div>
-          ${finTools()}
-        </div>
-      </div>
       ${
         allTags.length
           ? h`<div class="fin-tag-filter-row" role="group" aria-label="Filtrar por etiqueta">${allTags.map(
@@ -265,17 +271,7 @@ function finLancList() {
             )}</div>`
           : ''
       }
-      <div class="row fin-filter-bar"><button type="button" class="btn sm fin-filter-toggle"
-        data-action="fin-filters-toggle" aria-expanded="${String(filtersOpen)}"
-        aria-controls="fin-filter-panel">${icon('sliders', 16)}Filtros${
-          activeFilters
-            ? h`<span class="fin-filter-count"
-        aria-label="${activeFilters} ${plural(activeFilters, 'filtro ativo', 'filtros ativos')}">${activeFilters}</span>`
-            : ''
-        }</button></div>
-      <div class="row fin-filter-row" id="fin-filter-panel" ${filtersOpen ? '' : raw('data-collapsed')}><label
-        class="search"><span class="sr">Buscar lançamentos</span>${icon('search', 18)}<input type="search" id="fq"
-        data-keep value="${ui.finQ}" placeholder="Descrição, categoria, conta ou #tag" data-input="fin-search"></label>
+      <div class="row fin-filter-row">
         <label><span class="sr">Filtrar por categoria</span><select data-change="fin-cat"><option
           value="">Categorias</option>${[...new Set([...catNames('out'), ...catNames('in')])].map(
             (c) => h`<option
@@ -287,13 +283,18 @@ function finLancList() {
             (a) => h`<option class="user-value"
           value="${a.id}" ${ui.finAcc === a.id ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`,
           )}</select></label></div>
-      <div class="fin-summary" role="group" aria-label="Resumo do mês">
+      </div>
+      ${
+        selectedProjected === null
+          ? ''
+          : h`      <div class="fin-summary" role="group" aria-label="Resumo do mês">
         <div class="fin-sum-item"><span class="fin-sum-label">Receitas</span><b
           class="fin-sum-value fin-income">${money(st.inAll)}</b></div>
         <div class="fin-sum-item"><span class="fin-sum-label">Despesas</span><b
           class="fin-sum-value fin-expense">${money(st.outAll)}</b></div>
-        <div class="fin-sum-item fin-sum-balance"><span class="fin-sum-label">${selectedProjected !== null ? `Previsto (${accountDisplayName(selectedAccount)})` : 'Resultado do mês'}</span><b
-          class="fin-sum-value ${(selectedProjected !== null ? selectedProjected : balance) < 0 ? 'fin-expense' : (selectedProjected !== null ? selectedProjected : balance) > 0 ? 'fin-income' : ''}">${(selectedProjected !== null ? selectedProjected : balance) < 0 ? '−' : ''}${money(Math.abs(selectedProjected !== null ? selectedProjected : balance))}</b></div>
-      </div>
+        <div class="fin-sum-item fin-sum-balance"><span class="fin-sum-label">Previsto (${accountDisplayName(selectedAccount)})</span><b
+          class="fin-sum-value ${selectedProjected < 0 ? 'fin-expense' : selectedProjected > 0 ? 'fin-income' : ''}">${selectedProjected < 0 ? '−' : ''}${money(Math.abs(selectedProjected))}</b></div>
+      </div>`
+      }
       <div id="tx-results" aria-live="polite" tabindex="-1">${viewMode === 'calendario' ? finCalendarHtml() : txListHtml()}</div></section>`;
 }

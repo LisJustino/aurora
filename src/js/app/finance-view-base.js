@@ -4,6 +4,7 @@ import {
   accountBalance as balanceForAccount,
   byCategory as summarizeByCategory,
   cardInfo as calculateCardInfo,
+  cardStatements as calculateCardStatements,
   isCreditAccount,
   isPaid as transactionIsPaid,
   monthStats as summarizeMonth,
@@ -57,8 +58,10 @@ export const cardInfo = (card) =>
     parseDate: pk,
     accountBalance: accBalance,
   });
+export const cardStatements = (card) =>
+  calculateCardStatements(S.finance, card, today(), { shiftMonth, parseDate: pk });
 export function nextCardDueDate(card) {
-  const due = cardInfo(card).due;
+  const due = cardStatements(card).payable[0]?.dueDate || cardInfo(card).due;
   if (!due) return addMonths(today(), 1);
   if (due > today()) return due;
   const nextMonth = shiftMonth(due.slice(0, 7), 1);

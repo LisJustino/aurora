@@ -1,7 +1,7 @@
 import { addDays, pad } from '../../utils/dates.js';
 import {
-  accountBalanceOn,
   cardInvoice,
+  cardStatements,
   invoiceDueDate,
   invoiceMonth,
   isCreditAccount,
@@ -25,12 +25,6 @@ function defaultShiftMonth(ym, offset) {
 function defaultParseDate(day) {
   const [year, month, date] = day.split('-').map(Number);
   return new Date(year, month - 1, date);
-}
-
-function scheduledCardPrincipal(transactions, cardId) {
-  return transactions
-    .filter((tx) => tx.invoiceInstallment && tx.toAccountId === cardId && !isPaid(tx))
-    .reduce((sum, tx) => sum + tx.cents - (tx.interestCents || 0), 0);
 }
 
 function collectPendingTransactions(accounts, transactions, asOfDate, endDate, accountDisplayName) {
@@ -133,55 +127,36 @@ function collectCardInvoices(accounts, transactions, recurring, asOfDate, endDat
 
   for (const card of accounts.filter(isCreditAccount)) {
     if (!card.dueDay) continue;
-    const currentMonth = invoiceMonth(card, asOfDate, shiftMonth, parseDate);
-    const currentDue = invoiceDueDate(card, currentMonth, shiftMonth);
-    const currentRemaining = Math.max(
-      0,
-      -accountBalanceOn(card, transactions, asOfDate) - scheduledCardPrincipal(transactions, card.id),
-    );
-    if (currentDue && currentDue <= endDate && currentRemaining > 0) {
-      const overdue = currentDue < asOfDate;
+    const { openMonth, payable } = cardStatements(finance, card, asOfDate, helpers);
+    const totals = new Map();
+    for (const statement of payable) {
+      totals.set(statement.month, (totals.get(statement.month) || 0) + statement.cents);
+    }
+    for (let offset = 0; offset <= 5; offset++) {
+      const month = shiftMonth(openMonth, offset);
+      const extra = projectedCardRecurringForMonth(card, month, transactions, recurring, shiftMonth, parseDate);
+      if (extra) totals.set(month, (totals.get(month) || 0) + extra);
+    }
+    for (const [month, total] of totals) {
+      const dueDate = invoiceDueDate(card, month, shiftMonth);
+      if (!dueDate || dueDate > endDate || total <= 0) continue;
+      const overdue = dueDate < asOfDate;
+      const future = month > openMonth;
+      const installments = future ? cardInvoice(finance, card, month, helpers).installmentCount : 0;
+      let detail = month < openMonth ? 'Fatura fechada' : future ? 'Fatura futura' : 'Fatura aberta';
+      if (overdue) detail = 'Fatura vencida';
+      else if (installments)
+        detail = `${installments} ${installments === 1 ? 'parcela prevista' : 'parcelas previstas'}`;
       items.push({
-        id: `inv-${card.id}-${currentMonth}`,
-        date: overdue ? asOfDate : currentDue,
-        originalDate: currentDue,
+        id: `inv-${card.id}-${month}`,
+        date: overdue ? asOfDate : dueDate,
+        originalDate: dueDate,
         overdue,
         kind: 'invoice',
         label: `Fatura ${nameOf(card)}`,
-        detail: overdue ? 'Fatura vencida' : 'Fatura atual',
-        deltaCents: -currentRemaining,
-        projected: false,
-      });
-    }
-
-    for (let offset = 1; offset <= 5; offset++) {
-      const month = shiftMonth(currentMonth, offset);
-      const dueDate = invoiceDueDate(card, month, shiftMonth);
-      if (!dueDate || dueDate > endDate) break;
-      if (dueDate < asOfDate) continue;
-      const inv = cardInvoice(finance, card, month, helpers);
-      const extraRecurring = projectedCardRecurringForMonth(
-        card,
-        month,
-        transactions,
-        recurring,
-        shiftMonth,
-        parseDate,
-      );
-      const total = inv.total + extraRecurring;
-      if (total <= 0) continue;
-      items.push({
-        id: `inv-${card.id}-${month}`,
-        date: dueDate,
-        originalDate: dueDate,
-        overdue: false,
-        kind: 'invoice',
-        label: `Fatura ${nameOf(card)}`,
-        detail: inv.installmentCount
-          ? `${inv.installmentCount} ${inv.installmentCount === 1 ? 'parcela prevista' : 'parcelas previstas'}`
-          : 'Fatura futura',
+        detail,
         deltaCents: -total,
-        projected: true,
+        projected: future,
       });
     }
   }

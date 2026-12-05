@@ -1,10 +1,17 @@
 export const CURATED_RELEASE = Object.freeze({
-  id: '2026-12-04',
-  dateLabel: '4 de dezembro',
+  id: '2026-12-05',
+  dateLabel: '5 de dezembro',
   title: 'O que há de novo no Aurora',
-  intro:
-    'Unificamos calendários e controles em todas as abas, separamos pendentes e pagos em Finanças, liberamos o Ciclo sem restrição de perfil e deixamos a captura rápida do Início ainda mais inteligente.',
+  intro: 'Corrigimos a fatura do cartão e deixamos Finanças mais simples.',
   items: Object.freeze([
+    Object.freeze({
+      icon: 'wallet',
+      badge: 'Correção',
+      tone: 'fix',
+      title: 'Fatura fechada separada da aberta',
+      description:
+        'A fatura fechada continua aparecendo até ser paga, e a projeção, o calendário e o pagamento usam o mesmo valor. Assinaturas futuras não consomem mais o limite. A Visão geral ficou mais curta, Movimentações guarda os filtros em Filtrar e o cadastro em lista fica dentro de Lançamento.',
+    }),
     Object.freeze({
       icon: 'wallet',
       badge: 'Correção',
