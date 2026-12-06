@@ -66,7 +66,7 @@ const swipe = async (page, locator, direction) => {
     const fab = control?.querySelector('.finance-fab-trigger');
     const headerTrigger = document.querySelector('.header-actions .finance-header-trigger');
     const headerBounds = headerTrigger?.getBoundingClientRect();
-    return Math.abs(nav.bottom - (innerHeight - 8)) <= 1
+    return Math.abs(nav.bottom - innerHeight) <= 1
       && getComputedStyle(control).position === 'fixed'
       && getComputedStyle(fab).display === 'none'
       && headerBounds?.width >= 40 && headerBounds.height >= 40
@@ -75,10 +75,10 @@ const swipe = async (page, locator, direction) => {
   }), 'atalho de criação no celular fica no cabeçalho sem botão flutuante duplicado');
   check(await page.locator('.fin-section-option').count() === 5
     && await page.getByRole('tab', { name: 'Visão geral', exact: true }).count() === 1
-    && await page.getByRole('tab', { name: 'Contas e cartões', exact: true }).count() === 1,
+    && await page.getByRole('tab', { name: 'Contas', exact: true }).count() === 1,
   'navegação financeira agrupa as áreas em cinco seções claras');
-  check(await page.locator('.finance-privacy-note').count() === 1,
-    'aviso sobre conexão bancária aparece uma vez na visão geral');
+  check(await page.locator('.finance-privacy-note').count() === 0,
+    'aviso sobre conexão bancária fica na ajuda, fora da visão geral');
   await page.locator('.fin-section-option[data-t="contas"]').click();
   check(await page.locator('.finance-privacy-note').count() === 0,
     'aviso bancário não se repete nas outras seções');
@@ -874,10 +874,10 @@ const swipe = async (page, locator, direction) => {
   'celular mantém o atalho financeiro no cabeçalho sem botão flutuante duplicado');
   await page.setViewportSize({ width: 1366, height: 768 });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Finanças não tem overflow horizontal em desktop');
-  check(await page.locator('.finance-fab-trigger').isVisible()
-    && await page.locator('.finance-quick-control').evaluate((control) => getComputedStyle(control).position === 'fixed')
+  check(await page.locator('.finance-header-trigger').isVisible()
+    && await page.locator('.finance-fab-trigger').isHidden()
     && !await page.locator('.global-quick-fab').count(),
-  'desktop usa o mesmo atalho financeiro flutuante');
+  'desktop usa o mesmo atalho do cabeçalho, sem botão flutuante');
   await openFinanceQuickActions();
   check(await page.locator('.finance-actions-backdrop').isVisible()
     && await page.locator('.finance-quick-actions-menu').isVisible(),

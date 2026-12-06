@@ -18,11 +18,35 @@ export async function getAccountClient() {
   return clientPromise;
 }
 
-export async function requestAccountDeletion(client) {
+export async function requestAccountDeletionWithDetails(client) {
   const { data, error } = await client.functions.invoke('delete-account');
   if (!isAccountDeletionConfirmed(error, data)) {
     console.error('Aurora: a exclusão segura da conta não foi confirmada.', error);
-    return false;
+    return { deleted: false, googleRevocationWarning: false };
   }
-  return true;
+  return {
+    deleted: true,
+    googleRevocationWarning: data?.googleRevocationWarning === true,
+  };
+}
+
+export async function requestAccountDeletion(client) {
+  const { deleted } = await requestAccountDeletionWithDetails(client);
+  return deleted;
+}
+
+export async function exportAccountSnapshotJson(client, { includeCycle = false } = {}) {
+  if (typeof client?.rpc !== 'function') {
+    throw new Error('A exportação dos dados não está disponível neste ambiente.');
+  }
+  const { data, error } = await client.rpc('load_relational_account', { p_include_cycle: Boolean(includeCycle) });
+  if (error || !data || typeof data !== 'object') {
+    throw new Error('Não foi possível preparar a cópia dos seus dados. Verifique sua conexão e tente novamente.');
+  }
+  return {
+    exportedAt: new Date().toISOString(),
+    source: 'aurora',
+    includeCycle: Boolean(includeCycle),
+    account: data,
+  };
 }

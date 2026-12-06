@@ -1,4 +1,4 @@
-import { saveListOrder } from './actions-planning.js';
+import { saveListOrder } from './list-actions.js';
 
 const EDGE = 72;
 const SCROLL_STEP = 14;
@@ -87,6 +87,12 @@ export function registerListReorder() {
   });
   document.addEventListener('pointercancel', (event) => {
     if (drag && event.pointerId === drag.pointerId) finish(false);
+  });
+  document.addEventListener('lostpointercapture', (event) => {
+    if (drag && event.pointerId === drag.pointerId) finish(false);
+  });
+  window.addEventListener('blur', () => {
+    if (drag) finish(false);
   });
   document.addEventListener('keydown', (event) => {
     const handle = event.target instanceof Element ? event.target.closest('.list-item-handle') : null;

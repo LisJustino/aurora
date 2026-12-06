@@ -66,6 +66,9 @@ const BASE = process.argv[2] || 'http://127.0.0.1:5179';
         await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
         await page.waitForTimeout(50);
         assert.equal(await indicator.evaluate((element) => getComputedStyle(element).animationName), 'none');
+        // No padrão do Aurora (modo claro), o carregamento permanece claro mesmo com o sistema em modo escuro.
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+        await page.evaluate(() => window.auroraManifestTheme.setMode('dark'));
         const darkState = await loader.evaluate((element) => {
           const probe = document.createElement('span');
           probe.style.backgroundColor = 'var(--loading-canvas)';
@@ -80,22 +83,33 @@ const BASE = process.argv[2] || 'http://127.0.0.1:5179';
         });
         assert.equal(darkState.theme, 'dark');
         assert.equal(darkState.background, darkState.canvasBackground);
+        await page.evaluate(() => {
+          window.auroraManifestTheme.setMode('light');
+          window.localStorage.removeItem('aurora.theme-mode');
+        });
         assert.deepEqual(await page.evaluate(() => window.loadingStorageCalls), []);
         await loader.evaluate((element) => element.remove());
         assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).overflowY), 'hidden');
       }
     }
 
+    await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(`${BASE}/pages/agua.html`, { waitUntil: 'networkidle' });
+    assert.match(await page.locator('link[rel="manifest"]').getAttribute('href'), /manifest-light\.webmanifest$/);
+    await page.evaluate(() => window.auroraManifestTheme.setMode('dark'));
     assert.match(await page.locator('link[rel="manifest"]').getAttribute('href'), /manifest-dark\.webmanifest$/);
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
     await page.evaluate(() => window.auroraManifestTheme.setMode('light'));
     assert.match(await page.locator('link[rel="manifest"]').getAttribute('href'), /manifest-light\.webmanifest$/);
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
     await page.evaluate(() => window.auroraManifestTheme.setMode('auto'));
     await page.emulateMedia({ colorScheme: 'light' });
     await page.waitForFunction(() => document.querySelector('link[rel="manifest"]').href.endsWith('manifest-light.webmanifest'));
     assert.match(await page.locator('link[rel="manifest"]').getAttribute('href'), /manifest-light\.webmanifest$/);
     assert.deepEqual(await page.evaluate(() => window.loadingStorageCalls), []);
-    console.log('Carregamento: layout, temas, movimento reduzido, manifesto e ausência de armazenamento verificados.');
+    console.log('Carregamento: layout, temas sincronizados, movimento reduzido e manifesto verificados.');
   } finally {
     await browser.close();
   }

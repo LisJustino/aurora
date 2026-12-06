@@ -68,14 +68,17 @@ Deno.serve(async (request) => {
     console.error('delete-account: Google connections could not be loaded.');
     return jsonResponse({ error: 'account-deletion-unavailable' }, 503, requestOrigin || undefined);
   }
+  let googleRevocationWarning = false;
   if (googleRows?.length) {
     if (!googleSecret) {
+      googleRevocationWarning = true;
       console.error('delete-account: GOOGLE_TOKEN_ENCRYPTION_KEY is missing; skipping Google token revocation.');
     } else {
       let key = null;
       try {
         key = await importEncryptionKey(googleSecret);
       } catch {
+        googleRevocationWarning = true;
         console.error('delete-account: GOOGLE_TOKEN_ENCRYPTION_KEY is invalid.');
       }
       if (key) {
@@ -83,8 +86,12 @@ Deno.serve(async (request) => {
           try {
             const token = await decryptRefreshToken(row.refresh_token_encrypted, key, userData.user.id);
             const revoked = await revokeGoogleToken(token);
-            if (!revoked) console.error('delete-account: Google revocation was not confirmed.');
+            if (!revoked) {
+              googleRevocationWarning = true;
+              console.error('delete-account: Google revocation was not confirmed.');
+            }
           } catch {
+            googleRevocationWarning = true;
             console.error('delete-account: Google revocation failed for a connection.');
           }
         }
@@ -98,5 +105,5 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: 'account-deletion-unavailable' }, 503, requestOrigin || undefined);
   }
 
-  return jsonResponse({ deleted: true }, 200, requestOrigin || undefined);
+  return jsonResponse({ deleted: true, googleRevocationWarning }, 200, requestOrigin || undefined);
 });

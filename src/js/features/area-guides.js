@@ -9,21 +9,21 @@ export const AREA_GUIDES = {
     features: [
       {
         icon: 'calendarCheck',
-        title: 'Resumo do dia',
-        text: 'Acompanhe em um olhar quantas tarefas, eventos do Google Agenda, hábitos e água já foram feitos hoje, além da próxima tarefa pendente.',
-        where: 'Bloco Resumo do dia',
+        title: 'Pulso do dia e bloco Hoje',
+        text: 'Veja em um olhar suas tarefas do dia, hidratação, saldo, ciclo e hábitos, além da lista de atrasadas e prioridades de hoje.',
+        where: 'Topo do Início',
       },
       {
         icon: 'plus',
         title: 'Captura rápida e botão +',
-        text: 'Anote uma tarefa na hora pelo campo de captura rápida ou toque no + no topo para criar tarefa, hábito, água, lançamento ou registro do ciclo.',
+        text: 'Anote uma tarefa no campo “Qual é o próximo passo?” ou toque no + no topo para criar tarefa, lista, hábito, água ou lançamento.',
         where: 'Topo do app → +',
       },
       {
-        icon: 'droplet',
-        title: 'Hábitos e água direto daqui',
-        text: 'Marque os hábitos programados para hoje e registre 250 mL de água sem precisar sair da tela inicial.',
-        where: 'Bloco Hábitos de hoje',
+        icon: 'search',
+        title: 'Busca global em qualquer tela',
+        text: 'Encontre tarefas, listas, hábitos, lançamentos ou registros do ciclo pelo menu do seu perfil ou pelo atalho Ctrl+K (ou /).',
+        where: 'Perfil → Buscar no Aurora',
       },
       {
         icon: 'sliders',
@@ -35,11 +35,11 @@ export const AREA_GUIDES = {
     steps: [
       {
         title: 'Veja o que importa hoje',
-        text: 'Confira a próxima tarefa no Resumo do dia e os itens atrasados ou programados para hoje.',
+        text: 'Confira os cartões de pulso no topo e os itens atrasados ou programados em Hoje.',
       },
       {
         title: 'Marque e registre rápido',
-        text: 'Conclua tarefas, dê check nos hábitos do dia e use o botão + no topo sempre que precisar anotar algo novo.',
+        text: 'Conclua tarefas, acompanhe sua semana e use o botão + no topo sempre que precisar anotar algo novo.',
       },
       {
         title: 'Adapte o painel à sua rotina',
@@ -47,7 +47,7 @@ export const AREA_GUIDES = {
       },
     ],
     tips: [
-      'Pressione Ctrl+K (ou /) em qualquer tela para abrir a busca global e encontrar tarefas, hábitos, lançamentos ou anotações.',
+      'No desktop, pressione Ctrl+K (ou /) em qualquer tela para abrir a busca global. No celular, ela está em Perfil → Buscar no Aurora.',
       'No domingo, o painel pode lembrar você de abrir a Revisão semanal para fechar a semana com calma.',
     ],
   },
@@ -66,7 +66,7 @@ export const AREA_GUIDES = {
         icon: 'note',
         title: 'Criar várias tarefas de uma vez',
         text: 'Digite ou cole uma tarefa por linha com data, hora e #etiqueta (ex.: “Dentista amanhã 14h30 #saúde”) para criar todas de uma só vez.',
-        where: 'Topo → Várias',
+        where: 'Topo → seta ao lado de Nova tarefa',
       },
       {
         icon: 'target',
@@ -82,8 +82,8 @@ export const AREA_GUIDES = {
       },
       {
         icon: 'note',
-        title: 'Listas',
-        text: 'Monte listas de mercado, presentes ou mala. Escreva o item e aperte Enter, ou cole vários de uma vez, um por linha. Os itens não entram nas suas tarefas.',
+        title: 'Listas e coleções prontas',
+        text: 'Monte listas de livros, filmes, restaurantes, desejos, viagens, mercado ou ideias com 10 modelos prontos, pastas, destaques e cópia para WhatsApp — sem misturar com tarefas.',
         where: 'Aba Listas',
       },
       {
@@ -96,7 +96,7 @@ export const AREA_GUIDES = {
     steps: [
       {
         title: 'Adicione tarefas do jeito mais rápido',
-        text: 'Use Nova tarefa para preencher prazo, prioridade, repetição e etiquetas, ou clique em Várias para lançar uma lista inteira de uma vez.',
+        text: 'Use Nova tarefa para preencher prazo, prioridade, repetição e etiquetas, ou abra a seta ao lado dele e escolha Várias de uma vez para lançar uma lista inteira de uma vez.',
       },
       {
         title: 'Alterne entre as visões',
@@ -118,22 +118,28 @@ export const AREA_GUIDES = {
     summary: 'Controle manual e privado das suas contas, cartões, lançamentos, orçamentos e relatórios.',
     features: [
       {
+        icon: 'eyeOff',
+        title: 'Sem conexão bancária',
+        text: 'O aurora não se conecta ao seu banco nem pede senhas: tudo é lançado por você. Os detalhes estão na Política de Privacidade.',
+        where: 'Ajustes → Conta e ajuda',
+      },
+      {
         icon: 'wallet',
         title: 'Resumo e modo discreto',
-        text: 'Acompanhe saldo total, entradas, saídas do mês e alertas de vencimento. Toque no ícone de olho no topo para ocultar todos os valores.',
-        where: 'Aba Resumo e Topo → 👁',
+        text: 'Acompanhe saldo total, o que vence e as entradas e saídas do mês. Toque no ícone de olho no topo para ocultar todos os valores.',
+        where: 'Visão geral e Topo → 👁',
       },
       {
         icon: 'list',
         title: 'Lançamentos e entrada em lote',
-        text: 'Registre receitas, despesas, parcelas e transferências entre contas. Use o botão Vários para cadastrar múltiplos lançamentos de uma vez.',
-        where: 'Aba Lançamentos',
+        text: 'Registre receitas, despesas, parcelas e transferências entre contas. Toque em Lançamento e em "Cadastrar vários" para registrar uma lista de uma vez.',
+        where: 'Aba Movimentações',
       },
       {
         icon: 'card',
         title: 'Contas e cartões de crédito',
         text: 'Cadastre contas correntes, carteiras e cartões com fechamento e vencimento para acompanhar faturas e registrar pagamentos.',
-        where: 'Aba Contas',
+        where: 'Visão geral → Contas e cartões',
       },
       {
         icon: 'target',
@@ -145,13 +151,13 @@ export const AREA_GUIDES = {
         icon: 'chart',
         title: 'Relatórios e comparativos',
         text: 'Compare meses, veja para onde vai a maior parte dos gastos por categoria e acompanhe a evolução do saldo ao longo do tempo.',
-        where: 'Aba Relatórios',
+        where: 'Planejamento → Relatórios',
       },
     ],
     steps: [
       {
         title: 'Cadastre suas contas e cartões',
-        text: 'Na aba Contas, cadastre manualmente cada conta ou carteira com o saldo inicial e, se usar, adicione seus cartões de crédito.',
+        text: 'Na Visão geral, em Contas e cartões, cadastre manualmente cada conta ou carteira com o saldo inicial e, se usar, adicione seus cartões de crédito.',
       },
       {
         title: 'Registre entradas, saídas e transferências',
@@ -159,7 +165,7 @@ export const AREA_GUIDES = {
       },
       {
         title: 'Planeje e acompanhe o mês',
-        text: 'Configure orçamentos e contas fixas em Planejamento e confira o andamento no Resumo e nos Relatórios.',
+        text: 'Configure orçamentos e contas fixas em Planejamento e confira o andamento na Visão geral e em Planejamento → Relatórios.',
       },
     ],
     tips: [

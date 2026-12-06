@@ -92,6 +92,18 @@ function resolveDateFromParts(day, month, todayIso) {
   return `${ty}-${pad(m)}-${pad(day)}`;
 }
 
+export function isLikelyQuickFinanceCapture(input) {
+  const raw = String(input || '').trim();
+  if (!raw || /(?:^|\s)#compromisso\b/i.test(raw)) return false;
+  // 1) Marcador explícito de moeda ("R$ 42", "R$42,50")
+  if (/(?:^|\s)r\$\s*\d/i.test(raw)) return true;
+  // 2) Prefixo explícito de receita/despesa com número ("+freela 300", "gastei 45 almoço", "recebi 1200")
+  if (/^(?:\+|(?:receita|recebi|entrada|ganhei|despesa|gastei|paguei)\b)/i.test(raw) && /\d/.test(raw)) return true;
+  // 3) Valor decimal brasileiro com centavos ("mercado 85,50", "café 12,00"), evitando horários ou datas soltas
+  if (/(?:^|\s)\d{1,3}(?:\.\d{3})*,\d{2}(?=\s|$)/.test(raw)) return true;
+  return false;
+}
+
 export function parseQuickFinanceEntry(
   input,
   {

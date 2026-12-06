@@ -35,15 +35,15 @@ const check = (passed, name, detail = '') => {
   for (const route of routes) {
     const direct = page.locator(`.nav a.nav-item[href="/${route}"]:visible`);
     if (route === 'config') {
-      await page.locator('.mobile-profile-menu .profile-menu-trigger').click();
-      await page.locator('#profile-menu a[href="/ajustes"]').click();
+      await page.locator('.header-account-trigger:visible').first().click();
+      await page.locator('.header-account-panel a[href="/ajustes"]').click();
     } else if (await direct.count()) {
       await direct.first().click();
     } else {
       // Todas as áreas ficam direto no dock; se uma não estiver visível, é erro de navegação.
       throw new Error(`área ${route} não aparece na navegação`);
     }
-    await page.waitForFunction((expected) => location.pathname === `/${expected}`, route);
+    await page.waitForFunction((expected) => location.pathname === `/${expected}`, route === 'config' ? 'ajustes' : route);
     check(await page.locator('main h1, main h2').count() > 0, `rota ${route} renderiza conteúdo`);
   }
   check(

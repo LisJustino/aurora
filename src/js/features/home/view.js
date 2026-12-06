@@ -11,7 +11,6 @@ export function renderHomeView(model, renderers) {
     daySummary,
     calendarEvents = [],
     pendingCalendarEvents = [],
-    weekProgress,
     homeMessage,
     lead,
     tt,
@@ -25,7 +24,7 @@ export function renderHomeView(model, renderers) {
     openCompleted,
     optionalAreas,
     showHomeBlock,
-    homeBlockStyle,
+    homeBlockOrder,
     financeUpcoming = null,
     backupNotice = null,
   } = model;
@@ -34,10 +33,8 @@ export function renderHomeView(model, renderers) {
     empty,
     homeFirstSteps,
     homeHabitCheckins,
-    homeInboxReminder,
     profileAvatarMarkup,
     sampleBanner,
-    homeUpcomingTasks,
     calendarEventsList,
     taskRow,
   } = renderers;
@@ -45,49 +42,12 @@ export function renderHomeView(model, renderers) {
   const todayTotal = daySummary.tasks.total;
   const todayDone = daySummary.tasks.done;
   const todayPercent = todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0;
-  const weekTotal = weekProgress.completed + weekProgress.pending;
-  const weekPercent = weekTotal ? Math.round((weekProgress.completed / weekTotal) * 100) : 0;
-  const todayWeekday = new Date().getDay();
-  const weekDayLabels = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
-  return h`
-    <header class="home-head" aria-labelledby="hi"><div class="home-head-inner"><div
-      class="home-greeting">${profileAvatarMarkup(profileAppearance, 'home-profile-avatar')}<h1 id="hi"
-      class="type-editorial-display">${greeting}${
-        name
-          ? h`, <span
-      class="proper-name">${name}</span>`
-          : ''
-      }<i>.</i></h1><div class="home-head-controls"><div
-      class="home-head-actions"><a class="home-action"
-      href="/planejar">${icon('calendar', 18)}Planejar${icon('chevRight', 16)}</a></div>${areaGuideButton('inicio')}</div></div><div
-      class="home-head-meta"><p class="date">${dateLabel}</p>${lead ? h`<p class="lead">${lead}</p>` : ''}${
-        todayTotal
-          ? h`<span class="home-rhythm-pill" style="--rhythm-pct:${todayPercent}%" aria-hidden="true"><span
-        class="home-rhythm-dial"></span><b>${todayDone}/${todayTotal}</b><span>${todayDone === todayTotal ? 'concluídas' : 'hoje'}</span></span>`
-          : ''
-      }</div>${
-        homeMessage
-          ? h`<p
-      class="home-personal-message">${homeMessage}</p>`
-          : ''
-      }</div></header>
-    ${homeFirstSteps()}
-    ${sampleBanner()}
-    ${
-      backupNotice
-        ? h`<aside class="notice home-backup-reminder"
-      role="status">${icon('alert', 18)}<span>${backupNotice.never ? 'Você ainda não fez um backup dos seus dados.' : `Faz ${backupNotice.days} dias desde o seu último backup.`} Uma cópia extra protege contra perdas.</span><span
-      class="home-backup-actions"><button type="button" class="btn sm primary"
-      data-action="export">Fazer backup</button><button type="button" class="btn sm ghost"
-      data-action="backup-snooze">Lembrar em 7 dias</button></span></aside>`
-        : ''
-    }
-    <div class="home-dashboard no-optional-areas">
-      <div class="home-primary">
-        ${
-          showHomeBlock('summary')
-            ? h`<section class="home-day-summary card" ${raw(homeBlockStyle('summary'))}
+  const primaryBlocks = {
+    summary:
+      // O resumo repete os números do bloco de hoje; só aparece quando esse bloco está oculto.
+      showHomeBlock('summary') && !showHomeBlock('today')
+        ? h`<section class="home-day-summary card"
               aria-labelledby="home-day-summary-title">
           <h2 id="home-day-summary-title">Resumo do dia</h2>
           ${
@@ -177,41 +137,37 @@ export function renderHomeView(model, renderers) {
               : ''
           }
         </section>`
-            : ''
-        }
-        ${
-          showHomeBlock('quick')
-            ? h`<section class="card surface-open home-quick-card" ${raw(homeBlockStyle('quick'))}
+        : '',
+    quick: showHomeBlock('quick')
+      ? h`<section class="card surface-open home-quick-card"
               aria-labelledby="home-quick-title">
-          <div class="home-quick-copy"><span class="home-quick-mark"
-            aria-hidden="true">${icon('plus', 18)}</span><div><h2 id="home-quick-title"
+          <div class="home-quick-copy"><div><h2 id="home-quick-title"
             class="type-editorial-title">Qual é o próximo passo<i>?</i></h2><p
-            id="home-quick-help">Use “amanhã 14h” ou um dia da semana. Compromissos precisam de dia e hora.</p></div></div>
+            id="home-quick-help">${
+              daySummary.balance && daySummary.water
+                ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas, gastos (“café 12,50”) e água (“água 300ml”).'
+                : daySummary.balance
+                  ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e gastos como “café 12,50”.'
+                  : daySummary.water
+                    ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e “água 300ml”.'
+                    : 'Escreva e aperte Enter. Entende “amanhã 14h”, “!” para prioridade alta e #etiquetas.'
+            }</p></div></div>
           <form class="home-quick-form" data-form="home-quick-task">
             <label class="sr" for="home-quick-title-input">Nova tarefa ou compromisso</label>
             <input id="home-quick-title-input" name="title" type="text" maxlength="120" autocomplete="off"
               enterkeyhint="done" placeholder="Ex.: revisar apresentação amanhã 14h"
               aria-describedby="home-quick-help home-quick-date-preview" required>
-            <label class="sr" for="home-quick-kind">Tipo de registro</label>
-            <select id="home-quick-kind" name="kind" aria-label="Tipo de registro"><option
-              value="task">Tarefa</option><option value="appointment">Compromisso</option></select>
-            <label class="sr" for="home-quick-priority">Prioridade</label>
-            <select id="home-quick-priority" name="priority" aria-label="Prioridade"><option
-              value="normal">Normal</option><option value="high">Alta</option><option
-              value="low">Baixa</option></select>
             <button class="btn primary home-quick-submit" type="submit" disabled>${icon('plus', 16)}Adicionar</button>
             <span id="home-quick-date-preview" class="home-quick-date badge" aria-live="polite">Hoje</span>
           </form>
         </section>`
-            : ''
-        }
-        ${
-          showHomeBlock('today')
-            ? h`<div class="home-today-block" ${raw(homeBlockStyle('today'))}>
+      : '',
+    today: showHomeBlock('today')
+      ? h`<div class="home-today-block">
           <div class="home-bento-strip" aria-label="Pulso de hoje">
             <a class="home-bento-tile home-bento-tile--plan" href="/planejar" style="--bento-pct:${todayPercent}%">
               <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('calendarCheck', 16)}</span><span
-                class="home-bento-label">Tarefas</span><span class="home-bento-ring" aria-hidden="true"></span></div>
+                class="home-bento-label">Tarefas</span></div>
               <b class="home-bento-value">${todayDone}/${todayTotal}</b>
               <span class="home-bento-sub">${todayTotal ? `${todayPercent}% concluído hoje` : 'Dia livre'}</span>
             </a>
@@ -221,7 +177,6 @@ export function renderHomeView(model, renderers) {
               <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('water', 16)}</span><span
                 class="home-bento-label">Hidratação</span></div>
               <b class="home-bento-value">${daySummary.water.percent}%</b>
-              <span class="home-bento-bar" aria-hidden="true"><i></i></span>
               <span class="home-bento-sub">${daySummary.water.total.toLocaleString('pt-BR')} / ${daySummary.water.goal.toLocaleString('pt-BR')} mL</span>
             </a>`
                 : ''
@@ -244,15 +199,22 @@ export function renderHomeView(model, renderers) {
               <b class="home-bento-value">${daySummary.cycle.day !== null ? `Dia ${daySummary.cycle.day}` : '—'}</b>
               <span class="home-bento-sub">Acompanhamento ativo</span>
             </a>`
-                : daySummary.habits
-                  ? h`<a class="home-bento-tile home-bento-tile--habits" href="/habitos" style="--bento-pct:${daySummary.habits.total ? Math.round((daySummary.habits.done / daySummary.habits.total) * 100) : 0}%">
+                : ''
+            }
+            ${
+              daySummary.habits
+                ? h`<a class="home-bento-tile home-bento-tile--habits" href="/habitos" style="--bento-pct:${daySummary.habits.total ? Math.round((daySummary.habits.done / daySummary.habits.total) * 100) : 0}%">
               <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('check', 16)}</span><span
                 class="home-bento-label">Hábitos</span></div>
-              <b class="home-bento-value">${daySummary.habits.done}/${daySummary.habits.total}</b>
-              <span class="home-bento-bar" aria-hidden="true"><i></i></span>
-              <span class="home-bento-sub">${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : 'Em dia'}</span>
+              ${
+                daySummary.habits.total
+                  ? h`<b class="home-bento-value">${daySummary.habits.done}/${daySummary.habits.total}</b>
+              <span class="home-bento-sub">${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : 'Todos feitos'}</span>`
+                  : h`<b class="home-bento-value is-muted">Nenhum hoje</b>
+              <span class="home-bento-sub">Criar hábito</span>`
+              }
             </a>`
-                  : ''
+                : ''
             }
           </div>
           <section class="home-today-card" aria-labelledby="th"><div class="head"><div><h2 id="th"
@@ -301,7 +263,7 @@ export function renderHomeView(model, renderers) {
                 : empty(
                     emptyWorkspace ? 'Seu Início começa aqui' : 'Seu dia está aberto',
                     emptyWorkspace
-                      ? 'Adicione sua primeira tarefa pelo campo “Qual é o próximo passo?” acima.'
+                      ? 'Adicione sua primeira tarefa pelo campo “Qual é o próximo passo?” abaixo.'
                       : 'Inclua uma prioridade no Planejar.',
                     emptyWorkspace
                       ? ''
@@ -310,41 +272,50 @@ export function renderHomeView(model, renderers) {
                   )
             }
           </section>
-          ${homeUpcomingTasks()}
-          <section class="surface-open home-week-progress" aria-labelledby="home-week-progress-title">
-            <div class="head"><div><h2 id="home-week-progress-title">Esta semana</h2></div><a class="btn ghost sm"
-              href="/planejar">Planejar</a></div>
-            ${
-              weekTotal
-                ? h`<div class="home-week-progress-copy"><b>${weekProgress.completed} de ${weekTotal}</b><span
-                  class="home-week-pct" aria-hidden="true">${weekPercent}%</span><span
-                  class="home-week-label">tarefas resolvidas ou planejadas</span></div>
-                <div class="home-week-progress-track" role="progressbar" aria-label="Tarefas concluídas nesta semana"
-                  aria-valuemin="0" aria-valuemax="100" aria-valuenow="${weekPercent}"
-                  aria-valuetext="${weekProgress.completed} de ${weekTotal} tarefas concluídas">
-                  <span style="width: ${weekPercent}%"></span>
-                </div>
-                <div class="home-week-rhythm" aria-hidden="true">${weekDayLabels.map(
-                  (label, index) => h`<span
-                  class="home-week-day${index === todayWeekday ? ' is-today' : index < todayWeekday ? ' is-past' : ''}"><i></i><span>${label}</span></span>`,
-                )}</div>`
-                : h`<p class="home-week-progress-empty">Sua semana ainda está em aberto. Uma tarefa já ajuda a começar.</p><a
-                  class="btn sm" href="/planejar">${icon('plus', 16)}Adicionar tarefa</a>`
-            }
-          </section>
         </div>`
-            : ''
-        }
-        ${
-          showHomeBlock('habits')
-            ? h`<div
-          class="home-habits-block" ${raw(homeBlockStyle('habits'))}>${homeHabitCheckins(false)}</div>`
-            : ''
-        }
-      </div>
+      : '',
+    habits: showHomeBlock('habits') ? h`<div class="home-habits-block">${homeHabitCheckins(false)}</div>` : '',
+  };
+  const orderedBlocks = (homeBlockOrder || ['summary', 'today', 'habits', 'quick']).map(
+    (id) => primaryBlocks[id] || '',
+  );
+
+  return h`
+    <header class="home-head" aria-labelledby="hi"><div class="home-head-inner"><div
+      class="home-greeting">${profileAvatarMarkup(profileAppearance, 'home-profile-avatar')}<h1 id="hi"
+      class="type-editorial-display">${greeting}${
+        name
+          ? h`, <span
+      class="proper-name">${name}</span>`
+          : ''
+      }<i>.</i></h1><div class="home-head-controls"><span class="date home-head-date">${dateLabel}</span>${areaGuideButton('inicio')}</div></div><div
+      class="home-head-meta">${lead ? h`<p class="lead home-head-line">${lead}</p>` : ''}${
+        // O progresso só aparece aqui quando o bloco de hoje, com o cartão de Tarefas, está oculto.
+        todayTotal && !showHomeBlock('today')
+          ? h`<span class="home-rhythm-pill" style="--rhythm-pct:${todayPercent}%" aria-hidden="true"><span
+        class="home-rhythm-dial"></span><b>${todayDone}/${todayTotal}</b><span>${todayDone === todayTotal ? 'concluídas' : 'hoje'}</span></span>`
+          : ''
+      }</div>${
+        homeMessage
+          ? h`<p
+      class="home-personal-message">${homeMessage}</p>`
+          : ''
+      }</div></header>
+    ${homeFirstSteps()}
+    ${sampleBanner()}
+    ${
+      backupNotice
+        ? h`<aside class="notice home-backup-reminder"
+      role="status">${icon('alert', 18)}<span>${backupNotice.never ? 'Você ainda não fez um backup dos seus dados.' : `Faz ${backupNotice.days} dias desde o seu último backup.`} Uma cópia extra protege contra perdas.</span><span
+      class="home-backup-actions"><button type="button" class="btn sm primary"
+      data-action="export">Fazer backup</button><button type="button" class="btn sm ghost"
+      data-action="backup-snooze">Lembrar em 7 dias</button></span></aside>`
+        : ''
+    }
+    <div class="home-dashboard no-optional-areas">
+      <div class="home-primary">${orderedBlocks}</div>
     </div>
     ${optionalAreas ? h`<section class="surface-open home-areas" aria-labelledby="ar">${optionalAreas}</section>` : ''}
-    ${homeInboxReminder(inbox)}
     ${
       sundayReview
         ? h`<section class="card home-next-action home-weekly-review"

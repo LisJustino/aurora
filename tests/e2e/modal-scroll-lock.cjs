@@ -147,13 +147,27 @@ async function checkLegalDialog(browser, options, label, base) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
   try {
-    await page.goto(base.toString(), { waitUntil: 'networkidle' });
-    const position = await scrollPageBeforeModal(page, `${label}, modal legal`);
+    // o modal legal fica em Ajustes → Conta e ajuda; a landing usa links comuns
+    await page.goto(new URL('/ajustes?preview&section=account', base).toString(), { waitUntil: 'networkidle' });
+    await page.locator('[data-legal-document="terms"]').first().waitFor();
+    // deixa o botão visível depois de rolar: ao fechar, o foco volta para ele sem mover a página
+    const position = await page.evaluate(() => {
+      document.querySelector('[data-legal-document="terms"]').scrollIntoView({ block: 'center', behavior: 'instant' });
+      return {
+        scrollY: window.scrollY,
+        bodyTop: document.body.getBoundingClientRect().top,
+        scrollHeight: document.documentElement.scrollHeight,
+        viewportHeight: innerHeight,
+      };
+    });
+    assert(position.scrollY > 0, `${label}, modal legal: a página precisa ter conteúdo rolável`);
     await page.evaluate(() => document.querySelector('[data-legal-document="terms"]').click());
     await page.locator('dialog[data-legal-modal][open]').waitFor();
     await assertLocked(page, position, `${label}, modal legal`);
     await page.locator('[data-legal-modal-close]').first().click();
     await page.locator('dialog[data-legal-modal][open]').waitFor({ state: 'detached' });
+    // o evento close do <dialog> chega um instante depois; até lá o corpo segue fixo na mesma posição
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-scroll-locked'));
     const restored = await page.evaluate(() => window.scrollY);
     assert(Math.abs(restored - position.scrollY) <= 40, `${label}: posição não foi restaurada (${restored} != ${position.scrollY})`);
   } finally {
@@ -167,7 +181,8 @@ async function checkLegalDialog(browser, options, label, base) {
   base.searchParams.set('preview', '1');
   const viewports = [
     ['iPhone 13', devices['iPhone 13']],
-    ['desktop', { viewport: { width: 1280, height: 900 } }],
+    // altura menor garante rolagem mesmo com Hábitos vazio (o rodapé do site não aparece mais no app)
+    ['desktop', { viewport: { width: 1280, height: 560 } }],
   ];
 
   try {

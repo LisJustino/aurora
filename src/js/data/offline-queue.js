@@ -33,12 +33,17 @@ function normalizePendingRecord(userId, record) {
     : [];
   const count = Number.isInteger(record.count) && record.count > 0 ? record.count : Math.max(1, slices.length);
   const updatedAt = Number.isFinite(record.updatedAt) ? record.updatedAt : Date.now();
+  const baseSlices =
+    record.baseSlices && typeof record.baseSlices === 'object' && !Array.isArray(record.baseSlices)
+      ? JSON.parse(JSON.stringify(record.baseSlices))
+      : null;
   return {
     userId,
     snapshot: JSON.parse(JSON.stringify(record.snapshot)),
     slices,
     count,
     updatedAt,
+    ...(baseSlices ? { baseSlices } : {}),
   };
 }
 
@@ -66,7 +71,7 @@ export async function readOfflinePending(userId) {
   }
 }
 
-export async function writeOfflinePending(userId, { snapshot, slices = [], count = 1 }) {
+export async function writeOfflinePending(userId, { snapshot, slices = [], count = 1, baseSlices = null }) {
   if (!userId || typeof userId !== 'string' || !snapshot || typeof snapshot !== 'object') return false;
   const record = normalizePendingRecord(userId, {
     userId,
@@ -74,6 +79,7 @@ export async function writeOfflinePending(userId, { snapshot, slices = [], count
     slices,
     count,
     updatedAt: Date.now(),
+    baseSlices,
   });
   if (!record) return false;
   memoryFallback.set(userId, record);

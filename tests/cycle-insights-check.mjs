@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict';
 import {
+  averagePeriodLength,
   cycleHistory,
+  cycleRegularitySummary,
   cycleStats,
   daysWithSymptom,
   nextPeriodRange,
   periodDelay,
+  predictedPeriodDaySet,
   symptomPhasePatterns,
+  upcomingCycleForecasts,
 } from '../src/js/features/cycle/calculations.js';
+import {
+  cyclePhaseDetails,
+  cycleWheelSegments,
+  estimatedCyclePhase,
+  periodDayNumber,
+} from '../src/js/features/cycle/phases.js';
 import { buildCycleReport, cycleReportHtml } from '../src/js/features/cycle/report.js';
 
 const flow = (days) => Object.fromEntries(days.map((day) => [day, { flow: 'medium' }]));
@@ -118,5 +128,54 @@ assert.ok(customHtml.includes('texto privado'));
 assert.ok(customHtml.includes('Nota com &lt;script&gt;'));
 assert.ok(!customHtml.includes('<script>'));
 assert.ok(!customHtml.includes('sexual'));
+
+// duração média do período e análise de regularidade (Clue/Flo)
+const avgPeriod = averagePeriodLength(stats.starts, stats.set);
+assert.deepEqual(avgPeriod, { avg: 5, count: 4 });
+const regularity = cycleRegularitySummary(stats, avgPeriod);
+assert.equal(regularity.cycleLength.value, 29);
+assert.equal(regularity.cycleLength.inTypicalRange, true);
+assert.equal(regularity.variation.regular, true);
+assert.equal(regularity.periodLength.value, 5);
+assert.equal(regularity.periodLength.inTypicalRange, true);
+
+// previsões dos próximos 3 ciclos e conjunto de dias previstos
+const forecasts = upcomingCycleForecasts(stats, avgPeriod.avg, today, 3);
+assert.equal(forecasts.length, 3);
+assert.equal(forecasts[0].start, '2026-11-25');
+assert.equal(forecasts[0].end, '2026-11-29');
+assert.equal(forecasts[1].start, '2026-12-24');
+assert.equal(forecasts[2].start, '2027-01-22');
+const predictedDays = predictedPeriodDaySet(forecasts);
+assert.equal(predictedDays.size, 15);
+assert.ok(predictedDays.has('2026-11-25'));
+assert.ok(predictedDays.has('2026-11-29'));
+assert.ok(predictedDays.has('2026-12-26'));
+assert.deepEqual(upcomingCycleForecasts(stats, avgPeriod.avg, '2026-11-30', 3), []);
+
+// previsão de fases até 3 ciclos futuros + roda proporcional de fases
+assert.equal(estimatedCyclePhase('2027-01-07', stats.starts, stats.avg, stats.set, true), 'ovulation');
+assert.equal(estimatedCyclePhase('2027-01-04', stats.starts, stats.avg, stats.set, true), 'fertile');
+assert.equal(periodDayNumber('2026-10-29', stats.set), 3);
+assert.equal(periodDayNumber('2026-11-05', stats.set), null);
+const regularWheel = cycleWheelSegments(28, 5, true);
+assert.deepEqual(
+  regularWheel.map((seg) => seg.key),
+  ['period', 'follicular', 'fertile', 'luteal'],
+);
+assert.equal(
+  regularWheel.reduce((sum, seg) => sum + seg.days, 0),
+  28,
+);
+const irregularWheel = cycleWheelSegments(28, 5, false);
+assert.deepEqual(
+  irregularWheel.map((seg) => seg.key),
+  ['period', 'tracking'],
+);
+const lutealDetails = cyclePhaseDetails({ day: '2026-11-21', cycleDay: 26, stats });
+assert.equal(lutealDetails.key, 'luteal');
+const menstrualDetails = cyclePhaseDetails({ day: '2026-10-29', cycleDay: 3, stats });
+assert.equal(menstrualDetails.key, 'menstruation');
+assert.equal(menstrualDetails.periodDay, 3);
 
 console.log('cycle-insights-check: ok');

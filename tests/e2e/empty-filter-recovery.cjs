@@ -17,6 +17,10 @@ const check = (passed, name, detail = '') => {
   });
 
   await page.goto(`${BASE}/?preview#planejar`);
+  await page.locator('.app').waitFor();
+  // no celular os filtros ficam atrás do botão Filtrar
+  const filterToggle = page.locator('[data-action="plan-filters-toggle"]:visible');
+  if ((await filterToggle.count()) && (await filterToggle.getAttribute('aria-expanded')) !== 'true') await filterToggle.click();
   const taskSearch = page.getByRole('searchbox', { name: 'Buscar tarefas' });
   await taskSearch.fill('nao-existe-aurora');
   await page.locator('#task-results .empty').waitFor({ state: 'visible' });
@@ -29,6 +33,7 @@ const check = (passed, name, detail = '') => {
 
   await page.goto(`${BASE}/?preview#financas`);
   await page.getByRole('tab', { name: 'Movimentações', exact: true }).click();
+  await page.locator('[data-action="fin-filters-toggle"]').click();
   const transactionSearch = page.getByRole('searchbox', { name: 'Buscar lançamentos' });
   await transactionSearch.fill('Conta principal');
   const accountMatches = await page.locator('#tx-results .fr').allTextContents();

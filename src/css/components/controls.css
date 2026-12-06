@@ -12,8 +12,22 @@
 @media (width < 700px) {
   .scroll-x {
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, transparent, var(--surface) 10px, var(--surface) calc(100% - 10px), transparent);
-    mask-image: linear-gradient(to right, transparent, var(--surface) 10px, var(--surface) calc(100% - 10px), transparent);
   }
   .scroll-x::-webkit-scrollbar { display: none; }
+}
+
+/* Faixas com rolagem lateral (abas, filtros): esmaece a borda que ainda tem conteúdo escondido.
+   O atributo é atualizado em render.js conforme a rolagem. */
+[data-scroll-edge] { --scroll-fade: 44px; }
+[data-scroll-edge="end"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--scroll-fade)), transparent);
+}
+[data-scroll-edge="start"] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--scroll-fade)), transparent);
+}
+[data-scroll-edge="both"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--scroll-fade), #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--scroll-fade), #000 calc(100% - var(--scroll-fade)), transparent);
 }

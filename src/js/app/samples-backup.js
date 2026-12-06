@@ -1,5 +1,5 @@
 import { $ } from '../utils/dom.js';
-import { addDays, isDay, pad, today } from '../utils/dates.js';
+import { addDays, isDay, pad, shiftMonth, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { filterValidRecords, isPlainObject } from '../core/data-integrity.js';
 import { linkedGoalProgressCents } from '../features/finance/calculations.js';
@@ -9,10 +9,18 @@ import { isValidHabit } from '../features/habits/model.js';
 import { REPEATS } from '../features/planning/recurrence.js';
 import { isTime, SEX } from './core.js';
 import { confirmInDialog, dlgOpen } from './dialogs.js';
-import { shiftMonth } from './finance-view.js';
 import { commit, Persist } from './persistence.js';
-import { setToast } from './render.js';
-import { isFiniteValue, isNonEmptyText, isText, isValidTask, normalizeSlice, S, SLICES, ui } from './state.js';
+import {
+  isFiniteValue,
+  isNonEmptyText,
+  isText,
+  isValidTask,
+  normalizeSlice,
+  S,
+  showToast,
+  SLICES,
+  ui,
+} from './state.js';
 
 // Ações, formulários, importação/exportação e arranque
 export const findTask = (id) => S.tasks.find((t) => t.id === id);
@@ -39,7 +47,7 @@ const taskDraft = (due = '') => ({
   subs: [],
 });
 export const openTaskDialog = (due = '') => dlgOpen('task', taskDraft(due));
-export const toast = setToast;
+export const toast = showToast;
 
 // Exemplos
 export function loadSample() {

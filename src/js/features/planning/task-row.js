@@ -4,7 +4,12 @@ import { icon } from '../../utils/icons.js';
 import { taskIconKey } from './task-icons.js';
 import { REPEATS } from './recurrence.js';
 
-export function renderTaskRow(t, reviewNextWeek = false, homeNextStep = false, { route, sort } = {}) {
+export function renderTaskRow(
+  t,
+  reviewNextWeek = false,
+  homeNextStep = false,
+  { route, sort, hideTodayBadge = false } = {},
+) {
   const isReviewNextWeek = reviewNextWeek === true;
   const isHomeNextStep = homeNextStep === true;
   const todayKey = today();
@@ -31,7 +36,7 @@ export function renderTaskRow(t, reviewNextWeek = false, homeNextStep = false, {
       !t.done && d < 0
         ? `Atrasada · ${shortDate(t.dueDate)}${tm}`
         : d === 0
-          ? isHomeNextStep
+          ? isHomeNextStep || hideTodayBadge
             ? t.time || ''
             : `Hoje${tm}`
           : d === 1
@@ -51,7 +56,6 @@ export function renderTaskRow(t, reviewNextWeek = false, homeNextStep = false, {
   if (t.notes) metadata.push({ icon: 'note', label: 'Nota', tone: '' });
   (t.tags || []).forEach((tag) => metadata.push({ icon: 'tag', label: `#${tag}`, tone: '' }));
   if (t.groupTitle) metadata.push({ icon: 'list', label: t.groupTitle, tone: '' });
-  if (t.sample) metadata.push({ icon: 'note', label: 'Exemplo', tone: '' });
   const shownMetadata = metadata.slice(0, 3);
   const extraMetadata = metadata.length - shownMetadata.length;
 

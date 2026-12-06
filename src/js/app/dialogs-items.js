@@ -30,9 +30,7 @@ export function dlgTask() {
     subs = d.subs || [],
     creating = d.create === true;
   return dlgWrap(
-    h`<div class="head task-dialog-head"><span class="task-dialog-mark"
-      aria-hidden="true">${icon(creating ? 'plus' : 'check', 20)}</span><div><p
-      class="task-dialog-eyebrow">${creating ? 'planejamento completo' : 'organize os detalhes'}</p><h2
+    h`<div class="head task-dialog-head"><div><h2
       id="dt">${creating ? 'Nova tarefa' : 'Editar tarefa'}</h2></div>${closeBtn}</div>
     <form id="dlgform" class="form task-form" data-form="dlg-task" novalidate>${dlgField(
       'Título',
@@ -41,7 +39,7 @@ export function dlgTask() {
       placeholder="O que você precisa fazer?">`,
       'full task-title-field',
     )}
-      <fieldset class="task-icon-field full"><legend>Ícone <span>(opcional)</span></legend><div
+      <details class="habit-icon-disclosure task-icon-disclosure full"><summary class="habit-icon-summary"><span class="habit-icon-summary-main"><span class="habit-icon-preview" aria-hidden="true">${icon(taskIconKey(d.icon) || 'sparkles', 18)}</span><span>Ícone <span>(opcional)</span></span></span><span class="habit-icon-summary-action">Trocar ${icon('chevDown', 16)}</span></summary><fieldset class="task-icon-field full"><legend class="sr">Ícone (opcional)</legend><div
         class="task-icon-picker">
         <label title="Sem ícone"><input type="radio" name="task-icon" value=""
           data-dlg="icon" ${!taskIconKey(d.icon) ? raw('checked') : ''}><span>${icon('close', 18)}<i
@@ -52,7 +50,7 @@ export function dlgTask() {
           aria-label="${label}" ${taskIconKey(d.icon) === key ? raw('checked') : ''}><span>${icon(key, 20)}<i
           class="sr">${label}</i></span></label>`,
         )}
-      </div></fieldset>
+      </div></fieldset></details>
       ${dlgField('Prazo', h`<input type="date" data-dlg="due" value="${d.due}">`)}${dlgField(
         'Hora',
         h`<input
@@ -113,7 +111,7 @@ export function dlgTask() {
       ? h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary"
         type="submit" form="dlgform">Adicionar tarefa</button>`
       : h`<button type="button" class="btn danger back" data-action="del-task-dlg"
-        aria-label="Excluir tarefa">${icon('trash', 18)}</button><button type="button" class="btn back"
+        aria-label="Excluir tarefa">${icon('trash', 18)}Excluir</button><button type="button" class="btn back"
         data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit"
         form="dlgform">Salvar</button>`,
     'task-dialog',
@@ -254,13 +252,13 @@ export function dlgHabitEdit() {
         value="${n}" ${Number(d.weeklyGoal) === n ? raw('selected') : ''}>${n} ${plural(n, 'vez', 'vezes')} por semana</option>`,
         )}</select><span
         class="small muted">Com meta, a semana conta como cumprida ao atingir esse número de dias, mesmo sem marcar todos.</span></label>
-      <fieldset class="habit-look full"><legend>Ícone</legend><div
+      <details class="habit-icon-disclosure full"><summary class="habit-icon-summary"><span class="habit-icon-summary-main"><span class="habit-icon-preview" aria-hidden="true">${icon(d.icon || DEFAULT_HABIT_ICON, 18)}</span><span>Ícone do hábito</span></span><span class="habit-icon-summary-action">Trocar ${icon('chevDown', 16)}</span></summary><fieldset class="habit-look full"><legend class="sr">Ícone</legend><div
         class="habit-icon-picker">${HABIT_ICONS.map(
           ([key, label]) => h`<label title="${label}"><input type="radio"
         name="icon" value="${key}"
         data-dlg="icon" ${(d.icon || DEFAULT_HABIT_ICON) === key ? raw('checked') : ''}><span>${icon(key, 20)}<i
         class="sr">${label}</i></span></label>`,
-        )}</div></fieldset>
+        )}</div></fieldset></details>
       <fieldset class="habit-look full"><legend>Cor</legend><div
         class="habit-color-picker">${HABIT_COLORS.map(
           (color, index) => h`<label

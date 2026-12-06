@@ -1,9 +1,13 @@
 // Confere se todos os módulos de src/js carregam juntos: sintaxe válida, caminhos de import
-// que existem e nomes importados que o outro arquivo realmente exporta.
+// que existem, nomes importados que o outro arquivo realmente exporta e nenhum ciclo novo.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { dirname, relative, resolve } from "node:path";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 const root = resolve(import.meta.dirname, "..");
 const srcDir = resolve(root, "src/js");
@@ -91,15 +95,31 @@ function resolveSpecifier(file, specifier) {
   return null;
 }
 
+const syntaxErrors = new Map();
+const concurrency = Math.min(12, Math.max(4, availableParallelism()));
+let nextIndex = 0;
+await Promise.all(
+  Array.from({ length: Math.min(concurrency, files.length) }, async () => {
+    while (nextIndex < files.length) {
+      const file = files[nextIndex++];
+      try {
+        await execFileAsync(process.execPath, ["--check", file], {
+          encoding: "utf8",
+        });
+      } catch (error) {
+        const stderr = typeof error?.stderr === "string" ? error.stderr : "";
+        const reason =
+          stderr.split("\n").find((line) => /Error/.test(line)) ??
+          "erro de sintaxe";
+        syntaxErrors.set(file, reason.trim());
+      }
+    }
+  }),
+);
+
 for (const file of files) {
-  const check = spawnSync(process.execPath, ["--check", file], {
-    encoding: "utf8",
-  });
-  if (check.status !== 0) {
-    const reason =
-      check.stderr.split("\n").find((line) => /Error/.test(line)) ??
-      "erro de sintaxe";
-    problems.push(`${show(file)}: ${reason.trim()}`);
+  if (syntaxErrors.has(file)) {
+    problems.push(`${show(file)}: ${syntaxErrors.get(file)}`);
     continue;
   }
 
@@ -128,8 +148,47 @@ for (const file of files) {
     resolveSpecifier(file, m[1]);
 }
 
+// Ciclo entre imports estáticos pode deixar um export indefinido na hora da carga.
+// Os ciclos que já existiam ficam em known-cycles.json; um import novo que feche ciclo falha.
+// Para regravar a lista: node tests/modules-check.mjs --update-cycles
+const posix = (file) => show(file).replaceAll("\\", "/");
+const graph = new Map(
+  files.map((file) => [
+    file,
+    [
+      ...sourceOf(file).matchAll(
+        /^\s*(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"](\.[^'"]+)['"]/gm,
+      ),
+    ]
+      .map((m) => resolve(dirname(file), m[1]))
+      .filter((target) => target.endsWith(".js") && existsSync(target)),
+  ]),
+);
+const reaches = (from, to, seen = new Set()) => {
+  if (from === to) return true;
+  if (seen.has(from)) return false;
+  seen.add(from);
+  return (graph.get(from) ?? []).some((next) => reaches(next, to, seen));
+};
+const cycleImports = [
+  ...new Set(
+    files.flatMap((file) =>
+      graph
+        .get(file)
+        .filter((target) => reaches(target, file))
+        .map((target) => `${posix(file)} -> ${posix(target)}`),
+    ),
+  ),
+].sort();
+const knownFile = resolve(root, "tests/known-cycles.json");
+if (process.argv.includes("--update-cycles"))
+  writeFileSync(knownFile, `${JSON.stringify(cycleImports, null, 2)}\n`);
+const known = new Set(JSON.parse(readFileSync(knownFile, "utf8")));
+for (const edge of cycleImports)
+  if (!known.has(edge)) problems.push(`import novo fecha um ciclo: ${edge}`);
+
 assert.ok(files.length > 0, "Nenhum módulo encontrado em src/js.");
 assert.deepEqual(problems, [], `Módulos com problema:\n${problems.join("\n")}`);
 console.log(
-  `Módulos ok: ${files.length} arquivos de src/js carregam sem erro de sintaxe ou de import.`,
+  `Módulos ok: ${files.length} arquivos de src/js carregam sem erro de sintaxe, de import ou ciclo novo.`,
 );

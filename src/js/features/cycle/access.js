@@ -1,3 +1,3 @@
-export function canAccessCycle(profile, preview = false) {
-  return preview === true || profile?.sex === 'f';
+export function canAccessCycle(_profile, _preview = false) {
+  return true;
 }

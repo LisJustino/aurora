@@ -45,7 +45,7 @@ const check = (passed, name) => {
     && await consentDetails.evaluate((element) => element.previousElementSibling.matches('.cycle-health-card')),
   'privacidade do Ciclo começa recolhida no fim da página');
   await consentDetails.locator('summary').click();
-  check(await consentDetails.getByRole('button', { name: 'Retirar consentimento' }).isVisible()
+  check(await consentDetails.getByRole('button', { name: 'Retirar consentimento', exact: true }).isVisible()
     && (await consentDetails.textContent()).includes('Você pode retirar o consentimento quando quiser.'),
   'ação de retirada mantém o rótulo claro dentro do bloco de privacidade');
   await consentDetails.locator('summary').click();

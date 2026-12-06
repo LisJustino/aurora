@@ -26,7 +26,15 @@ const BASE = process.argv[2] || "http://127.0.0.1:5173";
     await page.locator('[data-action="plan-view"][data-v="listas"]').tap();
     await page.locator(".lists-view").waitFor();
 
-    // criar lista e adicionar vários itens de uma vez
+    // começa vazia, sem listas pré-criadas indesejadas
+    assert.equal(await page.locator('[data-action="planning-list-select"]').count(), 0);
+
+    // criar duas listas (Pessoal e Feira) e adicionar vários itens de uma vez
+    await page.locator('[data-action="planning-list-create-mode"]').tap();
+    await page.locator("#planning-new-list").fill("Pessoal");
+    await page.locator('#planning-list-create button[type="submit"]').tap();
+    await page.locator('[data-list-title-input][data-name="Pessoal"]').waitFor();
+
     await page.locator('[data-action="planning-list-create-mode"]').tap();
     await page.locator("#planning-new-list").fill("Feira");
     await page.locator('#planning-list-create button[type="submit"]').tap();
@@ -199,6 +207,15 @@ const BASE = process.argv[2] || "http://127.0.0.1:5173";
         .count(),
       0,
     );
+
+    // excluir também a última lista restante e voltar ao estado vazio
+    await page.locator(".list-detail-menu summary").click();
+    await page.locator('[data-action="planning-list-delete"]').click();
+    await page
+      .getByRole("button", { name: "Excluir lista", exact: true })
+      .click();
+    await page.getByText("Lista “Pessoal” excluída.").waitFor();
+    await page.locator(".lists-empty-card").waitFor();
 
     assert.deepEqual(errors, []);
     console.log(

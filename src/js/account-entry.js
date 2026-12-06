@@ -40,6 +40,7 @@ function scheduleAppPreload() {
   let idleId = 0;
   const warm = () => {
     if (cancelled || navigator.onLine === false) return;
+    void import('../css/main.css').catch(() => {});
     void import('./data/relational-account-store.js').catch(() => {});
   };
   if (typeof window.requestIdleCallback === 'function') {
@@ -60,7 +61,7 @@ export async function startAccountEntry(
   { allowPublicReturn = false, onPublicReturn } = {},
 ) {
   preconnectSupabase();
-  const authStylesReady = import('../css/main.css');
+  const authStylesReady = import('../css/auth.css');
   let formReady = false;
   let cancelPreload = () => {};
   const loadingTimer = window.setTimeout(() => {

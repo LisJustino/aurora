@@ -61,27 +61,36 @@
 
 @keyframes home-completion-glow {
   0%, 100% { box-shadow: var(--card-shadow); }
-  24%, 64% { box-shadow: var(--card-shadow), 0 0 24px color-mix(in srgb, var(--accent) 22%, transparent); }
+  24%, 64% { box-shadow: var(--elev-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:root:root *,
-  :root:root:root *::before,
-  :root:root:root *::after {
+  :root {
+    --duration-fast: 100ms;
+    --duration-base: 100ms;
+    --duration-slow: 120ms;
+  }
+  html {
     scroll-behavior: auto;
-    animation-duration: .01ms;
-    animation-iteration-count: 1;
-    transition-duration: .01ms;
+  }
+  .main.route-enter,
+  .habit-day-complete.is-celebrating,
+  .home-today-card.is-celebrating {
+    animation: none;
   }
 }
 
-:root[data-motion="reduce"]:root:root *,
-:root[data-motion="reduce"]:root:root *::before,
-:root[data-motion="reduce"]:root:root *::after {
+:root[data-motion="reduce"] {
+  --duration-fast: 100ms;
+  --duration-base: 100ms;
+  --duration-slow: 120ms;
+}
+:root[data-motion="reduce"],
+:root[data-motion="reduce"] * {
   scroll-behavior: auto;
-  animation-duration: .01ms;
-  animation-iteration-count: 1;
-  transition-duration: .01ms;
+}
+:root[data-motion="reduce"] :is(.main.route-enter, .habit-day-complete.is-celebrating, .home-today-card.is-celebrating) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

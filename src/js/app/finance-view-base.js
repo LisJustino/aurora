@@ -1,9 +1,10 @@
 import { h } from '../utils/dom.js';
-import { addMonths, dayDiff, MESES_L, pad, pk, today } from '../utils/dates.js';
+import { addMonths, dayDiff, pad, pk, shiftMonth, today, ymLabel } from '../utils/dates.js';
 import {
   accountBalance as balanceForAccount,
   byCategory as summarizeByCategory,
   cardInfo as calculateCardInfo,
+  cardStatements as calculateCardStatements,
   isCreditAccount,
   isPaid as transactionIsPaid,
   monthStats as summarizeMonth,
@@ -44,15 +45,7 @@ export const accName = (id) => {
   const account = accById(id);
   return account ? accountDisplayName(account) : 'Conta removida';
 };
-export const shiftMonth = (ym, n) => {
-  const [y, m] = ym.split('-').map(Number);
-  const d = new Date(y, m - 1 + n, 1);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-};
-export const ymLabel = (ym) => {
-  const [y, m] = ym.split('-').map(Number);
-  return `${MESES_L[m - 1]} de ${y}`;
-};
+export { shiftMonth, ymLabel };
 export const accBalance = (account) => balanceForAccount(account, S.finance.tx);
 export const netBalance = () => netAccountBalance(S.finance.accounts, S.finance.tx);
 export const monthStats = (month) => summarizeMonth(S.finance.tx, month, accById);
@@ -65,8 +58,10 @@ export const cardInfo = (card) =>
     parseDate: pk,
     accountBalance: accBalance,
   });
+export const cardStatements = (card) =>
+  calculateCardStatements(S.finance, card, today(), { shiftMonth, parseDate: pk });
 export function nextCardDueDate(card) {
-  const due = cardInfo(card).due;
+  const due = cardStatements(card).payable[0]?.dueDate || cardInfo(card).due;
   if (!due) return addMonths(today(), 1);
   if (due > today()) return due;
   const nextMonth = shiftMonth(due.slice(0, 7), 1);

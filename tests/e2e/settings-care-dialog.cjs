@@ -13,6 +13,8 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
     await page.goto(`${base}/?preview#config`);
     await page.locator('.profile-settings').waitFor();
     assert.equal(await page.locator('.profile-settings-actions, .settings-unsaved-bar').count(), 0);
+    // no celular as seções de Ajustes ficam no menu Seções
+    await page.locator('[data-action="settings-menu-toggle"]').click();
     await page.locator('[data-settings-tab="mental-health"]').click();
     assert.match(await page.locator('#settings-content').innerText(), /UBS/);
     assert.equal(await page.locator('#settings-content a[href="tel:188"]').count(), 1);

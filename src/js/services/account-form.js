@@ -176,11 +176,13 @@ export function appendLegalConsent(form, { updatedDocuments = false } = {}) {
     termsLink.replaceChildren(
       create('span', 'account-legal-document-title', 'Termos de Uso'),
       create('span', 'account-legal-document-description', 'Regras para usar o Aurora'),
+      create('span', 'sr', ' (abre em nova aba)'),
     );
     privacyLink.className = 'account-legal-document';
     privacyLink.replaceChildren(
       create('span', 'account-legal-document-title', 'Política de Privacidade'),
       create('span', 'account-legal-document-description', 'Como seus dados são tratados'),
+      create('span', 'sr', ' (abre em nova aba)'),
     );
     documents.append(termsLink, privacyLink);
     group.append(documents, consent);
@@ -232,7 +234,7 @@ export function createAccountForm(
       layout.insertBefore(publicHeader, page);
     }
   }
-  page.append(createAccountIntro(mode, null));
+  if (mode !== 'legal-consent') page.append(createAccountIntro(mode, null));
   const card = create('section', 'account-card');
   card.setAttribute('aria-labelledby', 'account-title');
   const brand = create('p', 'account-brand', 'aurora');
@@ -407,6 +409,10 @@ export function createAccountForm(
         'A exclusão é permanente: sua conta e os dados associados serão apagados e não poderão ser recuperados. Os arquivos de backup que você baixou não são apagados pelo Aurora.',
       ),
     );
+    const exportBeforeDelete = create('button', 'btn back sm', 'Baixar cópia dos meus dados (JSON)');
+    exportBeforeDelete.type = 'button';
+    exportBeforeDelete.dataset.accountExportBeforeDelete = '';
+    form.append(exportBeforeDelete);
     const confirmation = createField(
       form,
       'Digite EXCLUIR para confirmar',

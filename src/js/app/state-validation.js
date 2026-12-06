@@ -30,7 +30,7 @@ import {
 import { REPEATS } from '../features/planning/recurrence.js';
 import { isValidTrashEntry as isValidTrashEntryModel, normalizeTrash } from '../features/trash/model.js';
 import { isValidCycleSexualLog, isValidCycleSocialLog, isValidCycleTrackingLog } from '../features/cycle/log.js';
-import { CAT_ICONS, DEF_LISTS, defCats, isTime, normalizeCategoryEntry, SEX } from './core.js';
+import { CAT_ICONS, defCats, isTime, normalizeCategoryEntry, SEX } from './core.js';
 import { defaults, withoutRemovedStudyTrash } from './state.js';
 
 // Normalização e validação dos dados salvos
@@ -147,7 +147,6 @@ export function normalizeSettings(s) {
       .filter(Boolean)
       .slice(0, 60);
   o.lists = cleanL(s?.lists);
-  if (!o.lists.length) o.lists = DEF_LISTS.map((x) => ({ ...x }));
   const dc = defCats();
   o.cats = { out: cleanCategoryGroup(s?.cats?.out, 'out'), in: cleanCategoryGroup(s?.cats?.in, 'in') };
   if (!o.cats.out.length) o.cats.out = dc.out;

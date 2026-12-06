@@ -14,17 +14,21 @@ import {
   signupErrorMessage,
 } from './account-errors.js';
 import { createAccountForm, showConfigurationError } from './account-form.js';
-import { getAccountClient, requestAccountDeletion } from './account-client.js';
+import { exportAccountSnapshotJson, getAccountClient, requestAccountDeletionWithDetails } from './account-client.js';
 import { setSubmitPending } from './account-form-fields.js';
 import {
   MINIMUM_ACCOUNT_AGE,
+  PRIVACY_POLICY_VERSION,
+  TERMS_DOCUMENT_VERSION,
   createLegalConsentMetadata,
   getOAuthRedirectUrl,
   hasCompleteProfile,
   hasCurrentCycleDataConsent,
   hasCurrentLegalConsent,
   hasSocialIdentity,
+  recordLegalConsentEvents,
 } from './account-consent.js';
+import { flagGoogleRevocationWarning } from '../features/footer/storage-notice.js';
 import { calculateAge } from '../features/profile/birthday.js';
 
 export {
@@ -40,6 +44,7 @@ export {
   hasCompleteProfile,
   hasSocialIdentity,
   getOAuthRedirectUrl,
+  recordLegalConsentEvents,
 } from './account-consent.js';
 export {
   passwordRecoveryErrorMessage,
@@ -50,7 +55,12 @@ export {
   isAccountDeletionConfirmed,
   signupErrorMessage,
 } from './account-errors.js';
-export { getAccountClient, requestAccountDeletion } from './account-client.js';
+export {
+  exportAccountSnapshotJson,
+  getAccountClient,
+  requestAccountDeletion,
+  requestAccountDeletionWithDetails,
+} from './account-client.js';
 export { getEmailDomainSuggestions } from './account-form-fields.js';
 export { appendLegalConsent, createAccountForm, showAccountError } from './account-form.js';
 export {
@@ -125,7 +135,14 @@ export async function requireAccount(
     return null;
   }
 
-  const authPage = async (mode, email = '', notice = '', signupProfile = null, noticeTone = '') => {
+  const recordCurrentLegalConsentAudit = async () => {
+    await recordLegalConsentEvents(client, [
+      { documentType: 'terms', documentVersion: TERMS_DOCUMENT_VERSION, action: 'accepted' },
+      { documentType: 'privacy', documentVersion: PRIVACY_POLICY_VERSION, action: 'accepted' },
+    ]);
+  };
+
+  const authPage = async (mode, email = '', notice = '', signupProfile = null, noticeTone = '', authUser = null) => {
     await authStylesReady;
     const copy = {
       login: [
@@ -252,6 +269,44 @@ export async function requireAccount(
         },
         { once: true },
       );
+      root.querySelector('[data-account-export-before-delete]')?.addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        message.dataset.tone = '';
+        message.setAttribute('role', 'status');
+        message.setAttribute('aria-live', 'polite');
+        message.textContent = 'Preparando cópia dos seus dados…';
+        try {
+          const snapshot = await exportAccountSnapshotJson(client, {
+            includeCycle: hasCurrentCycleDataConsent(authUser),
+          });
+          const stamp = new Date().toISOString().slice(0, 10);
+          const url = URL.createObjectURL(
+            new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json;charset=utf-8' }),
+          );
+          const downloadLink = document.createElement('a');
+          downloadLink.href = url;
+          downloadLink.download = `aurora-dados-conta-${stamp}.json`;
+          downloadLink.click();
+          URL.revokeObjectURL(url);
+          message.dataset.tone = 'success';
+          message.textContent = 'Cópia dos seus dados baixada em JSON. Guarde o arquivo em local seguro.';
+        } catch (exportError) {
+          console.error('Aurora: não foi possível exportar os dados antes da exclusão.', exportError);
+          message.dataset.tone = '';
+          message.setAttribute('role', 'alert');
+          message.setAttribute('aria-live', 'assertive');
+          message.textContent =
+            exportError instanceof Error
+              ? exportError.message
+              : 'Não foi possível baixar a cópia dos seus dados agora. Confira sua conexão e tente novamente.';
+        } finally {
+          button.disabled = false;
+          button.removeAttribute('aria-busy');
+        }
+      });
       root.querySelectorAll('button[data-account-mode], a[data-account-mode]').forEach((control) => {
         control.addEventListener(
           'click',
@@ -288,19 +343,21 @@ export async function requireAccount(
   const deleteAccountAfterRefusal = async (user) => {
     let message = '';
     for (;;) {
-      const result = await authPage('delete-account', user.email, message);
+      const result = await authPage('delete-account', user.email, message, null, '', user);
       if (result.nextMode === 'legal-consent') return false;
       if (result.deleteConfirmation !== 'EXCLUIR') {
         message = 'Digite EXCLUIR exatamente como aparece para confirmar a exclusão permanente.';
         continue;
       }
       setSubmitPending(result.submit, true);
-      if (!(await requestAccountDeletion(client))) {
+      const deletion = await requestAccountDeletionWithDetails(client);
+      if (!deletion.deleted) {
         setSubmitPending(result.submit, false);
         message =
           'A exclusão da conta não foi confirmada. Você poderá criar uma conta nova com este e-mail assim que a exclusão for concluída. Tente novamente ou volte para aceitar os termos.';
         continue;
       }
+      if (deletion.googleRevocationWarning) flagGoogleRevocationWarning();
 
       const { error: signOutError } = await client.auth.signOut({ scope: 'local' });
       if (signOutError)
@@ -356,6 +413,7 @@ export async function requireAccount(
         message = 'Não foi possível salvar seus dados e seu aceite. A conta não será aberta; tente novamente.';
         continue;
       }
+      await recordCurrentLegalConsentAudit();
       return data.user;
     }
   };
@@ -384,6 +442,7 @@ export async function requireAccount(
         message = 'Não foi possível registrar seu aceite. A conta não será aberta; tente novamente.';
         continue;
       }
+      await recordCurrentLegalConsentAudit();
       return data.user;
     }
   };
@@ -610,6 +669,7 @@ export async function requireAccount(
           continue;
         }
         authenticatedUser = data.user;
+        await recordCurrentLegalConsentAudit();
       } else {
         setSubmitPending(result.submit, true);
         if (mode === 'login') setRememberSession(result.rememberSession);

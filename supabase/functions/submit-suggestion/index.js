@@ -17,15 +17,43 @@ function jsonResponse(body, status, origin) {
 
 const MAX_BODY_BYTES = 8192;
 
-async function hashRequestKey(ip, pepper) {
+async function deriveRateLimitKey(dedicatedSecret, fallbackSecret) {
   const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
+  if (dedicatedSecret) {
+    return crypto.subtle.importKey(
+      'raw',
+      encoder.encode(dedicatedSecret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    );
+  }
+  // Quando a chave dedicada não está configurada, deriva uma subchave isolada
+  // para evitar reutilizar a chave service_role diretamente sobre o IP.
+  const rootKey = await crypto.subtle.importKey(
     'raw',
-    encoder.encode(pepper),
+    encoder.encode(fallbackSecret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign'],
   );
+  const derivedBytes = await crypto.subtle.sign(
+    'HMAC',
+    rootKey,
+    encoder.encode('aurora:suggestion-rate-limit-key-v1'),
+  );
+  return crypto.subtle.importKey(
+    'raw',
+    derivedBytes,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+}
+
+async function hashRequestKey(ip, dedicatedSecret, fallbackSecret) {
+  const encoder = new TextEncoder();
+  const key = await deriveRateLimitKey(dedicatedSecret, fallbackSecret);
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(`suggestion:${ip}`));
   return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -62,8 +90,8 @@ Deno.serve(async (request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const pepper = Deno.env.get('SUGGESTION_RATE_LIMIT_SECRET') || serviceRoleKey;
-  if (!supabaseUrl || !serviceRoleKey || !pepper) {
+  const rateLimitSecret = Deno.env.get('SUGGESTION_RATE_LIMIT_SECRET') || '';
+  if (!supabaseUrl || !serviceRoleKey) {
     console.error('submit-suggestion: required Supabase secrets are not configured.');
     return jsonResponse({ error: 'service-unavailable' }, 503, requestOrigin);
   }
@@ -93,7 +121,7 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: 'request-ip-unavailable' }, 503, requestOrigin);
   }
 
-  const requestHash = await hashRequestKey(sourceIp, pepper);
+  const requestHash = await hashRequestKey(sourceIp, rateLimitSecret, serviceRoleKey);
   const client = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

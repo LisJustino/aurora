@@ -165,11 +165,20 @@ export function globalSearchResults(query) {
               !titleMatches && !detailMatches && item.matchText
                 ? highlightSearchText(item.matchText, query)
                 : highlightSearchText(item.detail || item.kind, query);
-            return h`<li><button type="button" class="global-search-result" data-action="search-result"
+            const taskRecord = item.kind === 'task' ? S.tasks.find((task) => task.id === item.id) : null;
+            const txRecord = item.kind === 'transaction' ? S.finance.tx.find((tx) => tx.id === item.id) : null;
+            const quickAction = taskRecord
+              ? h`<button type="button" class="btn sm ghost global-search-quick" data-action="search-quick-task"
+                  data-id="${item.id}" aria-label="${taskRecord.done ? 'Reabrir tarefa' : 'Concluir tarefa'}: ${item.title}">${icon('check', 14)}<span>${taskRecord.done ? 'Reabrir' : 'Concluir'}</span></button>`
+              : txRecord && txRecord.type !== 'tr' && txRecord.paid === false
+                ? h`<button type="button" class="btn sm ghost global-search-quick" data-action="search-quick-tx"
+                    data-id="${item.id}" aria-label="${txRecord.type === 'in' ? 'Marcar como recebido' : 'Marcar como pago'}: ${item.title}">${icon('check', 14)}<span>${txRecord.type === 'in' ? 'Receber' : 'Pagar'}</span></button>`
+                : '';
+            return h`<li class="global-search-row"><button type="button" class="global-search-result" data-action="search-result"
             data-kind="${item.kind}" data-id="${item.id}" data-command="${item.action || ''}"><span
             class="global-search-kind">${icon(resultIcons[item.kind] || 'search', 16)}</span><span class="grow"><b
             class="ttl">${highlightSearchText(item.title, query)}</b><small
-            class="small muted">${snippet}</small></span>${icon('chevRight', 16)}</button></li>`;
+            class="small muted">${snippet}</small></span>${icon('chevRight', 16)}</button>${quickAction}</li>`;
           },
         )}</ul></section>`,
   )}</div>`;

@@ -73,9 +73,15 @@ export function adjustProfileAvatar(bitmap, { title = 'Ajustar foto' } = {}) {
       draw();
     }
 
+    const cancelDrag = () => {
+      drag = null;
+      stage.classList.remove('is-dragging');
+    };
+
     function finish(result) {
       if (settled) return;
       settled = true;
+      window.removeEventListener('blur', cancelDrag);
       if (releaseScroll) releaseScroll();
       if (dialog.open) dialog.close();
       dialog.remove();
@@ -103,6 +109,8 @@ export function adjustProfileAvatar(bitmap, { title = 'Ajustar foto' } = {}) {
     };
     stage.addEventListener('pointerup', endDrag);
     stage.addEventListener('pointercancel', endDrag);
+    stage.addEventListener('lostpointercapture', endDrag);
+    window.addEventListener('blur', cancelDrag);
     stage.addEventListener(
       'wheel',
       (event) => {

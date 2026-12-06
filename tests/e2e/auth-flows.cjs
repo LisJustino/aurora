@@ -418,6 +418,9 @@ async function main() {
         msg: 'Email rate limit exceeded',
       }, corsOrigin);
     }
+    if (endpoint === 'POST /rest/v1/rpc/record_legal_consent_event') {
+      return jsonResponse(route, 200, { ok: true }, corsOrigin);
+    }
     if (endpoint === 'POST /auth/v1/logout') {
       logoutRequests += 1;
       return jsonResponse(route, 204, {}, corsOrigin);
@@ -480,8 +483,8 @@ async function main() {
       birthday_day: 1,
       birthday_reference_date: '2026-01-01',
       terms_accepted_at: '2026-01-01T00:00:00.000Z',
-      terms_version: '2.0',
-      privacy_policy_version: '2.3',
+      terms_version: '2.1',
+      privacy_policy_version: '2.4',
     };
     simulateRelational = true;
     for (const destination of ['/financas', '/inicio', '/planejar', '/habitos']) {
@@ -678,6 +681,7 @@ async function main() {
           'cartão dispensado permanece oculto após recarregar');
       } else if (destination === '/planejar') {
         const results = page.locator('#task-results');
+        await results.waitFor({ state: 'visible' });
         assert.equal(await results.locator('.task').count(), 10);
         assert.match(await results.innerText(), /Mostrando 10 de 23 tarefas/);
         await results.getByRole('button', { name: 'Mostrar mais tarefas' }).evaluate((element) => element.click());

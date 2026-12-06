@@ -10,7 +10,12 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'CACHE_PUBLIC_STYLES') {
     event.waitUntil((async () => {
       const url = new URL(event.data.url, self.location.origin);
-      if (url.origin !== self.location.origin || !/^\/assets\/[a-zA-Z0-9_-]+\.css$/.test(url.pathname) || url.search || url.hash) {
+      if (
+        url.origin !== self.location.origin ||
+        !/^\/assets\/(?:[a-zA-Z0-9_-]+\.css|landing-demo-[a-zA-Z0-9_-]+\.js)$/.test(url.pathname) ||
+        url.search ||
+        url.hash
+      ) {
         throw new Error('A URL dos estilos offline é inválida.');
       }
       const cache = await caches.open(CACHE_NAME);
@@ -76,7 +81,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       // O CSS antecipado e o link com crossorigin podem enviar Origin diferente.
-      const cached = await cache.match(request, url.pathname.endsWith('.css') ? { ignoreVary: true } : undefined);
+      const cached =
+        (await cache.match(request, url.pathname.endsWith('.css') ? { ignoreVary: true } : undefined)) ||
+        (await cache.match(url.href, { ignoreVary: true }));
       if (cached) return cached;
 
       const response = await fetch(request);

@@ -24,8 +24,9 @@ const blockSelectors = [
 
     for (const [mode, visible, expectedOrder] of [
       ['focus', ['today', 'quick'], ['today', 'quick']],
-      ['routine', ['today', 'habits', 'summary'], ['today', 'summary']],
-      ['overview', ['today', 'habits', 'summary', 'quick'], ['today', 'summary', 'quick']],
+      // O resumo repete os números de Hoje e só aparece quando Hoje está oculto.
+      ['routine', ['today', 'habits'], ['today']],
+      ['overview', ['today', 'habits', 'quick'], ['today', 'quick']],
     ]) {
       await page.locator('.header-account-trigger:visible').click();
       await page.locator('.header-account-panel a[href="/ajustes"]').click();

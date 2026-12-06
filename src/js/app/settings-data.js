@@ -1,7 +1,6 @@
 import { $, h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { isoDay, shortDate } from '../utils/dates.js';
-import { canAccessCycle } from '../features/cycle/access.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import {
   filterTrashEntries,
@@ -374,18 +373,17 @@ export function dataSettings(p) {
   );
   const filteredEntries = filterTrashEntries(trashEntries, { category: activeFilter, query: ui.trashQuery });
   const isFiltered = activeFilter !== 'all' || Boolean(ui.trashQuery.trim());
-  const canUseCycle = canAccessCycle(S.settings.profile, ui.preview);
   const summaryStats = [
     ['Tarefas', S.tasks.length, 'calendarCheck', 'planning'],
     ['Hábitos', S.habits.length, 'check', 'habits'],
     ['Lançamentos', S.finance.tx.length, 'wallet', 'finances'],
-    ...(canUseCycle ? [['Ciclo', S.cycle.length, 'heart', 'cycle']] : []),
+    ['Ciclo', S.cycle.length, 'heart', 'cycle'],
     ['Na lixeira', trashEntries.length, 'trash', 'neutral'],
   ];
   return h`<section class="card settings-section-card settings-data-overview"
     aria-labelledby="settings-data-overview-title">
-    <div class="settings-section-heading"><h2
-      id="settings-data-overview-title">Gerenciar seus dados</h2><p>Veja o resumo dos registros da sua conta, recupere itens excluídos ou limpe os dados quando precisar.</p></div>
+    <div class="settings-section-heading"><div><h2
+      id="settings-data-overview-title">Gerenciar seus dados</h2><p>Veja o resumo dos registros da sua conta, recupere itens excluídos ou limpe os dados quando precisar.</p></div></div>
     <ul class="settings-data-summary" aria-label="Resumo dos registros na conta">${summaryStats.map(
       ([label, count, ic, tone]) =>
         h`<li class="settings-data-stat" data-tone="${tone}"><span class="settings-data-stat-icon" aria-hidden="true">${icon(ic, 16)}</span><div><b>${count}</b><span>${label}</span></div></li>`,
@@ -440,8 +438,8 @@ export function dataSettings(p) {
       <div id="trash-results">${trashResultsHtml(p)}</div>
     </section>
     <section class="card settings-section-card settings-data-care" aria-labelledby="settings-care-title">
-      <div class="settings-section-heading"><h2
-        id="settings-care-title">Limpar dados da conta</h2><p>Apaga seus registros e preferências no Aurora, mas mantém sua conta e seu acesso.</p></div>
+      <div class="settings-section-heading"><div><h2
+        id="settings-care-title">Limpar dados da conta</h2><p>Apaga seus registros e preferências no Aurora, mas mantém sua conta e seu acesso.</p></div></div>
       <div class="settings-data-care-actions">
         <section class="settings-data-action settings-data-danger" aria-labelledby="settings-delete-title">
           <h3 id="settings-delete-title">${icon('trash', 18)}O que será apagado</h3>

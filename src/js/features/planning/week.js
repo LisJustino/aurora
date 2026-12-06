@@ -8,20 +8,6 @@ export function weekDays(day, weekStart = 1) {
   return Array.from({ length: 7 }, (_, index) => addDays(first, index));
 }
 
-export function tasksForWeek(tasks, days) {
-  return days.map((day) => ({
-    day,
-    tasks: tasks
-      .filter((task) => task.dueDate === day)
-      .sort(
-        (a, b) =>
-          Number(a.done) - Number(b.done) ||
-          (a.time || '99:99').localeCompare(b.time || '99:99') ||
-          (a.createdAt || 0) - (b.createdAt || 0),
-      ),
-  }));
-}
-
 export function weeklyReview(
   tasks,
   habits,

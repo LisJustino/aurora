@@ -1,3 +1,4 @@
+import { accountFormBalance } from '../features/finance/accounts.js';
 import { ACTIONS } from './actions.js';
 import { LIST_COLORS } from './core.js';
 import { dlgOpen, dlgClose } from './dialogs.js';
@@ -79,7 +80,7 @@ export function registerFinanceAccountActions() {
           bank: a.bank || '',
           type: a.type,
           linkedAccountId: a.linkedAccountId || '',
-          balance: moneyIn(accBalance(a)),
+          balance: moneyIn(accountFormBalance(a.type, accBalance(a))),
           cur0: accBalance(a),
           limit: moneyIn(a.limitCents),
           closing: a.closingDay ? String(a.closingDay) : '',

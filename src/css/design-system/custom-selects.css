@@ -25,16 +25,16 @@ select.ds-select__native {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: var(--control-field);
+  min-height: var(--control-md);
   align-items: center;
-  padding: 10px 40px 10px 12px;
+  padding: var(--space-2) var(--space-7) var(--space-2) var(--space-3);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--line-strong) 40%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--line-strong) 34%, var(--line));
   border-radius: var(--r-control);
-  background: var(--surface-strong);
+  background: var(--surface-raised);
   box-shadow: none;
   color: var(--ink);
-  font-size: max(16px, var(--text-base));
+  font-size: var(--text-sm);
   font-weight: var(--weight-regular);
   line-height: var(--leading-body);
   text-align: left;
@@ -42,6 +42,12 @@ select.ds-select__native {
   white-space: nowrap;
   cursor: pointer;
   transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+@media (width <= 700px) {
+  .ds-select__trigger {
+    min-height: var(--target-size);
+    font-size: max(16px, var(--text-base));
+  }
 }
 
 .ds-select__trigger::after {

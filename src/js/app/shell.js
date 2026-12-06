@@ -7,8 +7,8 @@ import { lockPageScroll } from '../utils/scroll-lock.js';
 import { routePathFor } from '../core/router.js';
 import { renderFeedbackPrompt } from '../features/feedback/prompt.js';
 import { AREA_GUIDES } from '../features/area-guides.js';
-import { canAccessCycle } from '../features/cycle/access.js';
-import { renderFooterContent, renderLegalDialog } from '../features/footer/view.js';
+import { renderLegalDialog } from '../features/footer/view.js';
+import { CONTACT_EMAIL } from '../features/footer/suggestions.js';
 import { normalizeProfileAppearance, timeBasedGreeting } from '../features/profile/model.js';
 import { habitIsSkipped, isWaterHabit } from '../features/habits/model.js';
 import { waterGoalForHabit, waterGoalReached, waterMlForDay } from '../features/habits/water-goal.js';
@@ -111,7 +111,7 @@ export function updateAccessibilityLook(updates, focusId) {
   updateSettingsDraft((settings) => {
     settings.look = { ...settings.look, ...updates };
   });
-  if (focusId) document.getElementById(focusId)?.focus();
+  if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 export function shell(body) {
   const overdue = S.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today()).length;
@@ -148,7 +148,7 @@ export function shell(body) {
         ${
           S.finance.accounts.length > 1
             ? h`<button type="button" data-action="quick-action-finance"
-          data-kind="tr"><span class="ni">${icon('repeat', 18)}</span><span>Transferência</span></button>`
+          data-kind="tr"><span class="ni">${icon('repeat', 18)}</span><span>Transferência entre suas contas</span></button>`
             : ''
         }
         <button type="button" data-action="quick-action-finance" data-kind="in"><span
@@ -171,6 +171,8 @@ export function shell(body) {
     : h`
       <button type="button" data-action="quick-action-task"><span
         class="ni">${icon('calendarCheck', 18)}</span><span>Nova tarefa</span></button>
+      <button type="button" data-action="quick-action-list"><span
+        class="ni">${icon('note', 18)}</span><span>Nova lista</span></button>
       ${
         areaOn('habits')
           ? h`<button type="button" data-action="quick-action-habit"><span
@@ -238,6 +240,7 @@ export function shell(body) {
       )}</div>`
         : ''
     }
+    <button class="profile-menu-item" type="button" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
     <a class="profile-menu-item profile-menu-account-item"
       href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
     ${
@@ -252,6 +255,7 @@ export function shell(body) {
     <summary class="iconbtn header-account-trigger" aria-label="Perfil e conta"
       title="Perfil e conta">${profileAvatarMarkup(accountAppearance, 'profile-menu-avatar', 20)}</summary>
     <div class="header-account-panel" role="group" aria-label="Perfil e conta">
+      <button class="profile-menu-item" type="button" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
       <a class="profile-menu-item"
         href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
       ${
@@ -291,12 +295,15 @@ export function shell(body) {
       ${body}
       ${raw(renderLegalDialog())}
     </main>
-    ${
-      ui.preview
-        ? h`<footer
-      class="app-footer site-footer">${raw(renderFooterContent({ authenticated: false, preview: true, includeLegalDialog: false }))}</footer>`
-        : ''
-    }
+    <footer class="app-footer app-footer-compact" aria-label="Informações legais e contato">
+      <nav class="app-footer-links" aria-label="Documentos e contato">
+        <button type="button" class="app-footer-link" data-legal-document="terms">Termos de Uso</button>
+        <span class="app-footer-sep" aria-hidden="true">·</span>
+        <button type="button" class="app-footer-link" data-legal-document="privacy">Política de Privacidade</button>
+        <span class="app-footer-sep" aria-hidden="true">·</span>
+        <a class="app-footer-link" href="mailto:${CONTACT_EMAIL}">Contato</a>
+      </nav>
+    </footer>
   </div>`;
 }
 function persistenceStatus() {
@@ -308,6 +315,10 @@ function persistenceStatus() {
     status = 'error';
     message = 'Sua conta mudou em outro dispositivo; recarregue para continuar.';
     action = h`<button type="button" class="btn ghost sm" data-action="reload-app">Recarregar conta</button>`;
+  } else if (ui.offlineConflict) {
+    status = 'warning';
+    message = 'Alterações offline conflitaram com a nuvem; mantivemos os dados mais recentes da nuvem.';
+    action = h`<span class="row"><button type="button" class="btn ghost sm" data-action="offline-conflict-export">Baixar cópia local</button><button type="button" class="btn ghost sm" data-action="offline-conflict-discard">Descartar</button></span>`;
   } else if (ui.persistBlocked.size || Object.keys(ui.integrityIssues).length) {
     status = 'warning';
     message = 'Dados protegidos precisam de revisão antes de salvar.';
@@ -370,9 +381,7 @@ export function weeklyReviewView() {
   );
 }
 
-export function profileGreeting(style) {
-  if (style === 'hello') return 'Olá';
-  if (style === 'oi') return 'Oi';
+export function profileGreeting() {
   return timeBasedGreeting();
 }
 export function profileAvatarMarkup(appearance, className = 'profile-greeting-avatar', iconSize = 22) {
@@ -384,11 +393,11 @@ export function profileAvatarMarkup(appearance, className = 'profile-greeting-av
   return h`<span class="${className}" style="--profile-avatar-color:${color}" aria-hidden="true">${content}</span>`;
 }
 const PAGE_CONTEXT = {
-  Planejar: ['Tarefas e prazos', 'Crie tarefas, organize a semana e acompanhe itens atrasados.'],
-  Finanças: ['Contas e lançamentos', 'Acompanhe saldos, receitas, despesas e objetivos.'],
-  Ciclo: ['Ciclo menstrual', 'Registre menstruação e sintomas para consultar o histórico e as estimativas.'],
-  Hábitos: ['Registro de hábitos', 'Marque os dias realizados e consulte a frequência semanal.'],
-  Ajustes: ['Perfil e preferências', 'Edite o perfil, organize as áreas e ajuste as preferências do aplicativo.'],
+  Planejar: ['Tarefas e prazos', 'Tarefas, listas, plano anual, calendário e revisão.'],
+  Finanças: ['Contas e lançamentos', 'Contas, lançamentos, orçamentos e metas.'],
+  Ciclo: ['Ciclo menstrual', 'Períodos, sintomas e estimativas em um só lugar.'],
+  Hábitos: ['Registro de hábitos', 'Rotina diária, hidratação e histórico semanal.'],
+  Ajustes: ['Perfil e preferências', 'Perfil, aparência, áreas e dados da sua conta.'],
 };
 export const pageTitle = (title, action = '') => {
   const [eyebrow, description] = PAGE_CONTEXT[title] || [];
@@ -417,11 +426,9 @@ export const areaEmpty = (title, description, action, iconName = 'inbox', headin
     headingLevel,
     className,
   });
-export const areaOn = (a) =>
-  Boolean(S.settings.areas[a]) && (a !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview));
+export const areaOn = (a) => Boolean(S.settings.areas[a]);
 export function setAreaEnabled(settings, area, enabled) {
   if (!Object.hasOwn(settings.areas, area)) return false;
-  if (area === 'cycle' && enabled && !canAccessCycle(settings.profile, ui.preview)) return false;
   settings.areas[area] = enabled;
   if (enabled) {
     const menuItem = MENU_ITEMS.find((item) => item.area === area);

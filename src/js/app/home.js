@@ -1,10 +1,9 @@
 import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { addDays, longDate, pk, today } from '../utils/dates.js';
+import { longDate, pk, today } from '../utils/dates.js';
 import { routePathFor } from '../core/router.js';
 import { netAccountBalance } from '../features/finance/calculations.js';
 import { todayTasks as selectTodayTasks } from '../features/planning/task-selection.js';
-import { canAccessCycle } from '../features/cycle/access.js';
 import { cycleDayNumber, cycleStats } from '../features/cycle/calculations.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { normalizeProfileAppearance } from '../features/profile/model.js';
@@ -18,7 +17,6 @@ import {
   isWaterHabit,
 } from '../features/habits/model.js';
 import { waterGoalForHabit, waterMlForDay } from '../features/habits/water-goal.js';
-import { weeklyReview } from '../features/planning/week.js';
 import { backupReminder } from '../features/backup/reminder.js';
 import { renderHomeView } from '../features/home/view.js';
 import { createHomeDaySummary } from '../features/home/day-summary.js';
@@ -39,40 +37,6 @@ const sampleBanner = () =>
       class="grow">Dados de exemplo, não são seus.</div><button class="btn sm"
       data-action="clear-sample">Limpar exemplos</button></div>`
     : '';
-
-function homeInboxReminder(tasks) {
-  if (!tasks.length) return '';
-  return h`<section class="notice home-inbox-reminder" aria-labelledby="home-inbox-title">
-    ${icon('inbox', 18)}
-    <div class="grow"><b
-      id="home-inbox-title">${tasks.length} ${plural(tasks.length, 'tarefa sem data', 'tarefas sem data')}</b><span>Escolha o que você quer planejar agora; o restante pode esperar.</span></div>
-    <a class="btn ghost sm" href="/planejar" data-action="filter-inbox">Organizar tarefas</a>
-  </section>`;
-}
-
-function homeUpcomingTasks() {
-  const endDate = addDays(today(), 7);
-  const upcoming = plannedTasks()
-    .filter((task) => !task.done && task.dueDate > today() && task.dueDate <= endDate)
-    .sort(
-      (left, right) =>
-        left.dueDate.localeCompare(right.dueDate) || (left.time || '99:99').localeCompare(right.time || '99:99'),
-    );
-  if (!upcoming.length) return '';
-  const preview = upcoming.slice(0, 3);
-  const remaining = upcoming.length - preview.length;
-  return h`<section class="card home-upcoming-card" aria-labelledby="home-upcoming-title">
-    <div class="head"><div><h2 id="home-upcoming-title">Próximos 7 dias</h2></div><a class="btn ghost sm"
-      href="/planejar">Ver tudo</a></div>
-    <ul class="list">${preview.map((task) => taskRow(task))}</ul>
-    ${
-      remaining
-        ? h`<p
-      class="home-upcoming-more">+ ${remaining} ${plural(remaining, 'tarefa', 'tarefas')} na lista completa.</p>`
-        : ''
-    }
-  </section>`;
-}
 
 function homeHabitCheckins(highlightNext = false, onlyNext = false) {
   if (!areaOn('habits')) return '';
@@ -236,7 +200,7 @@ export function viewInicio() {
   const homeMessage = homePrefs.homeMessage;
   const sundayReview = pk(todayKey).getDay() === 0;
   const showHomeBlock = (id) => homeLayout.visible.includes(id);
-  const homeBlockStyle = (id) => `style="order:${homeLayout.order.indexOf(id)}"`;
+  const homeBlockOrder = homeLayout.order;
   const emptyWorkspace =
     !S.tasks.length && !S.habits.some((habit) => (habit.status || 'active') === 'active') && !S.finance.accounts.length;
   const nextTask = showHomeBlock('today') ? overdue[0] || dueToday[0] : null;
@@ -268,7 +232,7 @@ export function viewInicio() {
             ? 'Tarefas e agenda em dia.'
             : `Ainda há ${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')} para concluir hoje.`
           : !hasOtherDayItems
-            ? 'Seu dia está livre por enquanto. Que tal planejar algo?'
+            ? 'Nada marcado para hoje.'
             : 'Tudo concluído por hoje. Aproveite o resto do dia.')) + habitNote;
   const waterTotal = waterMlForDay(S.water, todayKey);
   const waterHabit =
@@ -301,7 +265,6 @@ export function viewInicio() {
         }
       : null,
   });
-  const weekProgress = weeklyReview(plannedTasks(), [], todayKey).tasks;
   const upcomingDue = showFinanceSummary ? upcomingDueItems() : [];
   const financeUpcoming = upcomingDue.length
     ? {
@@ -329,7 +292,6 @@ export function viewInicio() {
       daySummary,
       calendarEvents,
       pendingCalendarEvents,
-      weekProgress,
       homeMessage,
       lead: showHomeBlock('summary') ? lead : '',
       tt,
@@ -346,15 +308,13 @@ export function viewInicio() {
       financeUpcoming,
       backupNotice,
       showHomeBlock,
-      homeBlockStyle,
+      homeBlockOrder,
     },
     {
       areaGuideButton,
       empty,
       homeFirstSteps,
       homeHabitCheckins,
-      homeInboxReminder,
-      homeUpcomingTasks,
       calendarEventsList,
       profileAvatarMarkup,
       sampleBanner,
@@ -365,7 +325,7 @@ export function viewInicio() {
 function areaTiles() {
   const defs = [
     ['finances', 'wallet'],
-    ...(canAccessCycle(S.settings.profile, ui.preview) ? [['cycle', 'heart']] : []),
+    ['cycle', 'heart'],
   ].filter(([a]) => !areaOn(a));
   if (!defs.length) return '';
   return h`<div class="head"><h2 id="ar">Áreas opcionais</h2><a class="btn ghost sm"

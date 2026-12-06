@@ -440,7 +440,8 @@ export function renderDialog() {
       : null;
   const afSel = af ? dialogFocusSnapshot(el, af) : null;
   const prevScroll = !opening ? (el.querySelector('.dlg-body') || {}).scrollTop : 0;
-  const prevDetails = !opening && !typeChanged ? [...el.querySelectorAll('details')].map((item) => item.open) : null;
+  const prevDetails =
+    !opening && !typeChanged && !isCycleLog ? [...el.querySelectorAll('details')].map((item) => item.open) : null;
   if (opening) {
     if (!ui.lastFocus) ui.lastFocus = describeDialogOpener(document.activeElement);
     el = document.createElement('dialog');
@@ -457,12 +458,18 @@ export function renderDialog() {
   el.classList.toggle('is-intro', isIntro);
   el.dataset.route = ui.route;
   fitDlg();
-  el.setAttribute('aria-labelledby', 'dt');
   const isCardAccount = ui.dlg.type === 'account' && ui.dlg.d?.type === 'credit';
   const dialogHtml = `<div
     class="dlg${isIntro ? ' intro-dialog' : ''}${isCycleLog ? ' cycle-log-dialog' : ''}${isCyclePeriod ? ' cycle-period-dialog' : ''}${isCardAccount ? ' card-account-dialog' : ''}"
     tabindex="-1"><span class="dlg-handle" aria-hidden="true"></span>${DLG[ui.dlg.type]().s}</div>`;
   morphHtml(el, dialogHtml, { forceReplace: opening || typeChanged });
+  if (el.querySelector('#dt')) {
+    el.setAttribute('aria-labelledby', 'dt');
+    el.removeAttribute('aria-label');
+  } else {
+    el.removeAttribute('aria-labelledby');
+    el.setAttribute('aria-label', 'Diálogo do Aurora');
+  }
   if (!el.open) el.showModal();
   el.dataset.dialogType = ui.dlg.type;
   $('#app').inert = true;

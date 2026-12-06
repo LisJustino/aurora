@@ -113,6 +113,7 @@ import {
   estimateWaterGoal,
   isValidWaterGoalMl,
   normalizeWaterHabit,
+  parseQuickWaterCapture,
   parseWaterMl,
   parseWaterWeightKg,
   waterGoalFromName,
@@ -138,6 +139,7 @@ import {
 } from '../src/js/features/profile/model.js';
 import { isProfileAvatarImageData, PROFILE_AVATAR_MAX_BYTES } from '../src/js/features/profile/avatar-image.js';
 import { canAccessCycle } from '../src/js/features/cycle/access.js';
+import { isLikelyQuickFinanceCapture } from '../src/js/features/finance/quick-entry.js';
 import { habitCreatedOn, habitStartedOnOrBefore, isValidHabitCreatedAt } from '../src/js/features/habits/dates.js';
 import {
   defaultHomeLayout,
@@ -346,7 +348,7 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
   }
 });
 
-test('aviso de conexão de Finanças aparece apenas na visão geral e no acesso bloqueado', () => {
+test('aviso de conexão de Finanças fica na ajuda e só aparece na tela de acesso bloqueado', () => {
   const options = {
     S: { finance: { accounts: [], tx: [] } },
     ui: { finTab: 'resumo', financeValuesHidden: false },
@@ -362,13 +364,13 @@ test('aviso de conexão de Finanças aparece apenas na visão geral e no acesso 
     ...options,
     gate: () => h`<section>Acesso necessário</section>`,
   }).s;
-  if ((overview.match(/finance-privacy-note/g) || []).length !== 1
+  if (overview.includes('finance-privacy-note')
     || overview.includes('finance-week-chart') || overview.includes('Despesas desta semana')
     || !overview.includes('<header>Finanças</header>') || !overview.includes('fin-section-content')
     || cards.includes('finance-privacy-note')
     || (locked.match(/finance-privacy-note/g) || []).length !== 1
     || !locked.includes('Acesso necessário')) {
-    throw new Error('O aviso deve aparecer na visão geral e no acesso bloqueado, sem repetição nas outras seções.');
+    throw new Error('O aviso de conexão deve sair das seções de Finanças e ficar só no acesso bloqueado.');
   }
 });
 
@@ -386,21 +388,20 @@ test('Movimentações financeiras oferece apenas a lista de lançamentos', () =>
 
 test('Planejar mantém listas e Calendário acessíveis junto às outras visualizações', () => {
   const renderPlan = (planView) => renderPlanningView({
-    S: { settings: { prefs: { annualPlans: {} } } },
-    ui: { planView, filters: { f: 'todas', q: '', sort: 'prazo' } },
+    S: { tasks: [], settings: { lists: [{ name: 'Livros', color: '#8e7bb8' }], prefs: { annualPlans: {} } } },
+    ui: { planView, annualYear: '2026', filters: { f: 'todas', q: '', sort: 'prazo' } },
     filterOptions: [],
     allTags: () => [],
     areaPageTitle: (_route, _title, action) => h`<header>${action}</header>`,
     plural: (count, singular, pluralForm) => count === 1 ? singular : pluralForm,
     today: () => '2026-11-18',
     taskCalendar: () => '<section>Calendário de tarefas e eventos</section>',
-    taskWeek: () => '<section>Semana</section>',
     weeklyReviewView: () => '<section>Revisão semanal</section>',
     taskListHtml: () => '<ul></ul>',
     taskListsHtml: () => '<section>Lista de compras</section>',
   }).s;
   const html = renderPlan('revisao');
-  const expectedViews = ['lista', 'listas', 'calendario', 'revisao', 'anual'];
+  const expectedViews = ['lista', 'listas', 'anual', 'calendario', 'revisao'];
   const taskTabIndex = html.indexOf('id="plan-tab-lista"');
   const annualTabIndex = html.indexOf('id="plan-tab-anual"');
   const calendarTabIndex = html.indexOf('id="plan-tab-calendario"');
@@ -446,7 +447,6 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
       water: { total: 750, goal: 2000, percent: 38 },
       cycle: null,
     },
-    weekProgress: { completed: 3, pending: 2 },
     homeMessage: '',
     lead: '',
     tt: [],
@@ -462,7 +462,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     openCompleted: false,
     financeAccountsCount: 0,
     showHomeBlock: () => true,
-    homeBlockStyle: (id) => `style="order:${defaultBlockOrder.indexOf(id)}"`,
+    homeBlockOrder: defaultBlockOrder,
   };
   const renderers = {
     areaGuideButton: () => '',
@@ -473,7 +473,6 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     },
     homeFirstSteps: () => '',
     homeHabitCheckins: () => 'HABITS',
-    homeInboxReminder: () => '',
     homeUpcomingTasks: () => 'UPCOMING',
     profileAvatarMarkup: () => '',
     sampleBanner: () => '',
@@ -483,28 +482,38 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   const quickIndex = html.indexOf('class="card surface-open home-quick-card"');
   const todayIndex = html.indexOf('class="home-today-card"');
   const habitsIndex = html.indexOf('HABITS');
-  const summaryIndex = html.indexOf('class="home-day-summary card"');
+  // O resumo repete os números de Hoje: só aparece quando o bloco Hoje está oculto.
+  const withoutToday = (blockId) => blockId !== 'today';
+  const summaryHtml = flatHtml(renderHomeView({ ...model, showHomeBlock: withoutToday }, renderers).s);
+  if (html.includes('class="home-day-summary card"')) {
+    throw new Error('O resumo do dia não deve repetir os números quando o bloco Hoje está visível.');
+  }
+  const summaryIndex = summaryHtml.indexOf('class="home-day-summary card"');
   if (html.includes('Mais do Início') || html.includes('class="home-extras"')) {
     throw new Error('A Home não deve exibir a seção Mais do Início.');
   }
-  if (quickIndex < 0 || todayIndex < 0 || habitsIndex < 0 || summaryIndex < 0
-    || ![
-      ['home-today-block', 'today'],
-      ['home-habits-block', 'habits'],
-      ['home-day-summary card', 'summary'],
-      ['card surface-open home-quick-card', 'quick'],
-    ].every(([className, id]) => html.includes(`class="${className}" style="order:${defaultBlockOrder.indexOf(id)}"`))) {
-    throw new Error('A Home deve aplicar a ordem configurada aos blocos.');
+  const reversedHtml = flatHtml(
+    renderHomeView({ ...model, homeBlockOrder: ['quick', 'today', 'habits', 'summary'] }, renderers).s,
+  );
+  if (
+    quickIndex < 0
+    || todayIndex < 0
+    || habitsIndex < 0
+    || summaryIndex < 0
+    || !(todayIndex < habitsIndex && habitsIndex < quickIndex)
+    || !(reversedHtml.indexOf('class="card surface-open home-quick-card"') < reversedHtml.indexOf('class="home-today-block"'))
+  ) {
+    throw new Error('A Home deve aplicar a ordem configurada aos blocos no DOM.');
   }
-  if (!html.includes('aria-label="Tarefas, 2 de 3 feitas"')
-    || !html.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
-    || !html.includes('aria-label="Água, 750 de 2.000 mililitros"')
-    || !html.includes('home-day-chip-count" aria-hidden="true">38%')
-    || !html.includes('aria-valuetext="3 de 5 tarefas concluídas"')
-    || !html.includes('name="kind"')
-    || !html.includes('value="appointment">Compromisso')
-    || !html.includes('name="priority"')
-    || !html.includes('UPCOMING')
+  if (!summaryHtml.includes('aria-label="Tarefas, 2 de 3 feitas"')
+    || !summaryHtml.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
+    || !summaryHtml.includes('aria-label="Água, 750 de 2.000 mililitros"')
+    || !summaryHtml.includes('home-day-chip-count" aria-hidden="true">38%')
+    || html.includes('home-week-progress')
+    || !html.includes('data-form="home-quick-task"')
+    || html.includes('name="kind"')
+    || html.includes('name="priority"')
+    || html.includes('UPCOMING')
     || html.includes('href="/ciclo"')) {
     throw new Error('A Home deve apresentar dados acessíveis, captura configurável e ocultar Ciclo sem consentimento.');
   }
@@ -516,17 +525,18 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   ]) {
     const hiddenBlockHtml = renderHomeView({
       ...model,
-      showHomeBlock: (blockId) => blockId !== id,
+      showHomeBlock: (blockId) => blockId !== id && (id === 'today' || blockId !== 'today'),
     }, renderers).s;
     if (hiddenBlockHtml.includes(selector)) {
       throw new Error(`O bloco ${id} deve desaparecer quando desativado.`);
     }
-    if (id === 'today' && (hiddenBlockHtml.includes('UPCOMING') || hiddenBlockHtml.includes('home-week-progress'))) {
+    if (id === 'today' && hiddenBlockHtml.includes('home-today-block')) {
       throw new Error('Ocultar Hoje também deve ocultar os próximos compromissos e o progresso semanal.');
     }
   }
   const cycleHtml = flatHtml(renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, cycle: { day: 12 } },
   }, renderers).s);
   if (!cycleHtml.includes('href="/ciclo" aria-label="Ciclo, dia 12 do ciclo"')
@@ -535,10 +545,12 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const upcomingHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     financeUpcoming: { count: 2, cents: 35000, overdue: 1, days: 14, hidden: false },
   }, renderers).s;
   const hiddenUpcomingHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     financeUpcoming: { count: 1, cents: 12000, overdue: 0, days: 14, hidden: true },
   }, renderers).s;
   if (!upcomingHtml.includes('class="home-day-upcoming has-overdue" href="/financas"')
@@ -552,6 +564,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const noWaterHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, water: null },
   }, renderers).s;
   if (noWaterHtml.includes('href="/agua"') || noWaterHtml.includes('home-day-chip--water')) {
@@ -559,21 +572,15 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const noHabitsHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, habits: null, water: null },
   }, renderers).s;
   if (noHabitsHtml.includes('href="/habitos"') || noHabitsHtml.includes('home-day-chip--habits')) {
     throw new Error('A faixa deve ocultar Hábitos quando a área está desativada.');
   }
-  const noWeekTasksHtml = renderHomeView({
-    ...model,
-    weekProgress: { completed: 0, pending: 0 },
-  }, renderers).s;
-  if (!noWeekTasksHtml.includes('Sua semana ainda está em aberto.')
-    || noWeekTasksHtml.includes('home-week-progress-track')) {
-    throw new Error('O progresso semanal sem registros deve mostrar uma orientação, sem percentuais artificiais.');
-  }
   const hiddenBalanceHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: true } },
   }, renderers).s;
   if (!hiddenBalanceHtml.includes('Saldo atual nas contas oculto')
@@ -582,6 +589,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   const visibleBalanceHtml = renderHomeView({
     ...model,
+    showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: false } },
   }, renderers).s;
   if (!/Saldo atual nas contas: R\$[^0-9]*123,45/.test(visibleBalanceHtml)) {
@@ -1633,7 +1641,7 @@ test('ao excluir a conta, navega para a landing pública', () => {
   equal(destinations.join(','), '/');
 });
 
-test('ao sair de Ajustes, prepara o retorno na aba Seu perfil', () => {
+test('ao sair de Ajustes, prepara o retorno na aba Meu perfil', () => {
   equal(
     settingsRootPath({ href: 'https://aurora.local/config?source=pwa&section=data' }),
     '/ajustes?source=pwa',
@@ -2433,7 +2441,7 @@ test('o tema padrão do Aurora é claro', () => {
   equal(LOOK_DEFAULT.mode, 'light');
 });
 
-test('a tela inicial acompanha o tema do sistema até a aparência da conta carregar', () => {
+test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no padrão claro', () => {
   const attributes = {};
   const root = {
     style: {},
@@ -2444,9 +2452,15 @@ test('a tela inicial acompanha o tema do sistema até a aparência da conta carr
     matches: true,
     addEventListener(_name, listener) { this.listener = listener; },
   };
+  const storage = new Map();
   const browserWindow = {
     matchMedia: () => systemTheme,
     addEventListener() {},
+    localStorage: {
+      getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => storage.set(key, String(value)),
+      removeItem: (key) => storage.delete(key),
+    },
   };
   let manifestHref = 'https://aurora.test/manifest.webmanifest';
   const manifest = {
@@ -2467,18 +2481,21 @@ test('a tela inicial acompanha o tema do sistema até a aparência da conta carr
         if (selector === 'meta[name="apple-mobile-web-app-status-bar-style"]') return statusBar;
         return null;
       },
+      querySelectorAll() { return []; },
     },
   });
 
-  equal(attributes['data-theme'], 'dark');
-  equal(root.style.colorScheme, 'dark');
-  equal(root.style.backgroundColor, '#1c1b19');
-  equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
-
-  browserWindow.auroraManifestTheme.setMode('light');
+  // Sem modo salvo, segue o padrão claro do Aurora mesmo se o sistema estiver em modo escuro.
   equal(attributes['data-theme'], 'light');
-  equal(root.style.backgroundColor, '#faf8f5');
+  equal(root.style.colorScheme, 'light');
+  equal(root.style.backgroundColor, '#f6f4f0');
   equal(manifestHref, 'https://aurora.test/manifest-light.webmanifest');
+
+  browserWindow.auroraManifestTheme.setMode('dark');
+  equal(attributes['data-theme'], 'dark');
+  equal(root.style.backgroundColor, '#121110');
+  equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
+  equal(storage.get('aurora.theme-mode'), 'dark');
 
   browserWindow.auroraManifestTheme.setMode('auto');
   equal(attributes['data-theme'], 'dark');
@@ -2555,31 +2572,47 @@ test('foto de perfil aceita apenas imagem JPEG dentro do limite salvo', () => {
   equal(Object.hasOwn(normalizeProfileAppearance({ avatarImage: 'invalid' }), 'avatarImage'), false);
 });
 
-test('Ciclo só é acessível para mulheres, exceto na demonstração fictícia', () => {
-  equal(canAccessCycle({ sex: '' }), false);
-  equal(canAccessCycle({ sex: 'm' }), false);
-  equal(canAccessCycle({ sex: 'nb' }), false);
-  equal(canAccessCycle({ sex: 'n' }), false);
+test('Ciclo pode ser ativado livremente por qualquer perfil sem gate de gênero', () => {
+  equal(canAccessCycle({ sex: '' }), true);
+  equal(canAccessCycle({ sex: 'm' }), true);
+  equal(canAccessCycle({ sex: 'nb' }), true);
+  equal(canAccessCycle({ sex: 'n' }), true);
   equal(canAccessCycle({ sex: 'f' }), true);
   equal(canAccessCycle({ sex: '' }, true), true);
 });
 
-test('Home só oferece Ciclo nas áreas opcionais para perfis elegíveis', () => {
+test('captura rápida do Início identifica finanças sem falso positivo em tarefas', () => {
+  equal(isLikelyQuickFinanceCapture('mercado 85,50'), true);
+  equal(isLikelyQuickFinanceCapture('almoço R$ 42'), true);
+  equal(isLikelyQuickFinanceCapture('+freela 300'), true);
+  equal(isLikelyQuickFinanceCapture('gastei 35 farmácia'), true);
+  equal(isLikelyQuickFinanceCapture('recebi 500 consultoria'), true);
+  equal(isLikelyQuickFinanceCapture('revisar apresentação amanhã 14h'), false);
+  equal(isLikelyQuickFinanceCapture('comprar 2 livros'), false);
+  equal(isLikelyQuickFinanceCapture('pagar boleto dia 15'), false);
+  equal(isLikelyQuickFinanceCapture('consulta 85,50 #compromisso'), false);
+});
+
+test('captura rápida do Início identifica água sem falso positivo em tarefas', () => {
+  equal(parseQuickWaterCapture('água 300ml'), 300);
+  equal(parseQuickWaterCapture('agua 500'), 500);
+  equal(parseQuickWaterCapture('beber 250ml'), 250);
+  equal(parseQuickWaterCapture('agua 1,5l'), 1500);
+  equal(parseQuickWaterCapture('300ml de água'), 300);
+  equal(parseQuickWaterCapture('400ml'), 400);
+  equal(parseQuickWaterCapture('comprar 2 garrafas'), null);
+  equal(parseQuickWaterCapture('mercado 85,50'), null);
+  equal(parseQuickWaterCapture('água 300ml #compromisso'), null);
+});
+
+test('Home e onboarding oferecem Ciclo como área opcional sem gate de gênero', () => {
   const source = readAppSource();
   const start = source.indexOf('function areaTiles() {');
   const end = source.indexOf('\n}\n', start);
   if (start < 0 || end <= start) throw new Error('Não foi possível localizar as áreas opcionais da Home.');
   const areaTiles = source.slice(start, end);
-  if (!areaTiles.includes('canAccessCycle(S.settings.profile, ui.preview)')) {
-    throw new Error('A Home não deve oferecer Ciclo para perfis sem acesso à área.');
-  }
-  const onboardingStart = source.indexOf('function dlgOnboard() {');
-  const onboardingEnd = source.indexOf('\nfunction dlgExport()', onboardingStart);
-  if (onboardingStart < 0 || onboardingEnd <= onboardingStart) throw new Error('Não foi possível localizar o onboarding.');
-  const onboarding = source.slice(onboardingStart, onboardingEnd);
-  const flatOnboarding = flatCode(onboarding);
-  equal(flatOnboarding.includes(flatCode("ONBOARDING_NEEDS.filter((need) => need.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview))")), true);
-  equal(flatOnboarding.includes(flatCode("ONBOARDING_AREAS.filter((area) => area.id !== 'cycle' || canAccessCycle(S.settings.profile, ui.preview))")), true);
+  equal(areaTiles.includes("['cycle', 'heart']"), true);
+  equal(source.includes('Ciclo está disponível apenas para mulheres'), false);
 });
 
 test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () => {

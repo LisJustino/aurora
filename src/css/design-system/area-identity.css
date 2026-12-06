@@ -1,11 +1,21 @@
 /* Identidade por área: cada página ganha a cor da sua área (--area) em poucos pontos, sem trocar a base neutra. */
-.main[data-route] > .page-title .page-title-eyebrow { color: var(--area, var(--accent)); }
-.main[data-route] > .page-title h1 i { color: var(--area, var(--accent)); }
+.main[data-route] > .page-title .page-title-eyebrow {
+  color: var(--area, var(--accent));
+}
+.main[data-route] > .page-title h1 i {
+  color: var(--area, var(--accent));
+}
 
-/* Um destaque por tela: o bloco principal de Finanças preserva superfície limpa com brilho sutil da área. */
-.main[data-route="financas"] .fin-hero {
-  background-color: var(--surface-strong);
-  border-color: color-mix(in srgb, var(--area-finances) 18%, var(--border-card));
+/* Superfícies unificadas em todas as 7 abas: mesmo contorno, elevação e linguagem visual. */
+.main[data-route="financas"] .fin-hero,
+.main[data-route="ciclo"] .cycle-overview,
+.main[data-route="ciclo"] .cycle-calendar-card,
+.main[data-route="ciclo"] .cycle-day-card,
+.main[data-route="inicio"] .card,
+.main[data-route="inicio"] .home-day-chip {
+  border-color: var(--border-card);
+  background-color: var(--surface-raised);
+  box-shadow: var(--elev-1);
 }
 
 /* Valores monetários nunca quebram no meio. */
@@ -18,10 +28,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Estados vazios com o tom da área em vez do rosa genérico. */
+/* Estados vazios: ícone simples com o tom da área, sem círculo ou caixa em volta. */
 .main[data-route] .empty .eic {
-  border-color: color-mix(in srgb, var(--area, var(--accent)) 24%, transparent);
-  background: color-mix(in srgb, var(--area, var(--accent)) 10%, var(--surface));
+  border: 0;
+  background: none;
   color: var(--area, var(--accent));
   box-shadow: none;
 }
@@ -29,6 +39,56 @@
   border-color: color-mix(in srgb, var(--area, var(--accent)) 20%, var(--line));
 }
 
+/* Superfícies mais discretas dentro do app: sombra de uma camada só e cantos menos arredondados. */
+.main {
+  --elev-1: 0 1px 2px rgb(34 26 20 / 7%);
+  --r-card: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .main {
+    --elev-1: 0 1px 2px rgb(0 0 0 / 38%);
+  }
+}
+:root[data-theme="dark"] .main {
+  --elev-1: 0 1px 2px rgb(0 0 0 / 38%);
+}
+
 /* Botões do topo: ícones simples, sem círculo rosa. O fundo aparece ao tocar ou quando o menu está aberto. */
-:where(.topbar .header-actions) .iconbtn { background: transparent; }
-:where(.topbar .header-actions) .iconbtn:active { background: var(--soft); }
+:where(.topbar .header-actions) .iconbtn {
+  background: transparent;
+}
+:where(.topbar .header-actions) .iconbtn:active {
+  background: var(--soft);
+}
+
+/* Início: o espaço que sobra ao lado de "Hoje" fica no fim da coluna, não entre os cartões. */
+.main[data-route="inicio"] .home-today-block {
+  grid-template-rows: auto auto 1fr;
+}
+
+/* O título do campo rápido pode quebrar em telas estreitas para nunca invadir o campo. */
+.main[data-route="inicio"] .home-quick-card #home-quick-title {
+  text-wrap: balance;
+}
+
+/* Títulos de cartão e de seção em fonte sem serifa; a serifada fica nos títulos de página. */
+.main[data-route] h2,
+.main[data-route] .type-editorial-title:not(h1) {
+  font-family: var(--font);
+  font-variation-settings: normal;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+}
+
+/* Botões secundários sem sombra; o contorno fino basta. */
+.main .btn:not(.primary),
+.main .notice .btn {
+  box-shadow: none;
+}
+
+/* Barra inferior do celular: contorno fino em vez de sombra. */
+@media (width <= 700px) {
+  .topbar .nav {
+    box-shadow: none;
+  }
+}

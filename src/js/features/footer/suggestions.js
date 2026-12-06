@@ -1,4 +1,4 @@
-export const CONTACT_EMAIL = 'lisjustino@gmail.com';
+export const CONTACT_EMAIL = 'contato@aurora-rotinas.com.br';
 
 export function normalizeSuggestionMessage(value) {
   if (typeof value !== 'string') {

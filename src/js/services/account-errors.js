@@ -89,7 +89,7 @@ export function isAccountDeletionConfirmed(error, data) {
 
 export function signupErrorMessage(error, data = {}) {
   if (isExistingAccountSignup(error, data)) {
-    return 'Este e-mail já está vinculado a uma conta, então não criamos outra. Para manter a conta, entre ou recupere o acesso. Se quiser começar de novo, entre na conta e use Ajustes → Seu perfil → Excluir conta. Depois que a exclusão permanente for confirmada, você poderá se cadastrar novamente com esse e-mail; os dados apagados não podem ser recuperados.';
+    return 'Este e-mail já está vinculado a uma conta, então não criamos outra. Para manter a conta, entre ou recupere o acesso. Se quiser começar de novo, entre na conta e use Ajustes → Meu perfil → Excluir conta. Depois que a exclusão permanente for confirmada, você poderá se cadastrar novamente com esse e-mail; os dados apagados não podem ser recuperados.';
   }
   const code = typeof error?.code === 'string' ? error.code.toLowerCase() : '';
   if (code === 'p0001' && /signup_minimum_age/i.test(error?.message || '')) {

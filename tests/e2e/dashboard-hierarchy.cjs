@@ -22,11 +22,11 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
         card: document.querySelector('.home-today-card').classList.contains('card'),
         radius: getComputedStyle(row).borderRadius,
         hasProgressRing: Boolean(document.querySelector('.home-head .ringw')),
-        planLink: document.querySelector('.home-head-actions a.home-action')?.getAttribute('href'),
+        planLink: document.querySelector('.home-head a.home-action') !== null,
         heroHeight: document.querySelector('.home-head').getBoundingClientRect().height,
         quickIsVisible: Boolean(document.querySelector('.home-quick-card')
           && !document.querySelector('.home-quick-card').closest('.home-extras')),
-        hierarchy: ['.home-today-block', '.home-day-summary', '.home-quick-card', '.home-habits-block']
+        hierarchy: ['.home-today-block', '.home-quick-card', '.home-habits-block']
           .map((selector) => [...document.querySelectorAll(selector)]
             .find((element) => element.offsetParent !== null)?.getBoundingClientRect().top ?? -1),
         todayTop: document.querySelector('.home-today-card').getBoundingClientRect().top,
@@ -39,12 +39,11 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
     assert.equal(home.card, false);
     assert.equal(home.radius, '0px');
     assert.equal(home.hasProgressRing, false);
-    assert.equal(home.planLink, '/planejar');
+    assert.equal(home.planLink, false, 'o topo do Início não repete o atalho para Planejar da navegação');
     assert.equal(home.quickIsVisible, true);
     const visibleBlockTops = home.hierarchy.filter((top) => top >= 0);
     assert(home.hierarchy[0] >= 0
       && home.hierarchy[1] >= 0
-      && home.hierarchy[2] >= 0
       && visibleBlockTops.every((top, index) => !index || visibleBlockTops[index - 1] < top));
     assert(home.sampleBannerHeight < 100, `aviso compacto em mobile (${home.sampleBannerHeight}px)`);
     assert(home.todayTop < home.viewportHeight, 'Hoje aparece na primeira tela do celular');
@@ -90,7 +89,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
     assert.equal(await page.locator('[aria-label="Filtrar tarefas"] [data-f="atrasadas"]').getAttribute('aria-pressed'), 'true');
     await page.locator('[role="tab"][data-action="plan-view"][data-v="anual"]').click();
     const annualYear = Number(await page.locator('[data-change="annual-plan-year"]').inputValue());
-    assert.equal(annualYear, new Date().getFullYear() + 1);
+    assert.equal(annualYear, Math.max(2026, new Date().getFullYear()));
     const annualYears = await page.locator('[data-change="annual-plan-year"] option').evaluateAll((options) => options.map((option) => Number(option.value)));
     assert(annualYears.includes(2026));
     assert(annualYears.every((year) => year >= 2026));

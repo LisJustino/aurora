@@ -9,7 +9,13 @@ function nodeKey(node) {
   if (!node || node.nodeType !== 1) return null;
   for (const attr of KEY_ATTRS) {
     const value = node.getAttribute(attr);
-    if (value) return `${node.tagName}:${attr}:${value}`;
+    if (value) {
+      if (attr === 'data-k') {
+        const variant = node.getAttribute('data-v');
+        if (variant) return `${node.tagName}:${attr}:${value}:${variant}`;
+      }
+      return `${node.tagName}:${attr}:${value}`;
+    }
   }
   return null;
 }
@@ -113,18 +119,36 @@ export function morphNode(fromNode, toNode, activeElement = null) {
 }
 
 export function morphChildNodes(fromParent, toParent, activeElement = null) {
-  const keyed = new Map();
+  const fromCounts = new Map();
   for (let child = fromParent.firstChild; child; child = child.nextSibling) {
     const key = nodeKey(child);
-    if (key && !keyed.has(key)) keyed.set(key, child);
+    if (key) fromCounts.set(key, (fromCounts.get(key) || 0) + 1);
+  }
+  const toChildren = [...toParent.childNodes];
+  const toCounts = new Map();
+  for (const child of toChildren) {
+    const key = nodeKey(child);
+    if (key) toCounts.set(key, (toCounts.get(key) || 0) + 1);
+  }
+  const uniqueKey = (node) => {
+    const key = nodeKey(node);
+    if (!key) return null;
+    if ((fromCounts.get(key) || 0) > 1 || (toCounts.get(key) || 0) > 1) return null;
+    return key;
+  };
+
+  const keyed = new Map();
+  for (let child = fromParent.firstChild; child; child = child.nextSibling) {
+    const key = uniqueKey(child);
+    if (key) keyed.set(key, child);
   }
 
-  const toChildren = [...toParent.childNodes];
+  const kept = new Set();
   let cursor = fromParent.firstChild;
 
   for (let i = 0; i < toChildren.length; i++) {
     const toChild = toChildren[i];
-    const key = nodeKey(toChild);
+    const key = uniqueKey(toChild);
     const matched = key ? keyed.get(key) || null : null;
 
     if (matched) {
@@ -134,35 +158,32 @@ export function morphChildNodes(fromParent, toParent, activeElement = null) {
       } else {
         cursor = cursor.nextSibling;
       }
-      morphNode(matched, toChild, activeElement);
+      const morphed = morphNode(matched, toChild, activeElement);
+      kept.add(morphed);
       continue;
     }
 
     // Evita reaproveitar um nó com chave explícita que pertence a outro item futuro.
-    while (cursor && nodeKey(cursor)) {
-      const next = cursor.nextSibling;
-      cursor = next;
+    while (cursor && uniqueKey(cursor)) {
+      cursor = cursor.nextSibling;
     }
 
     if (!key && cursor && sameNodeShape(cursor, toChild)) {
       const next = cursor.nextSibling;
-      morphNode(cursor, toChild, activeElement);
+      const morphed = morphNode(cursor, toChild, activeElement);
+      kept.add(morphed);
       cursor = next;
     } else {
       const inserted = toChild.cloneNode(true);
       fromParent.insertBefore(inserted, cursor);
+      kept.add(inserted);
     }
   }
 
-  while (cursor) {
-    const next = cursor.nextSibling;
-    fromParent.removeChild(cursor);
-    cursor = next;
-  }
-
-  // Remove quaisquer nós com chave que sobraram após o cursor ou ficaram fora da lista final.
-  for (const leftover of keyed.values()) {
-    if (leftover.parentNode === fromParent) fromParent.removeChild(leftover);
+  for (let child = fromParent.firstChild; child;) {
+    const next = child.nextSibling;
+    if (!kept.has(child)) fromParent.removeChild(child);
+    child = next;
   }
 }
 

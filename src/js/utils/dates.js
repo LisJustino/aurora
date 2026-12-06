@@ -58,6 +58,17 @@ export const addMonths = (key, amount) => {
   return dk(date);
 };
 
+export const shiftMonth = (ym, n) => {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+};
+
+export const ymLabel = (ym) => {
+  const [y, m] = ym.split('-').map(Number);
+  return `${MESES_L[m - 1]} de ${y}`;
+};
+
 /**
  * Whole calendar days between two keys (`a - b`). Rounded so DST shifts don't matter.
  * @param {DayKey} a
@@ -139,14 +150,6 @@ export const clock = (seconds) => {
  * @param {number} seconds
  * @returns {string}
  */
-export const dur = (seconds) => {
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 1) return seconds > 0 ? '<1 min' : '0 min';
-  const hours = Math.floor(minutes / 60),
-    remainder = minutes % 60;
-  return hours ? (remainder ? `${hours} h ${remainder} min` : `${hours} h`) : `${minutes} min`;
-};
-
 /**
  * Accepts `YYYY-MM-DD` or loosely separated `YYYY/M/D` and returns a valid day key or `''`.
  * @param {unknown} value

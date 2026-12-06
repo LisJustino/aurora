@@ -122,8 +122,16 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/@supabase/')) return 'vendor-supabase';
-          if (id.includes('/src/js/features/finance/view.js') || id.includes('/src/js/features/finance/dialogs.js'))
+          if (id.includes('/src/js/features/landing/demo.js')) return 'landing-demo';
+          if (
+            id.includes('/src/js/features/finance/view.js') ||
+            id.includes('/src/js/features/finance/dialogs.js') ||
+            id.includes('/src/js/features/finance/cashflow-forecast.js') ||
+            id.includes('/src/js/features/finance/budget-insights.js')
+          )
             return 'feature-finance';
+          if (id.includes('/src/js/features/planning/view.js')) return 'feature-planning';
+          if (id.includes('/src/js/features/settings/view.js')) return 'feature-settings';
           if (
             id.includes('/src/js/features/cycle/view.js') ||
             id.includes('/src/js/features/cycle/dialogs.js') ||
@@ -133,9 +141,10 @@ export default defineConfig({
           if (id.includes('/src/js/features/habits/view.js') || id.includes('/src/js/features/habits/template.js'))
             return 'feature-habits';
           if (
-            id.includes('/src/js/features/') &&
-            !id.includes('/src/js/features/landing/') &&
-            !id.includes('/src/js/features/backup/')
+            (id.includes('/src/js/features/') &&
+              !id.includes('/src/js/features/landing/') &&
+              !id.includes('/src/js/features/backup/')) ||
+            id.includes('/src/js/utils/motion.js')
           )
             return 'aurora-features';
           return undefined;

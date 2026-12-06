@@ -21,8 +21,8 @@ const check = (passed, name, detail = '') => {
   const offlinePage = await page.goto(`${BASE}/offline.html`);
   check(offlinePage?.status() === 200, '/offline.html responde HTTP 200');
   for (const [colorScheme, expectedBackground] of [
-    ['light', 'rgb(235, 229, 220)'],
-    ['dark', 'rgb(28, 27, 25)'],
+    ['light', 'rgb(246, 244, 240)'],
+    ['dark', 'rgb(18, 17, 16)'],
   ]) {
     await page.emulateMedia({ colorScheme });
     const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -131,7 +131,7 @@ const check = (passed, name, detail = '') => {
   const inconsistentSpacing = [];
   const unlabeledSettingsSections = [];
   const sectionNames = {
-    profile: 'Seu perfil',
+    profile: 'Meu perfil',
     personalization: 'Aparência e leitura',
     home: 'Tela inicial',
     'areas-navigation': 'Áreas e menu',
@@ -155,7 +155,7 @@ const check = (passed, name, detail = '') => {
       if (width <= 700 && section === 'profile') {
         if (width === 390) {
           check(
-            (await page.locator('#settings-profile-title').innerText()) === 'Seu perfil',
+            (await page.locator('#settings-profile-title').innerText()) === 'Meu perfil',
             'título do perfil sem pontuação duplicada',
           );
         }

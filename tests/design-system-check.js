@@ -25,6 +25,7 @@ const loadCss = async (url, seen = new Set()) => {
 const seenCss = new Set();
 const files = [
   ...await loadCss('/src/css/main.css', seenCss),
+  ...await loadCss('/src/css/auth.css', seenCss),
   ...await loadCss('/src/css/public.css', seenCss),
 ];
 const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -38,7 +39,7 @@ const SET_BY_SCRIPT = new Set([
   '--c', '--category-tone', '--cycle-progress',
   '--profile-avatar-color', '--preset-color',
   '--scroll-lock-offset-x', '--scroll-lock-offset-y',
-  '--swipe-x', '--week-fill', '--area-icon',
+  '--swipe-x', '--week-fill', '--area-icon', '--pct', '--sw',
   '--motion-progress-from', '--motion-progress-to',
 ]);
 const allText = files.map((item) => strip(item.text)).join('\n');
@@ -227,7 +228,7 @@ const spacingBaseline = {
   'pages/loading.css': [0, 2],
   'pages/layouts.css': [0, 19],
   'pages/legal.css': [0, 1],
-  'pages/planning.css': [0, 5],
+  'pages/planning.css': [0, 0],
   'pages/settings.css': [0, 1],
 };
 const spacingPatterns = [

@@ -1,11 +1,3 @@
-export async function loadHtmlTemplate(url, featureName) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Falha ao carregar o template de ${featureName} (HTTP ${response.status}).`);
-  }
-  return response.text();
-}
-
 export function renderHtmlTemplate(template, slots, featureName) {
   return template.replace(/\{\{([^}]+)\}\}/g, (_placeholder, name) => {
     if (!/^[a-z-]+$/.test(name)) {

@@ -1,10 +1,9 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { canAccessCycle } from '../features/cycle/access.js';
 import { APPEARANCE_PRESETS, LOOK_DEFAULT, paletteColors, PALETTES } from '../features/appearance/palettes.js';
 import { renderSettingsSegment as settingsSegment } from '../features/settings/view.js';
 import { accessibilityOption } from './render.js';
-import { settingsView, ui } from './state.js';
+import { settingsView } from './state.js';
 
 // Ajustes: aparência
 function activeAppearancePreset(settings) {
@@ -33,7 +32,6 @@ export function aparencia(s) {
   s = settingsView();
   const L = s.look;
   const currentPalette = s.theme === 'custom' ? 'Personalizada' : PALETTES[s.theme]?.[0] || PALETTES.rose[0];
-  const canUseCycle = canAccessCycle(s.profile, ui.preview);
   const waterGoalMl = s.prefs.waterGoalMl || 2000;
   const waterPresetMatches = WATER_GOAL_PRESETS.some(([value]) => value === waterGoalMl);
   const group = (id, title, description, content) =>
@@ -48,8 +46,8 @@ export function aparencia(s) {
     !L.readable &&
     !L.highlightLinks &&
     !L.reduceMotion;
-  return h`<form class="card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
-    <div class="appearance-settings-heading"><div><h2
+  return h`<form class="card settings-section-card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
+    <div class="settings-section-heading has-action appearance-settings-heading"><div><h2
       id="appearance-settings-title">Aparência e leitura</h2><p>Ajuste o tema, as cores, a leitura, a acessibilidade e o comportamento da rotina. As alterações são salvas automaticamente.</p></div><button
       type="button" class="btn sm"
       data-action="appearance-reset" ${defaultAppearance ? raw('disabled') : ''}>Restaurar padrão visual</button></div>
@@ -159,17 +157,13 @@ export function aparencia(s) {
         ${accessibilityOption('settings-accessibility-vibration', 'accessibility-vibration', 'Retorno tátil', 'Vibração sutil ao concluir tarefas, hábitos e registros.', s.prefs.vibrationEnabled !== false)}
         ${accessibilityOption('settings-pref-weekly-review', 'preferences-weekly-review', 'Revisão semanal', 'Destaca o lembrete para revisar sua semana aos domingos.', s.prefs.weeklyReviewReminder === true)}
         ${accessibilityOption('settings-pref-finance-hidden', 'preferences-finance-hidden', 'Ocultar valores financeiros', 'Esconde saldos e lançamentos até você tocar para exibir.', s.prefs.financeValuesHidden === true)}
-        ${
-          canUseCycle
-            ? accessibilityOption(
-                'settings-pref-cycle-discreet',
-                'preferences-cycle-discreet',
-                'Modo discreto no Ciclo',
-                'Oculta termos detalhados do ciclo na tela inicial e nos resumos.',
-                s.prefs.cycleDiscreet === true,
-              )
-            : ''
-        }
+        ${accessibilityOption(
+          'settings-pref-cycle-discreet',
+          'preferences-cycle-discreet',
+          'Modo discreto no Ciclo',
+          'Oculta termos detalhados do ciclo na tela inicial e nos resumos.',
+          s.prefs.cycleDiscreet === true,
+        )}
       </div>
     </div>`,
     )}

@@ -216,11 +216,13 @@
   justify-content: flex-start;
   gap: var(--space-2);
   overflow: hidden;
-  padding: 6px;
+  padding: 6px 10px;
+  border-color: var(--line);
+  background: var(--surface-soft);
   font-size: var(--text-xs);
 }
 .appearance-settings .appearance-swatches .swatch span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.appearance-settings .appearance-swatches .swatch i { width: 18px; height: 18px; flex: none; }
+.appearance-settings .appearance-swatches .swatch i { width: 18px; height: 18px; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%); }
 .appearance-settings .appearance-custom-preview {
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -229,9 +231,13 @@
   border-color: color-mix(in srgb, var(--ink) 18%, transparent);
   background: conic-gradient(from 0deg, var(--area-cycle), var(--warn), var(--ok), var(--area-water), var(--accent), var(--area-cycle));
 }
+@media (width <= 700px) {
+  .appearance-preset { min-height: 56px; padding: var(--space-2) var(--space-3); gap: var(--space-2); }
+  .appearance-preset-swatch { width: 28px; height: 28px; }
+}
 @media (width <= 480px) {
   .appearance-settings .appearance-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-  .appearance-settings .appearance-swatches .swatch { min-height: var(--control-field); flex-direction: column; justify-content: center; gap: var(--space-1); padding: 5px 3px; text-align: center; }
+  .appearance-settings .appearance-swatches .swatch { min-height: var(--control-field); flex-direction: column; justify-content: center; gap: var(--space-1); padding: 6px 4px; text-align: center; }
   .appearance-settings .appearance-swatches .swatch span { width: 100%; font-size: var(--text-xs); }
 }
 .appearance-settings-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }

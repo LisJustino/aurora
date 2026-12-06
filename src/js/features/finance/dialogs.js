@@ -96,6 +96,11 @@ export function createFinanceDialogViews(dependencies) {
         ([k, l]) => h`<button type="button" aria-pressed="${d.kind === k}"
       data-action="tx-kind" data-k="${k}">${l}</button>`,
       )}</div>
+    ${
+      edit
+        ? ''
+        : h`<button type="button" class="btn ghost sm" data-action="tx-bulk">${icon('list', 15)}Cadastrar vários</button>`
+    }
     <form id="dlgform" class="form" data-form="dlg-tx">
       ${formSection('Detalhes do lançamento')}
       ${dlgField(
@@ -171,7 +176,12 @@ export function createFinanceDialogViews(dependencies) {
           'full',
         )}`
       }
-      ${formSection(tr ? 'Contas da transferência' : 'Conta e período')}
+      ${
+        tr
+          ? h`<p class="small muted full">Use para mover dinheiro entre as suas próprias contas. Para pagar ou enviar a outra pessoa, escolha Despesa.</p>`
+          : ''
+      }
+      ${formSection(tr ? 'Suas contas' : 'Conta e período')}
       ${dlgField(
         tr ? 'Sai de' : 'Conta',
         h`<select data-dlg="accountId">${accs.map(
@@ -279,7 +289,7 @@ export function createFinanceDialogViews(dependencies) {
     </form>`,
       h`${
         edit
-          ? h`<button class="btn danger back" data-action="tx-del-dlg">${icon('trash', 18)}</button>`
+          ? h`<button class="btn danger back" data-action="tx-del-dlg">${icon('trash', 18)}Excluir</button>`
           : h`<button
         class="btn back" data-action="dlg-close">Cancelar</button>${
           canContinue

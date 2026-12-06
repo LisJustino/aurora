@@ -7,9 +7,9 @@ export {
   hasCurrentCycleDataConsent,
 } from './cycle-consent.js';
 
-export const TERMS_DOCUMENT_VERSION = '2.0';
+export const TERMS_DOCUMENT_VERSION = '2.1';
 
-export const PRIVACY_POLICY_VERSION = '2.3';
+export const PRIVACY_POLICY_VERSION = '2.4';
 
 export const MINIMUM_ACCOUNT_AGE = 16;
 
@@ -64,4 +64,23 @@ export function hasSocialIdentity(user) {
 
 export function getOAuthRedirectUrl(origin) {
   return new URL('/', origin).href;
+}
+
+export async function recordLegalConsentEvents(client, events) {
+  if (typeof client?.rpc !== 'function' || !Array.isArray(events) || !events.length) return false;
+  let allRecorded = true;
+  for (const event of events) {
+    if (!event?.documentType || !event?.documentVersion) continue;
+    try {
+      const { error } = await client.rpc('record_legal_consent_event', {
+        p_document_type: event.documentType,
+        p_document_version: event.documentVersion,
+        p_action: event.action || 'accepted',
+      });
+      if (error) allRecorded = false;
+    } catch {
+      allRecorded = false;
+    }
+  }
+  return allRecorded;
 }

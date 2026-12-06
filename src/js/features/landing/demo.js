@@ -207,14 +207,13 @@ function renderToday(state) {
       <div class="home-primary">
         <div class="home-bento-strip" aria-label="Pulso de hoje">
           <a class="home-bento-tile home-bento-tile--plan" href="/demonstracao" data-demo-view="tasks" style="--bento-pct:${taskPct}%">
-            <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${demoIcon('calendarCheck', 16)}</span><span class="home-bento-label">Tarefas</span><span class="home-bento-ring" aria-hidden="true"></span></div>
+            <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${demoIcon('calendarCheck', 16)}</span><span class="home-bento-label">Tarefas</span></div>
             <b class="home-bento-value">${done.length}/${total}</b>
             <span class="home-bento-sub">${taskPct}% concluído hoje</span>
           </a>
           <a class="home-bento-tile home-bento-tile--water" href="/demonstracao" data-demo-view="habits" style="--bento-pct:${waterPct}%">
             <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${demoIcon('water', 16)}</span><span class="home-bento-label">Hidratação</span></div>
             <b class="home-bento-value">${waterPct}%</b>
-            <span class="home-bento-bar" aria-hidden="true"><i style="width:${waterPct}%"></i></span>
             <span class="home-bento-sub">${state.waterMl.toLocaleString('pt-BR')} / 2.000 mL</span>
           </a>
           <a class="home-bento-tile home-bento-tile--finances" href="/demonstracao" data-demo-view="finance">
@@ -603,7 +602,7 @@ function renderCycle(state) {
         <article><span>${demoIcon('heart', 15)} Média do ciclo</span><strong>28 dias</strong></article>
         <article><span>${demoIcon('clock', 15)} Média do período</span><strong>5 dias</strong></article>
       </div>
-      <p class="demo-note">Informações sobre o ciclo são estritamente privadas, ficam sob seu controle e têm finalidade informativa, não substituindo orientação médica.</p>
+      <p class="demo-note">As informações do ciclo ficam protegidas pelo acesso à sua conta, sob seu controle, e têm finalidade informativa, não substituindo orientação médica.</p>
     </section>`;
 }
 
