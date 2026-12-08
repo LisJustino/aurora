@@ -2985,6 +2985,19 @@
     display: none;
   }
 }
+/* Cabecalho do auth: mesma coluna e mesmo respiro do header da landing. */
+.account-page > .account-site-header {
+  margin-inline: 0;
+  padding-inline: max(
+    clamp(20px, 4vw, 52px),
+    calc((100% - var(--content-width)) / 2 + var(--space-4))
+  );
+}
+@media (width <= 900px) {
+  .account-page > .account-site-header {
+    padding-inline: var(--space-4);
+  }
+}
 .account-page .account-gate.is-public-account > .account-card {
   grid-column: 2;
   grid-row: 1;
