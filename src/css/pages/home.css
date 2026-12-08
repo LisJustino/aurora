@@ -302,6 +302,11 @@
   .home-bento-value {
     font-size: var(--text-xl);
   }
+  /* Saldo grande não cabe numa coluna: encolhe e quebra depois do R$. */
+  .home-bento-value--money {
+    font-size: var(--text-lg);
+    white-space: normal;
+  }
 }
 @media (width >= 900px) {
   .home-today-block {
