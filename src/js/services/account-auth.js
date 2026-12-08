@@ -572,7 +572,10 @@ export async function requireAccount(
           } else {
             const oauthResult = await client.auth.signInWithOAuth({
               provider: result.oauthProvider,
-              options: { redirectTo: getOAuthRedirectUrl(location.origin) },
+              options: {
+                redirectTo: getOAuthRedirectUrl(location.origin),
+                queryParams: { prompt: 'select_account' },
+              },
             });
             oauthError = oauthResult.error;
           }
