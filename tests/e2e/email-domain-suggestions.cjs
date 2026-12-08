@@ -13,7 +13,7 @@ async function run() {
       page.on('pageerror', (error) => pageErrors.push(error.message));
       await page.goto(process.argv[2] || 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
       await page.evaluate(async () => {
-        const { createAccountForm } = await import('/src/js/services/account-auth.js');
+        const { createAccountForm } = await import('/src/js/services/account-form.js');
         createAccountForm(document.querySelector('#app'), {
           title: 'Entre na sua conta',
           description: 'Informe seus dados de acesso.',
@@ -27,7 +27,7 @@ async function run() {
       assert.equal(await page.locator('.account-google-icon[aria-hidden="true"]').count(), 1, 'botão Google deve mostrar o ícone decorativo');
 
       await page.evaluate(async () => {
-        const { createAccountForm } = await import('/src/js/services/account-auth.js');
+        const { createAccountForm } = await import('/src/js/services/account-form.js');
         createAccountForm(document.querySelector('#app'), {
           title: 'Seu perfil',
           description: 'Comece com seus dados básicos.',
@@ -38,7 +38,7 @@ async function run() {
       assert.match(await page.locator('.account-oauth-note').textContent(), /criar uma conta Aurora ou acessar uma já vinculada/i, 'cadastro explica o uso de uma conta Google existente');
 
       await page.evaluate(async () => {
-        const { createAccountForm } = await import('/src/js/services/account-auth.js');
+        const { createAccountForm } = await import('/src/js/services/account-form.js');
         createAccountForm(document.querySelector('#app'), {
           title: 'Crie seu acesso',
           description: 'Informe seu e-mail e escolha uma senha.',

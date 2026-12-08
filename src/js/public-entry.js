@@ -317,6 +317,7 @@ if (
   if (!localPreview) {
     preconnectSupabase();
     void import('./services/account-auth.js').catch(() => {});
+    void import('./services/auth-session.js').catch(() => {});
     void import('./data/relational-account-store.js').catch(() => {});
     if (hasSavedAccountSession() || document.documentElement.dataset.auroraAuthCallback === 'true') {
       void getSupabaseClient().catch(() => {});
@@ -417,11 +418,8 @@ if (
               (params) => params.has('access_token') || params.has('error_description'),
             );
             if (!hasSupabaseConfig() || (!hasAuthCallback && !hasStoredAuthSession(window))) return false;
-            const { getAccountClient } = await import('./services/account-auth.js');
-            const client = await getAccountClient();
-            const { data, error } = await client.auth.getSession();
-            if (error) throw error;
-            if (!data.session?.user) return false;
+            const { hasValidSession } = await import('./services/auth-session.js');
+            if (!(await hasValidSession())) return false;
             if (!isPublicLandingLocation(location) || isDemoLocation(location)) return false;
             try {
               await loadApplication();

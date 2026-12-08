@@ -57,7 +57,7 @@ async function deleteAccountFromSettings(form) {
       return;
     }
 
-    const { requestAccountDeletionWithDetails } = await import('../services/account-auth.js');
+    const { requestAccountDeletionWithDetails, signOutLocal } = await import('../services/account-client.js');
     const deletion = await requestAccountDeletionWithDetails(accountSession.client);
     if (!deletion.deleted) {
       showError(
@@ -78,8 +78,9 @@ async function deleteAccountFromSettings(form) {
     }
     setIntentionalSignOut(true);
     try {
-      const { error } = await accountSession.client.auth.signOut({ scope: 'local' });
-      if (error) console.error('Aurora: a conta foi excluída, mas a sessão local não foi encerrada.', error);
+      const signOutError = await signOutLocal(accountSession.client);
+      if (signOutError)
+        console.error('Aurora: a conta foi excluída, mas a sessão local não foi encerrada.', signOutError);
     } catch (error) {
       console.error('Aurora: a conta foi excluída, mas a sessão local não foi encerrada.', error);
     }

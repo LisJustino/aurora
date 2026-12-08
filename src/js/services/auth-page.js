@@ -1,0 +1,226 @@
+import { accountPathForMode, accountModeFromLocation, isPublicLandingLocation } from '../core/router.js';
+import { createAccountForm } from './account-form.js';
+import { exportAccountSnapshotJson } from './account-client.js';
+import { hasCurrentCycleDataConsent } from './cycle-consent.js';
+import { isPasswordRecoveryCallback } from './account-errors.js';
+
+function navigateToAccountMode(mode, { replace = false } = {}) {
+  const path = accountPathForMode(mode);
+  if (!path) return;
+  const url = new URL(location.href);
+  const target = new URL(path, url.origin);
+  url.pathname = target.pathname;
+  url.searchParams.delete('etapa');
+  target.searchParams.forEach((value, key) => url.searchParams.set(key, value));
+  url.hash = '';
+  const destination = `${url.pathname}${url.search}`;
+  if (`${location.pathname}${location.search}` === destination) return;
+  history[replace ? 'replaceState' : 'pushState'](null, '', destination);
+}
+
+export async function showAuthPage(
+  ctx,
+  mode,
+  email = '',
+  notice = '',
+  signupProfile = null,
+  noticeTone = '',
+  authUser = null,
+) {
+  const { root, client, allowPublicReturn, onFormReady, authStylesReady } = ctx;
+  await authStylesReady;
+  const copy = {
+    login: [
+      'Entrar na sua conta',
+      'Entre para continuar com seus registros.',
+      [
+        { prompt: 'Ainda não tem uma conta?', label: 'Criar conta', target: 'signup' },
+        { label: 'Esqueci minha senha', target: 'recovery' },
+      ],
+    ],
+    'signup-profile': [
+      'Seu perfil',
+      'Comece com seus dados básicos.',
+      [{ prompt: 'Já tem uma conta?', label: 'Entrar', target: 'login' }],
+    ],
+    'signup-access': [
+      'Crie seu acesso',
+      'Informe um e-mail que você acessa, escolha uma senha e aceite os documentos. Você poderá entrar assim que criar a conta.',
+      [
+        { label: 'Voltar aos seus dados', target: 'signup-profile' },
+        { prompt: 'Já tem uma conta?', label: 'Entrar', target: 'login' },
+      ],
+    ],
+    'oauth-profile': [
+      'Complete seu perfil',
+      'Para criar sua conta, informe seus dados e aceite os documentos.',
+      [{ label: 'Cancelar e sair', target: 'oauth-profile-cancel' }],
+    ],
+    recovery: [
+      'Recuperar acesso',
+      'Enviaremos instruções para redefinir sua senha ao e-mail informado.',
+      [{ label: 'Voltar para entrar', target: 'login' }],
+    ],
+    'update-password': [
+      'Atualizar senha',
+      'Escolha uma senha forte e exclusiva para sua conta. A redefinição não altera a senha do cofre antigo; para importar dados cifrados, use a senha original do cofre.',
+      [{ label: 'Solicitar outro link', target: 'recovery' }],
+    ],
+    'legal-consent': [
+      'Termos atualizados',
+      'Para continuar usando o Aurora, leia e aceite a versão atualizada dos documentos. Se preferir recusar, você poderá revisar as etapas para confirmar a exclusão permanente da conta.',
+      [],
+    ],
+    'delete-account': [
+      'Confirmar exclusão da conta',
+      'Você recusou os documentos. A conta e todos os dados associados serão excluídos permanentemente. Digite EXCLUIR abaixo para confirmar; essa ação não pode ser desfeita.',
+      [{ label: 'Voltar e aceitar os termos', target: 'legal-consent' }],
+    ],
+  }[mode];
+  if (accountPathForMode(mode)) {
+    navigateToAccountMode(mode, {
+      replace: mode === 'update-password' && isPasswordRecoveryCallback(location),
+    });
+  }
+  const publicAuthMode = ['login', 'signup-profile', 'signup-access', 'recovery', 'update-password'].includes(mode);
+  const links = [...copy[2]];
+  if (allowPublicReturn && publicAuthMode) {
+    links.push({ label: 'Voltar à demonstração', target: 'landing' });
+  }
+  onFormReady?.();
+  const { form, message, submit } = createAccountForm(root, {
+    title: copy[0],
+    description: copy[1],
+    mode,
+    email,
+    signupProfile,
+    links,
+    includePublicHeader: allowPublicReturn && publicAuthMode,
+    noticeTone,
+  });
+  message.textContent = notice;
+  const readSignupProfile = () => {
+    if (mode !== 'signup-profile' && mode !== 'oauth-profile') return null;
+    return {
+      name: form.elements.name.value.trim(),
+      preferredName: form.elements.preferredName.value.trim() || form.elements.name.value.trim().split(/\s+/)[0],
+      ageConfirmed: form.elements.ageConfirmed.checked,
+    };
+  };
+  const result = await new Promise((resolve) => {
+    const finish = (value) => {
+      window.removeEventListener('popstate', onPopState);
+      resolve(value);
+    };
+    const onPopState = () => {
+      const nextMode = accountModeFromLocation(location);
+      if (nextMode) {
+        finish({
+          nextMode,
+          email: form.elements.email?.value.trim() || email,
+          signupProfile: readSignupProfile(),
+        });
+      } else if (allowPublicReturn && isPublicLandingLocation(location)) {
+        finish({ nextMode: 'landing' });
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    form.addEventListener(
+      'submit',
+      (event) => {
+        event.preventDefault();
+        const profile = readSignupProfile();
+        finish({
+          email: form.elements.email?.value.trim() || email,
+          password: form.elements.password?.value || '',
+          confirmPassword: form.elements.confirmPassword?.value || '',
+          rememberSession: form.elements.rememberSession?.checked === true,
+          signupProfile: profile,
+          termsAccepted:
+            mode === 'signup-access' || mode === 'legal-consent' || mode === 'oauth-profile'
+              ? form.elements.termsAccepted.checked
+              : false,
+          deleteConfirmation: mode === 'delete-account' ? form.elements.deleteConfirmation.value : '',
+          submit,
+          message,
+        });
+      },
+      { once: true },
+    );
+    root.querySelector('[data-account-refuse-terms]')?.addEventListener(
+      'click',
+      () => {
+        finish({ nextMode: 'delete-account' });
+      },
+      { once: true },
+    );
+    root.querySelector('[data-account-export-before-delete]')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      message.dataset.tone = '';
+      message.setAttribute('role', 'status');
+      message.setAttribute('aria-live', 'polite');
+      message.textContent = 'Preparando cópia dos seus dados…';
+      try {
+        const snapshot = await exportAccountSnapshotJson(client, {
+          includeCycle: hasCurrentCycleDataConsent(authUser),
+        });
+        const stamp = new Date().toISOString().slice(0, 10);
+        const url = URL.createObjectURL(
+          new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json;charset=utf-8' }),
+        );
+        const downloadLink = document.createElement('a');
+        downloadLink.href = url;
+        downloadLink.download = `aurora-dados-conta-${stamp}.json`;
+        downloadLink.click();
+        URL.revokeObjectURL(url);
+        message.dataset.tone = 'success';
+        message.textContent = 'Cópia dos seus dados baixada em JSON. Guarde o arquivo em local seguro.';
+      } catch (exportError) {
+        console.error('Aurora: não foi possível exportar os dados antes da exclusão.', exportError);
+        message.dataset.tone = '';
+        message.setAttribute('role', 'alert');
+        message.setAttribute('aria-live', 'assertive');
+        message.textContent =
+          exportError instanceof Error
+            ? exportError.message
+            : 'Não foi possível baixar a cópia dos seus dados agora. Confira sua conexão e tente novamente.';
+      } finally {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
+    });
+    root.querySelectorAll('button[data-account-mode], a[data-account-mode]').forEach((control) => {
+      control.addEventListener(
+        'click',
+        () => {
+          const nextMode = control.dataset.accountMode;
+          if (accountPathForMode(nextMode)) navigateToAccountMode(nextMode);
+          finish({
+            nextMode,
+            email: form.elements.email?.value.trim() || email,
+            signupProfile: readSignupProfile(),
+          });
+        },
+        { once: true },
+      );
+    });
+    form.querySelectorAll('button[data-oauth-provider]').forEach((control) => {
+      control.addEventListener(
+        'click',
+        () =>
+          finish({
+            oauthProvider: control.dataset.oauthProvider,
+            rememberSession: form.elements.rememberSession?.checked === true,
+            submit,
+            message,
+            providerButtons: Array.from(form.querySelectorAll('button[data-oauth-provider]')),
+          }),
+        { once: true },
+      );
+    });
+  });
+  return result;
+}

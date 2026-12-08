@@ -102,12 +102,7 @@ export async function startAccountEntry(
   }
 
   renderAccountEntryLoading(root, 'Preparando seu espaço…');
-  window.__auroraPreauthenticatedAccount = accountSession;
-  try {
-    await import('./main.js');
-    return true;
-  } catch (error) {
-    delete window.__auroraPreauthenticatedAccount;
-    throw error;
-  }
+  const { startAuthenticatedAurora } = await import('./main.js');
+  await startAuthenticatedAurora(root, initialMode, allowPublicReturn, false, accountSession);
+  return true;
 }

@@ -15,6 +15,7 @@ import { submitSuggestion } from '../features/footer/suggestions.js';
 import { handlePublicControl, initializePublicAppearance } from '../features/appearance/public-controls.js';
 import { initializeCustomSelects } from '../features/selects/custom-select.js';
 import { startPwaInstallPrompt } from '../services/pwa-install.js';
+import { signOutLocal } from '../services/account-client.js';
 import { isNativeApp } from '../utils/platform.js';
 import { confirmInDialog, dlgOpen, openProfileSetup, profileSetupComplete } from './dialogs.js';
 import { genRecurring, reconcileRecurringTransactions } from './finance-extras.js';
@@ -104,7 +105,7 @@ function showAccountDataLoadError(root, error, user) {
     exit.disabled = true;
     intentionalSignOut = true;
     try {
-      const { error: signOutError } = await accountSession.client.auth.signOut({ scope: 'local' });
+      const signOutError = await signOutLocal(accountSession.client);
       if (signOutError) throw signOutError;
       await Persist.wipe();
       resetGoogleCalendarState();
@@ -348,14 +349,11 @@ export async function startAurora() {
       history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
     }
     const routeMode = accountModeFromLocation(location);
-    const preauthenticatedAccount = window.__auroraPreauthenticatedAccount || null;
-    delete window.__auroraPreauthenticatedAccount;
     await startAuthenticatedAurora(
       root,
       routeMode || (requestedMode === 'signup' ? 'signup' : 'login'),
       routeMeta,
       authCallback,
-      preauthenticatedAccount,
     );
     return;
   }
@@ -364,15 +362,12 @@ export async function startAurora() {
   else await showPublicLanding(root);
   const sessionRestore = (async () => {
     try {
-      const [{ getAccountClient }, { hasSupabaseConfig }] = await Promise.all([
-        import('../services/account-auth.js'),
+      const [{ hasValidSession }, { hasSupabaseConfig }] = await Promise.all([
+        import('../services/auth-session.js'),
         import('../data/supabase-client.js'),
       ]);
       if (!hasSupabaseConfig()) return false;
-      const client = await getAccountClient();
-      const { data, error } = await client.auth.getSession();
-      if (error) throw error;
-      if (!data.session?.user) return false;
+      if (!(await hasValidSession())) return false;
       try {
         await startAuthenticatedAurora(root);
         return true;
@@ -468,7 +463,7 @@ export function registerStartup() {
     }
     intentionalSignOut = true;
     try {
-      const { error } = await accountSession.client.auth.signOut({ scope: 'local' });
+      const error = await signOutLocal(accountSession.client);
       if (error) throw error;
     } catch (error) {
       intentionalSignOut = false;
