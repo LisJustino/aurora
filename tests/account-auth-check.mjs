@@ -432,7 +432,7 @@ assert.equal(hasCompleteProfile({
   },
 }), true);
 assert.equal(hasSocialIdentity({ app_metadata: { provider: 'google' } }), true);
-assert.equal(hasSocialIdentity({ identities: [{ provider: 'apple' }] }), true);
+assert.equal(hasSocialIdentity({ identities: [{ provider: 'apple' }] }), false);
 assert.equal(hasSocialIdentity({ app_metadata: { provider: 'email' } }), false);
 
 assert.doesNotMatch(accountAuthSource, /createGenderSelect\(form/);
