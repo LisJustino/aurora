@@ -423,7 +423,7 @@ begin
     and slice = 'habits';
   if visible_count <> 1 then
     raise exception 'The owner trigger must assign the cross-user legacy insert to the session user';
-  end;
+  end if;
 
   select count(*) into visible_count from public.tasks;
   if visible_count <> 1 then
@@ -454,7 +454,7 @@ begin
     and title = 'Tentativa de inserção cruzada';
   if visible_count <> 1 then
     raise exception 'The owner trigger must assign the cross-user task insert to the session user';
-  end;
+  end if;
 
   insert into public.trash_records (
     user_id, legacy_id, entry_legacy_id, collection, record_key,
@@ -581,7 +581,7 @@ begin
     and label = 'Tentativa cruzada';
   if visible_count <> 1 then
     raise exception 'The owner trigger must assign the cross-user trash insert to the session user';
-  end;
+  end if;
 end;
 $$;
 
