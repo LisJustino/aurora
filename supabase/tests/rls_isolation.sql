@@ -405,25 +405,19 @@ begin
     );
     raise exception 'User A inserted User C vault key';
   exception
-    when unique_violation then
-      -- O trigger forçou o dono para o usuário da sessão (A), que já tem
-      -- chave: o conflito de PK prova que a linha não foi criada para C.
-      null;
+    when insufficient_privilege then null;
   end;
 
-  insert into public.user_data (user_id, slice, data)
-  values (
-    'd7c0d0e7-fb7a-4a3f-9f72-151d6768a103', 'habits',
-    '{"v":"1","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'::jsonb
-  );
-
-  select count(*) into visible_count
-  from public.user_data
-  where user_id = 'd7c0d0e7-fb7a-4a3f-9f72-151d6768a101'
-    and slice = 'habits';
-  if visible_count <> 1 then
-    raise exception 'The owner trigger must assign the cross-user legacy insert to the session user';
-  end if;
+  begin
+    insert into public.user_data (user_id, slice, data)
+    values (
+      'd7c0d0e7-fb7a-4a3f-9f72-151d6768a103', 'tasks',
+      '{"v":"1","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'::jsonb
+    );
+    raise exception 'User A inserted User B legacy data';
+  exception
+    when insufficient_privilege then null;
+  end;
 
   select count(*) into visible_count from public.tasks;
   if visible_count <> 1 then
