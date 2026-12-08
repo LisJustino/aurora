@@ -129,6 +129,34 @@ assert.ok(ui.offlineConflict, 'Conflito offline deve ficar acessível em ui.offl
 assert.deepEqual(ui.offlineConflict.slices, ['tasks']);
 assert.ok(await readOfflinePending('user-persist-test'), 'Fila offline conflitante não deve ser apagada silenciosamente');
 
+// Cenário C: conflito de versão em flush() guarda a cópia local em ui.offlineConflict.
+const initialC = defaults();
+setS(JSON.parse(JSON.stringify(initialC)));
+Persist.userId = 'user-persist-test';
+Persist.confirmedState = JSON.parse(JSON.stringify(initialC));
+Persist.offlineQueuedCount = 0;
+Persist.offlineQueuedSlices.clear();
+Persist.store = {
+  rawTables: null,
+  async load() {
+    return JSON.parse(JSON.stringify(initialC));
+  },
+  async save() {
+    const error = new Error('version_conflict: a conta mudou em outro dispositivo');
+    error.code = 'version_conflict';
+    throw error;
+  },
+};
+state.S.tasks.push({ id: 'task-local', title: 'Editada neste aparelho', done: false, createdAt: 4 });
+Persist.offlineQueuedSlices.add('tasks');
+Persist.save('tasks');
+await Persist.inFlight;
+assert.deepEqual(state.S.tasks, [], 'Conflito de versão mantém os dados da nuvem');
+assert.ok(ui.offlineConflict, 'Conflito de versão deve guardar a cópia local em ui.offlineConflict');
+assert.deepEqual(ui.offlineConflict.slices, ['tasks']);
+assert.equal(ui.offlineConflict.snapshot.tasks[0].title, 'Editada neste aparelho');
+assert.equal(await readOfflinePending('user-persist-test'), null, 'Fila offline é limpa no conflito de versão');
+
 await Persist.wipe();
 state.toastController.clear();
 assert.equal(ui.offlineConflict, null);
