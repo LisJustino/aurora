@@ -663,9 +663,10 @@ do $$
 declare
   visible_count integer;
 begin
+  -- A segunda tarefa é a inserção cruzada reatribuída a A pelo gatilho de dono mais acima no arquivo.
   select count(*) into visible_count from public.tasks;
-  if visible_count <> 1 then
-    raise exception 'Authenticated AAL1 user must see its own task; got % rows', visible_count;
+  if visible_count <> 2 then
+    raise exception 'Authenticated AAL1 user must see its own tasks; got % rows', visible_count;
   end if;
 end;
 $$;
