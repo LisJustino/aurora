@@ -50,7 +50,7 @@ export function authCallbackErrorMessage(locationLike) {
   const code = params.get('error_code');
   if (!error && !code) return '';
   if (code === 'otp_expired') {
-    return 'Esse link expirou ou já foi usado. No projeto atual, o acesso deve ser liberado sem confirmação de e-mail; volte para entrar. Se a conta foi criada enquanto a confirmação estava ativa, ela ainda precisa ser liberada no Supabase.';
+    return 'Esse link expirou ou já foi usado. Volte para entrar ou solicite novas instruções para recuperar o acesso.';
   }
   return 'Não foi possível concluir o link de acesso. Ele pode ter expirado ou já ter sido usado. Volte para entrar ou solicite novas instruções.';
 }

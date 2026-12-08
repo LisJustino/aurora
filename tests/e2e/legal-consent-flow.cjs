@@ -10,7 +10,7 @@ async function run() {
     await page.goto(process.argv[2] || 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
     await page.evaluate(async () => {
       await import('/src/css/auth.css');
-      const { createAccountForm } = await import('/src/js/services/account-auth.js');
+      const { createAccountForm } = await import('/src/js/services/account-form.js');
       createAccountForm(document.querySelector('#app'), {
         title: 'Termos atualizados',
         description: 'Leia e aceite a versão atualizada dos documentos.',

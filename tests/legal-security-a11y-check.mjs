@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  exportAccountSnapshotJson,
-  recordLegalConsentEvents,
-  requestAccountDeletionWithDetails,
-} from '../src/js/services/account-auth.js';
+import { recordLegalConsentEvents } from '../src/js/services/account-consent.js';
+import { exportAccountSnapshotJson, requestAccountDeletionWithDetails } from '../src/js/services/account-client.js';
 
 const headers = readFileSync(new URL('../_headers', import.meta.url), 'utf8');
 const privacyHtml = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
