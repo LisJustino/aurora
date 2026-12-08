@@ -5,6 +5,7 @@ import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { filterWeightInput } from '../features/profile/weight.js';
 import { HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
 import { isLikelyQuickFinanceCapture, parseQuickFinanceEntry } from '../features/finance/quick-entry.js';
+import { renderCreditCardLimitPreview } from '../features/finance/dialogs.js';
 import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
 import { parseQuickDate } from '../features/planning/quick-date.js';
 import { LIST_COLORS, OTHER_BANK, findBankByName } from './core.js';
@@ -24,7 +25,7 @@ import { listArr } from './onboarding.js';
 import { listItemsBodyHtml, taskListHtml, updateAnnualIdeaFilters } from './planning.js';
 import { render } from './render.js';
 import { firstName, profileDraftFromSettings, profileDraftHasChanges, trashResultsHtml } from './settings.js';
-import { areaOn, profileGreeting } from './shell.js';
+import { areaOn, money, profileGreeting } from './shell.js';
 import { ui, S, scheduleProfileAutosave, categoryMatch } from './state.js';
 
 export function registerInputEvents() {
@@ -190,6 +191,20 @@ export function registerInputEvents() {
       if (ui.dlg.type === 'payinv' && ['amount', 'times', 'interest'].includes(el.dataset.dlg)) {
         const preview = $('#dlg [data-pay-invoice-preview]');
         if (preview) preview.textContent = invoicePlanPreviewText(ui.dlg.d);
+      }
+      if (
+        ui.dlg.type === 'tx' &&
+        !ui.dlg.d.id &&
+        ['amount', 'times', 'currentInstallment', 'date'].includes(el.dataset.dlg)
+      ) {
+        const slot = $('#tx-card-limit-slot');
+        const card = accById(ui.dlg.d.accountId);
+        if (slot && isCredit(card)) {
+          slot.innerHTML = renderCreditCardLimitPreview(card, S.finance, ui.dlg.d, {
+            todayIso: today(),
+            money,
+          }).s;
+        }
       }
       if (ui.dlg.type === 'habit-edit' && ui.dlg.d.waterSuggestion && el.dataset.dlg === 'waterWeightKg') {
         updateWaterSuggestionWeight(el.value);
