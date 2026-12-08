@@ -85,7 +85,7 @@ function createAccountArt(mode) {
 
 function createAccountIntro(mode = '', brandLink = null) {
   const intro = create('aside', 'account-intro');
-  const eyebrow = create('p', 'account-intro-eyebrow', 'TAREFAS, HÁBITOS, FINANÇAS E CICLO');
+  const eyebrow = create('p', 'account-intro-eyebrow', 'Tarefas, hábitos, finanças e ciclo');
   const introCopies = {
     login: {
       heading: 'Bem-vinda de volta!',
@@ -232,7 +232,7 @@ export function createAccountForm(
   heading.id = 'account-title';
   heading.tabIndex = -1;
   const detail = create('p', 'account-description', description);
-  const legalEyebrow = mode === 'legal-consent' ? create('p', 'account-legal-eyebrow', 'DOCUMENTOS ATUALIZADOS') : null;
+  const legalEyebrow = mode === 'legal-consent' ? create('p', 'account-legal-eyebrow', 'Documentos atualizados') : null;
   if (mode === 'login') {
     detail.classList.add('account-security-note');
     const icon = document.createElement('span');
