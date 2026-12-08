@@ -10,7 +10,7 @@ $$;
 revoke all on function public.has_authenticated_user() from public, anon;
 grant execute on function public.has_authenticated_user() to authenticated;
 
-create or replace function public.has_totp_aal2()
+create or replace function public.is_authenticated_user()
 returns boolean
 language sql
 stable
@@ -19,9 +19,9 @@ as $$
   select public.has_authenticated_user();
 $$;
 
-revoke all on function public.has_totp_aal2() from public, anon;
-grant execute on function public.has_totp_aal2() to authenticated;
-comment on function public.has_totp_aal2() is
+revoke all on function public.is_authenticated_user() from public, anon;
+grant execute on function public.is_authenticated_user() to authenticated;
+comment on function public.is_authenticated_user() is
   'Compatibility helper for existing RLS policies; checks authentication only and does not require MFA.';
 
 create table if not exists public.user_keys (
@@ -54,13 +54,13 @@ create table if not exists public.user_keys (
 alter table public.user_keys enable row level security;
 alter table public.user_keys force row level security;
 
-drop policy if exists "Users can read their own keys at aal2" on public.user_keys;
-create policy "Users can read their own keys at aal2"
+drop policy if exists "Users can read their own keys" on public.user_keys;
+create policy "Users can read their own keys"
   on public.user_keys for select to authenticated
   using (auth.uid() = user_id and public.has_authenticated_user());
 
-drop policy if exists "Users can insert their own keys at aal2" on public.user_keys;
-create policy "Users can insert their own keys at aal2"
+drop policy if exists "Users can insert their own keys" on public.user_keys;
+create policy "Users can insert their own keys"
   on public.user_keys for insert to authenticated
   with check (auth.uid() = user_id and public.has_authenticated_user());
 
@@ -134,8 +134,8 @@ $$;
 alter table public.user_data enable row level security;
 alter table public.user_data force row level security;
 
-drop policy if exists "Users can read their own data at aal2" on public.user_data;
-create policy "Users can read their own data at aal2"
+drop policy if exists "Users can read their own data" on public.user_data;
+create policy "Users can read their own data"
   on public.user_data for select to authenticated
   using (
     auth.uid() = user_id
@@ -143,8 +143,8 @@ create policy "Users can read their own data at aal2"
     and exists (select 1 from public.user_keys as vault_keys where vault_keys.user_id = auth.uid())
   );
 
-drop policy if exists "Users can insert their own data at aal2" on public.user_data;
-create policy "Users can insert their own data at aal2"
+drop policy if exists "Users can insert their own data" on public.user_data;
+create policy "Users can insert their own data"
   on public.user_data for insert to authenticated
   with check (
     auth.uid() = user_id
@@ -152,8 +152,8 @@ create policy "Users can insert their own data at aal2"
     and exists (select 1 from public.user_keys as vault_keys where vault_keys.user_id = auth.uid())
   );
 
-drop policy if exists "Users can update their own data at aal2" on public.user_data;
-create policy "Users can update their own data at aal2"
+drop policy if exists "Users can update their own data" on public.user_data;
+create policy "Users can update their own data"
   on public.user_data for update to authenticated
   using (
     auth.uid() = user_id
@@ -166,8 +166,8 @@ create policy "Users can update their own data at aal2"
     and exists (select 1 from public.user_keys as vault_keys where vault_keys.user_id = auth.uid())
   );
 
-drop policy if exists "Users can delete their own data at aal2" on public.user_data;
-create policy "Users can delete their own data at aal2"
+drop policy if exists "Users can delete their own data" on public.user_data;
+create policy "Users can delete their own data"
   on public.user_data for delete to authenticated
   using (
     auth.uid() = user_id
