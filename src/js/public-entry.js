@@ -25,6 +25,16 @@ import {
 import { isNativeApp } from './utils/platform.js';
 
 const root = document.getElementById('app');
+
+// O cabeçalho só ganha fundo e linha depois que a página rola.
+window.addEventListener(
+  'scroll',
+  () => {
+    if (window.scrollY > 8) document.documentElement.setAttribute('data-scrolled', 'true');
+    else document.documentElement.removeAttribute('data-scrolled');
+  },
+  { passive: true },
+);
 if (isNativeApp()) {
   void import('./services/native-auth.js')
     .then(({ initializeNativeAuthBridge }) => initializeNativeAuthBridge())

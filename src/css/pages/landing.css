@@ -2592,11 +2592,6 @@ html:has(.landing-marketing) { overflow-x: clip; }
     gap: var(--space-1);
     overflow-x: auto;
     margin: 0;
-    padding: var(--space-1);
-    border: 1px solid var(--line);
-    border-radius: var(--r-pill);
-    background: var(--seg-track);
-    box-shadow: var(--btn-surface-shadow);
     scrollbar-width: none;
   }
   .app.demo-app > .topbar.public-topbar > .nav.demo-nav::-webkit-scrollbar { display: none; }
@@ -2608,7 +2603,7 @@ html:has(.landing-marketing) { overflow-x: clip; }
     min-height: var(--control-sm);
     padding: var(--space-1) var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--r-pill);
+    border-radius: var(--button-radius);
     color: var(--muted);
     font-size: var(--text-meta);
     font-weight: var(--weight-semibold);
@@ -2753,10 +2748,29 @@ html:has(.landing-marketing) { overflow-x: clip; }
   }
 }
 
+@media (width <= 480px) {
+  .demo-app .home-head > div:first-child { flex-basis: 100%; }
+  .demo-app .demo-page-heading p { display: none; }
+  .demo-app .demo-subtab .ic { display: none; }
+  .demo-app .demo-subtab { padding-inline: var(--space-1); }
+}
+
+/* Dentro de um cartão, os blocos se separam por linha, não por outro cartão. */
+.demo-app .demo-area-panel .demo-finance-summary article,
+.demo-app .demo-area-panel .demo-cycle-detail {
+  padding-inline: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* Sub-abas de Planejar (Tarefas · Plano anual · Google Agenda) */
 .demo-app .demo-subtabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: var(--space-1);
   padding: var(--space-1);
   border: 1px solid var(--line);

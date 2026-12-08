@@ -84,7 +84,7 @@ function renderTaskRows(tasks) {
     .join('')}</ul>`;
 }
 
-function renderHabitCard(title, category, days, { large = false, id = 'alongar', target = 5 } = {}) {
+function renderHabitCard(title, category, days, { large = false, id = 'alongar', target = 5, iconName = 'leaf' } = {}) {
   const dayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'];
   const dayLabels = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
   const completed = days.filter(Boolean).length;
@@ -95,9 +95,9 @@ function renderHabitCard(title, category, days, { large = false, id = 'alongar',
           <p class="section-kicker">${category}</p>
           <h2 id="demo-habit-title-${id}">${escapeDemoText(title)}</h2>
         </div>
-        <span class="demo-area-badge demo-area-badge--habits" aria-hidden="true">${demoIcon('leaf', 20)}</span>
+        <span class="demo-area-badge demo-area-badge--habits" aria-hidden="true">${demoIcon(iconName, 20)}</span>
       </div>
-      <p class="demo-muted" aria-live="polite">${completed} de ${target} dias nesta semana · ${completed >= target ? 'Meta da semana atingida!' : `faltam ${target - completed} dias`}</p>
+      <p class="demo-muted" aria-live="polite">${completed} de ${target} dias nesta semana · ${completed >= target ? 'Meta da semana atingida!' : target - completed === 1 ? 'falta 1 dia' : `faltam ${target - completed} dias`}</p>
       <div class="demo-habit-week" role="group" aria-label="Marque os dias de ${escapeDemoText(title)}">
         ${dayLabels
           .map(
@@ -108,7 +108,6 @@ function renderHabitCard(title, category, days, { large = false, id = 'alongar',
           )
           .join('')}
       </div>
-      <p class="demo-session-note">Toque nos dias para registrar check-ins interativos.</p>
     </section>`;
 }
 
@@ -174,7 +173,6 @@ function renderToday(state) {
   const done = state.tasks.filter((task) => task.done);
   const todayIndex = (new Date().getDay() + 6) % 7;
   const open = state.tasks.filter((task) => !task.done);
-  const nextTask = open[0] || state.tasks[0];
   const habitDone = state.habitDays[todayIndex];
   const total = state.tasks.length;
   const taskPct = total ? Math.round((done.length / total) * 100) : 0;
@@ -227,56 +225,6 @@ function renderToday(state) {
             <span class="home-bento-sub">Fase folicular</span>
           </a>
         </div>
-
-        <section class="card home-day-summary" aria-labelledby="demo-day-summary-title">
-          <h2 id="demo-day-summary-title">Resumo do dia</h2>
-          ${
-            open.length && nextTask
-              ? `<div class="home-day-next-task has-quick-action">
-              <button type="button" class="chk ${nextTask.priority === 'high' ? 'p-high' : 'p-normal'}" role="checkbox"
-                aria-checked="false" aria-label="Concluir: ${escapeDemoText(nextTask.title)}"
-                data-demo-action="task-toggle" data-task-id="${escapeDemoText(nextTask.id)}"><span>${demoIcon('check', 15)}</span></button>
-              <button type="button" class="home-day-next-task-body" data-demo-view="tasks"
-                aria-label="Próxima tarefa: ${escapeDemoText(nextTask.title)}">
-                <span><small>${nextTask.priority === 'high' ? 'PRIORIDADE ALTA' : 'PRÓXIMA TAREFA'}</small><b>${escapeDemoText(nextTask.title)}</b></span>${demoIcon('chevRight', 16)}
-              </button>
-            </div>`
-              : `<a class="home-day-next-task" href="/demonstracao" data-demo-view="tasks" aria-label="Todas as tarefas de hoje concluídas">
-              ${demoIcon('check', 18)}<span><small>TUDO FEITO</small><b>Tarefas de hoje concluídas</b></span>${demoIcon('chevRight', 16)}
-            </a>`
-          }
-          <div class="home-day-chips" role="group" aria-label="Resumo das áreas de hoje">
-            <a class="home-day-chip home-day-chip--plan" href="/demonstracao" data-demo-view="tasks"
-              aria-label="Tarefas, ${done.length} de ${total} feitas">
-              <span class="home-day-chip-count" aria-hidden="true">${done.length}/${total}</span>
-              <span class="home-day-chip-copy">Tarefas</span>
-            </a>
-            <a class="home-day-chip home-day-chip--habits" href="/demonstracao" data-demo-view="habits"
-              aria-label="Hábitos, ${habitDone ? '1 de 1 feito' : '0 de 1 feito'}">
-              <span class="home-day-chip-count" aria-hidden="true">${habitDone ? '1/1' : '0/1'}</span>
-              <span class="home-day-chip-copy">Hábitos</span>
-            </a>
-            <a class="home-day-chip home-day-chip--water" href="/demonstracao" data-demo-view="habits"
-              aria-label="Água, ${state.waterMl.toLocaleString('pt-BR')} de 2.000 mL">
-              <span class="home-day-chip-count" aria-hidden="true">${waterPct}%</span>
-              <span class="home-day-chip-copy">Água</span>
-            </a>
-            <a class="home-day-chip home-day-chip--cycle" href="/demonstracao" data-demo-view="cycle"
-              aria-label="Ciclo, dia 14">
-              <span class="home-day-chip-count" aria-hidden="true">14</span>
-              <span class="home-day-chip-copy">Ciclo</span>
-            </a>
-            <a class="home-day-chip home-day-chip--balance" href="/demonstracao" data-demo-view="finance"
-              aria-label="Saldo atual: ${brl(currentBalance)}">
-              <span class="home-day-chip-count" aria-hidden="true">${brl(currentBalance)}</span>
-              <span class="home-day-chip-copy">Saldo</span>
-            </a>
-          </div>
-          <a class="home-day-upcoming" href="/demonstracao" data-demo-view="finance"
-            aria-label="A vencer em 5 dias: Internet e luz, R$ 289,90">
-            ${demoIcon('wallet', 16)}<span><small>A VENCER EM 5 DIAS</small><b>Internet e luz · R$ 289,90</b></span>${demoIcon('chevRight', 16)}
-          </a>
-        </section>
 
         <section class="card home-today-card" aria-labelledby="demo-today-tasks-title">
           <div class="head">
@@ -420,7 +368,7 @@ function renderTasks(state) {
           <div style="display:flex;gap:var(--space-2);flex-wrap:wrap">
             <input id="demo-new-task" name="title" type="text" maxlength="80" autocomplete="off"
               placeholder="Ex.: revisar orçamento da viagem" required data-demo-task-input style="flex:1;min-width:200px">
-            <input name="tag" type="text" maxlength="20" placeholder="#tag (opcional)" style="width:120px">
+            <input name="tag" type="text" maxlength="20" placeholder="#tag (opcional)" style="flex:1;min-width:150px">
             <button class="btn primary" type="submit">Adicionar</button>
           </div>
           <p class="demo-note" id="demo-task-help">Esta demonstração é interativa e nada é enviado para servidores.</p>
@@ -541,8 +489,8 @@ function renderHabits(state) {
     ${renderWaterCard(state)}
     <div style="display:grid;gap:var(--space-4)">
       ${renderHabitCard('Alongar um pouquinho', 'Corpo & Yoga · 5 dias/sem', state.habitDays, { large: true, id: 'alongar', target: 5 })}
-      ${renderHabitCard('Ler 15 páginas', 'Mente & Foco · Diário', state.otherHabitDays['habit-read'], { large: true, id: 'read', target: 7 })}
-      ${renderHabitCard('Caminhada ao ar livre', 'Saúde & Movimento · 3 dias/sem', state.otherHabitDays['habit-walk'], { large: true, id: 'walk', target: 3 })}
+      ${renderHabitCard('Ler 15 páginas', 'Mente & Foco · Diário', state.otherHabitDays['habit-read'], { large: true, id: 'read', target: 7, iconName: 'book' })}
+      ${renderHabitCard('Caminhada ao ar livre', 'Saúde & Movimento · 3 dias/sem', state.otherHabitDays['habit-walk'], { large: true, id: 'walk', target: 3, iconName: 'activity' })}
       <section class="card demo-area-panel demo-habit-note">
         <p class="section-kicker">Constância leve</p>
         <h2>${completedStretch} dias de alongamento nesta semana.</h2>

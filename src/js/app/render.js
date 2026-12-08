@@ -147,7 +147,7 @@ function syncTopbarOffset() {
 function syncHeaderScrollState() {
   if (headerScrollFrame) return;
   headerScrollFrame = requestAnimationFrame(() => {
-    if (window.scrollY > 28) document.documentElement.setAttribute('data-scrolled', 'true');
+    if (window.scrollY > 8) document.documentElement.setAttribute('data-scrolled', 'true');
     else document.documentElement.removeAttribute('data-scrolled');
     syncTopbarOffset();
     headerScrollFrame = 0;

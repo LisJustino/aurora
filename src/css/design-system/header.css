@@ -1,0 +1,51 @@
+/* Cabeçalho do app, da demonstração e da landing: mesmo fundo da página,
+   mesma coluna do conteúdo e mesma serifa dos títulos. */
+:root .app > .topbar,
+:root .public-site > .public-topbar {
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* A linha e o fundo só aparecem quando há conteúdo passando por baixo. */
+:root[data-scrolled="true"] .app > .topbar,
+:root[data-scrolled="true"] .public-site > .public-topbar {
+  border-bottom-color: var(--line);
+  background: var(--bg);
+}
+
+:root .topbar .wordmark,
+:root .public-topbar .wordmark {
+  font-family: var(--font-editorial);
+  font-size: var(--text-title);
+  letter-spacing: -.01em;
+}
+
+@media (width >= 900px) {
+  :root .app > .topbar,
+  :root .public-site > .public-topbar {
+    padding-inline: max(
+      clamp(20px, 4vw, 52px),
+      calc((100% - var(--content-width)) / 2)
+    );
+  }
+
+  :root .topbar .nav {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  :root .topbar .nav a {
+    border-radius: var(--button-radius);
+  }
+}
+
+/* Em telas médias a demonstração não cabe com os ícones do menu. */
+@media (900px <= width < 1100px) {
+  :root .demo-app .topbar .demo-nav .ni { display: none; }
+  :root .demo-app .topbar .demo-nav > .demo-nav-link { padding-inline: var(--space-2); }
+  :root .demo-app > .public-topbar { padding-inline: var(--space-4); }
+}

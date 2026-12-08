@@ -2277,10 +2277,14 @@
     flex-wrap: wrap;
     row-gap: var(--space-2);
   }
+  /* A data desce uma linha para a saudação não quebrar no meio. */
   .main[data-route="inicio"] > .home-head .home-head-controls {
-    gap: var(--space-2);
+    display: contents;
   }
   .main[data-route="inicio"] > .home-head .home-head-date {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-self: start;
     padding: var(--space-half) var(--space-2);
     font-size: var(--text-xs);
   }
