@@ -482,7 +482,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   const quickIndex = html.indexOf('class="card surface-open home-quick-card"');
   const todayIndex = html.indexOf('class="home-today-card"');
   const habitsIndex = html.indexOf('HABITS');
-  // O resumo repete os números de Hoje: só aparece quando o bloco Hoje está oculto.
+  // O resumo só aparece quando o bloco Hoje está oculto, sem repetir os números do bento.
   const withoutToday = (blockId) => blockId !== 'today';
   const summaryHtml = flatHtml(renderHomeView({ ...model, showHomeBlock: withoutToday }, renderers).s);
   if (html.includes('class="home-day-summary card"')) {
@@ -505,17 +505,15 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   ) {
     throw new Error('A Home deve aplicar a ordem configurada aos blocos no DOM.');
   }
-  if (!summaryHtml.includes('aria-label="Tarefas, 2 de 3 feitas"')
-    || !summaryHtml.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
-    || !summaryHtml.includes('aria-label="Água, 750 de 2.000 mililitros"')
-    || !summaryHtml.includes('home-day-chip-count" aria-hidden="true">38%')
+  if (summaryHtml.includes('home-day-chip')
+    || summaryHtml.includes('aria-label="Tarefas, 2 de 3 feitas"')
     || html.includes('home-week-progress')
     || !html.includes('data-form="home-quick-task"')
     || html.includes('name="kind"')
     || html.includes('name="priority"')
     || html.includes('UPCOMING')
     || html.includes('href="/ciclo"')) {
-    throw new Error('A Home deve apresentar dados acessíveis, captura configurável e ocultar Ciclo sem consentimento.');
+    throw new Error('O resumo do dia não deve repetir os números do bento; a Home deve apresentar captura configurável e ocultar Ciclo sem consentimento.');
   }
   for (const [id, selector] of [
     ['summary', 'home-day-summary'],
@@ -539,9 +537,8 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, cycle: { day: 12 } },
   }, renderers).s);
-  if (!cycleHtml.includes('href="/ciclo" aria-label="Ciclo, dia 12 do ciclo"')
-    || !cycleHtml.includes('home-day-chip-count" aria-hidden="true">12')) {
-    throw new Error('A faixa deve exibir o dia de Ciclo recebido do modelo.');
+  if (cycleHtml.includes('href="/ciclo"') || cycleHtml.includes('home-day-chip--cycle')) {
+    throw new Error('O resumo do dia não deve exibir o dia de Ciclo; os números ficam só no bento.');
   }
   const upcomingHtml = renderHomeView({
     ...model,
@@ -583,17 +580,18 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: true } },
   }, renderers).s;
-  if (!hiddenBalanceHtml.includes('Saldo atual nas contas oculto')
+  if (hiddenBalanceHtml.includes('home-day-chip--balance')
     || hiddenBalanceHtml.includes('R$ 123,45')) {
-    throw new Error('O saldo financeiro deve respeitar a preferência de ocultação.');
+    throw new Error('O resumo do dia não deve exibir o saldo; os números ficam só no bento.');
   }
   const visibleBalanceHtml = renderHomeView({
     ...model,
     showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: false } },
   }, renderers).s;
-  if (!/Saldo atual nas contas: R\$[^0-9]*123,45/.test(visibleBalanceHtml)) {
-    throw new Error('O resumo financeiro deve apresentar o saldo real quando estiver visível.');
+  if (visibleBalanceHtml.includes('home-day-chip--balance')
+    || /R\$\s?123,45/.test(visibleBalanceHtml)) {
+    throw new Error('O resumo do dia não deve exibir o saldo; os números ficam só no bento.');
   }
   if (emptyArgs?.[0] !== 'Seu Início começa aqui'
     || emptyArgs[2] !== ''

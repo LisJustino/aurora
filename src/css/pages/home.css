@@ -2611,6 +2611,8 @@
   .main[data-route="inicio"] > .home-head h1.type-editorial-display {
     font-size: var(--text-page-title-mobile);
     line-height: var(--leading-editorial);
+    /* No celular o balance quebra a saudação no meio ("Bom" / "dia, Elisa."): pretty quebra depois de "dia,". */
+    text-wrap: pretty;
   }
   .main[data-route="inicio"] > .home-head .lead {
     margin: 0;
