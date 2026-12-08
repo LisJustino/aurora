@@ -4,7 +4,6 @@ import {
   clearImportedBrowserStorage,
   containsRemovedStudyData,
   loadLegacySources,
-  purgeRemovedStudyDataFromBrowserStorage,
   scanLegacyBrowserStorage,
   unlockLegacySources,
 } from '../src/js/data/legacy-import.js';
@@ -44,44 +43,6 @@ class MemoryStorage {
 }
 
 const userId = 'c8f73ed5-b6d6-4f4a-9c4a-93cbcb7477ac';
-const removedStudyStorage = new MemoryStorage({
-  'aurora.app.subjects': JSON.stringify({ v: [{ id: 'old-subject' }] }),
-  'aurora.app.sessions': JSON.stringify({ v: [{ id: 'old-session' }] }),
-  'aurora.app.timer': JSON.stringify({ v: { elapsedSeconds: 80 } }),
-  [`aurora.user.${userId}.subjects`]: JSON.stringify({ v: { ciphertext: 'old' } }),
-  'aurora.app.settings': JSON.stringify({
-    v: {
-      areas: { studies: true, habits: true },
-      prefs: {
-        studyGoalMin: 120,
-        trash: [
-          { id: 'study-trash', records: [{ collection: 'subjects', key: 'old-subject' }] },
-          { id: 'other-trash', records: [{ collection: 'tasks', key: 'old-task' }] },
-        ],
-      },
-    },
-    t: 10,
-  }),
-});
-purgeRemovedStudyDataFromBrowserStorage(removedStudyStorage, userId);
-assert.equal(removedStudyStorage.getItem('aurora.app.subjects'), null);
-assert.equal(removedStudyStorage.getItem('aurora.app.sessions'), null);
-assert.equal(removedStudyStorage.getItem('aurora.app.timer'), null);
-assert.equal(removedStudyStorage.getItem(`aurora.user.${userId}.subjects`), null);
-const cleanedSettings = JSON.parse(removedStudyStorage.getItem('aurora.app.settings'));
-assert.deepEqual(cleanedSettings.v.areas, { habits: true });
-assert.equal(Object.hasOwn(cleanedSettings.v.prefs, 'studyGoalMin'), false);
-assert.deepEqual(cleanedSettings.v.prefs.trash, [
-  { id: 'other-trash', records: [{ collection: 'tasks', key: 'old-task' }] },
-]);
-
-assert.throws(
-  () => purgeRemovedStudyDataFromBrowserStorage(new MemoryStorage({
-    'aurora.app.settings': '{invalid',
-    'aurora.app.subjects': JSON.stringify({ v: [{ id: 'preserve-on-error' }] }),
-  }), userId),
-  /nenhuma cópia foi apagada/,
-);
 for (const removedSlice of ['subjects', 'sessions', 'timer', 'studySessions', 'studyTimer']) {
   assert.equal(containsRemovedStudyData({ [removedSlice]: [] }), true);
 }

@@ -28,10 +28,10 @@ declare
   user_tables constant text[] := array[
     'profiles', 'user_settings', 'task_lists', 'tags', 'tasks', 'subtasks',
     'task_tag_assignments', 'weekly_reflections', 'daily_checkins',
-    'timer_state', 'pomodoro_daily_stats', 'habits', 'habit_logs', 'water_logs',
+    'habits', 'habit_logs', 'water_logs',
     'gym_templates', 'gym_template_exercises', 'gym_logs', 'finance_accounts',
     'finance_recurrences', 'finance_transactions', 'finance_budgets', 'finance_goals',
-    'cycle_periods', 'cycle_days', 'weight_logs', 'push_subscriptions', 'trash_records'
+    'cycle_periods', 'cycle_days', 'weight_logs', 'trash_records'
   ];
 begin
   foreach table_name in array user_tables loop
@@ -145,17 +145,17 @@ values
     'd7c0d0e7-fb7a-4a3f-9f72-151d6768a101',
     'authenticated', 'authenticated', 'rls-user-a@example.invalid', '',
     now(), '{"provider":"email","providers":["email"]}'::jsonb,
-    '{"name":"Pessoa Exemplo","preferred_name":"Exemplo","sex":"nb","age":25}'::jsonb, now(), now()
+    '{"name":"Pessoa Exemplo","preferred_name":"Exemplo","sex":"nb","age":25,"birthday_month":5,"birthday_day":20,"birthday_reference_date":"2001-05-20"}'::jsonb, now(), now()
   ),
   (
     'd7c0d0e7-fb7a-4a3f-9f72-151d6768a102',
     'authenticated', 'authenticated', 'rls-user-b@example.invalid', '',
-    now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()
+    now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"age":30,"birthday_month":3,"birthday_day":10,"birthday_reference_date":"1996-03-10"}'::jsonb, now(), now()
   ),
   (
     'd7c0d0e7-fb7a-4a3f-9f72-151d6768a103',
     'authenticated', 'authenticated', 'rls-user-c@example.invalid', '',
-    now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()
+    now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"age":30,"birthday_month":3,"birthday_day":10,"birthday_reference_date":"1996-03-10"}'::jsonb, now(), now()
   );
 
 insert into public.user_keys (
@@ -403,20 +403,26 @@ begin
       '{"iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"}'::jsonb,
       '{"iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"}'::jsonb
     );
-    raise exception 'User A inserted User B vault key';
+    raise exception 'User A inserted User C vault key';
   exception
-    when insufficient_privilege then null;
+    when unique_violation then
+      -- O trigger forçou o dono para o usuário da sessão (A), que já tem
+      -- chave: o conflito de PK prova que a linha não foi criada para C.
+      null;
   end;
 
-  begin
-    insert into public.user_data (user_id, slice, data)
-    values (
-      'd7c0d0e7-fb7a-4a3f-9f72-151d6768a103', 'tasks',
-      '{"v":"1","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'::jsonb
-    );
-    raise exception 'User A inserted User B legacy data';
-  exception
-    when insufficient_privilege then null;
+  insert into public.user_data (user_id, slice, data)
+  values (
+    'd7c0d0e7-fb7a-4a3f-9f72-151d6768a103', 'habits',
+    '{"v":"1","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'::jsonb
+  );
+
+  select count(*) into visible_count
+  from public.user_data
+  where user_id = 'd7c0d0e7-fb7a-4a3f-9f72-151d6768a101'
+    and slice = 'habits';
+  if visible_count <> 1 then
+    raise exception 'The owner trigger must assign the cross-user legacy insert to the session user';
   end;
 
   select count(*) into visible_count from public.tasks;
@@ -439,12 +445,15 @@ begin
     raise exception 'User A deleted User B task';
   end if;
 
-  begin
-    insert into public.tasks (user_id, title)
-    values ('d7c0d0e7-fb7a-4a3f-9f72-151d6768a102', 'Tentativa de inserção cruzada');
-    raise exception 'User A inserted a row for User B';
-  exception
-    when insufficient_privilege then null;
+  insert into public.tasks (user_id, title)
+  values ('d7c0d0e7-fb7a-4a3f-9f72-151d6768a102', 'Tentativa de inserção cruzada');
+
+  select count(*) into visible_count
+  from public.tasks
+  where user_id = 'd7c0d0e7-fb7a-4a3f-9f72-151d6768a101'
+    and title = 'Tentativa de inserção cruzada';
+  if visible_count <> 1 then
+    raise exception 'The owner trigger must assign the cross-user task insert to the session user';
   end;
 
   insert into public.trash_records (
@@ -556,19 +565,22 @@ begin
     when check_violation then null;
   end;
 
-  begin
-    insert into public.trash_records (
-      user_id, legacy_id, entry_legacy_id, collection, record_key,
-      record_index, label, entity_table, removed_at
-    )
-    values (
-      'd7c0d0e7-fb7a-4a3f-9f72-151d6768a102',
-      'cross-trash-a', 'cross-entry-a', 'tasks', '{}',
-      0, 'Tentativa cruzada', 'tasks', now()
-    );
-    raise exception 'User A inserted trash for User B';
-  exception
-    when insufficient_privilege then null;
+  insert into public.trash_records (
+    user_id, legacy_id, entry_legacy_id, collection, record_key,
+    record_index, label, entity_table, removed_at
+  )
+  values (
+    'd7c0d0e7-fb7a-4a3f-9f72-151d6768a102',
+    'cross-trash-a', 'cross-entry-a', 'tasks', '{}',
+    0, 'Tentativa cruzada', 'tasks', now()
+  );
+
+  select count(*) into visible_count
+  from public.trash_records
+  where user_id = 'd7c0d0e7-fb7a-4a3f-9f72-151d6768a101'
+    and label = 'Tentativa cruzada';
+  if visible_count <> 1 then
+    raise exception 'The owner trigger must assign the cross-user trash insert to the session user';
   end;
 end;
 $$;

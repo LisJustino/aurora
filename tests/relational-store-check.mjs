@@ -210,13 +210,13 @@ const rlsIsolationTest = await readFile(
 );
 assert.match(rlsIsolationTest, /valid-trash-a/i);
 assert.match(rlsIsolationTest, /when check_violation/i);
-assert.match(rlsIsolationTest, /User A inserted trash for User B/i);
+assert.match(rlsIsolationTest, /The owner trigger must assign the cross-user trash insert to the session user/i);
 assert.match(rlsIsolationTest, /Anonymous users read user_keys/i);
 assert.match(rlsIsolationTest, /Anonymous users read user_data/i);
 assert.match(rlsIsolationTest, /User A read User B vault key/i);
 assert.match(rlsIsolationTest, /User A read User B legacy data/i);
-assert.match(rlsIsolationTest, /User A inserted User B vault key/i);
-assert.match(rlsIsolationTest, /User A inserted User B legacy data/i);
+assert.match(rlsIsolationTest, /User A inserted User C vault key/i);
+assert.match(rlsIsolationTest, /The owner trigger must assign the cross-user legacy insert to the session user/i);
 assert.match(rlsIsolationTest, /masturbation_activity, sex_toys_used,[\s\S]*libido_level, orgasm_occurred, orgasm_count/i);
 assert.match(rlsIsolationTest, /'2026-03-01', array\['concentration', 'memory'\], array\['interaction', 'interaction-helped'\],[\s\S]*true, true, true, 'high', true, 2/i);
 assert.match(rlsIsolationTest, /The social options constraint accepted an unknown value/i);

@@ -129,11 +129,7 @@ function showAccountDataLoadError(root, error, user) {
 async function continueAuthenticatedAurora(root, user) {
   preloadInitialRouteModule();
   try {
-    const [{ purgeRemovedStudyDataFromBrowserStorage }] = await Promise.all([
-      import('../features/backup/removed-study-data.js'),
-      loadAccountData(),
-    ]);
-    purgeRemovedStudyDataFromBrowserStorage(window.localStorage, user.id);
+    await loadAccountData();
     initializeBirthdayFromMetadata(user);
   } catch (error) {
     console.error('Aurora: a conta foi autenticada, mas os dados protegidos não puderam ser carregados.', error);
