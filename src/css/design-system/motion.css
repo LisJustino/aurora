@@ -35,6 +35,30 @@
   animation: home-completion-glow var(--motion-glow-duration) var(--ease-standard) both;
 }
 
+/* Entrada da landing: um unico momento, com ease-out exponencial a partir do estado visivel. */
+.landing-marketing .public-hero h1,
+.landing-marketing .landing-hero-lead,
+.landing-marketing .landing-hero-actions,
+.landing-marketing .landing-proof-list {
+  animation: landing-hero-in var(--duration-slow) var(--ease-decelerate) both;
+}
+.landing-marketing .landing-hero-lead { animation-delay: 70ms; }
+.landing-marketing .landing-hero-actions { animation-delay: 140ms; }
+.landing-marketing .landing-proof-list { animation-delay: 210ms; }
+@keyframes landing-hero-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-marketing .public-hero h1,
+  .landing-marketing .landing-hero-lead,
+  .landing-marketing .landing-hero-actions,
+  .landing-marketing .landing-proof-list { animation: none; }
+}
+:root[data-motion="reduce"] .landing-marketing .public-hero h1,
+:root[data-motion="reduce"] .landing-marketing .landing-hero-lead,
+:root[data-motion="reduce"] .landing-marketing .landing-hero-actions,
+:root[data-motion="reduce"] .landing-marketing .landing-proof-list { animation: none; }
+
 @keyframes task-check-pop {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.08); }

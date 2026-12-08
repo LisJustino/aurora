@@ -2998,6 +2998,79 @@
     padding-inline: var(--space-4);
   }
 }
+/* Entrada do auth: um unico momento orquestrado, do painel ao formulario. */
+.account-gate.is-public-account > .account-intro h2,
+.account-gate.is-public-account .account-intro-description,
+.account-gate.is-public-account .account-intro-art,
+.account-gate.is-public-account > .account-card > h1,
+.account-gate.is-public-account > .account-card > .account-description,
+.account-gate.is-public-account .account-form > * {
+  animation: account-enter var(--duration-slow) var(--ease-decelerate) both;
+}
+.account-gate.is-public-account .account-intro-description {
+  animation-delay: 60ms;
+}
+.account-gate.is-public-account .account-intro-art {
+  animation-delay: 120ms;
+}
+.account-gate.is-public-account > .account-card > .account-description {
+  animation-delay: 60ms;
+}
+.account-gate.is-public-account .account-form > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.account-gate.is-public-account .account-form > :nth-child(3) {
+  animation-delay: 130ms;
+}
+.account-gate.is-public-account .account-form > :nth-child(n + 4) {
+  animation-delay: 180ms;
+}
+@keyframes account-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-gate.is-public-account > .account-intro h2,
+  .account-gate.is-public-account .account-intro-description,
+  .account-gate.is-public-account .account-intro-art,
+  .account-gate.is-public-account > .account-card > h1,
+  .account-gate.is-public-account > .account-card > .account-description,
+  .account-gate.is-public-account .account-form > * {
+    animation: none;
+  }
+}
+:root[data-motion="reduce"] .account-gate.is-public-account > .account-intro h2,
+:root[data-motion="reduce"]
+  .account-gate.is-public-account
+  .account-intro-description,
+:root[data-motion="reduce"] .account-gate.is-public-account .account-intro-art,
+:root[data-motion="reduce"]
+  .account-gate.is-public-account
+  > .account-card
+  > h1,
+:root[data-motion="reduce"]
+  .account-gate.is-public-account
+  > .account-card
+  > .account-description,
+:root[data-motion="reduce"] .account-gate.is-public-account .account-form > * {
+  animation: none;
+}
+
+/* Foco visivel do auth com a mesma geometria do app. */
+.account-gate.is-public-account .account-field input:focus-visible {
+  outline: var(--focus-ring-width) solid
+    color-mix(in srgb, var(--accent) 42%, transparent);
+  outline-offset: 0;
+}
+.account-gate.is-public-account
+  .account-field
+  input[aria-invalid="true"]:focus-visible {
+  outline-color: var(--bad);
+}
+
 .account-page .account-gate.is-public-account > .account-card {
   grid-column: 2;
   grid-row: 1;

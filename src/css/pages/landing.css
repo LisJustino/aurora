@@ -392,17 +392,19 @@ html:has(.landing-marketing) {
   max-width: 11ch;
   margin: var(--space-3) 0 0;
   color: var(--ink);
-  font-family: var(--font-h);
+  font-family: var(--font-editorial);
   font-size: var(--text-landing-hero);
   font-style: normal;
-  font-weight: var(--weight-bold);
+  font-weight: var(--font-editorial-weight);
   letter-spacing: var(--tracking-editorial);
-  line-height: 1.08;
+  line-height: var(--leading-editorial);
+  font-variation-settings: "opsz" 48;
+  text-wrap: balance;
 }
 
 .landing-marketing .public-hero h1 em,
 .landing-marketing .landing-final-cta h2 em {
-  color: var(--brand-ink);
+  color: var(--ink);
   font-style: italic;
 }
 
@@ -486,7 +488,8 @@ html:has(.landing-marketing) {
   max-width: 22ch;
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-h);
+  font-family: var(--font-editorial);
+  font-variation-settings: "opsz" 40;
   font-size: var(--text-landing-section);
   font-style: normal;
   font-weight: var(--weight-bold);
