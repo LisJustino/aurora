@@ -162,7 +162,7 @@ export function renderHabitsView(dependencies) {
     'page-title': h`${areaPageTitle(
       'habitos',
       'Hábitos',
-      h`<button type="button" class="btn sm primary" data-action="habit-new">${icon('plus', 16)}Novo hábito</button>`,
+      h`<button type="button" class="btn primary" data-action="habit-new">${icon('plus', 16)}Novo hábito</button>`,
     )}`.s,
     'water-tracker': !hasActiveWaterHabit && waterTodayMl > 0 ? waterSummary().s : '',
     'habit-dashboard-class': live.length ? 'has-week' : '',

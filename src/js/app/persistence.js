@@ -185,13 +185,28 @@ export const Persist = {
               ? error.message.replace(/^Não foi possível salvar as alterações na conta\.\s*/, '').slice(0, 200)
               : '';
           if (isVersionConflict) {
+            const conflictSlices = this.offlineQueuedSlices.size ? [...this.offlineQueuedSlices] : SLICES;
+            const conflictSnapshot = {};
+            for (const slice of conflictSlices) {
+              if (this.pendingSnapshot && Object.hasOwn(this.pendingSnapshot, slice)) {
+                conflictSnapshot[slice] = this.pendingSnapshot[slice];
+              }
+            }
+            if (Object.keys(conflictSnapshot).length) {
+              ui.offlineConflict = {
+                slices: Object.keys(conflictSnapshot),
+                snapshot: conflictSnapshot,
+                savedAt: Date.now(),
+              };
+            } else {
+              syncState.conflicts.add('account');
+            }
             if (this.confirmedState && sameJsonValue(S, this.pendingSnapshot)) {
               setS(JSON.parse(JSON.stringify(this.confirmedState)));
             }
             this.offlineQueuedCount = 0;
             this.offlineQueuedSlices.clear();
             void clearOfflinePending(this.userId);
-            syncState.conflicts.add('account');
           } else {
             const failedSlices = [...syncState.failed].filter((slice) => SLICES.includes(slice));
             failedSlices.forEach((slice) => this.offlineQueuedSlices.add(slice));

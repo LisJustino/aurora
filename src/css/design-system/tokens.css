@@ -74,7 +74,7 @@
   --border-card: color-mix(in srgb, var(--p) 14%, rgba(31, 29, 27, .07));
   --border-chip: var(--line);
   --border-hover: color-mix(in srgb, var(--accent) 34%, var(--line));
-  --ring: color-mix(in srgb, var(--p) 62%, #fff);
+  --ring: var(--accent);
   --focus-soft: color-mix(in srgb, var(--p) 20%, transparent);
   --focus: color-mix(in srgb, var(--accent) 82%, var(--ink));
   --focus-ring-width: 3px;
@@ -97,11 +97,6 @@
   --priority-low: #3f7f93;
 
   /* Superfícies públicas / prévias */
-  --public-hero-start: var(--bg);
-  --public-hero-end: var(--surface);
-  --public-hero-ink: var(--ink);
-  --public-hero-accent: var(--accent);
-  --public-hero-button-ink: var(--on-btn);
   --preview-phone-frame: #51444e;
   --preview-phone-dark: #211d22;
 
@@ -301,6 +296,8 @@
   --border-card: color-mix(in srgb, var(--p) 14%, color-mix(in srgb, var(--ink) 8%, transparent));
   --border-chip: rgba(242, 236, 228, 0.14);
   --accent: color-mix(in srgb, var(--p) 74%, #fff);
+  --btn: var(--accent);
+  --on-btn: #2a121d;
   --soft: color-mix(in srgb, var(--p) 15%, var(--surface));
   --soft2: color-mix(in srgb, var(--p) 24%, var(--surface));
   --ring: color-mix(in srgb, var(--p) 74%, #fff);
@@ -313,11 +310,11 @@
   --warn-soft: #332717;
   --bad: #f2959e;
   --bad-soft: #361f24;
-  --area-plan: color-mix(in srgb, var(--pd) 35%, white);
+  --area-plan: var(--accent);
   --area-habits: #b6baff;
   --area-water: #72c7d8;
   --area-finances: #8fcea0;
-  --area-cycle: #d997bd;
+  --area-cycle: #ec7fb8;
   --priority-low: #8ccddd;
   --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
   --hero-home: color-mix(in srgb, var(--p) 8%, var(--surface));
@@ -356,6 +353,8 @@
     --border-card: color-mix(in srgb, var(--p) 14%, color-mix(in srgb, var(--ink) 8%, transparent));
     --border-chip: rgba(242, 236, 228, 0.14);
     --accent: color-mix(in srgb, var(--p) 74%, #fff);
+    --btn: var(--accent);
+    --on-btn: #2a121d;
     --soft: color-mix(in srgb, var(--p) 15%, var(--surface));
     --soft2: color-mix(in srgb, var(--p) 24%, var(--surface));
     --ring: color-mix(in srgb, var(--p) 74%, #fff);
@@ -368,11 +367,11 @@
     --warn-soft: #332717;
     --bad: #f2959e;
     --bad-soft: #361f24;
-    --area-plan: color-mix(in srgb, var(--pd) 35%, white);
+    --area-plan: var(--accent);
     --area-habits: #b6baff;
     --area-water: #72c7d8;
     --area-finances: #8fcea0;
-    --area-cycle: #d997bd;
+    --area-cycle: #ec7fb8;
     --priority-low: #8ccddd;
     --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
     --hero-home: color-mix(in srgb, var(--p) 8%, var(--surface));
@@ -406,20 +405,35 @@
   --focus: #542135;
   --ring: #6f2845;
   --area-habits: #5e63aa;
+  --area-plan: var(--accent);
+  --area-cycle: var(--accent);
+  --area-water: #00586e;
+  --area-finances: #276b4d;
+  --ok: #276b4d;
+  --warn: #855000;
+  --bad: #a62836;
   --priority-low: #17596b;
 }
 
 :root[data-theme="dark"][data-contrast="high"] {
-  --muted: #f2e9ef;
+  --muted: #c9bcc4;
   --line: #c4b4bf;
   --line-strong: #eee0e9;
   --border-card: var(--line);
   --border-chip: var(--line-strong);
   --accent: #f5c0d2;
-  --btn: #a94f71;
+  --btn: var(--accent);
+  --on-btn: #2a121d;
   --focus: #fff;
   --ring: #f5c0d2;
   --area-habits: #c5c8ff;
+  --area-plan: var(--accent);
+  --area-cycle: var(--accent);
+  --area-water: #7dd3e8;
+  --area-finances: #8bd0a6;
+  --ok: #8bd0a6;
+  --warn: #f0bf76;
+  --bad: #f2959e;
   --priority-low: #a6e7f5;
 }
 

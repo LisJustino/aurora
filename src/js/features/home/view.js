@@ -38,14 +38,13 @@ export function renderHomeView(model, renderers) {
     calendarEventsList,
     taskRow,
   } = renderers;
-  const calendarEventProgress = daySummary.calendarEvents || { done: 0, total: 0, pending: 0 };
   const todayTotal = daySummary.tasks.total;
   const todayDone = daySummary.tasks.done;
   const todayPercent = todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0;
 
   const primaryBlocks = {
     summary:
-      // O resumo repete os números do bloco de hoje; só aparece quando esse bloco está oculto.
+      // O resumo só aparece quando o bloco de hoje está oculto; os números ficam só no bento.
       showHomeBlock('summary') && !showHomeBlock('today')
         ? h`<section class="home-day-summary card"
               aria-labelledby="home-day-summary-title">
@@ -73,61 +72,6 @@ export function renderHomeView(model, renderers) {
                       aria-label="Tarefa sem prazo: ${inbox[0].title}"><span><small>SEM PRAZO · ${inbox.length} ${inbox.length === 1 ? 'PENDENTE' : 'PENDENTES'}</small><b>${inbox[0].title}</b></span>${icon('chevRight', 16)}</button></div>`
                     : h`<p class="home-day-next-task is-empty">Nenhuma tarefa atrasada ou para hoje.</p>`
           }
-          <div class="home-day-chips" role="group" aria-label="Resumo das áreas de hoje">
-            <a class="home-day-chip home-day-chip--plan" href="/planejar"
-              aria-label="Tarefas, ${daySummary.tasks.done} de ${daySummary.tasks.total} feitas">
-              <span class="home-day-chip-count"
-                aria-hidden="true">${daySummary.tasks.done}/${daySummary.tasks.total}</span><span
-                class="home-day-chip-copy">Tarefas</span>
-            </a>
-            ${
-              calendarEventProgress.total
-                ? h`<a class="home-day-chip home-day-chip--plan" href="/planejar"
-                  aria-label="Agenda Google, ${calendarEventProgress.done} de ${calendarEventProgress.total} eventos concluídos, ${calendarEventProgress.pending} pendentes">
-              <span class="home-day-chip-count" aria-hidden="true">${calendarEventProgress.done}/${calendarEventProgress.total}</span><span
-                class="home-day-chip-copy">Agenda Google</span>
-            </a>`
-                : ''
-            }
-            ${
-              daySummary.habits
-                ? h`<a class="home-day-chip home-day-chip--habits" href="/habitos"
-                  aria-label="Hábitos, ${daySummary.habits.done} de ${daySummary.habits.total} feitos, ${daySummary.habits.remaining} faltando">
-              <span class="home-day-chip-count"
-                aria-hidden="true">${daySummary.habits.done}/${daySummary.habits.total}</span><span
-                class="home-day-chip-copy">Hábitos <small>${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : daySummary.habits.total ? 'Tudo feito' : 'Sem hábitos hoje'}</small></span>
-            </a>`
-                : ''
-            }
-            ${
-              daySummary.water
-                ? h`<a class="home-day-chip home-day-chip--water" href="/habitos"
-                  aria-label="Água, ${daySummary.water.total.toLocaleString('pt-BR')} de ${daySummary.water.goal.toLocaleString('pt-BR')} mililitros">
-              <span class="home-day-chip-count" aria-hidden="true">${daySummary.water.percent}%</span><span
-                class="home-day-chip-copy">Água <small>${daySummary.water.total.toLocaleString('pt-BR')} / ${daySummary.water.goal.toLocaleString('pt-BR')} mL</small></span>
-            </a>`
-                : ''
-            }
-            ${
-              daySummary.cycle
-                ? h`<a class="home-day-chip home-day-chip--cycle" href="/ciclo"
-                  aria-label="${daySummary.cycle.day === null ? 'Ciclo, dia não calculado' : `Ciclo, dia ${daySummary.cycle.day} do ciclo`}">
-              <span class="home-day-chip-count" aria-hidden="true">${daySummary.cycle.day ?? '—'}</span><span
-                class="home-day-chip-copy">Ciclo</span>
-            </a>`
-                : ''
-            }
-            ${
-              daySummary.balance
-                ? h`<a class="home-day-chip home-day-chip--balance" href="/financas"
-                  aria-label="${daySummary.balance.hidden ? 'Saldo atual nas contas oculto' : `Saldo atual nas contas: ${brl(daySummary.balance.cents)}`}">
-              <span class="home-day-chip-count"
-                aria-hidden="true">${daySummary.balance.hidden ? '••••' : brl(daySummary.balance.cents)}</span><span
-                class="home-day-chip-copy">Saldo</span>
-            </a>`
-                : ''
-            }
-          </div>
           ${
             financeUpcoming
               ? h`<a class="home-day-upcoming${financeUpcoming.overdue ? ' has-overdue' : ''}" href="/financas"
@@ -145,11 +89,11 @@ export function renderHomeView(model, renderers) {
             class="type-editorial-title">Qual é o próximo passo<i>?</i></h2><p
             id="home-quick-help">${
               daySummary.balance && daySummary.water
-                ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas, gastos (“café 12,50”) e água (“água 300ml”).'
+                ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas, gastos (“café 12,50”) e água (“água 300ml”). “tarefa:” no começo força uma tarefa.'
                 : daySummary.balance
-                  ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e gastos como “café 12,50”.'
+                  ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e gastos como “café 12,50”. “tarefa:” no começo força uma tarefa.'
                   : daySummary.water
-                    ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e “água 300ml”.'
+                    ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e “água 300ml”. “tarefa:” no começo força uma tarefa.'
                     : 'Escreva e aperte Enter. Entende “amanhã 14h”, “!” para prioridade alta e #etiquetas.'
             }</p></div></div>
           <form class="home-quick-form" data-form="home-quick-task">
@@ -276,7 +220,7 @@ export function renderHomeView(model, renderers) {
       : '',
     habits: showHomeBlock('habits') ? h`<div class="home-habits-block">${homeHabitCheckins(false)}</div>` : '',
   };
-  const orderedBlocks = (homeBlockOrder || ['summary', 'today', 'habits', 'quick']).map(
+  const orderedBlocks = (homeBlockOrder || ['quick', 'today', 'habits', 'summary']).map(
     (id) => primaryBlocks[id] || '',
   );
 

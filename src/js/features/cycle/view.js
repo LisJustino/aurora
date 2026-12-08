@@ -590,7 +590,7 @@ export function renderCycleView({
               : h`<p class="cycle-day-summary">${st.set.has(sel) ? 'Este dia faz parte de um período registrado. Se quiser, use o Registro rápido ou abra o registro completo.' : hasCycleHistory ? 'Nenhum registro ainda neste dia. Use o Registro rápido para marcar fluxo, energia ou sinais.' : 'Ainda não há registro neste dia. Use o Registro rápido para começar.'}</p>`
           }
         </div>
-        <details class="cycle-quick-details" id="d-cycle-quick" ${ui.openDetails['cycle-quick'] ? raw('open') : ''}>
+        <details class="cycle-quick-details" id="d-cycle-quick" ${(ui.openDetails['cycle-quick'] ?? sel === tdy) ? raw('open') : ''}>
         <summary><span>Registro rápido</span>${icon('chevDown', 16)}</summary>
         <div class="cycle-quick-flow" role="group" aria-label="Fluxo do dia">
           <span class="cycle-quick-label">Fluxo do dia</span>

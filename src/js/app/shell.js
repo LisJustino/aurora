@@ -190,26 +190,16 @@ export function shell(body) {
           : ''
       }`;
   const quickActionsHeading = isFinanceRoute ? 'Ações de Finanças' : 'Criar rapidamente';
-  const quickActions = h`<div class="nav-quick-control${isFinanceRoute ? ' finance-quick-control' : ''}">
-    <button type="button" class="nav-quick-trigger iconbtn${isFinanceRoute ? ' finance-fab-trigger' : ''}"
+  const quickActions = h`<div class="nav-quick-control">
+    <button type="button" class="nav-quick-trigger iconbtn"
       data-action="quick-actions-toggle" title="Criar" aria-label="Ações rápidas"
       aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu">${icon('plus', 20)}</button>
-    <div class="quick-actions-menu${isFinanceRoute ? ' finance-quick-actions-menu' : ''}" id="quick-actions-menu"
+    <div class="quick-actions-menu" id="quick-actions-menu"
       role="group" aria-label="${quickActionsHeading}" ${ui.quickActionsOpen ? '' : raw('hidden')}><p
       class="quick-actions-heading">${quickActionsHeading}</p>${quickActionItems}</div>
   </div>`;
-  // Em Finanças o menu fica na camada do botão flutuante (desktop); no celular o "+" do topo abre esse mesmo menu.
-  const headerQuickActions = isFinanceRoute
-    ? h`<button type="button" class="nav-quick-trigger iconbtn finance-header-trigger"
-      data-action="quick-actions-toggle" title="Criar" aria-label="Ações rápidas"
-      aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu">${icon('plus', 20)}</button>`
-    : quickActions;
-  const financeQuickActionsBackdrop =
-    isFinanceRoute && ui.quickActionsOpen
-      ? h`<button type="button" class="finance-actions-backdrop" data-action="quick-actions-toggle"
-        aria-label="Fechar ações financeiras"></button>`
-      : '';
-  const financeQuickActionsLayer = isFinanceRoute ? h`${financeQuickActionsBackdrop}${quickActions}` : '';
+  // O menu "+" é o mesmo em todas as rotas: fica no cabeçalho e abre logo abaixo dele.
+  const headerQuickActions = quickActions;
   const hasOverflow = overflowItems.length > 0;
   const overflowCurrent = overflowItems.some(({ id }) => isCurrent(id));
   const accountAppearance = normalizeProfileAppearance(S.settings.prefs.profileAppearance);
@@ -282,7 +272,6 @@ export function shell(body) {
     <header class="topbar">${brandLink}<nav class="nav" id="primary-navigation"
       aria-label="Principal">${navItems}</nav>${profileMenuPanel}<div
       class="header-actions">${headerQuickActions}${modeBtn('iconbtn theme-trigger')}${headerProfileMenu}${headerAccountMenu}</div></header>
-    ${financeQuickActionsLayer}
     <main class="main" id="main" data-route="${ui.route}" tabindex="-1">
       ${feedbackPrompt}
       ${persistenceStatus()}

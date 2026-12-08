@@ -112,7 +112,6 @@
 .demo-app .topbar .nav a[aria-disabled="true"] { cursor: default; }
 .demo-app .topbar .nav a[aria-disabled="true"]:hover { background: transparent; }
 .demo-app .header-actions { margin-left: auto; }
-.demo-main .home-head .home-action:disabled,
 .demo-main button:disabled { opacity: 1; cursor: pointer; }
 .demo-main .chk[aria-disabled="true"],
 .demo-main .task .tt { cursor: default; }
@@ -285,14 +284,6 @@
 
 .public-site.landing-marketing {
   --brand-ink: var(--accent);
-  --public-hero-start: oklch(0.313 0.03 22.2);
-  --public-hero-end: oklch(0.478 0.059 23.9);
-  --public-hero-ink: oklch(0.988 0.008 61.5);
-  --public-hero-ink-muted: color-mix(in oklch, var(--public-hero-ink) 82%, var(--public-hero-start));
-  --public-hero-accent: oklch(0.939 0.034 67.4);
-  --public-hero-line: color-mix(in oklch, var(--public-hero-ink) 14%, transparent);
-  --public-hero-button-ink: oklch(0.355 0.043 23.8);
-  --gradient-public-hero: linear-gradient(135deg, var(--public-hero-start), var(--public-hero-end));
   --landing-on-primary: var(--on-btn);
   --landing-phone-radius: 42px;
   --landing-phone-screen-radius: 34px;
@@ -301,6 +292,17 @@
   width: 100%;
   background: var(--bg);
   color: var(--ink);
+}
+
+/* No escuro o texto sobre --pd continua branco: --on-btn vira escuro com --btn claro. */
+:root[data-theme="dark"] .public-site.landing-marketing {
+  --landing-on-primary: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .public-site.landing-marketing {
+    --landing-on-primary: #fff;
+  }
 }
 
 html:has(.landing-marketing) {
@@ -693,38 +695,14 @@ html:has(.landing-marketing) {
 .landing-marketing .landing-steps-cta { justify-self: start; text-decoration: none; }
 
 .landing-marketing .landing-trust {
-  padding: clamp(var(--space-5), 7vw, var(--space-9));
-  border-radius: var(--r-hero);
-  background: var(--gradient-public-hero);
-  color: var(--public-hero-ink);
+  padding-top: clamp(var(--space-5), 7vw, var(--space-9));
 }
 
 .landing-marketing .landing-trust .public-section-heading h2 { color: var(--public-hero-ink); }
-.landing-trust-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 
-.landing-trust-grid article {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
 
-.landing-trust-grid article > span {
-  display: grid;
-  width: var(--control-lg);
-  height: var(--control-lg);
-  flex: none;
-  place-items: center;
-  border: 1px solid var(--public-hero-line);
-  border-radius: var(--r-control);
-  background: color-mix(in oklch, var(--public-hero-ink) 12%, transparent);
-  color: var(--public-hero-accent);
-}
 
-.landing-marketing .landing-trust-grid h3 { color: var(--public-hero-ink); font-size: var(--text-base); }
-.landing-marketing .landing-trust-grid p { color: var(--public-hero-ink-muted); font-size: var(--text-sm); }
-.landing-trust-privacy { margin: 0; color: var(--public-hero-ink-muted); font-size: var(--text-sm); }
-.landing-trust-privacy a { color: var(--public-hero-ink); text-decoration: underline; text-underline-offset: .15em; }
+.landing-trust-privacy { margin: 0; }
 
 .landing-marketing .landing-faq {
   width: min(100%, var(--reading-width));
@@ -919,8 +897,8 @@ html:has(.landing-marketing) {
 
 @media (width >= 700px) {
   .public-site.landing-marketing {
-    --gut-l: max(var(--space-6), env(safe-area-inset-left, 0px));
-    --gut-r: max(var(--space-6), env(safe-area-inset-right, 0px));
+    --gut-l: max(clamp(20px, 4vw, 52px), env(safe-area-inset-left, 0px));
+    --gut-r: max(clamp(20px, 4vw, 52px), env(safe-area-inset-right, 0px));
   }
 }
 
@@ -1227,7 +1205,7 @@ html:has(.landing-marketing) {
   bottom: 3%;
   left: 12%;
   width: 36%;
-  border-color: color-mix(in srgb, var(--area-finances) 22%, var(--line));
+  border-color: color-mix(in srgb, var(--area-habits) 22%, var(--line));
 }
 
 .preview-finance {
@@ -1341,10 +1319,6 @@ html:has(.landing-marketing) {
   margin-top: var(--space-4);
 }
 
-.public-site .public-hero h1 span {
-  color: var(--public-hero-accent);
-  font-weight: var(--weight-bold);
-}
 
 .public-site .public-hero .public-actions { gap: var(--space-3); }
 
@@ -1361,17 +1335,6 @@ html:has(.landing-marketing) {
   box-shadow: none;
 }
 
-.public-site .public-hero .btn.primary {
-  border-color: transparent;
-  background: var(--public-hero-ink);
-  color: var(--public-hero-button-ink);
-}
-.public-site .public-hero .btn:not(.primary) {
-  border-color: rgb(255 255 255 / 36%);
-  background: rgb(255 255 255 / 8%);
-  color: var(--public-hero-ink);
-}
-.public-site .public-hero .btn:not(.primary):hover { background: rgb(255 255 255 / 16%); }
 
 @media (width < 480px) {
   .public-site .public-hero .public-actions .btn {
@@ -1511,13 +1474,6 @@ html:has(.landing-marketing) {
 }
 .public-site .public-hero .btn:not(.primary):hover { background: var(--surface-soft); }
 
-@media (width <= 700px) {
-  .public-site .public-hero::after {
-    top: 73%;
-    right: -24%;
-    width: 92vw;
-  }
-}
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .public-site .public-hero h1 { color: var(--ink); }
@@ -2209,9 +2165,7 @@ html:has(.landing-marketing) { overflow-x: clip; }
   padding: clamp(var(--space-5), 4vw, var(--space-7));
   border: 1px solid color-mix(in srgb, var(--area-panel-accent) 18%, var(--border-card));
   border-radius: var(--r-hero);
-  background:
-    radial-gradient(640px 300px at 0% 0%, color-mix(in srgb, var(--area-panel-accent) 12%, transparent), transparent 68%),
-    var(--surface-strong);
+  background: var(--surface-strong);
   box-shadow: var(--elev-1), var(--surface-highlight);
 }
 .landing-marketing .landing-tutorial-panel[data-area="habitos"] { --area-panel-accent: var(--area-habits); }
@@ -2254,9 +2208,9 @@ html:has(.landing-marketing) { overflow-x: clip; }
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--area-panel-accent) 14%, var(--line));
+  border: 1px solid var(--line);
   border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--area-panel-accent) 5%, var(--surface-soft));
+  background: var(--surface-soft);
   color: var(--ink);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -2851,11 +2805,9 @@ html:has(.landing-marketing) { overflow-x: clip; }
   align-items: center;
   gap: var(--space-4);
   padding: var(--card-padding);
-  border: 1px solid color-mix(in srgb, var(--area-water) 24%, var(--border-card));
+  border: 1px solid var(--border-card);
   border-radius: var(--r-card);
-  background:
-    radial-gradient(560px 240px at 0% 50%, color-mix(in srgb, var(--area-water) 14%, transparent), transparent 72%),
-    var(--surface-strong);
+  background: var(--surface-strong);
   box-shadow: var(--elev-1), var(--surface-highlight);
 }
 .demo-app .demo-water-main {
@@ -2873,7 +2825,7 @@ html:has(.landing-marketing) { overflow-x: clip; }
     justify-content: space-between;
   }
 }
-.demo-app .demo-water-kicker {
+.demo-app .demo-water-card .demo-water-kicker {
   margin: 0;
   color: var(--area-water);
   font-size: var(--text-xs);
@@ -2923,7 +2875,7 @@ html:has(.landing-marketing) { overflow-x: clip; }
   gap: var(--space-3);
 }
 .demo-app .demo-water-percent {
-  color: var(--area-water);
+  color: var(--ink);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
@@ -2974,7 +2926,7 @@ html:has(.landing-marketing) { overflow-x: clip; }
 
 /* Bento limpo para a tela Hoje da demonstração */
 .demo-app .home-primary {
-  gap: var(--space-5);
+  gap: var(--section-gap);
 }
 .demo-app .main.demo-main .home-dashboard .home-primary > .strip {
   display: grid;

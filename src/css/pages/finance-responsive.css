@@ -275,49 +275,6 @@
   color: var(--muted);
 }
 
-.finance-actions-backdrop {
-  display: none;
-}
-.app:has(> .main[data-route="financas"]) > .finance-actions-backdrop {
-  position: fixed;
-  z-index: calc(var(--z-header) + 1);
-  inset: 0;
-  display: block;
-  width: 100vw;
-  height: 100dvh;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--scrim);
-}
-/* O "+" de Finanças fica no cabeçalho em todas as larguras, como nas outras telas; o menu abre logo abaixo do topo. */
-.app:has(> .main[data-route="financas"]) > .finance-quick-control {
-  position: fixed;
-  z-index: calc(var(--z-header) + 2);
-  top: calc(
-    var(--topbar-height) + env(safe-area-inset-top, 0px) + var(--space-2)
-  );
-  right: max(12px, env(safe-area-inset-right, 0px));
-}
-.app:has(> .main[data-route="financas"])
-  > .finance-quick-control
-  .finance-fab-trigger {
-  display: none;
-}
-.app:has(> .main[data-route="financas"])
-  > .finance-quick-control
-  .finance-quick-actions-menu {
-  top: 0;
-  right: 0;
-  bottom: auto;
-}
-.app:has(> .main[data-route="financas"])
-  > .finance-quick-control
-  .finance-quick-actions-menu
-  .quick-actions-heading {
-  display: none;
-}
-
 /* Cadastro em lote de lançamentos */
 .bulk-entry-text {
   min-height: 190px;

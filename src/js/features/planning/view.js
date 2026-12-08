@@ -43,18 +43,18 @@ export function renderPlanningView({
   const activeView = views.find(([value]) => value === planView) || views[0];
   const headerCta =
     planView === 'listas'
-      ? h`<button type="button" class="btn sm primary" data-action="planning-list-create-open">${icon(
+      ? h`<button type="button" class="btn primary" data-action="planning-list-create-open">${icon(
           'plus',
           16,
         )}Nova lista</button>`
       : planView === 'anual'
-        ? h`<button type="button" class="btn sm primary" data-action="annual-goal-add" data-quarter="">${icon(
+        ? h`<button type="button" class="btn primary" data-action="annual-goal-add" data-quarter="">${icon(
             'plus',
             16,
           )}Nova conquista</button>`
-        : h`<div class="split-btn"><button type="button" class="btn sm primary"
+        : h`<div class="split-btn"><button type="button" class="btn primary"
     data-action="task-new">${icon('plus', 16)}Nova tarefa</button><details class="task-menu split-btn-menu">
-      <summary class="btn sm primary" aria-label="Outras formas de adicionar" title="Outras formas de adicionar">${icon(
+      <summary class="btn primary" aria-label="Outras formas de adicionar" title="Outras formas de adicionar">${icon(
         'chevDown',
         16,
       )}</summary>

@@ -247,6 +247,12 @@
   border-radius: var(--r-control);
   background: var(--hero);
 }
+.fin-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
 .fin-hero .fh-l {
   color: var(--muted);
   font-weight: var(--weight-medium);

@@ -62,17 +62,18 @@ const swipe = async (page, locator, direction) => {
   await page.getByRole('tab', { name: 'Visão geral', exact: true }).waitFor();
   check(await page.evaluate(() => {
     const nav = document.querySelector('.topbar .nav').getBoundingClientRect();
-    const control = document.querySelector('.finance-quick-control');
-    const fab = control?.querySelector('.finance-fab-trigger');
-    const headerTrigger = document.querySelector('.header-actions .finance-header-trigger');
-    const headerBounds = headerTrigger?.getBoundingClientRect();
+    const control = document.querySelector('.header-actions .nav-quick-control');
+    const trigger = document.querySelector('.header-actions .nav-quick-trigger');
+    const triggerBounds = trigger?.getBoundingClientRect();
     return Math.abs(nav.bottom - innerHeight) <= 1
-      && getComputedStyle(control).position === 'fixed'
-      && getComputedStyle(fab).display === 'none'
-      && headerBounds?.width >= 40 && headerBounds.height >= 40
-      && !document.querySelector('.header-actions .nav-quick-control')
+      && !!control
+      && triggerBounds?.width >= 44 && triggerBounds.height >= 44
+      && !document.querySelector('.finance-quick-control')
+      && !document.querySelector('.finance-header-trigger')
+      && !document.querySelector('.finance-fab-trigger')
+      && !document.querySelector('.finance-actions-backdrop')
       && !document.querySelector('.fab-clearance');
-  }), 'atalho de criação no celular fica no cabeçalho sem botão flutuante duplicado');
+  }), 'atalho de criação fica no cabeçalho, igual às outras telas, sem camada fixa nem botão flutuante duplicado');
   check(await page.locator('.fin-section-option').count() === 5
     && await page.getByRole('tab', { name: 'Visão geral', exact: true }).count() === 1
     && await page.getByRole('tab', { name: 'Contas', exact: true }).count() === 1,
@@ -867,21 +868,22 @@ const swipe = async (page, locator, direction) => {
   await page.getByRole('tab', { name: 'Visão geral', exact: true }).click();
   await page.setViewportSize({ width: 320, height: 720 });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Finanças não tem overflow horizontal em 320 px');
-  check(await page.locator('.finance-header-trigger').isVisible()
-    && await page.locator('.finance-fab-trigger').isHidden()
-    && await page.locator('.finance-quick-control').evaluate((control) => getComputedStyle(control).position === 'fixed')
+  check(await page.locator('.header-actions .nav-quick-trigger').isVisible()
+    && !await page.locator('.finance-quick-control').count()
+    && !await page.locator('.finance-header-trigger').count()
+    && !await page.locator('.finance-fab-trigger').count()
     && !await page.locator('.global-quick-fab').count(),
-  'celular mantém o atalho financeiro no cabeçalho sem botão flutuante duplicado');
+  'celular mantém o atalho financeiro no cabeçalho, igual às outras telas, sem botão flutuante duplicado');
   await page.setViewportSize({ width: 1366, height: 768 });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Finanças não tem overflow horizontal em desktop');
-  check(await page.locator('.finance-header-trigger').isVisible()
-    && await page.locator('.finance-fab-trigger').isHidden()
+  check(await page.locator('.header-actions .nav-quick-trigger').isVisible()
+    && !await page.locator('.finance-quick-control').count()
     && !await page.locator('.global-quick-fab').count(),
   'desktop usa o mesmo atalho do cabeçalho, sem botão flutuante');
   await openFinanceQuickActions();
-  check(await page.locator('.finance-actions-backdrop').isVisible()
-    && await page.locator('.finance-quick-actions-menu').isVisible(),
-  'painel flutuante e fundo escurecido aparecem também no desktop');
+  check(!await page.locator('.finance-actions-backdrop').count()
+    && await page.locator('.header-actions .quick-actions-menu').isVisible(),
+  'menu abre no cabeçalho no desktop, sem fundo escurecido');
   await page.keyboard.press('Escape');
   const overviewDesktopLayout = await page.evaluate(() => {
     const categories = document.querySelector('.finance-category-breakdown').getBoundingClientRect();

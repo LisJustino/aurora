@@ -147,7 +147,7 @@ export const SETTINGS_ACTIONS = {
   'home-block-move': (el) => {
     const id = el.dataset.homeBlock,
       direction = Number(el.dataset.direction);
-    if (!HOME_BLOCK_IDS.includes(id) || id === 'today' || ![-1, 1].includes(direction)) return;
+    if (!HOME_BLOCK_IDS.includes(id) || id === 'quick' || ![-1, 1].includes(direction)) return;
     const current = settingsView().prefs.homeLayout.order;
     const index = current.indexOf(id),
       target = index + direction;

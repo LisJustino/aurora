@@ -169,6 +169,9 @@ export function finResumo(accountsSection = '') {
           : h`<p
         class="section-kicker">Mês selecionado</p><b>${cap(ymLabel(ym))}</b><p>O saldo acima é o saldo atual das contas.</p>`
       }</div>
+      <div class="fin-hero-actions"><button type="button" class="btn primary" data-action="quick-action-finance"
+        data-kind="out">${icon('arrowDown', 16)}Nova despesa</button><button type="button" class="btn"
+        data-action="quick-action-finance" data-kind="in">${icon('plus', 16)}Nova receita</button></div>
     </section>
     ${accountsSection}
     ${cur ? finProximos() : ''}

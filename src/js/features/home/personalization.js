@@ -1,10 +1,10 @@
 import { PALETTES } from '../appearance/palettes.js';
 
 export const HOME_BLOCKS = [
+  ['quick', 'Adicionar tarefa', 'Campo rápido para registrar o próximo passo.'],
   ['today', 'Plano de hoje', 'Tarefas pendentes, atrasadas e concluídas.'],
   ['habits', 'Hábitos de hoje', 'Check-ins e acompanhamento da rotina.'],
   ['summary', 'Resumo do dia', 'Tarefas de hoje, atrasadas, sem data e dados das áreas ativas.'],
-  ['quick', 'Adicionar tarefa', 'Campo rápido para registrar o próximo passo.'],
 ];
 
 export const HOME_SHORTCUTS = [
@@ -88,9 +88,9 @@ export function normalizeHomeLayout(value) {
     : HOME_BLOCK_IDS;
   return {
     order: [
-      'today',
-      ...new Set(order.filter((id) => id !== 'today')),
-      ...HOME_BLOCK_IDS.filter((id) => !order.includes(id) && id !== 'today'),
+      'quick',
+      ...new Set(order.filter((id) => id !== 'quick')),
+      ...HOME_BLOCK_IDS.filter((id) => !order.includes(id) && id !== 'quick'),
     ],
     visible: [...new Set(visible)],
   };
