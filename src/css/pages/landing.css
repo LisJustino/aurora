@@ -462,7 +462,7 @@ html:has(.landing-marketing) {
 .landing-proof-list li::before {
   margin-right: var(--space-2);
   color: var(--brand-ink);
-  content: "•";
+  content: "—";
 }
 
 .landing-area-preview img {
@@ -824,10 +824,8 @@ html:has(.landing-marketing) {
 .landing-footer-link-group h2 {
   margin: 0 0 var(--space-1);
   color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
 }
 .landing-footer-link-group a,
 .landing-footer-link-group .landing-footer-link,
@@ -1090,7 +1088,7 @@ html:has(.landing-marketing) {
   border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
   background: var(--soft);
 }
-.demo-task-list .task.is-next .meta::before { content: "→ "; }
+.demo-task-list .task.is-next .meta::before { content: "— "; }
 .demo-task-list .tt { min-width: 0; }
 .demo-task-list .ttl { overflow-wrap: anywhere; }
 .demo-habit-card { display: grid; min-width: 0; align-content: start; gap: var(--space-3); padding: var(--space-4); }
@@ -1660,6 +1658,8 @@ html:has(.landing-marketing) { overflow-x: clip; }
   border-radius: var(--r-pill);
   background: var(--ok-soft);
   color: var(--ok);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
   content: "✓";
 }
 .landing-marketing .landing-tutorial-tab {
@@ -2845,10 +2845,8 @@ html:has(.landing-marketing) { overflow-x: clip; }
 .demo-app .demo-water-card .demo-water-kicker {
   margin: 0;
   color: var(--area-water);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
 }
 .demo-app .demo-water-headline {
   display: flex;
