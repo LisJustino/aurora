@@ -928,8 +928,10 @@ test('captura rápida reconhece datas civis, horário e preserva etiquetas', () 
   equal(parseQuickDate('Revisar tarefa', '2026-11-10').date, '2026-11-10');
   const nextWeek = parseQuickDate('Revisar próxima semana', '2026-11-18');
   equal(nextWeek.title, 'Revisar');
-  equal(nextWeek.date, '2026-11-25');
+  equal(nextWeek.date, '2026-11-23'); // próxima segunda, não daqui a sete dias
   equal(parseQuickDate('Renovar documento 20/11', '2026-11-18').date, '2026-11-20');
+  equal(parseQuickDate('Renovar documento 20/11', '2026-12-05').date, '2027-11-20'); // sem ano e já passou: ano que vem
+  equal(parseQuickDate('Renovar documento 20/11/2026', '2026-12-05').date, '2026-11-20'); // com ano, fica como escrito
   equal(parseQuickDate('Renovar documento 20/11/2027', '2026-11-18').date, '2027-11-20');
   ok(parseQuickDate('Agendar consulta 31/02', '2026-11-18').error);
   ok(parseQuickDate('Agendar consulta 20/11/26', '2026-11-18').error);

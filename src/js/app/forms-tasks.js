@@ -94,20 +94,21 @@ export const TASK_FORMS = {
     });
   },
   'home-quick-task': (f, d) => {
-    const title = String(d.get('title') || '').trim();
+    const rawTitle = String(d.get('title') || '').trim();
+    // “tarefa:” no começo força uma tarefa, mesmo que o texto pareça gasto ou água.
+    const forceTask = /^tarefa:\s*/i.test(rawTitle);
+    const title = forceTask ? rawTitle.replace(/^tarefa:\s*/i, '') : rawTitle;
     if (!title) return toast('Escreva uma tarefa.', 'info');
-    const waterMl = areaOn('habits') ? parseQuickWaterCapture(title) : null;
+    const waterMl = !forceTask && areaOn('habits') ? parseQuickWaterCapture(title) : null;
     if (waterMl && homeQuickWaterHandler?.(waterMl)) {
       requestAnimationFrame(() => $('#home-quick-title-input')?.focus({ preventScroll: true }));
       return;
     }
-    if (
-      areaOn('finances') &&
-      S.finance.accounts.length > 0 &&
-      isLikelyQuickFinanceCapture(title) &&
-      homeQuickFinanceHandler?.(title, { focusSelector: '#home-quick-title-input', silentInvalid: true })
-    ) {
-      return;
+    if (!forceTask && areaOn('finances') && S.finance.accounts.length > 0 && isLikelyQuickFinanceCapture(title)) {
+      const savedFinance = homeQuickFinanceHandler?.(title, { focusSelector: '#home-quick-title-input' });
+      if (savedFinance) return;
+      // Parecia gasto e não validou: o motivo já apareceu no aviso, não vira tarefa.
+      if (homeQuickFinanceHandler) return;
     }
     // Prioridade vem do texto: “!” ou “!alta”, “!baixa”. Compromisso é a etiqueta #compromisso.
     const quick = parseQuickPriority(title);
@@ -128,7 +129,8 @@ export const TASK_FORMS = {
     S.tasks.push(
       mkTask({
         title: parsed.title,
-        dueDate: date.date,
+        // Sem data reconhecida, vai para a caixa de entrada, igual ao lote.
+        dueDate: date.recognized ? date.date : null,
         priority,
         ...(date.time ? { time: date.time } : {}),
         ...(tags.length ? { tags } : {}),
@@ -137,11 +139,15 @@ export const TASK_FORMS = {
     const saved = saveSlices(...slices);
     render();
     if (saved) {
-      const deadline = date.date === today() ? 'hoje' : shortDate(date.date);
-      toast(
-        `${kind === 'appointment' ? 'Compromisso registrado' : 'Tarefa adicionada'} para ${deadline}${date.time ? ` às ${date.time}` : ''}.`,
-        'success',
-      );
+      if (!date.recognized) {
+        toast('Tarefa adicionada à caixa de entrada.', 'success');
+      } else {
+        const deadline = date.date === today() ? 'hoje' : shortDate(date.date);
+        toast(
+          `${kind === 'appointment' ? 'Compromisso registrado' : 'Tarefa adicionada'} para ${deadline}${date.time ? ` às ${date.time}` : ''}.`,
+          'success',
+        );
+      }
       requestAnimationFrame(() => $('#home-quick-title-input')?.focus());
     }
   },

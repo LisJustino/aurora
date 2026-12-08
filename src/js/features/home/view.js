@@ -145,11 +145,11 @@ export function renderHomeView(model, renderers) {
             class="type-editorial-title">Qual é o próximo passo<i>?</i></h2><p
             id="home-quick-help">${
               daySummary.balance && daySummary.water
-                ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas, gastos (“café 12,50”) e água (“água 300ml”).'
+                ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas, gastos (“café 12,50”) e água (“água 300ml”). “tarefa:” no começo força uma tarefa.'
                 : daySummary.balance
-                  ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e gastos como “café 12,50”.'
+                  ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e gastos como “café 12,50”. “tarefa:” no começo força uma tarefa.'
                   : daySummary.water
-                    ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e “água 300ml”.'
+                    ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e “água 300ml”. “tarefa:” no começo força uma tarefa.'
                     : 'Escreva e aperte Enter. Entende “amanhã 14h”, “!” para prioridade alta e #etiquetas.'
             }</p></div></div>
           <form class="home-quick-form" data-form="home-quick-task">

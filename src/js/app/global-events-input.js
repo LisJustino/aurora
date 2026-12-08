@@ -226,21 +226,25 @@ export function registerInputEvents() {
     if (el.id === 'home-quick-title-input') {
       const preview = $('#home-quick-date-preview');
       const rawValue = el.value.trim();
+      // “tarefa:” no começo força uma tarefa: não é gasto nem água.
+      const forceTask = /^tarefa:\s*/i.test(rawValue);
+      const value = forceTask ? rawValue.replace(/^tarefa:\s*/i, '') : rawValue;
       let handledSpecial = false;
-      const waterMl = rawValue && areaOn('habits') ? parseQuickWaterCapture(rawValue) : null;
+      const waterMl = value && !forceTask && areaOn('habits') ? parseQuickWaterCapture(value) : null;
       if (waterMl && preview) {
         preview.textContent = `Hidratação · +${waterMl.toLocaleString('pt-BR')} mL`;
         preview.dataset.kind = 'water';
         handledSpecial = true;
       } else if (
-        rawValue &&
+        value &&
+        !forceTask &&
         areaOn('finances') &&
         S.finance.accounts.length > 0 &&
-        isLikelyQuickFinanceCapture(rawValue)
+        isLikelyQuickFinanceCapture(value)
       ) {
         const outDefaults = recentTransactionDefaults('out');
         const inDefaults = recentTransactionDefaults('in');
-        const parsed = parseQuickFinanceEntry(rawValue, {
+        const parsed = parseQuickFinanceEntry(value, {
           todayIso: today(),
           accounts: S.finance.accounts,
           accountDisplayName,
@@ -262,7 +266,10 @@ export function registerInputEvents() {
         const date = parseQuickDate(el.value, today());
         delete preview.dataset.kind;
         preview.textContent =
-          date.error || `${date.date === today() ? 'Hoje' : longDate(date.date)}${date.time ? ` · ${date.time}` : ''}`;
+          date.error ||
+          (!date.recognized
+            ? 'Sem prazo'
+            : `${date.date === today() ? 'Hoje' : longDate(date.date)}${date.time ? ` · ${date.time}` : ''}`);
       }
       const submit = el.form?.querySelector('button[type="submit"]');
       if (submit) submit.disabled = !rawValue;
