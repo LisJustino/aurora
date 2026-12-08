@@ -43,7 +43,11 @@ export function saveListItemField(input) {
   const field = input.dataset.listItemField;
   const value = input.value.trim().replace(/\s+/g, ' ');
   if (field === 'title') {
-    if (!value) return deleteListItem(task);
+    if (!value) {
+      // Título apagado sem querer: volta o antigo. Apagar é só pelo botão de excluir.
+      input.value = task.title;
+      return;
+    }
     if (value.length > SIMPLE_LIST_LIMITS.item) {
       input.value = task.title;
       return toast(`O item pode ter até ${SIMPLE_LIST_LIMITS.item} caracteres.`, 'info');

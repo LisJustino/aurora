@@ -69,7 +69,8 @@ export const TASK_FORMS = {
     const parsed = parseSimpleListItems(String(data.get('items') || ''));
     if (parsed.error) return fieldError(parsed.error, '[name="items"]');
     const snapshot = snapshotSlices(['tasks']);
-    const firstOrder = S.tasks.filter((task) => task.list === list).length;
+    const firstOrder =
+      S.tasks.reduce((max, task) => (task.list === list ? Math.max(max, task.order ?? 0) : max), -1) + 1;
     parsed.items.forEach((title, index) =>
       S.tasks.push(
         mkTask({
