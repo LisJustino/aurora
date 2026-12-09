@@ -1,0 +1,71 @@
+/* Cabeçalho do app, da demonstração e da landing: mesmo fundo da página,
+   mesma coluna do conteúdo e mesma serifa dos títulos. */
+:root .app > .topbar,
+:root .public-site > .public-topbar {
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* A linha e o fundo só aparecem quando há conteúdo passando por baixo. */
+:root[data-scrolled="true"] .app > .topbar,
+:root[data-scrolled="true"] .public-site > .public-topbar {
+  border-bottom-color: var(--line);
+  background: var(--bg);
+}
+
+:root .topbar .wordmark,
+:root .public-topbar .wordmark {
+  font-family: var(--font-editorial);
+  font-size: var(--text-title);
+  letter-spacing: -.01em;
+}
+
+@media (width >= 900px) {
+  :root .app > .topbar,
+  :root .public-site > .public-topbar {
+    padding-inline: max(
+      var(--header-gutter),
+      calc((100% - var(--content-width)) / 2)
+    );
+  }
+
+  :root .topbar .nav {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  :root .topbar .nav a {
+    border-radius: var(--button-radius);
+  }
+}
+
+.demo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.demo-strip-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.landing-proof {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+:root .landing-hero h1 em {
+  color: inherit;
+}
+
+@media (width < 900px) {
+  .landing-proof { text-align: center; }
+}

@@ -1,9 +1,11 @@
 import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { budgetSettingsFor } from '../features/finance/budget-insights.js';
+import { pk, shiftMonth } from '../utils/dates.js';
+import { cardInvoice as calculateCardInvoice } from '../features/finance/calculations.js';
 import { ACTIONS } from './actions.js';
 import { dlgOpen, requestActionConfirmation } from './dialogs.js';
 import { moneyIn } from './finance-dialogs.js';
-import { accById, isCredit, cardInfo, cardStatements, nextCardDueDate } from './finance-view.js';
+import { accById, isCredit, cardInfo, nextCardDueDate } from './finance-view.js';
 import { moveRecordsToTrash, createTrashRecord, restoreTrashEntry } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
@@ -96,11 +98,20 @@ export function registerFinanceBudgetActions() {
       if (!card || !isCredit(card)) return;
       const info = cardInfo(card),
         sources = S.finance.accounts.filter((account) => !isCredit(account));
+      const shift = ui.finInvoiceShift?.[card.id] || 0;
+      const viewedMonth = shiftMonth(info.ym, shift);
+      const viewedInvoice = calculateCardInvoice(S.finance, card, viewedMonth, { shiftMonth, parseDate: pk });
+      const suggestedCents =
+        viewedInvoice.remainingCents > 0
+          ? Math.min(viewedInvoice.remainingCents, info.used)
+          : info.currentDueCents > 0
+            ? info.currentDueCents
+            : info.used;
       const source = sources.find((account) => account.id === card.linkedAccountId) || sources[0];
       if (source)
         dlgOpen('payinv', {
           cardId: card.id,
-          amount: moneyIn(cardStatements(card).payable[0]?.cents || info.used),
+          amount: moneyIn(suggestedCents),
           from: source.id,
           mode: 'single',
           times: '2',

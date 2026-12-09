@@ -146,9 +146,12 @@ async function main() {
       };
     });
     assert.equal(layout.minHeight, '0px', `${label}: a tela não deve reservar um viewport vazio`);
-    assert.equal(layout.introDisplay, 'none', `${label}: autenticação deve manter foco limpo e centralizado sem coluna decorativa`);
-    if (!layout.isMobile) {
-      assert.ok(layout.cardLeft > 0, `${label}: o formulário deve ficar centralizado no desktop`);
+    if (layout.isMobile) {
+      assert.equal(layout.introDisplay, 'none', `${label}: no celular a autenticação mantém só o formulário`);
+    } else {
+      assert.equal(layout.introDisplay, 'grid', `${label}: no desktop a autenticação mantém o painel editorial do Aurora`);
+      assert.ok(layout.introWidth > 0, `${label}: o painel editorial deve ocupar a coluna da esquerda`);
+      assert.ok(layout.cardLeft > layout.introRight, `${label}: o formulário fica à direita do painel editorial`);
       assert.ok(layout.cardWidth <= 480, `${label}: o formulário deve manter largura de leitura confortável`);
     }
   };
@@ -850,7 +853,7 @@ async function main() {
     await page.getByRole('heading', { name: 'Atualizar senha' }).waitFor();
     assert.equal(await page.title(), 'Atualizar senha | aurora.');
     await page.goto(`${BASE}/demonstracao`);
-    await page.locator('#demo-main').waitFor();
+    await page.locator('.demo-strip').waitFor();
     assert.equal(await page.title(), 'Demonstração | aurora.');
     await page.goto(`${BASE}/planejar`);
     await page.getByRole('heading', { name: 'Entrar na sua conta' }).waitFor();

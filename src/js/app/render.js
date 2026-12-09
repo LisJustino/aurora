@@ -147,7 +147,7 @@ function syncTopbarOffset() {
 function syncHeaderScrollState() {
   if (headerScrollFrame) return;
   headerScrollFrame = requestAnimationFrame(() => {
-    if (window.scrollY > 28) document.documentElement.setAttribute('data-scrolled', 'true');
+    if (window.scrollY > 8) document.documentElement.setAttribute('data-scrolled', 'true');
     else document.documentElement.removeAttribute('data-scrolled');
     syncTopbarOffset();
     headerScrollFrame = 0;
@@ -438,7 +438,7 @@ export function nav(route) {
   if (ui.route === 'config' && nextRoute !== 'config') resetSettingsTabBeforeLeaving();
   const destinationUrl = new URL(requestedPath, location.href);
   const preservedParams = new URLSearchParams(location.search);
-  ['section', 'weight', 'etapa', 'revisao'].forEach((key) => preservedParams.delete(key));
+  ['section', 'weight', 'etapa', 'revisao', 'tela'].forEach((key) => preservedParams.delete(key));
   new URLSearchParams(destinationUrl.search).forEach((value, key) => preservedParams.set(key, value));
   destinationUrl.search = preservedParams.toString();
   const destination = `${destinationUrl.pathname}${destinationUrl.search}${destinationUrl.hash}`;
@@ -847,6 +847,8 @@ export function registerRender() {
         return;
       const link = event.target.closest('a[href^="/"]');
       if (!link || link.dataset.action || link.download || (link.target && link.target !== '_self')) return;
+      // Criar conta e sair da demonstração recarregam a página, fora do app em memória.
+      if (link.dataset.demoExit !== undefined) return;
       const destinationUrl = new URL(link.href);
       if (destinationUrl.origin !== location.origin) return;
       event.preventDefault();

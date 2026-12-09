@@ -16,7 +16,7 @@ export const AREA_GUIDES = {
       {
         icon: 'plus',
         title: 'Captura rápida e botão +',
-        text: 'Anote uma tarefa no campo “Qual é o próximo passo?” ou toque no + no topo para criar tarefa, lista, hábito, água ou lançamento.',
+        text: 'Anote uma tarefa no campo “Qual é o próximo passo?” ou toque no + no topo para criar tarefa, lista, hábito, água ou lançamento. No campo valem “!” para prioridade alta, #etiquetas e “tarefa:” no começo para forçar uma tarefa.',
         where: 'Topo do app → +',
       },
       {

@@ -9,19 +9,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   margin-inline: auto;
-  --app-atmosphere: var(--p);
-  background: radial-gradient(
-    ellipse 85% 360px at 50% 0%,
-    color-mix(in srgb, var(--p) var(--app-glow), transparent),
-    transparent 74%
-  );
 }
-
-.app:has(> .main[data-route="financas"]) { --app-atmosphere: var(--area-finances); }
-.app:has(> .main[data-route="habitos"]) { --app-atmosphere: var(--area-habits); }
-.app:has(> .main[data-route="ciclo"]) { --app-atmosphere: var(--area-cycle); }
-.app:has(> .main[data-route="planejar"]),
-.app:has(> .main[data-route="listas"]) { --app-atmosphere: var(--area-plan); }
 
 .app > .topbar { grid-row: 1; }
 .app > .main { grid-row: 2; }

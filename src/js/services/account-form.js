@@ -85,7 +85,7 @@ function createAccountArt(mode) {
 
 function createAccountIntro(mode = '', brandLink = null) {
   const intro = create('aside', 'account-intro');
-  const eyebrow = create('p', 'account-intro-eyebrow', 'TAREFAS, HÁBITOS, FINANÇAS E CICLO');
+  const eyebrow = create('p', 'account-intro-eyebrow', 'Tarefas, hábitos, finanças e ciclo');
   const introCopies = {
     login: {
       heading: 'Bem-vinda de volta!',
@@ -203,17 +203,7 @@ export function appendLegalConsent(form, { updatedDocuments = false } = {}) {
 
 export function createAccountForm(
   root,
-  {
-    title,
-    description,
-    mode,
-    recoveryKey,
-    email,
-    signupProfile,
-    links = [],
-    includePublicHeader = false,
-    noticeTone = '',
-  },
+  { title, description, mode, email, signupProfile, links = [], includePublicHeader = false, noticeTone = '' },
 ) {
   root.replaceChildren();
   document.title = `${title} | aurora.`;
@@ -242,7 +232,7 @@ export function createAccountForm(
   heading.id = 'account-title';
   heading.tabIndex = -1;
   const detail = create('p', 'account-description', description);
-  const legalEyebrow = mode === 'legal-consent' ? create('p', 'account-legal-eyebrow', 'DOCUMENTOS ATUALIZADOS') : null;
+  const legalEyebrow = mode === 'legal-consent' ? create('p', 'account-legal-eyebrow', 'Documentos atualizados') : null;
   if (mode === 'login') {
     detail.classList.add('account-security-note');
     const icon = document.createElement('span');
@@ -283,45 +273,6 @@ export function createAccountForm(
   }
   if (legalEyebrow) card.append(brand, legalEyebrow, heading, detail);
   else card.append(brand, heading, detail);
-
-  if (recoveryKey) {
-    const instructions = create(
-      'p',
-      'account-security-note',
-      'Guarde esta chave fora do Aurora. Ela só é exibida nesta etapa; você pode copiá-la ou baixar um arquivo para consultar depois. Ela será necessária para recuperar os dados se você redefinir a senha ou usar outro dispositivo.',
-    );
-    const key = create('code', 'account-secret', recoveryKey);
-    const keyActions = create('div', 'account-recovery-key-actions');
-    const copyKey = create('button', 'btn sm', 'Copiar chave');
-    copyKey.type = 'button';
-    const downloadKey = create('button', 'btn sm back', 'Baixar chave');
-    downloadKey.type = 'button';
-    const keyStatus = create('p', 'account-recovery-key-status');
-    keyStatus.setAttribute('role', 'status');
-    keyStatus.setAttribute('aria-live', 'polite');
-    copyKey.addEventListener('click', async () => {
-      try {
-        if (!navigator.clipboard?.writeText) throw new Error('A cópia automática não está disponível.');
-        await navigator.clipboard.writeText(recoveryKey);
-        keyStatus.textContent = 'Chave copiada.';
-      } catch (error) {
-        console.warn('Aurora: não foi possível copiar a chave de recuperação.', error);
-        keyStatus.textContent = 'Não foi possível copiar automaticamente. Selecione e copie a chave exibida.';
-      }
-    });
-    downloadKey.addEventListener('click', () => {
-      const contents = `Chave de recuperação do Aurora\n\n${recoveryKey}\n\nGuarde este arquivo em local seguro.`;
-      const url = URL.createObjectURL(new Blob([contents], { type: 'text/plain;charset=utf-8' }));
-      const link = create('a');
-      link.href = url;
-      link.download = 'aurora-chave-de-recuperacao.txt';
-      link.click();
-      URL.revokeObjectURL(url);
-      keyStatus.textContent = 'Arquivo da chave baixado. Guarde-o em local seguro.';
-    });
-    keyActions.append(copyKey, downloadKey);
-    card.append(instructions, key, keyActions, keyStatus);
-  }
 
   let ageStatus = null;
   if (profileMode) {
@@ -437,20 +388,6 @@ export function createAccountForm(
     rememberSessionLabel.append(rememberSession, rememberSessionCopy);
     form.append(rememberSessionLabel);
   }
-  if (mode === 'setup-vault') createField(form, 'Senha da conta', 'password', 'password', 'current-password');
-  if (mode === 'unlock-password') createField(form, 'Senha da conta', 'password', 'password', 'current-password');
-  if (mode === 'setup-vault' || mode === 'unlock-password')
-    form.elements.password.minLength = LEGACY_PASSWORD_MIN_LENGTH;
-  if (mode === 'unlock-recovery') createField(form, 'Chave de recuperação', 'recoveryKey', 'text', 'off');
-  if (mode === 'confirm-recovery') {
-    const acknowledgement = create('label', 'account-recovery-acknowledgement');
-    const saved = create('input');
-    saved.type = 'checkbox';
-    saved.name = 'recoverySaved';
-    saved.required = true;
-    acknowledgement.append(saved, create('span', '', 'Já guardei a chave de recuperação em um local seguro.'));
-    form.append(acknowledgement);
-  }
   if (mode === 'update-password') {
     createField(form, 'Nova senha', 'password', 'password', 'new-password', '', PASSWORD_REQUIREMENTS_MESSAGE);
     form.elements.password.minLength = PASSWORD_MIN_LENGTH;
@@ -487,11 +424,7 @@ export function createAccountForm(
                 ? 'Enviar instruções'
                 : mode === 'update-password'
                   ? 'Atualizar senha'
-                  : mode === 'setup-vault'
-                    ? 'Criar cofre criptografado'
-                    : mode === 'confirm-recovery'
-                      ? 'Confirmei que guardei'
-                      : 'Confirmar',
+                  : 'Confirmar',
   );
   submit.type = 'submit';
   actions.append(submit);

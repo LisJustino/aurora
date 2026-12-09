@@ -2888,6 +2888,83 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.cc-limit-block {
+  display: grid;
+  gap: var(--space-2);
+}
+.cc-limit-bar {
+  display: flex;
+  gap: var(--space-half);
+}
+.cc-limit-seg {
+  display: block;
+  height: 100%;
+  flex: none;
+  border-radius: inherit;
+}
+.cc-limit-seg--current {
+  background: var(--accent);
+}
+.cc-limit-seg--future {
+  background: color-mix(in srgb, var(--accent) 42%, var(--surface));
+}
+.cc-limit-bar.near .cc-limit-seg--current {
+  background: var(--warn);
+}
+.cc-limit-bar.near .cc-limit-seg--future {
+  background: color-mix(in srgb, var(--warn) 44%, var(--surface));
+}
+.cc-limit-bar.over .cc-limit-seg--current {
+  background: var(--bad);
+}
+.cc-limit-bar.over .cc-limit-seg--future {
+  background: color-mix(in srgb, var(--bad) 44%, var(--surface));
+}
+.cc-limit-breakdown {
+  display: grid;
+  gap: var(--space-1);
+}
+.cc-limit-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cc-limit-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+}
+.cc-limit-dot--current {
+  background: var(--accent);
+}
+.cc-limit-dot--future {
+  background: color-mix(in srgb, var(--accent) 42%, var(--surface));
+}
+.tx-card-limit-preview {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.tx-card-limit-preview small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.tx-card-limit-preview.is-over {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+  background: var(--bad-soft);
+}
+.tx-card-limit-preview.is-over b {
+  color: var(--bad);
+}
 
 /* Fixas visíveis e Balanço anual */
 .finance-fixas-actions {
@@ -3009,22 +3086,6 @@
   display: grid;
   gap: var(--space-1);
   margin-block: var(--space-3);
-}
-@media (width <= 700px) {
-  .main[data-route="financas"] > .page-title:has(.area-page-actions) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: var(--space-2);
-  }
-  .main[data-route="financas"] > .page-title .area-page-extra {
-    grid-column: 2;
-    grid-row: 1;
-    flex-wrap: nowrap;
-  }
-  .main[data-route="financas"] > .page-title .area-page-actions {
-    grid-column: 3;
-    grid-row: 1;
-    width: auto;
-  }
 }
 .finance-accounts-section {
   display: grid;

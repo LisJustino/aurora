@@ -39,7 +39,10 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: .02em;
 }
 .main[data-route="inicio"] > .home-head h1 {
   max-width: none;
@@ -1615,49 +1618,6 @@
   background: color-mix(in srgb, var(--p) 6%, var(--surface));
 }
 
-.demo-app .sample-banner {
-  box-sizing: border-box;
-  min-height: 44px;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-control);
-  background: var(--surface-strong);
-  color: var(--muted);
-  box-shadow: var(--btn-surface-shadow);
-  line-height: var(--leading-tight);
-}
-.demo-app .sample-banner-copy {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.demo-app .sample-banner > .btn {
-  flex: none;
-}
-
-/* No celular o aviso acompanha o fluxo da página: fixo, ele ficava preso ao conteúdo animado e cobria o início da tela. */
-@media (width <= 700px) {
-  .demo-app .sample-banner {
-    gap: var(--space-2);
-    padding-block: var(--space-2);
-    font-size: var(--text-xs);
-  }
-  .demo-app .sample-banner-copy {
-    overflow: visible;
-    text-overflow: clip;
-    white-space: normal;
-  }
-  .demo-app .sample-banner > .btn {
-    padding-inline: var(--space-2);
-    font-size: var(--text-xs);
-  }
-}
-
 .home-day-summary {
   display: grid;
   min-width: 0;
@@ -2045,8 +2005,7 @@
   background: var(--surface-raised);
 }
 
-.main[data-route="inicio"] .home-primary .home-today-card,
-.demo-main[data-route="inicio"] .home-primary .home-today-card {
+.main[data-route="inicio"] .home-primary .home-today-card {
   padding: var(--card-padding);
   border: 1px solid var(--border-card);
   border-radius: var(--r-card);
@@ -2136,8 +2095,7 @@
 
 /* Resumo do dia: no desktop os indicadores dividem a linha em vez de deixar um sozinho embaixo. */
 @media (width > 700px) {
-  .main[data-route="inicio"] .home-dashboard .strip,
-  .demo-app .home-dashboard .strip {
+  .main[data-route="inicio"] .home-dashboard .strip {
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
 }
@@ -2277,10 +2235,14 @@
     flex-wrap: wrap;
     row-gap: var(--space-2);
   }
+  /* A data desce uma linha para a saudação não quebrar no meio. */
   .main[data-route="inicio"] > .home-head .home-head-controls {
-    gap: var(--space-2);
+    display: contents;
   }
   .main[data-route="inicio"] > .home-head .home-head-date {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-self: start;
     padding: var(--space-half) var(--space-2);
     font-size: var(--text-xs);
   }

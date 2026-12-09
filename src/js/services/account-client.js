@@ -18,6 +18,19 @@ export async function getAccountClient() {
   return clientPromise;
 }
 
+// Único ponto de sign-out local do app. Retorna o erro do Supabase (ou null)
+// sem lançar, para cada chamador decidir a mensagem; quem precisa interromper
+// o fluxo pode lançar o erro retornado.
+export async function signOutLocal(client) {
+  if (!client?.auth?.signOut) return new Error('O cliente de contas não está disponível.');
+  try {
+    const { error } = await client.auth.signOut({ scope: 'local' });
+    return error || null;
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+}
+
 export async function requestAccountDeletionWithDetails(client) {
   const { data, error } = await client.functions.invoke('delete-account');
   if (!isAccountDeletionConfirmed(error, data)) {

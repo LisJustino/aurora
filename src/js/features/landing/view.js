@@ -203,9 +203,7 @@ export function landingMarkup() {
                 data-public-action="signup">Criar minha conta grátis</a>
               <a class="landing-hero-secondary" href="${demo}" data-public-action="demo">Testar na demonstração</a>
             </div>
-            <ul class="landing-proof-list" aria-label="Informações rápidas">
-              <li>Grátis, sem cartão</li><li>No navegador ou no celular</li><li>Em português</li>
-            </ul>
+            <p class="landing-proof">Grátis, sem cartão. Em português, no navegador ou no celular.</p>
           </div>
           <div class="landing-hero-visual">
             <div class="landing-area-preview landing-hero-preview">

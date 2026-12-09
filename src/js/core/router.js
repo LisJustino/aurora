@@ -65,8 +65,17 @@ export function routePathFor(value) {
   return `${path}${query ? `?${query}` : ''}`;
 }
 
-export function routeFromLocation(locationLike, availableRoutes, fallbackRoute = 'inicio') {
+// Na demonstração a tela vem em ?tela=, para o endereço continuar em /demonstracao.
+function appUrl(locationLike) {
   const url = new URL(locationLike.href);
+  if (url.pathname !== '/demonstracao') return url;
+  url.pathname = `/${url.searchParams.get('tela') || 'inicio'}`;
+  url.searchParams.delete('tela');
+  return url;
+}
+
+export function routeFromLocation(locationLike, availableRoutes, fallbackRoute = 'inicio') {
+  const url = appUrl(locationLike);
   const hashRoute = locationHashRoute(url);
   const settingsPath = hashRoute ? null : settingsPathForLocation(url);
   const routeValue = hashRoute?.route || settingsPath?.route || locationPathRoute(url) || fallbackRoute;
@@ -220,7 +229,7 @@ export function postSignOutPath(locationLike) {
 }
 
 export function settingsRootPath(locationLike) {
-  const url = new URL(locationLike.href);
+  const url = appUrl(locationLike);
   const settingsPath = settingsPathForLocation(url);
   if (canonicalRoute(locationPathRoute(url)) !== 'config' && !settingsPath) return null;
   if (!settingsPath?.section && !url.searchParams.has('section') && !url.searchParams.has('weight')) return null;

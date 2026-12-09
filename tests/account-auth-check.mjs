@@ -1,27 +1,31 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { calculateAge } from '../src/js/features/profile/birthday.js';
 import {
-  calculateAge,
   createLegalConsentMetadata,
-  createCycleDataConsentMetadata,
-  createCycleDataConsentRevocationMetadata,
   hasCurrentLegalConsent,
-  hasCurrentCycleDataConsent,
   hasCompleteProfile,
   hasSocialIdentity,
-  authCallbackErrorMessage,
   getOAuthRedirectUrl,
+  TERMS_DOCUMENT_VERSION,
+  PRIVACY_POLICY_VERSION,
+} from '../src/js/services/account-consent.js';
+import {
+  createCycleDataConsentMetadata,
+  createCycleDataConsentRevocationMetadata,
+  hasCurrentCycleDataConsent,
+  CYCLE_DATA_CONSENT_VERSION,
+} from '../src/js/services/cycle-consent.js';
+import {
+  authCallbackErrorMessage,
   isAccountDeletionConfirmed,
   isExistingAccountSignup,
   isPasswordRecoveryCallback,
-  TERMS_DOCUMENT_VERSION,
-  PRIVACY_POLICY_VERSION,
-  CYCLE_DATA_CONSENT_VERSION,
   passwordRecoveryErrorMessage,
-  getEmailDomainSuggestions,
-  requestAccountDeletion,
   signupErrorMessage,
-} from '../src/js/services/account-auth.js';
+} from '../src/js/services/account-errors.js';
+import { getEmailDomainSuggestions } from '../src/js/services/account-form-fields.js';
+import { requestAccountDeletion } from '../src/js/services/account-client.js';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -254,7 +258,7 @@ const termsDocument = readFileSync(new URL('../terms.html', import.meta.url), 'u
 const privacyDocument = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
 const servicesDir = new URL('../src/js/services/', import.meta.url);
 const accountAuthSource = readdirSync(servicesDir)
-  .filter((file) => /^account-.*\.js$/.test(file))
+  .filter((file) => /^(account|auth)-.*\.js$/.test(file))
   .sort()
   .map((file) => readFileSync(new URL(file, servicesDir), 'utf8'))
   .join('\n');
@@ -440,7 +444,8 @@ assert.doesNotMatch(accountAuthSource, /form\.elements\.sex\.checkValidity\(\)/)
 assert.doesNotMatch(accountAuthSource, /sex:\s*profileDraft\.sex/);
 assert.doesNotMatch(accountAuthSource, /auth\.resend\(/);
 assert.doesNotMatch(accountAuthSource, /verify-email/);
-assert.match(accountAuthSource, /confirme-a manualmente em Authentication → Users/);
+assert.doesNotMatch(accountAuthSource, /Authentication → Users/);
+assert.doesNotMatch(accountAuthSource, /Confirm email/);
 assert.match(accountAuthSource, /provider: result\.oauthProvider/);
 assert.match(accountAuthSource, /Entrar com Google/);
 assert.match(accountAuthSource, /Criar conta com Google/);

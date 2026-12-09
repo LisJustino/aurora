@@ -1,3 +1,4 @@
+import { addDemoHabits, keepDemoAddress, keepPublicTheme } from './demo-mode.js';
 import {
   accountModeFromLocation,
   accountPathForMode,
@@ -15,6 +16,7 @@ import { submitSuggestion } from '../features/footer/suggestions.js';
 import { handlePublicControl, initializePublicAppearance } from '../features/appearance/public-controls.js';
 import { initializeCustomSelects } from '../features/selects/custom-select.js';
 import { startPwaInstallPrompt } from '../services/pwa-install.js';
+import { signOutLocal } from '../services/account-client.js';
 import { isNativeApp } from '../utils/platform.js';
 import { confirmInDialog, dlgOpen, openProfileSetup, profileSetupComplete } from './dialogs.js';
 import { genRecurring, reconcileRecurringTransactions } from './finance-extras.js';
@@ -104,7 +106,7 @@ function showAccountDataLoadError(root, error, user) {
     exit.disabled = true;
     intentionalSignOut = true;
     try {
-      const { error: signOutError } = await accountSession.client.auth.signOut({ scope: 'local' });
+      const signOutError = await signOutLocal(accountSession.client);
       if (signOutError) throw signOutError;
       await Persist.wipe();
       resetGoogleCalendarState();
@@ -247,7 +249,7 @@ export async function startAuthenticatedAurora(
   if (!accountSession) {
     if (returnedToPublic) {
       initializePublicAppearance();
-      if (isDemoLocation(location)) await showPublicDemo(root);
+      if (isDemoLocation(location)) location.reload();
       else await showPublicLanding(root);
       window.dispatchEvent(new Event('aurora:public-return'));
     }
@@ -273,16 +275,9 @@ export async function startAuthenticatedAurora(
   void restoreGoogleCalendarAccounts();
 }
 
-let stopStartupDemo = null;
 async function showPublicLanding(root) {
-  stopStartupDemo?.(root);
   const { renderLanding } = await import('../features/landing/view.js');
   renderLanding(root);
-}
-async function showPublicDemo(root) {
-  const { renderLandingDemo, stopLandingDemo } = await import('../features/landing/demo.js');
-  stopStartupDemo = stopLandingDemo;
-  renderLandingDemo(root);
 }
 
 export function showAccountStartupError(root, message) {
@@ -320,15 +315,23 @@ export async function startAurora() {
   const authCallback = document.documentElement.dataset.auroraAuthCallback === 'true';
   const isPublicLanding = routeMeta && isPublicLandingLocation(location) && !authCallback;
   const localPreview = Boolean(import.meta.env.DEV && new URLSearchParams(location.search).has('preview'));
-  if (localPreview) {
+  const demo = isDemoLocation(location);
+  if (localPreview || demo) {
     ui.preview = true;
-    S.settings.profile.name = 'Pessoa';
-    S.settings.profile.preferredName = 'Pessoa';
+    ui.demo = demo;
+    if (demo) {
+      keepDemoAddress();
+      keepPublicTheme();
+    }
+    const name = demo ? 'Elisa' : 'Pessoa';
+    S.settings.profile.name = name;
+    S.settings.profile.preferredName = name;
     S.settings.onboardingComplete = true;
     S.settings.introSeen = true;
     loadSample();
-    if (typeof window.__auroraPreviewSeed === 'function') window.__auroraPreviewSeed(S);
-    if (location.pathname === '/' && (!location.hash || location.hash === '#landing')) {
+    if (demo) addDemoHabits();
+    if (localPreview && typeof window.__auroraPreviewSeed === 'function') window.__auroraPreviewSeed(S);
+    if (!demo && location.pathname === '/' && (!location.hash || location.hash === '#landing')) {
       history.replaceState(null, '', `/inicio${location.search}`);
     }
     window.addEventListener('popstate', onRoute);
@@ -348,31 +351,25 @@ export async function startAurora() {
       history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
     }
     const routeMode = accountModeFromLocation(location);
-    const preauthenticatedAccount = window.__auroraPreauthenticatedAccount || null;
-    delete window.__auroraPreauthenticatedAccount;
     await startAuthenticatedAurora(
       root,
       routeMode || (requestedMode === 'signup' ? 'signup' : 'login'),
       routeMeta,
       authCallback,
-      preauthenticatedAccount,
     );
     return;
   }
   initializePublicAppearance();
-  if (isDemoLocation(location)) await showPublicDemo(root);
+  if (isDemoLocation(location)) location.reload();
   else await showPublicLanding(root);
   const sessionRestore = (async () => {
     try {
-      const [{ getAccountClient }, { hasSupabaseConfig }] = await Promise.all([
-        import('../services/account-auth.js'),
+      const [{ hasValidSession }, { hasSupabaseConfig }] = await Promise.all([
+        import('../services/auth-session.js'),
         import('../data/supabase-client.js'),
       ]);
       if (!hasSupabaseConfig()) return false;
-      const client = await getAccountClient();
-      const { data, error } = await client.auth.getSession();
-      if (error) throw error;
-      if (!data.session?.user) return false;
+      if (!(await hasValidSession())) return false;
       try {
         await startAuthenticatedAurora(root);
         return true;
@@ -410,12 +407,10 @@ export async function startAurora() {
       return;
     }
     if (action === 'demo') {
-      await showPublicDemo(root);
-      window.scrollTo(0, 0);
+      location.assign('/demonstracao');
       return;
     }
     if (action !== 'login' && action !== 'signup') return;
-    stopStartupDemo?.(root);
     root.querySelectorAll('[data-public-action]').forEach((button) => {
       if (button instanceof HTMLButtonElement) button.disabled = true;
       else if (button.dataset.publicAction !== 'skip' && button.dataset.publicAction !== 'landing')
@@ -468,7 +463,7 @@ export function registerStartup() {
     }
     intentionalSignOut = true;
     try {
-      const { error } = await accountSession.client.auth.signOut({ scope: 'local' });
+      const error = await signOutLocal(accountSession.client);
       if (error) throw error;
     } catch (error) {
       intentionalSignOut = false;

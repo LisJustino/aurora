@@ -186,12 +186,6 @@ export function createField(form, labelText, name, type, autocomplete, value = '
   if (name === 'email') input.placeholder = 'voce@email.com';
   if (name === 'password') input.placeholder = 'sua senha';
   if (name === 'confirmPassword') input.placeholder = 'confirme sua senha';
-  if (name === 'recoveryKey') {
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.maxLength = 43;
-    input.pattern = '[A-Za-z0-9_-]{43}';
-  }
   label.htmlFor = `account-${name}`;
   input.id = label.htmlFor;
   const control = create('div', type === 'password' ? 'account-password-control' : 'account-input-control');

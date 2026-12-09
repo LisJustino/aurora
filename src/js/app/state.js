@@ -118,6 +118,7 @@ export const syncState = {
 };
 export const ui = {
   preview: false,
+  demo: false,
   feedbackPromptVisible: false,
   feedbackPromptScheduleAttempted: false,
   dragId: null,

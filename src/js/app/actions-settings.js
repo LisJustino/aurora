@@ -97,7 +97,7 @@ export const SETTINGS_ACTIONS = {
     ui.settingsMenuOpen = false;
     const url = new URL(routePathFor(`config?section=${encodeURIComponent(tab)}`), location.origin);
     new URL(location.href).searchParams.forEach((value, key) => {
-      if (key !== 'section' && key !== 'weight') url.searchParams.append(key, value);
+      if (key !== 'section' && key !== 'weight' && key !== 'tela') url.searchParams.append(key, value);
     });
     url.hash = '';
     history.pushState(null, '', `${url.pathname}${url.search}`);
