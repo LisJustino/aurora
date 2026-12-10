@@ -37,6 +37,22 @@ export function registerGlobalEvents() {
     { capture: true, passive: true },
   );
   window.addEventListener('resize', () => markScrollEdges(document), { passive: true });
+  // Menus de opções perto do fim da tela, ou atrás do dock no celular, abrem para cima.
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      const menu = e.target;
+      if (!(menu instanceof HTMLDetailsElement) || !menu.matches('.task-menu')) return;
+      menu.classList.remove('opens-up');
+      const panel = menu.open ? menu.querySelector('.task-menu-panel') : null;
+      if (!panel) return;
+      const dock = document.querySelector('.topbar .nav')?.getBoundingClientRect();
+      const limit = dock && dock.height && dock.top > innerHeight / 2 ? dock.top : innerHeight;
+      const { bottom, height } = panel.getBoundingClientRect();
+      if (bottom > limit && menu.getBoundingClientRect().top - height > 0) menu.classList.add('opens-up');
+    },
+    true,
+  );
   registerHabitReorder();
   // Eventos globais
   document.addEventListener('visibilitychange', async () => {

@@ -57,6 +57,10 @@
   gap: var(--space-half);
   padding: var(--space-1);
 }
+.task-menu.opens-up > .task-menu-panel {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
 .task-menu-item {
   display: flex;
   width: 100%;
