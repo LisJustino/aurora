@@ -56,9 +56,9 @@ const check = (passed, name, detail = '') => {
     await heroSignup.count() === 1 && await heroSignup.evaluate((button) => button.classList.contains('primary')),
     'cadastro permanece disponível e em destaque no cabeçalho',
   );
-  check(await page.locator('.public-faq-item').count() === 6,
-    'FAQ da landing apresenta seis respostas essenciais');
-  await page.getByRole('link', { name: /criar conta/i }).first().click();
+  check(await page.locator('.public-faq-item').count() === 3,
+    'FAQ da landing apresenta três respostas essenciais');
+  await page.locator('[data-public-action="signup"]:visible').first().click();
   await page.locator('.account-form[data-account-mode="signup-profile"]').waitFor();
   check(await page.getByRole('button', { name: 'Criar conta com Google' }).count() === 1, 'cadastro oferece opção visível para criar conta com Google');
   check(await page.locator('.account-google-icon').count() === 1, 'opção de cadastro inclui o ícone do Google');

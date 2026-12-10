@@ -59,16 +59,16 @@
 
 .legal-switch {
   display: inline-flex;
-  gap: 2px;
-  padding: 3px;
+  gap: var(--space-half);
+  padding: var(--space-half);
   border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface);
 }
 
 .legal-switch a {
   padding: var(--space-2) var(--space-3);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -109,15 +109,15 @@
 }
 
 .legal-hero {
-  padding: clamp(var(--space-6), 6vw, 72px) clamp(var(--space-5), 5vw, 64px);
-  border-radius: 28px;
-  background: linear-gradient(180deg, #f2c9ba, #fbf0ea);
-  color: #3b241b;
+  padding: clamp(var(--space-6), 6vw, var(--space-11)) clamp(var(--space-5), 5vw, var(--space-10));
+  border-radius: var(--r-hero);
+  background: linear-gradient(180deg, var(--tone-dawn-top), var(--tone-dawn-bottom));
+  color: var(--tone-ink-dawn);
 }
 
 :root[data-theme="dark"] .legal-hero {
-  background: linear-gradient(180deg, #3e2620, #1f1512);
-  color: #f6ece6;
+  background: linear-gradient(180deg, var(--tone-night-top), var(--tone-night-deep));
+  color: var(--tone-ink-night);
 }
 
 .legal-eyebrow {
@@ -131,8 +131,8 @@
 .legal-document h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 6vw, 4.2rem);
-  font-weight: 500;
+  font-size: var(--text-legal-title);
+  font-weight: var(--weight-medium);
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -179,7 +179,7 @@
   gap: var(--space-1);
   max-width: none;
   padding: var(--space-4);
-  border-radius: 18px;
+  border-radius: var(--r-card);
   background: var(--surface);
   color: var(--muted);
   font-size: var(--text-sm);
@@ -195,7 +195,7 @@
   color: var(--ink);
   font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1.2;
 }
 
@@ -250,8 +250,8 @@
   gap: var(--space-3);
   margin: 0 0 var(--space-4);
   font-family: var(--font-display);
-  font-size: clamp(1.45rem, 2.4vw, 1.8rem);
-  font-weight: 500;
+  font-size: var(--text-legal-heading);
+  font-weight: var(--weight-medium);
   line-height: 1.15;
   letter-spacing: -0.01em;
 }
@@ -320,7 +320,7 @@
 .legal-technical-details {
   margin-top: var(--space-4);
   border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--surface);
 }
 
@@ -349,10 +349,10 @@
 }
 
 /* Telas largas: índice fixo à esquerda, texto à direita */
-@media (width >= 1000px) {
+@media (width >= 900px) {
   .legal-page .legal-document {
     grid-template-columns: 220px minmax(0, 1fr);
-    column-gap: clamp(var(--space-7), 6vw, 96px);
+    column-gap: clamp(var(--space-7), 6vw, var(--space-12));
   }
   .legal-page .legal-hero {
     grid-column: 1 / -1;
@@ -390,7 +390,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--r-hero);
   background: var(--bg);
   color: var(--ink);
   box-shadow: 0 30px 80px rgb(30 15 10 / 28%);
@@ -432,8 +432,8 @@
 .legal-modal > .legal-modal-header h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 500;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
   line-height: 1.1;
 }
 
@@ -462,7 +462,7 @@
 /* No painel o título já está no topo; o resto do documento vem mais compacto. */
 .legal-modal-content .legal-hero {
   padding: var(--space-5);
-  border-radius: 18px;
+  border-radius: var(--r-card);
 }
 
 .legal-modal-content .legal-document h1 {
@@ -521,7 +521,7 @@
   outline-offset: var(--space-half);
 }
 
-@media (width <= 600px) {
+@media (width < 700px) {
   .legal-header {
     flex-wrap: wrap;
   }
@@ -534,7 +534,7 @@
     width: 100vw;
     max-height: calc(100dvh - max(12px, env(safe-area-inset-top, 0px)));
     margin: auto 0 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: var(--r-hero) var(--r-hero) 0 0;
   }
 
   .legal-modal > .legal-modal-header {

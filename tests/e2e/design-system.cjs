@@ -56,7 +56,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
           const heroRadius = route === '/' ? '0px' : width < 700 ? '18px' : '26px';
           assert.equal(styles.heroRadius, heroRadius, `${route} ${width}px ${theme}: raio do céu da hora`);
           assert.equal(styles.heroShadow, 'none', `${route} ${width}px ${theme}: destaque sem elevação de cartão`);
-          assert.equal(styles.cardRadius, route.includes('preview') ? '14px' : '44px', `${route} ${width}px ${theme}: cartão ou celular com raio próprio`);
+          assert.equal(styles.cardRadius, route.includes('preview') ? '18px' : '44px', `${route} ${width}px ${theme}: cartão ou celular com raio próprio`);
           assert.notEqual(styles.cardShadow, 'none', `${route} ${width}px ${theme}: cartão ou celular com elevação`);
           assert.equal(styles.dialogRadius, width < 900 ? '26px 26px 0px 0px' : '26px');
           assert.equal(styles.dialogShadow, styles.expected);
@@ -85,7 +85,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
         await page.waitForFunction((expected) => document.querySelector('.main[data-route]')?.dataset.route === expected, route);
         await page.waitForFunction(() => {
           const heading = document.querySelector('.main > .page-title h1') || document.querySelector('.home-head h1');
-          return heading && getComputedStyle(heading).fontFamily.includes('Figtree');
+          return heading && getComputedStyle(heading).fontFamily.includes('Fraunces');
         });
         const cohesion = await page.evaluate(() => {
           const title = document.querySelector('.main > .page-title') || document.querySelector('.home-head');
@@ -108,10 +108,11 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
             overflow: document.documentElement.scrollWidth > innerWidth,
           };
         });
-        assert.ok(cohesion.font.includes('Figtree'), `${route} ${width}px: títulos em Figtree`);
-        assert.ok(cohesion.brandFont.includes('Figtree'), `${route} ${width}px: marca aurora. em Figtree`);
+        assert.ok(cohesion.font.includes('Fraunces'), `${route} ${width}px: títulos em Fraunces, como a landing`);
+        assert.ok(cohesion.brandFont.includes('Fraunces'), `${route} ${width}px: marca aurora. em Fraunces`);
         assert.ok(cohesion.bodyFont.includes('Figtree'), `${route} ${width}px: tipografia operacional Figtree`);
-        assert.equal(cohesion.background, 'rgba(0, 0, 0, 0)', `${route} ${width}px: cabeçalho aberto`);
+        // O Início abre com o céu da hora; as outras áreas mantêm o cabeçalho aberto.
+        if (route !== 'inicio') assert.equal(cohesion.background, 'rgba(0, 0, 0, 0)', `${route} ${width}px: cabeçalho aberto`);
         assert.equal(cohesion.borderBottom, 'solid', `${route} ${width}px: divisor editorial`);
         assert.equal(cohesion.overflow, false, `${route} ${width}px: sem rolagem horizontal`);
         if (route === 'financas') assert.equal(cohesion.selectedTabColor, cohesion.accent, `${route} ${width}px: aba usa acento da marca`);

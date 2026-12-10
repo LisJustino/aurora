@@ -9,7 +9,7 @@
   .main[data-route="inicio"] .home-today-card > .head h2.type-editorial-title
 ) {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.012em;
 }
 
@@ -50,8 +50,8 @@
 .main[data-route="inicio"] > .home-head.is-day-sky h1.type-editorial-display {
   color: var(--sky-ink);
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(2rem, 3.6vw, 2.9rem);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-day-greeting);
 }
 .main[data-route="inicio"] > .home-head.is-day-sky h1 i,
 .main[data-route="inicio"] > .home-head.is-day-sky h1 .proper-name {
@@ -64,7 +64,7 @@
   color: var(--sky-muted);
 }
 .main[data-route="inicio"] > .home-head.is-day-sky .date {
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   border: 1px solid color-mix(in srgb, var(--sky-line) 30%, transparent);
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--sky-bottom) 55%, transparent);
@@ -106,7 +106,8 @@
 @media (width <= 700px) {
   .main[data-route="inicio"] > .home-head.is-day-sky {
     min-height: 0;
-    padding: var(--space-5) var(--space-4) 96px;
+    padding: var(--space-5) var(--space-4)
+      calc(var(--space-12) + var(--space-4));
     border-radius: var(--r-card);
   }
   .main[data-route="inicio"] > .home-head.is-day-sky .home-head-inner {
@@ -119,14 +120,14 @@
   }
   .main[data-route="inicio"] > .home-head.is-day-sky h1,
   .main[data-route="inicio"] > .home-head.is-day-sky h1.type-editorial-display {
-    font-size: clamp(1.7rem, 7vw, 2.1rem);
+    font-size: var(--text-day-greeting-mobile);
   }
 }
 
 /* ---------- Títulos das outras áreas: mesmo peso e cor da marca ---------- */
 .main > .page-title h1 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .main[data-route="inicio"] > .home-head.is-day-sky .home-greeting {

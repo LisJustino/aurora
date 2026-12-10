@@ -3173,8 +3173,8 @@ html.has-storage-notice
   margin: 0;
   color: var(--sky-ink);
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 3.8vw, 3.5rem);
-  font-weight: 500;
+  font-size: var(--text-account-sky-title);
+  font-weight: var(--weight-medium);
   line-height: 1.02;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -3183,7 +3183,7 @@ html.has-storage-notice
   display: block;
   color: var(--sky-accent);
   font-style: italic;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 .account-page .account-gate.is-public-account .account-intro-description {
   max-width: 34ch;
@@ -3198,7 +3198,7 @@ html.has-storage-notice
 /* O título do formulário usa a mesma fonte dos títulos da landing. */
 .account-page .account-gate.is-public-account > .account-card > h1 {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.015em;
 }
 
@@ -3213,11 +3213,8 @@ html.has-storage-notice
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-}
-
-/* Telas muito estreitas com os dois botões no topo (ex.: nova senha): fica só o ícone da marca. */
-@media (width <= 360px) {
+/* Telas estreitas com os dois botões no topo (ex.: nova senha): fica só o ícone da marca. */
+@media (width < 480px) {
   .account-site-header:not(:has(.public-account-action.is-current)) .wordmark {
     display: none;
   }
@@ -3235,14 +3232,14 @@ html.has-storage-notice
 @media (width > 900px) {
   .account-page > .account-site-header + .account-gate.is-public-account {
     grid-template-columns: minmax(0, 1.05fr) minmax(360px, 440px);
-    column-gap: clamp(var(--space-8), 7vw, 120px);
+    column-gap: clamp(var(--space-8), 7vw, var(--space-12));
     align-items: stretch;
     margin-block-start: var(--space-6);
     padding-block-end: var(--space-8);
   }
   .account-page .account-gate.is-public-account > .account-intro {
     min-height: min(760px, calc(100dvh - 120px));
-    border-radius: 28px;
+    border-radius: var(--r-hero);
   }
   .account-page .account-gate.is-public-account > .account-card {
     align-self: center;
@@ -3256,7 +3253,7 @@ html.has-storage-notice
 /* Cabeçalho do formulário */
 .account-page .account-gate.is-public-account > .account-card > h1 {
   margin: 0 0 var(--space-2);
-  font-size: clamp(2rem, 3vw, 2.6rem);
+  font-size: var(--text-account-form-title);
   line-height: 1.05;
 }
 .account-page
@@ -3446,7 +3443,7 @@ html.has-storage-notice
 }
 .account-page .account-gate.is-public-account .account-step::before {
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--ink) 12%, transparent);
   content: "";
 }
@@ -3493,14 +3490,14 @@ html.has-storage-notice
     max-width: 520px;
     min-height: 0;
     padding: var(--space-5) var(--space-5) 0;
-    border-radius: 22px;
+    border-radius: var(--r-hero);
   }
   .account-page
     .account-gate.is-public-account
     > .account-intro
     .account-intro-title {
     max-width: none;
-    font-size: 1.9rem;
+    font-size: var(--text-4xl);
   }
   .account-page
     .account-gate.is-public-account

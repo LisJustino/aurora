@@ -41,6 +41,7 @@ const SET_BY_SCRIPT = new Set([
   '--scroll-lock-offset-x', '--scroll-lock-offset-y',
   '--swipe-x', '--week-fill', '--area-icon', '--pct', '--sw',
   '--motion-progress-from', '--motion-progress-to',
+  '--orb-x', '--orb-y', '--day-c',
 ]);
 const allText = files.map((item) => strip(item.text)).join('\n');
 const sharedWidths = new Set([480, 700, 900, 1200]);
@@ -224,7 +225,7 @@ const spacingBaseline = {
   'pages/finance.css': [5, 31],
   'pages/habits.css': [3, 25],
   'pages/home.css': [2, 29],
-  'pages/landing.css': [5, 17],
+  'pages/landing.css': [0, 0],
   'pages/loading.css': [0, 2],
   'pages/layouts.css': [0, 19],
   'pages/legal.css': [0, 1],
