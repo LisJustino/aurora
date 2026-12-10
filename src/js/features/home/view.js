@@ -56,15 +56,20 @@ export function renderHomeView(model, renderers) {
         <span><small>PRÓXIMO COMPROMISSO</small><b>${pendingCalendarEvents[0].title}</b></span>
         ${icon('chevRight', 18)}</a>`
       : '';
-  const journey = showHomeBlock('today') && (lead || journeyAction)
-    ? h`<section class="home-journey" aria-labelledby="home-journey-title">
+  const journey =
+    showHomeBlock('today') && (lead || journeyAction)
+      ? h`<section class="home-journey" aria-labelledby="home-journey-title">
       <div class="home-journey-context"><span class="section-kicker">HOJE</span>
         <h2 id="home-journey-title">Seu dia em movimento</h2>${lead ? h`<p>${lead}</p>` : ''}
-      </div>${journeyAction ? h`<div class="home-journey-focus">
+      </div>${
+        journeyAction
+          ? h`<div class="home-journey-focus">
         <span class="home-journey-label">Um próximo passo</span>${journeyAction}
-      </div>` : ''}
+      </div>`
+          : ''
+      }
     </section>`
-    : '';
+      : '';
 
   const primaryBlocks = {
     summary:
