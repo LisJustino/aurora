@@ -52,6 +52,15 @@ const swipe = async (page, locator, direction) => {
     await page.getByRole('combobox', { name: 'Conta', exact: true }).click();
     await page.getByRole('option', { name: optionName, exact: true }).click();
   };
+  // Contas e cartões ficam dentro da Visão geral; Relatórios é uma subseção de Planejamento.
+  const goToAccounts = async () => {
+    await page.locator('.fin-section-option[data-t="resumo"]').click();
+    await page.locator('.finance-accounts-section').waitFor();
+  };
+  const goToReports = async () => {
+    await page.locator('.fin-section-option[data-t="planejamento"]').click();
+    await page.locator('#fin-plan-tab-relatorios').click();
+  };
   const editInstallment = async (row, installmentLabel) => {
     await row.locator('[data-action="installment-open"]').click();
     await page.locator('#dlg .installment-summary-row')
@@ -74,13 +83,14 @@ const swipe = async (page, locator, direction) => {
       && !document.querySelector('.finance-actions-backdrop')
       && !document.querySelector('.fab-clearance');
   }), 'atalho de criação fica no cabeçalho, igual às outras telas, sem camada fixa nem botão flutuante duplicado');
-  check(await page.locator('.fin-section-option').count() === 5
+  check(await page.locator('.fin-section-option').count() === 3
     && await page.getByRole('tab', { name: 'Visão geral', exact: true }).count() === 1
-    && await page.getByRole('tab', { name: 'Contas', exact: true }).count() === 1,
-  'navegação financeira agrupa as áreas em cinco seções claras');
+    && await page.getByRole('tab', { name: 'Movimentações', exact: true }).count() === 1
+    && await page.getByRole('tab', { name: 'Planejamento', exact: true }).count() === 1,
+  'navegação financeira agrupa as áreas em três seções claras');
   check(await page.locator('.finance-privacy-note').count() === 0,
     'aviso sobre conexão bancária fica na ajuda, fora da visão geral');
-  await page.locator('.fin-section-option[data-t="contas"]').click();
+  await goToAccounts();
   check(await page.locator('.finance-privacy-note').count() === 0,
     'aviso bancário não se repete nas outras seções');
   check(await page.locator('.finance-account-option').count() === 2,
@@ -100,10 +110,9 @@ const swipe = async (page, locator, direction) => {
     'lançamentos não duplica o acesso à gestão de fixas do planejamento');
   await page.locator('.fin-section-option[data-t="planejamento"]').click();
   await page.locator('#fin-plan-tab-limites').click();
-  check((await page.locator('.budget-list').textContent()).includes('Até hoje:')
-    && (await page.locator('.budget-list').textContent()).includes('data futura:')
-    && (await page.locator('.budget-list').textContent()).includes('total'),
-  'limites distinguem despesas por data e mantêm a comparação pelo total');
+  const budgetText = await page.locator('.budget-list').textContent();
+  check(/R\$\s?[\d.,]+ de R\$\s?[\d.,]+/.test(budgetText) && /restam|acima em/.test(budgetText),
+    'limites comparam o gasto do mês com o limite e mostram quanto resta', budgetText.slice(0, 160));
   await page.locator('.fin-section-option[data-t="resumo"]').click();
   const recent = await page.locator('.finance-recent').textContent();
   const selectedMonth = await page.locator('.mnav .mlabel').textContent();
@@ -132,7 +141,7 @@ const swipe = async (page, locator, direction) => {
   check(await page.locator('.fin-hero .finance-daily-room').count() === 1
     && await page.locator('.finance-upcoming').count() === 1,
   'visão geral mostra quanto cabe gastar por dia no topo e o bloco de vencimentos próximos');
-  await page.locator('.fin-section-option[data-t="relatorios"]').click();
+  await goToReports();
   check(await page.locator('.finance-month-close').count() === 1
     && await page.locator('.finance-close-stats > div').count() === 6,
   'relatórios reúnem o fechamento detalhado do mês');
@@ -226,7 +235,7 @@ const swipe = async (page, locator, direction) => {
   futureMonthDate.setDate(15);
   await page.locator('#dlg [data-dlg="date"]').fill(`${futureMonthDate.getFullYear()}-${String(futureMonthDate.getMonth() + 1).padStart(2, '0')}-${String(futureMonthDate.getDate()).padStart(2, '0')}`);
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
-  await page.locator('.fin-section-option[data-t="relatorios"]').click();
+  await goToReports();
   check(await page.locator('.finance-trend-empty').count() === 1,
     'compromissos futuros não viram evolução de despesas realizadas');
   await page.locator('.fin-section-option[data-t="lancamentos"]').click();
@@ -266,7 +275,7 @@ const swipe = async (page, locator, direction) => {
   }
   await page.locator('.fin-section-option[data-t="resumo"]').click();
   await page.locator('.mnav [data-n="0"]').click();
-  await page.locator('.fin-section-option[data-t="relatorios"]').click();
+  await goToReports();
   await page.locator('.finance-week-chart').waitFor();
 
   await page.locator('.fin-section-option[data-t="planejamento"]').click();
@@ -462,7 +471,7 @@ const swipe = async (page, locator, direction) => {
     await page.locator('.mnav [data-n="0"]').click();
   }
 
-  await page.locator('.fin-section-option[data-t="contas"]').click();
+  await goToAccounts();
   await page.locator('.finance-account-option[data-t="cartoes"]').click();
   const invoicePayButton = page.locator('button[data-action="pay-inv"]').first();
   const invoiceCardId = await invoicePayButton.getAttribute('data-id');
@@ -476,7 +485,7 @@ const swipe = async (page, locator, direction) => {
   check(firstInvoiceDue >= await page.locator('#dlg [data-dlg="firstDueDate"]').getAttribute('min'), 'parcelamento sugere um vencimento futuro');
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await page.getByRole('button', { name: 'Descartar alterações', exact: true }).click();
-  await page.locator('.fin-section-option[data-t="contas"]').click();
+  await goToAccounts();
   await page.locator('.finance-account-option[data-t="contas"]').click();
   const accountBalanceText = async () => {
     const balance = page.locator(`.acc[data-id="${invoiceSourceId}"] b`);
@@ -495,7 +504,7 @@ const swipe = async (page, locator, direction) => {
   };
   const balanceBeforeInvoicePlan = await accountBalanceText();
 
-  await page.locator('.fin-section-option[data-t="contas"]').click();
+  await goToAccounts();
   await page.locator('.finance-account-option[data-t="cartoes"]').click();
   await page.locator(`button[data-action="pay-inv"][data-id="${invoiceCardId}"]`).click();
   await page.locator('#dlg [data-dlg="mode"]').selectOption('installments');
@@ -511,7 +520,7 @@ const swipe = async (page, locator, direction) => {
   check(await page.locator('button[data-action="pay-inv"]').first().locator('xpath=ancestor::li').textContent()
     .then((text) => text.includes('3 parcelas de fatura programadas') && text.includes('R$ 15,01')),
     'cartão mostra a quantidade e o total das parcelas futuras');
-  await page.locator('.fin-section-option[data-t="contas"]').click();
+  await goToAccounts();
   await page.locator('.finance-account-option[data-t="contas"]').click();
   const balanceAfterPlan = await accountBalanceText();
   check(balanceAfterPlan === balanceBeforeInvoicePlan, 'programar parcelas não reduz o saldo da conta de origem');
@@ -528,11 +537,11 @@ const swipe = async (page, locator, direction) => {
   await page.locator('.scroll-x button[data-action="fin-filter"][data-f="todos"]').evaluate((button) => button.click());
   check(await invoicePlanRow.locator('[data-action="tx-paid"]').getAttribute('aria-checked') === 'true',
     'parcela futura da fatura pode ser marcada como paga');
-  await page.locator('.fin-section-option[data-t="contas"]').click();
+  await goToAccounts();
   await page.locator('.finance-account-option[data-t="contas"]').click();
   const balanceAfterFirstInstallment = await accountBalanceText();
   check(balanceAfterFirstInstallment !== balanceAfterPlan, 'marcar uma parcela como paga atualiza o saldo da conta de origem');
-  await page.locator('.fin-section-option[data-t="contas"]').click();
+  await goToAccounts();
   await page.locator('.finance-account-option[data-t="cartoes"]').click();
   check(await page.locator('button[data-action="pay-inv"]').first().locator('xpath=ancestor::li').textContent()
     .then((text) => text.includes('2 parcelas de fatura programadas') && text.includes('R$ 10,00')),
@@ -562,7 +571,7 @@ const swipe = async (page, locator, direction) => {
   await page.waitForFunction(() => document.activeElement?.matches('.nav-quick-trigger'));
   check(await quickMenu.isHidden(), 'Esc fecha as ações rápidas e devolve o foco ao botão do header');
   await openFinanceQuickActions();
-  check(await quickMenu.getByRole('button', { name: 'Transferência', exact: true }).count() === 1, 'ações rápidas oferecem transferência');
+  check(await quickMenu.getByRole('button', { name: 'Transferência entre suas contas', exact: true }).count() === 1, 'ações rápidas oferecem transferência');
   check(await quickMenu.getByRole('button', { name: 'Receita', exact: true }).count() === 1, 'ações rápidas oferecem receita');
   check(await quickMenu.getByRole('button', { name: 'Despesa', exact: true }).count() === 1, 'ações rápidas oferecem despesa');
   await quickMenu.getByRole('button', { name: 'Despesa cartão', exact: true }).click();
@@ -572,7 +581,7 @@ const swipe = async (page, locator, direction) => {
     'despesa de cartão oferece continuar e salvar');
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await openFinanceQuickActions();
-  await quickMenu.getByRole('button', { name: 'Transferência', exact: true }).click();
+  await quickMenu.getByRole('button', { name: 'Transferência entre suas contas', exact: true }).click();
   check(await page.locator('#dlg [data-dlg="toAccountId"]').count() === 1, 'atalho de transferência abre origem e destino');
   check(await page.locator('#dlg [data-action="tx-save-and-another"]').count() === 1,
     'transferência oferece continuar e salvar');
@@ -888,9 +897,9 @@ const swipe = async (page, locator, direction) => {
   const overviewDesktopLayout = await page.evaluate(() => {
     const categories = document.querySelector('.finance-category-breakdown').getBoundingClientRect();
     const recent = document.querySelector('.finance-recent').getBoundingClientRect();
-    return recent.left >= categories.right - 1 && Math.abs(recent.top - categories.top) < 2;
+    return recent.top >= categories.bottom - 1;
   });
-  check(overviewDesktopLayout, 'composição do mês e últimos lançamentos ficam lado a lado no desktop');
+  check(overviewDesktopLayout, 'composição do mês e últimos lançamentos ficam empilhados, sem sobreposição, no desktop');
   check(await page.locator('.finance-recent .list').evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(' ').length === 1), 'últimos lançamentos organizados em lista limpa de largura inteira no desktop');
   await page.setViewportSize({ width: 390, height: 844 });
   const overviewMobileLayout = await page.evaluate(() => {
@@ -900,10 +909,10 @@ const swipe = async (page, locator, direction) => {
   });
   check(overviewMobileLayout, 'composição do mês e últimos lançamentos continuam empilhados no celular');
   check(await page.locator('.fin-section-menu').evaluate((menu) => (
-    menu.scrollWidth > menu.clientWidth
-      && [...menu.querySelectorAll('.fin-section-option')].length === 5
+    menu.scrollWidth <= menu.clientWidth
+      && [...menu.querySelectorAll('.fin-section-option')].length === 3
       && new Set([...menu.querySelectorAll('.fin-section-option')].map((option) => Math.round(option.getBoundingClientRect().top))).size === 1
-  )), 'seções de Finanças ficam em uma linha rolável no celular');
+  )), 'as três seções de Finanças cabem em uma linha no celular');
 
   await openFinanceQuickActions();
   await page.locator('#quick-actions-menu').getByRole('button', { name: 'Despesa', exact: true }).click();
@@ -927,7 +936,7 @@ const swipe = async (page, locator, direction) => {
   check(await page.locator('.budget-list .budget-threshold-alert').count() === 0,
   'alerta do limite respeita o percentual escolhido para a categoria');
 
-  await page.locator('.fin-section-option[data-t="contas"]').click();
+  await goToAccounts();
   await page.locator('.finance-account-option[data-t="contas"]').click();
   await page.getByRole('button', { name: 'Nova conta', exact: true }).click();
   check(await page.locator('#dlg [data-action="tx-save-and-another"]').count() === 0,
