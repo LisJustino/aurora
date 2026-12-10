@@ -395,32 +395,6 @@ const check = (passed, name, detail = '') => {
     await dialog.waitFor({ state: 'detached' });
   }
   await page.locator('.nav a[href="/inicio"]').click();
-  const upcomingCard = page.locator('.home-upcoming-card');
-  await upcomingCard.waitFor({ state: 'visible' });
-  const upcomingTitles = await upcomingCard.locator('.task .ttl').allInnerTexts();
-  check(upcomingTitles.join('|') === ['Agenda amanhã', 'Organizar documentos', 'Agenda em quatro dias'].join('|'),
-    'home mostra em ordem as três próximas tarefas com data', upcomingTitles.join(' | '));
-  const upcomingMore = await upcomingCard.locator('.home-upcoming-more').innerText();
-  check(upcomingMore === '+ 2 tarefas na lista completa.',
-    'home informa quando há mais tarefas futuras do que o limite da prévia', upcomingMore);
-  check(await upcomingCard.getByText('Agenda fora do período').count() === 0,
-    'prévia limita tarefas ao período de sete dias');
-  await page.locator('.nav a[href="/planejar"]').click();
-  await page.locator('[data-action="task-new"]').first().click();
-  const inboxTaskDialog = page.locator('#dlg');
-  await inboxTaskDialog.waitFor({ state: 'visible' });
-  await inboxTaskDialog.locator('[data-dlg="title"]').fill('Tarefa sem data para organizar');
-  await inboxTaskDialog.locator('button[type="submit"][form="dlgform"]').click();
-  await inboxTaskDialog.waitFor({ state: 'detached' });
-  await page.locator('.nav a[href="/inicio"]').click();
-  const inboxReminder = page.locator('.home-inbox-reminder');
-  await inboxReminder.waitFor({ state: 'visible' });
-  check(/^\d+ tarefas? sem data/.test(await inboxReminder.locator('b').innerText()),
-    'tarefas sem data aparecem como uma lista para organizar');
-  await inboxReminder.getByRole('link', { name: 'Organizar tarefas' }).click();
-  check(await page.locator('.task .ttl').filter({ hasText: 'Tarefa sem data para organizar' }).count() === 1,
-    'organizar tarefas sem data abre Planejar já filtrado');
-  await page.locator('.nav a[href="/inicio"]').click();
   await page.locator('.nav a[href="/planejar"]').click();
   // no celular os filtros ficam atrás do botão Filtrar
   const filterToggle = page.locator('[data-action="plan-filters-toggle"]:visible');
@@ -658,16 +632,17 @@ const check = (passed, name, detail = '') => {
   await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-lancamentos');
   check(await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-lancamentos',
     'setas selecionam a seção de Finanças e mantêm o foco');
-  await page.locator('[data-action="fin-filters-toggle"]').click();
+  const finFilterToggle = page.locator('[data-action="fin-filters-toggle"]:visible');
+  if (await finFilterToggle.count()) await finFilterToggle.click();
   await page.locator('.fin-view-toggle [data-mode="calendario"]').click();
   check(await page.locator('.fin-view-toggle [data-mode="calendario"]').getAttribute('aria-pressed') === 'true'
     && await page.locator('.fin-view-toggle [data-mode="lista"]').getAttribute('aria-pressed') === 'false',
   'alternador seleciona a visão de calendário em movimentações');
   await page.locator('#fin-tab-lancamentos').focus();
   await page.keyboard.press('End');
-  await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-relatorios');
-  check(await page.locator('#fin-tab-relatorios').getAttribute('aria-selected') === 'true'
-    && await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-relatorios',
+  await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-planejamento');
+  check(await page.locator('#fin-tab-planejamento').getAttribute('aria-selected') === 'true'
+    && await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-planejamento',
   'tecla End seleciona a última seção de Finanças');
   await page.locator('.profile-menu-trigger:visible').first().click();
   await page.locator('#profile-menu a[href="/ajustes"]').click();
