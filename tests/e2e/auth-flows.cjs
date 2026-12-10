@@ -853,7 +853,7 @@ async function main() {
     await page.getByRole('heading', { name: 'Atualizar senha' }).waitFor();
     assert.equal(await page.title(), 'Atualizar senha | aurora.');
     await page.goto(`${BASE}/demonstracao`);
-    await page.locator('#demo-main').waitFor();
+    await page.locator('.demo-strip').waitFor();
     assert.equal(await page.title(), 'Demonstração | aurora.');
     await page.goto(`${BASE}/planejar`);
     await page.getByRole('heading', { name: 'Entrar na sua conta' }).waitFor();

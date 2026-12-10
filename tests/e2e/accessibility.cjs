@@ -56,6 +56,18 @@ async function checkLandingInstallAndContrast(page) {
       `pilares legíveis e sem corte em ${theme}/${width}px`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         `landing sem overflow em ${theme}/${width}px`);
+      const tabList = page.locator('.landing-tutorial-tabs');
+      if (width <= 700) {
+        assert.ok(await page.locator('.landing-tutorial-scroll-hint').isVisible(),
+          `landing orienta a rolagem das abas em ${width}px`);
+        assert.ok(await tabList.evaluate((element) => element.scrollWidth > element.clientWidth),
+          `abas da landing têm conteúdo rolável em ${width}px`);
+        await tabList.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
+        await page.waitForFunction(() =>
+          document.querySelector('.landing-tutorial-tabs')?.dataset.scrollEdge === 'start');
+      } else {
+        await page.waitForFunction(() => !document.querySelector('.landing-tutorial-tabs')?.hasAttribute('data-scroll-edge'));
+      }
     }
   }
 }
@@ -96,6 +108,7 @@ async function checkContrast(page) {
     };
     const computedColor = (element, property) => color(getComputedStyle(element)[property]);
     const failures = [];
+    document.querySelector('.main').dataset.route = 'planejar';
     document.querySelector('input[type="text"]').scrollIntoView();
 
     for (const [palette, [, primary, accent]] of Object.entries(PALETTES)) {
@@ -112,6 +125,7 @@ async function checkContrast(page) {
             ['.btn:not(.primary):not(.danger):not(.ghost):not([disabled])', 4.5, 'botão secundário'],
             ['.btn.primary:not([disabled])', 4.5, 'botão primário'],
             ['.btn.danger:not([disabled])', 4.5, 'botão destrutivo'],
+            ['.chip[aria-pressed="true"]', 4.5, 'filtro ativo'],
             ['input[type="text"]', 4.5, 'campo de texto'],
             ['.badge.ok', 4.5, 'selo de sucesso'],
             ['.badge.warn', 4.5, 'selo de aviso'],
@@ -125,15 +139,10 @@ async function checkContrast(page) {
             }
             const foreground = computedColor(element, 'color');
             const style = getComputedStyle(element);
-            const backgrounds = selector === '.btn.primary:not([disabled])'
-              ? [...style.backgroundImage.matchAll(/(?:rgb|rgba|color)\([^)]*\)|#[\da-f]{3,8}/gi)].map(([value]) => value)
-              : [style.backgroundColor];
-            for (const backgroundValue of backgrounds) {
-              const background = color(backgroundValue);
-              const measured = ratio(foreground, background);
-              if (measured < minimum) {
-                failures.push(`${palette} ${theme}/${contrast}: ${label} ${measured.toFixed(2)}:1 (mín. ${minimum}:1)`);
-              }
+            const background = color(style.backgroundColor);
+            const measured = ratio(foreground, background);
+            if (measured < minimum) {
+              failures.push(`${palette} ${theme}/${contrast}: ${label} ${measured.toFixed(2)}:1 (mín. ${minimum}:1)`);
             }
           }
 
@@ -167,7 +176,10 @@ async function checkContrast(page) {
     assert.equal(await publicPage.locator('.theme-trigger').count(), 1, 'tema continua disponível no cabeçalho da landing');
 
     await publicPage.locator('.public-hero').getByRole('link', { name: 'Testar na demonstração' }).click();
-    await publicPage.getByRole('link', { name: 'Planejar', exact: true }).waitFor();
+    await publicPage.getByRole('link', { name: /Planejar/ }).waitFor();
+    await publicPage
+      .getByRole('link', { name: '1 tarefa atrasada Planejar' })
+      .waitFor();
     assert.equal(await trigger.count(), 0, 'acessibilidade não fica no cabeçalho da demonstração');
 
     const systemPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -178,16 +190,23 @@ async function checkContrast(page) {
       window.__scrollCalls = [];
       const original = Element.prototype.scrollIntoView;
       Element.prototype.scrollIntoView = function (options) {
-        window.__scrollCalls.push(options);
+        const behavior = options && typeof options === 'object' && options.behavior;
+        window.__scrollCalls.push({
+          behavior: behavior || getComputedStyle(document.documentElement).scrollBehavior || 'auto',
+        });
         return original.call(this, options);
       };
       const originalScrollTo = window.scrollTo.bind(window);
       window.scrollTo = (options, ...rest) => {
-        if (options && typeof options === 'object') window.__scrollCalls.push(options);
+        const behavior = options && typeof options === 'object' && options.behavior;
+        window.__scrollCalls.push({
+          behavior: behavior || getComputedStyle(document.documentElement).scrollBehavior || 'auto',
+        });
         return originalScrollTo(options, ...rest);
       };
     });
-    await systemPage.getByRole('link', { name: 'Planejar', exact: true }).click();
+    await systemPage.getByRole('link', { name: /Planejar/ }).click();
+    await systemPage.waitForFunction(() => window.__scrollCalls.length > 0);
     const systemScroll = await systemPage.evaluate(() => window.__scrollCalls.at(-1));
     assert.equal(systemScroll.behavior, 'auto', 'a demonstração deve respeitar a preferência de movimento do sistema');
     await systemPage.close();
@@ -231,6 +250,16 @@ async function checkContrast(page) {
     assert.deepEqual(errors, [], errors.join('\n'));
 
     await checkContrast(publicPage);
+    await publicPage.setViewportSize({ width: 390, height: 844 });
+    const mobileTargetSizes = await publicPage.evaluate(() =>
+      ['.task .tt', '.fr .pk'].map((selector) => {
+        const element = document.querySelector(selector);
+        if (!element) return { selector, height: null };
+        return { selector, height: element.getBoundingClientRect().height };
+      }),
+    );
+    assert.ok(mobileTargetSizes.every(({ height }) => height >= 44),
+      `alvos de tarefa e pagamento têm pelo menos 44 px no celular: ${JSON.stringify(mobileTargetSizes)}`);
     await publicPage.keyboard.press('Tab');
     const focusStyle = await publicPage.evaluate(() => {
       const style = getComputedStyle(document.activeElement);

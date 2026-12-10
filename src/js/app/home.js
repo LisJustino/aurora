@@ -32,7 +32,7 @@ import { accountSession, plannedTasks, S, settingsView, ui } from './state.js';
 export const todayTasks = () => selectTodayTasks(plannedTasks(), today());
 export const habitCompletedFor = (habit, day) => habitIsComplete(habit, day);
 const sampleBanner = () =>
-  S.settings.prefs.sample
+  S.settings.prefs.sample && !ui.demo
     ? h`<div class="notice warn sample-banner" role="note">${icon('info', 18)}<div
       class="grow">Dados de exemplo, não são seus.</div><button class="btn sm"
       data-action="clear-sample">Limpar exemplos</button></div>`
@@ -212,7 +212,7 @@ export function viewInicio() {
   const hasOtherDayItems = tt.length > 0 || calendarEvents.length > 0;
   const habitNote = habitsToday.length
     ? habitsLeft && hasOtherDayItems
-      ? ` Faltam ${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')}.`
+      ? ` ${plural(habitsLeft, 'Falta', 'Faltam')} ${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')}.`
       : habitsLeft
         ? ''
         : ' Hábitos de hoje em dia.'
@@ -224,7 +224,7 @@ export function viewInicio() {
     .filter(Boolean)
     .join(' · ');
   const lead =
-    (taskSummary ||
+    ((taskSummary && habitNote ? `${taskSummary}.` : taskSummary) ||
       (pendingCalendarEvents.length
         ? `${pendingCalendarEvents.length} ${plural(pendingCalendarEvents.length, 'evento pendente', 'eventos pendentes')} na agenda hoje.`
         : habitsLeft

@@ -64,6 +64,7 @@ export function renderPlanningView({
     </details></div>`;
   return h`${areaPageTitle('planejar', 'Planejar', headerCta)}
     <section class="surface-open plain" aria-labelledby="mt"><h2 id="mt" class="sr">${activeView[1]}</h2>
+      <div class="plan-view-tabs">
       <div class="tabs plan-view-segments" role="tablist"
         aria-label="Visualizações do Planejar">${views.map(
           ([value, label, ic, count]) => h`<button type="button" class="tab"
@@ -73,6 +74,8 @@ export function renderPlanningView({
           count ? h`<span class="plan-tab-count" aria-hidden="true">${count}</span>` : ''
         }</button>`,
         )}</div>
+        <span class="plan-view-scroll-cue">Deslize para navegar pelas visualizações</span>
+      </div>
       <div id="plan-panel" role="tabpanel" aria-labelledby="plan-tab-${activeView[0]}">${
         planView === 'listas'
           ? taskListsHtml()

@@ -438,6 +438,37 @@ export function habitManageRow(habit) {
     </div>
   </li>`;
 }
+export function habitManagementRow(habit) {
+  const status = habit.status || 'active';
+  return h`<li class="habit-management-row${status === 'paused' ? ' is-off' : ''}"
+    data-habit-id="${habit.id}" style="--hc:${habitColor(habit)}">
+    <span class="habit-circle is-static">${icon(habitIconKey(habit), 22)}</span>
+    <div class="habit-main"><span class="habit-title">${habit.name}${
+      status === 'paused' ? h` <span class="badge">Pausado</span>` : ''
+    }</span><span class="habit-sub">${habitDaysLabel(habit)}</span></div>
+    <div class="habit-management-actions" role="group" aria-label="Ações de ${habit.name}">
+      <button type="button" class="btn sm" data-action="habit-edit-open" data-id="${habit.id}"
+        aria-label="Editar ${habit.name}">${icon('pencil', 15)}Editar</button>
+      <button type="button" class="btn sm ghost" data-action="habit-toggle-pause" data-id="${habit.id}"
+        aria-label="${status === 'active' ? 'Pausar' : 'Retomar'} ${habit.name}">${icon(
+          status === 'active' ? 'pause' : 'play',
+          15,
+        )}${status === 'active' ? 'Pausar' : 'Retomar'}</button>
+      <details class="habit-menu">
+        <summary class="ibtn habit-menu-trigger" aria-label="Mais opções para ${habit.name}">${icon('more', 18)}</summary>
+        <div class="habit-menu-panel" role="group" aria-label="Mais ações de ${habit.name}">
+          <button type="button" class="habit-menu-item" data-action="habit-history-open"
+            data-id="${habit.id}">${icon('calendarCheck', 16)}Ver histórico</button>
+          <hr class="habit-menu-sep" aria-hidden="true">
+          <button type="button" class="habit-menu-item" data-action="habit-archive"
+            data-id="${habit.id}">${icon('archive', 16)}Arquivar</button>
+          <button type="button" class="habit-menu-item is-danger" data-action="habit-delete"
+            data-id="${habit.id}">${icon('trash', 16)}Excluir</button>
+        </div>
+      </details>
+    </div>
+  </li>`;
+}
 export function viewHabits() {
   if (!renderHabitsView) {
     requestHabitsTemplate();
@@ -460,6 +491,7 @@ export function viewHabits() {
     plural,
     habitRow,
     habitManageRow,
+    habitManagementRow,
     habitMonthlyHistory,
     habitYearHeat,
     habitWaterTracker,

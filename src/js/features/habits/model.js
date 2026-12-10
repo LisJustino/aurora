@@ -669,6 +669,7 @@ export function resumeAllPausedHabits(habits, day) {
 }
 
 export const HABIT_TABS = [
-  ['hoje', 'Meus hábitos', 'check'],
+  ['hoje', 'Hoje', 'check'],
   ['historico', 'Histórico', 'calendarCheck'],
+  ['gerenciar', 'Gerenciar', 'sliders'],
 ];

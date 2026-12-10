@@ -91,3 +91,34 @@
     box-shadow: none;
   }
 }
+/* Unify secondary surfaces across habits, planning, and lists. */
+.main[data-route="habitos"] .habits-overview,
+.main[data-route="habitos"] .habit-card,
+.main[data-route="planejar"] .planning-hero,
+.main[data-route="listas"] .lists-overview {
+  border-color: var(--border-card);
+  background-color: var(--surface-raised);
+  box-shadow: var(--elev-1);
+}
+
+/* Use each area's color for primary buttons and card outlines. */
+.main[data-route] .btn.primary {
+  --btn: var(--area, var(--accent));
+}
+
+.main[data-route] .card {
+  border-color: var(--border-card);
+}
+
+/* Menus unificados UI/UX Pro Max */
+.quick-actions-menu,
+.profile-menu-panel,
+.header-account-panel,
+.task-menu-panel {
+  border: 1px solid var(--border-card);
+  border-radius: var(--r-control);
+  background: var(--surface-raised);
+  box-shadow: var(--surface-highlight), var(--elev-2);
+  color: var(--ink);
+  animation: ds-menu-enter var(--duration-fast) var(--ease-decelerate) both;
+}

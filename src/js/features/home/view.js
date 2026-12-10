@@ -41,6 +41,30 @@ export function renderHomeView(model, renderers) {
   const todayTotal = daySummary.tasks.total;
   const todayDone = daySummary.tasks.done;
   const todayPercent = todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0;
+  const habitsPercent = daySummary.habits?.total
+    ? Math.min(100, Math.round((daySummary.habits.done / daySummary.habits.total) * 100))
+    : 0;
+  const nextTaskInJourney = daySummary.tasks.next;
+  const journeyAction = nextTaskInJourney
+    ? h`<button type="button" class="home-journey-action" data-action="edit-task"
+      data-id="${nextTaskInJourney.id}" aria-label="Próxima tarefa: ${nextTaskInJourney.title}">
+      <span><small>${overdue.some((task) => task.id === nextTaskInJourney.id) ? 'ATRASADA' : 'PRÓXIMA TAREFA'}</small>
+      <b>${nextTaskInJourney.title}</b></span>${icon('chevRight', 18)}</button>`
+    : pendingCalendarEvents[0]
+      ? h`<a class="home-journey-action" href="/planejar"
+        aria-label="Próximo compromisso: ${pendingCalendarEvents[0].title}">
+        <span><small>PRÓXIMO COMPROMISSO</small><b>${pendingCalendarEvents[0].title}</b></span>
+        ${icon('chevRight', 18)}</a>`
+      : '';
+  const journey = showHomeBlock('today') && (lead || journeyAction)
+    ? h`<section class="home-journey" aria-labelledby="home-journey-title">
+      <div class="home-journey-context"><span class="section-kicker">HOJE</span>
+        <h2 id="home-journey-title">Seu dia em movimento</h2>${lead ? h`<p>${lead}</p>` : ''}
+      </div>${journeyAction ? h`<div class="home-journey-focus">
+        <span class="home-journey-label">Um próximo passo</span>${journeyAction}
+      </div>` : ''}
+    </section>`
+    : '';
 
   const primaryBlocks = {
     summary:
@@ -89,12 +113,12 @@ export function renderHomeView(model, renderers) {
             class="type-editorial-title">Qual é o próximo passo<i>?</i></h2><p
             id="home-quick-help">${
               daySummary.balance && daySummary.water
-                ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas, gastos (“café 12,50”) e água (“água 300ml”). “tarefa:” no começo força uma tarefa.'
+                ? 'Enter adiciona. Vale “amanhã 14h”, “café 12,50” ou “água 300ml”.'
                 : daySummary.balance
-                  ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e gastos como “café 12,50”. “tarefa:” no começo força uma tarefa.'
+                  ? 'Enter adiciona. Vale “amanhã 14h” ou “café 12,50”.'
                   : daySummary.water
-                    ? 'Escreva e aperte Enter. Entende “amanhã 14h”, “!”, #etiquetas e “água 300ml”. “tarefa:” no começo força uma tarefa.'
-                    : 'Escreva e aperte Enter. Entende “amanhã 14h”, “!” para prioridade alta e #etiquetas.'
+                    ? 'Enter adiciona. Vale “amanhã 14h” ou “água 300ml”.'
+                    : 'Enter adiciona. Vale “amanhã 14h”.'
             }</p></div></div>
           <form class="home-quick-form" data-form="home-quick-task">
             <label class="sr" for="home-quick-title-input">Nova tarefa ou compromisso</label>
@@ -108,12 +132,14 @@ export function renderHomeView(model, renderers) {
       : '',
     today: showHomeBlock('today')
       ? h`<div class="home-today-block">
+          ${journey}
           <div class="home-bento-strip" aria-label="Pulso de hoje">
             <a class="home-bento-tile home-bento-tile--plan" href="/planejar" style="--bento-pct:${todayPercent}%">
               <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('calendarCheck', 16)}</span><span
                 class="home-bento-label">Tarefas</span></div>
               <b class="home-bento-value">${todayDone}/${todayTotal}</b>
               <span class="home-bento-sub">${todayTotal ? `${todayPercent}% concluído hoje` : 'Dia livre'}</span>
+              ${todayTotal ? h`<span class="home-bento-progress" aria-hidden="true"><span></span></span>` : ''}
             </a>
             ${
               daySummary.water
@@ -122,6 +148,7 @@ export function renderHomeView(model, renderers) {
                 class="home-bento-label">Hidratação</span></div>
               <b class="home-bento-value">${daySummary.water.percent}%</b>
               <span class="home-bento-sub">${daySummary.water.total.toLocaleString('pt-BR')} / ${daySummary.water.goal.toLocaleString('pt-BR')} mL</span>
+              <span class="home-bento-progress" aria-hidden="true"><span></span></span>
             </a>`
                 : ''
             }
@@ -147,13 +174,14 @@ export function renderHomeView(model, renderers) {
             }
             ${
               daySummary.habits
-                ? h`<a class="home-bento-tile home-bento-tile--habits" href="/habitos" style="--bento-pct:${daySummary.habits.total ? Math.round((daySummary.habits.done / daySummary.habits.total) * 100) : 0}%">
+                ? h`<a class="home-bento-tile home-bento-tile--habits" href="/habitos" style="--bento-pct:${habitsPercent}%">
               <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('check', 16)}</span><span
                 class="home-bento-label">Hábitos</span></div>
               ${
                 daySummary.habits.total
                   ? h`<b class="home-bento-value">${daySummary.habits.done}/${daySummary.habits.total}</b>
-              <span class="home-bento-sub">${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : 'Todos feitos'}</span>`
+              <span class="home-bento-sub">${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : 'Todos feitos'}</span>
+              <span class="home-bento-progress" aria-hidden="true"><span></span></span>`
                   : h`<b class="home-bento-value is-muted">Nenhum hoje</b>
               <span class="home-bento-sub">Criar hábito</span>`
               }

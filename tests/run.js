@@ -593,6 +593,69 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     || /R\$\s?123,45/.test(visibleBalanceHtml)) {
     throw new Error('O resumo do dia não deve exibir o saldo; os números ficam só no bento.');
   }
+  const journeyTask = { id: 'journey-task', title: 'Marcar consulta de rotina', priority: 'high' };
+  const journeyHtml = flatHtml(renderHomeView({
+    ...model,
+    lead: '1 tarefa atrasada.',
+    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: journeyTask } },
+    overdue: [journeyTask],
+  }, renderers).s);
+  if (!journeyHtml.includes('aria-labelledby="home-journey-title"')
+    || !journeyHtml.includes('id="home-journey-title">Seu dia em movimento</h2>')
+    || !journeyHtml.includes('data-action="edit-task"')
+    || !journeyHtml.includes('data-id="journey-task"')
+    || !journeyHtml.includes('Marcar consulta de rotina')
+    || !journeyHtml.includes('ATRASADA')) {
+    throw new Error('A jornada deve destacar a próxima tarefa real e indicar quando ela está atrasada.');
+  }
+  const eventJourneyHtml = flatHtml(renderHomeView({
+    ...model,
+    lead: '1 evento pendente na agenda hoje.',
+    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: null } },
+    pendingCalendarEvents: [{ title: 'Consulta de rotina' }],
+  }, renderers).s);
+  if (!eventJourneyHtml.includes('class="home-journey-action" href="/planejar"')
+    || !eventJourneyHtml.includes('Consulta de rotina')) {
+    throw new Error('Sem tarefa, a jornada deve usar somente o primeiro compromisso pendente.');
+  }
+  const noJourneyActionHtml = renderHomeView({
+    ...model,
+    lead: 'Nada marcado para hoje.',
+    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: null } },
+    pendingCalendarEvents: [],
+    inbox: [{ id: 'inbox-task', title: 'Tarefa sem prazo' }],
+  }, renderers).s;
+  if (!noJourneyActionHtml.includes('class="home-journey"')
+    || noJourneyActionHtml.includes('class="home-journey-action"')
+    || noJourneyActionHtml.includes('Tarefa sem prazo')) {
+    throw new Error('A jornada não deve inventar um próximo passo a partir de tarefas sem prazo.');
+  }
+  const noProgressHtml = renderHomeView({
+    ...model,
+    daySummary: {
+      ...model.daySummary,
+      tasks: { done: 0, total: 0, next: null },
+      habits: { done: 0, total: 0, remaining: 0 },
+      water: null,
+    },
+  }, renderers).s;
+  const cappedHabitProgressHtml = renderHomeView({
+    ...model,
+    daySummary: { ...model.daySummary, habits: { done: 2, total: 1, remaining: 0 } },
+  }, renderers).s;
+  if (noProgressHtml.includes('home-bento-progress')
+    || !cappedHabitProgressHtml.includes('style="--bento-pct:100%"')) {
+    throw new Error('A faixa deve omitir progresso sem dados e limitar o preenchimento visual a 100%.');
+  }
+  const hiddenJourneyHtml = renderHomeView({
+    ...model,
+    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: journeyTask } },
+    overdue: [journeyTask],
+    showHomeBlock: (blockId) => blockId !== 'today',
+  }, renderers).s;
+  if (hiddenJourneyHtml.includes('class="home-journey"')) {
+    throw new Error('A jornada deve respeitar a visibilidade do bloco Hoje.');
+  }
   if (emptyArgs?.[0] !== 'Seu Início começa aqui'
     || emptyArgs[2] !== ''
     || !html.includes('home-quick-form')) {
@@ -726,7 +789,7 @@ test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', 
     'Criar minha conta grátis',
     'Testar na demonstração',
     'Grátis, sem cartão',
-    'No navegador ou no celular',
+    'no navegador ou no celular',
     'Em português',
     'Um lugar calmo para cada parte do dia.',
     'Veja o dia inteiro sem abrir três telas',
@@ -775,10 +838,10 @@ test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', 
     || (markup.match(/name="landing-faq"/g) || []).length !== 6) {
     throw new Error('As cinco abas e seis perguntas devem estar disponíveis com controles acessíveis.');
   }
-  if (!markup.includes('href="https://aurora-rotinas.com.br/criar-conta"')
-    || !markup.includes('href="https://aurora-rotinas.com.br/entrar"')
-    || !markup.includes('href="https://aurora-rotinas.com.br/demonstracao"')
-    || !markup.includes('href="https://aurora-rotinas.com.br/privacy.html"')) {
+  if (!markup.includes('href="/criar-conta"')
+    || !markup.includes('href="/entrar"')
+    || !markup.includes('href="/demonstracao"')
+    || !markup.includes('href="/privacy.html"')) {
     throw new Error('As ações da landing devem apontar apenas para rotas definidas do Aurora.');
   }
   if (!markup.includes('loading="lazy"')

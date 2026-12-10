@@ -5,8 +5,7 @@
   margin: 0;
   padding: var(--space-6) clamp(20px, 4vw, 52px) var(--space-5);
   border-top: 1px solid var(--line);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent) 3%, var(--bg)), var(--bg) 58%);
+  background: var(--bg);
   text-align: left;
 }
 
@@ -19,8 +18,9 @@
   max-width: 1360px;
   margin-inline: auto;
 }
+
 @media (900px <= width < 1200px) {
-  .app:not(.demo-app) .site-footer-content {
+  :root .app .site-footer-content {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

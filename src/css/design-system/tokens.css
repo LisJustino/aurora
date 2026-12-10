@@ -34,22 +34,23 @@
   --accent: var(--pd);
   --btn: var(--pd);
   --on-btn: #fff;
+  --header-gutter: clamp(20px, 4vw, 52px);
   --on-solid: #fff; /* texto/ícone sobre cor sólida (círculos, selos, cores de área) */
 
   /* Canvas e superfícies (respondem suavemente à paleta escolhida em --p) */
-  --bg: color-mix(in srgb, var(--p) 6%, #f7f6f4);
+  --bg: #f7f6f4;
   --canvas-initial: #f6f4f0;
   --loading-canvas-dark: #121110;
-  --bg-strong: color-mix(in srgb, var(--p) 10%, #efede9);
+  --bg-strong: #efede9;
   --surface: #ffffff;
   --surface-strong: #ffffff;
   --surface-raised: #ffffff;
-  --surface-soft: color-mix(in srgb, var(--p) 7%, #f5f4f2);
+  --surface-soft: #f3f2f0;
   --surface-hover: var(--surface-soft);
   --surface-press: var(--soft);
   --surface-chip: color-mix(in srgb, var(--surface-strong) 84%, transparent);
   --surface-chip-active-base: var(--surface-strong);
-  --surface-chip-active-tint: 12%;
+  --surface-chip-active-tint: 10%;
   --soft: color-mix(in srgb, var(--p) 12%, var(--surface));
   --soft2: color-mix(in srgb, var(--p) 20%, var(--surface));
   --hero: color-mix(in srgb, var(--p) 10%, var(--surface-strong));
@@ -89,12 +90,12 @@
   --bad-soft: #fff0f1;
 
   /* Identidade funcional das áreas */
-  --area-plan: var(--pd);
-  --area-habits: #5a5fa8;
-  --area-water: #216f86;
-  --area-finances: #2f6644;
-  --area-cycle: #8b4e78;
-  --priority-low: #3f7f93;
+  --area-plan: var(--area-planning, var(--accent));
+  --area-habits: color-mix(in srgb, var(--accent) 40%, #75618e);
+  --area-water: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --area-finances: color-mix(in srgb, var(--accent) 50%, #8a5a00);
+  --area-cycle: color-mix(in srgb, var(--accent) 45%, #7c2f78);
+  --priority-low: var(--muted);
 
   /* Superfícies públicas / prévias */
   --preview-phone-frame: #51444e;
@@ -107,7 +108,7 @@
   --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 92%);
   --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 22%);
   --btn-surface-shadow: 0 1px 2px rgb(24 20 16 / 5%);
-  --seg-track: color-mix(in srgb, var(--p) 9%, var(--bg-strong));
+  --seg-track: #eeece9;
   --seg-thumb: var(--surface-strong);
   --seg-thumb-border: color-mix(in srgb, var(--accent) 18%, rgba(31, 29, 27, .07));
   --seg-thumb-shadow: 0 1px 3px rgb(24 20 16 / 8%), 0 1px 1px rgb(24 20 16 / 4%);
@@ -280,12 +281,12 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: color-mix(in srgb, var(--p) 5%, #121110);
-  --bg-strong: color-mix(in srgb, var(--p) 8%, #191715);
-  --surface: color-mix(in srgb, var(--p) 4%, #1e1c1a);
-  --surface-strong: color-mix(in srgb, var(--p) 5%, #221f1d);
-  --surface-raised: color-mix(in srgb, var(--p) 8%, #2b2724);
-  --surface-soft: color-mix(in srgb, var(--p) 7%, #191715);
+  --bg: #121110;
+  --bg-strong: #191715;
+  --surface: #1e1c1a;
+  --surface-strong: #221f1d;
+  --surface-raised: #2b2724;
+  --surface-soft: #191715;
   --surface-chip: color-mix(in srgb, var(--surface) 88%, var(--bg));
   --surface-chip-active-base: var(--surface-raised);
   --surface-chip-active-tint: 20%;
@@ -310,12 +311,12 @@
   --warn-soft: #332717;
   --bad: #f2959e;
   --bad-soft: #361f24;
-  --area-plan: var(--accent);
-  --area-habits: #b6baff;
-  --area-water: #72c7d8;
-  --area-finances: #8fcea0;
-  --area-cycle: #ec7fb8;
-  --priority-low: #8ccddd;
+  --area-plan: var(--area-planning, var(--accent));
+  --area-habits: color-mix(in srgb, var(--accent) 35%, #c8b3d3);
+  --area-water: color-mix(in srgb, var(--accent) 30%, #b8d0bf);
+  --area-finances: color-mix(in srgb, var(--accent) 30%, #f0c17a);
+  --area-cycle: color-mix(in srgb, var(--accent) 25%, #d2a8b0);
+  --priority-low: var(--muted);
   --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
   --hero-home: color-mix(in srgb, var(--p) 8%, var(--surface));
   --brand-surface: color-mix(in srgb, var(--p) 11%, var(--surface));
@@ -327,7 +328,7 @@
   --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
   --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);
   --btn-surface-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-  --seg-track: color-mix(in srgb, var(--p) 8%, var(--bg));
+  --seg-track: #1b1a18;
   --seg-thumb: var(--surface-raised);
   --seg-thumb-border: color-mix(in srgb, var(--accent) 26%, transparent);
   --seg-thumb-shadow: 0 1px 3px rgb(0 0 0 / 48%), 0 1px 1px rgb(0 0 0 / 28%);
@@ -336,13 +337,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: color-mix(in srgb, var(--p) 5%, #121110);
+    --bg: #121110;
     --canvas-initial: var(--loading-canvas-dark);
-    --bg-strong: color-mix(in srgb, var(--p) 8%, #191715);
-    --surface: color-mix(in srgb, var(--p) 4%, #1e1c1a);
-    --surface-strong: color-mix(in srgb, var(--p) 5%, #221f1d);
-    --surface-raised: color-mix(in srgb, var(--p) 8%, #2b2724);
-    --surface-soft: color-mix(in srgb, var(--p) 7%, #191715);
+    --bg-strong: #191715;
+    --surface: #1e1c1a;
+    --surface-strong: #221f1d;
+    --surface-raised: #2b2724;
+    --surface-soft: #191715;
     --surface-chip: color-mix(in srgb, var(--surface) 88%, var(--bg));
     --surface-chip-active-base: var(--surface-raised);
     --surface-chip-active-tint: 20%;
@@ -367,12 +368,12 @@
     --warn-soft: #332717;
     --bad: #f2959e;
     --bad-soft: #361f24;
-    --area-plan: var(--accent);
-    --area-habits: #b6baff;
-    --area-water: #72c7d8;
-    --area-finances: #8fcea0;
-    --area-cycle: #ec7fb8;
-    --priority-low: #8ccddd;
+    --area-plan: var(--area-planning, var(--accent));
+    --area-habits: color-mix(in srgb, var(--accent) 35%, #c8b3d3);
+    --area-water: color-mix(in srgb, var(--accent) 30%, #b8d0bf);
+    --area-finances: color-mix(in srgb, var(--accent) 30%, #f0c17a);
+    --area-cycle: color-mix(in srgb, var(--accent) 25%, #d2a8b0);
+    --priority-low: var(--muted);
     --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
     --hero-home: color-mix(in srgb, var(--p) 8%, var(--surface));
     --brand-surface: color-mix(in srgb, var(--p) 11%, var(--surface));
@@ -384,7 +385,7 @@
     --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
     --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);
     --btn-surface-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-    --seg-track: color-mix(in srgb, var(--p) 8%, var(--bg));
+    --seg-track: #1b1a18;
     --seg-thumb: var(--surface-raised);
     --seg-thumb-border: color-mix(in srgb, var(--accent) 26%, transparent);
     --seg-thumb-shadow: 0 1px 3px rgb(0 0 0 / 48%), 0 1px 1px rgb(0 0 0 / 28%);
@@ -404,15 +405,15 @@
   --btn: #6f2845;
   --focus: #542135;
   --ring: #6f2845;
-  --area-habits: #5e63aa;
-  --area-plan: var(--accent);
+  --area-habits: var(--accent);
+  --area-plan: var(--area-planning, var(--accent));
   --area-cycle: var(--accent);
-  --area-water: #00586e;
-  --area-finances: #276b4d;
+  --area-water: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --area-finances: var(--accent);
   --ok: #276b4d;
   --warn: #855000;
   --bad: #a62836;
-  --priority-low: #17596b;
+  --priority-low: var(--muted);
 }
 
 :root[data-theme="dark"][data-contrast="high"] {
@@ -426,15 +427,15 @@
   --on-btn: #2a121d;
   --focus: #fff;
   --ring: #f5c0d2;
-  --area-habits: #c5c8ff;
-  --area-plan: var(--accent);
+  --area-habits: var(--accent);
+  --area-plan: var(--area-planning, var(--accent));
   --area-cycle: var(--accent);
-  --area-water: #7dd3e8;
-  --area-finances: #8bd0a6;
+  --area-water: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --area-finances: var(--accent);
   --ok: #8bd0a6;
   --warn: #f0bf76;
   --bad: #f2959e;
-  --priority-low: #a6e7f5;
+  --priority-low: var(--muted);
 }
 
 /* Fonte do sistema no modo leitura fácil usa pesos discretos padrão */

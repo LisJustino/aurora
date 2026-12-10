@@ -122,7 +122,6 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/@supabase/')) return 'vendor-supabase';
-          if (id.includes('/src/js/features/landing/demo.js')) return 'landing-demo';
           if (
             id.includes('/src/js/features/finance/view.js') ||
             id.includes('/src/js/features/finance/dialogs.js') ||

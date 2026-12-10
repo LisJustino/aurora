@@ -12,6 +12,7 @@ import {
   handlePublicKeydown,
 } from './features/appearance/public-controls.js';
 import { renderLanding } from './features/landing/view.js';
+import { startLandingReveal } from './features/landing/reveal.js';
 import { initializeLegalDialogEvents } from './features/footer/legal-dialog.js';
 import { showStorageNotice } from './features/footer/storage-notice.js';
 import { normalizeSuggestionMessage } from './features/footer/suggestions.js';
@@ -88,15 +89,14 @@ function updatePublicConnectionNotice() {
     existing?.remove();
     return;
   }
-  const container = root.querySelector('.public-site, .demo-app');
+  const container = root.querySelector('.public-site');
   if (!container || existing) return;
   const notice = document.createElement('div');
   notice.id = 'public-offline-notice';
   notice.className = 'notice warn offline-banner';
   notice.setAttribute('role', 'status');
-  notice.textContent =
-    'Sem conexão com a internet. A demonstração continua disponível, mas entrar e sincronizar dados exigem conexão.';
-  const content = container.querySelector('.public-main, .demo-main');
+  notice.textContent = 'Sem conexão com a internet. Entrar e sincronizar dados exigem conexão.';
+  const content = container.querySelector('.public-main');
   if (content) content.before(notice);
   else container.prepend(notice);
 }
@@ -149,9 +149,11 @@ function observeLandingScroll() {
   };
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
+  const stopReveal = startLandingReveal(root);
   mobileCtaCleanup = () => {
     window.removeEventListener('scroll', update);
     window.removeEventListener('resize', update);
+    stopReveal();
   };
   update();
 }
@@ -159,13 +161,11 @@ function observeLandingScroll() {
 let applicationLoaded = false;
 let publicAccountNavigationPending = false;
 let returnToPublicLanding = () => {};
-let stopLoadedDemo = null;
 async function loadApplication(mode = 'login') {
   root.removeAttribute('aria-busy');
   publicPwaCleanup();
   publicConnectionCleanup();
   mobileCtaCleanup();
-  stopLoadedDemo?.(root);
   const url = new URL(location.href);
   url.searchParams.delete('aurora-account-mode');
   const path = accountPathForMode(mode === 'signup' ? 'signup-profile' : mode);
@@ -210,10 +210,7 @@ function startPublicPwaSupport() {
       let announcedWorker = null;
       const installingWorkers = [];
       const prepareOfflineStyles = () => {
-        const urls = [
-          document.querySelector('meta[name="aurora-app-css"]')?.content,
-          document.querySelector('meta[name="aurora-demo-chunk"]')?.content,
-        ].filter(Boolean);
+        const urls = [document.querySelector('meta[name="aurora-app-css"]')?.content].filter(Boolean);
         if (!urls.length || !active) return;
         void navigator.serviceWorker.ready
           .then((readyRegistration) => {
@@ -308,13 +305,16 @@ if (savedSessionLanding) {
 
 const publicEntryRoute = routeMeta && (isPublicLandingLocation(location) || isPublicAccountLocation(location));
 
+const publicDemo = isDemoLocation(location);
+
 if (
   localPreview ||
+  publicDemo ||
   !publicEntryRoute ||
   savedSessionLanding ||
   document.documentElement.dataset.auroraAuthCallback === 'true'
 ) {
-  if (!localPreview) {
+  if (!localPreview && !publicDemo) {
     preconnectSupabase();
     void import('./services/account-auth.js').catch(() => {});
     void import('./services/auth-session.js').catch(() => {});
@@ -333,33 +333,14 @@ if (
   let renderedPublicPath = null;
   const renderPublicRoute = () => {
     renderedPublicPath = `${location.pathname}${location.search}`;
+    // A demonstração é o app em memória: entra com um carregamento limpo.
     if (isDemoLocation(location)) {
-      mobileCtaCleanup();
-      root.setAttribute('aria-busy', 'true');
-      const requestedPath = renderedPublicPath;
-      void Promise.all([import('../css/main.css'), import('./features/landing/demo.js')])
-        .then(([, { renderLandingDemo, stopLandingDemo }]) => {
-          stopLoadedDemo = stopLandingDemo;
-          if (`${location.pathname}${location.search}` !== requestedPath || !isDemoLocation(location)) return;
-          renderLandingDemo(root);
-          root.removeAttribute('aria-busy');
-          document.title = 'Demonstração | aurora.';
-          updatePublicConnectionNotice();
-        })
-        .catch((error) => {
-          if (`${location.pathname}${location.search}` !== requestedPath) return;
-          console.error('Aurora: não foi possível carregar os estilos da demonstração.', error);
-          root.removeAttribute('aria-busy');
-          showEntryError(root);
-        });
+      location.reload();
       return;
-    } else {
-      root.removeAttribute('aria-busy');
-      stopLoadedDemo?.(root);
-      renderLanding(root);
-      document.title = 'Aurora — tarefas, hábitos, finanças e ciclo num app só';
-      observeLandingScroll();
     }
+    renderLanding(root);
+    document.title = 'Aurora — tarefas, hábitos, finanças e ciclo num app só';
+    observeLandingScroll();
     updatePublicConnectionNotice();
   };
   returnToPublicLanding = () => {

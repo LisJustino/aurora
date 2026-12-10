@@ -376,22 +376,22 @@
   .topbar .nav > .profile-menu-control {
     display: none;
   }
-  .app:not(.demo-app) > .topbar {
+  :root .app > .topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: var(--space-3);
   }
-  .app:not(.demo-app) > .topbar > .brand {
+  :root .app > .topbar > .brand {
     grid-column: 1;
     justify-self: start;
   }
-  .app:not(.demo-app) > .topbar > .nav {
+  :root .app > .topbar > .nav {
     grid-column: 2;
     justify-self: center;
     margin: 0;
   }
-  .app:not(.demo-app) > .topbar > .header-actions {
+  :root .app > .topbar > .header-actions {
     grid-column: 3;
     justify-self: end;
   }

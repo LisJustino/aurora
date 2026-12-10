@@ -82,3 +82,15 @@ p {
     --text-editorial-display: clamp(2.3rem, 10vw, 3rem);
   }
 }
+
+
+/* Unify the editorial hierarchy for section titles. */
+.main[data-route] h2,
+.main[data-route] .section-title {
+  font-family: var(--font);
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+}

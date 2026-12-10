@@ -1,7 +1,7 @@
 import { renderPublicHeader } from '../appearance/public-controls.js';
 import { initializeFaqDisclosure } from '../footer/view.js';
 import { iconSvg } from '../../utils/icons.js';
-import { APP_URL, demo, login, privacy, signup } from './links.js';
+import { demo, landing, login, privacy, signup, terms } from './links.js';
 
 const landingControllers = new WeakMap();
 const landingState = { tutorialArea: 'tarefas' };
@@ -92,9 +92,23 @@ export function renderLanding(root) {
 function initializeLandingTutorials(root) {
   const section = root.querySelector('[data-landing-areas]');
   if (!section) return;
+  const tabList = section.querySelector('[role="tablist"]');
   const tabs = [...section.querySelectorAll('[data-landing-tutorial-tab]')];
   const panels = [...section.querySelectorAll('[data-landing-tutorial-panel]')];
-  if (!tabs.length || tabs.length !== panels.length) return;
+  if (!tabList || !tabs.length || tabs.length !== panels.length) return;
+  const updateTabScrollEdge = () => {
+    const maxScroll = tabList.scrollWidth - tabList.clientWidth;
+    if (maxScroll <= 2) {
+      tabList.removeAttribute('data-scroll-edge');
+      return;
+    }
+    tabList.dataset.scrollEdge =
+      tabList.scrollLeft <= 2 ? 'end' : tabList.scrollLeft >= maxScroll - 2 ? 'start' : 'both';
+  };
+  tabList.addEventListener('scroll', updateTabScrollEdge, { passive: true });
+  window.addEventListener('resize', updateTabScrollEdge, { passive: true });
+  const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateTabScrollEdge);
+  resizeObserver?.observe(tabList);
   const selectArea = (area) => {
     const activeTab = tabs.find((tab) => tab.dataset.landingTutorialTab === area);
     if (!activeTab) return;
@@ -136,9 +150,13 @@ function initializeLandingTutorials(root) {
   };
   section.addEventListener('click', onClick);
   section.addEventListener('keydown', onKeyDown);
+  updateTabScrollEdge();
   landingControllers.set(root, () => {
     section.removeEventListener('click', onClick);
     section.removeEventListener('keydown', onKeyDown);
+    tabList.removeEventListener('scroll', updateTabScrollEdge);
+    window.removeEventListener('resize', updateTabScrollEdge);
+    resizeObserver?.disconnect();
   });
   selectArea(landingState.tutorialArea);
 }
@@ -148,7 +166,7 @@ function landingFooter() {
   return `<footer class="landing-footer">
     <div class="landing-footer-card">
       <div class="landing-footer-primary">
-        <a class="landing-footer-brand" href="${APP_URL}/" data-public-action="landing"
+        <a class="landing-footer-brand" href="${landing}" data-public-action="landing"
           aria-label="aurora., página inicial">
           <img src="${logo}" alt="" width="36" height="36"><span>aurora<span>.</span></span>
         </a>
@@ -174,7 +192,7 @@ function landingFooter() {
         <div class="landing-footer-link-group">
           <h2>Legal</h2>
           <a href="${privacy}">Privacidade</a>
-          <a href="${APP_URL}/terms.html">Termos de uso</a>
+          <a href="${terms}">Termos de uso</a>
         </div>
       </nav>
       <div class="landing-footer-meta">
@@ -203,9 +221,7 @@ export function landingMarkup() {
                 data-public-action="signup">Criar minha conta grátis</a>
               <a class="landing-hero-secondary" href="${demo}" data-public-action="demo">Testar na demonstração</a>
             </div>
-            <ul class="landing-proof-list" aria-label="Informações rápidas">
-              <li>Grátis, sem cartão</li><li>No navegador ou no celular</li><li>Em português</li>
-            </ul>
+            <p class="landing-proof">Grátis, sem cartão. Em português, no navegador ou no celular.</p>
           </div>
           <div class="landing-hero-visual">
             <div class="landing-area-preview landing-hero-preview">
@@ -242,6 +258,9 @@ export function landingMarkup() {
                 class="landing-tab-icon">${iconSvg(area.icon, 20)}</span>${area.title}</button>`;
             }).join('')}
           </div>
+          <span class="landing-tutorial-scroll-hint" aria-hidden="true">
+            Deslize para ver todas as áreas ${iconSvg('chevRight', 14)}
+          </span>
           <div class="landing-tutorial-panels">
             ${LANDING_TUTORIALS.map((area) => {
               const selected = area.id === activeTutorialArea;

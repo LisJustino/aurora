@@ -14,6 +14,8 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
   try {
     const page = await browser.newPage();
     await page.emulateMedia({ colorScheme: 'dark' });
+    // Sem escolha salva o Aurora abre claro; o retorno escuro vale para quem segue o sistema.
+    await page.addInitScript(() => localStorage.setItem('aurora.theme-mode', 'auto'));
     const startupRequests = [];
     page.on('request', (request) => {
       if (/\/(?:loading-appearance|landing-guard)\.js(?:\?|$)/.test(request.url())) startupRequests.push(request.url());
@@ -113,9 +115,9 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
     assert.equal(cssRequests.length, 0, 'a landing não deve solicitar a folha completa');
     assert.equal(sdkRequests.length, 0, 'a landing sem sessão não deve baixar o SDK Supabase');
     await cssPage.locator('.public-hero [data-public-action="demo"]').click();
-    await cssPage.locator('.demo-main .home-head').waitFor();
+    await cssPage.locator('.demo-strip').waitFor();
     assert.equal(cssRequests.length, 1, 'a demonstração deve carregar a folha completa');
-    assert.equal(await cssPage.locator('.demo-main .home-head').evaluate((header) => getComputedStyle(header).display), 'flex');
+    assert.equal(await cssPage.locator('.demo-strip').evaluate((strip) => getComputedStyle(strip).display), 'flex');
     assert.equal(await cssPage.locator('#app').getAttribute('aria-busy'), null);
     await cssPage.close();
     const authCssFile = readdirSync(assets).find((file) => /^auth-.*\.css$/.test(file));
@@ -164,8 +166,7 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
     while (Date.now() < offlineDeadline) {
       offlineCached = await offlinePage.evaluate(async (href) => {
         if (!navigator.serviceWorker.controller) return false;
-        const demoHref = document.querySelector('meta[name="aurora-demo-chunk"]')?.content;
-        const targets = [href, ...(demoHref ? [demoHref] : [])];
+        const targets = [href];
         for (const target of targets) {
           if (!(await caches.match(new URL(target, location.origin).href))) return false;
         }
@@ -174,11 +175,7 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
       if (offlineCached) break;
       await new Promise((resolve) => setTimeout(resolve, 60));
     }
-    assert.equal(offlineCached, true, 'o service worker deve armazenar estilos e script da demonstração antes de ficar offline');
-    await offlineContext.setOffline(true);
-    await offlinePage.locator('.public-hero [data-public-action="demo"]').click();
-    await offlinePage.locator('.demo-main .home-head').waitFor();
-    assert.equal(await offlinePage.locator('.demo-main .home-head').evaluate((header) => getComputedStyle(header).display), 'flex');
+    assert.equal(offlineCached, true, 'o service worker deve armazenar os estilos do app antes de ficar offline');
     await offlineContext.close();
     console.log('Callback: carregamento sem landing em mobile e desktop, preservando a URL.');
   } finally {

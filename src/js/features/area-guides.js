@@ -16,7 +16,7 @@ export const AREA_GUIDES = {
       {
         icon: 'plus',
         title: 'Captura rápida e botão +',
-        text: 'Anote uma tarefa no campo “Qual é o próximo passo?” ou toque no + no topo para criar tarefa, lista, hábito, água ou lançamento.',
+        text: 'Anote uma tarefa no campo “Qual é o próximo passo?” ou toque no + no topo para criar tarefa, lista, hábito, água ou lançamento. No campo valem “!” para prioridade alta, #etiquetas e “tarefa:” no começo para forçar uma tarefa.',
         where: 'Topo do app → +',
       },
       {
@@ -181,15 +181,15 @@ export const AREA_GUIDES = {
     features: [
       {
         icon: 'check',
-        title: 'Tudo direto na linha do hábito',
-        text: 'Toque no círculo para marcar hoje, na setinha para marcar dias desta semana e em ⋯ para Editar, Pular hoje, Pausar, Ver histórico, Arquivar ou Excluir.',
-        where: 'Aba Meus hábitos',
+        title: 'Acompanhe o dia sem distrações',
+        text: 'Na aba Hoje, toque no círculo para marcar e na setinha para abrir a semana. Use Gerenciar para editar, pausar, arquivar, excluir ou reorganizar hábitos.',
+        where: 'Abas Hoje e Gerenciar',
       },
       {
         icon: 'calendarCheck',
-        title: 'Registrar outro dia e outros hábitos',
-        text: 'Use Registrar outro dia para marcar vários hábitos de uma data passada de uma vez. Hábitos de outros dias ou pausados aparecem logo abaixo em Outros hábitos.',
-        where: 'Aba Meus hábitos',
+        title: 'Registre outros dias e organize a rotina',
+        text: 'Use Registrar outro dia na tela Hoje para marcar vários hábitos em uma data passada. Hábitos pausados e os programados para outros dias ficam em Gerenciar.',
+        where: 'Abas Hoje e Gerenciar',
       },
       {
         icon: 'droplet',
@@ -199,9 +199,9 @@ export const AREA_GUIDES = {
       },
       {
         icon: 'grip',
-        title: 'Vários de uma vez, ideias e ordem',
-        text: 'Adicione vários hábitos numa lista, explore o catálogo de Ideias com filtros ou toque em Reordenar para arrastar e escolher a ordem da lista.',
-        where: 'Aba Meus hábitos',
+        title: 'Criação em lote, ideias e organização',
+        text: 'Adicione vários hábitos de uma vez, explore Ideias com filtros, edite e pause hábitos ou escolha a ordem da lista.',
+        where: 'Aba Gerenciar',
       },
       {
         icon: 'chart',
@@ -213,11 +213,11 @@ export const AREA_GUIDES = {
     steps: [
       {
         title: 'Crie ou escolha uma ideia',
-        text: 'Toque em Novo hábito ou abra Ideias de hábitos para escolher nome, dias da semana, meta semanal (ex.: 3x na semana), ícone e cor.',
+        text: 'No primeiro uso, escolha uma ideia na tela. Depois, encontre Ideias de hábitos em Gerenciar. Toque em Novo hábito para criar do zero e definir dias, meta, ícone e cor.',
       },
       {
         title: 'Marque hoje ou pule sem culpa',
-        text: 'Toque no círculo para concluir hoje. Se não der, abra o menu ⋯ e escolha Pular hoje para preservar sua sequência sem contar como falha.',
+        text: 'Na aba Hoje, toque no círculo para concluir. Se não der, abra o menu ⋯ e escolha Pular hoje para preservar sua sequência sem contar como falha.',
       },
       {
         title: 'Acompanhe água com facilidade',

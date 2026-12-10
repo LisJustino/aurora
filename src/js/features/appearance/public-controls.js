@@ -1,7 +1,7 @@
 import { LOOK_DEFAULT, paletteColors } from './palettes.js';
 import { iconSvg } from '../../utils/icons.js';
 import { syncNativeAppearance } from '../../services/native-experience.js';
-import { APP_URL, login as loginUrl, signup as signupUrl } from '../landing/links.js';
+import { landing, login as loginUrl, signup as signupUrl } from '../landing/links.js';
 
 const publicLook = { ...LOOK_DEFAULT };
 let accessibilityOpen = false;
@@ -53,7 +53,7 @@ export function renderPublicHeader({ demo = false, authMode = '' } = {}) {
     '<span class="public-signup-label">Criar conta<span class="landing-header-free"> grátis</span></span>';
   return `
     <header class="topbar public-topbar ${authMode ? 'account-public-header' : ''}">
-      <a class="brand public-brand-link" href="${isLanding ? `${APP_URL}/` : './'}" data-public-action="landing"
+      <a class="brand public-brand-link" href="${isLanding ? landing : './'}" data-public-action="landing"
         aria-label="aurora., página inicial"><img class="public-brand-icon" src="${brandLogo}" alt="" aria-hidden="true"
         width="36" height="36"><span class="wordmark">aurora<span>.</span></span></a>
       ${publicNav}

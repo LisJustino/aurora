@@ -1038,18 +1038,15 @@
   grid-template-columns: 48px minmax(0, 1fr);
 }
 .cycle-start-empty .empty-state .empty-action {
-  grid-column: 1 / -1;
-  width: 100%;
-  justify-content: center;
-}
-.cycle-start-empty .empty-state .empty-action > .btn {
+  grid-column: 2;
   width: auto;
-  min-width: 188px;
+  justify-content: flex-start;
+  margin-block-start: var(--space-2);
 }
 .cycle-empty-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-2);
 }
 .cycle-empty-actions > .btn {
@@ -2131,15 +2128,11 @@ button.cycle-log-selected-pill:hover {
     justify-content: center;
   }
   .cycle-empty-actions {
-    width: 100%;
+    width: auto;
     flex-direction: column;
   }
   .cycle-empty-actions > .btn {
     width: 100%;
-  }
-  .cycle-start-empty .empty-state .empty-action > .btn {
-    width: 100%;
-    min-width: 0;
   }
   .cycle-period-tools > div {
     display: grid;

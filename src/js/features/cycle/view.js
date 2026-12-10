@@ -397,13 +397,13 @@ export function renderCycleView({
         ? h`<section class="surface-open cycle-start-empty">${emptyState({
             title: 'Seu ciclo começa no seu tempo.',
             description: 'Registre um período ou uma anotação para começar.',
-            action: h`<button type="button" class="btn primary"
-              data-action="cyc-period-open">${icon('calendar', 16)}Registrar primeiro período</button>`,
+            action: h`<div class="cycle-empty-actions" role="group" aria-label="Ações para registrar o ciclo">
+              <button type="button" class="btn" data-action="cyc-start-today">${icon('plus', 16)}Começou hoje</button>
+              <button type="button" class="btn" data-action="cyc-period-past">Período anterior</button>
+            </div>`,
             iconName: 'calendar',
             headingLevel: 'h2',
-          })}<div class="cycle-empty-actions"><button type="button" class="btn"
-            data-action="cyc-start-today">${icon('plus', 16)}Começou hoje</button><button type="button"
-            class="btn ghost" data-action="cyc-period-past">Período anterior</button></div></section>`
+          })}</section>`
         : h`<section class="cycle-overview${hasCycleHistory && dn ? ' has-ring' : ''}" aria-labelledby="cycle-overview-title">${
             hasCycleHistory && dn
               ? h`<div class="cycle-day-ring${st.avg ? '' : ' is-unestimated'}" ${st.avg ? raw(`style="--cycle-progress:${cycleProgress}%"`) : ''}>

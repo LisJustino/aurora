@@ -27,7 +27,7 @@
   :root .app > .topbar,
   :root .public-site > .public-topbar {
     padding-inline: max(
-      clamp(20px, 4vw, 52px),
+      var(--header-gutter),
       calc((100% - var(--content-width)) / 2)
     );
   }
@@ -43,9 +43,29 @@
   }
 }
 
-/* Em telas médias a demonstração não cabe com os ícones do menu. */
-@media (900px <= width < 1100px) {
-  :root .demo-app .topbar .demo-nav .ni { display: none; }
-  :root .demo-app .topbar .demo-nav > .demo-nav-link { padding-inline: var(--space-2); }
-  :root .demo-app > .public-topbar { padding-inline: var(--space-4); }
+.demo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.demo-strip-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.landing-proof {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+:root .landing-hero h1 em {
+  color: inherit;
+}
+
+@media (width < 900px) {
+  .landing-proof { text-align: center; }
 }

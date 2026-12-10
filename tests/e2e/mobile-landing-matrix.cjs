@@ -31,7 +31,7 @@ const BASE = process.argv[2] || 'http://127.0.0.1:5173';
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('.public-hero [data-public-action="demo"]').click();
-    await page.locator('.demo-main .home-head').waitFor();
+    await page.locator('.demo-strip').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
       'demonstração móvel sem overflow');
     assert.deepEqual(errors, []);

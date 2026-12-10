@@ -23,20 +23,26 @@ S.finance.accounts = [
   { id: 'b', name: 'Conta', type: 'checking', initialCents: 100000 },
   { id: 'c', name: 'Cartão', type: 'credit', initialCents: -5000, limitCents: 200000, closingDay: 3, dueDay: 10 },
 ];
-S.finance.tx = Array.from({ length: 6 }, (_, i) => ({
-  id: `p${i}`,
-  type: 'out',
-  accountId: 'b',
-  category: 'Moradia',
-  cents: 1000,
-  date: day,
-  paid: false,
-}));
+S.finance.tx = [
+  ...Array.from({ length: 6 }, (_, i) => ({
+    id: `p${i}`,
+    type: 'out',
+    accountId: 'b',
+    category: 'Moradia',
+    cents: 1000,
+    date: day,
+    paid: false,
+  })),
+  { id: 'card-purchase', type: 'out', accountId: 'c', category: 'Compras', cents: 1500, date: day, paid: false },
+];
 setFinancePanelViews({ contas: finContasCartoes, planejamento: finPlanejamento, relatorios: finRel });
 ui.finMonth = day.slice(0, 7);
 
 const renders = (view) => assert.ok(String(view().s).length > 100);
 renders(finResumo);
+const monthlySummary = finResumo().s;
+assert.match(monthlySummary, /no cartão/);
+assert.doesNotMatch(monthlySummary, /\[object Object\]/);
 for (const mode of ['lista', 'calendario']) {
   ui.finViewMode = mode;
   ui.finAcc = 'b';

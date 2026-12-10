@@ -3,10 +3,14 @@
    a hierarquia do Início, a conclusão de itens e a separação dos cartões no tema escuro.
    Nada aqui muda dados; só apresentação. */
 
-/* Áreas de toque: o desenho continua pequeno, a área clicável cresce */
-.pk, button.habit-dot, button.habit-month-day { position: relative; }
-.pk::after, button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
+/* Dias de hábito preservam o desenho compacto e recebem uma área clicável maior. */
+button.habit-dot, button.habit-month-day { position: relative; }
+button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
 .ibtn, .iconbtn { min-width: var(--control-sm); min-height: var(--control-sm); }
+@media (pointer: coarse), (width <= 700px) {
+  .task .tt { min-height: var(--target-size); }
+  .pk { width: var(--target-size); height: var(--target-size); }
+}
 
 /* Destaques das rotas compartilham superfície e elevação; a área continua identificada pelos detalhes. */
 .fin-hero,

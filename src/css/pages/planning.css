@@ -1,5 +1,18 @@
 /* Submenu de Planejar herda 100% do componente unificado .tabs em selectors.css */
+.plan-view-tabs { min-width: 0; }
+.plan-view-scroll-cue { display: none; }
 @media (width < 700px) {
+  .plan-view-tabs:has(.plan-view-segments[data-scroll-edge]) .plan-view-scroll-cue {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+  .plan-view-segments[data-scroll-edge] { --scroll-fade: 28px; }
   .main[data-route="planejar"] .chips {
     flex-wrap: nowrap;
     overflow-x: auto;

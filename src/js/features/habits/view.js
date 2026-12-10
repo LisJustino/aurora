@@ -36,6 +36,7 @@ export function renderHabitsView(dependencies) {
     plural,
     habitRow,
     habitManageRow,
+    habitManagementRow,
     habitMonthlyHistory,
     habitYearHeat,
     habitWaterTracker,
@@ -187,12 +188,21 @@ export function renderHabitsView(dependencies) {
         ? h`<div class="habit-pause-banner" role="status">${icon('pause', 20)}<div class="grow"><b>Modo pausa ativo</b><p class="small muted">Todos os ${pausedLive.length} ${plural(pausedLive.length, 'hábito está pausado', 'hábitos estão pausados')}. Suas sequências ficam protegidas até você voltar.</p></div><button type="button" class="btn primary sm" data-action="habits-resume-all">${icon('play', 15)}Retomar todos</button></div>`
             .s
         : emptyState({
-            title: firstUse ? 'Seu primeiro hábito começa pequeno.' : 'Hoje pode ser um dia de pausa.',
+            title: firstUse
+              ? 'Seu primeiro hábito começa pequeno.'
+              : live.length
+                ? 'Nada programado para hoje.'
+                : 'Nenhum hábito ativo no momento.',
             description: firstUse
               ? 'Escolha uma ideia que combine com você ou crie seu próprio hábito.'
-              : 'Se quiser, ajuste sua rotina ou escolha outra ideia para começar.',
-            action: h`<button type="button" class="btn primary"
-              data-action="habit-new">${icon('plus', 16)}${firstUse ? 'Criar primeiro hábito' : 'Criar um hábito'}</button>`,
+              : live.length
+                ? 'Os hábitos pausados e os programados para outros dias ficam em Gerenciar.'
+                : 'Crie um novo hábito ou restaure um arquivado na aba Gerenciar.',
+            action: firstUse
+              ? h`<button type="button" class="btn primary"
+                  data-action="habit-new">${icon('plus', 16)}Criar primeiro hábito</button>`
+              : h`<button type="button" class="btn"
+                  data-action="habit-tab" data-t="gerenciar">${icon('list', 16)}${live.length ? 'Ver hábitos' : 'Ver arquivados'}</button>`,
             iconName: 'check',
             headingLevel: 'h3',
             className: 'habit-today-empty',
@@ -401,7 +411,7 @@ export function renderHabitsView(dependencies) {
   const reordering = Boolean(ui.habitReordering) && live.length >= 2;
   const reorderSection = reordering
     ? h`<section class="card habit-manage" aria-labelledby="habit-manage-title">
-      <header class="habit-today-head"><div><h2 id="habit-manage-title" class="habit-section-title">Reordenar hábitos<span
+      <header class="habit-today-head"><div><h2 id="habit-manage-title" class="habit-section-title">Reordenar hábitos <span
         class="habit-count">${live.length}</span></h2><p class="small muted">Arraste pelo ícone ou use as setas para mudar a ordem.</p></div><div
         class="habit-today-actions"><button type="button" class="btn primary sm"
         data-action="habit-reorder-toggle">${icon('check', 16)}Concluir</button></div></header>
@@ -419,36 +429,46 @@ export function renderHabitsView(dependencies) {
     </header>
     ${raw(parts['today-progress'])}${raw(parts['day-complete'])}${raw(parts['todays-habits'])}
   </section>`.s;
-  const othersSection = others.length
-    ? h`<section class="card habit-others" aria-labelledby="habit-others-title">
-      <header class="habit-today-head"><div><h2 id="habit-others-title" class="habit-section-title">Outros hábitos<span
-        class="habit-count">${others.length}</span></h2><p class="small muted">Programados para outros dias ou pausados.</p></div></header>
-      <ul class="habit-list" aria-label="Outros hábitos">${others.map((habit) => habitRow(habit))}</ul>
-    </section>`.s
-    : '';
-  const utilityBar = live.length
-    ? h`<div class="habit-utility-bar" role="group" aria-label="Ações da lista de hábitos"><button type="button"
-      class="btn sm ghost" data-action="habit-bulk">${icon('note', 15)}Adicionar vários</button>${
-        live.length >= 2
-          ? h`<button type="button" class="btn sm ghost"
-      data-action="habit-reorder-toggle">${icon('grip', 15)}Reordenar</button>`
-          : ''
-      }${
-        activeLive.length
-          ? h`<button type="button" class="btn sm ghost"
-      data-action="habits-pause-all">${icon('pause', 15)}Pausar todos</button>`
-          : ''
-      }${
-        pausedLive.length
-          ? h`<button type="button" class="btn sm ghost"
-      data-action="habits-resume-all">${icon('play', 15)}Retomar pausados (${pausedLive.length})</button>`
-          : ''
-      }</div>`.s
-    : '';
+  const utilityBar =
+    h`<div class="habit-utility-bar" role="group" aria-label="Ações de gerenciamento"><button type="button"
+    class="btn sm ghost" data-action="habit-bulk">${icon('note', 15)}Adicionar vários</button>${
+      live.length >= 2
+        ? h`<button type="button" class="btn sm ghost"
+    data-action="habit-reorder-toggle">${icon('grip', 15)}Reordenar</button>`
+        : ''
+    }${
+      activeLive.length
+        ? h`<button type="button" class="btn sm ghost"
+    data-action="habits-pause-all">${icon('pause', 15)}Pausar todos</button>`
+        : ''
+    }${
+      pausedLive.length
+        ? h`<button type="button" class="btn sm ghost"
+    data-action="habits-resume-all">${icon('play', 15)}Retomar pausados (${pausedLive.length})</button>`
+        : ''
+    }</div>`.s;
+  const managementSection = h`<div class="habit-management-view">
+    <section class="habit-management" aria-labelledby="habit-management-title">
+      <header class="habit-today-head"><div><h2 id="habit-management-title">Gerenciar hábitos <span
+        class="habit-count">${live.length}</span></h2><p class="small muted">Edite sua rotina, pause hábitos ou organize a lista.</p></div></header>
+      ${raw(utilityBar)}
+      ${
+        live.length
+          ? h`<ul class="habit-management-list" aria-label="Hábitos para gerenciar">${live.map((habit) =>
+              habitManagementRow(habit),
+            )}</ul>`
+          : emptyState({
+              title: 'Nenhum hábito ativo ou pausado.',
+              description: 'Crie um novo hábito pelo botão no topo ou restaure um arquivado abaixo.',
+              iconName: 'list',
+              headingLevel: 'h3',
+            })
+      }
+    </section>
+    ${raw(parts['habit-ideas'])}${raw(parts['archived-habits'])}
+  </div>`.s;
   const panels = {
-    hoje: reordering
-      ? `${reorderSection}`
-      : `${waterTracker}${firstUse && suggestions.length ? '' : todaySection}${othersSection}${utilityBar}${parts['habit-ideas']}${parts['archived-habits']}`,
+    hoje: `${waterTracker}${firstUse && suggestions.length ? parts['habit-ideas'] : todaySection}`,
     historico: live.length
       ? `${parts['week-overview']}${parts['habit-insights']}${historySection}`
       : emptyState({
@@ -457,6 +477,7 @@ export function renderHabitsView(dependencies) {
           iconName: 'calendarCheck',
           headingLevel: 'h3',
         }).s,
+    gerenciar: reordering ? `${reorderSection}` : managementSection,
   };
   const slots = {
     'page-title': parts['page-title'],

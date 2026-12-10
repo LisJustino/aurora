@@ -207,11 +207,15 @@ export function accountSettings(s) {
         ${raw(renderFaqList({ includeSuggestion: ui.preview }))}
       </details>
     </section>
-    <section class="card settings-section-card account-delete-card danger-zone" aria-labelledby="account-delete-title">
+    ${
+      ui.demo
+        ? ''
+        : h`<section class="card settings-section-card account-delete-card danger-zone" aria-labelledby="account-delete-title">
       <div class="settings-section-heading account-delete-heading"><div><h2
         id="account-delete-title">Excluir conta</h2><p>A exclusão apaga a conta e todos os dados e não pode ser desfeita.</p></div><button
         type="button" class="btn danger" data-action="account-delete-open">Excluir conta</button></div>
-    </section>
+    </section>`
+    }
   </div>`;
 }
 export function profileDraftHasChanges(draft, profile, savedAppearance = PROFILE_APPEARANCE_DEFAULT) {

@@ -1242,7 +1242,7 @@ button.habit-month-day {
   font-size: var(--text-xs);
   line-height: 1.4;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
 }
 .habit-idea-tags {
   display: flex;
@@ -1971,6 +1971,61 @@ button.habit-month-day.is-done:not(:disabled):hover {
   align-items: center;
   gap: var(--space-2);
 }
+.habit-management-view {
+  display: grid;
+  gap: var(--space-4);
+}
+.habit-management-list {
+  display: grid;
+  gap: var(--list-gap);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.habit-management-row {
+  --hc: var(--accent);
+  position: relative;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--list-row-gap);
+  padding: var(--list-row-padding-block) var(--list-row-padding-inline);
+  border: 1px solid var(--list-row-border);
+  border-radius: var(--list-row-radius);
+  background: var(--list-row-surface);
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard);
+}
+.habit-management-row:has(.habit-menu[open]) {
+  z-index: 4;
+}
+.habit-management-row.is-off {
+  opacity: 0.82;
+}
+.habit-management-row > .habit-circle {
+  width: 52px;
+  height: 52px;
+  cursor: default;
+  opacity: 1;
+}
+.habit-management-row > .habit-main {
+  min-width: 0;
+  align-self: center;
+}
+.habit-management-actions {
+  display: flex;
+  min-width: 0;
+  grid-column: 3;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.habit-management-actions > .btn {
+  min-height: var(--target-size);
+}
 
 /* Menu de ações direto na linha do hábito */
 .habit-menu {
@@ -2060,6 +2115,23 @@ button.habit-month-day.is-done:not(:disabled):hover {
   }
   .habit-today-actions > .btn:last-child {
     flex: 1;
+  }
+  .habit-management-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .habit-management-row > .habit-circle {
+    width: 44px;
+    height: 44px;
+  }
+  .habit-management-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .habit-management-actions > .btn {
+    flex: 1 1 110px;
+  }
+  .habit-management-actions > .habit-menu {
+    margin-left: auto;
   }
 }
 /* Primeira letra maiúscula na exibição, sem alterar o nome salvo. */

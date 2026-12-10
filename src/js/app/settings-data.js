@@ -437,7 +437,10 @@ export function dataSettings(p) {
       }
       <div id="trash-results">${trashResultsHtml(p)}</div>
     </section>
-    <section class="card settings-section-card settings-data-care" aria-labelledby="settings-care-title">
+    ${
+      ui.demo
+        ? ''
+        : h`<section class="card settings-section-card settings-data-care" aria-labelledby="settings-care-title">
       <div class="settings-section-heading"><div><h2
         id="settings-care-title">Limpar dados da conta</h2><p>Apaga seus registros e preferências no Aurora, mas mantém sua conta e seu acesso.</p></div></div>
       <div class="settings-data-care-actions">
@@ -448,7 +451,8 @@ export function dataSettings(p) {
           <button type="button" class="btn danger" data-action="wipe-ask">Apagar dados e manter a conta</button>
         </section>
       </div>
-    </section>`;
+    </section>`
+    }`;
 }
 export function relationalDataWipeScope() {
   return h`<ul class="settings-data-scope" aria-label="Dados que serão apagados">

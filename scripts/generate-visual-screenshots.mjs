@@ -30,8 +30,8 @@ try {
     fullPage: true,
   })));
   const captures = [
-    { path: ['public', 'screenshots', 'demo-wide.png'], route: '/demonstracao', selector: '[data-demo-screen]', width: 1280, height: 720 },
-    { path: ['public', 'screenshots', 'demo-mobile.png'], route: '/demonstracao', selector: '[data-demo-screen]', width: 390, height: 844 },
+    { path: ['public', 'screenshots', 'demo-wide.png'], route: '/demonstracao', selector: '.demo-strip', width: 1280, height: 720 },
+    { path: ['public', 'screenshots', 'demo-mobile.png'], route: '/demonstracao', selector: '.demo-strip', width: 390, height: 844 },
     { path: ['docs', 'landing-shot.png'], route: '/', selector: '.public-hero', width: 1440, height: 900, fullPage: true },
     { path: ['docs', 'landing-shot-updated.png'], route: '/', selector: '.public-hero', width: 1440, height: 900, fullPage: true },
     ...landingCaptures,

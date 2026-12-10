@@ -135,7 +135,7 @@ export function shell(body) {
       class="ni">${icon(iconName, area ? 20 : 22)}${
         id === 'planejar' && overdue
           ? h`<span class="dot"
-      aria-label="${overdue} tarefas atrasadas"></span>`
+      aria-label="${overdue} ${overdue === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'}"></span>`
           : ''
       }</span>${tabLabel(label)}</a>`;
   const financeQuickActions = !areaOn('finances')
@@ -273,6 +273,13 @@ export function shell(body) {
       aria-label="Principal">${navItems}</nav>${profileMenuPanel}<div
       class="header-actions">${headerQuickActions}${modeBtn('iconbtn theme-trigger')}${headerProfileMenu}${headerAccountMenu}</div></header>
     <main class="main" id="main" data-route="${ui.route}" tabindex="-1">
+      ${
+        ui.demo
+          ? h`<div class="notice demo-strip" role="note"><span>Demonstração com dados de exemplo. Nada é salvo.</span><span
+        class="demo-strip-actions"><a class="btn sm primary" href="/criar-conta" data-demo-exit>Criar conta grátis</a><a
+        class="btn sm ghost" href="/" data-demo-exit>Sair</a></span></div>`
+          : ''
+      }
       ${feedbackPrompt}
       ${persistenceStatus()}
       ${
