@@ -545,6 +545,10 @@ const check = (passed, name, detail = '') => {
   }
   if (orderChanged) await page.getByText('Salvo nesta demonstração.').waitFor({ state: 'visible' });
   await page.setViewportSize({ width: 390, height: 844 });
+  // Espera a nova ordem ser renderizada antes de medir; em máquinas lentas o redesenho chega depois do aviso.
+  await page.waitForFunction((expected) => [...document.querySelectorAll('.topbar .nav > a:not(.nav-enable-areas)')]
+    .map((link) => link.getAttribute('href')).join(',') === expected, '/inicio,/planejar,/habitos,/financas,/ciclo', { timeout: 5000 })
+    .catch(() => {});
   const mobilePrimaryLinks = await page.locator('.topbar .nav > a:not(.nav-enable-areas)').evaluateAll((links) => (
     links.map((link) => link.getAttribute('href'))
   ));
