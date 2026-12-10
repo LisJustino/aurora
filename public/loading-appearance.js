@@ -39,12 +39,15 @@
   }
 
   window.auroraManifestTheme = {
-    setMode: function (mode) {
+    // persist: false aplica o tema sem gravar no navegador (usado na demonstração).
+    setMode: function (mode, options) {
       var normalized = mode === 'dark' || mode === 'auto' || mode === 'light' ? mode : 'light';
       appearanceMode = normalized;
-      try {
-        if (window.localStorage) window.localStorage.setItem(MODE_STORAGE_KEY, normalized);
-      } catch (_error) {}
+      if (!options || options.persist !== false) {
+        try {
+          if (window.localStorage) window.localStorage.setItem(MODE_STORAGE_KEY, normalized);
+        } catch (_error) {}
+      }
       applyInitialTheme(normalized);
       syncManifest(normalized);
     }
