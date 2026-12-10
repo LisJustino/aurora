@@ -21,8 +21,8 @@ const check = (passed, name, detail = '') => {
   const offlinePage = await page.goto(`${BASE}/offline.html`);
   check(offlinePage?.status() === 200, '/offline.html responde HTTP 200');
   for (const [colorScheme, expectedBackground] of [
-    ['light', 'rgb(246, 244, 240)'],
-    ['dark', 'rgb(18, 17, 16)'],
+    ['light', 'rgb(251, 245, 241)'],
+    ['dark', 'rgb(26, 19, 17)'],
   ]) {
     await page.emulateMedia({ colorScheme });
     const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -37,7 +37,7 @@ const check = (passed, name, detail = '') => {
   check(offlineReload?.status() === 200, 'a página offline recarrega quando a conexão volta');
 
   await page.goto(`${BASE}/?preview#inicio`);
-  await page.locator('#app .app-definitions').waitFor({ state: 'attached' });
+  await page.locator('#app > .app').waitFor({ state: 'attached' });
 
   await context.setOffline(true);
   await page.waitForFunction(() => document.querySelector('.offline-banner'));

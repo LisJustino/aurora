@@ -171,7 +171,7 @@ export function finQuickEntry() {
     <p id="finance-quick-preview" class="finance-quick-preview" data-state="idle" aria-live="polite">Use + para receita, “ontem” para a data e #etiquetas.</p>
   </form>`;
 }
-export function finResumo() {
+export function finResumo(accountsSection = '') {
   const F = S.finance,
     ym = ui.finMonth,
     st = monthStats(ym),
@@ -272,6 +272,7 @@ export function finResumo() {
       class="fin-overview-grid fin-overview-attention">${cur ? finProximos() : ''}${attentionLimits}${attentionCards}${goalFocus}</div>`
         : ''
     }
+    ${accountsSection}
     <div class="fin-overview-grid">
       <section class="surface-open finance-category-breakdown"><div
         class="head"><div><h2>Despesas por categoria</h2></div><button class="btn ghost sm" data-action="fin-go"

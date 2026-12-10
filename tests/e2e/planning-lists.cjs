@@ -78,9 +78,17 @@ const BASE = process.argv[2] || "http://127.0.0.1:5173";
       false,
     );
 
-    // apagar o texto apaga o item, com desfazer
+    // apagar o texto sem querer devolve o nome anterior
+    const beforeClear = await openItems();
     await item(3).fill("");
     await item(3).press("Enter");
+    await page.waitForTimeout(200);
+    assert.deepEqual(await openItems(), beforeClear);
+
+    // apagar o item é pelo menu de opções, com desfazer
+    const row = page.locator("[data-list-sortable] .list-item").nth(3);
+    await row.locator(".task-menu-trigger").tap();
+    await row.locator('[data-action="planning-list-item-delete"]').tap();
     await page.getByRole("button", { name: "Desfazer" }).waitFor();
     assert.deepEqual(await openItems(), [
       "Café",

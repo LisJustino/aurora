@@ -117,7 +117,8 @@ export function applyTheme(theme) {
   r.style.setProperty('--pd', pd);
   const effectiveMode = L.mode === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : L.mode;
   r.setAttribute('data-theme', effectiveMode);
-  window.auroraManifestTheme?.setMode(L.mode);
+  // A demonstração não grava nada no navegador, nem o tema.
+  window.auroraManifestTheme?.setMode(L.mode, { persist: !ui.preview && !ui.demo });
   const areaColors = normalizeHomeAreaColors(settings.prefs.areaColors);
   HOME_AREA_COLORS.forEach(({ id, css }) => {
     const color = areaColors[id] ? homeAreaColorValue(areaColors[id], effectiveMode) : '';

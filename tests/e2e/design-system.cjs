@@ -28,7 +28,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
             probe.remove();
             const heroStyle = getComputedStyle(document.querySelector(selector));
             const card = document.querySelector(selector === '.public-hero'
-              ? '.landing-tutorial-panel:not([hidden]) .landing-area-preview'
+              ? '.landing-phone'
               : '.home-quick-card');
             const cardStyle = getComputedStyle(card);
             const dialog = document.createElement('div');
@@ -52,10 +52,12 @@ const base = process.argv[2] || 'http://127.0.0.1:5179';
           }, route === '/' ? '.public-hero' : '.home-head');
           assert.deepEqual(styles.tokens, ['10px', '18px', '26px', '999px', 'none']);
           assert.deepEqual(styles.aliases, ['10px', '10px', '10px', '26px']);
-          assert.equal(styles.heroRadius, '0px', `${route} ${width}px ${theme}: destaque editorial sem cartão`);
+          // Na landing o céu ocupa a largura toda; no Início ele vira um painel arredondado.
+          const heroRadius = route === '/' ? '0px' : width < 700 ? '18px' : '26px';
+          assert.equal(styles.heroRadius, heroRadius, `${route} ${width}px ${theme}: raio do céu da hora`);
           assert.equal(styles.heroShadow, 'none', `${route} ${width}px ${theme}: destaque sem elevação de cartão`);
-          assert.equal(styles.cardRadius, route.includes('preview') ? '14px' : '18px', `${route} ${width}px ${theme}: painel da demonstração usa cartão compartilhado`);
-          assert.notEqual(styles.cardShadow, 'none', `${route} ${width}px ${theme}: painel usa elevação compartilhada`);
+          assert.equal(styles.cardRadius, route.includes('preview') ? '14px' : '44px', `${route} ${width}px ${theme}: cartão ou celular com raio próprio`);
+          assert.notEqual(styles.cardShadow, 'none', `${route} ${width}px ${theme}: cartão ou celular com elevação`);
           assert.equal(styles.dialogRadius, width < 900 ? '26px 26px 0px 0px' : '26px');
           assert.equal(styles.dialogShadow, styles.expected);
           themeShadows.push(styles.expected);

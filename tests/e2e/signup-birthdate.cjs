@@ -17,37 +17,35 @@ const check = (passed, name, detail = '') => {
   const heroAt320 = await page.locator('.public-hero').evaluate((hero) => Math.round(hero.getBoundingClientRect().height));
   check(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
-      && await page.locator('.landing-tutorial-panel:visible').count() === 1,
-    'landing se ajusta a 320 px sem overflow e mantém uma demonstração selecionada',
+      && await page.locator('[data-day-screen]').count() >= 1,
+    'landing se ajusta a 320 px sem overflow e mostra as telas do dia',
   );
   check(
-    await page.locator('.public-hero .landing-hero-actions').evaluate((actions) => actions.getBoundingClientRect().bottom <= innerHeight),
+    await page.locator('.public-hero .landing-actions').evaluate((actions) => actions.getBoundingClientRect().bottom <= innerHeight),
     'hero mobile estreito mantém as ações principais visíveis sem rolagem',
     `${heroAt320}px`,
   );
   await page.setViewportSize({ width: 390, height: 844 });
   check(
-    await page.locator('.public-hero .landing-hero-actions').evaluate((actions) => actions.getBoundingClientRect().bottom <= innerHeight),
+    await page.locator('.public-hero .landing-actions').evaluate((actions) => actions.getBoundingClientRect().bottom <= innerHeight),
     'hero mobile compacto mantém as ações principais visíveis sem rolagem',
   );
   await page.setViewportSize({ width: 768, height: 900 });
   check(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
-      && await page.locator('.landing-tutorial-tabs').isVisible(),
-    'navegação das demonstrações se ajusta a tablets sem overflow',
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'landing se ajusta a tablets sem overflow',
   );
   await page.setViewportSize({ width: 1440, height: 1000 });
   const desktopLanding = await page.evaluate(() => {
-    const actions = [...document.querySelectorAll('.public-hero .landing-hero-actions a')]
-      .map((button) => button.getBoundingClientRect());
-    const preview = document.querySelector('.landing-tutorial-panel:not([hidden]) picture.landing-screen-light img').getBoundingClientRect();
+    const actions = document.querySelectorAll('.public-hero .landing-actions a[data-public-action="signup"]');
+    const phones = [...document.querySelectorAll('.landing-phone')].map((phone) => phone.getBoundingClientRect());
     return {
-      hasPrimaryAndDemo: actions.length === 2,
-      tutorialFits: preview.width > 0 && preview.right <= document.documentElement.clientWidth,
+      hasSignup: actions.length === 1,
+      phonesFit: phones.length > 0 && phones.every((box) => box.width > 0 && box.right <= document.documentElement.clientWidth),
     };
   });
-  check(desktopLanding.hasPrimaryAndDemo, 'hero mantém ações de cadastro e demonstração');
-  check(desktopLanding.tutorialFits, 'prévia da demonstração permanece dentro da largura no desktop');
+  check(desktopLanding.hasSignup, 'hero mantém a ação de cadastro');
+  check(desktopLanding.phonesFit, 'telas do dia permanecem dentro da largura no desktop');
   await page.setViewportSize({ width: 320, height: 780 });
   check(
     await page.locator('.public-account-section, .public-account-access').count() === 0,

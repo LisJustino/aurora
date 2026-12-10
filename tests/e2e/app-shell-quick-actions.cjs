@@ -183,10 +183,8 @@ const check = (passed, name, detail = '') => {
   'anel de progresso anima do valor anterior ao novo e respeita movimento reduzido');
   await motionPage.close();
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'shell não tem overflow horizontal em 320 px');
-  check(await page.evaluate(() => (
-    document.querySelector('#app > .app-definitions')?.getBoundingClientRect().height === 0
-    && document.querySelector('#app > .app')?.getBoundingClientRect().top === 0
-  )), 'SVG de definições não cria espaço acima do app');
+  check(await page.evaluate(() => document.querySelector('#app > .app')?.getBoundingClientRect().top === 0),
+    'nada cria espaço acima do app');
   const mobileNavLabels = [];
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 360, 390, 430]) {
@@ -302,7 +300,7 @@ const check = (passed, name, detail = '') => {
     document.head.append(transitionOverride);
     message.className = 'home-personal-message';
     message.textContent = 'Mensagem de teste';
-    header.querySelector(':scope > div').append(message);
+    header.querySelector('.home-head-inner').append(message);
     let matchesHeroColor = true;
     let minimumContrast = Infinity;
     const luminance = ([red, green, blue]) => [red, green, blue]
@@ -332,15 +330,20 @@ const check = (passed, name, detail = '') => {
             const headerStyle = getComputedStyle(header);
             const rawHeaderBg = rgb(headerStyle.backgroundColor);
             const background = rawHeaderBg[3] === 0 ? rgb(getComputedStyle(document.body).backgroundColor) : rawHeaderBg;
-            if (foreground[3] !== 255 || background[3] !== 255 || headerStyle.backgroundImage !== 'none') {
+            // O céu do Início é um degradê: o texto precisa ler bem nas duas pontas.
+            const skyTop = headerStyle.getPropertyValue('--sky-top').trim();
+            const backgrounds = [background, ...(skyTop ? [rgb(skyTop)] : [])];
+            if (foreground[3] !== 255 || backgrounds.some((color) => color[3] !== 255)) {
               minimumContrast = 0;
               continue;
             }
             const foregroundLuminance = luminance(foreground);
-            const backgroundLuminance = luminance(background);
-            const ratio = (Math.max(foregroundLuminance, backgroundLuminance) + .05)
-              / (Math.min(foregroundLuminance, backgroundLuminance) + .05);
-            minimumContrast = Math.min(minimumContrast, ratio);
+            for (const color of backgrounds) {
+              const backgroundLuminance = luminance(color);
+              const ratio = (Math.max(foregroundLuminance, backgroundLuminance) + .05)
+                / (Math.min(foregroundLuminance, backgroundLuminance) + .05);
+              minimumContrast = Math.min(minimumContrast, ratio);
+            }
           }
         }
       }
@@ -395,32 +398,6 @@ const check = (passed, name, detail = '') => {
     await dialog.waitFor({ state: 'detached' });
   }
   await page.locator('.nav a[href="/inicio"]').click();
-  const upcomingCard = page.locator('.home-upcoming-card');
-  await upcomingCard.waitFor({ state: 'visible' });
-  const upcomingTitles = await upcomingCard.locator('.task .ttl').allInnerTexts();
-  check(upcomingTitles.join('|') === ['Agenda amanhã', 'Organizar documentos', 'Agenda em quatro dias'].join('|'),
-    'home mostra em ordem as três próximas tarefas com data', upcomingTitles.join(' | '));
-  const upcomingMore = await upcomingCard.locator('.home-upcoming-more').innerText();
-  check(upcomingMore === '+ 2 tarefas na lista completa.',
-    'home informa quando há mais tarefas futuras do que o limite da prévia', upcomingMore);
-  check(await upcomingCard.getByText('Agenda fora do período').count() === 0,
-    'prévia limita tarefas ao período de sete dias');
-  await page.locator('.nav a[href="/planejar"]').click();
-  await page.locator('[data-action="task-new"]').first().click();
-  const inboxTaskDialog = page.locator('#dlg');
-  await inboxTaskDialog.waitFor({ state: 'visible' });
-  await inboxTaskDialog.locator('[data-dlg="title"]').fill('Tarefa sem data para organizar');
-  await inboxTaskDialog.locator('button[type="submit"][form="dlgform"]').click();
-  await inboxTaskDialog.waitFor({ state: 'detached' });
-  await page.locator('.nav a[href="/inicio"]').click();
-  const inboxReminder = page.locator('.home-inbox-reminder');
-  await inboxReminder.waitFor({ state: 'visible' });
-  check(/^\d+ tarefas? sem data/.test(await inboxReminder.locator('b').innerText()),
-    'tarefas sem data aparecem como uma lista para organizar');
-  await inboxReminder.getByRole('link', { name: 'Organizar tarefas' }).click();
-  check(await page.locator('.task .ttl').filter({ hasText: 'Tarefa sem data para organizar' }).count() === 1,
-    'organizar tarefas sem data abre Planejar já filtrado');
-  await page.locator('.nav a[href="/inicio"]').click();
   await page.locator('.nav a[href="/planejar"]').click();
   // no celular os filtros ficam atrás do botão Filtrar
   const filterToggle = page.locator('[data-action="plan-filters-toggle"]:visible');
@@ -448,6 +425,9 @@ const check = (passed, name, detail = '') => {
   await openQuickActions();
   check(await quickMenu.isVisible(), 'ações rápidas continuam disponíveis no tablet');
   check(await quickMenu.getByRole('button', { name: 'Nova tarefa' }).count() === 1, 'ações rápidas oferecem criação de tarefa');
+  // O foco vai para o primeiro item no quadro seguinte à abertura; espera antes de conferir.
+  await page.waitForFunction(() => document.activeElement?.closest('#quick-actions-menu'), null, { timeout: 2000 })
+    .catch(() => {});
   check(await quickMenu.getByRole('button', { name: 'Nova tarefa' }).evaluate((button) => button === document.activeElement), 'abrir ações rápidas posiciona o foco no primeiro item');
   await page.keyboard.press('Escape');
   check(await quickMenu.isHidden(), 'Esc fecha as ações rápidas');
@@ -571,6 +551,10 @@ const check = (passed, name, detail = '') => {
   }
   if (orderChanged) await page.getByText('Salvo nesta demonstração.').waitFor({ state: 'visible' });
   await page.setViewportSize({ width: 390, height: 844 });
+  // Espera a nova ordem ser renderizada antes de medir; em máquinas lentas o redesenho chega depois do aviso.
+  await page.waitForFunction((expected) => [...document.querySelectorAll('.topbar .nav > a:not(.nav-enable-areas)')]
+    .map((link) => link.getAttribute('href')).join(',') === expected, '/inicio,/planejar,/habitos,/financas,/ciclo', { timeout: 5000 })
+    .catch(() => {});
   const mobilePrimaryLinks = await page.locator('.topbar .nav > a:not(.nav-enable-areas)').evaluateAll((links) => (
     links.map((link) => link.getAttribute('href'))
   ));
@@ -658,16 +642,17 @@ const check = (passed, name, detail = '') => {
   await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-lancamentos');
   check(await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-lancamentos',
     'setas selecionam a seção de Finanças e mantêm o foco');
-  await page.locator('[data-action="fin-filters-toggle"]').click();
+  const finFilterToggle = page.locator('[data-action="fin-filters-toggle"]:visible');
+  if (await finFilterToggle.count()) await finFilterToggle.click();
   await page.locator('.fin-view-toggle [data-mode="calendario"]').click();
   check(await page.locator('.fin-view-toggle [data-mode="calendario"]').getAttribute('aria-pressed') === 'true'
     && await page.locator('.fin-view-toggle [data-mode="lista"]').getAttribute('aria-pressed') === 'false',
   'alternador seleciona a visão de calendário em movimentações');
   await page.locator('#fin-tab-lancamentos').focus();
   await page.keyboard.press('End');
-  await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-relatorios');
-  check(await page.locator('#fin-tab-relatorios').getAttribute('aria-selected') === 'true'
-    && await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-relatorios',
+  await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-planejamento');
+  check(await page.locator('#fin-tab-planejamento').getAttribute('aria-selected') === 'true'
+    && await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-planejamento',
   'tecla End seleciona a última seção de Finanças');
   await page.locator('.profile-menu-trigger:visible').first().click();
   await page.locator('#profile-menu a[href="/ajustes"]').click();

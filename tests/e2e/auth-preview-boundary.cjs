@@ -55,7 +55,7 @@ const check = (passed, name, detail = '') => {
     'navegação da demonstração não persiste dados locais',
   );
 
-  const protectedUrl = new URL('/pages/inicio.html?preview=1', PRODUCTION_BASE);
+  const protectedUrl = new URL('/inicio?preview=1', PRODUCTION_BASE);
   await page.goto(protectedUrl.toString());
   await page.getByRole('heading', { name: 'Acesso indisponível' }).waitFor({ state: 'visible' });
   check(

@@ -53,7 +53,7 @@ const brandLink = h`<a class="brand" href="/inicio" aria-label="aurora., início
   class="wordmark">aurora<i>.</i></span></a>`;
 
 export function updateDocumentTitle() {
-  const title = ROUTE_TITLES[ui.route] || 'aurora.';
+  const title = ui.demo ? 'Demonstração' : ROUTE_TITLES[ui.route] || 'aurora.';
   document.title = `${title} | aurora.`;
 }
 export function acquireActiveScrollLocks() {

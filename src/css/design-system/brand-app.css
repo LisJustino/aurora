@@ -22,7 +22,9 @@
   padding: clamp(var(--space-5), 3vw, var(--space-7))
     clamp(var(--space-5), 3.5vw, var(--space-8));
   border-radius: var(--r-hero);
-  background: linear-gradient(
+  /* Cor sólida por baixo do degradê: é o fundo real do texto no fim do painel. */
+  background-color: var(--sky-bottom);
+  background-image: linear-gradient(
     180deg,
     var(--sky-top) 0%,
     var(--sky-bottom) 100%
@@ -148,4 +150,9 @@
     justify-content: space-between;
     margin-top: var(--space-2);
   }
+}
+
+/* A mensagem pessoal tem o mesmo peso do título, como antes do céu. */
+.main[data-route="inicio"] > .home-head.is-day-sky .home-personal-message {
+  color: var(--sky-ink);
 }

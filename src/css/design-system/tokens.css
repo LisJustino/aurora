@@ -263,6 +263,8 @@
   --text-account-card-title: clamp(1.6rem, 2.6vw, 2.05rem);
   --text-landing-hero: clamp(2.5rem, 5vw, 4rem);
   --text-landing-section: clamp(2.2rem, 4vw, 3.25rem);
+  --text-landing-hero-wide: clamp(3.5rem, 7.2vw, 6.25rem);
+  --text-landing-step-number: clamp(2.5rem, 5vw, 3.5rem);
   --text-marketing-hero: clamp(2.6rem, 4.7vw, 4.1rem);
   --text-marketing-section: clamp(2rem, 3.6vw, 2.9rem);
   --text-timer: clamp(2.75rem, 12vw, 4rem);
