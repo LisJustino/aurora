@@ -422,6 +422,9 @@ const check = (passed, name, detail = '') => {
   await openQuickActions();
   check(await quickMenu.isVisible(), 'ações rápidas continuam disponíveis no tablet');
   check(await quickMenu.getByRole('button', { name: 'Nova tarefa' }).count() === 1, 'ações rápidas oferecem criação de tarefa');
+  // O foco vai para o primeiro item no quadro seguinte à abertura; espera antes de conferir.
+  await page.waitForFunction(() => document.activeElement?.closest('#quick-actions-menu'), null, { timeout: 2000 })
+    .catch(() => {});
   check(await quickMenu.getByRole('button', { name: 'Nova tarefa' }).evaluate((button) => button === document.activeElement), 'abrir ações rápidas posiciona o foco no primeiro item');
   await page.keyboard.press('Escape');
   check(await quickMenu.isHidden(), 'Esc fecha as ações rápidas');
