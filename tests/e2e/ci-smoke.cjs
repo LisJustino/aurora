@@ -7,6 +7,13 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const VITE = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 const servers = [];
+// O servidor de desenvolvimento usa o projeto de desenvolvimento com uma chave pública de teste: as telas de conta
+// aparecem, e os testes que precisam do Supabase simulam as respostas. O build de produção fica sem configuração,
+// para conferir que a prévia continua bloqueada nele.
+const E2E_SUPABASE_ENV = {
+  VITE_SUPABASE_LOCAL_URL: 'https://cltymialatksylhzsitz.supabase.co',
+  VITE_SUPABASE_LOCAL_ANON_KEY: 'aurora-e2e-public-key',
+};
 let DEV_URL;
 let PREVIEW_URL;
 
@@ -42,7 +49,7 @@ function startServer(mode, port) {
     '--strictPort',
   ], {
     cwd: ROOT,
-    env: { ...process.env, CI: '1' },
+    env: { ...process.env, CI: '1', ...(mode === 'dev' ? E2E_SUPABASE_ENV : {}) },
     stdio: 'inherit',
   });
   servers.push(server);
