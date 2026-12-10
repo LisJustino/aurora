@@ -39,6 +39,9 @@ Desktop.ini
 .vite/
 supabase/.temp/
 
+# Configurações locais de ferramentas do editor
+.claude/
+
 # Documentação interna fica fora do repositório público
 docs/
 *.md
