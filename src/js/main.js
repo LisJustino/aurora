@@ -27,6 +27,6 @@ startAurora().catch((error) => {
   console.error('Aurora: a inicialização segura falhou.', error);
   showAccountStartupError(
     document.getElementById('app'),
-    'Não foi possível carregar os módulos de conta. Inicie o projeto com `npm run dev`; a demonstração pública não exige login.',
+    'Não foi possível carregar os módulos de conta. Inicie o projeto com `npm run dev`; a prévia local (`?preview`) não exige login.',
   );
 });

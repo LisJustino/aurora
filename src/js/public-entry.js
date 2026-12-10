@@ -2,7 +2,6 @@ import {
   accountModeFromLocation,
   accountPathForMode,
   canonicalPublicPath,
-  isDemoLocation,
   isPublicAccountLocation,
   isPublicLandingLocation,
 } from './core/router.js';
@@ -12,7 +11,6 @@ import {
   handlePublicKeydown,
 } from './features/appearance/public-controls.js';
 import { renderLanding } from './features/landing/view.js';
-import { startLandingReveal } from './features/landing/reveal.js';
 import { initializeLegalDialogEvents } from './features/footer/legal-dialog.js';
 import { showStorageNotice } from './features/footer/storage-notice.js';
 import { normalizeSuggestionMessage } from './features/footer/suggestions.js';
@@ -125,7 +123,7 @@ function showEntryError(rootElement) {
 
 let accountEntryWarmed = false;
 function warmAccountEntry() {
-  if (accountEntryWarmed || isDemoLocation(location)) return;
+  if (accountEntryWarmed) return;
   preconnectSupabase();
   const href = import.meta.env.DEV
     ? '/src/js/account-entry.js'
@@ -144,16 +142,17 @@ function observeLandingScroll() {
   const update = () => {
     const cta = root.querySelector('.public-mobile-cta');
     if (!cta) return;
-    cta.hidden = !window.matchMedia('(max-width: 899px)').matches || window.scrollY < 560;
+    // Some perto do fim, onde a própria página já mostra o convite para criar a conta.
+    const finalTop = root.querySelector('.landing-final')?.getBoundingClientRect().top ?? Infinity;
+    cta.hidden =
+      !window.matchMedia('(max-width: 899px)').matches || window.scrollY < 560 || finalTop < window.innerHeight;
     cta.setAttribute('aria-hidden', String(cta.hidden));
   };
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
-  const stopReveal = startLandingReveal(root);
   mobileCtaCleanup = () => {
     window.removeEventListener('scroll', update);
     window.removeEventListener('resize', update);
-    stopReveal();
   };
   update();
 }
@@ -295,7 +294,6 @@ function hasSavedAccountSession() {
 // Com sessão salva (na aba ou no app instalado) a landing é pulada e a área logada abre direto; sem sessão, a landing aparece.
 const savedSessionLanding =
   routeMeta &&
-  !isDemoLocation(location) &&
   document.documentElement.dataset.auroraAuthCallback !== 'true' &&
   hasSavedAccountSession() &&
   isPublicLandingLocation(location);
@@ -305,16 +303,13 @@ if (savedSessionLanding) {
 
 const publicEntryRoute = routeMeta && (isPublicLandingLocation(location) || isPublicAccountLocation(location));
 
-const publicDemo = isDemoLocation(location);
-
 if (
   localPreview ||
-  publicDemo ||
   !publicEntryRoute ||
   savedSessionLanding ||
   document.documentElement.dataset.auroraAuthCallback === 'true'
 ) {
-  if (!localPreview && !publicDemo) {
+  if (!localPreview) {
     preconnectSupabase();
     void import('./services/account-auth.js').catch(() => {});
     void import('./services/auth-session.js').catch(() => {});
@@ -333,11 +328,6 @@ if (
   let renderedPublicPath = null;
   const renderPublicRoute = () => {
     renderedPublicPath = `${location.pathname}${location.search}`;
-    // A demonstração é o app em memória: entra com um carregamento limpo.
-    if (isDemoLocation(location)) {
-      location.reload();
-      return;
-    }
     renderLanding(root);
     document.title = 'Aurora — tarefas, hábitos, finanças e ciclo num app só';
     observeLandingScroll();
@@ -363,7 +353,7 @@ if (
       });
   }
 
-  if (isPublicLandingLocation(location) && !isDemoLocation(location)) {
+  if (isPublicLandingLocation(location)) {
     startPwaInstallPrompt();
     startPublicPwaSupport();
     ['pointerenter', 'focusin', 'touchstart'].forEach((type) => {
@@ -389,32 +379,31 @@ if (
     updatePublicConnectionNotice();
   }
 
-  const sessionRestore =
-    isPublicLandingLocation(location) && !isDemoLocation(location)
-      ? (async () => {
+  const sessionRestore = isPublicLandingLocation(location)
+    ? (async () => {
+        try {
+          const query = new URLSearchParams(location.search);
+          const hash = new URLSearchParams(location.hash.slice(1));
+          const hasAuthCallback = [query, hash].some(
+            (params) => params.has('access_token') || params.has('error_description'),
+          );
+          if (!hasSupabaseConfig() || (!hasAuthCallback && !hasStoredAuthSession(window))) return false;
+          const { hasValidSession } = await import('./services/auth-session.js');
+          if (!(await hasValidSession())) return false;
+          if (!isPublicLandingLocation(location)) return false;
           try {
-            const query = new URLSearchParams(location.search);
-            const hash = new URLSearchParams(location.hash.slice(1));
-            const hasAuthCallback = [query, hash].some(
-              (params) => params.has('access_token') || params.has('error_description'),
-            );
-            if (!hasSupabaseConfig() || (!hasAuthCallback && !hasStoredAuthSession(window))) return false;
-            const { hasValidSession } = await import('./services/auth-session.js');
-            if (!(await hasValidSession())) return false;
-            if (!isPublicLandingLocation(location) || isDemoLocation(location)) return false;
-            try {
-              await loadApplication();
-            } catch (error) {
-              console.error('Aurora: a sessão existente não pôde ser restaurada.', error);
-              showEntryError(root);
-            }
-            return true;
+            await loadApplication();
           } catch (error) {
-            console.error('Aurora: não foi possível verificar a sessão salva.', error);
-            return false;
+            console.error('Aurora: a sessão existente não pôde ser restaurada.', error);
+            showEntryError(root);
           }
-        })()
-      : Promise.resolve(false);
+          return true;
+        } catch (error) {
+          console.error('Aurora: não foi possível verificar a sessão salva.', error);
+          return false;
+        }
+      })()
+    : Promise.resolve(false);
 
   const onPublicNavigation = () => {
     normalizeLegacyRoute();
@@ -426,7 +415,7 @@ if (
     }
   };
   window.addEventListener('aurora:public-return', () => {
-    if (!isDemoLocation(location) && root.querySelector('.public-site')) {
+    if (root.querySelector('.public-site')) {
       observeLandingScroll();
       startPublicPwaSupport();
       window.addEventListener('online', updatePublicConnectionNotice);
@@ -470,16 +459,6 @@ if (
       const main = root.querySelector('main[tabindex="-1"]');
       main?.focus({ preventScroll: true });
       main?.scrollIntoView({ block: 'start' });
-      return;
-    }
-    if (action === 'demo') {
-      mobileCtaCleanup();
-      const url = new URL(location.href);
-      url.pathname = '/demonstracao';
-      url.hash = '';
-      history.pushState(null, '', `${url.pathname}${url.search}`);
-      renderPublicRoute();
-      window.scrollTo(0, 0);
       return;
     }
     if (action !== 'login' && action !== 'signup') return;

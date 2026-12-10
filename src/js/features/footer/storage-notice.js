@@ -88,14 +88,11 @@ export function showStorageNotice() {
     'O Aurora não usa cookies de publicidade nem rastreia você. Guardamos só o necessário para manter a sessão e as preferências. ',
   );
   const link = document.createElement('a');
+  // Abre a Política no painel da própria página, já na parte de cookies.
   link.href = '/privacy.html#privacy-cookies';
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
+  link.dataset.legalDocument = 'privacy';
+  link.dataset.legalSection = 'privacy-cookies';
   link.textContent = 'Saiba mais';
-  const srHint = document.createElement('span');
-  srHint.className = 'sr';
-  srHint.textContent = ' (abre em nova aba)';
-  link.append(srHint);
   message.append(link, '.');
   const button = document.createElement('button');
   button.type = 'button';

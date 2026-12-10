@@ -3045,6 +3045,14 @@
   gap: var(--space-3);
   padding-block: var(--space-3);
 }
+/* No computador o botão Filtrar fica oculto, então o painel permanece sempre aberto. */
+@media (width >= 700px) {
+  .main[data-route="financas"] .fin-filter-panel[hidden] {
+    display: grid;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+  }
+}
 
 .main[data-route="financas"] .fin-search-bar {
   flex-wrap: nowrap;

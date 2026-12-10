@@ -1739,198 +1739,7 @@
   }
 }
 
-/* Autenticação: ilustrações, prévia do app, microinterações e estados */
-.account-gate.is-public-account {
-  --art-ink: var(--ink);
-  --art-rose: var(--p);
-  --art-rose-soft: var(--soft2);
-  --art-lilac: var(--area-cycle);
-  --art-cream: var(--surface);
-  --art-ok: var(--ok);
-  --art-card: var(--surface);
-  --art-card-line: var(--line);
-}
-
-:root[data-theme="dark"] .account-gate.is-public-account {
-  --art-ink: var(--ink);
-  --art-rose: var(--p);
-  --art-rose-soft: var(--soft2);
-  --art-lilac: var(--area-cycle);
-  --art-cream: var(--surface);
-  --art-ok: var(--ok);
-  --art-card: var(--surface);
-  --art-card-line: var(--line);
-}
-
-.account-gate.is-public-account .account-intro-art {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 380px);
-  margin-top: var(--space-2);
-}
-
-.account-art-svg {
-  display: block;
-  width: min(100%, 300px);
-  height: auto;
-  overflow: visible;
-}
-.account-art-svg .art-shadow {
-  fill: color-mix(in srgb, var(--ink) 14%, transparent);
-}
-.account-art-svg .art-float {
-  animation: account-art-float 5s ease-in-out infinite;
-  transform-origin: 130px 120px;
-}
-.account-art-svg .art-env-back {
-  fill: var(--art-rose);
-}
-.account-art-svg .art-paper {
-  fill: var(--art-cream);
-  stroke: var(--art-card-line);
-  stroke-width: 2;
-}
-.account-art-svg .art-paper-line {
-  fill: none;
-  stroke: var(--art-rose-soft);
-  stroke-width: 6;
-  stroke-linecap: round;
-}
-.account-art-svg .art-env-front {
-  fill: var(--art-rose-soft);
-  stroke: var(--art-rose);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.account-art-svg .art-env-fold {
-  fill: none;
-  stroke: var(--art-rose);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.account-art-svg .art-heart {
-  fill: var(--accent);
-  animation: account-art-beat 2.4s ease-in-out infinite;
-  transform-origin: 130px 144px;
-}
-.account-art-svg .art-shackle {
-  fill: none;
-  stroke: var(--art-lilac);
-  stroke-width: 16;
-  stroke-linecap: round;
-}
-.account-art-svg .art-lock-body {
-  fill: var(--art-rose);
-}
-.account-art-svg .art-lock-shine {
-  fill: rgb(255 255 255 / 38%);
-}
-.account-art-svg .art-keyhole {
-  fill: var(--art-ink);
-}
-
-.account-preview {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: var(--space-2);
-}
-.account-preview-card {
-  min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--art-card-line);
-  border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--art-card) 90%, transparent);
-  box-shadow: none;
-  color: var(--art-ink);
-  font-size: var(--text-xs);
-  animation: account-art-rise 0.7s var(--ease-standard) both;
-}
-.account-preview-card.is-tasks {
-  grid-row: span 2;
-}
-.account-preview-card.is-habits {
-  animation-delay: 0.12s;
-}
-.account-preview-card.is-money {
-  animation-delay: 0.24s;
-}
-.account-preview-title {
-  margin: 0 0 var(--space-2);
-  font-weight: var(--weight-bold);
-}
-.account-preview ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.account-preview li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.account-preview li span {
-  position: relative;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--art-rose);
-  border-radius: 50%;
-}
-.account-preview li.is-done {
-  opacity: 0.7;
-  text-decoration: line-through;
-}
-.account-preview li.is-done span {
-  border-color: var(--art-ok);
-  background: var(--art-ok);
-}
-.account-preview li.is-done span::after {
-  position: absolute;
-  top: 1px;
-  left: 4px;
-  width: 4px;
-  height: 8px;
-  border: solid var(--on-solid);
-  border-width: 0 2px 2px 0;
-  content: "";
-  transform: rotate(45deg);
-}
-.account-preview-card.is-habits {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.account-preview-card.is-habits svg {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  transform: rotate(-90deg);
-}
-.account-preview-card.is-habits p {
-  display: grid;
-  margin: 0;
-  line-height: 1.25;
-}
-.account-preview-card.is-habits b {
-  font-size: var(--text-base);
-}
-.account-preview .ring-fg {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-dasharray: 107;
-  stroke-dashoffset: 30;
-  animation: account-ring-fill 1.2s 0.4s var(--ease-standard) both;
-}
-.account-preview-value {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
+/* Autenticação: microinterações e estados */
 
 /* Título e entrada */
 .account-gate.is-public-account > .account-intro h2,
@@ -2122,12 +1931,6 @@
 /* Tema escuro */
 :root[data-theme="dark"]
   .account-gate.is-public-account
-  .account-art-svg
-  .art-shadow {
-  fill: rgb(0 0 0 / 28%);
-}
-:root[data-theme="dark"]
-  .account-gate.is-public-account
   .account-field
   input:hover {
   border-color: var(--accent);
@@ -2181,36 +1984,15 @@
   color: var(--accent);
 }
 
-@keyframes account-art-float {
-  50% {
-    transform: translateY(-8px);
-  }
-}
 @keyframes account-art-beat {
   50% {
     transform: scale(1.14);
-  }
-}
-@keyframes account-art-twinkle {
-  0%,
-  100% {
-    opacity: 1;
-    scale: 1;
-  }
-  50% {
-    opacity: 0.35;
-    scale: 0.8;
   }
 }
 @keyframes account-art-rise {
   from {
     opacity: 0;
     transform: translateY(12px);
-  }
-}
-@keyframes account-ring-fill {
-  from {
-    stroke-dashoffset: 107;
   }
 }
 @keyframes account-bar-grow {
@@ -2235,24 +2017,6 @@
   }
   to {
     transform: translateX(100%);
-  }
-}
-
-@media (width < 1200px) {
-  .account-gate.is-public-account .account-preview {
-    grid-template-columns: 1fr;
-  }
-  .account-preview-card.is-tasks {
-    grid-row: auto;
-  }
-  .account-gate.is-public-account .account-intro-art {
-    width: min(100%, 320px);
-  }
-}
-
-@media (height <= 760px) and (width > 700px) {
-  .account-gate.is-public-account .account-intro-art {
-    display: none;
   }
 }
 
@@ -2778,9 +2542,6 @@
 
 /* Janelas baixas (notebooks): tira o que é só enfeite. */
 @media (height <= 720px) {
-  .account-page .account-gate.is-public-account .account-intro-art {
-    display: none;
-  }
   .account-page .account-gate.is-public-account .account-terms-copy {
     display: none;
   }
@@ -2837,12 +2598,6 @@
   .account-steps .account-step-label {
     display: none;
   }
-}
-
-/* Cartões de exemplo com a altura natural de cada um. */
-.account-page .account-gate.is-public-account .account-preview {
-  align-items: start;
-  max-width: 400px;
 }
 
 /* Até 900px: um cartão centralizado, sem a coluna de texto. */
@@ -3383,4 +3138,457 @@ html.has-storage-notice
 }
 :root[data-theme="dark"] .account-gate.is-public-account .account-oauth-button {
   background: var(--surface-soft);
+}
+
+/* Painel do céu: o lado do formulário mostra o céu da hora em que a pessoa chegou,
+   no mesmo traço e na mesma tipografia da landing. */
+.account-page .account-gate.is-public-account > .account-intro {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  align-content: stretch;
+  gap: var(--space-3);
+  min-height: 560px;
+  padding: clamp(var(--space-6), 4vw, var(--space-9))
+    clamp(var(--space-5), 3.4vw, var(--space-8)) 0;
+  overflow: hidden;
+  border: 0;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+  color: var(--sky-ink);
+}
+.account-page .account-gate.is-public-account > .account-intro::before,
+.account-page .account-gate.is-public-account > .account-intro::after {
+  display: none;
+}
+.account-page .account-gate.is-public-account .account-intro-clock {
+  margin: 0;
+  color: var(--sky-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-style: italic;
+}
+.account-page
+  .account-gate.is-public-account
+  > .account-intro
+  .account-intro-title {
+  max-width: 11ch;
+  margin: 0;
+  color: var(--sky-ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 3.8vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.account-page .account-gate.is-public-account .account-intro-title em {
+  display: block;
+  color: var(--sky-accent);
+  font-style: italic;
+  font-weight: 400;
+}
+.account-page .account-gate.is-public-account .account-intro-description {
+  max-width: 34ch;
+  color: var(--sky-muted);
+}
+.account-page .account-gate.is-public-account .account-intro-art {
+  align-self: end;
+  width: calc(100% + 2 * clamp(var(--space-5), 3.4vw, var(--space-8)));
+  margin: var(--space-4) calc(-1 * clamp(var(--space-5), 3.4vw, var(--space-8)))
+    0;
+}
+/* O título do formulário usa a mesma fonte dos títulos da landing. */
+.account-page .account-gate.is-public-account > .account-card > h1 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* No celular o painel some; o céu da hora vira um leve tom no topo da página. */
+@media (width <= 900px) {
+  .account-page[data-sky] {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--sky-wash, var(--sky-top)) 70%, var(--bg)) 0,
+      var(--bg) 420px
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+}
+
+/* Telas muito estreitas com os dois botões no topo (ex.: nova senha): fica só o ícone da marca. */
+@media (width <= 360px) {
+  .account-site-header:not(:has(.public-account-action.is-current)) .wordmark {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Telas de conta, versão "amanhecer": o céu da hora de um lado e o formulário
+   solto na página do outro, sem caixa. Esta camada vem por último de propósito.
+   ========================================================================== */
+.account-page {
+  --auth-field-h: 52px;
+  --auth-radius: 14px;
+}
+
+@media (width > 900px) {
+  .account-page > .account-site-header + .account-gate.is-public-account {
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, 440px);
+    column-gap: clamp(var(--space-8), 7vw, 120px);
+    align-items: stretch;
+    margin-block-start: var(--space-6);
+    padding-block-end: var(--space-8);
+  }
+  .account-page .account-gate.is-public-account > .account-intro {
+    min-height: min(760px, calc(100dvh - 120px));
+    border-radius: 28px;
+  }
+  .account-page .account-gate.is-public-account > .account-card {
+    align-self: center;
+    padding: var(--space-6) 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Cabeçalho do formulário */
+.account-page .account-gate.is-public-account > .account-card > h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(2rem, 3vw, 2.6rem);
+  line-height: 1.05;
+}
+.account-page
+  .account-gate.is-public-account
+  > .account-card
+  > .account-description {
+  margin: 0 0 var(--space-6);
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+}
+.account-page .account-gate.is-public-account .account-security-icon {
+  display: none;
+}
+
+/* Campos */
+.account-page .account-gate.is-public-account .account-form {
+  gap: var(--space-4);
+}
+.account-page .account-gate.is-public-account .account-field label {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.account-page .account-gate.is-public-account .account-field input.field {
+  min-height: var(--auth-field-h);
+  padding-inline: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: var(--auth-radius);
+  background: var(--surface);
+  font-size: var(--text-base);
+  box-shadow: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+.account-page .account-gate.is-public-account .account-field input.field:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.account-page
+  .account-gate.is-public-account
+  .account-field
+  input.field:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+  outline: none;
+}
+.account-page
+  .account-gate.is-public-account
+  .account-password-control
+  input.field {
+  padding-inline-end: calc(var(--auth-field-h) + var(--space-1));
+}
+
+/* Ações */
+.account-page .account-gate.is-public-account .account-actions .btn.primary {
+  width: 100%;
+  min-height: var(--auth-field-h);
+  border-radius: var(--auth-radius);
+  background: var(--btn);
+  color: var(--on-btn);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  opacity: 1;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+.account-page
+  .account-gate.is-public-account
+  .account-actions
+  .btn.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--btn) 88%, var(--ink));
+}
+.account-page
+  .account-gate.is-public-account
+  .account-actions
+  .btn.primary:not(:disabled):active {
+  transform: scale(0.99);
+}
+.account-page
+  .account-gate.is-public-account
+  .account-actions
+  .btn.primary:disabled {
+  background: color-mix(in srgb, var(--btn) 38%, var(--bg));
+  color: color-mix(in srgb, var(--on-btn) 90%, transparent);
+  cursor: not-allowed;
+}
+
+/* Alternativa com Google: um divisor "ou" e um botão do mesmo tamanho */
+.account-page .account-gate.is-public-account .account-oauth {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  border: 0;
+}
+.account-page .account-gate.is-public-account .account-oauth legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-block-end: var(--space-4);
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.account-page .account-gate.is-public-account .account-oauth legend::before,
+.account-page .account-gate.is-public-account .account-oauth legend::after {
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  content: "";
+}
+.account-page .account-gate.is-public-account .account-google-button {
+  width: 100%;
+  min-height: var(--auth-field-h);
+  gap: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: var(--auth-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  box-shadow: none;
+}
+.account-page .account-gate.is-public-account .account-google-button:hover {
+  border-color: color-mix(in srgb, var(--ink) 32%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, var(--ink));
+}
+
+/* Rodapé do formulário: trocar de tela e voltar */
+.account-page .account-gate.is-public-account .account-links {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.account-page .account-gate.is-public-account .account-links .account-switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+.account-page .account-gate.is-public-account .account-switch-prompt {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-base);
+}
+.account-page .account-gate.is-public-account .account-link-switch {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.account-page .account-gate.is-public-account .account-link-return {
+  min-height: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Etapas do cadastro: duas barras curtas com o nome de cada passo */
+.account-page .account-gate.is-public-account .account-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+.account-page .account-gate.is-public-account .account-step {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.account-page .account-gate.is-public-account .account-step::before {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  content: "";
+}
+.account-page .account-gate.is-public-account .account-step.is-current::before,
+.account-page
+  .account-gate.is-public-account
+  .account-step.is-complete::before {
+  background: var(--accent);
+}
+.account-page .account-gate.is-public-account .account-step.is-current {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+.account-page .account-gate.is-public-account .account-step-number,
+.account-page .account-gate.is-public-account .account-step-separator {
+  display: none;
+}
+.account-page .account-gate.is-public-account .account-step-label {
+  display: inline;
+}
+.account-page
+  .account-gate.is-public-account
+  .account-step-label::first-letter {
+  text-transform: uppercase;
+}
+
+/* Celular: o céu vira uma faixa no topo, com a saudação; o formulário vem logo abaixo. */
+@media (width <= 900px) {
+  .account-page[data-sky] {
+    background: var(--bg);
+  }
+  .account-page > .account-site-header + .account-gate.is-public-account {
+    margin-block-start: var(--space-6);
+    padding-inline: var(--space-4);
+    row-gap: var(--space-6);
+  }
+  .account-page .account-gate.is-public-account > .account-intro {
+    display: grid;
+    grid-row: 1;
+    grid-column: 1;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: var(--space-2);
+    width: 100%;
+    max-width: 520px;
+    min-height: 0;
+    padding: var(--space-5) var(--space-5) 0;
+    border-radius: 22px;
+  }
+  .account-page
+    .account-gate.is-public-account
+    > .account-intro
+    .account-intro-title {
+    max-width: none;
+    font-size: 1.9rem;
+  }
+  .account-page
+    .account-gate.is-public-account
+    > .account-intro
+    .account-intro-title
+    em {
+    display: inline;
+  }
+  .account-page .account-gate.is-public-account .account-intro-description {
+    display: none;
+  }
+  .account-page .account-gate.is-public-account .account-intro-art {
+    height: 92px;
+    margin-top: var(--space-1);
+    margin-inline: calc(-1 * var(--space-5));
+    width: calc(100% + 2 * var(--space-5));
+    overflow: hidden;
+  }
+  .account-page .account-gate.is-public-account .account-intro-art .sky-svg {
+    margin-top: -112px;
+  }
+  .account-page .account-gate.is-public-account > .account-card {
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    max-width: 520px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Divisor entre o Google e o cadastro por e-mail */
+.account-page .account-gate.is-public-account .account-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.account-page .account-gate.is-public-account .account-divider::before,
+.account-page .account-gate.is-public-account .account-divider::after {
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  content: "";
+}
+.account-page .account-gate.is-public-account .account-oauth-note {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.account-page .account-gate.is-public-account .account-terms-group {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--auth-radius);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.account-page .account-gate.is-public-account .account-terms-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.account-page .account-gate.is-public-account .account-terms-copy a {
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+
+/* Senha e confirmação: um campo embaixo do outro, sem moldura extra */
+.account-page .account-gate.is-public-account .account-password-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.account-page .account-gate.is-public-account .account-password-group > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

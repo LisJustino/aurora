@@ -1,5 +1,6 @@
 /* Breakpoints principais: 480px, 700px, 900px e 1200px. Os ajustes locais de 375px e 1050px permanecem para preservar o layout existente. */
 @import url("./design-system/tokens.css");
+@import url("./design-system/sky.css");
 @import url("./base.css");
 @import url("./layout.css");
 
@@ -41,3 +42,4 @@
 @import url("./design-system/motion.css");
 @import url("./design-system/area-identity.css");
 @import url("./design-system/header.css");
+@import url("./design-system/brand-app.css");

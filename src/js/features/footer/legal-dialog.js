@@ -50,6 +50,7 @@ export async function showLegalDocument(
   dialog,
   name,
   savedScrollPosition = { left: window.scrollX, top: window.scrollY },
+  section = '',
 ) {
   const documentInfo = LEGAL_DOCUMENTS[name];
   if (!documentInfo || !(dialog instanceof HTMLDialogElement)) return false;
@@ -98,11 +99,16 @@ export async function showLegalDocument(
   try {
     content.replaceChildren(await loadLegalDocument(name));
     content.scrollTop = 0;
+    // Um link pode apontar para uma parte do documento (ex.: cookies na Política).
+    const destination = section
+      ? [...content.querySelectorAll('[id]')].find((element) => element.id === section)
+      : null;
     status.hidden = true;
     content.setAttribute('aria-busy', 'false');
     dialog.dataset.legalDocument = name;
     content.setAttribute('aria-label', documentInfo.title);
     content.focus({ preventScroll: true });
+    destination?.scrollIntoView({ block: 'start' });
     return true;
   } catch (error) {
     console.error('Aurora: não foi possível carregar o documento legal no modal.', error);
@@ -162,7 +168,9 @@ export function initializeLegalDialogEvents() {
     }
     event.preventDefault();
     if (!modal.open) legalDialogReturnFocus.set(modal, trigger || linkedDocument || document.activeElement);
-    await showLegalDocument(modal, documentName);
+    const link = trigger?.href ? trigger : linkedDocument;
+    const section = trigger?.dataset.legalSection || (link ? new URL(link.href, location.href).hash.slice(1) : '');
+    await showLegalDocument(modal, documentName, undefined, section);
   });
 
   document.addEventListener('keydown', (event) => {

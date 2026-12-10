@@ -18,14 +18,14 @@
       || (mode === 'auto' && Boolean(systemTheme && systemTheme.matches));
     root.setAttribute('data-theme', isDark ? 'dark' : 'light');
     root.style.colorScheme = isDark ? 'dark' : 'light';
-    root.style.backgroundColor = isDark ? '#121110' : '#f6f4f0';
+    root.style.backgroundColor = isDark ? '#1a1311' : '#fbf5f1';
     var statusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (statusBar) statusBar.content = isDark ? 'black' : 'default';
     var themeMetas = typeof document.querySelectorAll === 'function'
       ? document.querySelectorAll('meta[name="theme-color"]')
       : [];
     for (var i = 0; i < themeMetas.length; i += 1) {
-      themeMetas[i].content = isDark ? '#121110' : '#f6f4f0';
+      themeMetas[i].content = isDark ? '#1a1311' : '#fbf5f1';
     }
   }
 

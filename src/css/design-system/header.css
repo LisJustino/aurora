@@ -1,4 +1,4 @@
-/* Cabeçalho do app, da demonstração e da landing: mesmo fundo da página,
+/* Cabeçalho do app e da landing: mesmo fundo da página,
    mesma coluna do conteúdo e mesma serifa dos títulos. */
 :root .app > .topbar,
 :root .public-site > .public-topbar {
@@ -18,9 +18,9 @@
 
 :root .topbar .wordmark,
 :root .public-topbar .wordmark {
-  font-family: var(--font-editorial);
+  font-family: var(--font-brand);
   font-size: var(--text-title);
-  letter-spacing: -.01em;
+  letter-spacing: -.02em;
 }
 
 @media (width >= 900px) {

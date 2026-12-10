@@ -4,7 +4,10 @@
   font-weight: 400 700;
   font-display: swap;
   src: url("../../fonts/figtree-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
@@ -13,7 +16,45 @@
   font-weight: 400 700;
   font-display: swap;
   src: url("../../fonts/figtree-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+/* Fraunces só com os caracteres de "aurora." (marca). Um arquivo de peso 600 serve a qualquer peso pedido,
+   para o navegador não criar um negrito falso. */
+@font-face {
+  font-family: "Fraunces Wordmark";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../fonts/fraunces-wordmark.woff2") format("woff2");
+}
+
+/* Fraunces completa (latim, pesos 400–700, SOFT 100) para os títulos do site e do app. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../fonts/fraunces-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../fonts/fraunces-latin-italic.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -22,15 +63,18 @@
   font-weight: 400 700;
   font-display: swap;
   src: url("../../fonts/newsreader-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
   color-scheme: light;
 
   /* Marca e paleta base */
-  --p: #d991aa;
-  --pd: #8d4665;
+  --p: #c9776d;
+  --pd: #7e4c38;
   --accent: var(--pd);
   --btn: var(--pd);
   --on-btn: #fff;
@@ -38,14 +82,14 @@
   --on-solid: #fff; /* texto/ícone sobre cor sólida (círculos, selos, cores de área) */
 
   /* Canvas e superfícies (respondem suavemente à paleta escolhida em --p) */
-  --bg: #f7f6f4;
-  --canvas-initial: #f6f4f0;
-  --loading-canvas-dark: #121110;
-  --bg-strong: #efede9;
+  --bg: #fbf5f1;
+  --canvas-initial: #fbf5f1;
+  --loading-canvas-dark: #1a1311;
+  --bg-strong: #f5eae4;
   --surface: #ffffff;
   --surface-strong: #ffffff;
   --surface-raised: #ffffff;
-  --surface-soft: #f3f2f0;
+  --surface-soft: #f8efea;
   --surface-hover: var(--surface-soft);
   --surface-press: var(--soft);
   --surface-chip: color-mix(in srgb, var(--surface-strong) 84%, transparent);
@@ -64,15 +108,15 @@
   --ambient-warmth: color-mix(in srgb, #f2be92 32%, transparent);
 
   /* Texto */
-  --ink: #1f1d1b;
-  --muted: #5a5550;
+  --ink: #3b241b;
+  --muted: #6e5045;
 
   /* Bordas e foco */
-  --line: rgba(31, 29, 27, .08);
-  --line-strong: #7b736a;
+  --line: rgba(78, 42, 31, 0.09);
+  --line-strong: #9a7b6e;
   --line2: var(--line-strong);
   --border-subtle: var(--line);
-  --border-card: color-mix(in srgb, var(--p) 14%, rgba(31, 29, 27, .07));
+  --border-card: color-mix(in srgb, var(--p) 14%, rgba(78, 42, 31, 0.07));
   --border-chip: var(--line);
   --border-hover: color-mix(in srgb, var(--accent) 34%, var(--line));
   --ring: var(--accent);
@@ -91,27 +135,33 @@
 
   /* Identidade funcional das áreas */
   --area-plan: var(--area-planning, var(--accent));
-  --area-habits: color-mix(in srgb, var(--accent) 40%, #75618e);
-  --area-water: color-mix(in srgb, var(--accent) 55%, var(--ink));
-  --area-finances: color-mix(in srgb, var(--accent) 50%, #8a5a00);
-  --area-cycle: color-mix(in srgb, var(--accent) 45%, #7c2f78);
+  --area-habits: #55693f;
+  --area-water: #3f6e86;
+  --area-finances: #8a5a12;
+  --area-cycle: #a3434e;
   --priority-low: var(--muted);
 
   /* Superfícies públicas / prévias */
-  --preview-phone-frame: #51444e;
-  --preview-phone-dark: #211d22;
+  --preview-phone-frame: #4e2a1f;
+  --preview-phone-dark: #1f1512;
 
   /* Elevação, brilho de superfície e controles segmentados */
   --elev-0: none;
-  --elev-1: 0 1px 2px rgb(24 20 16 / 4%), 0 2px 6px -2px rgb(24 20 16 / 4%);
-  --elev-2: 0 6px 16px -4px rgb(24 20 16 / 8%), 0 18px 36px -12px rgb(24 20 16 / 10%);
+  --elev-1: 0 1px 2px rgb(60 32 22 / 4%), 0 2px 6px -2px rgb(60 32 22 / 4%);
+  --elev-2:
+    0 6px 16px -4px rgb(60 32 22 / 8%), 0 18px 36px -12px rgb(60 32 22 / 10%);
   --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 92%);
   --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 22%);
-  --btn-surface-shadow: 0 1px 2px rgb(24 20 16 / 5%);
-  --seg-track: #eeece9;
+  --btn-surface-shadow: 0 1px 2px rgb(60 32 22 / 5%);
+  --seg-track: #f2e6df;
   --seg-thumb: var(--surface-strong);
-  --seg-thumb-border: color-mix(in srgb, var(--accent) 18%, rgba(31, 29, 27, .07));
-  --seg-thumb-shadow: 0 1px 3px rgb(24 20 16 / 8%), 0 1px 1px rgb(24 20 16 / 4%);
+  --seg-thumb-border: color-mix(
+    in srgb,
+    var(--accent) 18%,
+    rgba(78, 42, 31, 0.07)
+  );
+  --seg-thumb-shadow:
+    0 1px 3px rgb(60 32 22 / 8%), 0 1px 1px rgb(60 32 22 / 4%);
   --shadow: var(--elev-2);
   --shadow-sm: var(--elev-1);
   --card-shadow: var(--elev-1);
@@ -119,11 +169,16 @@
   --focus-ring-shadow: 0 0 0 4px var(--focus-soft);
   --current-control-shadow: inset 0 0 0 1px var(--accent);
 
-  /* Famílias tipográficas: Figtree na interface e Newsreader nos títulos editoriais. */
-  --font-sans: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-readable: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-brand: var(--font-sans);
-  --font-editorial: "Newsreader", Georgia, "Times New Roman", serif;
+  /* Famílias tipográficas: Figtree na interface e Fraunces nos títulos. */
+  --font-sans:
+    "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-readable:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-brand: "Fraunces Wordmark", var(--font-editorial);
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  /* Títulos do app usam a mesma Fraunces da landing e das telas de conta. */
+  --font-editorial: "Fraunces", "Newsreader", Georgia, "Times New Roman", serif;
   --font: var(--font-sans);
   --font-h: var(--font-sans);
 
@@ -177,10 +232,10 @@
   --dialog-padding-compact: 16px;
 
   /* Escala tipográfica (11 degraus: xs 12 · meta 13 · sm 14 · md 15 · base 16 · lg 18 · xl 20 · title 22 · 2xl 24 · 3xl 28 · 4xl 32) */
-  --text-xs: .75rem;
-  --text-meta: .8125rem;
-  --text-sm: .875rem;
-  --text-md: .9375rem;
+  --text-xs: 0.75rem;
+  --text-meta: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
   --text-base: 1rem;
   --text-body: var(--text-base);
   --text-lg: 1.125rem;
@@ -211,7 +266,7 @@
   --text-marketing-hero: clamp(2.6rem, 4.7vw, 4.1rem);
   --text-marketing-section: clamp(2rem, 3.6vw, 2.9rem);
   --text-timer: clamp(2.75rem, 12vw, 4rem);
-  --text-chart-label: clamp(.5rem, 2.4vw, var(--text-xs));
+  --text-chart-label: clamp(0.5rem, 2.4vw, var(--text-xs));
 
   /* Pesos (calibrados para a fonte variável Figtree), entrelinhas e espaçamento */
   --weight-regular: 400;
@@ -228,11 +283,11 @@
   --leading-body: 1.55;
   --leading-relaxed: 1.65;
   --tracking-none: 0;
-  --tracking-tight: -.026em;
-  --tracking-snug: -.014em;
+  --tracking-tight: -0.026em;
+  --tracking-snug: -0.014em;
   --tracking-editorial: var(--tracking-tight);
   --tracking-normal: 0;
-  --tracking-wide: .07em;
+  --tracking-wide: 0.07em;
 
   /* Layout, controles, movimento e camadas */
   --content-width: 1040px;
@@ -252,8 +307,8 @@
   --duration-fast: 150ms;
   --duration-base: 180ms;
   --duration-slow: 260ms;
-  --ease-standard: cubic-bezier(.2, .8, .2, 1);
-  --ease-decelerate: cubic-bezier(.22, 1, .36, 1);
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-decelerate: cubic-bezier(0.22, 1, 0.36, 1);
   --z-sticky: 10;
   --z-fab: 15;
   --z-nav: 20;
@@ -281,24 +336,28 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #121110;
-  --bg-strong: #191715;
-  --surface: #1e1c1a;
-  --surface-strong: #221f1d;
-  --surface-raised: #2b2724;
-  --surface-soft: #191715;
+  --bg: #1a1311;
+  --bg-strong: #211815;
+  --surface: #241a17;
+  --surface-strong: #2a1f1b;
+  --surface-raised: #33261f;
+  --surface-soft: #211815;
   --surface-chip: color-mix(in srgb, var(--surface) 88%, var(--bg));
   --surface-chip-active-base: var(--surface-raised);
   --surface-chip-active-tint: 20%;
-  --ink: #f3f0ec;
-  --muted: #c2bcb4;
-  --line: rgba(242, 236, 228, 0.09);
-  --line-strong: #8d857c;
-  --border-card: color-mix(in srgb, var(--p) 14%, color-mix(in srgb, var(--ink) 8%, transparent));
-  --border-chip: rgba(242, 236, 228, 0.14);
+  --ink: #f6ece6;
+  --muted: #cdb8ae;
+  --line: rgba(246, 226, 216, 0.09);
+  --line-strong: #977c71;
+  --border-card: color-mix(
+    in srgb,
+    var(--p) 14%,
+    color-mix(in srgb, var(--ink) 8%, transparent)
+  );
+  --border-chip: rgba(246, 226, 216, 0.14);
   --accent: color-mix(in srgb, var(--p) 74%, #fff);
   --btn: var(--accent);
-  --on-btn: #2a121d;
+  --on-btn: #2b1912;
   --soft: color-mix(in srgb, var(--p) 15%, var(--surface));
   --soft2: color-mix(in srgb, var(--p) 24%, var(--surface));
   --ring: color-mix(in srgb, var(--p) 74%, #fff);
@@ -312,23 +371,24 @@
   --bad: #f2959e;
   --bad-soft: #361f24;
   --area-plan: var(--area-planning, var(--accent));
-  --area-habits: color-mix(in srgb, var(--accent) 35%, #c8b3d3);
-  --area-water: color-mix(in srgb, var(--accent) 30%, #b8d0bf);
-  --area-finances: color-mix(in srgb, var(--accent) 30%, #f0c17a);
-  --area-cycle: color-mix(in srgb, var(--accent) 25%, #d2a8b0);
+  --area-habits: #afc296;
+  --area-water: #9cc3d6;
+  --area-finances: #e9c07a;
+  --area-cycle: #eba2a8;
   --priority-low: var(--muted);
   --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
   --hero-home: color-mix(in srgb, var(--p) 8%, var(--surface));
   --brand-surface: color-mix(in srgb, var(--p) 11%, var(--surface));
   --elev-1: 0 1px 2px rgb(0 0 0 / 28%), 0 4px 12px -4px rgb(0 0 0 / 34%);
-  --elev-2: 0 8px 20px -4px rgb(0 0 0 / 44%), 0 20px 44px -12px rgb(0 0 0 / 54%);
+  --elev-2:
+    0 8px 20px -4px rgb(0 0 0 / 44%), 0 20px 44px -12px rgb(0 0 0 / 54%);
   --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
   --ambient-glow: 24%;
   --app-glow: 14%;
   --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
   --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);
   --btn-surface-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-  --seg-track: #1b1a18;
+  --seg-track: #1f1613;
   --seg-thumb: var(--surface-raised);
   --seg-thumb-border: color-mix(in srgb, var(--accent) 26%, transparent);
   --seg-thumb-shadow: 0 1px 3px rgb(0 0 0 / 48%), 0 1px 1px rgb(0 0 0 / 28%);
@@ -337,25 +397,29 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: #121110;
+    --bg: #1a1311;
     --canvas-initial: var(--loading-canvas-dark);
-    --bg-strong: #191715;
-    --surface: #1e1c1a;
-    --surface-strong: #221f1d;
-    --surface-raised: #2b2724;
-    --surface-soft: #191715;
+    --bg-strong: #211815;
+    --surface: #241a17;
+    --surface-strong: #2a1f1b;
+    --surface-raised: #33261f;
+    --surface-soft: #211815;
     --surface-chip: color-mix(in srgb, var(--surface) 88%, var(--bg));
     --surface-chip-active-base: var(--surface-raised);
     --surface-chip-active-tint: 20%;
-    --ink: #f3f0ec;
-    --muted: #c2bcb4;
-    --line: rgba(242, 236, 228, 0.09);
-    --line-strong: #8d857c;
-    --border-card: color-mix(in srgb, var(--p) 14%, color-mix(in srgb, var(--ink) 8%, transparent));
-    --border-chip: rgba(242, 236, 228, 0.14);
+    --ink: #f6ece6;
+    --muted: #cdb8ae;
+    --line: rgba(246, 226, 216, 0.09);
+    --line-strong: #977c71;
+    --border-card: color-mix(
+      in srgb,
+      var(--p) 14%,
+      color-mix(in srgb, var(--ink) 8%, transparent)
+    );
+    --border-chip: rgba(246, 226, 216, 0.14);
     --accent: color-mix(in srgb, var(--p) 74%, #fff);
     --btn: var(--accent);
-    --on-btn: #2a121d;
+    --on-btn: #2b1912;
     --soft: color-mix(in srgb, var(--p) 15%, var(--surface));
     --soft2: color-mix(in srgb, var(--p) 24%, var(--surface));
     --ring: color-mix(in srgb, var(--p) 74%, #fff);
@@ -369,23 +433,24 @@
     --bad: #f2959e;
     --bad-soft: #361f24;
     --area-plan: var(--area-planning, var(--accent));
-    --area-habits: color-mix(in srgb, var(--accent) 35%, #c8b3d3);
-    --area-water: color-mix(in srgb, var(--accent) 30%, #b8d0bf);
-    --area-finances: color-mix(in srgb, var(--accent) 30%, #f0c17a);
-    --area-cycle: color-mix(in srgb, var(--accent) 25%, #d2a8b0);
+    --area-habits: #afc296;
+    --area-water: #9cc3d6;
+    --area-finances: #e9c07a;
+    --area-cycle: #eba2a8;
     --priority-low: var(--muted);
     --hero: color-mix(in srgb, var(--p) 8%, var(--surface-strong));
     --hero-home: color-mix(in srgb, var(--p) 8%, var(--surface));
     --brand-surface: color-mix(in srgb, var(--p) 11%, var(--surface));
     --elev-1: 0 1px 2px rgb(0 0 0 / 28%), 0 4px 12px -4px rgb(0 0 0 / 34%);
-    --elev-2: 0 8px 20px -4px rgb(0 0 0 / 44%), 0 20px 44px -12px rgb(0 0 0 / 54%);
+    --elev-2:
+      0 8px 20px -4px rgb(0 0 0 / 44%), 0 20px 44px -12px rgb(0 0 0 / 54%);
     --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
     --ambient-glow: 24%;
     --app-glow: 14%;
     --ambient-warmth: color-mix(in srgb, #e8ae82 14%, transparent);
     --btn-highlight: inset 0 1px 0 rgb(255 255 255 / 12%);
     --btn-surface-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-    --seg-track: #1b1a18;
+    --seg-track: #1f1613;
     --seg-thumb: var(--surface-raised);
     --seg-thumb-border: color-mix(in srgb, var(--accent) 26%, transparent);
     --seg-thumb-shadow: 0 1px 3px rgb(0 0 0 / 48%), 0 1px 1px rgb(0 0 0 / 28%);
@@ -396,15 +461,15 @@
   --ambient-glow: 0%;
   --app-glow: 0%;
   --ambient-warmth: transparent;
-  --muted: #403840;
-  --line: rgb(75 58 68 / 58%);
-  --line-strong: #4c3742;
+  --muted: #4a3229;
+  --line: rgb(78 52 42 / 58%);
+  --line-strong: #4e2a1f;
   --border-card: var(--line);
   --border-chip: var(--line-strong);
-  --accent: #6f2845;
-  --btn: #6f2845;
-  --focus: #542135;
-  --ring: #6f2845;
+  --accent: #5a3324;
+  --btn: #5a3324;
+  --focus: #43251a;
+  --ring: #5a3324;
   --area-habits: var(--accent);
   --area-plan: var(--area-planning, var(--accent));
   --area-cycle: var(--accent);
@@ -417,16 +482,16 @@
 }
 
 :root[data-theme="dark"][data-contrast="high"] {
-  --muted: #c9bcc4;
-  --line: #c4b4bf;
-  --line-strong: #eee0e9;
+  --muted: #d4c2b9;
+  --line: #c8b3a8;
+  --line-strong: #f2e4dc;
   --border-card: var(--line);
   --border-chip: var(--line-strong);
-  --accent: #f5c0d2;
+  --accent: #f4d3c8;
   --btn: var(--accent);
-  --on-btn: #2a121d;
+  --on-btn: #2b1912;
   --focus: #fff;
-  --ring: #f5c0d2;
+  --ring: #f4d3c8;
   --area-habits: var(--accent);
   --area-plan: var(--area-planning, var(--accent));
   --area-cycle: var(--accent);
@@ -465,8 +530,31 @@
 }
 
 :is(.main, .nav-item, .dlg-back)[data-route="planejar"],
-:is(.main, .nav-item, .dlg-back)[data-route="listas"] { --area: var(--area-plan); }
-:is(.main, .nav-item, .dlg-back)[data-route="habitos"] { --area: var(--area-habits); }
-:is(.main, .nav-item, .dlg-back)[data-route="agua"] { --area: var(--area-water); }
-:is(.main, .nav-item, .dlg-back)[data-route="financas"] { --area: var(--area-finances); }
-:is(.main, .nav-item, .dlg-back)[data-route="ciclo"] { --area: var(--area-cycle); }
+:is(.main, .nav-item, .dlg-back)[data-route="listas"] {
+  --area: var(--area-plan);
+}
+:is(.main, .nav-item, .dlg-back)[data-route="habitos"] {
+  --area: var(--area-habits);
+}
+:is(.main, .nav-item, .dlg-back)[data-route="agua"] {
+  --area: var(--area-water);
+}
+:is(.main, .nav-item, .dlg-back)[data-route="financas"] {
+  --area: var(--area-finances);
+}
+:is(.main, .nav-item, .dlg-back)[data-route="ciclo"] {
+  --area: var(--area-cycle);
+}
+
+/* Troca de tema: as cores mudam juntas, sem transições soltas por elemento
+   (ver applyPublicLook); o tema novo se abre num círculo a partir do botão. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+:root[data-theme-switching]::view-transition-old(root),
+:root[data-theme-switching]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

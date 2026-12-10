@@ -1,5 +1,6 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
+import { brandMarkSvg } from '../utils/brand-mark.js';
 import { brl as formatBRL } from '../utils/currency.js';
 import { MESES_L, today } from '../utils/dates.js';
 import { emptyState } from '../utils/empty-state.js';
@@ -28,15 +29,7 @@ import { toast } from './samples-backup.js';
 import { accountSession, plannedTasks, S, syncState, ui, updateSettingsDraft, weekStartDay } from './state.js';
 
 /* Ícones: src/js/utils/icons.js */
-const GRAD = raw(
-  '<svg class="app-definitions" width="0" height="0" aria-hidden="true"><defs><linearGradient id="auroraGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D991AA"/><stop offset="1" stop-color="#8D4665"/></linearGradient></defs></svg>',
-);
-export const brandIcon = (size = 40) =>
-  raw(
-    `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18"
-      fill="url(#auroraGrad)"/><path d="M32 14 46 48h-7.5l-2.600-6.800H28.100L25.5 48H18zm0 12.5-3.200 8.5h6.400z"
-      fill="#fff"/><circle cx="46.5" cy="17.5" r="4" fill="#FBE7D3"/></svg>`,
-  );
+export const brandIcon = (size = 40) => raw(brandMarkSvg({ size }));
 
 // Casca, roteamento e componentes comuns
 const ROUTE_TITLES = {
@@ -264,7 +257,7 @@ export function shell(body) {
     class="ni">${icon('plus', 22)}</span><span>Ativar áreas</span></a>`
       : ''
   }`;
-  return h`${GRAD}<a class="skip" href="#main" data-action="skip">Pular para o conteúdo principal</a><div
+  return h`<a class="skip" href="#main" data-action="skip">Pular para o conteúdo principal</a><div
     class="app${ui.preview ? ' preview-shell' : ''}">
     <div class="pull-refresh-indicator" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true"><span
       class="pull-refresh-icon" aria-hidden="true">${icon('refresh', 20)}</span><span

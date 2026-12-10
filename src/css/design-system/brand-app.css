@@ -1,0 +1,151 @@
+/* Uma marca só: o app logado fala a mesma língua da landing e das telas de conta.
+   Mesma Fraunces nos títulos, o céu da hora no Início e os mesmos acentos cacau. */
+
+/* ---------- Títulos de seção em Fraunces ---------- */
+:is(
+  .main .card > .head h2,
+  .main .home-journey h2,
+  .main[data-route="inicio"] .home-quick-copy h2.type-editorial-title,
+  .main[data-route="inicio"] .home-today-card > .head h2.type-editorial-title
+) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+/* ---------- Início: o céu da hora como cabeçalho ---------- */
+.main[data-route="inicio"] > .home-head.is-day-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 228px;
+  padding: clamp(var(--space-5), 3vw, var(--space-7))
+    clamp(var(--space-5), 3.5vw, var(--space-8));
+  border-radius: var(--r-hero);
+  background: linear-gradient(
+    180deg,
+    var(--sky-top) 0%,
+    var(--sky-bottom) 100%
+  );
+  color: var(--sky-ink);
+}
+:root[data-theme="dark"] .main[data-route="inicio"] > .home-head.is-day-sky,
+:root[data-day-sky="night"] .main[data-route="inicio"] > .home-head.is-day-sky {
+  outline: 1px solid color-mix(in srgb, var(--sky-line) 22%, transparent);
+  outline-offset: -1px;
+}
+.main[data-route="inicio"] > .home-head.is-day-sky .home-head-inner {
+  position: relative;
+  z-index: 1;
+  max-width: min(62ch, 62%);
+}
+.home-head-clock {
+  margin: 0 0 var(--space-2);
+  color: var(--sky-muted);
+  font: italic 500 var(--text-md) / 1.2 var(--font-display);
+}
+.main[data-route="inicio"] > .home-head.is-day-sky h1,
+.main[data-route="inicio"] > .home-head.is-day-sky h1.type-editorial-display {
+  color: var(--sky-ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 3.6vw, 2.9rem);
+}
+.main[data-route="inicio"] > .home-head.is-day-sky h1 i,
+.main[data-route="inicio"] > .home-head.is-day-sky h1 .proper-name {
+  color: var(--sky-accent);
+  font-style: italic;
+}
+.main[data-route="inicio"]
+  > .home-head.is-day-sky
+  :is(.lead, .home-personal-message) {
+  color: var(--sky-muted);
+}
+.main[data-route="inicio"] > .home-head.is-day-sky .date {
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--sky-line) 30%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--sky-bottom) 55%, transparent);
+  color: var(--sky-ink);
+}
+.main[data-route="inicio"] > .home-head.is-day-sky .area-guide-button {
+  color: var(--sky-ink);
+}
+.main[data-route="inicio"] > .home-head.is-day-sky .home-profile-avatar {
+  display: none;
+}
+.main[data-route="inicio"] > .home-head.is-day-sky > .home-sky {
+  position: absolute;
+  max-width: none;
+  z-index: 0;
+  right: clamp(-24px, -1vw, 0px);
+  bottom: -2px;
+  width: min(290px, 34%);
+  pointer-events: none;
+}
+/* No cabeçalho, data e ajuda ficam no canto, fora do desenho. */
+.main[data-route="inicio"] > .home-head.is-day-sky .home-head-controls {
+  position: absolute;
+  z-index: 2;
+  top: clamp(var(--space-4), 2.4vw, var(--space-6));
+  right: clamp(var(--space-4), 2.4vw, var(--space-6));
+}
+.main[data-route="inicio"] > .home-head.is-day-sky > .home-head-inner {
+  position: static;
+  width: 100%;
+}
+.main[data-route="inicio"]
+  > .home-head.is-day-sky
+  :is(.home-head-clock, .home-head-meta, .home-personal-message, h1) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (width <= 700px) {
+  .main[data-route="inicio"] > .home-head.is-day-sky {
+    min-height: 0;
+    padding: var(--space-5) var(--space-4) 96px;
+    border-radius: var(--r-card);
+  }
+  .main[data-route="inicio"] > .home-head.is-day-sky .home-head-inner {
+    max-width: none;
+  }
+  .main[data-route="inicio"] > .home-head.is-day-sky > .home-sky {
+    right: -8px;
+    width: min(320px, 86%);
+    max-height: 120px;
+  }
+  .main[data-route="inicio"] > .home-head.is-day-sky h1,
+  .main[data-route="inicio"] > .home-head.is-day-sky h1.type-editorial-display {
+    font-size: clamp(1.7rem, 7vw, 2.1rem);
+  }
+}
+
+/* ---------- Títulos das outras áreas: mesmo peso e cor da marca ---------- */
+.main > .page-title h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.main[data-route="inicio"] > .home-head.is-day-sky .home-greeting {
+  position: static;
+}
+
+@media (width <= 700px) {
+  .main[data-route="inicio"] > .home-head.is-day-sky .home-greeting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .main[data-route="inicio"] > .home-head.is-day-sky .home-head-controls {
+    position: relative;
+    top: auto;
+    right: auto;
+    order: 3;
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--space-2);
+  }
+}

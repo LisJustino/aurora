@@ -5,22 +5,28 @@ const { completeProfile } = require('./setup.cjs');
 const BASE = process.argv[2] || 'http://127.0.0.1:5173';
 
 async function checkLandingInstallAndContrast(page) {
-  const link = page.locator('.landing-trust-privacy a');
-  const trustCards = page.locator('.landing-trust-grid > article');
-  assert.equal(await trustCards.count(), 4, 'seção de confiança apresenta os quatro pilares');
-  assert.match(await trustCards.nth(3).innerText(), /computador e no celular/i);
+  const link = page.locator('.landing-privacy-link a');
+  const promises = page.locator('.landing-promises-grid > article');
+  assert.equal(await promises.count(), 3, 'seção de promessas apresenta os três compromissos');
+  assert.match(await promises.nth(2).innerText(), /Seus dados são seus/i);
+  // O céu da landing muda de cor com transição ao rolar; a medição usa o estado final.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await link.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const foreground = await link.evaluate((element) => getComputedStyle(element).color);
       const bounds = await link.boundingBox();
       const paragraph = link.locator('xpath=..');
       const paragraphColor = await paragraph.evaluate((element) => getComputedStyle(element).color);
       await paragraph.evaluate((element) => { element.style.color = 'transparent'; });
       await link.evaluate((element) => { element.style.visibility = 'hidden'; });
+      // As estrelas ficam fixas enquanto o texto rola; a medição é contra o céu da seção.
+      await page.evaluate(() => document.querySelector('.landing-stars')?.style.setProperty('visibility', 'hidden'));
       const background = await page.screenshot({ clip: bounds });
+      await page.evaluate(() => document.querySelector('.landing-stars')?.style.removeProperty('visibility'));
       await link.evaluate((element) => { element.style.visibility = ''; });
       await paragraph.evaluate((element, color) => { element.style.color = color; }, paragraphColor);
       const minimum = await page.evaluate(async ({ image, foregroundColor }) => {
@@ -51,23 +57,11 @@ async function checkLandingInstallAndContrast(page) {
         return lowest;
       }, { image: background.toString('base64'), foregroundColor: foreground });
       assert.ok(minimum >= 4.5, `contraste do link em ${theme}/${width}px: ${minimum.toFixed(2)}:1`);
-      assert.ok(await trustCards.evaluateAll((items) => items.every((item) =>
+      assert.ok(await promises.evaluateAll((items) => items.every((item) =>
         parseFloat(getComputedStyle(item.querySelector('p')).fontSize) >= 14 && item.scrollWidth <= item.clientWidth)),
-      `pilares legíveis e sem corte em ${theme}/${width}px`);
+      `promessas legíveis e sem corte em ${theme}/${width}px`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         `landing sem overflow em ${theme}/${width}px`);
-      const tabList = page.locator('.landing-tutorial-tabs');
-      if (width <= 700) {
-        assert.ok(await page.locator('.landing-tutorial-scroll-hint').isVisible(),
-          `landing orienta a rolagem das abas em ${width}px`);
-        assert.ok(await tabList.evaluate((element) => element.scrollWidth > element.clientWidth),
-          `abas da landing têm conteúdo rolável em ${width}px`);
-        await tabList.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
-        await page.waitForFunction(() =>
-          document.querySelector('.landing-tutorial-tabs')?.dataset.scrollEdge === 'start');
-      } else {
-        await page.waitForFunction(() => !document.querySelector('.landing-tutorial-tabs')?.hasAttribute('data-scroll-edge'));
-      }
     }
   }
 }
@@ -175,17 +169,13 @@ async function checkContrast(page) {
     assert.equal(await trigger.count(), 0, 'acessibilidade não fica no cabeçalho da landing');
     assert.equal(await publicPage.locator('.theme-trigger').count(), 1, 'tema continua disponível no cabeçalho da landing');
 
-    await publicPage.locator('.public-hero').getByRole('link', { name: 'Testar na demonstração' }).click();
-    await publicPage.getByRole('link', { name: /Planejar/ }).waitFor();
-    await publicPage
-      .getByRole('link', { name: '1 tarefa atrasada Planejar' })
-      .waitFor();
-    assert.equal(await trigger.count(), 0, 'acessibilidade não fica no cabeçalho da demonstração');
-
     const systemPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await systemPage.emulateMedia({ reducedMotion: 'reduce' });
-    await systemPage.goto(BASE);
-    await systemPage.locator('.public-hero').getByRole('link', { name: 'Testar na demonstração' }).click();
+    const systemUrl = new URL(BASE);
+    systemUrl.searchParams.set('preview', '1');
+    systemUrl.hash = 'inicio';
+    await systemPage.goto(systemUrl.toString());
+    await completeProfile(systemPage);
     await systemPage.evaluate(() => {
       window.__scrollCalls = [];
       const original = Element.prototype.scrollIntoView;
@@ -208,7 +198,7 @@ async function checkContrast(page) {
     await systemPage.getByRole('link', { name: /Planejar/ }).click();
     await systemPage.waitForFunction(() => window.__scrollCalls.length > 0);
     const systemScroll = await systemPage.evaluate(() => window.__scrollCalls.at(-1));
-    assert.equal(systemScroll.behavior, 'auto', 'a demonstração deve respeitar a preferência de movimento do sistema');
+    assert.equal(systemScroll.behavior, 'auto', 'o app deve respeitar a preferência de movimento do sistema');
     await systemPage.close();
 
     await publicPage.setViewportSize({ width: 640, height: 900 });

@@ -1,6 +1,7 @@
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { brl } from '../../utils/currency.js';
+import { clockLabel, skyArtSvg, skyForHour } from '../../utils/sky.js';
 
 export function renderHomeView(model, renderers) {
   const {
@@ -253,7 +254,9 @@ export function renderHomeView(model, renderers) {
   );
 
   return h`
-    <header class="home-head" aria-labelledby="hi"><div class="home-head-inner"><div
+    <header class="home-head is-day-sky" aria-labelledby="hi"><div class="home-sky" aria-hidden="true">${raw(
+      skyArtSvg(skyForHour(new Date().getHours()), 'home'),
+    )}</div><div class="home-head-inner"><p class="home-head-clock">${clockLabel()}</p><div
       class="home-greeting">${profileAvatarMarkup(profileAppearance, 'home-profile-avatar')}<h1 id="hi"
       class="type-editorial-display">${greeting}${
         name

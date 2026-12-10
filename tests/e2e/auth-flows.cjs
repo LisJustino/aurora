@@ -137,6 +137,7 @@ async function main() {
         isMobile: matchMedia('(max-width: 760px)').matches,
         minHeight: getComputedStyle(gate).minHeight,
         introDisplay: getComputedStyle(intro).display,
+        introBottom: intro.getBoundingClientRect().bottom,
         introTop: intro.getBoundingClientRect().top,
         introRight: intro.getBoundingClientRect().right,
         introWidth: intro.getBoundingClientRect().width,
@@ -147,7 +148,8 @@ async function main() {
     });
     assert.equal(layout.minHeight, '0px', `${label}: a tela não deve reservar um viewport vazio`);
     if (layout.isMobile) {
-      assert.equal(layout.introDisplay, 'none', `${label}: no celular a autenticação mantém só o formulário`);
+      assert.equal(layout.introDisplay, 'grid', `${label}: no celular o céu da hora vira uma faixa no topo`);
+      assert.ok(layout.introBottom <= layout.cardTop, `${label}: a faixa do céu fica acima do formulário`);
     } else {
       assert.equal(layout.introDisplay, 'grid', `${label}: no desktop a autenticação mantém o painel editorial do Aurora`);
       assert.ok(layout.introWidth > 0, `${label}: o painel editorial deve ocupar a coluna da esquerda`);
@@ -821,7 +823,7 @@ async function main() {
     assert.equal(await page.locator('.account-form input[name="email"]').getAttribute('autocomplete'), 'email');
     assert.equal(await page.locator('.account-form input[name="password"]').getAttribute('autocomplete'), 'current-password');
     assert.equal(await page.locator('.account-site-header .public-brand-link').count(), 1, 'login iniciado pela landing deve manter a marca no header');
-    assert.equal(await page.locator('.account-site-header .public-header-nav a').count(), 3, 'login deve exibir a navegação pública');
+    assert.equal(await page.locator('.account-site-header .public-header-nav a').count(), 1, 'login deve exibir a navegação pública (Perguntas)');
     assert.equal(await page.locator('.account-auth-header-actions').count(), 1, 'login deve manter os controles de autenticação e aparência');
     assert.equal(await page.locator('.account-auth-header-actions [data-public-control="refresh"]').count(), 0, 'cabeçalho de autenticação deve manter os controles da landing');
     await assertAccountCardDoesNotScrollInternally('login em desktop');
@@ -853,8 +855,8 @@ async function main() {
     await page.getByRole('heading', { name: 'Atualizar senha' }).waitFor();
     assert.equal(await page.title(), 'Atualizar senha | aurora.');
     await page.goto(`${BASE}/demonstracao`);
-    await page.locator('.demo-strip').waitFor();
-    assert.equal(await page.title(), 'Demonstração | aurora.');
+    await page.locator('.public-hero').waitFor();
+    assert.equal(new URL(page.url()).pathname, '/', 'o endereço antigo da demonstração deve levar à landing');
     await page.goto(`${BASE}/planejar`);
     await page.getByRole('heading', { name: 'Entrar na sua conta' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/entrar', 'rota protegida sem sessão deve redirecionar ao login');

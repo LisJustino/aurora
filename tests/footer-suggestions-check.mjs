@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { CONTACT_EMAIL, normalizeSuggestionMessage, submitSuggestion } from '../src/js/features/footer/suggestions.js';
 import { renderFooterContent, renderSuggestionForm } from '../src/js/features/footer/view.js';
 
-const publicFooter = renderFooterContent({ demoAvailable: true }).replace(/\s+/g, ' ');
+const publicFooter = renderFooterContent().replace(/\s+/g, ' ');
 const authenticatedFooter = renderFooterContent({ authenticated: true });
 const footerWithSuggestions = renderFooterContent({ suggestionForm: true });
 const suggestionForms = [...footerWithSuggestions.matchAll(/<form class="footer-suggestion-form"[\s\S]*?<\/form>/g)]
@@ -21,7 +21,7 @@ assert.ok(suggestionForms.every((form) => !form.includes('name="email"')
   && !form.includes('name="name"')
   && !form.includes(CONTACT_EMAIL)));
 assert.ok(footerWithSuggestions.includes(`href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`));
-assert.match(publicFooter, /href="\/demonstracao" data-public-action="demo">Ver demonstração/);
+assert.doesNotMatch(publicFooter, /demonstra/i);
 assert.match(publicFooter, /data-suggestion-status role="status"/);
 assert.doesNotMatch(renderFooterContent(), /data-action="copy-contact-email"/);
 assert.match(authenticatedFooter, /href="\/ajustes">Perfil e ajustes<\/a>/);
@@ -59,8 +59,8 @@ const landingCss = readFileSync(
   new URL('../src/css/pages/landing.css', import.meta.url),
   'utf8',
 );
-assert.match(landingCss, /@media \(width <= 360px\)[\s\S]*?\.landing-footer-nav \{ grid-template-columns: minmax\(0, 1fr\);/);
-assert.match(landingCss, /\.landing-footer-meta \{ align-items: flex-start; flex-direction: column; \}/);
+// Rodapé da landing quebra os links em linhas no celular, sem estourar a largura.
+assert.match(landingCss, /\.landing-footer-nav \{ display: flex; flex-wrap: wrap;/);
 assert.equal(normalizeSuggestionMessage('  Uma ideia que ajuda o app.  '), 'Uma ideia que ajuda o app.');
 assert.throws(() => normalizeSuggestionMessage('   '), TypeError);
 assert.throws(() => normalizeSuggestionMessage('curto'), TypeError);

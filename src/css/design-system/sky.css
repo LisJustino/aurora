@@ -1,0 +1,153 @@
+/* Céu da hora: as mesmas cores do amanhecer à noite da landing, usadas nas telas
+   de conta (data-sky na página) e no app (data-day-sky na raiz). */
+:is(.account-page, .account-intro)[data-sky],
+:root[data-day-sky] {
+  --sky-ink: #3b241b;
+  --sky-muted: #6e5045;
+  --sky-line: #7e4c38;
+  --sky-accent: #7e4c38;
+}
+:is(.account-page, .account-intro)[data-sky="dawn"],
+:root[data-day-sky="dawn"] {
+  --sky-top: #f2c9ba;
+  --sky-bottom: #fbf0ea;
+  --sky-orb: #e9967f;
+  --sky-glow: #f6d3c4;
+}
+:is(.account-page, .account-intro)[data-sky="morning"],
+:root[data-day-sky="morning"] {
+  --sky-top: #f8e1d5;
+  --sky-bottom: #fbf5f1;
+  --sky-orb: #f0a585;
+  --sky-glow: #fbe3d6;
+}
+:is(.account-page, .account-intro)[data-sky="noon"],
+:root[data-day-sky="noon"] {
+  --sky-top: #fcf1e9;
+  --sky-bottom: #fdf9f6;
+  --sky-orb: #f5be97;
+  --sky-glow: #fdebdc;
+}
+:is(.account-page, .account-intro)[data-sky="dusk"],
+:root[data-day-sky="dusk"] {
+  --sky-top: #cf8576;
+  --sky-bottom: #edbba9;
+  --sky-orb: #fbe1cf;
+  --sky-glow: #f3c8b6;
+  --sky-ink: #2b1912;
+  --sky-muted: #4e2a1f;
+  --sky-line: #4e2a1f;
+  --sky-accent: #4e2a1f;
+}
+:is(.account-page, .account-intro)[data-sky="night"],
+:root[data-day-sky="night"] {
+  --sky-top: #1a1311;
+  --sky-bottom: #2b1912;
+  --sky-orb: #f4e1d8;
+  --sky-glow: transparent;
+  --sky-ink: #f6ece6;
+  --sky-muted: #cdb8ae;
+  --sky-line: #dca096;
+  --sky-accent: #e8bcb0;
+  --sky-wash: #ead7cf;
+}
+:root[data-theme="dark"] :is(.account-page, .account-intro)[data-sky],
+:root[data-theme="dark"][data-day-sky] {
+  --sky-ink: #f6ece6;
+  --sky-muted: #cdb8ae;
+  --sky-line: #dca096;
+  --sky-accent: #e8bcb0;
+  --sky-wash: var(--sky-top);
+}
+:root[data-theme="dark"] :is(.account-page, .account-intro)[data-sky="dawn"],
+:root[data-theme="dark"][data-day-sky="dawn"] {
+  --sky-top: #3e2620;
+  --sky-bottom: #1f1512;
+  --sky-orb: #c9776d;
+  --sky-glow: #5a3329;
+}
+:root[data-theme="dark"] :is(.account-page, .account-intro)[data-sky="morning"],
+:root[data-theme="dark"][data-day-sky="morning"] {
+  --sky-top: #3a2620;
+  --sky-bottom: #211815;
+  --sky-orb: #d98b72;
+  --sky-glow: #533228;
+}
+:root[data-theme="dark"] :is(.account-page, .account-intro)[data-sky="noon"],
+:root[data-theme="dark"][data-day-sky="noon"] {
+  --sky-top: #3f2a22;
+  --sky-bottom: #241a17;
+  --sky-orb: #e0a080;
+  --sky-glow: #5a3a2c;
+}
+:root[data-theme="dark"] :is(.account-page, .account-intro)[data-sky="dusk"],
+:root[data-theme="dark"][data-day-sky="dusk"] {
+  --sky-top: #4d2b25;
+  --sky-bottom: #271a16;
+  --sky-orb: #e9967f;
+  --sky-glow: #6a3a30;
+}
+:root[data-theme="dark"] :is(.account-page, .account-intro)[data-sky="night"],
+:root[data-theme="dark"][data-day-sky="night"] {
+  --sky-wash: #1a1311;
+}
+
+/* Desenho do céu (utils/sky.js): sol ou lua, horizonte e raminhos em traço. */
+.sky-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sky-orb {
+  fill: var(--sky-orb);
+}
+.sky-glow {
+  fill: var(--sky-glow);
+  opacity: 0.7;
+}
+.sky-star {
+  fill: var(--sky-orb);
+  opacity: 0.75;
+}
+.sky-ink {
+  fill: none;
+  stroke: var(--sky-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sky-ink-bold {
+  stroke-width: 2.4;
+}
+.sky-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: sky-draw 1.6s cubic-bezier(0.6, 0, 0.3, 1) var(--draw-delay, 0ms)
+    both;
+}
+.sky-orb,
+.sky-glow {
+  animation: sky-rise 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes sky-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes sky-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-draw,
+  .sky-orb,
+  .sky-glow {
+    animation: none;
+  }
+}
+:root[data-motion="reduce"] :is(.sky-draw, .sky-orb, .sky-glow) {
+  animation: none;
+}

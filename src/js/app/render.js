@@ -81,6 +81,7 @@ import {
 import { applyPwaUpdate, hasUnsavedPwaChanges, registerPwaSupport, renderPwaUpdateNotice } from './pwa-update.js';
 import { describeDialogOpener, restoreDialogOpener } from './dialog-opener.js';
 import { isScrollStrip, markScrollEdges, updateScrollEdge } from './scroll-edges.js';
+import { skyForHour } from '../utils/sky.js';
 export {
   applyPwaUpdate,
   registerPwaSupport,
@@ -327,6 +328,8 @@ function renderApp(routeChanged, viewTransition) {
   const preservedScroll = !routeChanged && !ui.dlg && !scrollLocked ? { x: window.scrollX, y: window.scrollY } : null;
   ui.dirty = false;
   applyTheme();
+  // O app inteiro usa as cores do céu da hora, como a landing e as telas de conta.
+  document.documentElement.dataset.daySky = skyForHour(new Date().getHours());
   document.querySelectorAll('#app details[id^="d-"]').forEach((details) => {
     ui.openDetails[details.id.slice(2)] = details.open;
   });

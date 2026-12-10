@@ -117,6 +117,8 @@ export default defineConfig({
   plugins: [accountChunkHint(), cloudflareHeadersForLocalTests(), pagesPreviewNotFound()],
   build: {
     chunkSizeWarningLimit: 550,
+    // A CSP só aceita fontes do próprio site (font-src 'self'): fonte nunca vira data: URL, mesmo pequena.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rollupOptions: {
       input: ['index.html', ...pageEntries].map((path) => resolve(root, path)),
       output: {

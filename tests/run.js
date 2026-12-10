@@ -8,7 +8,6 @@ import {
   accountModeFromLocation,
   accountPathForMode,
   canonicalPublicPath,
-  isDemoLocation,
   isPublicLandingHash,
   isPublicLandingLocation,
   postSignOutPath,
@@ -201,6 +200,7 @@ import {
   renderFeedbackPrompt,
 } from '../src/js/features/feedback/prompt.js';
 import { IC, ICON_SIZES, icon, iconSvg } from '../src/js/utils/icons.js';
+import { BRAND_COLORS, brandMarkSvg } from '../src/js/utils/brand-mark.js';
 import { readAppSource } from './app-source.mjs';
 
 // Compara HTML e código sem depender de quebras de linha e vírgulas finais
@@ -768,7 +768,7 @@ test('indicador só aparece durante a gravação ou quando requer atenção', ()
   }
 });
 
-test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', () => {
+test('landing conta um dia, prioriza o cadastro e não oferece demonstração', () => {
   const root = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {} };
   const previousDocument = globalThis.document;
   const documentStub = { title: '' };
@@ -784,71 +784,70 @@ test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', 
   if (documentStub.title !== landingTitle) throw new Error('A landing deve atualizar o título da aba.');
   const entryHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const expectedContent = [
-    'Sua rotina inteira,',
-    'num app só.',
+    'Do primeiro café',
+    'à última luz.',
     'Criar minha conta grátis',
-    'Testar na demonstração',
-    'Grátis, sem cartão',
-    'no navegador ou no celular',
-    'Em português',
-    'Um lugar calmo para cada parte do dia.',
-    'Veja o dia inteiro sem abrir três telas',
-    'Tire da cabeça sem transformar tudo em urgência',
-    'Constância leve, no ritmo da sua semana',
-    'Clareza sobre o mês, sem conectar seu banco',
-    'Seu ciclo ao lado do resto da rotina',
-    'Comece em um minuto.',
+    'Grátis e sem cartão.',
+    'em português',
+    'Bom dia. Tire da cabeça.',
+    'Gastou? Anota em dois toques.',
+    'Água e hábitos, sem culpa.',
+    'Feche o dia em paz.',
     'Feito para dar paz, não para prender sua atenção.',
-    'Seus dados pertencem a você',
-    'Sem conexão com bancos',
-    'Funciona no computador e no celular',
-    'Posso testar antes de criar conta?',
-    'Posso levar meus dados ou apagar a conta?',
-    'Com seu consentimento, você anota datas e sintomas e consulta médias.',
-    'Menos coisa na cabeça.',
-    'Mais dia para viver.',
+    'Sem conectar seu banco',
+    'Seus dados são seus',
+    'O Aurora é gratuito mesmo?',
+    'Anotar datas e sintomas e ver médias, só se você quiser.',
+    'Amanhã, a gente',
+    'começa de novo.',
+    'Já tenho conta',
     'Política de Privacidade',
   ];
   expectedContent.forEach((text) => {
     if (!markup.includes(text)) throw new Error(`Conteúdo ausente na landing: ${text}`);
   });
   const heroStart = markup.indexOf('class="public-hero landing-hero"');
-  const heroEnd = markup.indexOf('</section>', heroStart);
-  const hero = markup.slice(heroStart, heroEnd);
-  if (hero.indexOf('data-public-action="signup"') < 0
-    || hero.indexOf('data-public-action="signup"') > hero.indexOf('data-public-action="demo"')
-    || !hero.includes('btn primary large')) {
-    throw new Error('O cadastro deve ser a ação principal e aparecer antes da demonstração no hero.');
+  const hero = markup.slice(heroStart, markup.indexOf('</section>', heroStart));
+  if (!/class="btn primary large" href="\/criar-conta"\s+data-public-action="signup"/.test(hero)) {
+    throw new Error('O cadastro deve ser a ação principal do topo da landing.');
+  }
+  if (/demonstra/i.test(markup) || markup.includes('data-public-action="demo"')) {
+    throw new Error('A landing não deve mais oferecer a demonstração.');
   }
   const sectionMarkers = [
     'class="public-hero landing-hero"',
-    'class="public-tutorials landing-section"',
-    'class="landing-steps landing-section"',
-    'class="public-trust landing-trust landing-section"',
-    'class="public-faq landing-faq landing-section"',
-    'class="public-closing landing-final-cta landing-section"',
+    'data-sky="morning"',
+    'data-sky="noon"',
+    'data-sky="dusk"',
+    'data-sky="night"',
+    'class="landing-promises"',
+    'class="public-faq landing-faq"',
+    'class="landing-final"',
   ].map((marker) => markup.indexOf(marker));
   if (sectionMarkers.some((position) => position < 0)
     || sectionMarkers.some((position, index) => index > 0 && position <= sectionMarkers[index - 1])) {
-    throw new Error('A landing deve manter os seis blocos na ordem definida.');
+    throw new Error('A landing deve seguir as horas do dia, do amanhecer à noite.');
   }
-  if ((markup.match(/role="tab" /g) || []).length !== 5
-    || (markup.match(/role="tabpanel"/g) || []).length !== 5
-    || (markup.match(/class="public-faq-item"/g) || []).length !== 6
-    || (markup.match(/name="landing-faq"/g) || []).length !== 6) {
-    throw new Error('As cinco abas e seis perguntas devem estar disponíveis com controles acessíveis.');
+  if ((markup.match(/data-day-screen="/g) || []).length !== 4
+    || (markup.match(/class="public-faq-item"/g) || []).length !== 3
+    || (markup.match(/name="landing-faq"/g) || []).length !== 3) {
+    throw new Error('A landing deve ter quatro telas de exemplo e três perguntas.');
+  }
+  if (!markup.includes('data-day-action="add"') || !markup.includes('data-day-action="coffee"')
+    || !markup.includes('data-day-action="water"') || !markup.includes('data-day-action="habit"')) {
+    throw new Error('Os celulares da landing devem ter as ações de exemplo.');
   }
   if (!markup.includes('href="/criar-conta"')
     || !markup.includes('href="/entrar"')
-    || !markup.includes('href="/demonstracao"')
-    || !markup.includes('href="/privacy.html"')) {
+    || !markup.includes('href="/privacy.html"')
+    || !markup.includes('href="/terms.html"')) {
     throw new Error('As ações da landing devem apontar apenas para rotas definidas do Aurora.');
   }
-  if (!markup.includes('loading="lazy"')
-    || !markup.includes('alt="Tela de tarefas do Aurora')
-    || !markup.includes('aria-label="Navegação principal"')
-    || !markup.includes('data-public-control="theme-cycle"')) {
-    throw new Error('Imagens, navegação e controle de tema precisam acompanhar os critérios da landing.');
+  if (!markup.includes('aria-label="Navegação principal"')
+    || !markup.includes('data-public-control="theme-cycle"')
+    || !markup.includes('data-public-action="login"')
+    || !markup.includes('data-landing-clock')) {
+    throw new Error('O topo da landing deve ter Entrar, o controle de tema e o relógio do dia.');
   }
   const structuredData = [...entryHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .flatMap((match) => JSON.parse(match[1]));
@@ -874,9 +873,8 @@ test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', 
 
 test('cabeçalho de autenticação compartilha navegação e ação principal da landing', () => {
   const markup = renderPublicHeader({ authMode: 'login' });
-  if (!markup.includes('href="/#areas">O que dá para organizar</a>')
-    || !markup.includes('href="/#steps">Como começar</a>')
-    || !markup.includes('href="/#faq">Perguntas</a>')
+  if (!markup.includes('href="/#faq">Perguntas</a>')
+    || markup.includes('data-landing-clock')
     || !/class="btn primary public-account-action[^"]*"\s+data-account-mode="signup"/.test(markup)
     || !markup.includes('data-public-control="theme-cycle"')) {
     throw new Error('O cabeçalho de autenticação deve manter navegação, CTA e controle de tema da landing.');
@@ -1652,7 +1650,10 @@ test('resolve rotas públicas por caminho e preserva as âncoras da landing', ()
   equal(accountModeFromLocation(new URL('https://aurora.local/criar-conta?etapa=acesso')), 'signup-access');
   truthy(isPublicLandingLocation(new URL('https://aurora.local/')));
   truthy(isPublicLandingLocation(new URL('https://aurora.local/#landing-main')));
-  truthy(isDemoLocation(new URL('https://aurora.local/demonstracao')));
+  truthy(isPublicLandingLocation(new URL('https://aurora.local/demonstracao')));
+  equal(canonicalPublicPath(new URL('https://aurora.local/demonstracao')), '/');
+  equal(canonicalPublicPath(new URL('https://aurora.local/#demonstracao')), '/');
+  equal(accountPathForMode('landing'), '/');
   falsy(isPublicLandingLocation(new URL('https://aurora.local/inicio')));
   falsy(isPublicLandingLocation(new URL('https://aurora.local/#financas')));
 });
@@ -2551,12 +2552,12 @@ test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no pa
   // Sem modo salvo, segue o padrão claro do Aurora mesmo se o sistema estiver em modo escuro.
   equal(attributes['data-theme'], 'light');
   equal(root.style.colorScheme, 'light');
-  equal(root.style.backgroundColor, '#f6f4f0');
+  equal(root.style.backgroundColor, '#fbf5f1');
   equal(manifestHref, 'https://aurora.test/manifest-light.webmanifest');
 
   browserWindow.auroraManifestTheme.setMode('dark');
   equal(attributes['data-theme'], 'dark');
-  equal(root.style.backgroundColor, '#121110');
+  equal(root.style.backgroundColor, '#1a1311');
   equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
   equal(storage.get('aurora.theme-mode'), 'dark');
 
@@ -2568,13 +2569,14 @@ test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no pa
   equal(root.style.colorScheme, 'light');
 });
 
-test('a paleta Rosé acompanha as cores do gradiente da logo', () => {
+test('a logo Amanhecer usa só as cores da marca, sem degradê', () => {
   const logo = readFileSync(new URL('../icons/favicon.svg', import.meta.url), 'utf8');
-  const logoColors = [...logo.matchAll(/stop-color="(#[0-9a-f]{6})"/gi)].map((match) => match[1].toLowerCase());
-  equal(PALETTES.rose[0], 'Rosé');
-  equal(PALETTES.rose[1], logoColors[0]);
-  equal(PALETTES.rose[2], logoColors[1]);
-  truthy(PROFILE_AVATAR_COLORS.some(([id, label]) => id === 'rose' && label === PALETTES.rose[0]));
+  const rootLogo = readFileSync(new URL('../favicon.svg', import.meta.url), 'utf8');
+  equal(rootLogo, logo);
+  equal(logo.includes('Gradient'), false);
+  const colors = new Set([...logo.matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/gi)].map((match) => match[1].toUpperCase()));
+  equal([...colors].sort().join(','), [BRAND_COLORS.cacau, BRAND_COLORS.po].sort().join(','));
+  equal(logo.trim(), brandMarkSvg().replace(' aria-hidden="true"', ''));
 });
 
 test('toda paleta nomeada gera cor de destaque com contraste mínimo 4,5 contra branco', () => {

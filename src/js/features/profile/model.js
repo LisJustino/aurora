@@ -22,7 +22,7 @@ export const PROFILE_AVATARS = Object.freeze([
 ]);
 
 export const PROFILE_AVATAR_COLORS = Object.freeze([
-  Object.freeze(['rose', 'Rosé']),
+  Object.freeze(['rose', 'Cacau']),
   Object.freeze(['coral', 'Coral']),
   Object.freeze(['plum', 'Ameixa']),
   Object.freeze(['lavender', 'Lavanda']),

@@ -1,365 +1,525 @@
 import { renderPublicHeader } from '../appearance/public-controls.js';
-import { initializeFaqDisclosure } from '../footer/view.js';
-import { iconSvg } from '../../utils/icons.js';
-import { demo, landing, login, privacy, signup, terms } from './links.js';
+import { initializeFaqDisclosure, renderLegalDialog } from '../footer/view.js';
+import { brandMarkSvg } from '../../utils/brand-mark.js';
+import { branch, stroke } from '../../utils/line-art.js';
+import { landing, login, privacy, signup, terms } from './links.js';
+
+// A landing conta um dia: cada bloco tem a sua hora, o céu acompanha a rolagem
+// e os celulares são miniaturas clicáveis do app (nada aqui é salvo).
 
 const landingControllers = new WeakMap();
-const landingState = { tutorialArea: 'tarefas' };
-const LANDING_TUTORIALS = [
+const TYPED_TASK = 'comprar pão amanhã 8h';
+
+const initialDay = () => ({
+  tasks: [
+    { id: 'luz', title: 'Pagar a conta de luz', when: 'Hoje', done: true },
+    { id: 'consulta', title: 'Marcar consulta de rotina', when: 'Hoje · 10h', done: false },
+  ],
+  typed: '',
+  added: false,
+  balance: 234000,
+  coffee: false,
+  water: 5,
+  habit: false,
+});
+let day = initialDay();
+
+const WATER_GOAL = 8;
+const BUDGET = 380000;
+const brl = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const liters = () => (day.water * 0.25).toLocaleString('pt-BR');
+const round1 = (value) => Math.round(value * 10) / 10;
+const percent = (value) => `${Math.round(Math.min(Math.max(value, 0), 1) * 100)}%`;
+
+const LINE_ICONS = {
+  coffee:
+    stroke('M12 26h32v14a14 14 0 0 1-14 14h-4a14 14 0 0 1-14-14Z') +
+    stroke('M44 30h4a6 6 0 0 1 0 12h-5', 300) +
+    stroke('M22 8c-3 4 3 6 0 11M31 6c-3 4 3 6 0 11', 600),
+  receipt: stroke('M16 8h32v48l-6-4-5 4-5-4-5 4-5-4-6 4Z') + stroke('M24 22h16M24 30h16M24 38h9', 300),
+  book: stroke('M32 16c-6-5-14-6-22-4v38c8-2 16-1 22 4 6-5 14-6 22-4V12c-8-2-16-1-22 4Z') + stroke('M32 16v38', 400),
+  moon: stroke('M40 10a22 22 0 1 0 14 34 18 18 0 1 1-14-34Z') + stroke('M16 14v6M13 17h6M50 52v4M48 54h4', 500),
+  leaf: stroke('M32 56C14 44 8 30 12 18c6 4 14 4 20-6 6 10 14 10 20 6 4 12-2 26-20 38Z') + stroke('M32 26v20', 400),
+  card: stroke('M10 22h44v28H10Z') + stroke('M10 30h44M18 42h10', 300) + stroke('M44 14l6 8M50 14l-6 8', 600),
+  shield: stroke('M32 8l20 8v14c0 12-8 22-20 26-12-4-20-14-20-26V16Z') + stroke('M24 32l6 6 11-12', 400),
+};
+const lineIcon = (name) =>
+  `<svg class="landing-line-icon" viewBox="0 0 64 64" aria-hidden="true">${LINE_ICONS[name]}</svg>`;
+const tryArrow = '<svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 14c10-12 26-12 38-2M34 5l7 7-9 3"/></svg>';
+
+/* ---------- Mini app ---------- */
+
+const check = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg>';
+const appTop = (label) =>
+  `<div class="day-app-top">${brandMarkSvg({ size: 26 })}<b>aurora<i>.</i></b><small>${label}</small></div>`;
+const taskRow = (task) => `<button type="button" class="day-task${task.done ? ' is-done' : ''}${
+  task.fresh ? ' is-new' : ''
+}" data-day-task="${task.id}" aria-pressed="${task.done}"><span class="day-check">${check}</span><span
+  class="day-task-title">${task.title}<small>${task.when}</small></span></button>`;
+const doneCount = () =>
+  day.tasks.filter((task) => task.done).length + (day.habit ? 1 : 0) + (day.water >= WATER_GOAL ? 1 : 0);
+const totalCount = () => day.tasks.length + 2;
+
+const SCREENS = {
+  inicio: () => {
+    const open = day.tasks.filter((task) => !task.done).length;
+    return `${appTop('Hoje')}<h3>Bom dia!</h3><p class="day-sub">${
+      open === 1 ? '1 coisa para hoje.' : `${open} coisas para hoje.`
+    } Uma de cada vez.</p>
+    <div class="day-input"><span class="day-field" data-day-typed>${day.added ? '' : day.typed}</span><button
+      type="button" class="day-btn" data-day-action="add"${day.added ? ' disabled' : ''}>Adicionar</button></div>
+    <div class="day-card" style="--day-c:var(--area-plan)"><div class="day-label">Hoje e amanhã</div>${day.tasks
+      .map(taskRow)
+      .join('')}</div>
+    <div class="day-chips"><div class="day-card" style="--day-c:var(--area-water)"><div class="day-label">Água</div><div
+      class="day-big">${liters()} L</div><div class="day-bar"><i style="width:${percent(day.water / WATER_GOAL)}"></i></div></div>
+    <div class="day-card" style="--day-c:var(--area-finances)"><div class="day-label">Saldo</div><div
+      class="day-big">${brl(day.balance)}</div><div class="day-bar"><i style="width:${percent(day.balance / BUDGET)}"></i></div></div></div>`;
+  },
+  financas: () => `${appTop('Finanças')}<h3>Este mês</h3><p class="day-sub">Disponível para gastar</p>
+    <div class="day-card" style="--day-c:var(--area-finances)"><div class="day-big day-huge">${brl(day.balance)}</div><div
+      class="day-bar"><i style="width:${percent(day.balance / BUDGET)}"></i></div><p class="day-sub day-tight">de ${brl(
+        BUDGET,
+      )} planejados</p></div>
+    <div class="day-row-actions"><button type="button" class="day-btn" data-day-action="coffee"${
+      day.coffee ? ' disabled' : ''
+    }>+ Café R$ 12,50</button></div>
+    <div class="day-card"><div class="day-label" style="--day-c:var(--area-finances)">Hoje</div>${
+      day.coffee
+        ? '<div class="day-row is-new"><span>Café com pão de queijo</span><span class="day-out">− R$ 12,50</span></div>'
+        : ''
+    }<div class="day-row"><span>Mercado</span><span class="day-out">− R$ 86,40</span></div><div class="day-row"><span>Salário</span><span
+      class="day-in">+ R$ 3.800,00</span></div></div>`,
+  habitos: () => {
+    const week = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+    const doneDays = [true, false, true, false, true, false, false];
+    return `${appTop('Hábitos')}<h3>Seus hábitos</h3><p class="day-sub">Um passo de cada vez</p>
+    <div class="day-card" style="--day-c:var(--area-water)"><div class="day-label">Água · meta de 2 L</div>
+    <div class="day-cups">${Array.from(
+      { length: WATER_GOAL },
+      (_, index) => `<span${index < day.water ? ' class="is-on"' : ''}></span>`,
+    ).join('')}</div>
+    <div class="day-water"><span class="day-big">${liters()} L</span><button type="button" class="day-btn day-btn-water"
+      data-day-action="water"${day.water >= WATER_GOAL ? ' disabled' : ''}>${
+        day.water >= WATER_GOAL ? 'Meta batida!' : '+ 1 copo'
+      }</button></div></div>
+    <div class="day-card" style="--day-c:var(--area-habits)"><div class="day-label">Ler 10 páginas</div><div class="day-week">${week
+      .map((letter) => `<span aria-hidden="true">${letter}</span>`)
+      .join('')}${doneDays
+      .map((done, index) =>
+        index === 1
+          ? `<button type="button" class="is-today${day.habit ? ' is-on' : ''}" data-day-action="habit"
+              aria-pressed="${day.habit}" aria-label="Marcar a leitura de hoje">${day.habit ? '✓' : ''}</button>`
+          : `<span class="day-dot${done ? ' is-on' : ''}" aria-hidden="true">${done ? '✓' : ''}</span>`,
+      )
+      .join('')}</div><p class="day-streak">${day.habit ? '4 dias seguidos. Que bom!' : '3 dias seguidos'}</p></div>`;
+  },
+  noite: () => {
+    const done = doneCount();
+    const total = totalCount();
+    const circumference = round1(2 * Math.PI * 58);
+    return `${appTop('22h05')}<h3>Seu dia</h3><p class="day-sub">Um resumo antes de dormir.</p>
+    <div class="day-card day-summary"><svg class="day-ring" viewBox="0 0 150 150" role="img"
+      aria-label="${done} de ${total} feitos hoje"><circle class="day-ring-bg" cx="75" cy="75" r="58"/><circle
+      class="day-ring-fg" cx="75" cy="75" r="58" stroke-dasharray="${circumference}"
+      stroke-dashoffset="${round1(circumference * (1 - done / total))}"/><text x="75" y="85"
+      text-anchor="middle">${done}/${total}</text></svg>
+    <p class="day-sub day-tight">${done >= total - 1 ? 'Dia bem vivido.' : 'Amanhã tem mais. Tudo bem.'}</p></div>
+    <div class="day-card"><div class="day-label" style="--day-c:var(--p)">Amanhã</div>${
+      day.added ? '<div class="day-row"><span>Comprar pão</span><span>8h</span></div>' : ''
+    }<div class="day-row"><span>Caminhar 20 min</span><span>7h</span></div></div>
+    <div class="day-card"><div class="day-label" style="--day-c:var(--area-cycle)">Ciclo</div>Dia 14 de 28</div>`;
+  },
+};
+
+const SCREEN_LABELS = {
+  inicio: 'Exemplo interativo da tela Início',
+  financas: 'Exemplo interativo de Finanças',
+  habitos: 'Exemplo interativo de Hábitos e água',
+  noite: 'Exemplo do resumo do dia',
+};
+const phone = (screen, extra = '') => `<div class="landing-phone landing-reveal is-late" role="group"
+  aria-label="${SCREEN_LABELS[screen]}"><div class="landing-screen${extra}" data-day-screen="${screen}">${SCREENS[
+    screen
+  ]()}</div></div>`;
+
+/* ---------- Página ---------- */
+
+const SCENES = [
   {
-    id: 'hoje',
-    title: 'Hoje',
-    icon: 'sun',
-    color: 'var(--area-plan)',
-    heading: 'Veja o dia inteiro sem abrir três telas',
-    description:
-      'O que vence hoje, seus hábitos da semana e os próximos compromissos aparecem logo de cara — só o essencial, sem poluição.',
-    steps: [
-      'Prioridades e prazos do dia em destaque',
-      'Anote uma ideia nova sem sair da tela',
-      'Escolha exatamente quais blocos aparecem',
-    ],
-    image: '/src/assets/tutorials/landing/hoje.webp',
-    imageMobile: '/assets/landing-areas/hoje-mobile.webp',
-    alt: 'Tela inicial do Aurora mostrando o dia de uma pessoa de exemplo, com tarefas, próximos compromissos e resumo da semana.',
+    sky: 'morning',
+    clock: '7h15',
+    icon: 'coffee',
+    title: 'Bom dia. Tire da cabeça.',
+    text: 'Escreva do jeito que você fala e vira tarefa com dia e hora. O que importa hoje aparece numa tela só.',
+    hint: 'toque em Adicionar',
+    screen: 'inicio',
   },
   {
-    id: 'tarefas',
-    title: 'Tarefas',
-    icon: 'calendarCheck',
-    color: 'var(--area-plan)',
-    heading: 'Tire da cabeça sem transformar tudo em urgência',
-    description:
-      'Anote rápido o que precisa resolver, defina prazo só quando fizer sentido e alterne entre lista, calendário ou visão semanal.',
-    steps: ['Prazo, prioridade e tags em segundos', 'Lista, calendário mensal ou semana', 'Busca e filtros diretos'],
-    image: '/src/assets/tutorials/landing/tarefas.webp',
-    imageMobile: '/assets/landing-areas/tarefas-mobile.webp',
-    alt: 'Tela de tarefas do Aurora com tarefas organizadas por prazo e prioridade.',
+    sky: 'noon',
+    clock: '12h40',
+    icon: 'receipt',
+    title: 'Gastou? Anota em dois toques.',
+    text: 'Sem conectar o banco. Você registra e já sabe quanto ainda cabe no mês.',
+    hint: 'registre o café',
+    screen: 'financas',
   },
   {
-    id: 'habitos',
-    title: 'Hábitos',
-    icon: 'repeat',
-    color: 'var(--area-habits)',
-    heading: 'Constância leve, no ritmo da sua semana',
-    description:
-      'Escolha em quais dias quer praticar cada hábito, acompanhe sua hidratação e registre até dias anteriores quando esquecer.',
-    steps: ['Dias flexíveis para cada hábito', 'Marque, pule ou registre outro dia', 'Meta diária de água integrada'],
-    image: '/src/assets/tutorials/landing/habitos.webp',
-    imageMobile: '/assets/landing-areas/habitos-mobile.webp',
-    alt: 'Tela de hábitos do Aurora com acompanhamento semanal de leitura, caminhada, alongamento e água.',
+    sky: 'dusk',
+    clock: '18h40',
+    icon: 'book',
+    title: 'Água e hábitos, sem culpa.',
+    text: 'Marque cada copo e cada hábito. Esqueceu ontem? Registre depois, sem perder a sequência.',
+    hint: 'beba um copo e marque hoje',
+    screen: 'habitos',
   },
   {
-    id: 'financas',
-    title: 'Finanças',
-    icon: 'wallet',
-    color: 'var(--area-finances)',
-    heading: 'Clareza sobre o mês, sem conectar seu banco',
-    description:
-      'Acompanhe contas, cartões, entradas, gastos e metas num só lugar para saber quanto ainda cabe no mês com tranquilidade.',
-    steps: ['Contas, cartões e saldos claros', 'Orçamentos por categoria e metas', 'Gastos fixos e previsão do mês'],
-    image: '/src/assets/tutorials/landing/financas.webp',
-    imageMobile: '/assets/landing-areas/financas-mobile.webp',
-    alt: 'Tela de finanças do Aurora com saldo mensal, contas, movimentações e metas.',
-  },
-  {
-    id: 'ciclo',
-    title: 'Ciclo',
-    icon: 'heart',
-    color: 'var(--area-cycle)',
-    heading: 'Seu ciclo ao lado do resto da rotina',
-    description:
-      'Registre períodos, fluxo e sintomas e consulte o calendário e as médias com privacidade. Acompanhamento informativo que não substitui orientação médica.',
-    steps: [
-      'Registro simples de dias e sintomas',
-      'Calendário claro e médias do ciclo',
-      'Opcional e controlado por você',
-    ],
-    image: '/src/assets/tutorials/landing/ciclo.webp',
-    imageMobile: '/assets/landing-areas/ciclo-mobile.webp',
-    alt: 'Tela de ciclo do Aurora com calendário e acompanhamento informativo.',
+    sky: 'night',
+    clock: '22h05',
+    icon: 'moon',
+    title: 'Feche o dia em paz.',
+    text: 'Veja o que ficou feito e o que já está guardado para amanhã. Tudo o que você tocou acima aparece aqui.',
+    screen: 'noite',
+    screenClass: ' is-night',
   },
 ];
 
-export function renderLanding(root) {
-  landingControllers.get(root)?.();
-  document.title = 'Aurora — tarefas, hábitos, finanças e ciclo num app só';
-  if (!root.querySelector?.('.public-site[data-prerendered]')) root.innerHTML = landingMarkup();
-  initializeLandingTutorials(root);
-  initializeFaqDisclosure(root);
-}
+const PROMISES = [
+  { icon: 'leaf', title: 'Sem anúncios', text: 'Você abre, resolve e segue o dia.' },
+  { icon: 'card', title: 'Sem conectar seu banco', text: 'Nunca pedimos senha nem acesso à sua conta.' },
+  { icon: 'shield', title: 'Seus dados são seus', text: 'Baixe uma cópia ou apague a conta quando quiser.' },
+];
 
-function initializeLandingTutorials(root) {
-  const section = root.querySelector('[data-landing-areas]');
-  if (!section) return;
-  const tabList = section.querySelector('[role="tablist"]');
-  const tabs = [...section.querySelectorAll('[data-landing-tutorial-tab]')];
-  const panels = [...section.querySelectorAll('[data-landing-tutorial-panel]')];
-  if (!tabList || !tabs.length || tabs.length !== panels.length) return;
-  const updateTabScrollEdge = () => {
-    const maxScroll = tabList.scrollWidth - tabList.clientWidth;
-    if (maxScroll <= 2) {
-      tabList.removeAttribute('data-scroll-edge');
-      return;
-    }
-    tabList.dataset.scrollEdge =
-      tabList.scrollLeft <= 2 ? 'end' : tabList.scrollLeft >= maxScroll - 2 ? 'start' : 'both';
-  };
-  tabList.addEventListener('scroll', updateTabScrollEdge, { passive: true });
-  window.addEventListener('resize', updateTabScrollEdge, { passive: true });
-  const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateTabScrollEdge);
-  resizeObserver?.observe(tabList);
-  const selectArea = (area) => {
-    const activeTab = tabs.find((tab) => tab.dataset.landingTutorialTab === area);
-    if (!activeTab) return;
-    tabs.forEach((tab) => {
-      const selected = tab === activeTab;
-      tab.setAttribute('aria-selected', String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-    });
-    panels.forEach((panel) => {
-      panel.hidden = panel.dataset.landingTutorialPanel !== area;
-    });
-    landingState.tutorialArea = area;
-  };
-  const onClick = (event) => {
-    if (!(event.target instanceof Element)) return;
-    const tab = event.target.closest('[data-landing-tutorial-tab]');
-    if (tab && tabs.includes(tab)) selectArea(tab.dataset.landingTutorialTab);
-  };
-  const onKeyDown = (event) => {
-    if (!(event.target instanceof Element)) return;
-    const tab = event.target.closest('[data-landing-tutorial-tab]');
-    const index = tabs.indexOf(tab);
-    if (index < 0) return;
-    const nextIndex =
-      event.key === 'ArrowRight' || event.key === 'ArrowDown'
-        ? (index + 1) % tabs.length
-        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-          ? (index - 1 + tabs.length) % tabs.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? tabs.length - 1
-              : -1;
-    if (nextIndex < 0) return;
-    event.preventDefault();
-    const nextTab = tabs[nextIndex];
-    selectArea(nextTab.dataset.landingTutorialTab);
-    nextTab.focus();
-  };
-  section.addEventListener('click', onClick);
-  section.addEventListener('keydown', onKeyDown);
-  updateTabScrollEdge();
-  landingControllers.set(root, () => {
-    section.removeEventListener('click', onClick);
-    section.removeEventListener('keydown', onKeyDown);
-    tabList.removeEventListener('scroll', updateTabScrollEdge);
-    window.removeEventListener('resize', updateTabScrollEdge);
-    resizeObserver?.disconnect();
-  });
-  selectArea(landingState.tutorialArea);
+const FAQ = [
+  [
+    'O Aurora é gratuito mesmo?',
+    'Sim. Não tem assinatura nem limite de tarefas. Se isso mudar, você fica sabendo antes.',
+  ],
+  [
+    'Preciso baixar na loja de aplicativos?',
+    'Não. Ele abre no navegador e pode ser instalado na tela inicial do Android ou do iPhone.',
+  ],
+  [
+    'O que dá para fazer em Ciclo?',
+    'Anotar datas e sintomas e ver médias, só se você quiser. É informativo e não substitui orientação médica.',
+  ],
+];
+
+function sceneMarkup(scene, index) {
+  const id = `landing-scene-${index + 1}`;
+  return `<section class="landing-scene" data-sky="${scene.sky}" data-clock="${scene.clock}" aria-labelledby="${id}">
+      <div class="landing-scene-copy">
+        <span class="landing-time landing-reveal">${lineIcon(scene.icon)}${scene.clock}</span>
+        <h2 id="${id}" class="landing-reveal">${scene.title}</h2>
+        <p class="landing-reveal is-late">${scene.text}</p>
+        ${scene.hint ? `<span class="landing-try landing-reveal is-late">${tryArrow}${scene.hint}</span>` : ''}
+      </div>
+      ${phone(scene.screen, scene.screenClass || '')}
+    </section>`;
 }
 
 function landingFooter() {
-  const logo = new URL('../../../../icons/favicon.svg', import.meta.url).href;
   return `<footer class="landing-footer">
-    <div class="landing-footer-card">
-      <div class="landing-footer-primary">
-        <a class="landing-footer-brand" href="${landing}" data-public-action="landing"
-          aria-label="aurora., página inicial">
-          <img src="${logo}" alt="" width="36" height="36"><span>aurora<span>.</span></span>
-        </a>
-        <p>Uma rotina inteira, num app só.</p>
-        <a class="landing-footer-cta" href="${signup}" data-public-action="signup">
-          Criar conta grátis ${iconSvg('arrow', 18)}
-        </a>
-      </div>
-      <nav class="landing-footer-nav" aria-label="Links do Aurora">
-        <div class="landing-footer-link-group">
-          <h2>Começar</h2>
-          <a href="${signup}" data-public-action="signup">Criar conta</a>
-          <a href="${login}" data-public-action="login">Entrar</a>
-          <a href="${demo}" data-public-action="demo">Demonstração</a>
-        </div>
-        <div class="landing-footer-link-group">
-          <h2>Explorar</h2>
-          <a href="#areas">Áreas da rotina</a>
-          <a href="#steps">Como começar</a>
-          <a href="#faq">Perguntas</a>
-          <button type="button" class="landing-footer-link" data-action="pwa-install">Instalar app</button>
-        </div>
-        <div class="landing-footer-link-group">
-          <h2>Legal</h2>
-          <a href="${privacy}">Privacidade</a>
-          <a href="${terms}">Termos de uso</a>
-        </div>
-      </nav>
-      <div class="landing-footer-meta">
-        <p>© ${new Date().getFullYear()} Aurora</p>
-        <a class="landing-footer-top" href="#landing-main">Voltar ao topo</a>
-      </div>
-    </div>
+    <a class="landing-footer-brand" href="${landing}" data-public-action="landing" aria-label="aurora., página inicial"
+      >${brandMarkSvg({ size: 28 })}<span>aurora<span>.</span></span></a>
+    <nav class="landing-footer-nav" aria-label="Links do Aurora">
+      <a href="${login}" data-public-action="login">Entrar</a>
+      <button type="button" class="landing-footer-link" data-action="pwa-install">Instalar o app</button>
+      <a href="${privacy}" data-legal-document="privacy">Privacidade</a>
+      <a href="${terms}" data-legal-document="terms">Termos de uso</a>
+    </nav>
+    <p>© ${new Date().getFullYear()} Aurora</p>
   </footer>`;
 }
 
 export function landingMarkup() {
-  const activeTutorialArea = LANDING_TUTORIALS.some(({ id }) => id === landingState.tutorialArea)
-    ? landingState.tutorialArea
-    : 'hoje';
   return `
-    <div class="public-site landing-marketing">
+    <div class="public-site landing-marketing landing-day">
       <a class="skip" href="#landing-main" data-public-action="skip">Pular para o conteúdo principal</a>
+      <div class="landing-sky" aria-hidden="true"><div class="landing-stars" data-landing-stars></div><div
+        class="landing-orb"></div></div>
       ${renderPublicHeader()}
       <main class="public-main" id="landing-main" tabindex="-1">
-        <section class="public-hero landing-hero" aria-labelledby="landing-title">
+        <section class="public-hero landing-hero" data-sky="dawn" data-clock="6h02" aria-labelledby="landing-title">
           <div class="landing-hero-copy">
-            <h1 id="landing-title" class="type-editorial-display">Sua rotina inteira,<br><em>num app só.</em></h1>
-            <p class="landing-hero-lead">Abra pela manhã e veja em segundos o que realmente importa hoje — tarefas, hábitos, finanças e ciclo num espaço calmo, sem planilhas nem cinco apps disputando sua atenção.</p>
-            <div class="landing-hero-actions">
-              <a class="btn primary large" href="${signup}"
-                data-public-action="signup">Criar minha conta grátis</a>
-              <a class="landing-hero-secondary" href="${demo}" data-public-action="demo">Testar na demonstração</a>
-            </div>
-            <p class="landing-proof">Grátis, sem cartão. Em português, no navegador ou no celular.</p>
-          </div>
-          <div class="landing-hero-visual">
-            <div class="landing-area-preview landing-hero-preview">
-              <div class="landing-preview-chrome" aria-hidden="true"><i></i><i></i><i></i></div>
-              <picture class="landing-screen-light">
-                <source media="(max-width: 700px)" srcset="/src/assets/landing-mobile.webp 2x" type="image/webp">
-                <img src="/src/assets/landing-desktop.webp"
-                  alt="Tela inicial do Aurora mostrando o dia organizado com tarefas, hábitos, água e finanças."
-                  fetchpriority="high" decoding="async" width="1280" height="760">
-              </picture>
-              <picture class="landing-screen-dark">
-                <source media="(max-width: 700px)" srcset="/src/assets/landing-mobile-dark.webp 2x" type="image/webp">
-                <img src="/src/assets/landing-desktop-dark.webp"
-                  alt="Tela inicial do Aurora no modo escuro mostrando o dia organizado com tarefas, hábitos, água e finanças."
-                  fetchpriority="high" decoding="async" width="1280" height="760">
-              </picture>
+            <span class="landing-time">6h02, amanhecendo</span>
+            <h1 id="landing-title">Do primeiro café <em>à última luz.</em></h1>
+            <p class="landing-hero-lead">Tarefas, hábitos, água, contas e ciclo num app só. Calmo, em português e feito
+              para a rotina de verdade.</p>
+            <div class="landing-actions">
+              <a class="btn primary large" href="${signup}" data-public-action="signup">Criar minha conta grátis</a>
+              <span class="landing-proof">Grátis e sem cartão.</span>
             </div>
           </div>
+          <svg class="landing-sunrise" viewBox="0 0 520 420" aria-hidden="true">
+            <defs><clipPath id="landing-above-horizon"><rect width="520" height="300"/></clipPath></defs>
+            <g clip-path="url(#landing-above-horizon)"><circle class="landing-sunrise-glow" cx="260" cy="300"
+              r="190"/><path class="landing-sunrise-sun" d="M120 300A140 140 0 0 1 400 300Z"/></g>
+            <g class="landing-ink landing-ink-bold">${stroke('M30 300H490', 400)}${stroke('M150 334H370', 700)}${stroke(
+              'M215 366H305',
+              900,
+            )}</g>
+            <g class="landing-ink"><g transform="translate(52 300) rotate(-12)">${branch(150, 6, 1, 900)}</g><g
+              transform="translate(470 300) rotate(14)">${branch(120, 5, -1, 1200)}</g></g>
+          </svg>
         </section>
 
-        <section class="public-tutorials landing-section" id="areas" aria-labelledby="public-tutorials-title"
-          data-landing-areas>
-          <div class="public-section-heading landing-section-heading">
-            <h2 id="public-tutorials-title"
-              class="type-editorial-title">Um lugar calmo para cada parte do dia.</h2>
+        ${SCENES.map(sceneMarkup).join('')}
+
+        <section class="landing-promises" data-sky="night" data-clock="23h30" aria-labelledby="landing-promises-title">
+          <h2 id="landing-promises-title" class="landing-reveal">Feito para dar paz, não para prender sua atenção.</h2>
+          <div class="landing-promises-grid">
+            ${PROMISES.map(
+              (item, index) =>
+                `<article class="landing-reveal${index ? ' is-late' : ''}">${lineIcon(item.icon)}<h3>${
+                  item.title
+                }</h3><p>${item.text}</p></article>`,
+            ).join('')}
           </div>
-          <div class="landing-tutorial-tabs" role="tablist" aria-label="Áreas da sua rotina">
-            ${LANDING_TUTORIALS.map((area) => {
-              const selected = area.id === activeTutorialArea;
-              return `<button type="button" class="landing-tutorial-tab" role="tab" id="landing-tutorial-tab-${area.id}"
-                aria-controls="landing-tutorial-panel-${area.id}" aria-selected="${selected}"
-                tabindex="${selected ? '0' : '-1'}" data-landing-tutorial-tab="${area.id}"
-                style="--area-icon:${area.color}"><span
-                class="landing-tab-icon">${iconSvg(area.icon, 20)}</span>${area.title}</button>`;
-            }).join('')}
-          </div>
-          <span class="landing-tutorial-scroll-hint" aria-hidden="true">
-            Deslize para ver todas as áreas ${iconSvg('chevRight', 14)}
-          </span>
-          <div class="landing-tutorial-panels">
-            ${LANDING_TUTORIALS.map((area) => {
-              const selected = area.id === activeTutorialArea;
-              return `<section class="landing-tutorial-panel" role="tabpanel" id="landing-tutorial-panel-${area.id}"
-                aria-labelledby="landing-tutorial-tab-${area.id}" tabindex="0" data-landing-tutorial-panel="${area.id}"
-                data-area="${area.id}"${selected ? '' : ' hidden'}>
-                <div class="landing-area-copy">
-                  <h3>${area.heading}</h3>
-                  <p>${area.description}</p>
-                  <ul>${area.steps.map((step) => `<li>${step}</li>`).join('')}</ul>
-                </div>
-                <div class="landing-area-preview">
-                  <div class="landing-preview-chrome" aria-hidden="true"><i></i><i></i><i></i></div>
-                  <picture class="landing-screen-light">
-                    <source media="(max-width: 700px)" srcset="${area.imageMobile} 2x" type="image/webp">
-                    <img src="${area.image}" alt="${area.alt}" loading="lazy" width="1280" height="720">
-                  </picture>
-                  <picture class="landing-screen-dark">
-                    <source media="(max-width: 700px)"
-                      srcset="${area.imageMobile.replace('-mobile.webp', '-mobile-dark.webp')} 2x" type="image/webp">
-                    <img src="${area.image.replace('.webp', '-dark.webp')}" alt="${area.alt}" loading="lazy"
-                      width="1280" height="720">
-                  </picture>
-                </div>
-              </section>`;
-            }).join('')}
-          </div>
+          <p class="landing-privacy-link">Quer os detalhes? <a href="${privacy}" data-legal-document="privacy">Política de Privacidade</a>.</p>
         </section>
 
-        <section class="landing-steps landing-section" id="steps" aria-labelledby="landing-steps-title">
-          <div class="public-section-heading landing-section-heading">
-            <h2 id="landing-steps-title" class="type-editorial-title">Comece em um minuto.</h2>
-          </div>
-          <ol class="landing-steps-grid">
-            <li><span>01</span><h3>Despeje o que está na mente</h3><p>Anote pendências, ideias e contas soltas em segundos, sem a pressão de categorizar tudo no primeiro instante.</p></li>
-            <li><span>02</span><h3>Ajuste aos seus ritmos</h3><p>Escolha quais hábitos praticar nos dias certos e defina metas reais para o mês. O app se molda à sua rotina viva.</p></li>
-            <li><span>03</span><h3>Comece a manhã com calma</h3><p>A tela Hoje reúne as prioridades imediatas. O que não é para hoje fica guardado, sem gerar ruído ou sobrecarga.</p></li>
-          </ol>
-        </section>
-
-        <section class="public-trust landing-trust landing-section" aria-labelledby="public-trust-title">
-          <div class="public-section-heading landing-section-heading">
-            <h2 id="public-trust-title" class="type-editorial-title">Feito para dar paz, não para prender sua atenção.</h2>
-            <p class="landing-trust-privacy">Quer ler os detalhes? <a
-              href="${privacy}">Política de Privacidade</a>.</p>
-          </div>
-          <div class="landing-trust-grid">
-            <article><span class="icon-mark sm" aria-hidden="true">${iconSvg('sparkles', 17)}</span><div><h3>Espaço limpo e sem distrações</h3><p>Ambiente pensado para o seu foco: sem anúncios, sem notificações caça-cliques e sem truques para reter sua atenção.</p></div></article>
-            <article><span class="icon-mark sm" aria-hidden="true">${iconSvg('shield', 17)}</span><div><h3>Seus dados pertencem a você</h3><p>Nada de dados trancados. Baixe uma cópia completa dos seus registros a qualquer momento ou exclua sua conta direto nos Ajustes.</p></div></article>
-            <article><span class="icon-mark sm" aria-hidden="true">${iconSvg('wallet', 17)}</span><div><h3>Sem conexão com bancos</h3><p>Controle financeiro sob seu domínio: você anota o que desejar sem nunca precisar compartilhar senhas ou chaves bancárias.</p></div></article>
-            <article><span class="icon-mark sm" aria-hidden="true">${iconSvg('check', 17)}</span><div><h3>Funciona no computador e no celular</h3><p>Acesse pelo navegador ou adicione à tela inicial com um toque. Rápido, leve e pronto para acompanhar sua rotina em qualquer dispositivo.</p></div></article>
-          </div>
-        </section>
-
-        <section class="public-faq landing-faq landing-section" id="faq" aria-labelledby="public-faq-title">
-          <div class="public-section-heading landing-section-heading">
-            <h2 id="public-faq-title" class="type-editorial-title">Perguntas frequentes.</h2>
-          </div>
+        <section class="public-faq landing-faq" id="faq" data-sky="night" data-clock="23h50"
+          aria-labelledby="landing-faq-title">
+          <h2 id="landing-faq-title">Antes de começar.</h2>
           <div class="public-faq-list">
-            <details class="public-faq-item" name="landing-faq">
-              <summary>O Aurora é realmente gratuito?</summary>
-              <p>Sim. Hoje o Aurora é gratuito, sem assinatura nem limite artificial de tarefas. Se isso mudar, avisaremos antes e você poderá exportar seus dados.</p>
-            </details>
-            <details class="public-faq-item" name="landing-faq">
-              <summary>Posso testar antes de criar conta?</summary>
-              <p>Pode. A demonstração interativa traz dados de exemplo para você experimentar as telas de tarefas, hábitos e finanças na prática, sem precisar informar seu e-mail.</p>
-            </details>
-            <details class="public-faq-item" name="landing-faq">
-              <summary>Preciso instalar pela loja de aplicativos?</summary>
-              <p>Não é obrigatório. O Aurora roda direto no navegador e pode ser instalado na tela de início do seu Android ou iPhone com um toque (PWA), ocupando quase nenhum espaço.</p>
-            </details>
-            <details class="public-faq-item" name="landing-faq">
-              <summary>Como funcionam as finanças sem integração bancária?</summary>
-              <p>Você tem total autonomia e privacidade: registra suas despesas, receitas e cartões no seu ritmo, acompanhando orçamentos e saldo mensal sem nunca expor suas credenciais bancárias.</p>
-            </details>
-            <details class="public-faq-item" name="landing-faq">
-              <summary>Posso levar meus dados ou apagar a conta?</summary>
-              <p>Sim. Em Ajustes, você pode exportar um backup legível de todos os seus registros ou iniciar a exclusão imediata e definitiva da sua conta e de todos os dados associados.</p>
-            </details>
-            <details class="public-faq-item" name="landing-faq">
-              <summary>O que posso fazer em Ciclo?</summary>
-              <p>Com seu consentimento, você anota datas e sintomas e consulta médias. É um acompanhamento informativo e não substitui orientação de um profissional de saúde.</p>
-            </details>
+            ${FAQ.map(
+              ([question, answer]) => `<details class="public-faq-item" name="landing-faq">
+              <summary>${question}</summary><p>${answer}</p></details>`,
+            ).join('')}
           </div>
         </section>
 
-        <section class="public-closing landing-final-cta landing-section" aria-labelledby="public-closing-title">
-          <h2 id="public-closing-title"
-            class="type-editorial-title">Menos coisa na cabeça.<br><em>Mais dia para viver.</em></h2>
-          <p>Comece em poucos minutos e sinta o alívio de uma rotina com clareza e sem ansiedade.</p>
-          <div class="landing-final-actions">
-            <a class="btn primary large" href="${signup}"
-              data-public-action="signup">Criar minha conta grátis</a>
-            <a class="landing-text-link" href="${demo}" data-public-action="demo">ou explorar a demonstração</a>
+        <section class="landing-final" data-sky="dawn2" data-clock="6h01" aria-labelledby="landing-final-title">
+          <h2 id="landing-final-title" class="landing-reveal">Amanhã, a gente <em>começa de novo.</em></h2>
+          <p class="landing-reveal is-late">Crie sua conta em um minuto. É grátis.</p>
+          <div class="landing-actions landing-reveal is-late">
+            <a class="btn primary large" href="${signup}" data-public-action="signup">Criar minha conta grátis</a>
+            <a class="landing-text-link" href="${login}" data-public-action="login">Já tenho conta</a>
           </div>
+          <svg class="landing-horizon" viewBox="0 0 900 120" aria-hidden="true">
+            <defs><clipPath id="landing-final-horizon"><rect width="900" height="100"/></clipPath></defs>
+            <g clip-path="url(#landing-final-horizon)"><path class="landing-final-sun"
+              d="M370 100A80 80 0 0 1 530 100Z"/></g>
+            <g class="landing-ink">${stroke('M20 100H880')}${stroke('M330 116H570', 300)}<g
+              transform="translate(60 100) rotate(-20)">${branch(90, 5, 1, 500)}</g><g
+              transform="translate(840 100) rotate(20)">${branch(80, 5, -1, 700)}</g></g>
+          </svg>
         </section>
       </main>
       ${landingFooter()}
       <a class="public-mobile-cta btn primary" href="${signup}" data-public-action="signup" aria-hidden="true"
         hidden>Criar minha conta grátis</a>
+      ${renderLegalDialog()}
     </div>`;
+}
+
+/* ---------- Céu: cada bloco tem a sua hora, em versão clara e escura ---------- */
+
+const LIGHT_TEXT = { ink: '#3b241b', muted: '#6e5045', line: '#7e4c38' };
+const DARK_TEXT = { ink: '#f6ece6', muted: '#cdb8ae', line: '#dca096' };
+const NIGHT = { top: '#1a1311', bottom: '#2b1912', orb: '#f4e1d8', ...DARK_TEXT, x: 91, y: 13, night: true };
+const SKIES = {
+  light: {
+    dawn: { top: '#f2c9ba', bottom: '#fbf0ea', orb: '#e9967f', ...LIGHT_TEXT, x: 88, y: 130 },
+    morning: { top: '#f8e1d5', bottom: '#fbf5f1', orb: '#f0a585', ...LIGHT_TEXT, x: 86, y: 20 },
+    noon: { top: '#fcf1e9', bottom: '#fdf9f6', orb: '#f5be97', ...LIGHT_TEXT, x: 46, y: 12 },
+    dusk: {
+      top: '#cf8576',
+      bottom: '#edbba9',
+      orb: '#fbe1cf',
+      ink: '#2b1912',
+      muted: '#4e2a1f',
+      line: '#4e2a1f',
+      x: 90,
+      y: 78,
+      dusk: true,
+    },
+    night: NIGHT,
+    dawn2: { top: '#f2c9ba', bottom: '#fbf0ea', orb: '#e9967f', ...LIGHT_TEXT, x: 12, y: 130 },
+  },
+  dark: {
+    dawn: { top: '#3e2620', bottom: '#1f1512', orb: '#c9776d', ...DARK_TEXT, x: 88, y: 130 },
+    morning: { top: '#3a2620', bottom: '#211815', orb: '#d98b72', ...DARK_TEXT, x: 86, y: 20 },
+    noon: { top: '#3f2a22', bottom: '#241a17', orb: '#e0a080', ...DARK_TEXT, x: 46, y: 12 },
+    dusk: { top: '#4d2b25', bottom: '#271a16', orb: '#e9967f', ...DARK_TEXT, x: 90, y: 78 },
+    night: NIGHT,
+    dawn2: { top: '#3e2620', bottom: '#1f1512', orb: '#c9776d', ...DARK_TEXT, x: 12, y: 130 },
+  },
+};
+
+const prefersReducedMotion = () =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+  document.documentElement.dataset.motion === 'reduce';
+
+function initializeLandingDay(root) {
+  const site = root.querySelector?.('.landing-day');
+  if (!site || typeof window === 'undefined') return () => {};
+  const cleanups = [];
+  let current = { sky: 'dawn', clock: '6h02' };
+
+  const stars = site.querySelector('[data-landing-stars]');
+  if (stars && !stars.childElementCount) {
+    // Posições fixas, para as estrelas não mudarem a cada visita.
+    stars.innerHTML = Array.from({ length: 40 }, (_, index) => {
+      const x = (index * 37.3) % 100;
+      const y = (index * 53.7) % 62;
+      return `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;opacity:${(0.35 + ((index * 7) % 10) / 15).toFixed(2)}"></i>`;
+    }).join('');
+  }
+
+  const applySky = ({ sky, clock }) => {
+    current = { sky, clock };
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const palette = SKIES[dark ? 'dark' : 'light'][sky] || SKIES.light.dawn;
+    const values = {
+      '--sky-top': palette.top,
+      '--sky-bottom': palette.bottom,
+      '--sky-orb': palette.orb,
+      '--day-ink': palette.ink,
+      '--day-muted': palette.muted,
+      '--day-line': palette.line,
+      '--orb-x': palette.x,
+      '--orb-y': palette.y,
+      '--stars': palette.night ? 1 : dark ? 0.35 : 0,
+    };
+    Object.entries(values).forEach(([name, value]) => site.style.setProperty(name, String(value)));
+    site.classList.toggle('is-night', Boolean(palette.night));
+    site.classList.toggle('is-dusk', Boolean(palette.dusk));
+    site.querySelectorAll('[data-landing-clock]').forEach((node) => {
+      node.textContent = clock;
+    });
+  };
+  applySky(current);
+
+  const themeObserver = new MutationObserver(() => applySky(current));
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  cleanups.push(() => themeObserver.disconnect());
+
+  if ('IntersectionObserver' in window) {
+    const skyObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) applySky({ sky: entry.target.dataset.sky, clock: entry.target.dataset.clock });
+        });
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    site.querySelectorAll('[data-sky]').forEach((section) => skyObserver.observe(section));
+    cleanups.push(() => skyObserver.disconnect());
+
+    if (!prefersReducedMotion()) {
+      site.classList.add('is-animated');
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-in');
+            revealObserver.unobserve(entry.target);
+          });
+        },
+        { threshold: 0.18 },
+      );
+      site
+        .querySelectorAll('.landing-scene, .landing-promises, .landing-final')
+        .forEach((section) => revealObserver.observe(section));
+      cleanups.push(() => {
+        revealObserver.disconnect();
+        site.classList.remove('is-animated');
+      });
+    }
+
+    // O campo do Início se escreve sozinho quando a cena aparece.
+    const inicio = site.querySelector('[data-day-screen="inicio"]');
+    let typingTimer = 0;
+    if (inicio && !day.added && !day.typed) {
+      const typingObserver = new IntersectionObserver(
+        (entries) => {
+          if (!entries[0]?.isIntersecting) return;
+          typingObserver.disconnect();
+          if (prefersReducedMotion()) {
+            day.typed = TYPED_TASK;
+            renderScreens(site);
+            return;
+          }
+          let length = 0;
+          const tick = () => {
+            if (day.added) return;
+            length += 1;
+            day.typed = TYPED_TASK.slice(0, length);
+            const field = site.querySelector('[data-day-typed]');
+            if (field) field.textContent = day.typed;
+            if (length < TYPED_TASK.length) typingTimer = window.setTimeout(tick, 70 + ((length * 37) % 60));
+          };
+          typingTimer = window.setTimeout(tick, 600);
+        },
+        { threshold: 0.5 },
+      );
+      typingObserver.observe(inicio);
+      cleanups.push(() => {
+        typingObserver.disconnect();
+        window.clearTimeout(typingTimer);
+      });
+    }
+  }
+
+  const onClick = (event) => {
+    if (!(event.target instanceof Element)) return;
+    const control = event.target.closest('[data-day-task], [data-day-action]');
+    if (!control || !site.contains(control) || control.disabled) return;
+    const focusKey = control.dataset.dayTask ? `[data-day-task="${control.dataset.dayTask}"]` : null;
+    const screen = control.closest('[data-day-screen]')?.dataset.dayScreen;
+    day.tasks.forEach((task) => delete task.fresh);
+    if (control.dataset.dayTask) {
+      const task = day.tasks.find((item) => item.id === control.dataset.dayTask);
+      if (task) task.done = !task.done;
+    }
+    switch (control.dataset.dayAction) {
+      case 'add':
+        day.added = true;
+        day.typed = TYPED_TASK;
+        day.tasks.push({ id: 'pao', title: 'Comprar pão', when: 'Amanhã · 8h', done: false, fresh: true });
+        break;
+      case 'coffee':
+        day.coffee = true;
+        day.balance -= 1250;
+        break;
+      case 'water':
+        day.water = Math.min(WATER_GOAL, day.water + 1);
+        break;
+      case 'habit':
+        day.habit = !day.habit;
+        break;
+      default:
+    }
+    renderScreens(site);
+    // Mantém o foco no mesmo controle depois de redesenhar a tela.
+    const selector = focusKey || `[data-day-action="${control.dataset.dayAction}"]`;
+    const next = site.querySelector(`[data-day-screen="${screen}"] ${selector}`);
+    const fallback = site.querySelector(
+      `[data-day-screen="${screen}"] .day-task, [data-day-screen="${screen}"] .day-btn:not(:disabled)`,
+    );
+    (next && !next.disabled ? next : fallback)?.focus({ preventScroll: true });
+  };
+  site.addEventListener('click', onClick);
+  cleanups.push(() => site.removeEventListener('click', onClick));
+
+  return () => cleanups.forEach((cleanup) => cleanup());
+}
+
+function renderScreens(site) {
+  site.querySelectorAll('[data-day-screen]').forEach((screen) => {
+    screen.innerHTML = SCREENS[screen.dataset.dayScreen]();
+  });
+}
+
+export function renderLanding(root) {
+  landingControllers.get(root)?.();
+  document.title = 'Aurora — tarefas, hábitos, finanças e ciclo num app só';
+  if (!root.querySelector?.('.public-site[data-prerendered]')) {
+    day = initialDay();
+    root.innerHTML = landingMarkup();
+  }
+  initializeFaqDisclosure(root);
+  landingControllers.set(root, initializeLandingDay(root));
 }

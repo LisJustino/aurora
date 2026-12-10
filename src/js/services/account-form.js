@@ -1,6 +1,8 @@
 import { renderPublicHeader } from '../features/appearance/public-controls.js';
-import { renderFooterContent } from '../features/footer/view.js';
+import { renderFooterContent, renderLegalDialog } from '../features/footer/view.js';
 import { iconSvg } from '../utils/icons.js';
+import { clockLabel, greetingForHour, skyArtSvg, skyForHour } from '../utils/sky.js';
+import { initializeLegalDialogEvents } from '../features/footer/legal-dialog.js';
 import {
   PASSWORD_REQUIREMENTS_MESSAGE,
   PASSWORD_MIN_LENGTH,
@@ -23,108 +25,52 @@ const SUCCESS_ART = `<svg class="account-success-svg" viewBox="0 0 120 96" role=
     <path class="ok-check" d="M46 51l10 10 19-21"/>
   </svg>`;
 
-const ACCOUNT_ART = {
-  envelope: `<svg class="account-art-svg" viewBox="0 0 260 200" role="presentation" focusable="false">
-    <ellipse class="art-shadow" cx="130" cy="180" rx="84" ry="10"/>
-    <g class="art-float">
-      <path class="art-env-back" d="M36 78 130 18l94 60v84a12 12 0 0 1-12 12H48a12 12 0 0 1-12-12z"/>
-      <rect class="art-paper" x="62" y="48" width="136" height="92" rx="10"/>
-      <path class="art-paper-line" d="M82 74h96M82 92h70M82 110h84"/>
-      <path class="art-env-front" d="M36 84 130 148l94-64v78a12 12 0 0 1-12 12H48a12 12 0 0 1-12-12z"/>
-      <path class="art-env-fold" d="M36 162l76-56M224 162l-76-56" />
-      <path class="art-heart" d="M130 158c-12-9-18-15-18-22a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 7-6 13-18 22z"/>
-    </g>
-  </svg>`,
-  lock: `<svg class="account-art-svg" viewBox="0 0 260 200" role="presentation" focusable="false">
-    <ellipse class="art-shadow" cx="130" cy="182" rx="76" ry="10"/>
-    <g class="art-float">
-      <path class="art-shackle" d="M92 86V68a38 38 0 0 1 76 0v18"/>
-      <rect class="art-lock-body" x="64" y="84" width="132" height="92" rx="22"/>
-      <rect class="art-lock-shine" x="76" y="94" width="108" height="22" rx="11"/>
-      <circle class="art-keyhole" cx="130" cy="126" r="11"/>
-      <path class="art-keyhole" d="M125 130h10l3 24h-16z"/>
-    </g>
-  </svg>`,
-  preview: `<div class="account-preview">
-    <div class="account-preview-shell">
-      <div class="account-preview-topbar">
-        <span class="account-preview-kicker">Hoje no Aurora</span>
-        <span class="account-preview-pill">2 de 3 concluídas</span>
-      </div>
-      <div class="account-preview-card is-tasks">
-        <p class="account-preview-title">Foco do dia</p>
-        <ul>
-          <li class="is-done"><span></span>Revisar a semana</li>
-          <li class="is-done"><span></span>Caminhada de 20 min</li>
-          <li class="is-next"><span></span>Planejar o mês</li>
-        </ul>
-      </div>
-      <div class="account-preview-metrics">
-        <div class="account-preview-card is-habits">
-          <p class="account-preview-title">Hábitos</p>
-          <p class="account-preview-stat"><b>5 de 7</b><span>dias nesta semana</span></p>
-          <div class="account-preview-progress"><span style="width: 72%"></span></div>
-        </div>
-        <div class="account-preview-card is-money">
-          <p class="account-preview-title">Saldo do mês</p>
-          <p class="account-preview-value">R$ 1.240,00</p>
-          <span class="account-preview-delta">Sob controle</span>
-        </div>
-      </div>
-    </div>
-  </div>`,
-};
-
-function createAccountArt(mode) {
-  const kind = mode === 'recovery' ? 'envelope' : mode === 'update-password' ? 'lock' : 'preview';
-  const art = create('div', `account-intro-art is-${kind}`);
-  art.setAttribute('aria-hidden', 'true');
-  art.innerHTML = ACCOUNT_ART[kind];
-  return art;
-}
-
-function createAccountIntro(mode = '', brandLink = null) {
-  const intro = create('aside', 'account-intro');
-  const eyebrow = create('p', 'account-intro-eyebrow', 'Tarefas, hábitos, finanças e ciclo');
-  const introCopies = {
+function accountIntroCopy(mode, hour) {
+  const copies = {
     login: {
-      heading: 'Bem-vinda de volta!',
-      description: 'Que bom ter você por aqui. Acesse sua conta e continue cuidando do que importa.',
+      heading: `${greetingForHour(hour)} <em>Que bom te ver.</em>`,
+      description: 'Entre para continuar de onde parou. Suas tarefas, hábitos e contas estão te esperando.',
     },
     'signup-profile': {
-      heading: 'Vamos começar?',
-      description: 'Crie sua conta no Aurora e tenha uma vida mais organizada, leve e consciente.',
+      heading: 'Seu dia, <em>do seu jeito.</em>',
+      description: 'Dois passos rápidos e você começa. Grátis, sem cartão e sem anúncios.',
     },
     'signup-access': {
-      heading: 'Vamos começar?',
-      description: 'Defina seu e-mail e senha para acessar o Aurora.',
+      heading: 'Falta pouco. <em>Só o acesso.</em>',
+      description: 'Escolha o e-mail e a senha que você vai usar para entrar no celular e no computador.',
     },
     recovery: {
-      heading: 'Esqueceu sua senha?',
-      description: 'Sem problemas! Informe seu e-mail e enviaremos um link para redefinir sua senha.',
+      heading: 'Acontece. <em>A gente ajuda.</em>',
+      description: 'Informe seu e-mail e enviaremos um link para você criar uma nova senha.',
     },
     'update-password': {
-      heading: 'Tudo certo!',
-      description: 'Agora é só criar uma nova senha para acessar sua conta.',
+      heading: 'Quase lá. <em>Uma senha nova.</em>',
+      description: 'Crie uma nova senha e volte para a sua rotina.',
     },
   };
-  const introCopy = introCopies[mode];
-  const copy = introCopy || {
-    heading: 'Mais clareza para o que importa.',
-    description: 'Planeje seus dias, acompanhe hábitos e cuide das suas finanças em um só lugar.',
-  };
-  const heading = create('h2', 'type-editorial-display', copy.heading);
+  return (
+    copies[mode] || {
+      heading: 'Mais clareza <em>para o que importa.</em>',
+      description: 'Planeje seus dias, acompanhe hábitos e cuide das suas finanças em um só lugar.',
+    }
+  );
+}
+
+function createAccountIntro(mode = '', now = new Date()) {
+  const hour = now.getHours();
+  const sky = skyForHour(hour);
+  const intro = create('aside', 'account-intro');
+  intro.dataset.sky = sky;
+  const copy = accountIntroCopy(mode, hour);
+  const clock = create('p', 'account-intro-clock', clockLabel(now));
+  clock.setAttribute('aria-hidden', 'true');
+  const heading = create('h2', 'account-intro-title');
+  heading.innerHTML = copy.heading;
   const description = create('p', 'account-intro-description', copy.description);
-  if (brandLink) intro.append(brandLink);
-  if (!introCopy) {
-    const topics = create('ul', 'account-intro-topics');
-    ['Tarefas', 'Hábitos', 'Finanças', 'Ciclo'].forEach((label) => {
-      topics.append(create('li', '', label));
-    });
-    intro.append(eyebrow, heading, description, topics);
-  } else {
-    intro.append(heading, description, createAccountArt(mode));
-  }
+  const art = create('div', 'account-intro-art');
+  art.setAttribute('aria-hidden', 'true');
+  art.innerHTML = skyArtSvg(sky, 'account');
+  intro.append(clock, heading, description, art);
   return intro;
 }
 
@@ -142,8 +88,11 @@ function createAccountPageLayout() {
   });
   const footer = document.createElement('footer');
   footer.className = 'app-footer site-footer account-gate-footer';
-  footer.innerHTML = renderFooterContent({ accountError: true, includeFaq: false });
-  layout.append(skip, page, footer);
+  footer.innerHTML = renderFooterContent({ accountError: true, includeFaq: false, includeLegalDialog: false });
+  // O painel dos documentos fica fora do rodapé, que é escondido nas telas de conta.
+  const legalDialog = document.createElement('template');
+  legalDialog.innerHTML = renderLegalDialog().trim();
+  layout.append(skip, page, footer, legalDialog.content);
   return { layout, page };
 }
 
@@ -158,15 +107,13 @@ export function appendLegalConsent(form, { updatedDocuments = false } = {}) {
     create('span', 'account-terms-label', 'Li e aceito os Termos de Uso e a Política de Privacidade.'),
   );
 
+  // Os documentos abrem num painel por cima do formulário (ver legal-dialog.js),
+  // sem sair da tela e sem perder o que já foi preenchido.
   const termsLink = create('a', '', 'Termos de Uso');
   termsLink.href = '/terms.html';
-  termsLink.target = '_blank';
-  termsLink.rel = 'noopener noreferrer';
   termsLink.dataset.legalDocument = 'terms';
   const privacyLink = create('a', '', 'Política de Privacidade');
   privacyLink.href = '/privacy.html';
-  privacyLink.target = '_blank';
-  privacyLink.rel = 'noopener noreferrer';
   privacyLink.dataset.legalDocument = 'privacy';
   const group = create('div', 'account-terms-group');
   if (updatedDocuments) {
@@ -176,24 +123,22 @@ export function appendLegalConsent(form, { updatedDocuments = false } = {}) {
     termsLink.replaceChildren(
       create('span', 'account-legal-document-title', 'Termos de Uso'),
       create('span', 'account-legal-document-description', 'Regras para usar o Aurora'),
-      create('span', 'sr', ' (abre em nova aba)'),
     );
     privacyLink.className = 'account-legal-document';
     privacyLink.replaceChildren(
       create('span', 'account-legal-document-title', 'Política de Privacidade'),
       create('span', 'account-legal-document-description', 'Como seus dados são tratados'),
-      create('span', 'sr', ' (abre em nova aba)'),
     );
     documents.append(termsLink, privacyLink);
     group.append(documents, consent);
   } else {
     const links = create('p', 'account-terms-copy');
     links.append(
-      document.createTextNode('Leia os documentos (eles abrem em novas abas): '),
+      document.createTextNode('Leia os '),
       termsLink,
-      document.createTextNode(' e '),
+      document.createTextNode(' e a '),
       privacyLink,
-      document.createTextNode('.'),
+      document.createTextNode(' antes de aceitar.'),
     );
     group.append(consent, links);
   }
@@ -207,7 +152,9 @@ export function createAccountForm(
 ) {
   root.replaceChildren();
   document.title = `${title} | aurora.`;
+  initializeLegalDialogEvents();
   const { layout, page } = createAccountPageLayout();
+  layout.dataset.sky = skyForHour(new Date().getHours());
   page.dataset.accountMode = mode;
   const activeStage = { 'signup-profile': 1, 'signup-access': 2 }[mode];
   const profileMode = mode === 'signup-profile' || mode === 'oauth-profile';
@@ -224,7 +171,7 @@ export function createAccountForm(
       layout.insertBefore(publicHeader, page);
     }
   }
-  if (mode !== 'legal-consent') page.append(createAccountIntro(mode, null));
+  if (mode !== 'legal-consent') page.append(createAccountIntro(mode));
   const card = create('section', 'account-card');
   card.setAttribute('aria-labelledby', 'account-title');
   const brand = create('p', 'account-brand', 'aurora');
@@ -457,7 +404,7 @@ export function createAccountForm(
   }
   if (mode === 'login' || mode === 'signup-profile') {
     const providers = create('fieldset', 'account-oauth');
-    providers.append(create('legend', '', mode === 'login' ? 'Ou entre com' : 'Ou crie sua conta com'));
+    providers.append(create('legend', '', mode === 'login' ? 'ou' : 'Mais rápido'));
     const googleButton = create('button', 'btn account-oauth-button account-google-button');
     googleButton.type = 'button';
     googleButton.dataset.oauthProvider = 'google';
@@ -475,7 +422,9 @@ export function createAccountForm(
       providers.append(
         create('p', 'account-oauth-note', 'Sua conta Google pode criar uma conta Aurora ou acessar uma já vinculada.'),
       );
-      form.prepend(providers);
+      const divider = create('p', 'account-divider', 'ou com seu e-mail');
+      divider.setAttribute('aria-hidden', 'true');
+      form.prepend(providers, divider);
     } else {
       form.append(providers);
     }
@@ -581,10 +530,10 @@ export function createAccountForm(
     const accountLinks = create('div', 'account-links');
     links.forEach(({ label, target, prompt }) => {
       const isAccountSwitch = target === 'login' || target === 'signup';
-      const isDemoReturn = target === 'landing';
+      const isLandingReturn = target === 'landing';
       const link = create(
         'button',
-        `btn ${isAccountSwitch ? 'back account-link-switch' : isDemoReturn ? 'account-link-return' : 'ghost'} account-link`,
+        `btn ${isAccountSwitch ? 'back account-link-switch' : isLandingReturn ? 'account-link-return' : 'ghost'} account-link`,
         label,
       );
       link.type = 'button';

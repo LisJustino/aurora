@@ -25,15 +25,14 @@ const BASE = process.argv[2] || 'http://127.0.0.1:5173';
       await page.locator('.public-hero').waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
         `${width}px: sem overflow horizontal`);
-      assert.equal(await page.locator('.landing-tutorial-tab').count(), 5);
-      assert.equal(await page.locator('.landing-tutorial-panel:visible').count(), 1);
+      assert.equal(await page.locator('.landing-phone').count(), 4);
+      assert.equal(await page.locator('.public-topbar [data-public-action="login"]').isVisible(), true,
+        `${width}px: Entrar visível no topo`);
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator('.public-hero [data-public-action="demo"]').click();
-    await page.locator('.demo-strip').waitFor();
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
-      'demonstração móvel sem overflow');
+    await page.locator('[data-day-action="add"]').click();
+    await page.locator('[data-day-screen="noite"]').getByText('Comprar pão').waitFor({ state: 'attached' });
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

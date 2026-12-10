@@ -14,7 +14,9 @@ const iconFileUrlFromModule = new URL('../../../../icons/favicon.svg', pathToFil
 let markup = landingMarkup()
   .split(iconFileUrlFromModule).join('/icons/favicon.svg')
   .split(iconFileUrl).join('/icons/favicon.svg')
-  .replace('<div class="public-site landing-marketing">', '<div class="public-site landing-marketing" data-prerendered>');
+  .replace(/<div class="(public-site landing-marketing[^"]*)">/, '<div class="$1" data-prerendered>');
+
+if (!markup.includes(' data-prerendered>')) throw new Error('Contêiner da landing não encontrado para marcar como pré-renderizado.');
 
 if (markup.includes('file://')) throw new Error('Landing pré-renderizada contém URL file://.');
 

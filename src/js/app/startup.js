@@ -1,8 +1,6 @@
-import { addDemoHabits, keepDemoAddress, keepPublicTheme } from './demo-mode.js';
 import {
   accountModeFromLocation,
   accountPathForMode,
-  isDemoLocation,
   isPublicLandingLocation,
   postSignOutPath,
   redirectToPublicLanding,
@@ -249,8 +247,7 @@ export async function startAuthenticatedAurora(
   if (!accountSession) {
     if (returnedToPublic) {
       initializePublicAppearance();
-      if (isDemoLocation(location)) location.reload();
-      else await showPublicLanding(root);
+      await showPublicLanding(root);
       window.dispatchEvent(new Event('aurora:public-return'));
     }
     return;
@@ -315,23 +312,16 @@ export async function startAurora() {
   const authCallback = document.documentElement.dataset.auroraAuthCallback === 'true';
   const isPublicLanding = routeMeta && isPublicLandingLocation(location) && !authCallback;
   const localPreview = Boolean(import.meta.env.DEV && new URLSearchParams(location.search).has('preview'));
-  const demo = isDemoLocation(location);
-  if (localPreview || demo) {
+  if (localPreview) {
     ui.preview = true;
-    ui.demo = demo;
-    if (demo) {
-      keepDemoAddress();
-      keepPublicTheme();
-    }
-    const name = demo ? 'Elisa' : 'Pessoa';
+    const name = 'Pessoa';
     S.settings.profile.name = name;
     S.settings.profile.preferredName = name;
     S.settings.onboardingComplete = true;
     S.settings.introSeen = true;
     loadSample();
-    if (demo) addDemoHabits();
     if (localPreview && typeof window.__auroraPreviewSeed === 'function') window.__auroraPreviewSeed(S);
-    if (!demo && location.pathname === '/' && (!location.hash || location.hash === '#landing')) {
+    if (location.pathname === '/' && (!location.hash || location.hash === '#landing')) {
       history.replaceState(null, '', `/inicio${location.search}`);
     }
     window.addEventListener('popstate', onRoute);
@@ -360,8 +350,7 @@ export async function startAurora() {
     return;
   }
   initializePublicAppearance();
-  if (isDemoLocation(location)) location.reload();
-  else await showPublicLanding(root);
+  await showPublicLanding(root);
   const sessionRestore = (async () => {
     try {
       const [{ hasValidSession }, { hasSupabaseConfig }] = await Promise.all([
@@ -404,10 +393,6 @@ export async function startAurora() {
       const main = root.querySelector('main[tabindex="-1"]');
       main?.focus({ preventScroll: true });
       main?.scrollIntoView({ block: 'start' });
-      return;
-    }
-    if (action === 'demo') {
-      location.assign('/demonstracao');
       return;
     }
     if (action !== 'login' && action !== 'signup') return;

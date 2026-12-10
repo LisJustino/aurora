@@ -85,7 +85,7 @@ export async function showAuthPage(
   const publicAuthMode = ['login', 'signup-profile', 'signup-access', 'recovery', 'update-password'].includes(mode);
   const links = [...copy[2]];
   if (allowPublicReturn && publicAuthMode) {
-    links.push({ label: 'Voltar à demonstração', target: 'landing' });
+    links.push({ label: 'Voltar ao início', target: 'landing' });
   }
   onFormReady?.();
   const { form, message, submit } = createAccountForm(root, {

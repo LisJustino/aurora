@@ -1,6 +1,8 @@
 /* Paletas de cor e cálculo de contraste do tema. Funções puras, sem acesso a estado ou DOM. */
 export const PALETTES = {
-  rose: ['Rosé', '#d991aa', '#8d4665'],
+  // A chave 'rose' é o padrão salvo nas contas (banco e migrações); hoje ela guarda a paleta da marca, Cacau.
+  rose: ['Cacau', '#c9776d', '#7e4c38'],
+  blush: ['Rosé', '#d991aa', '#8d4665'],
   coral: ['Coral', '#e07a5f', '#b5432a'],
   crimson: ['Carmim', '#d6455d', '#a8213a'],
   plum: ['Ameixa', '#b45fae', '#7c2f78'],
@@ -25,7 +27,7 @@ export const APPEARANCE_PRESETS = Object.freeze({
   }),
   classic: Object.freeze({
     label: 'Clássico',
-    description: 'Rosé e visual equilibrado.',
+    description: 'Cacau e visual equilibrado.',
     theme: 'rose',
     density: 'comfy',
     font: 'm',

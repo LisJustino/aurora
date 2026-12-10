@@ -17,17 +17,14 @@ function setAccessibilityOpen(open) {
   accessibilityOpen = open;
 }
 
-export function renderPublicHeader({ demo = false, authMode = '' } = {}) {
-  const isLanding = !demo && !authMode;
-  const sectionHref = (id) => (isLanding ? `#${id}` : `/#${id}`);
-  const publicNav = demo
-    ? ''
-    : `
+export function renderPublicHeader({ authMode = '' } = {}) {
+  const isLanding = !authMode;
+  const publicNav = `
     <nav class="public-header-nav" aria-label="Navegação principal">
-      <a href="${sectionHref('areas')}">O que dá para organizar</a>
-      <a href="${sectionHref('steps')}">Como começar</a>
-      <a href="${sectionHref('faq')}">Perguntas</a>
+      <a href="${isLanding ? '#faq' : '/#faq'}">Perguntas</a>
     </nav>`;
+  // Na landing, o relógio acompanha a hora de cada bloco do dia.
+  const clock = isLanding ? '<span class="landing-clock" data-landing-clock aria-hidden="true">6h02</span>' : '';
   const accountAction = (mode, label) => {
     const isCurrentMode = authMode === mode;
     const action = authMode ? `data-account-mode="${mode}"` : `data-public-action="${mode}"`;
@@ -56,6 +53,7 @@ export function renderPublicHeader({ demo = false, authMode = '' } = {}) {
       <a class="brand public-brand-link" href="${isLanding ? landing : './'}" data-public-action="landing"
         aria-label="aurora., página inicial"><img class="public-brand-icon" src="${brandLogo}" alt="" aria-hidden="true"
         width="36" height="36"><span class="wordmark">aurora<span>.</span></span></a>
+      ${clock}
       ${publicNav}
       <span class="header-actions public-header-actions">
         ${accountAction('login', 'Entrar')}
@@ -69,7 +67,46 @@ export function renderPublicHeader({ demo = false, authMode = '' } = {}) {
     </header>`;
 }
 
+// Troca de tema: tudo muda de uma vez, com um único esmaecimento da página.
+// Sem isso, cada elemento anima a cor no seu próprio ritmo e o conteúdo
+// passa por um meio-termo turvo e ilegível.
 function applyPublicLook() {
+  const root = document.documentElement;
+  const previousTheme = root.getAttribute('data-theme');
+  const nextTheme = publicLook.mode === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : publicLook.mode;
+  if (!previousTheme || previousTheme === nextTheme) {
+    setPublicLook();
+    return;
+  }
+  root.setAttribute('data-theme-switching', '');
+  const release = () =>
+    requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-theme-switching')));
+  const reduceMotion = publicLook.reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion && typeof document.startViewTransition === 'function') {
+    // O tema novo se abre num círculo a partir do botão de tema, sem misturar as duas versões.
+    const origin =
+      document.activeElement?.closest?.('[data-public-control]') || document.querySelector('.theme-trigger');
+    const rect = origin?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth;
+    const y = rect ? rect.top + rect.height / 2 : 0;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transition = document.startViewTransition(setPublicLook);
+    transition.ready
+      .then(() =>
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 520, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' },
+        ),
+      )
+      .catch(() => {});
+    transition.finished.finally(release);
+  } else {
+    setPublicLook();
+    release();
+  }
+}
+
+function setPublicLook() {
   const root = document.documentElement;
   const [primary, accent] = paletteColors('rose', publicLook);
   const effectiveMode = publicLook.mode === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : publicLook.mode;
