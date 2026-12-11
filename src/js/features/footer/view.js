@@ -58,7 +58,7 @@ ${
           <details>
             <summary>Como entro em contato com quem criou o Aurora?<span class="footer-faq-disclosure"
               aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Elisa da Silva Justino: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
+            <p>Elisa Justino: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
           </details>
         </div>`;
 }
