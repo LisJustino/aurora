@@ -3,7 +3,12 @@ import { filterValidRecords, isPlainObject } from '../core/data-integrity.js';
 import { isValidAccountType, normalizeAccountType } from '../features/finance/accounts.js';
 import { isValidFeedbackPromptNextAt, normalizeFeedbackPromptNextAt } from '../features/feedback/prompt.js';
 import { isValidAreaTutorialsSeen, normalizeAreaTutorialsSeen } from '../features/area-guides.js';
+import { normalizeMonthBudgetCents, normalizeNotFixedKeys } from '../features/finance/month-plans.js';
 import { isTaskIconKey } from '../features/planning/task-icons.js';
+import { normalizeRemind } from '../features/planning/reminders.js';
+import { normalizeDuration } from '../features/planning/day-blocks.js';
+import { normalizeDayFocus } from '../features/planning/day-focus.js';
+import { normalizeRoutineLog, normalizeRoutines } from '../features/planning/routines.js';
 import { isValidAnnualPlans, normalizeAnnualPlans } from '../features/planning/annual-plan.js';
 import { normalizeCategoryRules } from '../features/finance/category-rules.js';
 import { normalizeBudgetSettings } from '../features/finance/budget-insights.js';
@@ -20,18 +25,20 @@ import {
 } from '../features/home/personalization.js';
 import { isValidHabit, normalizeHabits } from '../features/habits/model.js';
 import { isValidWaterGoalMl } from '../features/habits/water-goal.js';
-import { hexOk, LOOK_DEFAULT, normalizePaletteId, normalizeTextScale } from '../features/appearance/palettes.js';
+import { hexOk, LOOK_DEFAULT, normalizeTextScale, normalizeThemeId } from '../features/appearance/palettes.js';
 import {
   isValidMenuOrder,
   isValidVisibleMenuItems,
   normalizeMenuOrder,
   normalizeVisibleMenuItems,
 } from '../features/navigation/menu.js';
-import { REPEATS } from '../features/planning/recurrence.js';
+import { normalizeRepeatRule, REPEATS } from '../features/planning/recurrence.js';
 import { isValidTrashEntry as isValidTrashEntryModel, normalizeTrash } from '../features/trash/model.js';
+import { normalizeCycleGoal } from '../features/cycle/goal.js';
 import { isValidCycleSexualLog, isValidCycleSocialLog, isValidCycleTrackingLog } from '../features/cycle/log.js';
 import { CAT_ICONS, defCats, isTime, normalizeCategoryEntry, SEX } from './core.js';
 import { defaults, withoutRemovedStudyTrash } from './state.js';
+import { normalizeFinanceMonthStartDay } from '../features/finance/period.js';
 
 // Normalização e validação dos dados salvos
 export function normalizeSettings(s) {
@@ -58,6 +65,9 @@ export function normalizeSettings(s) {
   );
   o.prefs = { ...d.prefs, ...prefs };
   o.prefs.annualPlans = normalizeAnnualPlans(prefs.annualPlans);
+  o.prefs.dayFocus = normalizeDayFocus(prefs.dayFocus);
+  o.prefs.routines = normalizeRoutines(prefs.routines);
+  o.prefs.routineLog = normalizeRoutineLog(prefs.routineLog);
   delete o.prefs.studyGoalMin;
   o.prefs.trash = withoutRemovedStudyTrash(o.prefs.trash);
   o.prefs.menuOrder = normalizeMenuOrder(prefs.menuOrder);
@@ -98,7 +108,20 @@ export function normalizeSettings(s) {
       ? prefs.backupReminderSnoozedUntil
       : null;
   o.prefs.firstStepsDismissed = prefs.firstStepsDismissed === true;
+  // Meta de peso do bloco Corpo (Hábitos), em kg.
+  o.prefs.weightGoalKg =
+    Number.isFinite(prefs.weightGoalKg) && prefs.weightGoalKg >= 20 && prefs.weightGoalKg <= 400
+      ? Math.round(prefs.weightGoalKg * 10) / 10
+      : null;
   o.prefs.firstStepsStarted = prefs.firstStepsStarted === true;
+  // Finanças: orçamento total do mês e gastos marcados como "Não é fixo".
+  o.prefs.financeMonthBudgetCents = normalizeMonthBudgetCents(prefs.financeMonthBudgetCents);
+  o.prefs.financeNotFixed = normalizeNotFixedKeys(prefs.financeNotFixed);
+  // Dia em que o mês das Finanças começa (1 = mês do calendário; ex.: 5 = do dia do salário).
+  o.prefs.financeMonthStartDay = normalizeFinanceMonthStartDay(prefs.financeMonthStartDay);
+  const cycleGoal = normalizeCycleGoal(prefs.cycleGoal);
+  if (cycleGoal) o.prefs.cycleGoal = cycleGoal;
+  else delete o.prefs.cycleGoal;
   o.prefs.sample = typeof prefs.sample === 'boolean' ? prefs.sample : d.prefs.sample;
   o.prefs.weeklyReviewReminder = prefs.weeklyReviewReminder === true;
   o.prefs.lastBackup =
@@ -111,21 +134,31 @@ export function normalizeSettings(s) {
     prefs.weeklyReflection.text.length <= 500
       ? { weekOf: prefs.weeklyReflection.weekOf, text: prefs.weeklyReflection.text }
       : null;
+  // Pausa de todos os hábitos com data de volta (rodada 28).
+  o.prefs.habitPause =
+    isPlainObject(prefs.habitPause) &&
+    isDay(prefs.habitPause.until) &&
+    ['', 'Viagem', 'Saúde', 'Outro'].includes(prefs.habitPause.reason || '')
+      ? { until: prefs.habitPause.until, reason: prefs.habitPause.reason || '' }
+      : null;
   o.prefs.trash = normalizeTrash(prefs.trash === undefined ? [] : prefs.trash, isValidTrashEntry).entries;
   o.weightTracking = typeof source.weightTracking === 'boolean' ? source.weightTracking : d.weightTracking;
   o.onboardingComplete =
     typeof source.onboardingComplete === 'boolean' ? source.onboardingComplete : d.onboardingComplete;
   o.introSeen = typeof source.introSeen === 'boolean' ? source.introSeen : o.onboardingComplete;
   const sourceLook = isPlainObject(source.look) ? source.look : {};
-  // Só as opções que ainda existem são guardadas; densidade, fonte de leitura, links e cor livre saíram.
+  // Só as opções que ainda existem são guardadas; densidade, fonte de leitura e links saíram.
   const L = {
     mode: ['auto', 'light', 'dark'].includes(sourceLook.mode) ? sourceLook.mode : LOOK_DEFAULT.mode,
     textScale: normalizeTextScale(sourceLook.textScale, sourceLook.font),
     contrast: typeof sourceLook.contrast === 'boolean' ? sourceLook.contrast : LOOK_DEFAULT.contrast,
     reduceMotion: typeof sourceLook.reduceMotion === 'boolean' ? sourceLook.reduceMotion : LOOK_DEFAULT.reduceMotion,
     weekStart: Number(sourceLook.weekStart) === 0 ? 0 : 1,
+    voice: sourceLook.voice === 'animado' ? 'animado' : 'calmo',
     start: 'inicio',
   };
+  // A cor personalizada só é guardada quando é uma cor válida.
+  if (hexOk(sourceLook.custom)) L.custom = sourceLook.custom.toLowerCase();
   o.look = L;
   const cleanL = (a, withIcon) =>
     (Array.isArray(a) ? a : [])
@@ -150,7 +183,7 @@ export function normalizeSettings(s) {
   o.cats = { out: cleanCategoryGroup(s?.cats?.out, 'out'), in: cleanCategoryGroup(s?.cats?.in, 'in') };
   if (!o.cats.out.length) o.cats.out = dc.out;
   if (!o.cats.in.length) o.cats.in = dc.in;
-  o.theme = normalizePaletteId(o.theme);
+  o.theme = normalizeThemeId(o.theme, L);
   delete o.accountTypes;
   return o;
 }
@@ -178,6 +211,9 @@ export const isValidTask = (record) =>
   optional(record, 'doneAt', (value) => value === undefined || isIsoTimestamp(value)) &&
   optional(record, 'time', isTime) &&
   optional(record, 'repeat', (value) => Object.hasOwn(REPEATS, value)) &&
+  optional(record, 'repeatRule', (value) => value === undefined || normalizeRepeatRule(value) !== null) &&
+  optional(record, 'remind', (value) => value === undefined || normalizeRemind(value) !== null) &&
+  optional(record, 'duration', (value) => value === undefined || normalizeDuration(value) !== null) &&
   optional(record, 'tags', (value) => Array.isArray(value) && value.every(isText)) &&
   optional(record, 'notes', isText) &&
   optional(record, 'order', isFiniteValue) &&
@@ -226,7 +262,8 @@ const isValidAccount = (record) =>
   optional(record, 'linkedAccountId', isNonEmptyText) &&
   optional(record, 'limitCents', (value) => isSafeInteger(value) && value >= 0) &&
   optional(record, 'closingDay', (value) => Number.isInteger(value) && value >= 0 && value <= 31) &&
-  optional(record, 'dueDay', (value) => Number.isInteger(value) && value >= 0 && value <= 31);
+  optional(record, 'dueDay', (value) => Number.isInteger(value) && value >= 0 && value <= 31) &&
+  optional(record, 'pj', (value) => typeof value === 'boolean');
 const isValidTransaction = (record) =>
   isPlainObject(record) &&
   isNonEmptyText(record.id) &&
@@ -281,6 +318,13 @@ const isValidCheckin = (record) =>
   optional(record, 'time', (value) => value === null || ['30m', '2h', 'day', 'unknown'].includes(value)) &&
   optional(record, 'dismissed', (value) => typeof value === 'boolean') &&
   optional(record, 'deferred', Array.isArray);
+const isValidDiaryEntry = (record) =>
+  isPlainObject(record) &&
+  isDay(record.date) &&
+  typeof record.text === 'string' &&
+  record.text.length <= 20000 &&
+  optional(record, 'mood', (value) => value === null || (Number.isInteger(value) && value >= 1 && value <= 5)) &&
+  optional(record, 'photo', isText);
 export const isValidCycleLog = (record) =>
   isPlainObject(record) &&
   ['flow', 'energy', 'sleep', 'discharge', 'note'].every((key) => optional(record, key, isText)) &&
@@ -321,6 +365,7 @@ const isValidTrashRecord = (record) => {
   )
     return false;
   if (record.collection === 'cycleLog') return isDay(record.key) && isValidCycleLog(record.value);
+  if (record.collection === 'diary') return isValidDiaryEntry(record.value) && record.key === record.value.date;
   if (record.collection === 'cycle') {
     return isValidCycleEntry(record.value) && record.key === `${record.value.start}|${record.value.end || ''}`;
   }
@@ -617,6 +662,7 @@ export function normalizeSlice(k, v) {
       cycle: isValidCycleEntry,
       weight: isValidWeight,
       checkins: isValidCheckin,
+      diary: isValidDiaryEntry,
     };
     const result = recordsOrEmpty(v, validators[k]);
     return { value: result.records, invalidCount: result.rejectedCount };

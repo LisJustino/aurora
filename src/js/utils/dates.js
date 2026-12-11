@@ -190,3 +190,13 @@ export const isDay = (value) => {
   const date = new Date(Number(year), Number(month) - 1, Number(day));
   return date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day);
 };
+
+// "Quinta, 10 de dezembro" (com o ano quando não é o ano de hoje).
+export function fullDayLabel(key, today = '') {
+  const [y, m, d] = String(key).split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekday = date.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '');
+  const day = date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  const year = today && String(today).slice(0, 4) !== String(y) ? ` de ${y}` : '';
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${day}${year}`;
+}

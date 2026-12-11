@@ -2,9 +2,20 @@ import { formatMoneyInput, parseMoney } from '../../utils/currency.js';
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { pk, shiftMonth, shortDate, ymLabel } from '../../utils/dates.js';
-import { accountBalance, cardInfo, creditPurchaseLimitImpact } from './calculations.js';
+import { accountBalance, cardInfo, creditPurchaseLimitImpact, invoiceDueDate } from './calculations.js';
 import { bulkRowCount, bulkRowInstallmentCents, MAX_BULK_LINES } from './bulk-entry.js';
 import { extractFinanceTags, parseTagsInput } from './quick-entry.js';
+import { splitBack } from './extras.js';
+
+// Texto de "Dividir": quanto cada pessoa paga e quanto volta para quem pagou.
+export function renderSplitPreview(d, money) {
+  const total = parseMoney(d.amount),
+    people = Number(d.backPeople);
+  if (!(total > 0) || !Number.isInteger(people) || people < 2 || people > 20)
+    return h`<p class="fine">Informe o valor e quantas pessoas, contando você (de 2 a 20).</p>`;
+  const back = splitBack(total, people);
+  return h`<p class="fine">Cada pessoa paga ${money(Math.floor(total / people))}. Voltam ${money(back)} para você.</p>`;
+}
 
 export function renderCreditCardLimitPreview(card, finance, d, { todayIso, money }) {
   if (!card || card.type !== 'credit' || d.id || d.kind !== 'out') return h``;
@@ -31,7 +42,9 @@ export function renderCreditCardLimitPreview(card, finance, d, { todayIso, money
       <small>Compras parceladas comprometem o valor total restante no limite agora e entram mês a mês na fatura.</small>
     </div>`;
   }
-  const invoiceLabel = ymLabel(impact.firstInvoiceMonth);
+  const invoiceDue = invoiceDueDate(card, impact.firstInvoiceMonth, shiftMonth);
+  // A data de pagamento ajuda a escolher o melhor dia de compra.
+  const invoiceLabel = `${ymLabel(impact.firstInvoiceMonth)}${invoiceDue ? `, que vence em ${shortDate(invoiceDue)}` : ''}`;
   const headline = impact.isParcel
     ? h`Consome ${money(impact.committedCents)} do limite agora (${impact.installmentsToCreate}× de ${money(impact.firstParcelCents)})`
     : h`Entra na fatura de ${invoiceLabel} (${money(impact.committedCents)})`;
@@ -279,6 +292,52 @@ export function createFinanceDialogViews(dependencies) {
               'full',
             )}<p
         class="fine full">Quando o valor entrou ou saiu da conta. Os relatórios por caixa usam esta data.</p>`
+          : ''
+      }
+      ${
+        d.kind === 'out' && (edit ? !d.groupId && !d.recId : d.repeat === 'none')
+          ? h`${formSection('Alguém vai te devolver?')}${dlgField(
+              'Devolução',
+              h`<select data-dlg="backMode"><option
+            value="" ${!d.backMode ? raw('selected') : ''}>Ninguém, a despesa é só minha</option><option
+            value="back" ${d.backMode === 'back' ? raw('selected') : ''}>Vai voltar uma parte</option><option
+            value="split" ${d.backMode === 'split' ? raw('selected') : ''}>Dividir em partes iguais</option></select>`,
+              'full',
+            )}${
+              d.backMode === 'back'
+                ? dlgField(
+                    h`Quanto volta (<span class="money">R$</span>)`,
+                    h`<input type="text" class="amt-in money-input" inputmode="decimal" data-dlg="backAmount"
+              value="${formatMoneyInput(d.backAmount || '')}" placeholder="00,00">`,
+                  )
+                : ''
+            }${
+              d.backMode === 'split'
+                ? dlgField(
+                    'Pessoas, contando você',
+                    h`<input type="number" min="2" max="20" data-dlg="backPeople" value="${d.backPeople || '2'}"
+              inputmode="numeric">`,
+                  )
+                : ''
+            }${
+              d.backMode
+                ? h`${dlgField(
+                    d.backMode === 'split' ? 'Com quem (opcional)' : 'De quem (opcional)',
+                    h`<input type="text" data-dlg="backFrom" value="${d.backFrom || ''}" maxlength="60"
+              autocomplete="off" class="user-value">`,
+                  )}${
+                    d.backMode === 'split'
+                      ? h`<div id="tx-split-slot" class="full">${renderSplitPreview(d, money)}</div>`
+                      : ''
+                  }${
+                    edit
+                      ? h`<label class="row full form-choice-row"><input type="checkbox" data-dlg="backDone" ${
+                          d.backDone ? raw('checked') : ''
+                        }><span class="small"><b>Já voltou</b></span></label>`
+                      : ''
+                  }`
+                : ''
+            }`
           : ''
       }
       ${

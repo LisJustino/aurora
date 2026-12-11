@@ -1,6 +1,7 @@
 /* Folha enxuta para /entrar e /criar-conta: preserva exatamente a ordem de cascata de main.css. */
 @import url("./design-system/tokens.css");
 @import url("./design-system/sky.css");
+@import url("./design-system/half-sun.css");
 @import url("./base.css");
 @import url("./layout.css");
 @import url("./design-system/cards.css");

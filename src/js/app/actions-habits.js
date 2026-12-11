@@ -6,16 +6,21 @@ import {
   habitEntryForDay,
   habitEntryOptions,
   habitEntryType,
+  habitAmountFor,
+  habitKind,
+  addHabitAmount,
   HABIT_TABS,
   habitIsSkipped,
   isWaterHabit,
   isWeightHabit,
   pauseAllActiveHabits,
+  HABIT_PAUSE_REASONS,
   pauseHabitRecord,
   resumeAllPausedHabits,
   resumeHabitRecord,
   SUGGESTED_HABITS,
 } from '../features/habits/model.js';
+import { HABIT_SLIPS_MAX, toggleHabitSlip } from '../features/habits/extras.js';
 import { parseWaterMl, waterGoalForHabit } from '../features/habits/water-goal.js';
 import { ACTIONS, focusQuickActionsTrigger, recordWaterEntry } from './actions.js';
 import { plural } from './core.js';
@@ -85,9 +90,15 @@ export const HABIT_ACTIONS = {
     }
   },
   'habitbulk-apply': () => applyBulkHabits(),
+  'water-other': () => {
+    ui.waterOther = !ui.waterOther;
+    render();
+    if (ui.waterOther) requestAnimationFrame(() => document.querySelector('.water-card-other input')?.focus());
+  },
   'water-quick': (el) => {
-    const habit = S.habits.find((item) => item.id === el.dataset.id);
-    if (!habit || !isWaterHabit(habit) || habit.status !== 'active') {
+    // Sem id: registro solto de água (quem não tem o hábito de água).
+    const habit = el.dataset.id ? S.habits.find((item) => item.id === el.dataset.id) : null;
+    if (el.dataset.id && (!habit || !isWaterHabit(habit) || habit.status !== 'active')) {
       return toast('Este hábito de água não está disponível para registro.', 'info');
     }
     const amount = parseWaterMl(el.dataset.ml);
@@ -95,8 +106,8 @@ export const HABIT_ACTIONS = {
     recordWaterEntry(amount, habit);
   },
   'water-undo': (el) => {
-    const habit = S.habits.find((item) => item.id === el.dataset.id);
-    if (!habit || !isWaterHabit(habit)) return;
+    const habit = el.dataset.id ? S.habits.find((item) => item.id === el.dataset.id) : null;
+    if (el.dataset.id && (!habit || !isWaterHabit(habit))) return;
     undoLastWaterEntry(habit);
   },
   'habit-idea': (el) => {
@@ -120,6 +131,11 @@ export const HABIT_ACTIONS = {
       ...(idea.id === 'weight' ? { tracking: 'weight', weightEntry: true, weightKg: '' } : {}),
     });
   },
+  'habit-idea-preview': (el) => {
+    const id = String(el.dataset.id || '');
+    ui.habitIdeaOpen = ui.habitIdeaOpen === id ? '' : id;
+    render();
+  },
   'habit-ideas-clear': () => {
     ui.habitIdeaCategory = 'all';
     ui.habitIdeaTag = 'all';
@@ -134,6 +150,22 @@ export const HABIT_ACTIONS = {
   'habit-ideas-expand': () => {
     ui.habitIdeasExpanded = !ui.habitIdeasExpanded;
     updateHabitIdeaFilters();
+  },
+  // Hábito de quantidade: soma 1 no dia; ao chegar na meta, o dia fica feito.
+  'habit-count-add': (el) => {
+    const habit = S.habits.find((item) => item.id === el.dataset.id);
+    const day = today();
+    if (!habit || (habit.status || 'active') !== 'active' || !habit.days.includes(pk(day).getDay())) return;
+    if (habitIsSkipped(habit, day, day)) return;
+    const snapshot = snapshotSlices(['habits']);
+    const wasDone = habit.completions.includes(day);
+    if (!addHabitAmount(habit, day, 1)) return;
+    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a quantidade do hábito')) return;
+    vibrateFeedback('light');
+    if (!wasDone && habit.completions.includes(day)) {
+      completionFeedback(`[data-habit-id="${habit.id}"] .habit-mark`);
+      toast('Meta do dia atingida', 'success');
+    }
   },
   'habit-check': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
@@ -171,6 +203,14 @@ export const HABIT_ACTIONS = {
       return;
     }
     if (habitIsSkipped(habit, day, day)) return;
+    // Quantidade: desmarcar zera o dia (o "+1" é que soma).
+    if (habitKind(habit) === 'count' && habit.completions.includes(day)) {
+      const countSnapshot = snapshotSlices(['habits']);
+      addHabitAmount(habit, day, -habitAmountFor(habit, day));
+      habit.completions = habit.completions.filter((completed) => completed !== day);
+      saveSlicesWithRollback(['habits'], countSnapshot, true, 'a quantidade do hábito');
+      return;
+    }
     const completing = !habit.completions.includes(day);
     const previousCelebrationDay = ui.habitCelebrationDay;
     const snapshot = snapshotSlices(['habits']);
@@ -287,8 +327,14 @@ export const HABIT_ACTIONS = {
       document.querySelector('[data-action="habit-reorder-toggle"]')?.focus({ preventScroll: true });
     });
   },
+  'body-weight-open': () => dlgOpen('body-weight', {}),
+  'habit-detail-open': (el) => {
+    if (!S.habits.some((habit) => habit.id === el.dataset.id)) return;
+    dlgOpen('habit-detail', { id: el.dataset.id });
+  },
   'habit-history-open': (el) => {
     if (!S.habits.some((habit) => habit.id === el.dataset.id)) return;
+    if (ui.dlg?.type === 'habit-detail') ui.dlg = null;
     ui.habitHistoryId = el.dataset.id;
     ui.habitTab = 'historico';
     ui.habitReordering = false;
@@ -494,33 +540,91 @@ export const HABIT_ACTIONS = {
     commit('habits');
     toast(habit.status === 'paused' ? 'Hábito pausado.' : 'Hábito retomado.', 'info');
   },
-  'habits-pause-all': () => {
-    const snapshot = snapshotSlices(['habits']);
+  // "Pausar todos" pergunta até quando (e o motivo, se quiser) antes de pausar.
+  'habits-pause-all': () => dlgOpen('habits-pause', { until: addDays(today(), 7), reason: '' }),
+  'habits-pause-until': (el) => {
+    if (ui.dlg?.type !== 'habits-pause') return;
+    ui.dlg.d = { ...ui.dlg.d, until: addDays(today(), Number(el.dataset.days) || 7) };
+    render();
+  },
+  'habits-pause-reason': (el) => {
+    if (ui.dlg?.type !== 'habits-pause') return;
+    ui.dlg.d = { ...ui.dlg.d, reason: ui.dlg.d.reason === el.dataset.v ? '' : el.dataset.v };
+    render();
+  },
+  'habits-pause-confirm': () => {
+    const input = document.getElementById('habits-pause-date');
+    const until = input?.value || ui.dlg?.d?.until;
+    if (!isDay(until) || until < today()) return toast('Escolha um dia a partir de hoje.', 'info');
+    const reason = HABIT_PAUSE_REASONS.includes(ui.dlg?.d?.reason) ? ui.dlg.d.reason : '';
+    const snapshot = snapshotSlices(['habits', 'settings']);
     const count = pauseAllActiveHabits(S.habits, today());
-    if (!count) return;
-    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a pausa dos hábitos')) return;
+    if (!count) {
+      ui.dlg = null;
+      render();
+      return;
+    }
+    S.settings.prefs.habitPause = { until, reason };
+    ui.dlg = null;
+    if (!saveSlicesWithRollback(['habits', 'settings'], snapshot, true, 'a pausa dos hábitos')) return;
     vibrateFeedback('light');
     toast(
       `Modo pausa ativado (${count} ${plural(count, 'hábito pausado', 'hábitos pausados')}). Suas sequências estão protegidas.`,
       'action',
       () => {
-        const undoSnapshot = snapshotSlices(['habits']);
+        const undoSnapshot = snapshotSlices(['habits', 'settings']);
         restoreSliceSnapshot(snapshot);
-        saveSlicesWithRollback(['habits'], undoSnapshot, true, 'a restauração dos hábitos');
+        saveSlicesWithRollback(['habits', 'settings'], undoSnapshot, true, 'a restauração dos hábitos');
       },
     );
   },
   'habits-resume-all': () => {
-    const snapshot = snapshotSlices(['habits']);
+    const snapshot = snapshotSlices(['habits', 'settings']);
     const count = resumeAllPausedHabits(S.habits, today());
-    if (!count) return;
-    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a retomada dos hábitos')) return;
+    S.settings.prefs.habitPause = null;
+    if (!count) {
+      saveSlicesWithRollback(['settings'], snapshot, true, 'a retomada dos hábitos');
+      return;
+    }
+    if (!saveSlicesWithRollback(['habits', 'settings'], snapshot, true, 'a retomada dos hábitos')) return;
     vibrateFeedback('success');
     toast(`${count} ${plural(count, 'hábito retomado', 'hábitos retomados')}.`, 'action', () => {
-      const undoSnapshot = snapshotSlices(['habits']);
+      const undoSnapshot = snapshotSlices(['habits', 'settings']);
       restoreSliceSnapshot(snapshot);
-      saveSlicesWithRollback(['habits'], undoSnapshot, true, 'a restauração da pausa');
+      saveSlicesWithRollback(['habits', 'settings'], undoSnapshot, true, 'a restauração da pausa');
     });
+  },
+  // Hábito de Evitar: marca ou desfaz uma recaída no dia, sem apagar o histórico.
+  'habit-slip': (el) => {
+    const habit = S.habits.find((item) => item.id === el.dataset.id);
+    const day = el.dataset.d || today();
+    if (
+      !habit ||
+      (habit.status || 'active') !== 'active' ||
+      habitKind(habit) !== 'avoid' ||
+      !isDay(day) ||
+      day > today()
+    )
+      return;
+    const snapshot = snapshotSlices(['habits']);
+    const had = (habit.slips || []).includes(day);
+    if (!had && (habit.slips || []).length >= HABIT_SLIPS_MAX)
+      return toast('O histórico de recaídas chegou ao limite.', 'warning');
+    toggleHabitSlip(habit, day);
+    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a recaída')) return;
+    toast(
+      had ? 'Recaída removida.' : 'Recaída anotada. A contagem recomeça hoje, e o histórico continua.',
+      had ? 'success' : 'info',
+    );
+  },
+  // Desafio que acabou: continua o hábito sem data para terminar.
+  'habit-challenge-continue': (el) => {
+    const habit = S.habits.find((item) => item.id === el.dataset.id);
+    if (!habit?.challenge) return;
+    const snapshot = snapshotSlices(['habits']);
+    delete habit.challenge;
+    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'o desafio')) return;
+    toast('O hábito continua, agora sem data para acabar.', 'success');
   },
   'habit-archive': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
@@ -534,7 +638,7 @@ export const HABIT_ACTIONS = {
     habit.status = 'archived';
     if (ui.dlg?.d?.id === habit.id) ui.dlg = null;
     commit('habits');
-    toast('Hábito arquivado. O histórico foi preservado.', 'action', () => {
+    toast('Hábito encerrado. Ele foi para Levados adiante; nada foi apagado.', 'action', () => {
       habit.status = previousStatus;
       commit('habits');
     });
@@ -558,6 +662,18 @@ export const HABIT_ACTIONS = {
     if (ui.dlg?.d?.id === habit.id) ui.dlg = null;
     commit('habits');
     toast('Hábito restaurado.', 'success');
+  },
+  // Últimos 12 meses: tocar num mês abre aquele mês no calendário logo abaixo.
+  'habit-month-pick': (el) => {
+    const month = String(el.dataset.ym || '');
+    if (!/^\d{4}-\d{2}$/.test(month) || month > today().slice(0, 7)) return;
+    ui.habitMonth = month;
+    render();
+    requestAnimationFrame(() => {
+      const section = document.getElementById('habit-month-cal');
+      section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      section?.focus({ preventScroll: true });
+    });
   },
   'habit-month': (el) => {
     const next = shiftMonth(ui.habitMonth, Number(el.dataset.n));

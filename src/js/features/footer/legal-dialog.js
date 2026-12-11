@@ -8,6 +8,32 @@ let legalDialogEventsInitialized = false;
 const legalDialogReturnFocus = new WeakMap();
 const legalDialogScrollState = new WeakMap();
 
+// O Cloudflare pode trocar e-mails do HTML por "[email protected]" e decifrar com um script.
+// O painel não roda scripts do documento, então o e-mail é decifrado aqui (o código é um XOR simples).
+export function decodeCloudflareEmail(encoded) {
+  const hex = String(encoded || '');
+  if (!/^(?:[0-9a-f]{2}){2,}$/i.test(hex)) return '';
+  const key = parseInt(hex.slice(0, 2), 16);
+  let email = '';
+  for (let index = 2; index < hex.length; index += 2) {
+    email += String.fromCharCode(parseInt(hex.slice(index, index + 2), 16) ^ key);
+  }
+  return /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? email : '';
+}
+
+function restoreProtectedEmails(root) {
+  root.querySelectorAll('[data-cfemail]').forEach((element) => {
+    const email = decodeCloudflareEmail(element.getAttribute('data-cfemail'));
+    if (email) element.replaceWith(root.ownerDocument.createTextNode(email));
+  });
+  root.querySelectorAll('a[href*="/cdn-cgi/l/email-protection"]').forEach((link) => {
+    const email = decodeCloudflareEmail(link.getAttribute('href').split('#')[1]);
+    if (!email) return;
+    link.setAttribute('href', `mailto:${email}`);
+    if (!link.textContent.includes('@')) link.textContent = email;
+  });
+}
+
 async function loadLegalDocument(name) {
   const documentInfo = LEGAL_DOCUMENTS[name];
   if (!documentInfo) throw new Error('Documento legal desconhecido.');
@@ -18,6 +44,7 @@ async function loadLegalDocument(name) {
   if (!source) throw new Error('O conteúdo do documento não foi encontrado.');
 
   source.querySelector('.legal-document-footer')?.remove();
+  restoreProtectedEmails(source);
   source.querySelectorAll('script, iframe, object, embed, form').forEach((element) => element.remove());
   source.querySelectorAll('*').forEach((element) => {
     [...element.attributes].forEach((attribute) => {

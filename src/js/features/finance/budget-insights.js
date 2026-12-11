@@ -1,4 +1,5 @@
 import { byCategory, monthStats } from './calculations.js';
+import { financeMonthRange, inFinanceMonth } from './period.js';
 
 export const BUDGET_ALERT_DEFAULT = 80;
 export const BUDGET_ALERT_OPTIONS = Object.freeze([50, 60, 70, 80, 90, 100]);
@@ -37,13 +38,15 @@ export function budgetSettingsFor(settings, category) {
   };
 }
 
-export function budgetHistory(transactions, category, month, count, shiftMonth) {
+export function budgetHistory(transactions, category, month, count, shiftMonth, startDay = 1) {
   return Array.from({ length: count }, (_, index) => {
     const target = shiftMonth(month, index - count);
     const cents = transactions
       .filter(
         (transaction) =>
-          transaction.type === 'out' && transaction.category === category && transaction.date.startsWith(target),
+          transaction.type === 'out' &&
+          transaction.category === category &&
+          inFinanceMonth(transaction.date, target, startDay),
       )
       .reduce((sum, transaction) => sum + transaction.cents, 0);
     return { month: target, cents };
@@ -57,9 +60,11 @@ export function suggestBudgetCents(history) {
   return { cents: Math.ceil(average / 1000) * 1000, months: spent.length };
 }
 
-function daysInMonth(month) {
-  const [year, monthNumber] = month.split('-').map(Number);
-  return new Date(year, monthNumber, 0).getDate();
+function plusDays(iso, amount) {
+  const date = new Date(
+    Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + amount),
+  );
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
 }
 
 function joinNames(names) {
@@ -77,10 +82,11 @@ export function budgetReport({
   accountForId = () => null,
   formatMoney = (cents) => String(cents / 100),
   shiftMonth,
+  startDay = 1,
 }) {
-  const current = monthStats(transactions, month, accountForId);
+  const current = monthStats(transactions, month, accountForId, startDay);
   if (!current.tx.length) return [];
-  const previous = monthStats(transactions, previousMonth, accountForId);
+  const previous = monthStats(transactions, previousMonth, accountForId, startDay);
   const items = [];
 
   const result = current.inAll - current.outAll;
@@ -91,10 +97,15 @@ export function budgetReport({
     });
   }
 
-  const currentCutoff = throughDay ? `${month}-${pad(throughDay)}` : `${month}-31`;
-  const previousCutoff = throughDay
-    ? `${previousMonth}-${pad(Math.min(throughDay, daysInMonth(previousMonth)))}`
-    : `${previousMonth}-31`;
+  // throughDay: quantos dias do mês já passaram (o mês pode começar no dia do salário).
+  const cutoff = (target) => {
+    const { from, to } = financeMonthRange(target, startDay);
+    if (!throughDay) return to;
+    const last = plusDays(from, throughDay - 1);
+    return last < to ? last : to;
+  };
+  const currentCutoff = cutoff(month);
+  const previousCutoff = cutoff(previousMonth);
   const currentOut = current.tx.filter(
     (transaction) => transaction.type === 'out' && transaction.date <= currentCutoff,
   );
@@ -143,7 +154,7 @@ export function budgetReport({
     for (const [category, cents] of byCategory(current.tx, 'out')) {
       if (suggestions.length >= 2) break;
       if (Object.hasOwn(budgets, category) || cents < current.outAll * 0.15) continue;
-      const suggestion = suggestBudgetCents(budgetHistory(transactions, category, month, 3, shiftMonth));
+      const suggestion = suggestBudgetCents(budgetHistory(transactions, category, month, 3, shiftMonth, startDay));
       if (!suggestion) continue;
       const share = Math.round((cents / current.outAll) * 100);
       suggestions.push({

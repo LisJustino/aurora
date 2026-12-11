@@ -5,9 +5,11 @@ import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { filterWeightInput } from '../features/profile/weight.js';
 import { HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
 import { isLikelyQuickFinanceCapture, parseQuickFinanceEntry } from '../features/finance/quick-entry.js';
-import { renderCreditCardLimitPreview } from '../features/finance/dialogs.js';
+import { captureKnownWords } from './capture-words.js';
+import { renderCreditCardLimitPreview, renderSplitPreview } from '../features/finance/dialogs.js';
 import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
 import { parseQuickDate } from '../features/planning/quick-date.js';
+import { parseQuickRepeat, repeatLabel } from '../features/planning/recurrence.js';
 import { LIST_COLORS, OTHER_BANK, findBankByName } from './core.js';
 import {
   createDialog,
@@ -17,7 +19,8 @@ import {
   globalSearchResults,
 } from './dialogs.js';
 import { moneyIn, invoicePlanPreviewText, recentTransactionDefaults } from './finance-dialogs.js';
-import { guessCategory, impRecalc } from './finance-extras.js';
+import { guessCategory, guessCategoryInfo, impRecalc } from './finance-extras.js';
+import { refreshSimulationResult } from './finance-tools.js';
 import { accById, accountDisplayName, isCredit, txListHtml } from './finance-view.js';
 import { SETTINGS_INPUT_CHANGES, CHANGES } from './forms.js';
 import { updateHabitIdeaFilters } from './habits.js';
@@ -27,8 +30,8 @@ import { render } from './render.js';
 import { firstName, profileDraftFromSettings, profileDraftHasChanges, trashResultsHtml } from './settings.js';
 import { areaOn, money, profileGreeting } from './shell.js';
 import { capturePreviewSentence } from '../features/capture/examples.js';
-import { settingsSectionMatches } from '../features/settings/view.js';
-import { SETTINGS_SECTIONS } from './settings.js';
+import { settingsOptionMatches, settingsSectionMatches } from '../features/settings/view.js';
+import { SETTINGS_OPTIONS, SETTINGS_SECTIONS } from './settings.js';
 import { ui, S, scheduleProfileAutosave, categoryMatch } from './state.js';
 
 export function registerInputEvents() {
@@ -38,6 +41,7 @@ export function registerInputEvents() {
       const counter = $('#home-message-count');
       if (counter) counter.textContent = `${el.value.length}/${HOME_MESSAGE_MAX_LENGTH}`;
     }
+    if (el.matches('#diary-text')) CHANGES['diary-type']?.(el);
     if (el instanceof HTMLInputElement && el.matches('.money-input')) {
       const formattedValue = formatMoneyInput(el.value);
       if (formattedValue !== el.value) {
@@ -191,6 +195,7 @@ export function registerInputEvents() {
           fallback.hidden = Boolean(bank);
         }
       }
+      if (ui.dlg.type === 'finsim') refreshSimulationResult();
       if (ui.dlg.type === 'payinv' && ['amount', 'times', 'interest'].includes(el.dataset.dlg)) {
         const preview = $('#dlg [data-pay-invoice-preview]');
         if (preview) preview.textContent = invoicePlanPreviewText(ui.dlg.d);
@@ -208,6 +213,10 @@ export function registerInputEvents() {
             money,
           }).s;
         }
+      }
+      if (ui.dlg.type === 'tx' && ['amount', 'backPeople'].includes(el.dataset.dlg)) {
+        const slot = $('#tx-split-slot');
+        if (slot) slot.innerHTML = renderSplitPreview(ui.dlg.d, money).s;
       }
       if (ui.dlg.type === 'habit-edit' && ui.dlg.d.waterSuggestion && el.dataset.dlg === 'waterWeightKg') {
         updateWaterSuggestionWeight(el.value);
@@ -233,6 +242,11 @@ export function registerInputEvents() {
           'time',
           'invert',
           'paid',
+          'backMode',
+          'kind',
+          'entryType',
+          'remind',
+          'repeatUnit',
         ].includes(el.dataset.dlg) ||
         el.dataset.dlg.startsWith('rows.')
       ) {
@@ -258,7 +272,7 @@ export function registerInputEvents() {
         !forceTask &&
         areaOn('finances') &&
         S.finance.accounts.length > 0 &&
-        isLikelyQuickFinanceCapture(value)
+        isLikelyQuickFinanceCapture(value, { knownWords: captureKnownWords() })
       ) {
         const outDefaults = recentTransactionDefaults('out');
         const inDefaults = recentTransactionDefaults('in');
@@ -271,12 +285,25 @@ export function registerInputEvents() {
           defaultOutAccountId: outDefaults.accountId,
           defaultInAccountId: inDefaults.accountId,
         });
-        if (parsed.valid)
-          info = { kind: 'finance', entryKind: parsed.kind, cents: parsed.cents, category: parsed.category };
+        if (parsed.valid) {
+          const guess = guessCategoryInfo(parsed.cleanDesc, parsed.kind);
+          info = {
+            kind: 'finance',
+            entryKind: parsed.kind,
+            cents: parsed.cents,
+            category: parsed.category,
+            fromLast: guess.source === 'last' && guess.category === parsed.category,
+          };
+        }
       }
       if (!info && !rawValue && sentence) info = { kind: 'empty' };
       if (!info) {
-        const date = parseQuickDate(el.value, today());
+        const repeatInfo = /#compromisso\b/i.test(el.value) ? null : parseQuickRepeat(el.value, today());
+        const parsedDate = parseQuickDate(repeatInfo ? repeatInfo.title : el.value, today());
+        const date =
+          repeatInfo && !parsedDate.recognized && !parsedDate.error
+            ? { ...parsedDate, date: repeatInfo.date, time: repeatInfo.time, recognized: true }
+            : parsedDate;
         info = {
           kind: 'task',
           error: date.error,
@@ -284,6 +311,7 @@ export function registerInputEvents() {
           dateLabel:
             date.date === today() ? 'hoje' : date.date === addDays(today(), 1) ? 'amanhã' : longDate(date.date),
           time: date.time,
+          repeat: repeatInfo ? repeatLabel(repeatInfo.repeat, date.date) : '',
         };
       }
       if (preview) {
@@ -297,8 +325,8 @@ export function registerInputEvents() {
           preview.textContent =
             info.error ||
             (!info.recognized
-              ? 'Sem prazo'
-              : `${info.dateLabel.charAt(0).toUpperCase()}${info.dateLabel.slice(1)}${info.time ? ` · ${info.time}` : ''}`);
+              ? 'Algum dia'
+              : `${info.repeat ? `↻ ${info.repeat} · ` : ''}${info.dateLabel.charAt(0).toUpperCase()}${info.dateLabel.slice(1)}${info.time ? ` · ${info.time}` : ''}`);
       }
       const examples = el.form?.querySelector('[data-quick-examples]');
       if (examples) examples.hidden = Boolean(rawValue);
@@ -396,6 +424,18 @@ export function registerInputEvents() {
         link.hidden = !match;
         if (match) shown += 1;
       });
+      let optionsShown = 0;
+      document.querySelectorAll('#settings-option-results .settings-option-link').forEach((link) => {
+        const option = SETTINGS_OPTIONS.find(
+          ([sectionId, label]) => sectionId === link.dataset.settingsTab && label === link.dataset.optionLabel,
+        );
+        const match = Boolean(option) && settingsOptionMatches(option, el.value);
+        link.hidden = !match;
+        if (match) optionsShown += 1;
+      });
+      const optionResults = $('#settings-option-results');
+      if (optionResults) optionResults.hidden = optionsShown === 0;
+      shown += optionsShown;
       const menu = $('#settings-menu');
       let empty = menu?.querySelector('.settings-search-empty');
       if (menu && !shown && !empty) {

@@ -65,6 +65,7 @@ export const TRASH_CATEGORIES = Object.freeze([
   Object.freeze({ id: 'habits', label: 'Hábitos', icon: 'check', tone: 'habits' }),
   Object.freeze({ id: 'finance', label: 'Finanças', icon: 'wallet', tone: 'finances' }),
   Object.freeze({ id: 'cycle', label: 'Ciclo', icon: 'heart', tone: 'cycle' }),
+  Object.freeze({ id: 'diary', label: 'Diário', icon: 'note', tone: 'planning' }),
 ]);
 
 const COLLECTION_META = {
@@ -78,10 +79,11 @@ const COLLECTION_META = {
   'finance.recurring': { category: 'finance', badgeLabel: 'Recorrência', icon: 'repeat', tone: 'finances' },
   cycle: { category: 'cycle', badgeLabel: 'Período do ciclo', icon: 'heart', tone: 'cycle' },
   cycleLog: { category: 'cycle', badgeLabel: 'Registro do ciclo', icon: 'heart', tone: 'cycle' },
+  diary: { category: 'diary', badgeLabel: 'Dia do Diário', icon: 'note', tone: 'planning' },
 };
 
 const TRASH_PREFIX_RE =
-  /^(?:Tarefa|Hábito|Lançamento|Conta|Objetivo|Orçamento|Fixa|Período|Ciclo|Registro(?: do Ciclo)?)\s*:\s*/i;
+  /^(?:Tarefa|Hábito|Lançamento|Conta|Objetivo|Orçamento|Fixa|Período|Ciclo|Diário|Registro(?: do Ciclo)?)\s*:\s*/i;
 
 function normalizeSearchText(value) {
   return String(value || '')

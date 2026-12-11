@@ -5,6 +5,9 @@ import { validatePassword, PASSWORD_REQUIREMENTS_MESSAGE, PASSWORD_REJECTED_MESS
 import {
   genericAuthError,
   isExistingAccountSignup,
+  isPendingEmailConfirmationSignup,
+  loginCodeRequestErrorMessage,
+  loginCodeVerifyErrorMessage,
   loginErrorMessage,
   passwordRecoveryErrorMessage,
   signupErrorMessage,
@@ -66,7 +69,7 @@ export async function runCredentialFlow(
   let mode =
     initialMode === 'signup'
       ? 'signup-profile'
-      : ['signup-profile', 'signup-access', 'recovery', 'update-password'].includes(initialMode)
+      : ['signup-profile', 'signup-access', 'recovery', 'update-password', 'code-request'].includes(initialMode)
         ? initialMode
         : 'login';
   let email = '';
@@ -76,8 +79,19 @@ export async function runCredentialFlow(
   }
   let messageTone = callbackErrorMessage ? '' : initialNoticeTone;
   let profileDraft = null;
+  // 'email' para quem entra com código; 'signup' para confirmar o e-mail de uma conta nova.
+  let codeType = 'email';
+  const codeSentMessage = (address) =>
+    `Enviamos um código para ${address}. Ele pode levar um minuto para chegar; confira também o spam.`;
+  const sendCode = (address) =>
+    codeType === 'signup'
+      ? client.auth.resend({ type: 'signup', email: address })
+      : client.auth.signInWithOtp({ email: address, options: { shouldCreateUser: false } });
   for (;;) {
     let authenticatedUser = null;
+    // O que a pessoa escolheu acompanhar no cadastro. Fica só na memória até a conta abrir
+    // e depois vai para as configurações da conta, no Supabase (nada fica guardado no aparelho).
+    let signupTracking = null;
     const result = await showAuthPage(ctx, mode, email, message, profileDraft, messageTone);
     if (result.nextMode) {
       if (result.nextMode === 'landing' && allowPublicReturn) {
@@ -86,6 +100,14 @@ export async function runCredentialFlow(
       }
       email = result.email || email;
       profileDraft = result.signupProfile || profileDraft;
+      if (result.nextMode === 'code-resend') {
+        const { error: resendError } = await sendCode(email);
+        message = resendError ? loginCodeRequestErrorMessage(resendError) : codeSentMessage(email);
+        messageTone = resendError ? '' : 'success';
+        mode = 'code-verify';
+        continue;
+      }
+      if (result.nextMode === 'code-request') codeType = 'email';
       mode = result.nextMode === 'signup' ? 'signup-profile' : result.nextMode;
       message = '';
       messageTone = '';
@@ -146,6 +168,28 @@ export async function runCredentialFlow(
       setSubmitPending(result.submit, false);
       continue;
     }
+    if (mode === 'code-request') {
+      setRememberSession(result.rememberSession);
+      setSubmitPending(result.submit, true);
+      codeType = 'email';
+      const { error: codeError } = await sendCode(email);
+      if (codeError) {
+        setSubmitPending(result.submit, false);
+        message = loginCodeRequestErrorMessage(codeError);
+        messageTone = '';
+        continue;
+      }
+      mode = 'code-verify';
+      message = codeSentMessage(email);
+      messageTone = 'success';
+      continue;
+    }
+    if (mode === 'code-verify' && !email) {
+      mode = 'code-request';
+      message = 'Informe seu e-mail para receber um código.';
+      messageTone = '';
+      continue;
+    }
     if (mode === 'update-password') {
       message = 'Este link não está mais ativo. Solicite novas instruções para redefinir sua senha.';
       mode = 'recovery';
@@ -195,25 +239,44 @@ export async function runCredentialFlow(
         continue;
       }
       if (!data.session || !data.user) {
+        setSubmitPending(result.submit, false);
         if (isExistingAccountSignup(null, data)) {
-          setSubmitPending(result.submit, false);
           message = signupErrorMessage(null, data);
           continue;
         }
-        const signOutError = await signOutLocal(client);
-        if (signOutError) throw new Error(genericAuthError());
-        setSubmitPending(result.submit, false);
-        if (import.meta.env?.DEV) {
-          console.info(
-            'Aurora (dev): signup sem sessão indica confirmação de e-mail ativa no Supabase; a tentativa pode ter criado uma conta pendente.',
-          );
+        if (isPendingEmailConfirmationSignup(null, data)) {
+          // Confirmação de e-mail ligada no Supabase: a conta só abre depois do código.
+          codeType = 'signup';
+          mode = 'code-verify';
+          message = codeSentMessage(email);
+          messageTone = 'success';
+          continue;
         }
         message =
           'Não foi possível concluir o cadastro agora. Tente novamente em instantes; se o problema continuar, entre em contato com o suporte.';
         continue;
       }
       authenticatedUser = data.user;
+      signupTracking = profileDraft.tracking || null;
       await recordCurrentLegalConsentAudit(client);
+    } else if (mode === 'code-verify') {
+      setSubmitPending(result.submit, true);
+      const { data, error: verifyError } = await client.auth.verifyOtp({
+        email,
+        token: result.code,
+        type: codeType,
+      });
+      if (verifyError || !data?.user) {
+        setSubmitPending(result.submit, false);
+        message = loginCodeVerifyErrorMessage(verifyError);
+        messageTone = '';
+        continue;
+      }
+      authenticatedUser = data.user;
+      if (codeType === 'signup') {
+        signupTracking = profileDraft?.tracking || null;
+        await recordCurrentLegalConsentAudit(client);
+      }
     } else {
       setSubmitPending(result.submit, true);
       if (mode === 'login') setRememberSession(result.rememberSession);
@@ -224,14 +287,17 @@ export async function runCredentialFlow(
       if (loginError || !data.user) {
         setSubmitPending(result.submit, false);
         if (loginError?.code === 'email_not_confirmed') {
-          if (import.meta.env?.DEV) {
-            console.info(
-              'Aurora (dev): conta com e-mail não confirmado (criada enquanto a confirmação estava ativa no Supabase).',
-            );
+          codeType = 'signup';
+          const { error: resendError } = await sendCode(email);
+          if (resendError) {
+            message =
+              'Esta conta ainda não confirmou o e-mail. Use o código que enviamos no cadastro ou tente de novo em um minuto.';
+            messageTone = '';
+          } else {
+            message = `Esta conta ainda não confirmou o e-mail. ${codeSentMessage(email)}`;
+            messageTone = 'success';
           }
-          message =
-            'Esta conta ainda não foi confirmada. Confira seu e-mail para concluir a confirmação e tente entrar novamente.';
-          messageTone = '';
+          mode = 'code-verify';
           continue;
         }
         message = loginErrorMessage(loginError);
@@ -256,6 +322,7 @@ export async function runCredentialFlow(
       client,
       user: currentUser,
       ...(prefetchedAccountLoad ? { prefetchedAccountLoad } : {}),
+      ...(signupTracking ? { signupTracking } : {}),
     };
   }
 }

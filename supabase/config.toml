@@ -14,6 +14,22 @@ enabled = false
 [auth]
 enabled = true
 
+# Conta nova só abre depois do código enviado ao e-mail; o mesmo código entra sem senha.
+# No aurora-dev e no aurora-prod, o equivalente fica em Authentication > Sign In / Providers > Email.
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 3600
+
+[auth.email.template.confirmation]
+subject = "Seu código para confirmar o e-mail no Aurora"
+content_path = "./supabase/templates/confirmar-cadastro.html"
+
+[auth.email.template.magic_link]
+subject = "Seu código para entrar no Aurora"
+content_path = "./supabase/templates/codigo-de-acesso.html"
+
 [functions.submit-suggestion]
 verify_jwt = true
 
@@ -22,3 +38,6 @@ verify_jwt = true
 
 [functions.delete-account]
 verify_jwt = true
+
+[functions.task-reminders]
+verify_jwt = false

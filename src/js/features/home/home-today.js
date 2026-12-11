@@ -1,3 +1,4 @@
+import { say } from '../../utils/voice.js';
 // Regras do topo do Início: o sol do dia, a fila de avisos e os sóis pequenos das áreas.
 // Funções puras: recebem números já calculados e devolvem textos e listas, sem tocar no estado.
 
@@ -26,14 +27,16 @@ export function homeDaySun({ tasks = {}, habits = null } = {}) {
       : tasksTotal
         ? plural(tasksDone, 'feita', 'feitas')
         : plural(habitsDone, 'feito', 'feitos');
-  const detail = complete ? 'Dia completo. Bom descanso.' : `${parts.join(' e ')} ${doneWord}`;
+  const detail = complete
+    ? say('Dia completo. Bom descanso.', 'Dia completo! Você mandou bem.')
+    : `${parts.join(' e ')} ${doneWord}`;
   const left = total - done;
   return {
     done,
     total,
     complete,
     big: `${done} de ${total}`,
-    small: complete ? 'tudo feito' : 'para hoje',
+    small: complete ? say('tudo feito', 'tudo feito!') : 'para hoje',
     detail,
     label: complete
       ? `Hoje: ${total} de ${total} feitos. Dia completo.`
@@ -63,6 +66,7 @@ const NOTICE_RANK = Object.freeze({ today: 0, overdue: 1, money: 2, other: 3, re
  * @param {{count:number,days:number}|null} [input.billsUpcoming] Contas a vencer nos próximos dias.
  * @param {{never:boolean,days:number}|null} [input.backup] Lembrete de cópia dos dados.
  * @param {boolean} [input.release] Há novidades desde a última visita.
+ * @param {number} [input.releaseCount] Quantas mudanças saíram desde a última visita.
  * @param {string[]} [input.dismissed] Ids já fechados hoje.
  */
 export function homeNotices({
@@ -74,6 +78,7 @@ export function homeNotices({
   billsUpcoming = null,
   backup = null,
   release = false,
+  releaseCount = 0,
   fullDay = null,
   repeatedFixed = [],
   dismissed = [],
@@ -187,7 +192,10 @@ export function homeNotices({
       rank: NOTICE_RANK.release,
       tone: 'info',
       icon: 'sparkles',
-      text: 'O Aurora tem novidades.',
+      text:
+        releaseCount > 1
+          ? `O Aurora tem ${releaseCount} novidades desde a sua última visita.`
+          : 'O Aurora tem novidades.',
       actions: [{ label: 'Ver', action: 'release-notes-open' }],
     });
   }
@@ -232,7 +240,22 @@ export function homeAreaSuns({ habits = null, water = null, finance = null, cycl
       label: `Água: ${liters(water.total)} de ${liters(water.goal)} hoje.`,
     });
   }
-  if (finance) {
+  if (finance && count(finance.monthLimitCents)) {
+    // Com limites no mês, o sol mostra quanto do orçamento já foi usado (como na tela de exemplo).
+    const limit = count(finance.monthLimitCents);
+    const used = count(finance.monthSpentCents);
+    const pct = Math.round((used / limit) * 100);
+    suns.push({
+      id: 'finances',
+      href: '/financas',
+      name: 'Orçamento',
+      value: Math.min(used, limit),
+      total: limit,
+      big: finance.hidden ? '••' : `${pct}%`,
+      small: 'do mês',
+      label: finance.hidden ? 'Orçamento: valores ocultos.' : `Orçamento: ${pct}% dos limites do mês usados.`,
+    });
+  } else if (finance) {
     const spent = count(finance.spentTodayCents);
     const room = count(finance.perDayCents);
     const text = finance.hidden ? '••••' : finance.format(spent);

@@ -1,11 +1,31 @@
 import { $ } from '../utils/dom.js';
 import { shiftMonth, today } from '../utils/dates.js';
 import { taskCompletedOn } from '../features/planning/task-selection.js';
-import { AREA_GUIDES } from '../features/area-guides.js';
+import { diaryDayLabel, diaryEntryFor, upsertDiaryEntry } from '../features/home/diary.js';
+import {
+  applyPomodoroSettings,
+  nextPomodoroStep,
+  normalizePomodoroSettings,
+  pausePomodoro,
+  POMODORO_CHOICES,
+  resumePomodoro,
+  switchPomodoroMode,
+} from '../features/pomodoro/timer.js';
+import {
+  countFocusSoFar,
+  endPomodoro,
+  expandPomodoro,
+  openPomodoro,
+  pomodoroSettings,
+  primePomodoroSound,
+  startTicker,
+  syncPomodoroAlert,
+} from './pomodoro.js';
 import { prefersReducedMotion } from '../utils/motion.js';
 import { showPwaInstallPrompt } from '../services/pwa-install.js';
 import { isWaterHabit } from '../features/habits/model.js';
 import { ACTIONS, focusQuickActionsTrigger } from './actions.js';
+import { markReleaseNotesSeen, shouldShowReleaseNotes } from '../features/release-notes.js';
 import { capturePlaceholder } from '../features/capture/examples.js';
 import {
   CONFIRMABLE_ACTIONS,
@@ -23,7 +43,10 @@ import { newTxDlg } from './finance-dialogs.js';
 import { txListHtml } from './finance-view.js';
 import {
   commit,
+  createTrashRecord,
   deleteTrashEntryPermanently,
+  moveRecordsToTrash,
+  Persist,
   emptyTrashEntries,
   restoreTrashEntries,
   restoreTrashEntry,
@@ -34,13 +57,25 @@ import { showMoreResults } from './planning.js';
 import { applyPwaUpdate, nav, openFinanceQuickAction, render, renderPwaUpdateNotice, renderToast } from './render.js';
 import { findTask, openTaskDialog, toast } from './samples-backup.js';
 import { setAreaEnabled, vibrateFeedback } from './shell.js';
-import { S, settingsDraftDirty, settingsView, ui } from './state.js';
+import { accountSession, S, settingsDraftDirty, settingsView, ui } from './state.js';
 import {
   filterTrashEntries,
   isTrashExpired,
   sortTrashEntriesByExpiry,
   trashEntryDisplay,
 } from '../features/trash/model.js';
+import { finMonthOf } from './finance-period.js';
+
+// A pessoa abriu ou fechou o aviso de Novidades: guarda na conta que ela viu até a última entrega.
+// Abrir o app não basta, porque a atualização automática recarrega a página logo depois de abrir
+// e o aviso pode estar atrás de outros avisos do Início.
+async function confirmReleaseNotesSeen() {
+  if (!accountSession?.user?.id || !shouldShowReleaseNotes(S.settings)) return;
+  const snapshot = snapshotSlices(['settings']);
+  if (!markReleaseNotesSeen(S.settings)) return;
+  if (!saveSlicesWithRollback(['settings'], snapshot, false, 'a confirmação das novidades')) return;
+  await Persist.flush();
+}
 
 export const GENERAL_ACTIONS = {
   'footer-scroll-top': () => {
@@ -102,32 +137,18 @@ export const GENERAL_ACTIONS = {
     event.preventDefault();
     nav('config?section=areas-navigation');
   },
-  'area-guide-open': (el) => {
-    const route = el.dataset.areaGuide;
-    if (!AREA_GUIDES[route]) {
-      console.error('Aurora: tutorial solicitado para uma área desconhecida.', route);
-      toast('Não foi possível abrir o guia desta área.', 'info');
-      return;
-    }
-    dlgOpen('area-tutorial', { route });
-  },
-  'area-guide-switch': (el) => {
-    const route = el.dataset.areaGuide;
-    if (!AREA_GUIDES[route] || ui.dlg?.type !== 'area-tutorial') return;
-    ui.dlg.d.route = route;
-    render();
-    requestAnimationFrame(() => {
-      document.querySelector(`.area-guide-tab[data-area-guide="${route}"]`)?.focus({ preventScroll: true });
-    });
-  },
   'release-strip-dismiss': () => {
     ui.releaseStrip = false;
+    void confirmReleaseNotesSeen();
     render();
   },
   // Avisos do Início: um por vez. Fechar tira o aviso até amanhã; "+N avisos" mostra o seguinte.
   'home-notice-close': (el) => {
     const id = el.dataset.id;
-    if (id === 'release') ui.releaseStrip = false;
+    if (id === 'release') {
+      ui.releaseStrip = false;
+      void confirmReleaseNotesSeen();
+    }
     ui.homeNotices = { ...ui.homeNotices, dismissed: [...new Set([...ui.homeNotices.dismissed, id])] };
     render();
     requestAnimationFrame(() =>
@@ -145,6 +166,122 @@ export const GENERAL_ACTIONS = {
       record[field] = value;
     });
   },
+  // Diário de hoje: o texto salva sozinho (input com espera curta e change ao sair do campo).
+  'diary-text': (el) => saveDiaryText(el, true),
+  'diary-type': (el) => {
+    clearTimeout(diaryTimer);
+    diaryTimer = setTimeout(() => saveDiaryText(el, false), 900);
+  },
+  'diary-mood': (el) => {
+    const mood = Number(el.dataset.v);
+    const current = diaryEntryFor(S.diary, today());
+    saveDiary({ mood: current?.mood === mood ? null : mood }, true);
+  },
+  'diary-prompt': () => {
+    ui.diaryPrompt = (Number.isInteger(ui.diaryPrompt) ? ui.diaryPrompt : 0) + 1;
+    render();
+    requestAnimationFrame(() => document.querySelector('#diary-text')?.focus({ preventScroll: true }));
+  },
+  'diary-reveal': () => {
+    ui.diaryRevealed = today();
+    render();
+    requestAnimationFrame(() => document.querySelector('#diary-text')?.focus({ preventScroll: true }));
+  },
+  'diary-list-open': () => dlgOpen('diary-list', {}),
+  // Início: "Escolher as 3 do dia" abre o Meu dia do Planejar.
+  'home-open-my-day': () => {
+    ui.planView = 'dia';
+    nav('planejar');
+  },
+  // Registro de um toque: sintoma de hoje no Ciclo, sem sair do Início.
+  'home-symptom': () => {
+    ui.cycDay = today();
+    ACTIONS['cyc-open']();
+  },
+  // Pomodoro: "Foco" no "+", "Focar com pomodoro" no menu da tarefa e toque longo na tarefa.
+  'pomodoro-open': (el) => openPomodoro(render, el?.dataset?.id || ''),
+  'pomodoro-expand': () => expandPomodoro(render),
+  // Minimizar: o relógio continua andando e vira um selo no topo.
+  'pomodoro-minimize': () => {
+    ui.dlg = null;
+    render();
+    startTicker(render);
+    requestAnimationFrame(() => document.getElementById('pomodoro-pill')?.focus({ preventScroll: true }));
+  },
+  'pomodoro-end': () => endPomodoro(render),
+  'pomodoro-toggle': () => {
+    if (!ui.pomodoro) return;
+    if (ui.pomodoro.running) {
+      countFocusSoFar();
+      ui.pomodoro = pausePomodoro(ui.pomodoro);
+    } else {
+      primePomodoroSound();
+      ui.pomodoro = resumePomodoro(ui.pomodoro);
+    }
+    render();
+    startTicker(render);
+  },
+  'pomodoro-skip': () => {
+    if (!ui.pomodoro) return;
+    countFocusSoFar();
+    primePomodoroSound();
+    ui.pomodoro = nextPomodoroStep(ui.pomodoro);
+    render();
+    startTicker(render);
+  },
+  'pomodoro-mode': (el) => {
+    if (!ui.pomodoro) return;
+    countFocusSoFar();
+    primePomodoroSound();
+    ui.pomodoro = switchPomodoroMode(ui.pomodoro, el.dataset.v);
+    render();
+    startTicker(render);
+  },
+  'pomodoro-settings-toggle': () => {
+    if (ui.dlg?.type !== 'pomodoro') return;
+    ui.dlg.d = { ...ui.dlg.d, settings: !ui.dlg.d.settings };
+    render();
+  },
+  // Tempos do seu jeito: ficam nas preferências da conta e valem a partir da próxima rodada.
+  'pomodoro-setting': (el) => {
+    const key = el.dataset.k;
+    const current = pomodoroSettings();
+    let value;
+    if (key === 'sound') value = !current.sound;
+    else if (POMODORO_CHOICES[key]) value = Number(el.dataset.v);
+    else return;
+    const next = normalizePomodoroSettings({ ...current, [key]: value });
+    S.settings.prefs.pomodoro = next;
+    if (ui.pomodoro) ui.pomodoro = applyPomodoroSettings(ui.pomodoro, next);
+    syncPomodoroAlert();
+    commit('settings');
+  },
+  'diary-day-open': (el) => {
+    if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: el.dataset.v };
+    render();
+  },
+  // Apagar um dia do Diário: vai para a lixeira por 30 dias, com Desfazer na hora.
+  'diary-day-delete': (el) => {
+    const day = el.dataset.v;
+    const entry = diaryEntryFor(S.diary, day);
+    if (!entry) return toast('Este dia do Diário não está mais disponível.', 'info');
+    const trashed = moveRecordsToTrash(
+      `Diário: ${diaryDayLabel(day, today())}`,
+      [createTrashRecord('diary', day, S.diary.indexOf(entry), entry)],
+      ['diary'],
+      () => {
+        S.diary = S.diary.filter((item) => item.date !== day);
+        if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: '' };
+      },
+    );
+    if (!trashed) return;
+    render();
+    toast('Dia do Diário movido para a lixeira.', 'action', () => restoreTrashEntry(trashed.id));
+  },
+  'diary-day-back': () => {
+    if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: '' };
+    render();
+  },
   'checkin-dismiss': () =>
     saveCheckin((record) => {
       record.dismissed = true;
@@ -158,6 +295,7 @@ export const GENERAL_ACTIONS = {
   },
   'release-notes-open': () => {
     ui.releaseStrip = false;
+    void confirmReleaseNotesSeen();
     dlgOpen('release-notes');
   },
   'first-steps-dismiss': async () => {
@@ -194,6 +332,7 @@ export const GENERAL_ACTIONS = {
   // O "+": abre a folha só com o campo de escrever.
   'capture-open': () => {
     ui.quickActionsOpen = false;
+    ui.captureAdded = [];
     dlgOpen('capture', {});
     startCapturePlaceholderRotation();
   },
@@ -209,6 +348,36 @@ export const GENERAL_ACTIONS = {
       input.focus({ preventScroll: true });
     });
   },
+  // Botões "nesta tela" do "+".
+  'capture-water': (el) => {
+    const before = S.water.length;
+    ACTIONS['quick-action-water']?.(el);
+    if (ui.dlg?.type === 'capture' && S.water.length > before) {
+      ui.captureAdded = ['Água: 250 mL registrados.', ...(ui.captureAdded || [])].slice(0, 3);
+      render();
+    }
+  },
+  'capture-diary': () => {
+    ui.dlg = null;
+    ui.diaryRevealed = today();
+    nav('inicio');
+    requestAnimationFrame(() => {
+      const field = document.querySelector('#diary-text');
+      if (!field) return toast('O Diário está escondido no Início. Mostre em Organizar o Início.', 'info');
+      field.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      // No celular o teclado só abre quando a pessoa toca no campo.
+      if (!window.matchMedia?.('(pointer: coarse)').matches) field.focus({ preventScroll: true });
+    });
+  },
+  'capture-list-item': () => {
+    ui.dlg = null;
+    render();
+    requestAnimationFrame(() => {
+      const field = document.querySelector('#planning-list-item-title');
+      field?.scrollIntoView({ block: 'center' });
+      if (!window.matchMedia?.('(pointer: coarse)').matches) field?.focus({ preventScroll: true });
+    });
+  },
   // Chip de exemplo: preenche o campo e mostra a prévia, sem salvar.
   'capture-example': (el) => {
     const input = $('#capture-input');
@@ -216,6 +385,16 @@ export const GENERAL_ACTIONS = {
     input.value = el.dataset.v || '';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.focus({ preventScroll: true });
+  },
+  // Itens do menu em folha (celular): fecha a folha e troca de tela.
+  'app-menu-go': (el, event) => {
+    const route = el?.dataset.route;
+    if (!route) return;
+    event?.preventDefault();
+    // Fecha a folha sem voltar no histórico: a tela nova ocupa a entrada da folha. Com dlgClose() antes do nav,
+    // o "voltar" da folha chegava depois e desfazia a navegação (Ajustes não abria no iPhone).
+    ui.dlg = null;
+    nav(route);
   },
   'search-open': (el) => {
     el?.closest('details')?.removeAttribute('open');
@@ -250,8 +429,8 @@ export const GENERAL_ACTIONS = {
         openTaskDialog();
         return;
       }
-      if (el.dataset.command === 'open-finances') {
-        nav('financas');
+      if (el.dataset.command.startsWith('go:')) {
+        nav(el.dataset.command.slice(3));
         return;
       }
       if (el.dataset.command === 'add-water') {
@@ -292,7 +471,7 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'account') {
       if (!S.finance.accounts.some((account) => account.id === el.dataset.id))
         return toast('Esta conta não está mais disponível.', 'info');
-      ui.finTab = 'resumo';
+      ui.finTab = 'contas';
       nav('financas');
       return;
     }
@@ -314,6 +493,18 @@ export const GENERAL_ACTIONS = {
       nav('habitos');
       return;
     }
+    if (el.dataset.kind === 'diary') {
+      if (!S.diary.some((entry) => entry.date === el.dataset.id))
+        return toast('Este dia do Diário não está mais disponível.', 'info');
+      if (el.dataset.id === today()) {
+        ui.diaryRevealed = today();
+        nav('inicio');
+        return;
+      }
+      render();
+      dlgOpen('diary-list', { day: el.dataset.id });
+      return;
+    }
     if (el.dataset.kind === 'cycle') {
       if (!S.cycleLog[el.dataset.id]) return toast('Este registro do ciclo não está mais disponível.', 'info');
       ui.cycDay = el.dataset.id;
@@ -323,7 +514,7 @@ export const GENERAL_ACTIONS = {
     }
     const transaction = S.finance.tx.find((item) => item.id === el.dataset.id);
     if (!transaction) return toast('Este lançamento não está mais disponível.', 'info');
-    ui.finMonth = transaction.date.slice(0, 7);
+    ui.finMonth = finMonthOf(transaction.date);
     ui.finTab = 'lancamentos';
     ui.finFilter = 'todos';
     ui.finQ = transaction.desc || transaction.category || query;
@@ -438,6 +629,11 @@ export const GENERAL_ACTIONS = {
   'dlg-close': () => dlgClose(),
   'dlg-keep': () => dlgKeepEditing(),
   'dlg-discard': () => dlgDiscardChanges(),
+  'nav-collapse': () => {
+    ui.navCollapsed = !ui.navCollapsed;
+    render();
+    document.querySelector('.nav-collapse-toggle')?.focus({ preventScroll: true });
+  },
   skip: (el, e) => {
     e.preventDefault();
     const m = $('#main');
@@ -468,6 +664,29 @@ function startCapturePlaceholderRotation() {
     index = (index + 1) % examples.length;
     input.placeholder = capturePlaceholder(examples[index]);
   }, 3000);
+}
+
+let diaryTimer = null;
+function saveDiaryText(el, shouldRender) {
+  clearTimeout(diaryTimer);
+  const text = String(el.value || '');
+  if ((diaryEntryFor(S.diary, today())?.text || '') === text) return;
+  // Quem está escrevendo continua vendo o texto mesmo depois de salvo.
+  ui.diaryRevealed = today();
+  saveDiary({ text }, shouldRender);
+}
+function saveDiary(patch, shouldRender) {
+  const snapshot = snapshotSlices(['diary']);
+  S.diary = upsertDiaryEntry(S.diary, today(), patch);
+  const saved = saveSlicesWithRollback(['diary'], snapshot, shouldRender, 'o diário de hoje');
+  // Enquanto a pessoa escreve a tela não é redesenhada: o aviso de salvo muda sozinho.
+  if (saved !== false && !shouldRender) {
+    const status = document.querySelector('.home-diary-status');
+    if (status) {
+      status.classList.add('is-saved');
+      status.querySelector('.home-diary-status-text').textContent = 'Salvo';
+    }
+  }
 }
 
 function saveCheckin(update) {

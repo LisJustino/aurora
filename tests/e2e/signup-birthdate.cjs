@@ -65,21 +65,32 @@ const check = (passed, name, detail = '') => {
 
   const ageConfirmation = page.getByLabel('Confirmo que tenho pelo menos 16 anos.');
   const profileContinue = page.getByRole('button', { name: 'Continuar' });
+  check(await page.getByRole('heading', { name: 'O que você quer acompanhar?' }).count() === 1,
+    'cadastro começa perguntando o que a pessoa quer acompanhar');
   check(await page.locator('input[type="date"]').count() === 0,
     'cadastro não solicita nem armazena data de nascimento');
-  check(await ageConfirmation.count() === 1 && await profileContinue.isDisabled(),
-    'confirmação explícita da idade mínima é obrigatória');
+  await page.setViewportSize({ width: 390, height: 844 });
   check(
-    await page.locator('#account-age-status').evaluate((status) => status.hidden && !status.textContent.trim()),
-    'aviso de idade não aparece antes da interação',
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'primeira pergunta do cadastro cabe em 390 px',
   );
-
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await profileContinue.click();
+  await page.locator('#account-name').waitFor();
   await page.locator('#account-name').fill('Pessoa de teste');
   check(
     await page.locator('#account-preferredName').inputValue() === 'Pessoa',
     'nome preferido recebe o primeiro nome automaticamente',
   );
   await page.locator('#account-preferredName').fill('Teste');
+  await profileContinue.click();
+  await ageConfirmation.waitFor();
+  check(await ageConfirmation.count() === 1 && await profileContinue.isDisabled(),
+    'confirmação explícita da idade mínima é obrigatória');
+  check(
+    await page.locator('#account-age-status').evaluate((status) => status.hidden && !status.textContent.trim()),
+    'aviso de idade não aparece antes da interação',
+  );
   await ageConfirmation.check();
   check(!await profileContinue.isDisabled(), 'confirmação da idade mínima libera a etapa seguinte');
   await ageConfirmation.uncheck();
@@ -99,7 +110,7 @@ const check = (passed, name, detail = '') => {
   await ageConfirmation.check();
   await page.getByRole('button', { name: 'Continuar' }).click();
   const emailHint = await page.locator('#account-email-help').textContent();
-  check(/não precisa confirmar o e-mail para entrar/i.test(emailHint), 'etapa de acesso explica que a confirmação não é exigida');
+  check(/enviar um código para confirmar este e-mail/i.test(emailHint), 'etapa de acesso avisa que o e-mail será confirmado por código');
   check(/erro pode impedir a recuperação da senha/i.test(emailHint), 'etapa de acesso alerta sobre endereço incorreto');
   check(await page.getByLabel('Confirmar e-mail', { exact: true }).count() === 0,
     'cadastro pede o e-mail apenas uma vez');
@@ -108,8 +119,10 @@ const check = (passed, name, detail = '') => {
     && await signupPassword.getAttribute('maxlength') === '72',
   'senha nova aceita de 12 a 72 caracteres');
   await page.getByLabel('E-mail', { exact: true }).fill('pessoa@example.com');
+  await page.getByRole('button', { name: 'Continuar' }).click();
   await signupPassword.fill('simplepassphrase');
   await page.getByLabel('Confirmar senha', { exact: true }).fill('simplepassphrase');
+  await page.getByRole('button', { name: 'Continuar' }).click();
   await page.locator('.account-form input[name="termsAccepted"]').check();
   check(await page.locator('.account-form button[type="submit"]').isEnabled(),
     'senha longa sem composição obrigatória libera o cadastro');

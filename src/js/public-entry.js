@@ -99,6 +99,14 @@ function updatePublicConnectionNotice() {
   else container.prepend(notice);
 }
 
+function pageWasReloaded() {
+  try {
+    return performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  } catch {
+    return false;
+  }
+}
+
 function showEntryError(rootElement) {
   rootElement.replaceChildren();
   const page = document.createElement('main');
@@ -224,6 +232,8 @@ function startPublicPwaSupport() {
       const activateWaitingWorker = () => {
         const waiting = registration.waiting;
         if (!waiting || !navigator.serviceWorker.controller || waiting === announcedWorker) return;
+        // Uma página que acabou de ser recarregada não recarrega de novo sozinha (sem laço de atualização).
+        if (pageWasReloaded()) return;
         announcedWorker = waiting;
         navigator.serviceWorker.addEventListener(
           'controllerchange',
@@ -316,6 +326,12 @@ if (
     void import('./data/relational-account-store.js').catch(() => {});
     if (hasSavedAccountSession() || document.documentElement.dataset.auroraAuthCallback === 'true') {
       void getSupabaseClient().catch(() => {});
+    }
+    // Com sessão salva, os dados da conta e a Agenda Google começam a carregar junto com o app.
+    if (hasSavedAccountSession() && document.documentElement.dataset.auroraAuthCallback !== 'true') {
+      void import('./services/early-account-load.js')
+        .then(({ startEarlyAccountLoad }) => startEarlyAccountLoad())
+        .catch(() => {});
     }
   }
   import('./main.js').catch((error) => {

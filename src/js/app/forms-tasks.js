@@ -2,7 +2,11 @@ import { $ } from '../utils/dom.js';
 import { isDay, shortDate, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { taskIconKey } from '../features/planning/task-icons.js';
-import { REPEATS } from '../features/planning/recurrence.js';
+import { baseRepeatOf, normalizeRepeatRule, REPEATS, simplifyRepeatRule } from '../features/planning/recurrence.js';
+import { normalizeRemind } from '../features/planning/reminders.js';
+import { normalizeDuration } from '../features/planning/day-blocks.js';
+import { ensureTaskPush } from './task-reminders.js';
+import { saveRoutineDialog } from './actions-my-day.js';
 import {
   SIMPLE_LIST_COLORS,
   SIMPLE_LIST_LIMITS,
@@ -11,8 +15,10 @@ import {
   simpleListNameKey,
 } from '../features/planning/simple-lists.js';
 import { isLikelyQuickFinanceCapture } from '../features/finance/quick-entry.js';
+import { captureKnownWords } from './capture-words.js';
 import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
 import { parseQuickDate } from '../features/planning/quick-date.js';
+import { parseQuickRepeat, repeatLabel } from '../features/planning/recurrence.js';
 import { isTime, norm, parseTags } from './core.js';
 import { dlgClose } from './dialogs.js';
 import { homeFirstTaskSlices } from './home.js';
@@ -33,6 +39,7 @@ export function registerHomeQuickWater(handler) {
 }
 
 export const TASK_FORMS = {
+  'dlg-routine': () => saveRoutineDialog(),
   'planning-list-create': (form, data) => {
     if ((S.settings.lists || []).length >= SIMPLE_LIST_LIMITS.lists) {
       return toast(`Você já atingiu o limite de ${SIMPLE_LIST_LIMITS.lists} listas.`, 'info');
@@ -95,13 +102,23 @@ export const TASK_FORMS = {
     });
   },
   'home-quick-task': (f, d) => {
-    // O mesmo formulário existe no Início e na folha do "+"; na folha, salvar fecha a folha.
+    // O mesmo formulário existe no Início e na folha do "+". Na folha, salvar deixa a folha aberta e vazia,
+    // com a lista do que entrou agora, para anotar várias coisas seguidas.
     const inCapture = ui.dlg?.type === 'capture' && Boolean(f.closest?.('dialog, .dlg'));
     const inputSelector = inCapture ? '#capture-input' : '#home-quick-title-input';
-    const closeCapture = () => {
+    const wasTyping = document.activeElement?.matches?.(inputSelector);
+    const keepCapture = (summary) => {
       if (!inCapture) return false;
-      ui.dlg = null;
+      ui.captureAdded = [String(summary || 'Adicionado.'), ...(ui.captureAdded || [])].slice(0, 3);
+      if (ui.dlg) ui.dlg.dirty = false;
       render();
+      const input = $('#capture-input');
+      if (input) {
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        // O teclado só volta se a pessoa estava escrevendo.
+        if (wasTyping) input.focus({ preventScroll: true });
+      }
       return true;
     };
     const rawTitle = String(d.get('title') || '').trim();
@@ -111,13 +128,19 @@ export const TASK_FORMS = {
     if (!title) return toast('Escreva uma tarefa.', 'info');
     const waterMl = !forceTask && areaOn('habits') ? parseQuickWaterCapture(title) : null;
     if (waterMl && homeQuickWaterHandler?.(waterMl)) {
-      if (!closeCapture()) requestAnimationFrame(() => $(inputSelector)?.focus({ preventScroll: true }));
+      if (!keepCapture(`Água: ${waterMl.toLocaleString('pt-BR')} mL registrados.`))
+        requestAnimationFrame(() => $(inputSelector)?.focus({ preventScroll: true }));
       return;
     }
-    if (!forceTask && areaOn('finances') && S.finance.accounts.length > 0 && isLikelyQuickFinanceCapture(title)) {
-      const savedFinance = homeQuickFinanceHandler?.(title, { focusSelector: inputSelector });
+    if (
+      !forceTask &&
+      areaOn('finances') &&
+      S.finance.accounts.length > 0 &&
+      isLikelyQuickFinanceCapture(title, { knownWords: captureKnownWords() })
+    ) {
+      const savedFinance = homeQuickFinanceHandler?.(title, { focusSelector: inCapture ? '' : inputSelector });
       if (savedFinance) {
-        closeCapture();
+        keepCapture(savedFinance);
         return;
       }
       // Parecia gasto e não validou: o motivo já apareceu no aviso, não vira tarefa.
@@ -127,7 +150,13 @@ export const TASK_FORMS = {
     const quick = parseQuickPriority(title);
     const priority = quick.priority;
     const kind = /(^|\s)#compromisso\b/i.test(quick.title) ? 'appointment' : 'task';
-    const date = parseQuickDate(quick.title, today());
+    // Repetir escrevendo ("todo dia 5", "toda segunda"): a expressão sai do título e marca o primeiro dia.
+    const repeatInfo = kind === 'task' ? parseQuickRepeat(quick.title, today()) : null;
+    const parsedDate = parseQuickDate(repeatInfo ? repeatInfo.title : quick.title, today());
+    const date =
+      repeatInfo && !parsedDate.recognized && !parsedDate.error
+        ? { ...parsedDate, date: repeatInfo.date, time: repeatInfo.time, recognized: true }
+        : parsedDate;
     if (date.error) return toast(date.error, 'info');
     if (!date.title) return toast('Escreva o título da tarefa além da data.', 'info');
     if (kind === 'appointment' && (!date.recognized || !date.time)) {
@@ -139,30 +168,38 @@ export const TASK_FORMS = {
         ? ['Compromisso', ...parsed.tags.filter((tag) => norm(tag) !== norm('Compromisso')).slice(0, 11)]
         : parsed.tags;
     const slices = homeFirstTaskSlices();
-    S.tasks.push(
-      mkTask({
-        title: parsed.title,
-        // Sem data reconhecida, vai para a caixa de entrada, igual ao lote.
-        dueDate: date.recognized ? date.date : null,
-        priority,
-        ...(date.time ? { time: date.time } : {}),
-        ...(tags.length ? { tags } : {}),
-      }),
-    );
+    const newTask = mkTask({
+      title: parsed.title,
+      // Sem data reconhecida, vai para a caixa de entrada, igual ao lote.
+      dueDate: date.recognized ? date.date : null,
+      priority,
+      ...(date.time ? { time: date.time } : {}),
+      ...(tags.length ? { tags } : {}),
+      ...(repeatInfo ? { repeat: repeatInfo.repeat } : {}),
+    });
+    S.tasks.push(newTask);
     const saved = saveSlices(...slices);
-    if (saved && inCapture) ui.dlg = null;
-    render();
-    if (saved) {
-      if (!date.recognized) {
-        toast('Tarefa adicionada à caixa de entrada.', 'success');
-      } else {
-        const deadline = date.date === today() ? 'hoje' : shortDate(date.date);
-        toast(
-          `${kind === 'appointment' ? 'Compromisso registrado' : 'Tarefa adicionada'} para ${deadline}${date.time ? ` às ${date.time}` : ''}.`,
-          'success',
-        );
-      }
-      if (!inCapture) requestAnimationFrame(() => $(inputSelector)?.focus());
+    if (!saved) {
+      render();
+      return;
+    }
+    let message;
+    if (repeatInfo) {
+      message = `Tarefa adicionada: ↻ ${repeatLabel(repeatInfo.repeat, date.date)}.`;
+    } else if (!date.recognized) {
+      message = 'Tarefa adicionada em Algum dia.';
+    } else {
+      const deadline = date.date === today() ? 'hoje' : shortDate(date.date);
+      message = `${kind === 'appointment' ? 'Compromisso registrado' : 'Tarefa adicionada'} para ${deadline}${date.time ? ` às ${date.time}` : ''}.`;
+    }
+    // Desfazer tira a tarefa que acabou de entrar.
+    toast(message, 'success', () => {
+      S.tasks = S.tasks.filter((task) => task.id !== newTask.id);
+      if (saveSlices('tasks')) render();
+    });
+    if (!keepCapture(`${message.replace(/\.$/, '')}: ${parsed.title}`)) {
+      render();
+      requestAnimationFrame(() => $(inputSelector)?.focus());
     }
   },
   'tg-add': (f, d) => {
@@ -201,10 +238,33 @@ export const TASK_FORMS = {
     if (domTitle instanceof HTMLInputElement) d.title = domTitle.value;
     if (domPriority instanceof HTMLSelectElement) d.priority = domPriority.value;
     if (domRepeat instanceof HTMLSelectElement) d.repeat = domRepeat.value;
+    const domRemind = document.querySelector('#dlg [data-dlg="remind"]');
+    const domDuration = document.querySelector('#dlg [data-dlg="duration"]');
+    const domEvery = document.querySelector('#dlg [data-dlg="repeatEvery"]');
+    if (domRemind instanceof HTMLSelectElement) d.remind = domRemind.value;
+    if (domDuration instanceof HTMLSelectElement) d.duration = domDuration.value;
+    if (domEvery instanceof HTMLInputElement) d.repeatEvery = domEvery.value;
     const title = String(d.title || '').trim();
     if (!title) return fieldError('Escreva um título.', '[data-dlg="title"]');
+    let repeatRule = null;
+    if (d.repeat === 'custom') {
+      const every = Number(d.repeatEvery);
+      const unit = d.repeatUnit || 'weeks';
+      repeatRule = normalizeRepeatRule(
+        unit === 'after' ? { kind: 'after', days: every } : { kind: unit, every, days: d.repeatDays || [] },
+      );
+      if (!repeatRule) return fieldError('Informe de quanto em quanto a tarefa repete.', '[data-dlg="repeatEvery"]');
+      repeatRule = simplifyRepeatRule(repeatRule);
+    }
     const parsed = parseTags(title),
-      repeat = REPEATS[d.repeat] && d.repeat !== 'none' ? d.repeat : null;
+      repeat =
+        d.repeat === 'custom'
+          ? repeatRule
+            ? baseRepeatOf(repeatRule)
+            : { days: 'day', weeks: 'week', months: 'month' }[d.repeatUnit] || 'week'
+          : REPEATS[d.repeat] && d.repeat !== 'none'
+            ? d.repeat
+            : null;
     if (domTime?.validity.badInput || (d.time && !isTime(d.time)))
       return fieldError('Informe uma hora válida.', '[data-dlg="time"]');
     const time = isTime(d.time) ? d.time : null;
@@ -213,6 +273,9 @@ export const TASK_FORMS = {
     if (d.due && !isDay(d.due)) return fieldError('Informe um prazo válido.', '[data-dlg="due"]');
     const dueDate = isDay(d.due) ? d.due : null;
     const priority = ['high', 'normal', 'low'].includes(d.priority) ? d.priority : 'normal';
+    const remind = time ? normalizeRemind(d.remind) : null;
+    const duration = normalizeDuration(d.duration);
+    if (remind !== null) ensureTaskPush();
     if (d.create) {
       const tags = [...new Set([...(Array.isArray(d.tags) ? d.tags : []), ...parsed.tags])];
       const slices = homeFirstTaskSlices();
@@ -222,7 +285,10 @@ export const TASK_FORMS = {
           dueDate,
           priority,
           ...(repeat ? { repeat } : {}),
+          ...(repeatRule ? { repeatRule } : {}),
           ...(time ? { time } : {}),
+          ...(remind !== null ? { remind } : {}),
+          ...(duration ? { duration } : {}),
           ...(tags.length ? { tags } : {}),
           ...(taskIconKey(d.icon) ? { icon: taskIconKey(d.icon) } : {}),
           ...(Array.isArray(d.subs) && d.subs.length ? { subtasks: d.subs.map((item) => ({ ...item })) } : {}),
@@ -242,12 +308,15 @@ export const TASK_FORMS = {
       dueDate,
       priority,
       repeat: repeat || undefined,
+      repeatRule: repeatRule || undefined,
       time: time || undefined,
+      remind: remind ?? undefined,
+      duration: duration || undefined,
       subtasks: (d.subs || []).length ? d.subs : undefined,
       tags: (d.tags || []).length ? d.tags : undefined,
       notes: (d.notes || '').trim().slice(0, 2000) || undefined,
     });
-    delete t.remind;
+    for (const key of ['repeat', 'repeatRule', 'time', 'remind', 'duration']) if (t[key] === undefined) delete t[key];
     if (taskIconKey(d.icon)) t.icon = taskIconKey(d.icon);
     else delete t.icon;
     ui.dlg = null;

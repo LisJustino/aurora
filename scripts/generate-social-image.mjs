@@ -54,7 +54,7 @@ try {
     .nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: auto; padding-top: 15px; border-top: 1px solid var(--line); }
     .nav span { display: grid; justify-items: center; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
     .nav span svg { color: var(--tone); }
-  </style><main><div class="copy"><p class="brand">${brandMarkSvg({ size: 64 })}aurora.</p><h1>Do primeiro café <em>à última luz.</em></h1>
+  </style><main><div class="copy"><p class="brand">${brandMarkSvg({ size: 64 })}aurora.</p><h1>Do amanhecer <em>à última luz.</em></h1>
     <p class="subtitle">Tarefas, hábitos, água, contas e ciclo num app só.</p></div>
     <div class="device"><div class="app-brand">aurora.</div><div class="greeting">Uma coisa de cada vez.</div><div class="card"><div class="card-title">Para hoje</div><div class="progress">2 de 3 tarefas feitas</div><div class="task"><span class="check">✓</span>Pagar a conta de luz</div><div class="task"><span class="check">✓</span>Regar as plantas</div><div class="task"><span class="check"></span>Separar a roupa para amanhã</div></div><div class="nav"><span style="--tone: var(--accent)">${iconSvg('home', 17)}Início</span><span style="--tone: var(--area-plan)">${iconSvg('calendarCheck', 17)}Planejar</span><span style="--tone: var(--area-habits)">${iconSvg('leaf', 17)}Hábitos</span><span style="--tone: var(--area-cycle)">${iconSvg('heart', 17)}Ciclo</span><span style="--tone: var(--area-finances)">${iconSvg('wallet', 17)}Finanças</span></div></div>
   </main></html>`);

@@ -158,6 +158,13 @@ assert.equal(
   homeAreaSuns({ cycle: { day: null, discreet: true } })[0].big,
   "••",
 );
+// Com limites no mês, o sol vira "Orçamento" com a porcentagem usada.
+const budgetSun = homeAreaSuns({
+  finance: { spentTodayCents: 0, monthLimitCents: 100000, monthSpentCents: 62000, hidden: false, format: brl },
+})[0];
+assert.equal(budgetSun.name, "Orçamento");
+assert.equal(budgetSun.big, "62%");
+assert.equal(budgetSun.small, "do mês");
 // Hábitos sem nada planejado hoje não ganham sol.
 assert.deepEqual(homeAreaSuns({ habits: { done: 0, total: 0 } }), []);
 

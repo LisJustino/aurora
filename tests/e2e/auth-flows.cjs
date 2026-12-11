@@ -148,8 +148,7 @@ async function main() {
     });
     assert.equal(layout.minHeight, '0px', `${label}: a tela não deve reservar um viewport vazio`);
     if (layout.isMobile) {
-      assert.equal(layout.introDisplay, 'grid', `${label}: no celular o céu da hora vira uma faixa no topo`);
-      assert.ok(layout.introBottom <= layout.cardTop, `${label}: a faixa do céu fica acima do formulário`);
+      assert.equal(layout.introDisplay, 'none', `${label}: no celular não há cartão de céu colorido acima do formulário`);
     } else {
       assert.equal(layout.introDisplay, 'grid', `${label}: no desktop a autenticação mantém o painel editorial do Aurora`);
       assert.ok(layout.introWidth > 0, `${label}: o painel editorial deve ocupar a coluna da esquerda`);
@@ -489,7 +488,7 @@ async function main() {
       birthday_reference_date: '2026-01-01',
       terms_accepted_at: '2026-01-01T00:00:00.000Z',
       terms_version: '2.1',
-      privacy_policy_version: '2.4',
+      privacy_policy_version: '2.5',
     };
     simulateRelational = true;
     for (const destination of ['/financas', '/inicio', '/planejar', '/habitos']) {
@@ -513,13 +512,12 @@ async function main() {
         await page.locator('.main[data-route="inicio"] > .home-head h1').waitFor();
         const onboarding = page.locator('#dlg[data-dialog-type="onboard"]');
         await onboarding.waitFor({ state: 'visible' });
-        assert.match(await onboarding.innerText(), /Tarefas, hábitos, dinheiro e ciclo num lugar só/,
-          'primeiro acesso apresenta o que dá para fazer no Aurora');
-        for (const area of ['Início', 'Planejar', 'Hábitos', 'Finanças']) {
-          assert.ok(await onboarding.getByText(area, { exact: true }).count() > 0,
-            `visão geral apresenta ${area}`);
+        assert.ok(await onboarding.getByRole('heading', { name: 'O que você quer acompanhar?' }).count(),
+          'primeiro acesso pergunta o que acompanhar, como no cadastro');
+        for (const area of ['Hábitos', 'Finanças', 'Ciclo']) {
+          assert.ok(await onboarding.getByText(area, { exact: true }).count() > 0, `primeiro acesso oferece ${area}`);
         }
-        assert.equal(await onboarding.locator('.steps').getAttribute('aria-label'), 'Passo 1 de 5');
+        assert.equal(await onboarding.locator('.steps').getAttribute('aria-label'), 'Passo 1 de 2');
         for (const width of [320, 390, 1280]) {
           await page.setViewportSize({ width, height: 850 });
           const layout = await onboarding.evaluate((dialog) => ({
@@ -527,34 +525,27 @@ async function main() {
             viewportWidth: innerWidth,
             right: dialog.getBoundingClientRect().right,
           }));
-          assert.ok(layout.documentWidth <= layout.viewportWidth, `visão geral sem overflow em ${width}px`);
+          assert.ok(layout.documentWidth <= layout.viewportWidth, `primeiro acesso sem overflow em ${width}px`);
           assert.ok(layout.right <= layout.viewportWidth, `diálogo cabe em ${width}px`);
         }
         await page.setViewportSize({ width: 390, height: 844 });
         await onboarding.locator('[data-action="ob-next"]').click();
-        assert.ok(await onboarding.getByRole('heading', { name: 'O que você quer melhorar no seu dia a dia?' }).count());
-        await onboarding.locator('[data-action="ob-next"]').click();
-        await onboarding.locator('[data-action="ob-next"]').click();
-        await onboarding.locator('[data-action="ob-next"]').click();
-        assert.ok(await onboarding.getByRole('heading', { name: 'Quer conhecer o que dá para fazer?' }).count(),
-          'depois da personalização o primeiro acesso oferece um guia opcional');
-        assert.ok(await onboarding.locator('[data-action="ob-finish-guide"][data-route="inicio"]').count());
-        await onboarding.locator('[data-action="ob-finish-guide"][data-route="inicio"]').click();
-        const onboardingGuide = page.locator('#dlg[data-dialog-type="area-tutorial"]');
-        await onboardingGuide.waitFor({ state: 'visible' });
-        assert.ok((await onboardingGuide.locator('.area-guide-card').count()) >= 3,
-          'guia escolhido mostra os recursos principais da área');
-        await onboardingGuide.locator('[data-action="dlg-close"]').first().click();
-        await onboardingGuide.waitFor({ state: 'detached' });
+        assert.ok(await onboarding.getByRole('heading', { name: 'Escolha a cor do seu Aurora' }).count());
+        await onboarding.locator('[data-action="ob-finish"]').click();
+        await onboarding.waitFor({ state: 'detached' });
         await page.waitForFunction(() => !document.querySelector('.sync-status'));
         if (await page.locator('#dlg[data-dialog-type="release-notes"]').count()) {
           await page.locator('#dlg [data-action="dlg-close"]').first().click();
         }
-        await page.locator('.header-account-control .header-account-trigger').click();
-        await page.locator('.header-account-panel a[href="/ajustes"]').waitFor({ state: 'visible' });
-        const signout = page.locator('.header-account-panel [data-account-signout]');
+        // No celular o menu do avatar fica no cabeçalho do Início; no computador, na barra do topo.
+        const accountMenu = page.locator('.header-account-control').filter({ visible: true });
+        // No celular o menu abre como folha que sobe de baixo, igual às outras janelas.
+        await accountMenu.locator('.header-account-trigger').click();
+        const accountSheet = page.locator('#dlg[data-dialog-type="app-menu"]');
+        await accountSheet.locator('.app-menu-list a[href="/ajustes"]').waitFor({ state: 'visible' });
+        const signout = accountSheet.locator('.app-menu-list [data-account-signout]');
         await signout.waitFor({ state: 'visible' });
-        const profileMenuAlignment = await page.locator('.header-account-panel').evaluate((menu) => {
+        const profileMenuAlignment = await accountSheet.locator('.app-menu-list').evaluate((menu) => {
           const menuBounds = menu.getBoundingClientRect();
           const signoutBounds = menu.querySelector('[data-account-signout]').getBoundingClientRect();
           return {
@@ -568,50 +559,59 @@ async function main() {
           && profileMenuAlignment.signoutRight <= profileMenuAlignment.menuRight,
         'botão Sair da conta deve ficar alinhado dentro do menu');
         await page.keyboard.press('Escape');
-        assert.equal(await page.locator('.header-account-control').getAttribute('open'), null,
-          'menu da conta fecha ao pressionar Escape');
-        await page.locator('.header-account-control .header-account-trigger').click();
-        await page.locator('.header-account-panel a[href="/ajustes"]').click();
-        await page.locator('.settings-mobile-trigger').click();
-        await page.locator('.settings-link[data-settings-tab="account"]').click();
+        await page.locator('#dlg').waitFor({ state: 'detached' });
+        await accountMenu.locator('.header-account-trigger').click();
+        await accountSheet.locator('.app-menu-list a[href="/ajustes"]').click();
+        // Ajustes abre como lista no celular; a sessão da conta fica em "Perfil e conta".
+        await page.locator('.settings-link[data-settings-tab="profile"]').click();
         await page.locator('.account-session-card .account-session-email').waitFor({ state: 'visible' });
         await page.locator('.nav a[href="/inicio"]').click();
         await page.locator('.main[data-route="inicio"]').waitFor({ state: 'visible' });
+        // Tocar de novo em Início, já estando nele, desenha a tela outra vez.
+        const renderHomeAgain = async () => {
+          await page.locator('.nav a[href="/inicio"]').first().evaluate((link) => link.click());
+          await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        };
         const firstSteps = page.locator('.home-first-steps');
         assert.equal(await firstSteps.count(), 0,
           'cartão de primeiro acesso não aparece quando já existem tarefas');
-        await page.locator('.nav-quick-trigger').evaluate((element) => element.click());
+        await renderHomeAgain();
         assert.equal(await firstSteps.count(), 0,
           'cartão continua oculto após renderização quando já existem tarefas');
-        await page.locator('.nav-quick-trigger').evaluate((element) => element.click());
-        const completed = page.locator('.home-completed');
-        await completed.locator('summary').first().evaluate((element) => element.click());
-        await page.locator('.nav-quick-trigger').evaluate((element) => element.click());
-        assert.equal(await completed.evaluate((element) => element.open), true,
-          'Tarefas concluídas deve permanecer aberto após renderização');
 
         emptyHomeTasks = true;
         homeOnboardingComplete = true;
         await page.reload();
         await firstSteps.waitFor({ state: 'visible' });
-        const firstStepLabels = await firstSteps.locator('.home-first-steps-list li b').allTextContents();
-        assert.deepEqual(firstStepLabels, ['Criar sua primeira tarefa', 'Marcar um hábito', 'Escolher sua cor']);
-        assert.equal(await firstSteps.getByRole('progressbar').getAttribute('aria-valuemax'), '3');
-        assert.equal(await firstSteps.locator('a[href="/ajustes/aparencia"]').count(), 1);
-        assert.equal(await firstSteps.locator('button[data-action="task-new"]').count(), 1);
-        assert.equal(await firstSteps.locator('a[href="/habitos"]').count(), 1);
-        await firstSteps.locator('button[data-action="task-new"]').evaluate((element) => element.click());
-        await page.locator('#dlg[data-dialog-type="task"]').waitFor({ state: 'visible' });
-        await page.locator('#dlg [data-dlg="title"]').fill('Minha primeira tarefa');
-        await page.locator('#dlg button[form="dlgform"]').click();
-        await page.waitForFunction(() => document.querySelector('.home-first-steps [role="progressbar"]')?.getAttribute('aria-valuenow') === '1');
-        assert.equal(await firstSteps.locator('.home-first-steps-progress').innerText(), '1 de 3 feitos');
-        assert.match(await firstSteps.locator('.home-first-steps-list li').nth(0).getAttribute('class'), /is-complete/);
-        assert.doesNotMatch(await firstSteps.locator('.home-first-steps-list li').nth(1).getAttribute('class'), /is-complete/);
-        await page.locator('.nav-quick-trigger').evaluate((element) => element.click());
+        // Desde 10/12: conta criada (já feita), meta de água e primeira tarefa, com o sol mostrando o progresso.
+        const firstStepItems = firstSteps.locator('.home-first-steps-list li');
+        const firstStepTexts = (await firstStepItems.allInnerTexts()).map((text) => text.replace(/\s+/g, ' '));
+        assert.equal(firstStepTexts.length, 3);
+        assert.match(firstStepTexts[0], /Criar sua conta/);
+        assert.match(firstStepTexts[1], /Definir sua meta de água/);
+        assert.match(firstStepTexts[2], /Criar sua primeira tarefa/);
+        assert.match(await firstStepItems.nth(0).getAttribute('class'), /is-complete/);
+        assert.equal(await firstSteps.locator('.home-first-steps-sun').getAttribute('aria-label'),
+          'Primeiros passos: 1 de 3 feitos.');
+        assert.equal(await firstSteps.locator('button[data-action="first-steps-water"]').count(), 1);
+        assert.equal(await firstSteps.locator('button[data-action="capture-open"]').count(), 1);
+        await firstSteps.locator('button[data-action="capture-open"]').evaluate((element) => element.click());
+        await page.locator('#dlg[data-dialog-type="capture"]').waitFor({ state: 'visible' });
+        await page.locator('#capture-input').fill('tarefa: Minha primeira tarefa');
+        await page.locator('#dlg .capture-submit').click();
+        // A folha do "+" fica aberta para anotar mais; mostra o que entrou e fecha no Esc.
+        await page.locator('#dlg .capture-added li').first().waitFor({ state: 'visible' });
+        await page.keyboard.press('Escape');
+        await page.locator('#dlg[data-dialog-type="capture"]').waitFor({ state: 'hidden' });
+        await page.waitForFunction(() => document.querySelector('.home-first-steps .home-first-steps-sun')
+          ?.getAttribute('aria-label') === 'Primeiros passos: 2 de 3 feitos.');
+        assert.match(await firstStepItems.nth(0).getAttribute('class'), /is-complete/);
+        assert.doesNotMatch(await firstStepItems.nth(1).getAttribute('class') || '', /is-complete/);
+        assert.match(await firstStepItems.nth(2).getAttribute('class'), /is-complete/);
+        await renderHomeAgain();
         assert.equal(await firstSteps.isVisible(), true,
           'cartão de primeiro acesso permanece visível após renderização');
-        await page.locator('.nav-quick-trigger').evaluate((element) => element.click());
+        await renderHomeAgain();
         assert.equal(await firstSteps.locator('.home-first-steps-list li').count(), 3,
           'cartão mantém as três etapas após renderização');
         for (const width of [375, 1280]) {
@@ -625,7 +625,7 @@ async function main() {
               const hero = document.querySelector('.main[data-route="inicio"] > .home-head');
               const title = hero.querySelector('h1');
               const onboarding = document.querySelector('.home-first-steps');
-              const onboardingText = onboarding.querySelector('.home-first-steps-copy small');
+              const onboardingText = onboarding.querySelector('.home-first-steps-action small');
               const onboardingAction = onboardingText.closest('.home-first-steps-action');
               const canvas = document.createElement('canvas');
               const context = canvas.getContext('2d', { willReadFrequently: true });
@@ -706,8 +706,9 @@ async function main() {
         assert.equal(await results.locator('.task').count(), 10,
           'Alterar a busca deve reiniciar a paginação');
       } else if (destination === '/financas') {
-        const visibilityButton = page.locator('.finance-visibility-toggle');
-        assert.equal(await visibilityButton.getAttribute('aria-label'), 'Ocultar valores financeiros');
+        // Desde 11/12 o olho de Finanças fica no topo do Mês ("Esconder valores" / "Mostrar valores").
+        const visibilityButton = page.locator('[data-action="finance-values-toggle"]');
+        assert.equal(await visibilityButton.getAttribute('aria-label'), 'Esconder valores');
         const waitForSettingsSave = async () => {
           const response = await page.waitForResponse((candidate) => (
             candidate.url().includes('/rest/v1/rpc/apply_relational_changes')
@@ -718,7 +719,7 @@ async function main() {
         const hiddenSave = waitForSettingsSave();
         await visibilityButton.evaluate((button) => button.click());
         await hiddenSave;
-        assert.equal(await visibilityButton.getAttribute('aria-label'), 'Mostrar valores financeiros');
+        assert.equal(await visibilityButton.getAttribute('aria-label'), 'Mostrar valores');
         await page.addInitScript(() => {
           window.__financeValueFlash = [];
           const attach = () => {
@@ -739,7 +740,7 @@ async function main() {
         });
         await page.reload();
         await visibilityButton.waitFor({ state: 'visible' });
-        assert.equal(await visibilityButton.getAttribute('aria-label'), 'Mostrar valores financeiros');
+        assert.equal(await visibilityButton.getAttribute('aria-label'), 'Mostrar valores');
         assert.ok(await page.locator('.main[data-route="financas"] .money').evaluateAll((amounts) => (
           amounts.length > 0 && amounts.every((amount) => amount.textContent.includes('••••'))
         )), 'valores ficam ocultos após recarregar');
@@ -750,7 +751,7 @@ async function main() {
         await visibleSave;
         await page.reload();
         await visibilityButton.waitFor({ state: 'visible' });
-        assert.equal(await visibilityButton.getAttribute('aria-label'), 'Ocultar valores financeiros');
+        assert.equal(await visibilityButton.getAttribute('aria-label'), 'Esconder valores');
         assert.ok(await page.locator('.main[data-route="financas"] .money').evaluateAll((amounts) => (
           amounts.some((amount) => /\d/.test(amount.textContent || ''))
         )), 'valores continuam visíveis após recarregar');
@@ -782,7 +783,8 @@ async function main() {
           await page.locator('#dlg [data-action="dlg-close"]').first().click();
           await page.locator('#dlg[data-dialog-type="release-notes"]').waitFor({ state: 'detached' });
         }
-        await page.locator('.habit-tab[data-t="historico"]').click();
+        // Desde 11/12, "Hoje" fica sem abas; o Histórico abre pelo botão no fim da tela.
+        await page.locator('[data-action="habit-tab"][data-t="historico"]').first().click();
         const month = page.locator('.habit-month');
         await month.waitFor();
         const before = await month.locator('.mnav b').textContent();
@@ -834,17 +836,17 @@ async function main() {
     await assertAuthHeaderSpacing('login no celular');
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.locator('.account-auth-header-actions [data-account-mode="signup"]').click();
-    await page.getByRole('heading', { name: 'Seu perfil' }).waitFor();
+    await page.getByRole('heading', { name: 'O que você quer acompanhar?' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/criar-conta', 'cadastro deve abrir sua rota própria');
     await assertAuthHeaderSpacing('cadastro em desktop');
     await page.goBack();
     await page.getByRole('heading', { name: 'Entrar na sua conta' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/entrar', 'voltar no navegador retorna ao login');
     await page.goForward();
-    await page.getByRole('heading', { name: 'Seu perfil' }).waitFor();
+    await page.getByRole('heading', { name: 'O que você quer acompanhar?' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/criar-conta', 'avançar no navegador retorna ao cadastro');
     await page.goto(`${BASE}/criar-conta?etapa=acesso`);
-    await page.getByRole('heading', { name: 'Crie seu acesso' }).waitFor();
+    await page.getByRole('heading', { name: 'Qual é o seu e-mail?' }).waitFor();
     assert.equal(await page.title(), 'Crie seu acesso | aurora.');
     assert.equal(await page.locator('.account-form input[name="email"]').getAttribute('autocomplete'), 'email');
     assert.equal(await page.locator('.account-form input[name="password"]').getAttribute('autocomplete'), 'new-password');
@@ -886,24 +888,33 @@ async function main() {
       window.startAuthFlow('signup');
     });
 
-    await page.getByRole('heading', { name: 'Seu perfil' }).waitFor();
+    await page.getByRole('heading', { name: 'O que você quer acompanhar?' }).waitFor();
     assert.equal(await page.locator('.account-site-header .public-brand-link').count(), 1, 'cadastro deve manter a marca no header');
+    assert.equal(await page.locator('.account-progress-label').textContent(), 'Pergunta 1 de 6');
     await page.setViewportSize({ width: 1280, height: 720 });
     await assertAccountCardDoesNotScrollInternally('perfil do cadastro em desktop');
     await assertAuthLayout('perfil do cadastro em desktop');
     await page.setViewportSize({ width: 390, height: 844 });
     await assertAuthLayout('perfil do cadastro no celular');
+    await page.getByText('Hábitos', { exact: true }).click();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByRole('heading', { name: 'Como podemos te chamar?' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Criar conta com Google' }).isVisible(), false,
+      'o Google aparece só na primeira pergunta');
     await page.getByLabel('Nome', { exact: true }).fill('Pessoa de teste');
     const preferredName = page.getByLabel('Nome de preferência (opcional)', { exact: true });
     assert.equal(await preferredName.evaluate((input) => input.required), false, 'nome de preferência deve ser opcional');
     await preferredName.fill('');
     assert.equal(await page.locator('input[type="date"]').count(), 0, 'cadastro não solicita data de nascimento');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByRole('heading', { name: 'Você tem pelo menos 16 anos?' }).waitFor();
     const ageConfirmation = page.getByLabel('Confirmo que tenho pelo menos 16 anos.');
     const profileContinue = page.getByRole('button', { name: 'Continuar' });
     assert.equal(await profileContinue.isDisabled(), true, 'o cadastro exige confirmação da idade mínima');
     await ageConfirmation.check();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await page.getByRole('heading', { name: 'Crie seu acesso' }).waitFor();
+    await page.getByRole('heading', { name: 'Qual é o seu e-mail?' }).waitFor();
+    assert.equal(await page.title(), 'Crie seu acesso | aurora.');
     const signupPassword = page.getByLabel('Senha', { exact: true });
     assert.equal(await signupPassword.getAttribute('minlength'), '12');
     assert.equal(await signupPassword.getAttribute('maxlength'), '72');
@@ -921,15 +932,19 @@ async function main() {
     const email = page.getByLabel('E-mail', { exact: true });
     const signupButton = page.locator('.account-form button[type="submit"]');
     await email.fill('pessoa@example.com');
+    await signupButton.click();
+    await page.getByRole('heading', { name: 'Crie uma senha' }).waitFor();
     await signupPassword.fill('longpass');
     await page.getByLabel('Confirmar senha', { exact: true }).fill('longpass');
-    await page.locator('.account-form input[name="termsAccepted"]').check();
     assert.equal(await signupButton.isDisabled(), true, 'senha abaixo de 12 caracteres deve ser bloqueada');
     await signupPassword.fill('longpassword');
     await page.getByLabel('Confirmar senha', { exact: true }).fill('longpassword');
-    await page.locator('.account-form input[name="termsAccepted"]').check();
     assert.equal(await signupButton.isEnabled(), true,
       'senha de 12 caracteres sem maiúscula, dígito ou símbolo pode ser usada');
+    await signupButton.click();
+    await page.getByRole('heading', { name: 'Últimos detalhes' }).waitFor();
+    assert.equal(await signupButton.textContent(), 'Criar conta');
+    await page.locator('.account-form input[name="termsAccepted"]').check();
     assert.equal(await page.getByLabel('Confirmar e-mail', { exact: true }).count(), 0,
       'cadastro solicita o endereço de e-mail apenas uma vez');
     await signupButton.click();
@@ -938,20 +953,29 @@ async function main() {
     assert.equal(await page.evaluate(() => window.authFlowResult?.user.email), 'pessoa@example.com');
     assert.equal(user.user_metadata.preferred_name, 'Pessoa', 'nome de preferência vazio deve usar o primeiro nome como padrão');
     assert.equal(signupRequests, 1, 'cadastro válido deve chamar o provedor uma vez');
+    assert.deepEqual(await page.evaluate(() => window.authFlowResult?.signupTracking), ['habits'],
+      'o que a pessoa quer acompanhar segue para a conta');
 
     await page.evaluate(async () => {
       await window.authFlowResult.client.auth.signOut({ scope: 'local' });
       window.startAuthFlow('signup');
     });
-    await page.getByRole('heading', { name: 'Seu perfil' }).waitFor();
+    await page.getByRole('heading', { name: 'O que você quer acompanhar?' }).waitFor();
+    await page.getByRole('button', { name: 'Continuar' }).click();
     await page.getByLabel('Nome', { exact: true }).fill('Segunda tentativa');
     await page.getByLabel('Nome de preferência (opcional)', { exact: true }).fill('');
+    await page.getByLabel('Nome', { exact: true }).press('Enter');
+    await page.getByRole('heading', { name: 'Você tem pelo menos 16 anos?' }).waitFor();
     await page.getByLabel('Confirmo que tenho pelo menos 16 anos.').check();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await page.getByRole('heading', { name: 'Crie seu acesso' }).waitFor();
+    await page.getByRole('heading', { name: 'Qual é o seu e-mail?' }).waitFor();
     await page.getByLabel('E-mail', { exact: true }).fill('PESSOA@example.com');
+    await page.getByLabel('E-mail', { exact: true }).press('Enter');
+    await page.getByRole('heading', { name: 'Crie uma senha' }).waitFor();
     await page.getByLabel('Senha', { exact: true }).fill('longpassword');
     await page.getByLabel('Confirmar senha', { exact: true }).fill('longpassword');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByRole('heading', { name: 'Últimos detalhes' }).waitFor();
     await page.locator('.account-form input[name="termsAccepted"]').check();
     await page.locator('.account-form button[type="submit"]').click();
     await page.getByText(/já está vinculado a uma conta, então não criamos outra/i).waitFor();

@@ -866,7 +866,7 @@
 }
 .finance-week-chart-grid.is-month .finance-week-chart-day {
   overflow: visible;
-  font-size: 10px;
+  font-size: max(12px, 0.75rem);
 }
 .finance-week-chart-column {
   display: grid;
@@ -1250,7 +1250,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .dlg.card-account-dialog .head h2 {
   margin: 0;
@@ -1716,12 +1716,6 @@
   }
   .fh-row .finance-summary-stat:last-child {
     grid-column: auto;
-  }
-  .fr {
-    flex-wrap: wrap;
-  }
-  .fr-main {
-    flex-basis: calc(100% - 52px);
   }
 }
 
@@ -2642,7 +2636,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .fin-status-pending > .fin-status-heading {
   color: var(--ink);
@@ -2693,7 +2687,7 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0.05em;
   text-align: center;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .fin-cal-grid {
   display: grid;
@@ -3116,8 +3110,337 @@
   justify-self: start;
   align-self: flex-start;
 }
-@media (max-width: 480px) {
+/* No celular, as seções de Planos ficam numa linha só que desliza até a borda da tela, como os atalhos do topo:
+   o botão cortado na borda mostra que há mais para o lado. */
+@media (width <= 700px) {
   .main[data-route="financas"] .tabs.finance-plan-tabs {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    width: auto;
+    max-width: none;
+    align-self: stretch;
+    justify-self: stretch;
+    margin: -4px -20px;
+    padding: 4px 20px;
+    scroll-padding-inline: 20px;
   }
+}
+
+/* Lançamento em linha compacta (Previstos, Últimos, Todos os lançamentos, fatura, relatórios): sem caixa em volta de
+   cada item, só a divisória entre eles, como em "A vencer". Linha 1: nome e valor; linha 2: data, conta e parcela;
+   linha 3: categoria, detalhes e a situação num selo pequeno. Ícone menor no topo e botão de pago de 44 px. */
+.main .list > li.fr {
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.main .list:has(> li.fr) {
+  gap: 0;
+}
+.main .list > li.fr + li.fr {
+  border-top: 1px solid var(--screen-hair, var(--line));
+}
+.main .list > li.fr:hover {
+  background: transparent;
+}
+.main .fr .fr-main {
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: 0;
+}
+.main .fr .fr-main > .ci,
+.main .fr .fr-main > .bank-logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: 1px;
+}
+.main .fr .fr-main > .ci .ic {
+  width: 16px;
+  height: 16px;
+}
+.fr .grow {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.fr .fr-line1 {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.fr .fr-line1 .ttl {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fr .fr-line1 .amt {
+  flex: none;
+  min-width: 0;
+}
+.fr .meta2 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fr .fr-line2,
+.fr .fr-line3 > span:not(.m-warn, .m-bad) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fr .fr-line3 {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+.fr .meta2 .fr-line3 .m-warn,
+.fr .meta2 .fr-line3 .m-bad {
+  flex: none;
+  min-height: 20px;
+  margin-inline-start: 0;
+  font-size: var(--text-xs);
+}
+.main .fr .pk,
+.main .fr .pk-sp {
+  flex: none;
+  align-self: center;
+}
+
+/* ---------- Simulações, limite mês a mês, assinaturas, reserva, ano e MEI ---------- */
+.fin-sim-list,
+.fin-year-list,
+.fin-sub-alerts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fin-sim-list {
+  gap: var(--space-1);
+}
+.fin-sim-option {
+  display: flex;
+  width: 100%;
+  min-height: var(--target-size);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--r-group);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.fin-sim-option:hover {
+  background: var(--surface-hover);
+}
+.fin-sim-option .grow {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.fin-sim-option small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.fin-sim-group {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.fin-sim-group > legend {
+  padding: 0;
+  font-weight: var(--weight-semibold);
+}
+.fin-sim-rate {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.fin-sim-rate input {
+  flex: 1;
+  min-width: 0;
+}
+.fin-sim-result {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.fin-sim-verdict {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--r-group);
+  background: var(--soft);
+  font-weight: var(--weight-semibold);
+  line-height: 1.45;
+}
+.fin-sim-block {
+  display: grid;
+  gap: var(--space-1);
+}
+.fin-sim-block > h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.fin-sim-line,
+.fin-year-list > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.fin-sim-line > b,
+.fin-year-list > li > b {
+  flex: none;
+  white-space: nowrap;
+}
+.fin-sim-line.is-cost > b {
+  color: var(--bad);
+}
+.fin-sim-line.is-gain > b {
+  color: var(--ok);
+}
+.fin-sim-link {
+  justify-self: start;
+  margin-top: var(--space-3);
+}
+.cc-best-day {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  line-height: 1.45;
+}
+.cc-best-day > .ic {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent);
+}
+.cc-limit-months {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.cc-limit-months > summary {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  list-style: none;
+  cursor: pointer;
+}
+.cc-limit-months > summary::-webkit-details-marker {
+  display: none;
+}
+.cc-limit-months[open] > summary .ic {
+  transform: rotate(180deg);
+}
+.cc-limit-months > p {
+  margin: 0;
+}
+.cc-limit-month-list {
+  margin: 0;
+}
+.cc-limit-month-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cc-limit-month-list .grow {
+  display: grid;
+  min-width: 0;
+}
+.cc-limit-month-list small,
+.cc-limit-month-values small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cc-limit-month-values {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+.fin-sub-alerts {
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.fin-sub-alerts > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.fin-sub-alerts > li > .ic {
+  flex: none;
+  margin-top: 3px;
+}
+.fin-sub-list {
+  margin: 0;
+}
+.finance-reserve,
+.finance-mei,
+.finance-year {
+  display: grid;
+  gap: var(--space-3);
+}
+.finance-reserve > p,
+.finance-mei > p,
+.finance-year > p,
+.finance-year > h3 {
+  margin: 0;
+}
+.finance-year > h3 {
+  font-size: var(--text-sm);
+}
+.fin-reserve-months {
+  justify-self: start;
+}
+.fin-reserve-numbers {
+  display: grid;
+  gap: 2px;
+}
+.fin-mei-das {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--r-group);
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+.fin-mei-das > span {
+  flex: 1 1 12rem;
+}
+.fin-mei-das.is-ok {
+  background: var(--ok-soft);
+}
+.fin-mei-das.is-late {
+  background: var(--bad-soft);
+}
+.fin-year-nav {
+  margin-bottom: var(--space-3);
 }

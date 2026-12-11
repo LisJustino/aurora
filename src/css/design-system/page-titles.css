@@ -202,18 +202,6 @@
     align-items: center;
   }
 }
-.area-guide-button {
-  width: var(--control-md);
-  min-width: var(--control-md);
-  height: var(--control-md);
-  padding: 0;
-  flex: none;
-  justify-content: center;
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--accent);
-}
 .finance-page-actions,
 .cycle-page-actions {
   display: inline-flex;
@@ -236,18 +224,6 @@
   border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
   background: var(--soft);
   color: var(--accent);
-}
-.area-guide-button:focus-visible {
-  outline-offset: 2px;
-}
-.area-guide-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* No celular, o botão de olho e a ação principal dividem a linha do título. */

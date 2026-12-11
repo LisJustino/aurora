@@ -45,7 +45,16 @@ function normalizeEvent(event, calendarId) {
       ? 'Dia inteiro'
       : new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(instant)),
     order: allDay ? new Date(`${day}T00:00:00`).getTime() : instant,
+    ...eventEnd(event, allDay, day, instant),
   };
+}
+
+// Fim do compromisso no mesmo dia, para o dia em blocos saber quanto tempo ele ocupa.
+function eventEnd(event, allDay, day, instant) {
+  if (allDay) return {};
+  const end = Date.parse(event.end?.dateTime);
+  if (!Number.isFinite(end) || end <= instant || localDay(new Date(end)) !== day) return {};
+  return { end: new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(end)) };
 }
 
 export function googleCalendarEventTaskKey(accountIdentity, event) {

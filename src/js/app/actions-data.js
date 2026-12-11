@@ -1,14 +1,77 @@
 import { $ } from '../utils/dom.js';
 import { clearOfflinePending } from '../data/offline-queue.js';
 import { backupSnoozeUntil } from '../features/backup/reminder.js';
+import { planRestore, RESTORE_AREAS, restoreAreasIn } from '../features/backup/restore-plan.js';
+import { buildCyclePdf, buildExportZip, exportTables, hasCycleData, tableCsv } from '../features/export/bundle.js';
+import { copyText } from '../utils/clipboard.js';
+import { today } from '../utils/dates.js';
+import { pixKey } from '../constants/support.js';
 import { confirmInDialog, createDialog, dlgOpen, requestActionConfirmation } from './dialogs.js';
 import { commit, Persist, saveSlices } from './persistence.js';
 import { nav, render, resetSettingsTabBeforeLeaving } from './render.js';
-import { clearSample, doExport, exportRecoveryData, toast } from './samples-backup.js';
+import { buildBackup, clearSample, doExport, downloadFile, exportRecoveryData, toast } from './samples-backup.js';
 import { applyLegacyImport, clearLegacyBrowserData, discoverLegacyImport, unlockLegacyImport } from './settings.js';
 import { defaults, S, setS, SLICES, stamps, syncState, ui } from './state.js';
 
+// Baixar meus dados: os arquivos são montados no aparelho e entregues como download.
+// Ponto de entrada único: a ação "data-export-open", que abre a janela "data-export".
+function deliverFile(work, success) {
+  try {
+    work();
+    toast(success, 'success');
+  } catch (error) {
+    console.error('Aurora: não foi possível montar o arquivo.', error);
+    toast('Não foi possível montar o arquivo. Tente de novo.', 'error');
+  }
+}
+const cyclePdfName = () => `aurora-resumo-do-ciclo-${today()}.pdf`;
+
 export const DATA_ACTIONS = {
+  'data-export-open': () => dlgOpen('data-export', {}),
+  'data-export-zip': () => {
+    if (Object.keys(ui.integrityIssues).length)
+      return toast('Baixe antes a cópia de recuperação, por causa dos dados com formato inválido.', 'warning');
+    deliverFile(() => {
+      downloadFile(`aurora-meus-dados-${today()}.zip`, buildExportZip(S, today(), buildBackup()), 'application/zip');
+      S.settings.prefs.lastBackup = new Date().toISOString();
+      commit('settings');
+    }, 'Arquivo .zip baixado.');
+  },
+  'data-export-csv': (el) => {
+    const table = exportTables(S).find((item) => item.id === el.dataset.k);
+    if (!table?.rows.length) return toast('Não há registros nesta área.', 'info');
+    deliverFile(
+      () =>
+        downloadFile(
+          `aurora-${table.file.replace(/\.csv$/, '')}-${today()}.csv`,
+          tableCsv(table),
+          'text/csv;charset=utf-8',
+        ),
+      'Planilha baixada.',
+    );
+  },
+  'data-export-cycle-pdf': () => {
+    if (!hasCycleData(S)) return toast('Ainda não há registros do ciclo.', 'info');
+    deliverFile(
+      () => downloadFile(cyclePdfName(), buildCyclePdf(S, today()), 'application/pdf'),
+      'Resumo do ciclo baixado.',
+    );
+  },
+  // Na tela "Resumo para consulta" do Ciclo: o mesmo resumo, com as opções marcadas lá.
+  'cyc-report-pdf': () => {
+    const d = ui.dlg?.type === 'cycle-report' ? ui.dlg.d : {};
+    const options = { includeMedication: Boolean(d.includeMedication), includeNotes: Boolean(d.includeNotes) };
+    deliverFile(
+      () => downloadFile(cyclePdfName(), buildCyclePdf(S, today(), options), 'application/pdf'),
+      'Resumo do ciclo baixado.',
+    );
+  },
+  'support-copy-pix': async () => {
+    const key = pixKey();
+    if (!key) return;
+    if (await copyText(key)) toast('Chave Pix copiada. Cole no app do seu banco.', 'success');
+    else toast('Não foi possível copiar. Selecione a chave e copie à mão.', 'error');
+  },
   'backup-snooze': () => {
     S.settings.prefs.backupReminderSnoozedUntil = backupSnoozeUntil();
     commit('settings');
@@ -50,13 +113,13 @@ export const DATA_ACTIONS = {
     link.download = `aurora-conflito-offline-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('Cópia local das alterações offline baixada.', 'success');
+    toast('Suas alterações feitas sem internet foram baixadas num arquivo.', 'success');
   },
   'offline-conflict-discard': () => {
     ui.offlineConflict = null;
     if (Persist.userId && !Persist.pendingSnapshot) void clearOfflinePending(Persist.userId);
     render();
-    toast('Alterações offline descartadas; os dados da nuvem foram mantidos.', 'info');
+    toast('Alterações feitas sem internet descartadas. Ficou a versão salva na sua conta.', 'info');
   },
   'legacy-import-discover': () => {
     void discoverLegacyImport();
@@ -70,7 +133,10 @@ export const DATA_ACTIONS = {
   'legacy-import-clear': () => clearLegacyBrowserData(),
   'copy-export': async () => {
     if (Object.keys(ui.integrityIssues).length)
-      return toast('O backup normal não foi copiado para evitar omitir dados locais inválidos.', 'warning');
+      return toast(
+        'Alguns dados estão num formato que o Aurora não reconhece, então o backup ficaria incompleto. Baixe a cópia de recuperação.',
+        'warning',
+      );
     if (
       !(await confirmInDialog(
         'O backup copiado não tem proteção própria por senha e pode incluir dados financeiros, de saúde e do ciclo. Guarde-o em um local privado. Deseja continuar?',
@@ -128,12 +194,18 @@ export const DATA_ACTIONS = {
       p.settings.prefs.birthdayCorrectionUsed = true;
       p.settings.profile.age = S.settings.profile.age;
     }
-    if (typeof S.settings.prefs.releaseNotesSeen === 'string') {
-      p.settings.prefs.releaseNotesSeen = S.settings.prefs.releaseNotesSeen;
-    } else {
-      delete p.settings.prefs.releaseNotesSeen;
+    for (const key of ['releaseNotesSeen', 'releaseNotesSeenAt']) {
+      if (typeof S.settings.prefs[key] === 'string') p.settings.prefs[key] = S.settings.prefs[key];
+      else delete p.settings.prefs[key];
     }
-    for (const k of SLICES) S[k] = p[k];
+    // Só as áreas escolhidas mudam; juntar acrescenta o que falta sem apagar nada.
+    const next = planRestore(S, p, { areas: ui.dlg.d.areas || restoreAreasIn(p), mode: ui.dlg.d.mode || 'merge' });
+    if (!Object.keys(next).length) {
+      toast('Escolha pelo menos uma área para restaurar.', 'info');
+      return;
+    }
+    for (const k of SLICES) if (Object.hasOwn(next, k)) S[k] = next[k];
+    const merging = (ui.dlg.d.mode || 'merge') === 'merge';
     if (Persist.replacing) return;
     Persist.replacing = true;
     button.disabled = true;
@@ -154,7 +226,21 @@ export const DATA_ACTIONS = {
     ui.dlg = null;
     ui.financeValuesHidden = S.settings.prefs.financeValuesHidden;
     render();
-    toast('Backup restaurado na sua conta.', 'success');
+    toast(merging ? 'Backup juntado aos seus dados.' : 'Backup restaurado na sua conta.', 'success');
+  },
+  'export-locked-open': () => dlgOpen('backup-password', { mode: 'lock' }),
+  'import-mode': (el) => {
+    if (ui.dlg?.type !== 'import') return;
+    ui.dlg.d.mode = el.dataset.v === 'replace' ? 'replace' : 'merge';
+    render();
+  },
+  'import-area': (el) => {
+    if (ui.dlg?.type !== 'import') return;
+    const chosen = new Set(ui.dlg.d.areas || restoreAreasIn(ui.dlg.d.parsed));
+    if (chosen.has(el.dataset.v)) chosen.delete(el.dataset.v);
+    else chosen.add(el.dataset.v);
+    ui.dlg.d.areas = RESTORE_AREAS.map((area) => area.id).filter((id) => chosen.has(id));
+    render();
   },
   'wipe-ask': () => dlgOpen('wipe'),
   wipe: async (button) => {

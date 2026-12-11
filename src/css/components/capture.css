@@ -17,10 +17,28 @@
   box-shadow: 0 6px 18px color-mix(in srgb, var(--pd) 38%, transparent);
   cursor: pointer;
 }
+/* Na troca de tela a página inteira vira uma imagem que some e outra que aparece, desenhadas por cima de tudo que
+   não tem nome próprio. Sem nome, o "+" ficava por baixo dessa imagem, piscava e só voltava no fim. Com nome
+   próprio ele fica por cima e parado durante a troca. */
+.capture-fab { view-transition-name: capture-fab; }
+::view-transition-group(capture-fab),
+::view-transition-old(capture-fab),
+::view-transition-new(capture-fab),
+::view-transition-group(tab-bar),
+::view-transition-old(tab-bar),
+::view-transition-new(tab-bar) {
+  animation: none;
+}
+::view-transition-old(capture-fab),
+::view-transition-old(tab-bar) { display: none; }
 .capture-fab:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .capture-fab-label { display: none; font-weight: 600; }
 /* Com uma janela aberta, o "+" sai da frente. */
 :root:has(#dlg[open]) .capture-fab { visibility: hidden; }
+/* No celular, enquanto um campo da tela está em uso, o "+" sai da frente do campo e do botão de salvar. */
+@media (width < 900px) {
+  :root:has(.main :is(input, select, textarea):focus) .capture-fab { visibility: hidden; }
+}
 
 @media (width >= 900px) {
   .capture-fab {
@@ -49,18 +67,53 @@
 .capture-input:focus-visible { border-color: var(--pd); outline: 3px solid color-mix(in srgb, var(--pd) 25%, transparent); }
 .capture-preview { margin: 0; min-height: 1.5em; color: var(--muted); font-size: var(--text-sm, .875rem); }
 .capture-preview[data-kind] { color: var(--ink); font-weight: 600; }
-.capture-examples { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); }
+/* Exemplos do "+": cartões do mesmo tamanho numa faixa que rola para o lado, um por tipo (Compromisso, Tarefa, Gasto,
+   Entrada, Água), com ícone e o texto de exemplo. Tocar preenche o campo. Uma faixa só deixa o Adicionar acima do
+   teclado. */
+.capture-examples {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2, 8px);
+  padding: 2px 0 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.capture-examples::-webkit-scrollbar { display: none; }
 .capture-examples[hidden] { display: none; }
 .capture-chip {
-  min-height: 36px;
-  padding: 0 var(--space-3, 12px);
+  display: grid;
+  flex: none;
+  width: 9.5rem;
+  min-height: 64px;
+  align-content: center;
+  justify-items: start;
+  gap: 4px;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: transparent;
+  border-radius: var(--r-control, 14px);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-sm, .875rem);
+  text-align: left;
   cursor: pointer;
+  scroll-snap-align: start;
+}
+.capture-chip-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--text-xs, .75rem);
+  font-weight: 600;
+}
+.capture-chip-text {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-sm, .875rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .capture-chip:hover { border-color: var(--pd); }
 .capture-submit { justify-self: stretch; min-height: 50px; }
@@ -93,3 +146,39 @@
 .teaching-empty .empty-state-title { margin: 0; font-size: var(--text-lg); }
 .teaching-empty .empty-state-description { margin: var(--space-1) 0 0; color: var(--muted); }
 .teaching-empty-examples { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+
+/* "+" por tela: os registros mais comuns da tela aberta, num toque, antes do campo de escrever. */
+.capture-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--space-2, 8px);
+  margin-bottom: var(--space-3, 12px);
+}
+.capture-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control, 12px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm, .875rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.capture-action svg { color: var(--pd); }
+.capture-action:hover { border-color: var(--pd); }
+.capture-action:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.capture-label { font-size: var(--text-sm, .875rem); font-weight: 600; color: var(--muted); }
+.capture-added { margin-top: var(--space-3, 12px); padding-top: var(--space-3, 12px); border-top: 1px solid var(--line); }
+.capture-added h3 { margin: 0 0 6px; font-size: var(--text-sm, .875rem); color: var(--muted); }
+.capture-added ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.capture-added li { display: flex; align-items: flex-start; gap: 6px; font-size: var(--text-sm, .875rem); }
+.capture-added li svg { flex: none; margin-top: 3px; color: var(--pd); }

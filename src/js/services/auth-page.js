@@ -36,20 +36,34 @@ export async function showAuthPage(
       [
         { prompt: 'Ainda não tem uma conta?', label: 'Criar conta', target: 'signup' },
         { label: 'Esqueci minha senha', target: 'recovery' },
+        { label: 'Entrar com código por e-mail', target: 'code-request' },
+      ],
+    ],
+    'code-request': [
+      'Entrar com código',
+      'Enviaremos um código de 6 números para o seu e-mail. Você entra sem digitar a senha.',
+      [
+        { prompt: 'Ainda não tem uma conta?', label: 'Criar conta', target: 'signup' },
+        { label: 'Entrar com senha', target: 'login' },
+      ],
+    ],
+    'code-verify': [
+      'Digite o código',
+      'São 6 números. Use o código mais recente que chegou no seu e-mail.',
+      [
+        { label: 'Reenviar código', target: 'code-resend' },
+        { label: 'Usar outro e-mail', target: 'code-request' },
       ],
     ],
     'signup-profile': [
-      'Seu perfil',
-      'Comece com seus dados básicos.',
+      'Criar conta',
+      'Uma pergunta por vez.',
       [{ prompt: 'Já tem uma conta?', label: 'Entrar', target: 'login' }],
     ],
     'signup-access': [
       'Crie seu acesso',
-      'Informe um e-mail que você acessa, escolha uma senha e aceite os documentos. Você poderá entrar assim que criar a conta.',
-      [
-        { label: 'Voltar aos seus dados', target: 'signup-profile' },
-        { prompt: 'Já tem uma conta?', label: 'Entrar', target: 'login' },
-      ],
+      'Uma pergunta por vez.',
+      [{ prompt: 'Já tem uma conta?', label: 'Entrar', target: 'login' }],
     ],
     'oauth-profile': [
       'Complete seu perfil',
@@ -73,7 +87,7 @@ export async function showAuthPage(
     ],
     'delete-account': [
       'Confirmar exclusão da conta',
-      'Você recusou os documentos. A conta e todos os dados associados serão excluídos permanentemente. Digite EXCLUIR abaixo para confirmar; essa ação não pode ser desfeita.',
+      'Você recusou os documentos. A conta e todos os dados associados serão excluídos permanentemente. Digite APAGAR abaixo para confirmar; essa ação não pode ser desfeita.',
       [{ label: 'Voltar e aceitar os termos', target: 'legal-consent' }],
     ],
   }[mode];
@@ -82,7 +96,15 @@ export async function showAuthPage(
       replace: mode === 'update-password' && isPasswordRecoveryCallback(location),
     });
   }
-  const publicAuthMode = ['login', 'signup-profile', 'signup-access', 'recovery', 'update-password'].includes(mode);
+  const publicAuthMode = [
+    'login',
+    'code-request',
+    'code-verify',
+    'signup-profile',
+    'signup-access',
+    'recovery',
+    'update-password',
+  ].includes(mode);
   const links = [...copy[2]];
   if (allowPublicReturn && publicAuthMode) {
     links.push({ label: 'Voltar ao início', target: 'landing' });
@@ -105,6 +127,9 @@ export async function showAuthPage(
       name: form.elements.name.value.trim(),
       preferredName: form.elements.preferredName.value.trim() || form.elements.name.value.trim().split(/\s+/)[0],
       ageConfirmed: form.elements.ageConfirmed.checked,
+      ...(mode === 'signup-profile'
+        ? { tracking: Array.from(form.querySelectorAll('input[name="tracking"]:checked'), (input) => input.value) }
+        : {}),
     };
   };
   const result = await new Promise((resolve) => {
@@ -133,6 +158,7 @@ export async function showAuthPage(
         finish({
           email: form.elements.email?.value.trim() || email,
           password: form.elements.password?.value || '',
+          code: form.elements.code?.value.replace(/\D/g, '') || '',
           confirmPassword: form.elements.confirmPassword?.value || '',
           rememberSession: form.elements.rememberSession?.checked === true,
           signupProfile: profile,

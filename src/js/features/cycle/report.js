@@ -1,5 +1,7 @@
 import { addDays } from '../../utils/dates.js';
+import { cycleAlerts } from './ahead.js';
 import { cycleHistory, symptomPhasePatterns, topSymptoms } from './calculations.js';
+import { cycleGoalKind, normalizeCycleGoal, upcomingAppointments } from './goal.js';
 
 const RECENT_CYCLES = 6;
 const BUCKET_LABELS = Object.freeze({
@@ -12,15 +14,20 @@ const average = (values) =>
 
 // Por padrão, o resumo usa só período, duração do ciclo e sintomas.
 // Registros de intimidade e estimativas de fertilidade nunca entram;
-// medicação e anotações só entram se a usuária marcar explicitamente.
+// medicação (com a cartela) e anotações só entram se a usuária marcar explicitamente.
+// As perguntas e as consultas marcadas vêm do objetivo do Ciclo e entram sempre: foram
+// anotadas para a consulta. Os avisos usam as mesmas regras do cartão da tela do Ciclo.
 export function buildCycleReport({
   cycleLog,
   stats,
   asOfDate,
   getLabel,
+  goal = null,
   includeMedication = false,
   includeNotes = false,
 }) {
+  const cleanGoal = normalizeCycleGoal(goal) || { kind: 'track' };
+  const goalKind = cycleGoalKind(cleanGoal);
   const history = cycleHistory(stats.starts, stats.set, 12);
   const completed = history.filter((row) => row.length).slice(0, RECENT_CYCLES);
   const from = addDays(asOfDate, -90);
@@ -60,11 +67,43 @@ export function buildCycleReport({
     patterns: symptomPhasePatterns(cycleLog, stats, asOfDate, getLabel),
     loggedDays: windowEntries.length,
     medication,
+    pill: includeMedication && cleanGoal.pill ? cleanGoal.pill : null,
     notes,
+    questions: (cleanGoal.questions || []).map((item) => item.text),
+    appointments: upcomingAppointments(cleanGoal, asOfDate).slice(0, 3),
+    alerts: cycleAlerts({
+      cycleLog,
+      stats,
+      asOfDate,
+      goalKind,
+      onPill: Boolean(cleanGoal.pill) && ['track', 'perimenopause'].includes(goalKind),
+    }).map(({ title, text, doctor }) => ({ title, text, doctor: doctor || '' })),
   };
 }
 
+// Linhas de texto comuns ao HTML e ao PDF.
+export const pillReportText = (pill, plural) =>
+  pill
+    ? `Cartela de ${pill.active} ${plural(pill.active, 'comprimido', 'comprimidos')}${
+        pill.pause ? ` com ${pill.pause} ${plural(pill.pause, 'dia', 'dias')} de pausa` : ' sem pausa'
+      }.`
+    : '';
+export const appointmentReportText = (item, longDate) =>
+  `${item.title}: ${longDate(item.date)}${item.time ? ` às ${item.time}` : ''}`;
+export const alertReportText = (item) => `${item.title}. ${item.text}${item.doctor ? ` ${item.doctor}` : ''}`;
+
 export function cycleReportHtml(report, { esc, longDate, shortDate, plural }) {
+  const questions = report.questions?.length
+    ? `<h3>Perguntas para a consulta</h3><ol>${report.questions.map((text) => `<li>${esc(text)}</li>`).join('')}</ol>`
+    : '';
+  const appointments = report.appointments?.length
+    ? `<h3>Consultas marcadas</h3><ul>${report.appointments
+        .map((item) => `<li>${esc(appointmentReportText(item, longDate))}</li>`)
+        .join('')}</ul>`
+    : '';
+  const alerts = report.alerts?.length
+    ? `<h3>Avisos pelos registros</h3><ul>${report.alerts.map((item) => `<li>${esc(alertReportText(item))}</li>`).join('')}</ul>`
+    : '';
   const rows = report.cycles
     .map(
       (row) =>
@@ -87,7 +126,7 @@ export function cycleReportHtml(report, { esc, longDate, shortDate, plural }) {
           total
             ? `<p>${report.medication.taken} ${plural(report.medication.taken, 'dia tomado', 'dias tomados')}${report.medication.missed ? ` · ${report.medication.missed} ${plural(report.medication.missed, 'dia não tomado', 'dias não tomados')}` : ''} (${total} ${plural(total, 'registro', 'registros')}).</p>`
             : '<p>Nenhum registro de medicação nos últimos 90 dias.</p>'
-        }`;
+        }${report.pill ? `<p>${esc(pillReportText(report.pill, plural))}</p>` : ''}`;
       })()
     : '';
   const notesSection = report.notes
@@ -102,6 +141,8 @@ export function cycleReportHtml(report, { esc, longDate, shortDate, plural }) {
   return `<article class="cycle-report">
 <h2>Resumo do ciclo</h2>
 <p class="cycle-report-note">Gerado em ${esc(longDate(report.asOfDate))} com os registros feitos no Aurora. É um apoio para conversar com quem cuida da sua saúde e não é diagnóstico.</p>
+${questions}
+${appointments}
 <dl class="cycle-report-facts">
 <div><dt>Último início registrado</dt><dd>${report.lastStart ? esc(longDate(report.lastStart)) : 'Sem registro'}</dd></div>
 <div><dt>Duração média do ciclo</dt><dd>${report.avgCycle ? `${report.avgCycle} dias (variação de ${range})` : 'Ainda sem dados suficientes'}</dd></div>
@@ -113,6 +154,7 @@ ${rows ? `<table><thead><tr><th>Início</th><th>Ciclo</th><th>Período</th></tr>
 <h3>Sintomas mais registrados (últimos 90 dias)</h3>
 ${symptoms ? `<ul>${symptoms}</ul>` : '<p>Nenhum sintoma registrado no período.</p>'}
 ${patterns ? `<h3>Padrões nos seus registros</h3><ul>${patterns}</ul>` : ''}
+${alerts}
 ${medicationSection}
 ${notesSection}
 <p class="cycle-report-note">As contagens refletem o que foi registrado; não registrar um sinal não significa que ele não ocorreu. Estimativas de ovulação e janela fértil não fazem parte deste resumo.</p>
@@ -130,5 +172,5 @@ h3 { margin: 22px 0 6px; font-size: 15px; }
 .cycle-report-facts dd { margin: 0; font-weight: 600; text-align: right; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 6px 8px; border-bottom: 1px solid #ddd; text-align: left; }
-ul { margin: 0; padding-left: 18px; }
+ul, ol { margin: 0; padding-left: 18px; }
 `;

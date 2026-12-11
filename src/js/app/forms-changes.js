@@ -1,6 +1,6 @@
 import { $ } from '../utils/dom.js';
 import { HOME_BLOCK_IDS, HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
-import { normalizeTextScale } from '../features/appearance/palettes.js';
+import { CUSTOM_PALETTE, hexOk, normalizeTextScale } from '../features/appearance/palettes.js';
 import { MENU_ITEMS, normalizeVisibleMenuItems } from '../features/navigation/menu.js';
 import { ACTIONS } from './actions.js';
 import { saveActiveHomeMode } from './core.js';
@@ -13,6 +13,8 @@ import { catNames, settingsView, ui, updateSettingsDraft } from './state.js';
 // Formuláriosimport { num } from './forms.js';
 
 export const CHANGES = {
+  'diary-text': (el) => ACTIONS['diary-text']?.(el),
+  'diary-type': (el) => ACTIONS['diary-type']?.(el),
   'plan-view': (el) => ACTIONS['plan-view']({ dataset: { v: el.value } }),
   'finance-rule-kind': (el) => {
     if (ui.dlg?.type !== 'category-manager' || !['in', 'out'].includes(el.value)) return;
@@ -74,6 +76,14 @@ export const CHANGES = {
     updateSettingsDraft((settings) => {
       settings.prefs.homeMessage = el.value.slice(0, HOME_MESSAGE_MAX_LENGTH);
     }, false);
+  },
+  // Cor livre: fica na conta junto do resto da aparência, nunca só no aparelho.
+  'look-custom': (el) => {
+    if (!hexOk(el.value)) return;
+    updateSettingsDraft((settings) => {
+      settings.look.custom = el.value.toLowerCase();
+      settings.theme = CUSTOM_PALETTE;
+    });
   },
   'look-text-scale': (el) =>
     updateSettingsDraft((settings) => {

@@ -92,7 +92,47 @@ function resolveDateFromParts(day, month, todayIso) {
   return `${ty}-${pad(m)}-${pad(day)}`;
 }
 
-export function isLikelyQuickFinanceCapture(input) {
+const foldWord = (word) =>
+  String(word || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+// Palavras que já viraram gasto antes (primeira palavra das descrições e nomes de categoria).
+// Com elas, "uber 25" vira gasto mesmo sem vírgula nem R$.
+export function quickFinanceKnownWords({ transactions = [], categories = [] } = {}) {
+  const words = new Set();
+  for (const tx of transactions) {
+    if (tx?.type && tx.type !== 'expense' && tx.type !== 'out') continue;
+    const first = foldWord(String(tx?.desc || tx?.description || '').split(/\s+/)[0]);
+    if (first.length >= 3) words.add(first);
+  }
+  for (const category of categories) {
+    const name = typeof category === 'string' ? category : category?.name;
+    const first = foldWord(String(name || '').split(/\s+/)[0]);
+    if (first.length >= 3) words.add(first);
+  }
+  return words;
+}
+// "uber 25": palavras e um número inteiro no fim, sem data nem hora, e a primeira palavra já foi gasto antes.
+function isKnownWholeNumberExpense(raw, knownWords) {
+  if (!knownWords?.size) return false;
+  const match = raw.match(/^([\p{L}][\p{L}\s'-]{1,60}?)\s+(\d{1,6})$/u);
+  if (!match) return false;
+  const words = match[1].trim().split(/\s+/);
+  if (words.length > 4) return false;
+  if (
+    words.some((word) =>
+      /^(?:dia|hoje|amanha|amanhã|depois|segunda|terca|terça|quarta|quinta|sexta|sabado|sábado|domingo|as|às)$/i.test(
+        word,
+      ),
+    )
+  )
+    return false;
+  return knownWords.has(foldWord(words[0]));
+}
+
+export function isLikelyQuickFinanceCapture(input, { knownWords } = {}) {
   const raw = String(input || '').trim();
   if (!raw || /(?:^|\s)#compromisso\b/i.test(raw)) return false;
   // 1) Marcador explícito de moeda ("R$ 42", "R$42,50")
@@ -101,7 +141,8 @@ export function isLikelyQuickFinanceCapture(input) {
   if (/^(?:\+|(?:receita|recebi|entrada|ganhei|despesa|gastei|paguei)\b)/i.test(raw) && /\d/.test(raw)) return true;
   // 3) Valor decimal brasileiro com centavos ("mercado 85,50", "café 12,00"), evitando horários ou datas soltas
   if (/(?:^|\s)\d{1,3}(?:\.\d{3})*,\d{2}(?=\s|$)/.test(raw)) return true;
-  return false;
+  // 4) Número inteiro depois de uma palavra que já foi gasto antes ("uber 25", "mercado 120")
+  return isKnownWholeNumberExpense(raw, knownWords);
 }
 
 export function parseQuickFinanceEntry(

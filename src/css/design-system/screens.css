@@ -1,0 +1,3236 @@
+/* Telas do "sol que nasce" (docs/direcoes/telas.html): peças comuns e Início.
+   Carregado por último para valer sobre as camadas antigas. Medidas tiradas das telas de exemplo. */
+
+:root {
+  --screen-card-radius: 24px;
+  --screen-card-shadow: 0 1px 2px rgb(46 26 19 / 5%), 0 12px 30px -24px rgb(46 26 19 / 35%);
+  --screen-hair: color-mix(in srgb, var(--ink) 8%, transparent);
+  --screen-cacau: #7e4c38;
+  --screen-bad: #b03a3f;
+}
+:root[data-theme="dark"] {
+  --screen-card-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+  --screen-cacau: #e7b8a3;
+  --screen-bad: #ec8f8f;
+}
+
+/* ---------- Cartão único ---------- */
+.main .card {
+  border: 0;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+:root[data-contrast="high"] .main .card {
+  border: 1px solid var(--line);
+}
+
+/* ---------- Cabeçalho da tela ---------- */
+.main > .screen-head,
+.main .page-title.screen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 0 18px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.screen-head .page-title-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.screen-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main .screen-title {
+  margin: 0;
+  color: var(--ink);
+  font: 600 1.875rem/1.05 var(--font-display);
+  font-variation-settings: "opsz" 96, "SOFT" 50;
+  letter-spacing: -0.02em;
+}
+/* À direita do título só cabe um botão-pílula. */
+.screen-head .area-page-extra,
+.screen-head .page-title-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.screen-head .btn,
+.screen-head .area-page-extra .btn {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(46 26 19 / 8%);
+}
+.screen-head .btn .ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Título de seção fora do cartão ---------- */
+.screen-sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 26px 2px 10px;
+}
+.main .screen-sec h2 {
+  margin: 0;
+  font: 650 1.125rem/1.2 var(--font);
+  letter-spacing: -0.01em;
+}
+.screen-sec-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ---------- Celular: sem barra do topo; a barra de baixo segue o exemplo ---------- */
+@media (width < 900px) {
+  .app > .topbar {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  /* Sem a linha fina no topo ao rolar (aparecia sobre as abas, mais no escuro); o resto do comportamento fica igual. */
+  :root .app > .topbar,
+  :root[data-scrolled="true"] .app > .topbar {
+    border-bottom: 0;
+    box-shadow: none;
+  }
+  /* Faixa lisa atrás da barra de status (relógio e bateria), na mesma cor do topo da tela: o que rola some por baixo
+     dela em vez de aparecer borrado e meio transparente atrás do relógio. Parada, ela não aparece. */
+  .app::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--z-header);
+    height: calc(env(safe-area-inset-top, 0px) + 12px);
+    background: linear-gradient(to bottom, var(--sky-top, var(--bg)) calc(100% - 12px), transparent);
+    pointer-events: none;
+  }
+  .app > .topbar > .brand,
+  .app > .topbar > .wordmark,
+  .app > .topbar > a:first-child,
+  .app > .topbar > .header-actions {
+    display: none;
+  }
+  .app > .main {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+    padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px));
+  }
+  /* Barra de baixo translúcida, como nos apps do iPhone: o conteúdo rola por baixo dela e o fundo do app vai até a
+     borda, sem linha de divisão nem bloco liso. Quem não tem desfoque recebe a barra sólida. */
+  .app > .topbar .nav {
+    border-top: 0;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(20px);
+    backdrop-filter: saturate(1.6) blur(20px);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .app > .topbar .nav {
+      background: var(--surface);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .app > .topbar .nav {
+      background: var(--surface);
+    }
+  }
+  :root[data-contrast="high"] .app > .topbar .nav {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Na troca de tela, a página vira uma imagem desenhada por cima do resto, e a barra translúcida deixava ver a tela
+     de trás passando por ela. Durante a troca a barra tem nome próprio (fica por cima, parada) e fica sólida. */
+  :root.is-route-changing .app > .topbar .nav {
+    view-transition-name: tab-bar;
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* O fim da página (Termos, Política, Contato) fica no mesmo fundo, sem faixa nem linha em cima. */
+  .app > .app-footer.app-footer-compact {
+    border-top: 0;
+    background: transparent;
+  }
+  .topbar .nav a {
+    color: var(--muted);
+    font-size: max(12px, 0.75rem);
+    font-weight: 600;
+  }
+  .topbar .nav a[aria-current="page"],
+  .topbar .nav a[aria-current="page"] .ni {
+    background: none;
+    color: var(--screen-cacau);
+  }
+  .topbar .nav .ni .ic {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* ---------- Início ---------- */
+.main[data-route="inicio"] > .home-head {
+  padding: 8px 0 18px;
+}
+.main[data-route="inicio"] > .home-head h1 {
+  font-size: 1.875rem;
+  line-height: 1.05;
+}
+.screen-head .home-account-menu {
+  display: flex;
+  position: relative;
+  flex: none;
+}
+/* Com o avatar no canto, título, botões e avatar ficam a 8 px um do outro para caber nos 390 px do celular. */
+@media (width < 900px) {
+  .main .page-title.screen-head:has(.home-account-menu) {
+    gap: 8px;
+  }
+}
+/* Botão de claro e escuro ao lado do avatar: 44 px de toque, o mesmo círculo do avatar. */
+.screen-head .home-account-menu {
+  align-items: center;
+  gap: 4px;
+}
+.screen-head .home-account-menu > .header-account-control {
+  display: flex;
+}
+.screen-head .home-account-menu .head-theme-trigger {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+}
+.screen-head .home-account-menu .header-account-trigger {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.screen-head .home-account-menu .header-account-panel {
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+.main .home-sun-card {
+  display: block;
+  padding: 18px 18px 16px;
+}
+.home-sun-card .home-day-sun {
+  position: relative;
+  margin: 0;
+}
+.home-sun-card .home-head-sun {
+  width: 100%;
+  margin: 0;
+  color: var(--ink);
+  --half-sun-big: 2.75rem;
+}
+.main[data-route="inicio"] :is(.home-sun-card, .home-area-sun) .half-sun-track {
+  stroke: color-mix(in srgb, var(--ink) 10%, var(--surface));
+}
+.home-sun-card .half-sun-center {
+  inset: auto 0 14% 0;
+}
+.home-sun-card .half-sun-center b {
+  font-variation-settings: "opsz" 144, "SOFT" 30;
+  letter-spacing: -0.03em;
+}
+.home-sun-card .half-sun-center b small {
+  color: var(--muted);
+  font-size: 1.25rem;
+  letter-spacing: 0;
+}
+.home-sun-card .half-sun-center span {
+  margin-top: 4px;
+  opacity: 1;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+
+.home-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--screen-hair);
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-sun-card > .home-next:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.home-dot,
+.screen-dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--dot, var(--area-plan));
+  color: #fff;
+}
+.screen-dot .ic {
+  width: 18px;
+  height: 18px;
+}
+.home-next.is-overdue .home-dot {
+  --dot: var(--screen-bad);
+}
+.home-next-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.home-next-copy b {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-next-copy small {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.home-next.is-overdue .home-next-copy small {
+  color: var(--screen-bad);
+}
+.home-next-done {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--screen-cacau);
+  color: var(--surface);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Quatro sóis pequenos lado a lado. */
+.main[data-route="inicio"] .home-area-suns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+  gap: 8px;
+  margin: 14px 0 0;
+  overflow: visible;
+}
+.main[data-route="inicio"] .home-area-sun {
+  gap: 2px;
+  padding: 12px 4px 10px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(46 26 19 / 5%);
+}
+.main[data-route="inicio"] .home-area-sun .half-sun {
+  width: 64px;
+  max-width: 64px;
+}
+.main[data-route="inicio"] .home-area-sun .half-sun-center {
+  position: static;
+  margin-top: 4px;
+}
+.main[data-route="inicio"] .home-area-sun .half-sun-center b {
+  font: 700 max(12px, 0.875rem)/1.2 var(--font);
+}
+.main[data-route="inicio"] .home-area-sun .half-sun-center span {
+  display: none;
+}
+.main[data-route="inicio"] .home-area-sun-name {
+  color: var(--muted);
+  font-size: max(12px, 0.75rem);
+  font-weight: 500;
+}
+
+/* "Hoje" como lista simples. */
+.main .home-today-card,
+.main[data-route="inicio"] .home-primary .home-today-card {
+  display: block;
+  min-height: 0;
+  padding: 6px 18px;
+}
+.home-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+.home-row + .home-row {
+  border-top: 1px solid var(--screen-hair);
+}
+.home-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--tone, var(--area-plan));
+  border-radius: 50%;
+  background: none;
+  color: var(--surface);
+  cursor: pointer;
+}
+.home-row.is-bad {
+  --tone: var(--screen-bad);
+}
+.home-row.is-done {
+  --tone: var(--screen-cacau);
+}
+.home-row.is-done .home-check {
+  background: var(--tone);
+}
+.home-row-body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.home-row-title {
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+.home-row.is-done .home-row-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.home-row-sub {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.home-row.is-bad .home-row-sub {
+  color: var(--screen-bad);
+}
+.home-row-time {
+  flex: none;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.home-check:focus-visible,
+.home-row-body:focus-visible,
+.home-next-done:focus-visible,
+.home-next-copy:focus-visible,
+.screen-sec-link:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Aviso do Início e faixa de exemplos: frase curta em faixa clara, sem cartão pesado. */
+.main[data-route="inicio"] .home-notice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--tint, color-mix(in srgb, var(--screen-cacau) 10%, var(--surface)));
+  box-shadow: none;
+  color: var(--tint-ink, var(--screen-cacau));
+}
+.main[data-route="inicio"] .home-notice::before {
+  display: none;
+}
+.main[data-route="inicio"] .home-notice.is-danger,
+.main[data-route="inicio"] .home-notice.is-warn {
+  --tint: color-mix(in srgb, var(--screen-bad) 9%, var(--surface));
+  --tint-ink: var(--screen-bad);
+}
+.main[data-route="inicio"] .home-notice-icon {
+  display: grid;
+  width: auto;
+  height: auto;
+  background: none;
+  color: inherit;
+}
+.main[data-route="inicio"] .home-notice-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: max(12px, 0.875rem);
+  line-height: 1.35;
+}
+.main[data-route="inicio"] .home-notice-actions {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.main[data-route="inicio"] .home-notice-actions .btn {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: max(12px, 0.8125rem);
+}
+.main[data-route="inicio"] .home-notice-close {
+  grid-column: 3;
+  grid-row: 1;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+.main[data-route="inicio"] .home-notice-more {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.main .sample-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--area-finances) 10%, var(--surface));
+  box-shadow: none;
+  color: var(--ink);
+  font-size: max(12px, 0.8125rem);
+}
+.main .sample-banner .btn {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 700;
+}
+
+/* Bloco de Hábitos no Início: título no mesmo tamanho das seções, sem cartão dentro de cartão. */
+.main[data-route="inicio"] .home-primary .home-habit-checkins > .head h2 {
+  margin: 0;
+  font: 650 1.125rem/1.2 var(--font);
+  letter-spacing: -0.01em;
+}
+.main[data-route="inicio"] .home-habit-checkins > .head .btn.ghost {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+}
+.main[data-route="inicio"] .home-primary .home-habit-checkins .list > li {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.main[data-route="inicio"] .home-habit-checkins .list > li + li {
+  border-top: 1px solid var(--screen-hair);
+}
+
+/* O título ocupa o que precisa; os botões à direita encolhem e quebram linha se faltar espaço. */
+.main > .page-title.screen-head .page-title-copy {
+  flex: 1 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  gap: 4px;
+}
+.main > .page-title.screen-head .area-page-extra {
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  width: auto;
+}
+.main > .page-title.screen-head h1 {
+  font-size: 1.875rem;
+  line-height: 1.05;
+}
+/* Os botões do topo nunca quebram o texto. */
+.screen-head .area-page-extra :is(.btn, .screen-pill) {
+  flex: none;
+  white-space: nowrap;
+}
+/* No celular, um botão com nome comprido (Nova conquista, Nova lista, Lançamento, Nova conta) ou um botão ao lado
+   do olho (Calendário no Ciclo) não cabe entre o título e o avatar: o olho e o avatar ficam na linha do título,
+   e o botão desce para logo abaixo dele, alinhado à esquerda. "Nova" e "Novo" sozinhos continuam ao lado. */
+@media (width <= 700px) {
+  .main
+    > .page-title.screen-head:is(
+      :has(.area-page-extra .btn.primary),
+      :has(.area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle) ~ .btn)
+    ) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 8px;
+  }
+  .main
+    > .page-title.screen-head:is(
+      :has(.area-page-extra .btn.primary),
+      :has(.area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle) ~ .btn)
+    ):has(.area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle)) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .main
+    > .page-title.screen-head:is(
+      :has(.area-page-extra .btn.primary),
+      :has(.area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle) ~ .btn)
+    )
+    :is(.area-page-extra, .finance-page-actions, .cycle-page-actions) {
+    display: contents;
+  }
+  .main > .page-title.screen-head .area-page-extra ~ .home-account-menu,
+  .main > .page-title.screen-head:has(.area-page-extra .btn.primary) .home-account-menu {
+    grid-row: 1;
+    grid-column: -2;
+  }
+  .main
+    > .page-title.screen-head:is(
+      :has(.area-page-extra .btn.primary),
+      :has(.area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle) ~ .btn)
+    )
+    .page-title-copy {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .main
+    > .page-title.screen-head:is(
+      :has(.area-page-extra .btn.primary),
+      :has(.area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle) ~ .btn)
+    )
+    .area-page-extra
+    :is(.finance-visibility-toggle, .cycle-discreet-toggle) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .main
+    > .page-title.screen-head:is(
+      :has(.area-page-extra .btn.primary),
+      :has(.area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle) ~ .btn)
+    )
+    .area-page-extra
+    .btn {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* Em telas largas o sol não passa do tamanho do celular. */
+.home-sun-card .home-day-sun {
+  max-width: 22rem;
+  margin-inline: auto;
+}
+/* No computador o avatar já está no menu lateral, e o Início vira uma coluna só, centralizada
+   (a mesma leitura do celular, sem metade da tela vazia). */
+@media (width >= 900px) {
+  .screen-head .home-account-menu {
+    display: none;
+  }
+  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"], [data-route="planejar"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"], [data-route="planejar"]) > :not(.dlg) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  .main[data-route="inicio"] .home-dashboard,
+  .main[data-route="inicio"] .home-primary {
+    display: block;
+  }
+  .main[data-route="inicio"] .home-primary > * + * {
+    margin-top: 14px;
+  }
+}
+
+/* ---------- Peças extras comuns ---------- */
+.screen-sec-note {
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+/* Frase que interpreta o dado: faixa clara na cor da área, ícone e o número em negrito. */
+.screen-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tint-ink, var(--screen-cacau)) 12%, var(--surface));
+  color: var(--tint-ink, var(--screen-cacau));
+  font-size: 0.90625rem;
+  line-height: 1.4;
+}
+.screen-insight b {
+  font-weight: 700;
+}
+.screen-insight .ic {
+  flex: none;
+  margin-top: 1px;
+}
+.screen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(46 26 19 / 8%);
+  cursor: pointer;
+}
+.screen-pill:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Atalhos da tela (Planejar, Hábitos, Finanças): logo abaixo do título, numa faixa só que rola para o lado,
+   para as opções da tela aparecerem sem descer até o fim. */
+.screen-shortcuts {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 -20px 16px;
+  padding: 2px 20px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 20px;
+  scrollbar-width: none;
+}
+.screen-shortcuts::-webkit-scrollbar {
+  display: none;
+}
+.screen-shortcuts > .screen-pill {
+  flex: none;
+  white-space: nowrap;
+}
+/* No celular a faixa vai de borda a borda da tela, mas o primeiro atalho começa na mesma margem do título. A regra
+   geral de .main (largura 100% e margem automática) anulava a margem negativa e o recuo ficava em dobro. O espaço até a
+   próxima seção é só o espaço normal entre blocos da tela. */
+@media (width < 900px) {
+  .main .screen-shortcuts.screen-shortcuts {
+    width: auto;
+    max-width: none;
+    margin: 0 calc(-1 * var(--gut-r)) 0 calc(-1 * var(--gut-l));
+    padding: 2px var(--gut-r) 6px var(--gut-l);
+    scroll-padding-inline: var(--gut-l) var(--gut-r);
+  }
+  .fin-more + .fin-section-content #fin-panel > .fin-wallet-head:first-child {
+    margin-top: 0;
+  }
+}
+@media (width >= 900px) {
+  .screen-shortcuts {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
+
+/* ---------- Hábitos ---------- */
+.screen-head .habit-new-pill .ic {
+  color: var(--area-habits);
+}
+.main[data-route="habitos"] .habit-panel {
+  display: block;
+}
+
+/* Água: meio sol azul à esquerda, número grande à direita, três botões embaixo. */
+.main .water-card {
+  display: block;
+  padding: 18px;
+}
+.water-card-top {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.water-card-sun {
+  width: 150px;
+  color: var(--ink);
+}
+.water-card .half-sun-track {
+  stroke: color-mix(in srgb, var(--area-water) 16%, var(--surface));
+}
+.water-card-copy p {
+  margin: 0;
+}
+.water-card-cap {
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.water-card-cap:first-child {
+  margin-bottom: 4px;
+}
+.water-card-value {
+  margin-bottom: 4px;
+  font: 600 2.125rem/1 var(--font-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.water-card-value small {
+  color: var(--muted);
+  font: 500 0.9375rem var(--font);
+  letter-spacing: 0;
+}
+.water-card-cups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.water-card-cups button {
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--area-water) 14%, var(--surface));
+  color: var(--area-water);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.water-card-cups button:first-child {
+  background: var(--area-water);
+  color: var(--surface);
+}
+.water-card-cups button:focus-visible,
+.water-card-undo:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+.water-card-other {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.water-card-other input {
+  flex: 1;
+  min-width: 0;
+}
+.water-card-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Lista de hoje: ícone cheio, nome com a semana em meio-sóis e o círculo de marcar. */
+.main .habit-today {
+  display: block;
+  padding: 4px 16px;
+}
+.main .habit-today .habit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.main .habit-today .habit-line,
+.main[data-route="habitos"] .habit-today .habit-list > .habit-line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.main .habit-today .habit-line + .habit-line {
+  border-top: 1px solid var(--screen-hair);
+}
+.habit-line-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--hc);
+  color: #fff;
+}
+.habit-line.is-off .habit-line-icon {
+  opacity: 0.55;
+}
+.habit-line-menu {
+  position: relative;
+  min-width: 0;
+}
+.habit-line-menu > summary {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  cursor: pointer;
+}
+.habit-line-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.habit-line .habit-main {
+  min-width: 0;
+}
+/* Tocar no nome abre a ficha do hábito. */
+.habit-main-open {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--target-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.habit-main-open:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-control);
+}
+.habit-note-line {
+  display: flex !important;
+  gap: 4px;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.habit-note-line .ic {
+  flex: none;
+}
+.habit-line .habit-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.habit-line .habit-sub,
+.habit-line .habit-streak,
+.habit-line .habit-rest-note {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.habit-days {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.habit-days svg {
+  width: 18px;
+  height: 11px;
+}
+.habit-days .is-on {
+  fill: var(--hc);
+}
+.habit-days .is-off {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 25%, transparent);
+  stroke-width: 1.4;
+}
+.habit-days .is-today {
+  fill: none;
+  stroke: var(--hc);
+  stroke-width: 1.8;
+}
+.habit-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--hc);
+  border-radius: 50%;
+  background: none;
+  color: var(--hc);
+  cursor: pointer;
+}
+.habit-mark.is-done {
+  background: var(--hc);
+  color: #fff;
+}
+.habit-mark:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.habit-mark:focus-visible,
+.habit-line-menu > summary:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+.habit-line-menu .habit-menu-panel {
+  top: calc(100% + 6px);
+  left: 0;
+  right: auto;
+}
+.habit-line > .habit-inline-action,
+.habit-line > .habit-week {
+  grid-column: 2 / -1;
+}
+.main[data-route="habitos"] .habit-line .habit-streak,
+.main[data-route="habitos"] .habit-line .habit-sub {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+}
+
+/* ---------- Finanças ---------- */
+.fin-balance {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 4px;
+}
+.fin-balance-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.fin-balance-value {
+  margin: 0;
+  color: var(--ink);
+  font: 600 2.25rem/1.05 var(--font-display);
+  font-variation-settings: "opsz" 144, "SOFT" 30;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.fin-balance-value small {
+  font-size: 1.5rem;
+}
+/* Troca de mês da tela Mês: título de seção como "Para onde foi", com setas sem caixa à direita.
+   O saldo de cima é sempre o de hoje; o título diz de qual mês é o cartão logo abaixo. */
+.fin-month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin: 8px 2px -6px;
+}
+.main .fin-month-bar h2 {
+  min-width: 0;
+  margin: 0;
+  font: 650 1.125rem/1.2 var(--font);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.fin-month-bar h2 span {
+  color: var(--muted);
+  font-weight: 500;
+}
+.fin-month-steps {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-right: -8px;
+}
+.fin-month-today {
+  margin-right: 8px;
+  padding: 10px 4px;
+}
+.fin-month-step {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fin-month-step:active {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+@media (hover: hover) {
+  .fin-month-step:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+}
+.fin-month-step:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+.fin-eye {
+  width: 44px;
+  justify-content: center;
+  padding: 0;
+  color: var(--muted);
+}
+.main .fin-sun-card {
+  display: block;
+  padding: 18px;
+}
+.fin-sun {
+  max-width: 22rem;
+  margin: 0 auto;
+  color: var(--ink);
+  --half-sun-big: 2.25rem;
+}
+.fin-sun .half-sun-track {
+  stroke: color-mix(in srgb, var(--area-finances) 16%, var(--surface));
+}
+.fin-sun .half-sun-center {
+  inset: auto 0 14% 0;
+}
+.fin-sun .half-sun-center b {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.fin-sun .half-sun-center span {
+  margin-top: 4px;
+  opacity: 1;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.fin-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.fin-tile {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--bg);
+}
+.fin-tile.is-spent {
+  background: color-mix(in srgb, var(--area-finances) 14%, var(--surface));
+}
+.fin-tile span {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.fin-tile b {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fin-sun-hint {
+  display: block;
+  margin: 12px auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+.main .fin-lines {
+  display: block;
+  padding: 6px 16px;
+}
+.fin-lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fin-line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.fin-line + .fin-line {
+  border-top: 1px solid var(--screen-hair);
+}
+.fin-line-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.fin-line-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fin-line-sub {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.fin-bar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--screen-hair);
+}
+.fin-bar i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bg);
+}
+.fin-line-value {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fin-line-value small {
+  display: block;
+  color: var(--muted);
+  font-size: max(12px, 0.75rem);
+  font-weight: 500;
+}
+.fin-line .is-over {
+  color: var(--screen-bad);
+}
+.fin-lines-empty {
+  margin: 0;
+  padding: 14px 0;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+
+/* Topo de Finanças: contas, cartões e objetivos numa faixa que rola para o lado, logo abaixo do saldo. */
+.fin-wallet-head {
+  margin-top: 20px;
+}
+.fin-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fin-wallet > li {
+  display: flex;
+  flex: none;
+}
+@media (width < 900px) {
+  .fin-wallet {
+    flex-wrap: nowrap;
+    margin-inline: -20px;
+    padding: 2px 20px 10px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 20px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .fin-wallet::-webkit-scrollbar {
+    display: none;
+  }
+  .fin-wallet > li {
+    scroll-snap-align: start;
+  }
+}
+.fin-wallet-tile,
+.fin-wallet-card,
+.fin-wallet-add,
+.fin-goal-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 148px;
+  min-height: 116px;
+  padding: 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fin-wallet-tile:focus-visible,
+.fin-wallet-card:focus-visible,
+.fin-wallet-add:focus-visible,
+.fin-goal-tile:focus-visible,
+.fin-goal-empty:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+.fin-wallet-tile .bank-logo,
+.fin-wallet-tile .ci {
+  margin-bottom: 10px;
+}
+.fin-wallet-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fin-wallet-sub {
+  color: var(--muted);
+  font-size: max(12px, 0.75rem);
+}
+.fin-wallet-value {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fin-wallet-value.neg {
+  color: var(--screen-bad);
+}
+/* Cartão de crédito desenhado como um cartão de verdade. */
+.fin-wallet-card {
+  position: relative;
+  width: 172px;
+  overflow: hidden;
+  border-radius: 16px;
+  /* Cor do banco escolhido para o cartão (core.js, BANK_CARD_COLORS); sem banco, o tom cacau do Aurora. */
+  background: linear-gradient(135deg, var(--cc-from, #8a5440) 0%, var(--cc-to, #5a3326) 100%);
+  color: var(--cc-ink, #fff);
+}
+.fin-wallet-card::after {
+  position: absolute;
+  top: -38px;
+  right: -30px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 9%);
+  content: "";
+}
+.fin-wallet-card-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.fin-wallet-card-bank {
+  overflow: hidden;
+  font-size: max(12px, 0.75rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Chip do cartão, desenhado em CSS. */
+.fin-wallet-card-chip {
+  flex: none;
+  width: 24px;
+  height: 18px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent 45%, rgb(0 0 0 / 18%) 45% 55%, transparent 55%),
+    linear-gradient(0deg, transparent 45%, rgb(0 0 0 / 18%) 45% 55%, transparent 55%),
+    linear-gradient(135deg, #f3dc9b, #c9a24a);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+}
+.fin-wallet-card-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fin-wallet-card-label {
+  margin-top: auto;
+  color: color-mix(in srgb, currentColor 78%, transparent);
+  font-size: var(--text-xs);
+}
+.fin-wallet-card .fin-wallet-value {
+  margin-top: 0;
+  padding-top: 0;
+}
+.fin-wallet-card-foot {
+  color: color-mix(in srgb, currentColor 85%, transparent);
+  font-size: max(12px, 0.75rem);
+}
+/* Aviso num selo escuro, para ler bem sobre qualquer cor de banco. */
+.fin-wallet-card.is-alert .fin-wallet-card-foot {
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 30%);
+  color: #fff;
+  font-weight: 700;
+}
+.fin-wallet-card-bar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.fin-wallet-card-bar i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+.fin-wallet-card.is-alert .fin-wallet-card-bar i {
+  background: #ffb09c;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
+}
+/* Contas e cartões > Cartões: cada cartão abre com o cartãozinho maior, nas cores do banco. */
+.fin-wallet-card.cc-face {
+  width: 100%;
+  max-width: 340px;
+  min-height: 0;
+  aspect-ratio: 1.586;
+  padding: 18px;
+  border-radius: 18px;
+  box-shadow: var(--screen-card-shadow);
+  cursor: default;
+}
+.cc-face .fin-wallet-card-top {
+  padding-right: 40px;
+}
+.cc-face .fin-wallet-card-bank {
+  font-size: max(12px, 0.875rem);
+}
+.cc-face .fin-wallet-card-chip {
+  width: 34px;
+  height: 26px;
+  border-radius: 6px;
+}
+.cc-face-name {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cc-face-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.cc-face-foot .badge {
+  background: rgb(0 0 0 / 28%);
+  color: #fff;
+}
+.cc-face-edit.ibtn {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  color: inherit;
+}
+.fin-wallet-add {
+  width: 96px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px dashed var(--line);
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  text-align: center;
+}
+.fin-goal-tile {
+  min-height: 104px;
+}
+.fin-goal-percent {
+  margin-top: auto;
+  color: var(--area-finances);
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fin-goal-tile .fin-wallet-card-bar {
+  margin: 4px 0 6px;
+  background: color-mix(in srgb, var(--area-finances) 16%, var(--surface));
+}
+.fin-goal-tile .fin-wallet-card-bar i {
+  background: var(--area-finances);
+}
+.fin-goal-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--muted);
+  font: inherit;
+  font-size: max(12px, 0.875rem);
+  text-align: left;
+  cursor: pointer;
+}
+.fin-goal-empty span {
+  flex: 1;
+}
+.fin-goal-empty .ic:first-child {
+  color: var(--area-finances);
+}
+.fin-goals + .fin-month-bar,
+.fin-goal-empty + .fin-month-bar {
+  margin-top: 26px;
+}
+
+/* ---------- Ciclo ---------- */
+:root {
+  --cyc-period: #b4475d;
+  --cyc-period-soft: #f8dfe3;
+  --cyc-folic: #eab8bf;
+  --cyc-fertile: #5d8fb0;
+  --cyc-luteal: #c99aa6;
+}
+[data-theme="dark"] {
+  --cyc-period: #d4697e;
+  --cyc-period-soft: color-mix(in srgb, #d4697e 22%, var(--surface));
+  --cyc-folic: #b9828b;
+  --cyc-fertile: #6f9fc0;
+  --cyc-luteal: #9a7680;
+}
+.cycle-month-pill .ic {
+  color: var(--cyc-period);
+}
+.cycle-content:not(.is-month) > .cycle-workspace,
+.cycle-content:not(.is-month) > .cycle-insights-grid {
+  display: none;
+}
+.main .cycle-sun-card {
+  display: block;
+  padding: 18px;
+}
+.cycle-sun {
+  position: relative;
+  max-width: 22rem;
+  margin: 0 auto;
+}
+.cycle-sun-art {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.cycle-arc {
+  fill: none;
+  stroke-width: 14;
+}
+.cycle-arc.is-period {
+  stroke: var(--cyc-period);
+}
+.cycle-arc.is-follicular {
+  stroke: var(--cyc-folic);
+}
+.cycle-arc.is-fertile {
+  stroke: var(--cyc-fertile);
+}
+.cycle-arc.is-luteal {
+  stroke: var(--cyc-luteal);
+}
+.cycle-arc.is-tracking {
+  stroke: color-mix(in srgb, var(--cyc-period) 18%, var(--surface));
+}
+.cycle-tick {
+  fill: var(--faint, var(--muted));
+  opacity: 0.6;
+}
+.cycle-sun-halo {
+  fill: var(--surface);
+}
+.cycle-sun-dot {
+  fill: var(--cyc-period);
+}
+.cycle-sun-horizon {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cycle-sun-center {
+  position: absolute;
+  inset: auto 0 14% 0;
+  display: grid;
+  justify-items: center;
+  margin: 0;
+}
+.cycle-sun-center b {
+  color: var(--ink);
+  font: 600 2.75rem/1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.cycle-sun-center span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.cycle-sun-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: max(12px, 0.78rem);
+}
+.cycle-sun-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--c, var(--cyc-period));
+}
+.cycle-sun-legend .is-follicular {
+  --c: var(--cyc-folic);
+}
+.cycle-sun-legend .is-fertile {
+  --c: var(--cyc-fertile);
+}
+.cycle-sun-legend .is-luteal {
+  --c: var(--cyc-luteal);
+}
+.cycle-sun-legend .is-tracking {
+  --c: color-mix(in srgb, var(--cyc-period) 18%, var(--surface));
+}
+.cycle-solid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 52px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cyc-period);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cycle-sun-more {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 10px;
+}
+.cycle-sun-more button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cycle-insight {
+  --tint-ink: var(--cyc-period);
+}
+.main .cycle-week-card {
+  display: block;
+  padding: 8px;
+}
+.cycle-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.cycle-week button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--muted);
+  font-size: max(12px, 0.75rem);
+  cursor: pointer;
+}
+.cycle-week button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.cycle-week b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+.cycle-week .per b {
+  background: var(--cyc-period);
+  color: #fff;
+}
+.cycle-week .pred b {
+  border: 2px dashed var(--cyc-period);
+  color: var(--cyc-period);
+}
+.cycle-week .today {
+  background: var(--cyc-period-soft);
+  color: var(--cyc-period);
+  font-weight: 700;
+}
+.cycle-feel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.cycle-feel button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 4px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--ink);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cycle-feel .screen-dot {
+  width: 32px;
+  height: 32px;
+}
+.cycle-feel button[aria-pressed="true"] {
+  background: var(--cyc-period);
+  color: #fff;
+}
+.cycle-feel button[aria-pressed="true"] .screen-dot {
+  background: rgb(255 255 255 / 0.22);
+}
+.cycle-feel button[aria-expanded="true"] {
+  outline: 2px solid var(--cyc-period);
+  outline-offset: 2px;
+}
+.cycle-feel-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cycle-content.is-month > .cycle-workspace {
+  margin-top: 22px;
+}
+
+/* ---------- Planejar ---------- */
+.plan-new-pill .ic {
+  color: var(--area-plan, var(--screen-cacau));
+}
+.main[data-route="planejar"] .is-tasks .plan-view-tabs {
+  display: none;
+}
+.main[data-route="planejar"] .plan-week {
+  margin: 0 0 4px;
+  padding: 12px 10px 10px;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.main[data-route="planejar"] .plan-week-range {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.main[data-route="planejar"] .plan-week-day[aria-pressed="true"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--screen-cacau) 10%, var(--surface));
+}
+.main[data-route="planejar"] .plan-week-name {
+  font-size: max(12px, 0.75rem);
+}
+.main[data-route="planejar"] .plan-filter-toggle {
+  margin-top: 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  border-color: transparent;
+}
+.main[data-route="planejar"] .task-results-groups {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.main[data-route="planejar"] .task-results-groups > .plan-grp {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.main[data-route="planejar"] .task-results-groups > .plan-grp + .plan-grp {
+  border-top: 0;
+}
+.main[data-route="planejar"] .plan-grp-head {
+  margin-top: 22px;
+}
+.main[data-route="planejar"] .grp .plan-grp-head .gh {
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main[data-route="planejar"] .grp .plan-grp-head .gh.bad {
+  color: var(--screen-bad);
+}
+.main[data-route="planejar"] .plan-grp-card {
+  display: block;
+  padding: 4px 16px;
+}
+.main[data-route="planejar"] .plan-grp-card .overdue-bulk-bar {
+  padding: 12px 0 4px;
+}
+.main[data-route="planejar"] .plan-grp-card .list > li {
+  padding-block: 10px;
+}
+.main[data-route="planejar"] .plan-grp-card .list > li + li {
+  border-top: 1px solid var(--screen-hair);
+}
+.main[data-route="planejar"] .plan-grp-card .task .ttl {
+  font-size: 0.9375rem;
+}
+.main[data-route="planejar"] .plan-grp-card .meta-chip {
+  font-size: max(12px, 0.8125rem);
+}
+/* Dia escolhido na faixa da semana: o mesmo título fora do cartão e o mesmo cartão branco de "Hoje". */
+.main[data-route="planejar"] #task-results > .plan-day-list {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.main[data-route="planejar"] .plan-day-list .plan-grp-card {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+}
+.main[data-route="planejar"] .plan-day-list .google-calendar-events > li {
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.main[data-route="planejar"] .plan-day-list .google-calendar-events > li + li,
+.main[data-route="planejar"] .plan-day-list .plan-grp-card > * + :is(ul, .plan-day-add) {
+  border-top: 1px solid var(--screen-hair);
+}
+.plan-day-agenda li {
+  font-size: 0.9375rem;
+}
+.plan-day-empty {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.plan-day-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.plan-day-add:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Peças antigas no visual novo (0.7) ----------
+   As partes de baixo de Hábitos, Finanças, Ciclo e Planejar ainda usam peças antigas
+   (surface-open, abas em caixa, rótulos em maiúsculas, ícones quadrados). Aqui elas ganham o
+   mesmo cartão, título, pílula e círculo de cor das telas de exemplo, sem mudar o HTML. */
+.main :is(.surface-open:not(.plain, .cycle-start-empty), .finance-goal-focus, .finance-card-alerts) {
+  padding: 18px;
+  border: 0;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.main :is(.surface-open, .card) > .head h2,
+.main :is(.surface-open, .card) > .head > div > h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main .gh,
+.main :is(.tx-group-head, .fin-group-head, .list-head) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main .gh {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.main .tabs {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* A área de toque de 44 px de cada botão passa 3 px para cima e para baixo da fileira. Sem esse respiro, a fileira
+   também rolava na vertical, e no iPhone, ao puxar, os botões desciam dentro dela e pareciam sumir. Agora ela só
+   desliza para o lado; a margem negativa mantém o mesmo espaço entre a fileira e o resto da tela. */
+.main .tabs {
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  padding-block: 4px;
+  margin-block: -4px;
+}
+.main .tabs > .tab {
+  min-height: 38px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.main .tabs > .tab[aria-selected="true"] {
+  background: var(--screen-cacau);
+  box-shadow: none;
+  color: #fff;
+}
+.main .tabs > .tab[aria-selected="true"] :is(.plan-tab-count, .tab-count, .badge) {
+  background: rgb(255 255 255 / 0.22);
+  color: #fff;
+}
+.main .ci {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+}
+.main .ci .ic {
+  width: 18px;
+  height: 18px;
+}
+.main .list > li + li {
+  border-top-color: var(--screen-hair);
+}
+.main :is(.chip, .dchip) {
+  border-radius: 999px;
+}
+.main .btn.ghost.sm {
+  color: var(--screen-cacau);
+  font-weight: 600;
+}
+.main .bar {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--screen-hair);
+}
+
+/* ---------- Movimento (Etapa 1) ---------- */
+/* Troca de aba: a tela nova só esmaece (layout.css). Deslizar de lado fazia a tela inteira se mexer no celular. */
+
+/* Esboço da tela enquanto carrega: cartões no formato novo, pulsando devagar. */
+.main .skeleton-card {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.skeleton {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+.skeleton::after {
+  display: none;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Abertura: o meio sol sobe sobre o horizonte enquanto o app prepara o espaço. */
+.account-loading-indicator {
+  position: relative;
+  width: 96px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 0;
+  background: none;
+  animation: none;
+}
+.account-loading-indicator::before {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  border-radius: 50%;
+  background: var(--screen-cacau, #7e4c38);
+  content: "";
+  transform: translateY(70%);
+  animation: sun-rise 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) infinite alternate;
+}
+.account-loading-indicator::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  content: "";
+}
+@keyframes sun-rise {
+  to {
+    transform: translateY(30%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .account-loading-indicator::before {
+    animation: none;
+  }
+  .account-loading-indicator::before {
+    transform: translateY(30%);
+  }
+}
+:root[data-motion="reduce"] .skeleton,
+:root[data-motion="reduce"] .account-loading-indicator::before {
+  animation: none;
+}
+:root[data-motion="reduce"] .account-loading-indicator::before {
+  transform: translateY(30%);
+}
+
+/* Céu da hora: um tom suave no topo de todas as telas, que muda com a parte do dia. */
+:root {
+  --sky-tint: transparent;
+}
+:root[data-daypart="madrugada"] {
+  --sky-tint: color-mix(in srgb, #5b6a96 16%, transparent);
+}
+:root[data-daypart="manha"] {
+  --sky-tint: color-mix(in srgb, #e8a27c 20%, transparent);
+}
+:root[data-daypart="tarde"] {
+  --sky-tint: color-mix(in srgb, #e9c27a 18%, transparent);
+}
+:root[data-daypart="noite"] {
+  --sky-tint: color-mix(in srgb, #8a5a6e 18%, transparent);
+}
+/* O tom fica no fundo da página toda (html), que vai por baixo da barra de status e da área segura do iPhone, e a cor
+   da barra de status (theme-color) é a do topo desse tom: o fundo do app chega à borda sem faixa nem linha. */
+:root:has(.app > .main) {
+  --sky-top: color-mix(in srgb, var(--sky-tint), var(--bg));
+  background-image: linear-gradient(to bottom, var(--sky-tint), transparent calc(260px + env(safe-area-inset-top, 0px)));
+  background-repeat: no-repeat;
+}
+:root[data-daypart="madrugada"]:has(.app > .main) {
+  --sky-top: color-mix(in srgb, #5b6a96 16%, var(--bg));
+}
+:root[data-daypart="manha"]:has(.app > .main) {
+  --sky-top: color-mix(in srgb, #e8a27c 20%, var(--bg));
+}
+:root[data-daypart="tarde"]:has(.app > .main) {
+  --sky-top: color-mix(in srgb, #e9c27a 18%, var(--bg));
+}
+:root[data-daypart="noite"]:has(.app > .main) {
+  --sky-top: color-mix(in srgb, #8a5a6e 18%, var(--bg));
+}
+body:has(.app > .main) {
+  background: transparent;
+}
+@media (width < 900px) {
+  /* No celular o .main já soma a área segura de cima; sem isso a página descia duas vezes. */
+  :root:has(.app > .main) {
+    padding-top: 0;
+  }
+}
+:root[data-contrast="more"]:has(.app > .main) {
+  --sky-top: var(--bg);
+  background-image: none;
+}
+
+/* ---------- Menu lateral no computador (Etapa 2) ---------- */
+@media (width >= 900px) {
+  .app {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 0;
+  }
+  :root .app > .topbar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    margin: 0;
+    padding: 28px 16px 20px;
+    border: 0;
+    border-right: 1px solid var(--screen-hair);
+    background: var(--surface);
+  }
+  .app > .main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .app > .app-footer {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  :root .app > .topbar > .brand {
+    order: 0;
+    padding: 0 10px;
+  }
+  /* O "+ Adicionar" fica fixo no menu, logo abaixo do logo. */
+  .capture-fab {
+    top: 88px;
+    right: auto;
+    bottom: auto;
+    left: 16px;
+    z-index: calc(var(--z-header, 50) + 1);
+    width: 208px;
+    justify-content: flex-start;
+    box-shadow: none;
+  }
+  :root .app > .topbar > .nav {
+    order: 1;
+    width: auto;
+    max-width: none;
+    overflow: visible;
+    mask-image: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin: 72px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .app > .topbar .nav :is(.nav-item, a) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 14px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .app > .topbar .nav :is(.nav-item, a)[aria-current="page"] {
+    background: color-mix(in srgb, var(--screen-cacau) 12%, var(--surface));
+    color: var(--screen-cacau);
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    background: none;
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni .ic {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    stroke: none;
+  }
+  :root .app > .topbar > .header-actions {
+    order: 2;
+    justify-content: flex-start;
+    gap: 6px;
+    margin-top: auto;
+    padding: 0 4px;
+  }
+}
+
+/* Ponto dourado: item que mudou aqui e ainda não foi enviado para a nuvem. */
+.unsynced-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #c99a3a;
+  vertical-align: middle;
+}
+
+/* Menu lateral: logo, "+ Adicionar", abas e ícones de baixo na mesma coluna (14 px da borda do item). */
+@media (width >= 900px) {
+  :root .app > .topbar {
+    padding: 24px 14px 16px;
+  }
+  :root .app > .topbar > .brand {
+    min-height: 48px;
+    padding: 0 14px;
+  }
+  .capture-fab {
+    top: 84px;
+    left: 14px;
+    width: 212px;
+    height: 48px;
+    padding: 0 14px;
+    gap: 14px;
+    border-radius: 14px;
+    font-size: 0.9375rem;
+  }
+  .capture-fab .ic {
+    width: 22px;
+    height: 22px;
+  }
+  :root .app > .topbar > .nav {
+    margin-top: 76px;
+    gap: 2px;
+  }
+  .app > .topbar .nav :is(.nav-item, a) {
+    gap: 14px;
+    min-height: 46px;
+    padding: 0 14px;
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni,
+  .app > .topbar .nav :is(.nav-item, a) .ni .ic {
+    width: 22px;
+    height: 22px;
+  }
+  .app > .topbar .nav :is(.tab-label-group, .tab-label) {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  :root .app > .topbar > .header-actions {
+    justify-content: space-between;
+    padding: 12px 6px 0;
+    border-top: 1px solid var(--screen-hair);
+  }
+  :root .app > .topbar > .header-actions .iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Hábitos: momento do dia, botão "+1" da quantidade e tipo no formulário (Etapa 5). */
+.habit-moment-title {
+  margin: 18px 4px 8px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.habit-moment-title:first-child {
+  margin-top: 4px;
+}
+.habit-mark.habit-count-add {
+  font: 700 max(12px, 0.875rem)/1 var(--font-body, inherit);
+  color: var(--hc, var(--accent));
+  border: 2px solid currentColor;
+  background: transparent;
+}
+.habit-kind .seg {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.habit-kind-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.habit-kind-option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--screen-hair, var(--border));
+  cursor: pointer;
+}
+.habit-kind-option input:checked + span {
+  background: var(--screen-cacau);
+  border-color: transparent;
+  color: #fff;
+}
+.habit-kind-option input:focus-visible + span {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+.habit-target-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Tela do hábito (folha). */
+.hd-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hd-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--hc);
+  color: #fff;
+  flex: none;
+}
+.hd-icon .ic {
+  fill: currentColor;
+}
+.hd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0 12px;
+}
+.hd-stat {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--bg);
+  text-align: center;
+}
+.hd-stat b {
+  font: 600 1.75rem/1.1 var(--font-display);
+}
+.hd-stat span {
+  font-size: max(12px, 0.8125rem);
+  color: var(--muted);
+}
+.hd-today {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.hd-month {
+  padding: 14px 12px;
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--screen-hair);
+}
+.hd-week,
+.hd-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.hd-week span {
+  font-size: max(12px, 0.75rem);
+  color: var(--muted);
+}
+.hd-cell {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 4px 0;
+}
+.hd-cell svg {
+  width: 26px;
+  height: 15px;
+}
+.hd-cell path {
+  fill: var(--screen-hair);
+}
+.hd-cell.is-on path {
+  fill: var(--hc);
+}
+.hd-cell.is-off path {
+  fill: none;
+  stroke: var(--hc);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.hd-cell.is-open path {
+  fill: none;
+  stroke: var(--hc);
+  stroke-width: 1.5;
+}
+.hd-cell.is-skip path,
+.hd-cell.is-none path,
+.hd-cell.is-future path {
+  opacity: 0.45;
+}
+.hd-cell small {
+  font-size: max(12px, 0.75rem);
+  color: var(--muted);
+}
+.hd-cell.is-today small {
+  color: var(--text);
+  font-weight: 700;
+}
+.hd-discovery {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: max(12px, 0.875rem);
+}
+
+/* Ficha do hábito: dias tocáveis, desafio, anotação. */
+button.hd-cell {
+  position: relative;
+  min-height: var(--target-size);
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button.hd-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+span.hd-cell {
+  position: relative;
+}
+.hd-cell.is-slip path {
+  fill: none;
+  stroke: var(--danger, #c4564a);
+  stroke-width: 1.5;
+}
+.hd-note-dot {
+  position: absolute;
+  top: 2px;
+  right: 18%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.hd-week span {
+  text-transform: lowercase;
+}
+.hd-hint {
+  margin: 8px 0 0;
+  text-align: center;
+}
+.hd-challenge {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.hd-challenge p {
+  margin: 0;
+}
+.hd-challenge-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--accent) var(--p),
+    var(--screen-hair) var(--p)
+  );
+}
+.hd-challenge-actions,
+.hd-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hd-quick {
+  margin-top: 12px;
+}
+.hd-note-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.hd-note-form textarea {
+  resize: vertical;
+}
+.hd-note-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hd-notes {
+  margin-top: 14px;
+}
+.hd-notes h3 {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.hd-notes ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hd-notes li {
+  display: flex;
+  gap: 8px;
+  font-size: max(12px, 0.875rem);
+}
+.hd-notes li b {
+  flex: none;
+  font-weight: 600;
+}
+
+/* Bloco Corpo (Hábitos). */
+.habit-body {
+  display: grid;
+  gap: 12px;
+}
+.habit-body-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.habit-body-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--screen-cacau);
+  color: #fff;
+  flex: none;
+}
+.habit-body-value {
+  margin: 0;
+  font: 600 1.75rem/1.1 var(--font-display);
+}
+.habit-body-value small {
+  font: 500 0.875rem var(--font-body, inherit);
+  color: var(--muted);
+}
+.habit-body-goal {
+  margin: 0;
+  font-size: max(12px, 0.875rem);
+}
+.habit-body .screen-pill {
+  justify-self: start;
+}
+
+/* Arrumar o Início: alça de arrastar os blocos. */
+.home-drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+.home-layout-item.is-dragging {
+  position: relative;
+  z-index: 2;
+  box-shadow: var(--screen-card-shadow);
+  background: var(--surface, #fff);
+  cursor: grabbing;
+}
+.home-layout-item.is-drop-before {
+  box-shadow: 0 -3px 0 var(--screen-cacau);
+}
+.home-layout-item.is-drop-after {
+  box-shadow: 0 3px 0 var(--screen-cacau);
+}
+
+/* Ajustes no celular: dentro de um item, o título grande já é o nome dele; o mesmo título no primeiro cartão some
+   (continua para leitores de tela). Ícones da lista em círculos suaves, como nas outras telas. */
+@media (width < 900px) {
+  .main[data-route="config"] .settings-layout.has-section .settings-content > .settings-section-card:first-of-type
+    > .settings-section-heading h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+.main[data-route="config"] .settings-menu .settings-link .ic,
+.main[data-route="config"] .settings-menu .settings-link > svg:first-child {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--screen-cacau) 12%, transparent);
+  color: var(--screen-cacau);
+}
+
+/* Estado vazio dentro de um cartão (ex.: Lixeira vazia): sem caixa dentro da caixa, botão do tamanho do texto. */
+.card .empty-state.settings-trash-empty,
+.settings-section-card .empty-state {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.settings-section-card .empty-state .btn {
+  width: auto;
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* Pomodoro: o tempo dentro de um meio sol que enche durante a rodada. */
+.pomodoro-sun {
+  position: relative;
+  width: min(300px, 80vw);
+  margin: 8px auto 4px;
+}
+.pomodoro-sun svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pomodoro-sun-track,
+.pomodoro-sun-arc {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.pomodoro-sun-track {
+  stroke: var(--screen-hair);
+}
+.pomodoro-sun-arc {
+  stroke: var(--screen-cacau);
+  transition: stroke-dashoffset 0.5s linear;
+}
+.pomodoro[data-mode="short"] .pomodoro-sun-arc,
+.pomodoro[data-mode="long"] .pomodoro-sun-arc {
+  stroke: #6f9a7a;
+}
+.pomodoro-sun-line {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.pomodoro-sun .pomodoro-clock {
+  position: absolute;
+  inset: auto 0 18px;
+  margin: 0;
+  font-size: clamp(3rem, 16vw, 4.25rem);
+  line-height: 1;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pomodoro-sun-arc {
+    transition: none;
+  }
+}
+
+/* Listas compartilhadas (Etapa 4). */
+.shared-lists {
+  display: grid;
+  gap: 14px;
+}
+.shared-lists-empty {
+  display: grid;
+  gap: 8px;
+}
+.shared-lists-empty h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.shared-lists-empty p {
+  margin: 0;
+  color: var(--muted);
+}
+.shared-list {
+  display: grid;
+  gap: 12px;
+  border-top: 4px solid var(--list-c, var(--screen-cacau));
+}
+.shared-list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shared-list-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.shared-list-head p {
+  margin: 2px 0 0;
+}
+.shared-list-items {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shared-list-items li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--screen-hair);
+}
+.shared-list-items li:last-child {
+  border-bottom: 0;
+}
+.shared-item-check {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--list-c, var(--screen-cacau));
+  background: transparent;
+  color: #fff;
+}
+.shared-list-items li.is-done .shared-item-check {
+  background: var(--list-c, var(--screen-cacau));
+}
+.shared-list-items li.is-done .shared-item-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.shared-item-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.btn.is-danger {
+  color: var(--screen-bad, #b3261e);
+}
+.list-shared-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: max(12px, 0.8125rem);
+  color: var(--muted);
+}
+.share-role .seg {
+  display: flex;
+  gap: 6px;
+}
+.share-link {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.share-link input {
+  width: 100%;
+  font-size: max(12px, 0.8125rem);
+}
+.share-members {
+  margin-top: 12px;
+}
+.share-members h3 {
+  margin: 0 0 6px;
+  font-size: 0.9375rem;
+}
+.share-members ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+.share-members li span {
+  display: grid;
+}
+.share-members li small {
+  color: var(--muted);
+}
+.shared-list-add input {
+  min-width: 0;
+  min-height: var(--control-sm);
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+}
+.shared-list-add input:focus,
+.shared-list-add input:focus-visible {
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+.share-role {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.share-role legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+}
+
+/* Finanças em Mês e Planos (Etapa 6). */
+.finance-installment-suns {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finance-installment-suns .finance-installment-plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+.finance-installment-sun {
+  width: 84px;
+  flex: none;
+  margin: 0;
+}
+.finance-installment-plan .grow {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.finance-installment-plan small {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.finance-fixed-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finance-fixed-suggest li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: start;
+}
+.finance-fixed-suggest-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--screen-cacau);
+  color: #fff;
+}
+.finance-fixed-suggest .grow {
+  display: grid;
+  gap: 2px;
+}
+.finance-fixed-suggest .grow small {
+  color: var(--muted);
+}
+.finance-fixed-suggest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 2;
+}
+.finance-month-budget-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.finance-month-budget-form .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.finance-month-budget-form input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+/* No celular, Salvar e Tirar descem para baixo do campo, à esquerda, longe do "+" que flutua no canto. */
+@media (width <= 700px) {
+  .finance-month-budget-form input {
+    flex-basis: 100%;
+  }
+}
+.finance-budget-passed .screen-sec-link {
+  margin-inline-start: auto;
+}
+
+/* Ajustes: 14 px entre os cartões, como nas outras telas. A lista da Ajuda não tinha display e os cartões
+   ficavam colados; no celular o cartão usa os mesmos 18 px de respiro das outras telas. */
+.main[data-route="config"] .settings-content,
+.main[data-route="config"] .profile-settings-container,
+.main[data-route="config"] .settings-account-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (width < 900px) {
+  .main[data-route="config"] {
+    --settings-card-padding: 18px;
+  }
+}
+
+/* Perguntas comuns na Ajuda: alinhadas à borda do cartão, uma linha por pergunta, como em Como funciona. */
+.main[data-route="config"] .help-settings .account-resources-card .footer-faq-content {
+  gap: 0;
+  padding: 0;
+}
+.main[data-route="config"] .help-settings .account-resources-card .footer-faq-content > details {
+  padding-top: 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.main[data-route="config"] .help-settings .account-resources-card .footer-faq-content > details > summary {
+  min-height: 48px;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+.main[data-route="config"] .help-settings .account-resources-card .footer-faq-content p {
+  margin: 0;
+  padding: 0 0 12px;
+}
+
+/* Finanças: mês que começa no dia do salário. O período aparece embaixo do nome do mês. */
+.main .fin-month-bar h2 .fin-month-range {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 500 var(--text-xs) / 1.3 var(--font);
+  letter-spacing: 0;
+}
+.finance-month-start {
+  display: grid;
+  gap: 10px;
+}
+.finance-month-start p {
+  margin: 0;
+}
+.finance-month-start-select {
+  max-width: 16rem;
+}
+
+/* Objetivo do Ciclo: escolha, cartões de cada objetivo e cartela da pílula. */
+.cycle-goal-body { display:grid; gap:var(--space-4); margin-top:var(--space-4); padding-top:var(--space-4); border-top:1px solid var(--line); }
+.cycle-goal-options { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
+.cycle-goal-option { display:grid; align-content:start; gap:2px; min-height:48px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.cycle-goal-option small { color:var(--muted); font-size:var(--text-xs); }
+.cycle-goal-option[aria-pressed="true"] { border-color:var(--cyc-period); box-shadow:inset 0 0 0 1px var(--cyc-period); }
+.cycle-goal-sub { display:grid; gap:8px; }
+.cycle-goal-sub h3 { margin:0; font-size:var(--text-md); }
+.cycle-goal-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; }
+.cycle-goal-form .field { display:grid; gap:4px; flex:1 1 140px; margin:0; }
+.cycle-goal-form .field.is-wide { flex-basis:100%; }
+.cycle-goal-form .field span { color:var(--muted); font-size:var(--text-xs); }
+.cycle-goal-list { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.cycle-goal-list li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); }
+.cycle-goal-list li span { display:grid; gap:2px; }
+.cycle-goal-list li small { color:var(--muted); font-size:var(--text-xs); }
+.cycle-goal-list li.is-past { opacity:.65; }
+.cycle-goal-main { display:grid; gap:10px; }
+.cycle-goal-main h2 { margin:0; }
+.cycle-goal-main p { margin:0; }
+.cycle-goal-bar { height:8px; overflow:hidden; border-radius:999px; background:var(--line); }
+.cycle-goal-bar i { display:block; height:100%; border-radius:inherit; background:var(--cyc-period); }
+.cycle-goal-next { display:flex; align-items:center; gap:6px; }
+.cycle-goal-day { color:var(--muted); font-size:var(--text-sm); }
+.cycle-goal-tests { display:grid; gap:6px; }
+.cycle-goal-times { display:flex; flex-wrap:wrap; gap:6px; }
+.cycle-goal-times .chip { display:inline-flex; align-items:center; gap:4px; }
+.cycle-goal-x { display:inline-grid; place-items:center; min-width:24px; min-height:24px; padding:0; border:0; background:none; color:var(--muted); cursor:pointer; }
+.cycle-goal-actions { flex-wrap:wrap; align-items:center; gap:10px; }
+.cycle-goal-inline { display:flex; align-items:center; gap:6px; }
+.cycle-pill-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.cycle-pill-card h2 { margin:0 0 2px; font-size:var(--text-md); }
+.cycle-pill-card p { margin:0; color:var(--muted); }
+.cycle-positive-note { flex-wrap:wrap; }
+.cycle-positive-note .row { flex-basis:100%; gap:8px; }
+
+/* Finanças: código do boleto, "Vai voltar" e saldo do investimento por mês */
+.fin-line .fin-copy-code {
+  margin-left: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+}
+.fin-line .btn.sm.ghost[data-action='fin-back-done'] {
+  margin-left: 8px;
+  min-height: 36px;
+}
+.fin-lines-total {
+  margin: 0 0 8px;
+}
+.investment-history {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.investment-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.investment-history small {
+  font-size: 12px;
+  margin-left: 4px;
+}
+.investment-history .is-pos {
+  color: var(--ok);
+}
+.investment-history .is-neg {
+  color: var(--bad);
+}
+
+/* ---------- Computador: menu lateral recolhível e telas que usam a largura ---------- */
+.nav-collapse-toggle {
+  display: none;
+}
+@media (width >= 900px) {
+  :root .app > .topbar > .nav-collapse-toggle {
+    display: grid;
+    position: absolute;
+    top: 30px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 10px;
+    color: var(--muted);
+  }
+  .app {
+    transition: grid-template-columns var(--duration-base, 200ms) var(--ease-standard, ease);
+  }
+  /* Recolhido: só os ícones, com o nome de cada área ao passar o mouse; o "+" vira um botão redondo. */
+  .app.is-nav-collapsed {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  :root .app.is-nav-collapsed > .topbar {
+    align-items: center;
+    padding-inline: 12px;
+  }
+  :root .app.is-nav-collapsed > .topbar > .brand .wordmark,
+  .app.is-nav-collapsed > .topbar .nav :is(.nav-item, a) .tab-label-group,
+  .app.is-nav-collapsed > .topbar .nav :is(.nav-item, a) > span:not(.ni),
+  .app.is-nav-collapsed .capture-fab .capture-fab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  :root .app.is-nav-collapsed > .topbar > .brand {
+    padding: 0;
+  }
+  :root .app.is-nav-collapsed > .topbar > .nav-collapse-toggle {
+    position: static;
+    margin-top: 10px;
+  }
+  :root .app.is-nav-collapsed > .topbar > .nav {
+    margin-top: 76px;
+  }
+  .app.is-nav-collapsed > .topbar .nav :is(.nav-item, a) {
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+  }
+  .app.is-nav-collapsed .capture-fab {
+    left: 14px;
+    width: 48px;
+    justify-content: center;
+    padding: 0;
+  }
+  :root .app.is-nav-collapsed > .topbar > .header-actions {
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+  }
+}
+/* Telas largas: o conteúdo deixa de ser uma coluna estreita no meio e passa a usar a largura, com os cartões em duas
+   colunas no Início, em Finanças e em Hábitos. O Planejar fica um pouco mais estreito, para a lista não esticar. */
+@media (width >= 1200px) {
+  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"]) > :not(.dlg) {
+    max-width: 72rem;
+  }
+  .main[data-route="planejar"] > :not(.dlg) {
+    max-width: 56rem;
+  }
+  .main[data-route="inicio"] .home-primary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px;
+  }
+  .main[data-route="inicio"] .home-primary > * + * {
+    margin-top: 0;
+  }
+  .main[data-route="inicio"] .home-primary > :first-child {
+    grid-column: 1 / -1;
+  }
+  .main[data-route="financas"] .fin-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-5);
+  }
+  .main[data-route="habitos"] .habit-today .habit-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+  }
+  .main[data-route="habitos"] .habit-idea-grid,
+  .main[data-route="habitos"] .habit-idea-categories.is-preview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width >= 1600px) {
+  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"]) > :not(.dlg) {
+    max-width: 84rem;
+  }
+  .main[data-route="inicio"] .home-primary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.habit-challenge-line.is-ended {
+  color: var(--accent-ink, var(--accent));
+  font-weight: 600;
+}

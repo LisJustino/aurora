@@ -1,3 +1,5 @@
+import { financeMonthDays, inFinanceMonth } from './period.js';
+
 export const isPaid = (transaction) => transaction.paid !== false;
 export const isCreditAccount = (account) => account && account.type === 'credit';
 
@@ -148,9 +150,9 @@ export function savingsRatePercent(incomeCents, expenseCents) {
   return incomeCents > 0 ? Math.round(((incomeCents - expenseCents) / incomeCents) * 100) : null;
 }
 
-export function monthStats(transactions, month, accountForId) {
+export function monthStats(transactions, month, accountForId, startDay = 1) {
   const monthTransactions = transactions.filter(
-    (transaction) => transaction.date.startsWith(month) && transaction.type !== 'tr',
+    (transaction) => inFinanceMonth(transaction.date, month, startDay) && transaction.type !== 'tr',
   );
   const sum = (predicate) =>
     monthTransactions.filter(predicate).reduce((total, transaction) => total + transaction.cents, 0);
@@ -172,16 +174,18 @@ export function monthStats(transactions, month, accountForId) {
   };
 }
 
-export function reportTransactions(transactions, month, accountForId, basis = 'competence') {
+export function reportTransactions(transactions, month, accountForId, basis = 'competence', startDay = 1) {
   if (basis === 'competence') {
-    return transactions.filter((transaction) => transaction.date.startsWith(month) && transaction.type !== 'tr');
+    return transactions.filter(
+      (transaction) => inFinanceMonth(transaction.date, month, startDay) && transaction.type !== 'tr',
+    );
   }
   if (basis !== 'cash') return [];
 
   return transactions.flatMap((transaction) => {
     if (!isPaid(transaction)) return [];
     const date = transaction.settledDate || transaction.date;
-    if (!date.startsWith(month)) return [];
+    if (!inFinanceMonth(date, month, startDay)) return [];
 
     if (transaction.type === 'in' || transaction.type === 'out') {
       if (isCreditAccount(accountForId(transaction.accountId))) return [];
@@ -203,8 +207,13 @@ export function reportTransactions(transactions, month, accountForId, basis = 'c
   });
 }
 
-export function reportMonthStats(transactions, month, accountForId, basis = 'competence') {
-  return monthStats(reportTransactions(transactions, month, accountForId, basis), month, accountForId);
+export function reportMonthStats(transactions, month, accountForId, basis = 'competence', startDay = 1) {
+  return monthStats(
+    reportTransactions(transactions, month, accountForId, basis, startDay),
+    month,
+    accountForId,
+    startDay,
+  );
 }
 
 export function byCategory(transactions, kind) {
@@ -217,9 +226,9 @@ export function byCategory(transactions, kind) {
   return [...totals.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-export function expenseBudgetByCategory(transactions, month, asOfDate) {
+export function expenseBudgetByCategory(transactions, month, asOfDate, startDay = 1) {
   const expenses = transactions.filter(
-    (transaction) => transaction.type === 'out' && transaction.date.startsWith(month),
+    (transaction) => transaction.type === 'out' && inFinanceMonth(transaction.date, month, startDay),
   );
   return {
     total: byCategory(expenses, 'out'),
@@ -234,15 +243,12 @@ export function expenseBudgetByCategory(transactions, month, asOfDate) {
   };
 }
 
-export function dailyBudgetRoom(budgets, transactions, month, asOfDate) {
-  const spentByCategory = new Map(expenseBudgetByCategory(transactions, month, asOfDate).total);
+export function dailyBudgetRoom(budgets, transactions, month, asOfDate, startDay = 1) {
+  const spentByCategory = new Map(expenseBudgetByCategory(transactions, month, asOfDate, startDay).total);
   const limited = Object.entries(budgets || {}).filter(([, budget]) => budget?.cents > 0);
   const limitCents = limited.reduce((sum, [, budget]) => sum + budget.cents, 0);
   const spentCents = limited.reduce((sum, [category]) => sum + (spentByCategory.get(category) || 0), 0);
-  const [year, monthNumber] = month.split('-').map(Number);
-  const monthDays = new Date(year, monthNumber, 0).getDate();
-  const currentMonth = asOfDate.startsWith(month);
-  const daysLeft = currentMonth ? monthDays - Number(asOfDate.slice(8, 10)) + 1 : 0;
+  const daysLeft = financeMonthDays(month, startDay, asOfDate).left;
   return {
     hasLimits: limited.length > 0,
     limitCents,
@@ -254,8 +260,8 @@ export function dailyBudgetRoom(budgets, transactions, month, asOfDate) {
   };
 }
 
-export function monthlyCloseSummary(transactions, month, accountForId) {
-  const summary = monthStats(transactions, month, accountForId);
+export function monthlyCloseSummary(transactions, month, accountForId, startDay = 1) {
+  const summary = monthStats(transactions, month, accountForId, startDay);
   const pending = summary.tx.filter(
     (transaction) => !isPaid(transaction) && !isCreditAccount(accountForId(transaction.accountId)),
   );

@@ -28,6 +28,16 @@ assert.equal(await readOfflinePending('user-b'), null);
 await clearOfflinePending('user-a');
 assert.equal(await readOfflinePending('user-a'), null);
 
+// Política de Privacidade: a fila vive só na memória. Nada de IndexedDB, e a cópia que versões antigas
+// deixaram no aparelho é apagada.
+{
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/js/data/offline-queue.js', import.meta.url), 'utf8');
+  assert.ok(!source.includes('indexedDB.open'), 'a fila offline não pode abrir banco no aparelho');
+  assert.ok(!/\.put\(/.test(source), 'a fila offline não pode gravar no aparelho');
+  assert.ok(source.includes("deleteDatabase(LEGACY_DB_NAME)"), 'a cópia antiga precisa ser apagada');
+}
+
 // Regressão de Persist.flush() e loadAccountData(): falha transitória não reverte S
 // nem perde edições seguintes, e conflito offline não sobrescreve dados mais novos da nuvem.
 globalThis.window = {

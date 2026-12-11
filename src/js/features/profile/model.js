@@ -1,4 +1,4 @@
-import { normalizePaletteId } from '../appearance/palettes.js';
+import { normalizePaletteId, PALETTES } from '../appearance/palettes.js';
 import { isProfileAvatarImageData } from './avatar-image.js';
 
 export const PROFILE_SEX_OPTIONS = Object.freeze([
@@ -22,14 +22,10 @@ export const PROFILE_AVATARS = Object.freeze([
   Object.freeze(['moon', 'Lua']),
 ]);
 
-// As mesmas cinco cores da marca; cores antigas passam para a mais próxima.
-export const PROFILE_AVATAR_COLORS = Object.freeze([
-  Object.freeze(['rose', 'Cacau']),
-  Object.freeze(['blush', 'Rosé']),
-  Object.freeze(['sage', 'Sálvia']),
-  Object.freeze(['ocean', 'Oceano']),
-  Object.freeze(['plum', 'Ameixa']),
-]);
+// As mesmas cores prontas da marca; cores antigas passam para a mais próxima.
+export const PROFILE_AVATAR_COLORS = Object.freeze(
+  Object.entries(PALETTES).map(([id, [name]]) => Object.freeze([id, name])),
+);
 
 export const PROFILE_GREETING_STYLES = Object.freeze([
   Object.freeze(['dynamic', 'Variável']),

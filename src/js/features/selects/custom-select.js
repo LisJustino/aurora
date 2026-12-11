@@ -164,6 +164,12 @@ function positionMenu(control) {
   const viewportWidth = viewport?.width || window.innerWidth;
   const margin = 12;
   const gap = 6;
+  // A lista tem pelo menos a largura do botão e cresce até caber a opção mais longa numa linha
+  // (um ano com o check não quebra em "202 / 6"), sem passar da tela.
+  control.menu.style.width = 'max-content';
+  const naturalWidth = Math.ceil(control.menu.getBoundingClientRect().width);
+  const width = Math.min(Math.max(rect.width, naturalWidth), viewportWidth - margin * 2);
+  control.menu.style.width = `${width}px`;
   const availableBelow = Math.max(0, viewportTop + viewportHeight - rect.bottom - gap - margin);
   const availableAbove = Math.max(0, rect.top - viewportTop - gap - margin);
   const maxMenuHeight =
@@ -174,14 +180,12 @@ function positionMenu(control) {
   const openBelow = availableBelow >= Math.min(desiredHeight, 160) || availableBelow >= availableAbove;
   const availableHeight = openBelow ? availableBelow : availableAbove;
   const maxHeight = Math.max(0, Math.min(maxMenuHeight, availableHeight));
-  const width = Math.min(rect.width, viewportWidth - margin * 2);
   const left = Math.max(margin, Math.min(rect.left, viewportWidth - margin - width));
   const height = Math.min(control.menu.scrollHeight, maxHeight);
   const top = openBelow ? rect.bottom + gap : rect.top - gap - height;
 
   control.menu.style.left = `${left}px`;
   control.menu.style.top = `${Math.max(viewportTop + margin, top)}px`;
-  control.menu.style.width = `${width}px`;
   control.menu.style.maxHeight = `${maxHeight}px`;
 }
 

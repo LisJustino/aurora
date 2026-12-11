@@ -2,11 +2,14 @@ import { esc, h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { shortDate, today } from '../utils/dates.js';
 import { installmentSummary as summarizeInstallments } from '../features/finance/calculations.js';
+import { installmentLabel } from '../features/finance/month-plans.js';
+import { halfSun } from '../utils/half-sun.js';
 import { extractFinanceTags, stripFinanceTags } from '../features/finance/quick-entry.js';
-import { BANKS, OTHER_BANK, plural } from './core.js';
+import { BANKS, OTHER_BANK } from './core.js';
 import { areaEmpty, brl, cap, expenseTitle, money, tabLabel } from './shell.js';
 import { S, ui } from './state.js';
 import { catMeta, ACC_ICON, isPaid, isCredit, accById, accName, ymLabel } from './finance-view-base.js';
+import { thisFinMonth } from './finance-period.js';
 
 // Finanças: gráfico de rosca, linhas de lançamento, parcelas, navegação e abas
 export function donut(items, total, label) {
@@ -43,14 +46,37 @@ export function finRow(t, { showDate = false } = {}) {
     paid = isPaid(t),
     tr = t.type === 'tr';
   const installment = !!t.groupId && !t.recId;
-  const sub = tr
+  // Compra parcelada: a linha diz qual parcela é ("Parcela 3 de 10"), sem o "(3/10)" no nome.
+  const parcel = installment
+    ? installmentLabel(summarizeInstallments(S.finance.tx, t.id, accById, today().slice(0, 7)))
+    : '';
+  // Linha compacta em três níveis: nome e valor; data, conta e parcela; categoria, detalhes e situação.
+  const accountText = tr
     ? h`<span class="user-value">${accName(t.accountId)} → ${accName(t.toAccountId)}</span>`
-    : h`<span class="expense-name">${expenseTitle(t.category)}</span> · <span
-      class="user-value">${accName(t.accountId)}</span>`;
+    : h`<span class="user-value">${accName(t.accountId)}</span>`;
   const rawTitle =
     t.type === 'out' ? expenseTitle(t.desc || t.category) : t.desc || (tr ? 'Transferência' : t.category);
   const tags = extractFinanceTags(t.desc);
-  const title = stripFinanceTags(rawTitle) || (t.type === 'out' ? expenseTitle(t.category) : t.category) || rawTitle;
+  const cleanTitle =
+    stripFinanceTags(rawTitle) || (t.type === 'out' ? expenseTitle(t.category) : t.category) || rawTitle;
+  const title = parcel ? cleanTitle.replace(/\s*\(\d+\/\d+\)$/, '') : cleanTitle;
+  const details = [
+    tr ? '' : h`<span class="expense-name">${expenseTitle(t.category)}</span>`,
+    paid && t.settledDate && t.settledDate !== t.date
+      ? `${t.type === 'in' ? 'recebido' : 'pago'} em ${shortDate(t.settledDate)}`
+      : '',
+    (t.type === 'out' || t.invoiceInstallment) && t.interestCents != null
+      ? t.interestCents === 0
+        ? 'Sem juros'
+        : h`Juros ${money(t.interestCents)}`
+      : '',
+    t.type === 'out' && t.anticipatedDate ? `Antecipada em ${shortDate(t.anticipatedDate)}` : '',
+    t.type === 'out' && t.back
+      ? t.back.done
+        ? 'Já voltou'
+        : h`Voltam ${money(t.back.cents)}${t.back.from ? h` de <span class="user-value">${t.back.from}</span>` : ''}`
+      : '',
+  ].filter(Boolean);
   const canToggle = t.invoiceInstallment || (!tr && !isCredit(acc));
   const paymentAction = t.invoiceInstallment
     ? paid
@@ -62,21 +88,23 @@ export function finRow(t, { showDate = false } = {}) {
   return h`<li class="fr ${paid ? '' : 'pend'}" data-k="${t.id}">
     <button class="fr-main" data-action="${installment ? 'installment-open' : 'edit-tx'}" data-id="${t.id}"
       aria-label="${installment ? 'Ver resumo da parcela' : 'Editar lançamento'} ${t.type === 'out' ? 'despesa' : t.type === 'in' ? 'receita' : 'transferência'} de ${brl(t.cents)}: ${title}">${catChip(meta)}
-      <span class="grow"><span class="ttl ${t.type === 'out' ? 'expense-name' : ''}">${title}${
+      <span class="grow"><span class="fr-line1"><span class="ttl ${t.type === 'out' ? 'expense-name' : ''}">${title}${
         tags.length ? tags.map((tag) => h` <span class="fin-tag-pill">#${tag}</span>`) : ''
-      }</span><span
-        class="meta2">${
-          showDate
-            ? h`<span
-        class="tx-date">${t.date === today() ? 'Hoje' : shortDate(t.date)}</span> · `
+      }${ui.unsynced?.finance?.has(t.id) ? h`<span class="unsynced-dot" title="Ainda não enviado"><span class="sr"> (ainda não enviado)</span></span>` : ''}</span><span
+        class="amt ${t.type}">${t.type === 'in' ? '+' : t.type === 'out' ? '−' : ''}${money(t.cents)}</span></span><span
+        class="meta2"><span class="fr-line2">${
+          showDate ? h`<span class="tx-date">${t.date === today() ? 'Hoje' : shortDate(t.date)}</span> · ` : ''
+        }${accountText}${parcel ? h` · ${parcel}` : ''}</span>${
+          details.length || !paid
+            ? h`<span class="fr-line3">${
+                details.length ? h`<span>${details.map((part, i) => h`${i ? ' · ' : ''}${part}`)}</span>` : ''
+              }${
+                !paid
+                  ? h`<span class="m-warn">${t.type === 'in' ? 'A receber' : 'A pagar'}${t.date < today() ? ' · atrasado' : ''}</span>`
+                  : ''
+              }</span>`
             : ''
-        }${sub}${paid && t.settledDate && t.settledDate !== t.date ? h` · ${t.type === 'in' ? 'recebido' : 'pago'} em ${shortDate(t.settledDate)}` : ''}${t.type === 'out' || t.invoiceInstallment ? (t.interestCents != null ? h` · ${t.interestCents === 0 ? 'Sem juros' : h`Juros ${money(t.interestCents)}`}` : '') : ''}${t.type === 'out' && t.anticipatedDate ? h` · Antecipada em ${shortDate(t.anticipatedDate)}` : ''}${
-          !paid
-            ? h` <span
-        class="m-warn">${t.type === 'in' ? 'A receber' : 'A pagar'}${t.date < today() ? ' · atrasado' : ''}</span>`
-            : ''
-        }</span></span>
-      <span class="amt ${t.type}">${t.type === 'in' ? '+' : t.type === 'out' ? '−' : ''}${money(t.cents)}</span></button>
+        }</span></span></button>
     ${
       canToggle
         ? h`<button class="pk ${paid ? 'on' : ''}" role="switch" aria-checked="${paid ? 'true' : 'false'}"
@@ -109,25 +137,36 @@ export function financeInstallmentPlans() {
 }
 export function finInstallments() {
   const plans = financeInstallmentPlans();
+  const totalLeft = plans.reduce((sum, { summary }) => sum + summary.remainingCents, 0);
   return h`<section class="card finance-installments" aria-labelledby="finance-installments-title">
-    <div class="head"><div><h2 id="finance-installments-title">Parcelamentos em andamento</h2>
+    <div class="head"><div><h2 id="finance-installments-title">Parcelas</h2>
       <p class="small muted">${
         plans.length
-          ? 'Veja quantas parcelas faltam, o valor restante e quando cada série termina.'
+          ? h`Total ainda a pagar em parcelas: <b>${money(totalLeft)}</b>`
           : 'Registre uma despesa parcelada para acompanhar aqui o que falta e quando termina.'
       }</p></div></div>
     ${
       plans.length
-        ? h`<ul class="list">${plans.map(({ transaction, summary }) => {
+        ? h`<ul class="finance-installment-suns">${plans.map(({ transaction, summary }) => {
             const title = (transaction.desc || transaction.category || 'Série parcelada').replace(
               /\s+\(\d+\/\d+\)$/,
               '',
             );
+            const total = summary.installments.length;
+            const done = total - summary.remainingCount;
             return h`<li><button type="button" class="finance-installment-plan" data-action="installment-open"
               data-id="${transaction.id}" aria-label="Ver parcelas de ${title}">
-        <span class="finance-installment-mark" aria-hidden="true">${icon('repeat', 18)}</span>
-        <span class="grow"><b>${title}</b><small>${summary.remainingCount} ${plural(summary.remainingCount, 'parcela restante', 'parcelas restantes')} · termina ${shortDate(summary.endDate)}</small></span>
-        <span class="finance-installment-value"><small>Valor restante</small><b>${money(summary.remainingCents)}</b></span>${icon('chevRight', 16)}
+        ${halfSun({
+          value: done,
+          total,
+          size: 'sm',
+          label: `${title}: ${done} de ${total} parcelas pagas`,
+          big: String(done),
+          unit: ` de ${total}`,
+          className: 'finance-installment-sun',
+        })}
+        <span class="grow"><b>${title}</b><small>Faltam ${summary.remainingCount}, ${money(summary.remainingCents)}.
+          Termina em ${ymLabel(summary.endDate.slice(0, 7)).toLowerCase()}.</small></span>${icon('chevRight', 16)}
       </button></li>`;
           })}</ul>`
         : areaEmpty(
@@ -146,20 +185,23 @@ export const monthNav = () =>
   h`<div class="mnav"><button class="ibtn" data-action="fin-month" data-n="-1"
     aria-label="Mês anterior">${icon('chevLeft', 20)}</button><span class="mlabel"
     aria-live="polite">${cap(ymLabel(ui.finMonth))}</span>${
-      ui.finMonth !== today().slice(0, 7)
+      ui.finMonth !== thisFinMonth()
         ? h`<button
     class="btn sm" type="button" data-action="fin-month" data-n="0" aria-label="Voltar para o mês atual"
     title="Voltar para o mês atual">Hoje</button>`
         : ''
     }<button class="ibtn" data-action="fin-month" data-n="1"
     aria-label="Próximo mês">${icon('chevRight', 20)}</button></div>`;
+// Finanças em duas partes: "Mês" (o dia a dia num rolar só) e "Planos" (orçamento, objetivos, previsão e cartão).
+// "Lançamentos" é a lista completa do mês e fica dentro de Mês (aberta por "Ver todos").
 export const FIN_TABS = [
-  ['resumo', 'Visão geral', 'home'],
-  ['lancamentos', 'Movimentações', 'list'],
-  ['planejamento', 'Planejamento', 'target'],
+  ['resumo', 'Mês', 'home'],
+  ['planejamento', 'Planos', 'target'],
 ];
+export const FIN_VIEWS = new Set(['resumo', 'lancamentos', 'contas', 'planejamento']);
 export const finSectionPicker = () => {
-  const [key] = FIN_TABS.find(([id]) => id === ui.finTab) || FIN_TABS[0];
+  const current = ui.finTab === 'lancamentos' || ui.finTab === 'contas' ? 'resumo' : ui.finTab;
+  const [key] = FIN_TABS.find(([id]) => id === current) || FIN_TABS[0];
   return h`<div class="tabs fin-section-menu" role="tablist"
     aria-label="Seções de Finanças">${FIN_TABS.map(
       ([id, name, sectionIcon]) => h`<button type="button"
@@ -173,9 +215,12 @@ export const FIN_ACCOUNT_TABS = [
   ['cartoes', 'Cartões'],
 ];
 export const FIN_PLAN_TABS = [
-  ['limites', 'Limites'],
+  ['limites', 'Orçamento'],
   ['objetivos', 'Objetivos'],
   ['compromissos', 'Fixos e parcelas'],
+  ['simular', 'Simular'],
+  ['previsao', 'Previsão'],
+  ['cartoes', 'Cartões'],
   ['relatorios', 'Relatórios'],
 ];
 export const FIN_REPORT_TABS = [
@@ -183,6 +228,7 @@ export const FIN_REPORT_TABS = [
   ['projecao', 'Projeção'],
   ['categorias', 'Por categoria'],
   ['comparar', 'Comparar meses'],
+  ['ano', 'Ano e imposto de renda'],
 ];
 export const finAccountPicker = () => {
   const active = ui.finAccountTab === 'cartoes' ? 'cartoes' : 'contas';

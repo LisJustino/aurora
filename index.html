@@ -50,6 +50,31 @@
   </script>
 </head>
 <body>
+  <template id="app-home-skeleton"><main class="app-skeleton home-skeleton" role="status" aria-busy="true">
+    <span class="sr">Carregando o In&#237;cio&#8230;</span>
+    <div class="home-skeleton-top" aria-hidden="true">
+      <span class="home-skeleton-brand"><img src="%BASE_URL%icons/favicon.svg" alt="" width="36" height="36"><span class="wordmark">aurora.</span></span>
+      <span class="skeleton home-skeleton-add"></span>
+      <span class="home-skeleton-actions"><span class="skeleton"></span><span class="skeleton"></span></span>
+    </div>
+    <div class="home-skeleton-page" aria-hidden="true">
+      <div class="home-skeleton-head"><span class="home-skeleton-head-copy"><span class="skeleton home-skeleton-kicker"></span><span class="skeleton home-skeleton-title"></span></span><span class="skeleton home-skeleton-avatar"></span></div>
+      <div class="skeleton-card home-skeleton-sun"><span class="skeleton home-skeleton-arc"></span><span class="skeleton skeleton-line-md"></span></div>
+      <span class="skeleton home-skeleton-section"></span>
+      <div class="skeleton-card home-skeleton-list">
+        <span class="home-skeleton-row"><span class="skeleton home-skeleton-check"></span><span class="skeleton skeleton-line-lg"></span></span>
+        <span class="home-skeleton-row"><span class="skeleton home-skeleton-check"></span><span class="skeleton skeleton-line-md"></span></span>
+        <span class="home-skeleton-row"><span class="skeleton home-skeleton-check"></span><span class="skeleton skeleton-line-lg"></span></span>
+      </div>
+    </div>
+    <div class="home-skeleton-nav" aria-hidden="true">
+      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
+      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
+      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
+      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
+      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
+    </div>
+  </main></template>
   <div id="app"><main class="app-skeleton" role="status" aria-busy="true">
     <div class="account-loading-content">
       <span class="account-loading-brand" aria-hidden="true"><img src="%BASE_URL%icons/favicon.svg" alt="" width="40" height="40"><span class="wordmark">aurora.</span></span>

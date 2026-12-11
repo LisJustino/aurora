@@ -50,6 +50,13 @@ export function renderPwaUpdateNotice() {
   notice.append(message, actions);
   document.body.append(notice);
 }
+export function pageWasReloaded() {
+  try {
+    return performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  } catch {
+    return false;
+  }
+}
 function watchPwaRegistration(registration) {
   setPwaRegistration(registration);
   let announcedWorker = null;
@@ -61,7 +68,9 @@ function watchPwaRegistration(registration) {
     ui.pwaUpdateDismissed = false;
     setPwaUpdateAutoBlocked(false);
     renderPwaUpdateNotice();
-    void applyPwaUpdate({ automatic: true });
+    // Uma página que acabou de ser recarregada não recarrega de novo sozinha: assim uma atualização nunca vira um
+    // laço de recarregar. Nesse caso fica só o aviso de nova versão, com o botão Atualizar.
+    if (!pageWasReloaded()) void applyPwaUpdate({ automatic: true });
   };
   registration.addEventListener('updatefound', () => {
     const installing = registration.installing;

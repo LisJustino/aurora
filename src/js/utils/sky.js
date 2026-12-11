@@ -1,3 +1,4 @@
+import { say } from './voice.js';
 import { branch, stroke } from './line-art.js';
 
 // Céu da hora: o mesmo amanhecer/dia/noite da landing, usado nas telas de conta
@@ -25,9 +26,9 @@ export const SKY_LABELS = {
 };
 
 export function greetingForHour(hour) {
-  if (hour >= 5 && hour < 12) return 'Bom dia.';
-  if (hour >= 12 && hour < 18) return 'Boa tarde.';
-  return 'Boa noite.';
+  if (hour >= 5 && hour < 12) return say('Bom dia.', 'Bom dia!');
+  if (hour >= 12 && hour < 18) return say('Boa tarde.', 'Boa tarde!');
+  return say('Boa noite.', 'Boa noite!');
 }
 
 // Posição do sol (ou da lua) no desenho, por hora do dia.
@@ -75,5 +76,27 @@ export function skyArtSvg(sky, idPrefix = 'sky') {
     )}${stroke('M172 250H248', 800, draw)}</g>
     <g class="sky-ink"><g transform="translate(40 200) rotate(-10)">${branch(112, 5, 1, 700, draw)}</g><g
       transform="translate(384 200) rotate(12)">${branch(92, 4, -1, 1000, draw)}</g></g>
+  </svg>`;
+}
+
+// Sol nascendo das telas de entrar e de cadastro: o meio sol sobe do horizonte.
+// No cadastro, --rise (0 a 1) diz quanto ele já subiu: um pouco a cada pergunta.
+const SUNRISE_RAYS = [-60, -30, 0, 30, 60].map((angle) => {
+  const rad = ((angle - 90) * Math.PI) / 180;
+  const point = (r) => `${Math.round(210 + r * Math.cos(rad))} ${Math.round(140 + r * Math.sin(rad))}`;
+  return `M${point(82)}L${point(100)}`;
+});
+
+export function sunriseArtSvg(idPrefix = 'sunrise') {
+  return `<svg class="sunrise-svg" viewBox="0 0 420 176" role="presentation" focusable="false">
+    <defs><clipPath id="${idPrefix}-above-horizon"><rect width="420" height="140"/></clipPath></defs>
+    <g clip-path="url(#${idPrefix}-above-horizon)"><g class="sunrise-body"><g class="sunrise-lift"><circle class="sunrise-glow"
+      cx="210" cy="140" r="104"/><path class="sunrise-sun" d="M146 140A64 64 0 0 1 274 140Z"/><g
+      class="sunrise-rays">${SUNRISE_RAYS.map((d) => `<path d="${d}"/>`).join('')}</g></g></g></g>
+    <g class="sky-ink sky-ink-bold">${stroke('M12 140H408', 200, 'sky-draw')}${stroke(
+      'M130 158H290',
+      500,
+      'sky-draw',
+    )}${stroke('M184 172H236', 700, 'sky-draw')}</g>
   </svg>`;
 }

@@ -1,5 +1,6 @@
 import { hasSupabaseConfig, getSupabaseClient } from '../data/supabase-client.js';
 import { isAccountDeletionConfirmed } from './account-errors.js';
+import { disablePushOnThisDevice } from './task-reminders.js';
 
 let clientPromise;
 
@@ -21,18 +22,25 @@ export async function getAccountClient() {
 // Único ponto de sign-out local do app. Retorna o erro do Supabase (ou null)
 // sem lançar, para cada chamador decidir a mensagem; quem precisa interromper
 // o fluxo pode lançar o erro retornado.
-export async function signOutLocal(client) {
+// scope 'global' encerra a sessão em todos os aparelhos da conta; o padrão encerra só neste.
+export async function signOutLocal(client, scope = 'local') {
   if (!client?.auth?.signOut) return new Error('O cliente de contas não está disponível.');
+  // Quem sai da conta não recebe mais os avisos de tarefa neste aparelho (no máximo 3 s de espera).
+  await Promise.race([
+    disablePushOnThisDevice(client).catch(() => false),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
   try {
-    const { error } = await client.auth.signOut({ scope: 'local' });
+    const { error } = await client.auth.signOut({ scope: scope === 'global' ? 'global' : 'local' });
     return error || null;
   } catch (error) {
     return error instanceof Error ? error : new Error(String(error));
   }
 }
 
-export async function requestAccountDeletionWithDetails(client) {
-  const { data, error } = await client.functions.invoke('delete-account');
+// O motivo é opcional e vai só como código da lista fixa; sem motivo, o corpo segue vazio como antes.
+export async function requestAccountDeletionWithDetails(client, { reason = '' } = {}) {
+  const { data, error } = await client.functions.invoke('delete-account', reason ? { body: { reason } } : undefined);
   if (!isAccountDeletionConfirmed(error, data)) {
     console.error('Aurora: a exclusão segura da conta não foi confirmada.', error);
     return { deleted: false, googleRevocationWarning: false };

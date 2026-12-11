@@ -323,6 +323,27 @@ export const BANKS = {
   sicredi: { name: 'Sicredi', logo: new URL('../../assets/bank-logos/01181521.svg', import.meta.url).href },
   sicoob: { name: 'Sicoob', logo: new URL('../../assets/bank-logos/02038232.svg', import.meta.url).href },
 };
+// Cores do cartãozinho de crédito de cada banco (só a cor, sem logo): início e fim do degradê e, se precisar, a cor do texto.
+export const BANK_CARD_COLORS = {
+  nubank: ['#9a3ddb', '#5b0f96'],
+  itau: ['#ff8a1f', '#ec6a00', '#10285c'],
+  bradesco: ['#e0233f', '#94061f'],
+  banco_do_brasil: ['#ffe14d', '#f2c200', '#12398a'],
+  santander: ['#f0281e', '#a80000'],
+  caixa: ['#1a6fc0', '#0a3d77'],
+  inter: ['#ff7a00', '#c94c00'],
+  c6: ['#3a3a3a', '#0f0f0f'],
+  picpay: ['#14b85a', '#0b7a37'],
+  mercado_pago: ['#0f9be0', '#005f99'],
+  sicredi: ['#3f9e1c', '#226b0c'],
+  sicoob: ['#0e7c7b', '#00363f'],
+};
+export const bankCardStyle = (bank) => {
+  const colors = Object.hasOwn(BANK_CARD_COLORS, bank) ? BANK_CARD_COLORS[bank] : null;
+  if (!colors) return '';
+  const [from, to, ink] = colors;
+  return `--cc-from:${from};--cc-to:${to}${ink ? `;--cc-ink:${ink}` : ''}`;
+};
 export const findBankByName = (value, allowPrefix = false) => {
   const query = norm(String(value || '').trim());
   if (!query) return null;

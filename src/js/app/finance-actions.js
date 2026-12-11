@@ -4,6 +4,9 @@ import { registerFinanceTransactionActions } from './finance-actions-transaction
 import { registerFinanceAccountActions } from './finance-actions-accounts.js';
 import { registerFinanceBudgetActions } from './finance-actions-budgets.js';
 import { registerFinanceForms } from './finance-forms.js';
+import { FINANCE_MONTH_ACTIONS, FINANCE_MONTH_FORMS } from './finance-month-actions.js';
+import { ACTIONS } from './actions.js';
+import { FORMS } from './forms.js';
 
 export function registerFinanceActions() {
   registerFinanceNavigationActions();
@@ -11,4 +14,6 @@ export function registerFinanceActions() {
   registerFinanceAccountActions();
   registerFinanceBudgetActions();
   registerFinanceForms();
+  Object.assign(ACTIONS, FINANCE_MONTH_ACTIONS);
+  Object.assign(FORMS, FINANCE_MONTH_FORMS);
 }

@@ -52,9 +52,11 @@ const swipe = async (page, locator, direction) => {
     await page.getByRole('combobox', { name: 'Conta', exact: true }).click();
     await page.getByRole('option', { name: optionName, exact: true }).click();
   };
-  // Contas e cartões ficam dentro da Visão geral; Relatórios é uma subseção de Planejamento.
+  // Contas e cartões abrem pelo "Ver tudo" do topo do Mês; Relatórios é uma subseção de Planejamento.
   const goToAccounts = async () => {
-    await page.locator('.fin-section-option[data-t="resumo"]').click();
+    const monthTab = page.locator('.fin-section-option[data-t="resumo"]');
+    if (await monthTab.count()) await monthTab.click();
+    await page.locator('.fin-wallet-head [data-action="fin-go"][data-t="contas"]').click();
     await page.locator('.finance-accounts-section').waitFor();
   };
   const goToReports = async () => {

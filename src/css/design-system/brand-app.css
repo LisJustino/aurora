@@ -70,9 +70,6 @@
   background: color-mix(in srgb, var(--sky-bottom) 55%, transparent);
   color: var(--sky-ink);
 }
-.main[data-route="inicio"] > .home-head.is-day-sky .area-guide-button {
-  color: var(--sky-ink);
-}
 .main[data-route="inicio"] > .home-head.is-day-sky .home-profile-avatar {
   display: none;
 }

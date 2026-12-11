@@ -1,6 +1,6 @@
 import { DIAS, longDate, pk, today } from '../../utils/dates.js';
 import { waterMlForDay } from './water-goal.js';
-import { habitInsights } from './insights.js';
+import { carriedForwardSummary, habitBestStreak, habitInsights } from './insights.js';
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { emptyState } from '../../utils/empty-state.js';
@@ -10,6 +10,7 @@ import {
   filterSuggestedHabits,
   habitDayOverview,
   habitIsSkipped,
+  habitStats,
   isWaterHabit,
   habitSuggestionTags,
   habitWeekDailyProgress,
@@ -18,6 +19,8 @@ import {
   remainingHabitSuggestions,
   SUGGESTED_HABIT_CATEGORIES,
   SUGGESTED_HABIT_TAGS,
+  HABIT_MOMENTS,
+  HABIT_MOMENT_KEYS,
 } from './model.js';
 
 export function renderHabitsView(dependencies) {
@@ -40,11 +43,12 @@ export function renderHabitsView(dependencies) {
     habitMonthlyHistory,
     habitYearHeat,
     habitWaterTracker,
+    habitBodyCard,
     habitColor,
     habitIconKey,
-    habitDaysLabel,
     waterSummary,
     renderHabitsTemplate,
+    cyclePhaseIdeas = null,
   } = dependencies;
 
   if (!areaOn('habits')) return h`${areaPageTitle('habitos', 'Hábitos')}${gate('habits', 'Hábitos')}`;
@@ -85,7 +89,6 @@ export function renderHabitsView(dependencies) {
     habitIsSkipped(habit, day, today()),
   );
   const todays = todayOverview.scheduled;
-  const others = live.filter((habit) => !todays.includes(habit));
   const skippedN = todayOverview.skipped;
   const eligibleToday = todayOverview.planned;
   const doneN = todayOverview.completed;
@@ -95,7 +98,29 @@ export function renderHabitsView(dependencies) {
     : skippedN
       ? `${skippedN} ${plural(skippedN, 'dia pulado hoje', 'dias pulados hoje')}`
       : 'Nenhum hábito programado para hoje.';
-  const visibleTodays = todays.filter((habit) => !isWaterHabit(habit) || habit === waterHabit);
+  // A água tem o cartão próprio no topo; a lista de hoje fica só com os outros hábitos.
+  const visibleTodays = todays.filter((habit) => !isWaterHabit(habit));
+  const checkableToday = visibleTodays.filter(
+    (habit) => (habit.status || 'active') === 'active' && !habitIsSkipped(habit, currentDay, currentDay),
+  );
+  const listDone = checkableToday.filter((habit) => habitCompletedFor(habit, currentDay)).length;
+  // Frase que interpreta: a maior sequência em andamento, e se é o recorde.
+  const streakLeader = visibleTodays
+    .map((habit) => ({
+      habit,
+      streak: habitStats(habit, currentDay, weekStartDay(), (day) => habitCompletedFor(habit, day)).streak,
+    }))
+    .sort((a, b) => b.streak - a.streak)[0];
+  const streakInsight =
+    streakLeader && streakLeader.streak >= 3
+      ? h`<p class="screen-insight habit-insight-line" style="--tint-ink:var(--area-habits)">${icon('sparkles', 18)}<span><b>${
+          streakLeader.habit.name
+        }:</b> ${streakLeader.streak} dias seguidos${
+          streakLeader.streak >= habitBestStreak(streakLeader.habit, currentDay)
+            ? ', sua maior sequência até agora'
+            : ''
+        }.</span></p>`.s
+      : '';
   const dayComplete = eligibleToday > 0 && doneN === eligibleToday;
   // No primeiro uso as ideias são o único bloco da tela e já vêm abertas.
   const ideasOpen = firstUse || ui.openDetails.ideas ? raw('open') : '';
@@ -110,6 +135,20 @@ export function renderHabitsView(dependencies) {
       (suggestion) => suggestion.id,
     ),
   );
+  // Ideias que combinam com a fase do ciclo de hoje (só quando o Ciclo pode aparecer fora dele).
+  function phaseIdeasCard() {
+    const phase = cyclePhaseIdeas?.(suggestions);
+    if (!phase) return '';
+    return h`<section class="card habit-phase-ideas" aria-labelledby="habit-phase-title">
+      <h2 id="habit-phase-title">${phase.title}</h2>
+      <p class="small muted">Hoje: ${phase.label}. ${phase.hint}</p>
+      <div class="habit-phase-list">${phase.ideas.map(
+        (idea) => h`<button type="button" class="chip" data-action="habit-idea" data-id="${idea.id}"
+          aria-label="Personalizar e adicionar: ${idea.name}">${icon(habitIconKey(idea), 16)}${idea.name}</button>`,
+      )}</div>
+      <p class="fine">Sugestões gentis pelo seu ciclo, não orientação médica.</p>
+    </section>`.s;
+  }
   const insights = habitInsights(live, currentDay);
   const pct0 = (rate) => `${Math.round(rate * 100)}%`;
   const dayName = (index) => DIAS[index];
@@ -163,7 +202,10 @@ export function renderHabitsView(dependencies) {
     'page-title': h`${areaPageTitle(
       'habitos',
       'Hábitos',
-      h`<button type="button" class="btn primary" data-action="habit-new">${icon('plus', 16)}Novo hábito</button>`,
+      // Sem nenhum hábito, a tela já oferece as ideias e "Criar um hábito do zero": o "Novo" do topo só repetiria.
+      firstUse
+        ? ''
+        : h`<button type="button" class="btn habit-new-pill" data-action="habit-new" aria-label="Novo hábito">${icon('plus', 16)}Novo</button>`,
     )}`.s,
     'water-tracker': !hasActiveWaterHabit && waterTodayMl > 0 ? waterSummary().s : '',
     'habit-dashboard-class': live.length ? 'has-week' : '',
@@ -183,9 +225,15 @@ export function renderHabitsView(dependencies) {
           .s
       : '',
     'todays-habits': visibleTodays.length
-      ? h`<ul class="habit-list" aria-label="Hábitos de hoje">${visibleTodays.map((habit) => habitRow(habit))}</ul>`.s
+      ? habitListByMoment(visibleTodays, habitRow)
       : allPaused
-        ? h`<div class="habit-pause-banner" role="status">${icon('pause', 20)}<div class="grow"><b>Modo pausa ativo</b><p class="small muted">Todos os ${pausedLive.length} ${plural(pausedLive.length, 'hábito está pausado', 'hábitos estão pausados')}. Suas sequências ficam protegidas até você voltar.</p></div><button type="button" class="btn primary sm" data-action="habits-resume-all">${icon('play', 15)}Retomar todos</button></div>`
+        ? h`<div class="habit-pause-banner" role="status">${icon('pause', 20)}<div class="grow"><b>${
+            S.settings.prefs.habitPause?.until
+              ? `Pausados até ${new Date(`${S.settings.prefs.habitPause.until}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}`
+              : 'Modo pausa ativo'
+          }</b><p class="small muted">${S.settings.prefs.habitPause?.reason ? `${S.settings.prefs.habitPause.reason}. ` : ''}${
+            S.settings.prefs.habitPause?.until ? 'Eles voltam sozinhos depois dessa data. ' : ''
+          }As sequências ficam congeladas.</p></div><button type="button" class="btn primary sm" data-action="habits-resume-all">${icon('play', 15)}Voltar antes</button></div>`
             .s
         : emptyState({
             title: firstUse
@@ -290,13 +338,7 @@ export function renderHabitsView(dependencies) {
     'habit-ideas': suggestions.length
       ? h`<details class="card habit-ideas${firstUse ? ' is-first-use' : ''}" id="${firstUse ? 'd-ideas-first' : 'd-ideas'}" ${ideasOpen}>
         <summary><span class="habit-summary-copy"><span
-          class="habit-summary-title"><b>${firstUse ? 'Seu primeiro hábito começa pequeno' : 'Ideias de hábitos'}</b></span><small>${firstUse ? 'Escolha uma ideia para personalizar ou crie o seu do zero.' : `Encontre uma ideia e personalize antes de adicionar. ${suggestions.length} ideias.`}</small></span>${icon('chevDown', 18, 'chev')}</summary>
-        ${
-          firstUse
-            ? h`<div class="habit-ideas-start"><button type="button" class="btn primary"
-          data-action="habit-new">${icon('plus', 16)}Criar do zero</button></div>`
-            : ''
-        }
+          class="habit-summary-title"><b>${firstUse ? 'Seu primeiro hábito começa pequeno' : 'Ideias de hábitos'}</b></span><small>${firstUse ? 'Toque numa ideia para ajustar do seu jeito, ou crie o seu do zero.' : `Encontre uma ideia e personalize antes de adicionar. ${suggestions.length} ideias.`}</small></span>${icon('chevDown', 18, 'chev')}</summary>
         <div class="habit-idea-tools" ${initialIdeaPreview ? raw('hidden') : ''}>
           <label class="search habit-idea-search"><span
             class="sr">Buscar ideias de hábitos</span>${icon('search', 18)}<input type="search"
@@ -343,41 +385,43 @@ export function renderHabitsView(dependencies) {
             return h`<section class="habit-idea-section"
           aria-labelledby="habit-ideas-${category.id}" ${category.habits.some(ideaVisible) ? '' : raw('hidden')}><h3
           id="habit-ideas-${category.id}">${category.title}</h3><div
-          class="habit-idea-grid">${category.habits.map(
-            (idea) => h`<button type="button" class="habit-idea"
-          data-habit-idea data-preview="${previewIdeas.has(idea.id) ? 'false' : 'true'}" data-action="habit-idea"
+          class="habit-idea-grid">${category.habits.map((idea) => {
+            // Ideia em lista: ícone, nome inteiro e o que ela é. Tocar já abre o hábito preenchido para ajustar.
+            return h`<article class="habit-idea"
+          data-habit-idea data-preview="${previewIdeas.has(idea.id) ? 'false' : 'true'}"
           data-id="${idea.id}"
           data-tags="${idea.tags.map(({ id }) => id).join(' ')}" ${ideaVisible(idea) ? '' : raw('hidden')}
-          style="--hc:${habitColor(idea)}"><span class="habit-idea-icon">${icon(habitIconKey(idea), 22)}</span><span
-          class="habit-idea-copy"><b>${idea.name}</b><small>${idea.description}</small>${
-            idea.tags.length
-              ? h`<span
-          class="habit-idea-tags" aria-label="Características">${idea.tags.map(
-            (tag) => h`<span
-          class="habit-idea-tag">${tag.title}</span>`,
-          )}</span>`
-              : ''
-          }</span></button>`,
-          )}</div></section>`;
+          style="--hc:${habitColor(idea)}"><button type="button" class="habit-idea-toggle" data-action="habit-idea"
+          data-id="${idea.id}" aria-label="Personalizar e adicionar: ${idea.name}"><span
+          class="habit-idea-icon">${icon(habitIconKey(idea), 20)}</span><span class="habit-idea-copy"><b>${idea.name}</b><small>${
+            idea.description
+          }</small></span>${icon('chevRight', 18, 'habit-idea-go')}</button></article>`;
+          })}</div></section>`;
           })}</div>
         <button type="button" class="btn ghost sm habit-ideas-expand" data-action="habit-ideas-expand"
           aria-controls="habit-idea-categories"
           aria-expanded="${String(ui.habitIdeasExpanded)}" ${suggestions.length <= 4 || ui.habitIdeaCategory !== 'all' || ui.habitIdeaTag !== 'all' || ui.habitIdeaQuery ? raw('hidden') : ''}>${ui.habitIdeasExpanded ? 'Mostrar menos ideias' : `Ver todas as ${suggestions.length} ideias`}</button>
+        ${
+          firstUse
+            ? h`<div class="habit-ideas-start"><button type="button" class="btn habit-ideas-blank"
+          data-action="habit-new">${icon('plus', 16)}Criar um hábito do zero</button></div>`
+            : ''
+        }
       </details>`.s
       : '',
     'archived-habits': archived.length
       ? h`<details class="card habit-ideas habit-archived" id="d-archived" ${ui.openDetails.archived ? raw('open') : ''}>
-        <summary><span class="habit-summary-copy"><span class="habit-summary-title"><b>Arquivados</b><span
-          class="habit-count">${archived.length}</span></span><small>Histórico preservado; você pode restaurar quando quiser.</small></span>${icon('chevDown', 18, 'chev')}</summary>
+        <summary><span class="habit-summary-copy"><span class="habit-summary-title"><b>Levados adiante</b><span
+          class="habit-count">${archived.length}</span></span><small>Hábitos encerrados. Encerrar não apaga nada.</small></span>${icon('chevDown', 18, 'chev')}</summary>
         <ul class="habit-list">${archived.map(
           (habit) => h`<li class="habit-row is-off"
         style="--hc:${habitColor(habit)}"><span
         class="habit-circle is-static">${icon(habitIconKey(habit), 22)}</span><div class="habit-main"><span
-        class="habit-title">${habit.name}</span><span class="habit-sub">${habitDaysLabel(habit)}</span></div><div
+        class="habit-title">${habit.name}</span><span class="habit-sub">${carriedForwardLine(habit)}</span></div><div
         class="habit-actions habit-actions--archived" role="group" aria-label="Ações de ${habit.name}"><button
         type="button" class="btn sm" data-action="habit-edit-open"
         data-id="${habit.id}">${icon('pencil', 15)}Editar</button><button type="button" class="btn sm"
-        data-action="habit-restore" data-id="${habit.id}">${icon('undo', 15)}Restaurar</button><button type="button"
+        data-action="habit-restore" data-id="${habit.id}">${icon('undo', 15)}Voltar a acompanhar</button><button type="button"
         class="btn sm danger" data-action="habit-delete"
         data-id="${habit.id}">${icon('trash', 15)}Excluir</button></div></li>`,
         )}</ul></details>`.s
@@ -385,13 +429,15 @@ export function renderHabitsView(dependencies) {
   };
   const tab = HABIT_TABS.some(([key]) => key === ui.habitTab) ? ui.habitTab : 'hoje';
   const hasAny = S.habits.length > 0;
-  const tabs = hasAny
-    ? h`<div class="tabs habit-tabs" role="tablist" aria-label="Seções de Hábitos">${HABIT_TABS.map(
-        ([id, name, tabIcon]) => h`<button type="button" class="tab habit-tab" role="tab"
+  // Em "Hoje" a tela fica como no exemplo, sem abas; Histórico e Gerenciar abrem pelos botões no fim.
+  const tabs =
+    hasAny && tab !== 'hoje'
+      ? h`<div class="tabs habit-tabs" role="tablist" aria-label="Seções de Hábitos">${HABIT_TABS.map(
+          ([id, name, tabIcon]) => h`<button type="button" class="tab habit-tab" role="tab"
         id="habit-tab-${id}" aria-controls="habit-panel" tabindex="${id === tab ? '0' : '-1'}"
         data-action="habit-tab" data-t="${id}" aria-selected="${id === tab}">${icon(tabIcon, 18)}${name}</button>`,
-      )}</div>`.s
-    : '';
+        )}</div>`.s
+      : '';
   const historyHabit = live.find((habit) => habit.id === ui.habitHistoryId) || live[0];
   const historySection = historyHabit
     ? h`<section class="card habit-history" style="--hc:${habitColor(historyHabit)}" aria-labelledby="habit-history-title">
@@ -418,17 +464,38 @@ export function renderHabitsView(dependencies) {
       <ul class="habit-manage-list" aria-label="Ordem dos hábitos">${live.map((habit) => habitManageRow(habit))}</ul>
     </section>`.s
     : '';
-  const waterTracker =
-    waterHabit && !todays.includes(waterHabit) && !others.includes(waterHabit)
-      ? habitWaterTracker(waterHabit).s
-      : parts['water-tracker'];
-  const todaySection = h`<section class="card habit-today" aria-labelledby="habit-today-title">
-    <header class="habit-today-head">
-      <div><h2 id="habit-today-title">Hoje</h2><p class="small muted">${raw(parts['today-summary'])}</p></div>
-      ${raw(parts['add-button'])}
-    </header>
-    ${raw(parts['today-progress'])}${raw(parts['day-complete'])}${raw(parts['todays-habits'])}
-  </section>`.s;
+  const waterTracker = waterHabit
+    ? habitWaterTracker(waterHabit).s
+    : parts['water-tracker']
+      ? habitWaterTracker(null).s
+      : '';
+  // Atalhos da tela logo abaixo do título, numa faixa que rola para o lado (antes ficavam no fim da tela).
+  const habitShortcuts = live.length
+    ? h`<nav class="screen-shortcuts habit-today-more" aria-label="Mais em Hábitos"><button type="button" class="screen-pill" data-action="habit-other-open">${icon(
+        'calendarCheck',
+        15,
+      )}Registrar outro dia</button><button type="button" class="screen-pill" data-action="habit-tab" data-t="historico">${icon(
+        'chart',
+        15,
+      )}Histórico</button><button type="button" class="screen-pill" data-action="habit-tab" data-t="gerenciar">${icon(
+        'list',
+        15,
+      )}Gerenciar</button>${
+        habitBodyCard().s
+          ? ''
+          : h`<button type="button" class="screen-pill" data-action="body-weight-open">${icon(
+              'scale',
+              15,
+            )}Acompanhar peso</button>`
+      }</nav>`.s
+    : '';
+  // "Hoje" fora do cartão, com "2 de 4 feitos" à direita (como na tela de exemplo).
+  const todaySection = h`<div class="screen-sec"><h2 id="habit-today-title">Hoje</h2><span
+    class="screen-sec-note">${checkableToday.length ? `${listDone} de ${checkableToday.length} feitos` : raw(parts['today-summary'])}</span></div>
+    ${raw(parts['day-complete'])}
+    <section class="card habit-today" aria-labelledby="habit-today-title">${raw(parts['todays-habits'])}</section>
+    ${raw(streakInsight)}
+    ${raw(phaseIdeasCard())}`.s;
   const utilityBar =
     h`<div class="habit-utility-bar" role="group" aria-label="Ações de gerenciamento"><button type="button"
     class="btn sm ghost" data-action="habit-bulk">${icon('note', 15)}Adicionar vários</button>${
@@ -468,7 +535,7 @@ export function renderHabitsView(dependencies) {
     ${raw(parts['habit-ideas'])}${raw(parts['archived-habits'])}
   </div>`.s;
   const panels = {
-    hoje: `${waterTracker}${firstUse && suggestions.length ? parts['habit-ideas'] : todaySection}`,
+    hoje: `${habitShortcuts}${waterTracker}${firstUse && suggestions.length ? parts['habit-ideas'] : todaySection}${habitBodyCard().s}`,
     historico: live.length
       ? `${parts['week-overview']}${parts['habit-insights']}${historySection}`
       : emptyState({
@@ -485,4 +552,40 @@ export function renderHabitsView(dependencies) {
     'habit-panel': `<div id="habit-panel" class="habit-panel" role="${hasAny ? 'tabpanel' : 'region'}"${hasAny ? ` aria-labelledby="habit-tab-${tab}"` : ' aria-label="Hábitos"'}>${panels[hasAny ? tab : 'hoje']}</div>`,
   };
   return raw(renderHabitsTemplate(habitsTemplate, slots));
+}
+
+// "De 3 de março a 20 de novembro · 180 dias feitos · maior sequência de 21 · 74% dos dias"
+function carriedForwardLine(habit) {
+  const summary = carriedForwardSummary(habit);
+  if (!summary.done) return 'Nenhum dia marcado.';
+  const day = (key) =>
+    new Date(`${key}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+  return [
+    summary.from === summary.to ? day(summary.from) : `De ${day(summary.from)} a ${day(summary.to)}`,
+    `${summary.done} ${summary.done === 1 ? 'dia feito' : 'dias feitos'}`,
+    summary.best >= 2 ? `maior sequência de ${summary.best}` : '',
+    `${summary.percent}% dos dias`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+// Com algum hábito marcado para um momento do dia, a lista de hoje se divide em Manhã, Tarde, Noite e Qualquer hora.
+function habitListByMoment(habits, habitRow) {
+  const hasMoment = habits.some((habit) => HABIT_MOMENT_KEYS.includes(habit.moment));
+  if (!hasMoment)
+    return h`<ul class="habit-list" aria-label="Hábitos de hoje">${habits.map((habit) => habitRow(habit))}</ul>`.s;
+  const groups = [...HABIT_MOMENTS, ['', 'Qualquer hora']]
+    .map(([key, label]) => [
+      label,
+      habits.filter((habit) => (HABIT_MOMENT_KEYS.includes(habit.moment) ? habit.moment : '') === key),
+    ])
+    .filter(([, list]) => list.length);
+  return groups
+    .map(
+      ([label, list]) =>
+        h`<h3 class="habit-moment-title">${label}</h3><ul class="habit-list"
+      aria-label="Hábitos de hoje: ${label}">${list.map((habit) => habitRow(habit))}</ul>`.s,
+    )
+    .join('');
 }

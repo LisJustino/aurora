@@ -48,7 +48,7 @@ const check = (passed, name, detail = '') => {
   check(mobileLayout.scrollWidth <= mobileLayout.width,
     'a revisão não cria rolagem horizontal em largura móvel', JSON.stringify(mobileLayout));
 
-  await page.goto(`${BASE}/?preview#config?section=personalization`);
+  await page.goto(`${BASE}/?preview#config?section=routine`);
   const reminder = page.locator('#settings-pref-weekly-review');
   await reminder.waitFor();
   check(await reminder.getAttribute('aria-pressed') === 'false',
@@ -60,7 +60,7 @@ const check = (passed, name, detail = '') => {
   await page.locator('a[href="/habitos"]:visible').first().click();
   await page.locator('.main[data-route="habitos"]').waitFor({ state: 'visible' });
   await page.evaluate(() => {
-    history.pushState(null, '', '/config?section=personalization');
+    history.pushState(null, '', '/config?section=routine');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   await reminder.waitFor();

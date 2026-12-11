@@ -102,7 +102,29 @@ export async function startAccountEntry(
   }
 
   renderAccountEntryLoading(root, 'Preparando seu espaço…');
-  const { startAuthenticatedAurora } = await import('./main.js');
-  await startAuthenticatedAurora(root, initialMode, allowPublicReturn, false, accountSession);
+  // Se a abertura travar depois da entrada, a espera ganha um aviso e o botão de tentar de novo.
+  const slowTimer = window.setTimeout(() => showEntrySlowNotice(root), ENTRY_SLOW_MS);
+  try {
+    const { startAuthenticatedAurora } = await import('./main.js');
+    await startAuthenticatedAurora(root, initialMode, allowPublicReturn, false, accountSession);
+  } finally {
+    window.clearTimeout(slowTimer);
+  }
   return true;
+}
+
+const ENTRY_SLOW_MS = 10000;
+
+function showEntrySlowNotice(root) {
+  const waiting = root.querySelector(':scope > .account-loading');
+  if (!waiting || waiting.querySelector('[data-slow-load-retry]')) return;
+  const message = waiting.querySelector('.account-loading-message');
+  if (message) message.textContent = 'Está demorando mais que o normal. Confira a internet ou toque em Tentar de novo.';
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'btn primary';
+  retry.dataset.slowLoadRetry = '';
+  retry.textContent = 'Tentar de novo';
+  retry.addEventListener('click', () => window.location.reload());
+  (waiting.querySelector('.account-loading-content') || waiting).append(retry);
 }

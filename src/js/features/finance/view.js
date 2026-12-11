@@ -8,7 +8,16 @@ export function financePrivacyNotice() {
     data-legal-document="privacy" target="_blank" rel="noopener noreferrer">Saiba mais</a></span></aside>`;
 }
 
-export function renderFinanceView({ S, ui, gate, areaPageTitle, financePrivacyNotice, finSectionPicker, panels }) {
+export function renderFinanceView({
+  S,
+  ui,
+  gate,
+  areaPageTitle,
+  financePrivacyNotice,
+  finSectionPicker,
+  panels,
+  finMonthHead = null,
+}) {
   const accessNotice = gate('finances', 'Finanças');
   if (accessNotice) {
     return h`${areaPageTitle('financas', 'Finanças')}${financePrivacyNotice()}${accessNotice}`;
@@ -27,7 +36,16 @@ export function renderFinanceView({ S, ui, gate, areaPageTitle, financePrivacyNo
       )}Lançamento</button>`;
   const createAction = h`<span class="finance-page-actions">${visibilityAction}${primaryAction}</span>`;
   const emptyAccounts = h`<section class="surface-open">${teachingEmptyState(FIRST_ACCOUNT_EMPTY)}</section>`;
+  // "Mês" fica como na tela de exemplo: saldo grande no topo, sem abas; todos os lançamentos e Planos
+  // abrem pelos atalhos logo abaixo do saldo (e lá as abas Mês e Planos aparecem para voltar).
+  if (finMonthHead && !noAccounts && (ui.finTab || 'resumo') === 'resumo') {
+    return h`${finMonthHead()}<nav class="screen-shortcuts fin-more" aria-label="Mais em Finanças"><button type="button"
+      class="screen-pill" data-action="fin-tab" data-t="lancamentos">${icon('list', 15)}Todos os lançamentos</button><button
+      type="button" class="screen-pill" data-action="fin-tab" data-t="planejamento">${icon('target', 15)}Planos</button><button
+      type="button" class="screen-pill" data-action="tx-bulk">${icon('note', 15)}Lançar vários</button></nav><div
+      class="fin-section-content"><div id="fin-panel" role="region" aria-label="O mês">${panel()}</div></div>`;
+  }
   return h`${areaPageTitle('financas', 'Finanças', createAction)}
     <div class="fin-section-content">${finSectionPicker()}<div id="fin-panel" role="tabpanel"
-      aria-labelledby="fin-tab-${ui.finTab}">${noAccounts ? emptyAccounts : panel()}</div></div>`;
+      aria-labelledby="fin-tab-${ui.finTab === 'lancamentos' || ui.finTab === 'contas' ? 'resumo' : ui.finTab}">${noAccounts ? emptyAccounts : panel()}</div></div>`;
 }

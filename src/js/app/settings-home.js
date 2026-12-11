@@ -11,6 +11,7 @@ import {
   normalizeMenuOrder,
 } from '../features/navigation/menu.js';
 import { AREAS } from './core.js';
+import { hiddenMenuIds } from './shell.js';
 import { sameJsonValue, settingsView } from './state.js';
 import { HOME_MESSAGE_PRESETS } from './settings-appearance.js';
 
@@ -78,9 +79,10 @@ function homeLayoutSettings(s) {
 }
 export function areasNavigationSettings(s) {
   s = settingsView();
+  const hiddenIds = hiddenMenuIds();
   const items = normalizeMenuOrder(s.prefs.menuOrder)
     .map((id) => MENU_ITEMS.find((item) => item.id === id))
-    .filter((item) => item && !HIDDEN_MENU_IDS.includes(item.id));
+    .filter((item) => item && !hiddenIds.includes(item.id));
   const orderedItems = items;
   const isDefaultMenuSettings = isDefaultMenuPreferences(s.prefs);
   return h`<form class="card settings-section-card areas-navigation-settings" data-form="settings-save" aria-labelledby="areas-navigation-title">
@@ -139,14 +141,14 @@ export function areasNavigationSettings(s) {
                 : h`<span class="areas-navigation-order"><span
                   class="areas-navigation-position">${item.id === 'inicio' ? '1º' : FIXED_MENU_IDS.includes(item.id) ? 'Fixo' : `${orderIndex + 1}º`}</span>
                 ${
-                  canMoveMenuItem(s.prefs.menuOrder, item.id, -1, HIDDEN_MENU_IDS)
+                  canMoveMenuItem(s.prefs.menuOrder, item.id, -1, hiddenIds)
                     ? h`<button type="button" class="ibtn"
                   id="menu-move-up-${item.id}" data-action="menu-move" data-menu-id="${item.id}" data-direction="-1"
                   aria-label="Mover ${item.label} para cima">${icon('arrowUp', 16)}</button>`
                     : ''
                 }
                 ${
-                  canMoveMenuItem(s.prefs.menuOrder, item.id, 1, HIDDEN_MENU_IDS)
+                  canMoveMenuItem(s.prefs.menuOrder, item.id, 1, hiddenIds)
                     ? h`<button type="button" class="ibtn"
                   id="menu-move-down-${item.id}" data-action="menu-move" data-menu-id="${item.id}" data-direction="1"
                   aria-label="Mover ${item.label} para baixo">${icon('arrowDown', 16)}</button>`

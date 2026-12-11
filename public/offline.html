@@ -22,6 +22,9 @@
       --btn: #7e4c38;
       --on-btn: #fff;
       --focus: #5a3324;
+      --sun-off: #eadbd3;
+      --sun-line: #b08f83;
+      --horizon: #dcc8be;
       --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --font-brand: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -37,6 +40,9 @@
         --line: rgba(246, 226, 216, .09);
         --accent: color-mix(in srgb, #c9776d 74%, #fff);
         --focus: #edc6bc;
+        --sun-off: #3f302b;
+        --sun-line: #8f766b;
+        --horizon: #46352f;
       }
     }
 
@@ -92,11 +98,21 @@
       box-shadow: 0 10px 24px -20px rgb(74 37 52 / 36%), 0 1px 3px rgb(74 37 52 / 7%);
       text-align: center;
     }
+    .public-error-sun {
+      display: block;
+      width: min(100%, 168px);
+      height: auto;
+      overflow: visible;
+    }
+    .public-error-sun .sun { fill: var(--sun-off); }
+    .public-error-sun .sun-out { fill: none; stroke: var(--sun-line); stroke-width: 2.5; stroke-dasharray: 3 5; stroke-linecap: round; }
+    .public-error-sun .horizon { fill: none; stroke: var(--horizon); stroke-width: 4; stroke-linecap: round; }
     .public-error-code {
-      color: var(--accent);
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: .12em;
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 600;
+      letter-spacing: .14em;
+      text-transform: uppercase;
     }
     h1 {
       margin: 0;
@@ -135,9 +151,13 @@
       <span class="wordmark">aurora<i>.</i></span>
     </a>
     <section class="public-error-card">
-      <span class="public-error-code" aria-hidden="true">offline</span>
+      <svg class="public-error-sun" viewBox="0 0 120 72" aria-hidden="true" focusable="false">
+        <path class="sun-out" d="M34 54A26 26 0 0 1 86 54"/>
+        <path class="horizon" d="M14 54H106M40 64H80"/>
+      </svg>
+      <span class="public-error-code" aria-hidden="true">sem conexão</span>
       <h1 id="offline-title">Você está sem conexão<i>.</i></h1>
-      <p>O Aurora precisa da internet para entrar na conta e sincronizar seus dados. Confira sua conexão e tente novamente; alterações offline não serão salvas.</p>
+      <p>Sem internet, o sol do Aurora fica apagado. Ele precisa da conexão para entrar na conta e guardar seus dados, então alterações feitas agora não serão salvas. A página volta sozinha quando a internet voltar.</p>
       <a class="action" href="/">Tentar novamente</a>
     </section>
   </main>

@@ -1,4 +1,5 @@
 import { lockPageScroll } from '../../utils/scroll-lock.js';
+import { iconSvg } from '../../utils/icons.js';
 import { PROFILE_AVATAR_MAX_ZOOM, computeAvatarCrop, cropProfileAvatar } from './avatar-image.js';
 
 const KEY_STEP = 0.04;
@@ -10,12 +11,16 @@ const KEY_STEP = 0.04;
 export function adjustProfileAvatar(bitmap, { title = 'Ajustar foto' } = {}) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
-    dialog.className = 'dlg-back avatar-cropper-back';
+    // Mesmo jeito das outras janelas: entra subindo (folha no celular), com título e X. Sem alça: arrastar aqui
+    // move a foto.
+    dialog.className = 'dlg-back avatar-cropper-back is-opening';
+    setTimeout(() => dialog.classList.remove('is-opening'), 500);
     dialog.setAttribute('aria-labelledby', 'avatar-cropper-title');
     dialog.innerHTML = `
       <div class="dlg avatar-cropper">
-        <div class="head"><div><h2
-          id="avatar-cropper-title"></h2><p>Arraste a foto para posicionar e use o controle para aproximar.</p></div></div>
+        <div class="head head-nowrap"><div><h2
+          id="avatar-cropper-title"></h2><p>Arraste a foto para posicionar e use o controle para aproximar.</p></div><button
+          type="button" class="ibtn dlg-close" data-cropper="cancel" aria-label="Fechar">${iconSvg('close', 20)}</button></div>
         <div class="dlg-body avatar-cropper-body">
           <div class="avatar-cropper-stage" tabindex="0" role="group"
             aria-label="Área da foto. Use as setas do teclado para mover e + ou - para aproximar.">

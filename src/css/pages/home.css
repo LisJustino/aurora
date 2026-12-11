@@ -135,7 +135,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.1em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .home-head h1 {
@@ -609,6 +609,24 @@
 }
 .home-task-group.is-overdue h3 {
   color: var(--bad);
+}
+.home-calendar-loading {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-calendar-loading {
+    animation: home-calendar-loading 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes home-calendar-loading {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
 }
 .home-completed {
   padding-top: var(--space-2);
@@ -1560,14 +1578,8 @@
   font-size: var(--text-xl);
 }
 
-.main[data-route="inicio"] > .home-head h1,
-.main[data-route="inicio"] > .home-head .area-guide-button {
+.main[data-route="inicio"] > .home-head h1 {
   color: var(--accent);
-}
-@media (width <= 700px) {
-  .main[data-route="inicio"] > .home-head .area-guide-button {
-    margin-inline-start: auto;
-  }
 }
 .main[data-route="inicio"] .home-primary .home-today-card,
 .main[data-route="inicio"] .home-quick-card,
@@ -2061,12 +2073,6 @@
   .main[data-route="inicio"] > .home-head .home-head-controls {
     display: contents;
   }
-  .main[data-route="inicio"] > .home-head .area-guide-button {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: end;
-    align-self: center;
-  }
   .main[data-route="inicio"] .home-quick-card {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
@@ -2154,10 +2160,6 @@
 .home-greeting > h1 {
   min-width: 0;
   margin: 0;
-}
-.home-greeting > .area-guide-button {
-  justify-self: end;
-  align-self: center;
 }
 @media (width <= 700px) {
   .home-greeting {
@@ -2705,6 +2707,21 @@
 .home-layout-item.is-hidden .home-layout-toggle b {
   color: var(--muted);
 }
+/* No diálogo, cada bloco fica numa linha só: nome e descrição à esquerda, setas à direita. Empilhados (como em
+   Ajustes no celular) a lista passava da altura da tela, a folha abria no limite e mudava de tamanho logo depois. */
+#dlg .home-layout-list {
+  gap: var(--space-2);
+}
+#dlg .home-layout-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+}
+#dlg .home-layout-controls {
+  justify-content: flex-end;
+  gap: 0;
+}
 
 /* Check-in da manhã: duas perguntas curtas, opcionais. */
 .home-checkin {
@@ -2770,4 +2787,528 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
+}
+
+/* ---------- Diário de hoje: página em branco no fim do Início ----------
+   Mesmas peças das outras seções do Início: título fora do cartão ("Dias anteriores" à direita),
+   cartão branco único com 18 px por dentro e texto de corpo em 15 px. */
+.main[data-route="inicio"] > .home-diary-block {
+  grid-column: 1 / -1;
+}
+/* Cor suave de cada humor (ícone e fundo do escolhido); no escuro, tons mais claros. */
+:root {
+  --mood-1: #5f7a96;
+  --mood-2: #7f6fa0;
+  --mood-3: #8f7455;
+  --mood-4: #b8633a;
+  --mood-5: #a8740f;
+}
+:root[data-theme="dark"] {
+  --mood-1: #9db4cc;
+  --mood-2: #b9abd6;
+  --mood-3: #d4b896;
+  --mood-4: #eba37e;
+  --mood-5: #efc16a;
+}
+[data-mood="1"] { --mood: var(--mood-1); }
+[data-mood="2"] { --mood: var(--mood-2); }
+[data-mood="3"] { --mood: var(--mood-3); }
+[data-mood="4"] { --mood: var(--mood-4); }
+[data-mood="5"] { --mood: var(--mood-5); }
+/* O cartão ganha um tom quente da cor de destaque (ou do humor do dia) no alto e um meio sol de fundo. */
+.main .home-diary,
+.main[data-route="inicio"] .home-primary .home-diary {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  overflow: hidden;
+  padding: 18px;
+  background:
+    linear-gradient(
+      172deg,
+      color-mix(in srgb, var(--mood, var(--p)) 14%, var(--surface)) 0%,
+      var(--surface) 62%
+    );
+}
+.home-diary-sun {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  color: var(--mood, var(--p));
+  opacity: 0.22;
+  pointer-events: none;
+}
+.home-diary-sun .ic { stroke-width: 1.25; }
+.home-diary > :not(.home-diary-sun) { position: relative; }
+.home-diary-head {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding-right: 48px;
+}
+.home-diary-date {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+}
+.home-diary-text {
+  display: block;
+  width: 100%;
+  min-height: 5.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font: 400 var(--text-md) / 1.55 var(--font);
+  resize: vertical;
+}
+.home-diary-text::placeholder {
+  color: var(--muted);
+}
+.home-diary-text:focus,
+.home-diary-text:focus-visible {
+  outline: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.home-diary:focus-within {
+  box-shadow:
+    var(--screen-card-shadow),
+    0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent);
+}
+.home-diary-prompt {
+  margin: 0;
+  color: var(--ink);
+  font: 600 var(--text-lg) / 1.3 var(--font-brand, var(--font));
+}
+.home-diary-foot {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--screen-hair);
+}
+.home-diary-foot-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+/* Humor em 5 ícones do mesmo traço, cada um com o nome embaixo e a sua cor suave. */
+.home-diary-moods {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.home-diary-mood {
+  display: flex;
+  min-width: 0;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--mood, var(--ink)) 7%, var(--surface));
+  color: var(--muted);
+  cursor: pointer;
+}
+.home-mood-symbol {
+  display: grid;
+  place-items: center;
+  color: var(--mood, currentColor);
+  line-height: 1;
+}
+.home-mood-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-diary-mood:hover {
+  color: var(--ink);
+}
+.home-diary-mood:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.home-diary-mood[aria-pressed="true"] {
+  border-color: var(--mood, var(--accent));
+  background: color-mix(in srgb, var(--mood, var(--accent)) 18%, var(--surface));
+  color: var(--ink);
+}
+.home-diary-mood[aria-pressed="true"] .home-mood-name {
+  font-weight: var(--weight-semibold);
+}
+.home-diary-ask {
+  display: inline-flex;
+  min-height: var(--target-size, 44px);
+  align-items: center;
+  gap: 6px;
+  margin: -10px 0 -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-diary-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.home-diary-status .ic { display: none; }
+.home-diary-status.is-saved { color: var(--muted); }
+.home-diary-status.is-saved .ic { display: block; color: var(--mood-3); }
+.home-diary-locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.home-diary-locked p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+/* Dias anteriores */
+.diary-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.diary-list-item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.diary-list-item:hover {
+  background: var(--surface-2, var(--surface));
+}
+.diary-list-date {
+  font: 500 var(--text-md) / 1.3 var(--font-display);
+}
+.diary-list-preview {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.diary-day-title {
+  margin: 0;
+  font: 500 var(--text-lg) / 1.25 var(--font-display);
+}
+.diary-day-mood {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+}
+.diary-day-mood .ic,
+.diary-list-mood .ic {
+  color: var(--mood, currentColor);
+  vertical-align: -3px;
+}
+.diary-day-text p {
+  margin: 0 0 var(--space-3);
+  font: 400 var(--text-md) / 1.65 var(--font-display);
+  white-space: pre-line;
+}
+
+/* Frase do dia abaixo da saudação: plano de manhã, o que vem à tarde e o balanço à noite. */
+.home-plan-line {
+  margin: var(--space-2) 0 0;
+  max-width: 42rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.home-plan-action {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.home-plan-action:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Precisa de você hoje: uma lista só, do mais urgente ao menos urgente. */
+.home-needs-count {
+  min-width: 1.5rem;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bad) 14%, var(--surface));
+  color: var(--bad);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+}
+.home-needs {
+  padding: var(--space-2) var(--space-3);
+}
+.home-needs-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-need {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  --need-tone: var(--accent);
+}
+.home-need + .home-need {
+  border-top: 1px solid var(--line);
+}
+.home-need.is-danger {
+  --need-tone: var(--bad);
+}
+.home-need.is-warn {
+  --need-tone: var(--warn);
+}
+.home-need.is-cycle {
+  --need-tone: var(--area-cycle);
+}
+.home-need-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--need-tone) 14%, var(--surface));
+  color: var(--need-tone);
+}
+.home-need-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.home-need-copy b {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.home-need-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-need-cta {
+  white-space: nowrap;
+}
+
+/* Seu dia em horas: linha do tempo com os horários livres. */
+.home-timeline {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.home-timeline-allday {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.home-timeline-list {
+  position: relative;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: 8px 0;
+}
+.home-slot::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(3.25rem + var(--space-3) / 2 - 1px);
+  width: 2px;
+  background: var(--line);
+}
+.home-slot-time {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5rem;
+  text-align: right;
+}
+.home-slot-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px var(--space-3);
+  border-radius: 12px;
+  background: color-mix(
+    in srgb,
+    var(--slot-tone, var(--area-plan)) 10%,
+    var(--surface)
+  );
+  border-left: 3px solid var(--slot-tone, var(--area-plan));
+}
+.home-slot-body b {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-slot-body small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.home-slot.is-event {
+  --slot-tone: var(--accent);
+}
+.home-slot.is-now .home-slot-body {
+  box-shadow: inset 0 0 0 1px var(--slot-tone, var(--area-plan));
+}
+.home-slot.is-free .home-slot-body {
+  padding-block: 2px;
+  border-left: 3px dashed var(--line);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.home-timeline-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Registrar com um toque. */
+.home-quick-log {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.home-quick-log-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: var(--space-2);
+}
+.home-quick-log-row:empty {
+  display: none;
+}
+.home-log-btn {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(
+    in srgb,
+    var(--log-tone, var(--accent)) 8%,
+    var(--surface)
+  );
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-log-btn > svg {
+  color: var(--log-tone, var(--accent));
+}
+.home-log-btn small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.home-log-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.home-log-btn.is-water {
+  --log-tone: var(--area-water);
+}
+.home-log-btn.is-cycle {
+  --log-tone: var(--area-cycle);
+}
+.home-log-btn.is-money {
+  --log-tone: var(--area-finances);
+}
+.home-log-moods {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+}
+.home-log-label {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Sequência de dias seguidos de cada hábito. */
+.home-habit-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.home-habit-streak > svg {
+  color: var(--warn);
+}
+.home-habit-streak.is-at-risk {
+  color: var(--warn);
+  font-weight: 600;
 }

@@ -1,28 +1,32 @@
-/* Fila local de alterações offline (IndexedDB por conta) com fallback seguro em memória.
-   Permite registrar tarefas, hábitos, água, finanças e ciclo sem internet e sincronizar ao reconectar. */
+/* Fila de alterações feitas sem internet, só na memória da aba e separada por conta.
+   Nada vai para o armazenamento do aparelho: se o Aurora for fechado antes de a internet voltar, essas alterações se perdem. */
 
-const DB_NAME = 'aurora-offline-queue-v1';
-const STORE_NAME = 'pending';
-const DB_VERSION = 1;
+// Nome do banco que versões anteriores criavam no aparelho. Hoje só é usado para apagá-lo.
+const LEGACY_DB_NAME = 'aurora-offline-queue-v1';
 
 const memoryFallback = new Map();
+let legacyCleanup = null;
 
-function hasIndexedDb() {
-  return typeof indexedDB !== 'undefined' && typeof indexedDB.open === 'function';
-}
-
-function openQueueDb() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'userId' });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('Não foi possível abrir a fila offline.'));
+// Versões anteriores guardavam aqui uma cópia completa dos dados (Ciclo incluído) enquanto o aparelho ficava
+// sem internet. A Política de Privacidade promete que o app só mantém os dados em memória, então a cópia
+// antiga é apagada na primeira vez que a fila é usada.
+export function removeLegacyOfflineCopy() {
+  if (legacyCleanup) return legacyCleanup;
+  legacyCleanup = new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined' || typeof indexedDB.deleteDatabase !== 'function') {
+      resolve(true);
+      return;
+    }
+    try {
+      const request = indexedDB.deleteDatabase(LEGACY_DB_NAME);
+      request.onsuccess = () => resolve(true);
+      request.onerror = () => resolve(false);
+      request.onblocked = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
   });
+  return legacyCleanup;
 }
 
 function normalizePendingRecord(userId, record) {
@@ -49,30 +53,13 @@ function normalizePendingRecord(userId, record) {
 
 export async function readOfflinePending(userId) {
   if (!userId || typeof userId !== 'string') return null;
-  if (!hasIndexedDb()) {
-    return normalizePendingRecord(userId, memoryFallback.get(userId));
-  }
-  try {
-    const db = await openQueueDb();
-    try {
-      const record = await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).get(userId);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
-      return normalizePendingRecord(userId, record);
-    } finally {
-      db.close();
-    }
-  } catch (error) {
-    console.warn('Aurora: não foi possível ler a fila offline local.', error);
-    return normalizePendingRecord(userId, memoryFallback.get(userId));
-  }
+  void removeLegacyOfflineCopy();
+  return normalizePendingRecord(userId, memoryFallback.get(userId));
 }
 
 export async function writeOfflinePending(userId, { snapshot, slices = [], count = 1, baseSlices = null }) {
   if (!userId || typeof userId !== 'string' || !snapshot || typeof snapshot !== 'object') return false;
+  void removeLegacyOfflineCopy();
   const record = normalizePendingRecord(userId, {
     userId,
     snapshot,
@@ -83,46 +70,12 @@ export async function writeOfflinePending(userId, { snapshot, slices = [], count
   });
   if (!record) return false;
   memoryFallback.set(userId, record);
-  if (!hasIndexedDb()) return true;
-  try {
-    const db = await openQueueDb();
-    try {
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(record);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error || new Error('Transação da fila offline cancelada.'));
-      });
-      return true;
-    } finally {
-      db.close();
-    }
-  } catch (error) {
-    console.warn('Aurora: não foi possível gravar na fila offline local.', error);
-    return false;
-  }
+  return true;
 }
 
 export async function clearOfflinePending(userId) {
   if (!userId || typeof userId !== 'string') return false;
   memoryFallback.delete(userId);
-  if (!hasIndexedDb()) return true;
-  try {
-    const db = await openQueueDb();
-    try {
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).delete(userId);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-      return true;
-    } finally {
-      db.close();
-    }
-  } catch (error) {
-    console.warn('Aurora: não foi possível limpar a fila offline local.', error);
-    return false;
-  }
+  void removeLegacyOfflineCopy();
+  return true;
 }

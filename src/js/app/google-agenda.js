@@ -52,15 +52,17 @@ export const googleCalendar = {
 };
 /* Eventos de hoje das agendas Google conectadas: o mesmo que o Calendário mostra, para a lista ter tudo de hoje. */
 export function todayCalendarEvents({ respectFilters = true } = {}) {
+  return calendarEventsOn(today(), { respectFilters });
+}
+/* Eventos de um dia (o dia escolhido na faixa da semana usa sem filtros). */
+export function calendarEventsOn(day, { respectFilters = true } = {}) {
   const { f, q } = ui.filters;
   if (respectFilters && f !== 'todas' && f !== 'pendentes') return [];
   const query = respectFilters ? norm(q.trim()) : '';
   const seen = new Set();
   return connectedGoogleCalendarAccounts()
     .flatMap((account) => account.events)
-    .filter(
-      (event) => event.day === today() && (!query || norm(`${event.title} ${event.calendarName}`).includes(query)),
-    )
+    .filter((event) => event.day === day && (!query || norm(`${event.title} ${event.calendarName}`).includes(query)))
     .filter((event) => {
       const key =
         event.accountIdentity && event.calendarId && event.id
@@ -102,18 +104,21 @@ export const calendarEventsList = (events) =>
       data-event-day="${event.day}" data-event-time="${event.allDay ? '' : event.time}"
       data-calendar-name="${event.calendarName}"
       data-account-label="${event.accountLabel}"><span>${icon('check', 15)}</span></button><span class="grow"><b
-      class="user-value">${event.title}</b><small>${calendarEventSourceLabel(event)}</small></span></li>`;
+      class="user-value">${event.title}</b><small
+      title="${calendarEventSourceLabel(event)}">${calendarEventSourceLabel(event)}</small></span></li>`;
   })}</ul>`;
 export function googleCalendarSettingsPanel() {
   const state = ui.googleCalendar;
   const configured = googleCalendar.isConfigured();
   const prepared = googleCalendar.isPrepared();
   const busy = ['loading-sdk', 'authorizing', 'loading-calendars'].includes(state.status);
-  const statusText = {
-    'loading-sdk': 'Preparando a autorização segura do Google…',
-    authorizing: 'Aguardando sua autorização do Google…',
-    'loading-calendars': 'Carregando seus calendários…',
-  }[state.status];
+  const restoring = Boolean(state.restoring);
+  const statusText =
+    {
+      'loading-sdk': 'Preparando a autorização segura do Google…',
+      authorizing: 'Aguardando sua autorização do Google…',
+      'loading-calendars': 'Carregando seus calendários…',
+    }[state.status] || (restoring ? 'Trazendo suas contas Google já conectadas…' : '');
   return h`<section class="card settings-section-card google-calendar-panel" aria-labelledby="google-calendar-settings-title">
     <div class="settings-section-heading has-action">
       <div>
@@ -131,13 +136,19 @@ export function googleCalendarSettingsPanel() {
       }
       <div class="google-calendar-actions">
         ${
-          configured && !prepared && !busy
+          configured && state.restoreFailed && !restoring && !busy
+            ? h`<button type="button" class="btn"
+          data-action="google-calendar-restore">${icon('calendar', 16)}Tentar de novo</button>`
+            : ''
+        }
+        ${
+          configured && !prepared && !busy && !restoring
             ? h`<button type="button" class="btn primary"
           data-action="google-calendar-prepare">${icon('plus', 16)}${state.status === 'error' ? 'Tentar novamente' : 'Adicionar conta Google'}</button>`
             : ''
         }
         ${
-          configured && prepared && !busy
+          configured && prepared && !busy && !restoring
             ? h`<button type="button" class="btn primary"
           data-action="google-calendar-authorize">${icon('calendar', 16)}Autorizar acesso do Google Calendar</button>`
             : ''
@@ -153,7 +164,7 @@ export function googleCalendarSettingsPanel() {
               const selected = new Set(account.selectedIds);
               const connected = account.service.isConnected();
               return h`<section class="google-calendar-account" aria-labelledby="google-calendar-account-${account.id}">
-        <div class="head"><div><h3 id="google-calendar-account-${account.id}">${account.label}</h3><span
+        <div class="head"><div><h3 id="google-calendar-account-${account.id}" title="${account.label}">${account.label}</h3><span
           class="account-status-pill ${connected ? 'is-ok' : 'is-warn'}">${connected ? 'Conectada' : 'Acesso expirado · remova e adicione novamente'}</span></div>
           <div class="row"><button type="button" class="btn sm" data-action="google-calendar-refresh"
             data-account-id="${account.id}" ${!connected || account.status === 'loading-events' ? raw('disabled') : ''}>Atualizar</button><button
@@ -174,7 +185,8 @@ export function googleCalendarSettingsPanel() {
           ${account.calendars.map(
             (calendar) => h`<button type="button" class="google-calendar-source"
             data-action="google-calendar-toggle" data-account-id="${account.id}" data-calendar-id="${calendar.id}"
-            aria-pressed="${selected.has(calendar.id)}" ${!connected || busy || account.status === 'loading-events' ? raw('disabled') : ''}>${selected.has(calendar.id) ? icon('check', 15) : icon('plus', 15)}<span>${calendar.name}${calendar.primary ? ' · principal' : ''}</span></button>`,
+            aria-pressed="${selected.has(calendar.id)}" ${!connected || busy || account.status === 'loading-events' ? raw('disabled') : ''}>${selected.has(calendar.id) ? icon('check', 15) : icon('plus', 15)}<span
+            title="${calendar.name}">${calendar.primary ? 'Agenda principal' : calendar.name}</span></button>`,
           )}
         </div>`
             : ''
@@ -199,7 +211,23 @@ function googleCalendarRange(month) {
 export function resetGoogleCalendarState() {
   googleCalendar.clear();
   ui.googleCalendar.requestId += 1;
-  ui.googleCalendar = { status: 'disconnected', accounts: [], error: '', requestId: ui.googleCalendar.requestId };
+  ui.googleCalendar = {
+    status: 'disconnected',
+    accounts: [],
+    error: '',
+    requestId: ui.googleCalendar.requestId,
+    restoring: false,
+    restoreFailed: false,
+  };
+}
+// A Agenda Google ainda está chegando: o Início avisa que vem, em vez de mostrar o dia vazio.
+export function googleCalendarLoading() {
+  const state = ui.googleCalendar;
+  return (
+    state.restoring ||
+    state.status === 'loading-calendars' ||
+    state.accounts.some((account) => account.status === 'loading-events' && !account.loadedMonth)
+  );
 }
 export function connectedGoogleCalendarAccounts() {
   const accounts = [];
@@ -213,13 +241,33 @@ export function connectedGoogleCalendarAccounts() {
   });
   return accounts;
 }
+// A agenda carrega um mês por vez (o do Calendário). Um dia de outro mês, escolhido na faixa da semana,
+// passa a ser o mês carregado; voltar para a lista toda traz de volta o mês de hoje.
+export function ensureGoogleCalendarMonth(month) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return;
+  const connected = connectedGoogleCalendarAccounts();
+  if (ui.taskCal !== month) {
+    ui.taskCal = month;
+    connected.forEach((account) => {
+      account.events = [];
+      account.loadedMonth = '';
+    });
+    ui.googleCalendar.requestId += 1;
+  }
+  const stale = connected.filter((account) => account.loadedMonth !== month).map((account) => account.id);
+  if (stale.length) void loadGoogleCalendarEvents(stale);
+}
 export async function loadGoogleCalendarEvents(
   accountIds = connectedGoogleCalendarAccounts().map((account) => account.id),
 ) {
   const state = ui.googleCalendar;
   const month = ui.taskCal;
-  const requestId = ++state.requestId;
+  // Cada conta tem a sua própria vez: buscar os eventos de uma conta não descarta a busca de outra
+  // nem uma autorização em andamento.
   const accounts = connectedGoogleCalendarAccounts().filter((account) => accountIds.includes(account.id));
+  const requests = new Map(
+    accounts.map((account) => [account, (account.eventsRequest = (account.eventsRequest || 0) + 1)]),
+  );
   accounts.forEach((account) => {
     account.events = [];
     account.loadedMonth = '';
@@ -242,29 +290,70 @@ export async function loadGoogleCalendarEvents(
       }
     }),
   );
-  if (state !== ui.googleCalendar || state.requestId !== requestId || ui.taskCal !== month) return;
+  if (state !== ui.googleCalendar || ui.taskCal !== month) return;
   results.forEach(({ account, events, error }) => {
+    if (account.eventsRequest !== requests.get(account) || !state.accounts.includes(account)) return;
     if (error) {
       account.status = account.service.isConnected() ? 'error' : 'disconnected';
       account.error = error;
       account.events = [];
       return;
     }
-    const names = new Map(account.calendars.map((calendar) => [calendar.id, calendar.name]));
-    account.events = events.map((event) => ({
-      ...event,
-      accountIdentity: account.identity,
-      accountLabel: account.label,
-      calendarName: names.get(event.calendarId) || 'Google Calendar',
-    }));
-    account.loadedMonth = month;
-    account.status = 'connected';
+    applyAccountEvents(account, events, month);
   });
   render();
 }
-async function loadGoogleCalendarList(connection = null, restoredService = null) {
+function applyAccountEvents(account, events, month) {
+  const names = new Map(account.calendars.map((calendar) => [calendar.id, calendar.name]));
+  account.events = events.map((event) => ({
+    ...event,
+    accountIdentity: account.identity,
+    accountLabel: account.label,
+    calendarName: names.get(event.calendarId) || 'Google Calendar',
+  }));
+  account.loadedMonth = month;
+  account.error = '';
+  account.status = 'connected';
+}
+const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+// Monta a conta com os calendários que o Google devolveu e a conexão guardada (quando há).
+function buildGoogleCalendarAccount(state, calendars, connection, service) {
+  if (!calendars.length) throw new Error('Nenhum calendário com permissão de leitura foi encontrado.');
+  const primary = calendars.find((calendar) => calendar.primary);
+  const accountIdentity = connection?.email || primary?.id || '';
+  const primaryIds = calendars.filter((calendar) => calendar.primary).map((calendar) => calendar.id);
+  const knownIds = new Set(calendars.map((calendar) => calendar.id));
+  const savedIds = (connection?.selectedCalendarIds || []).filter((id) => knownIds.has(id));
+  const selectedIds = savedIds.length
+    ? savedIds
+    : primaryIds.length
+      ? primaryIds
+      : calendars.filter((calendar) => calendar.selected).map((calendar) => calendar.id);
+  if (!selectedIds.length) selectedIds.push(calendars[0].id);
+  return {
+    id: String(++googleCalendarConnectionSequence),
+    serverId: connection?.id || '',
+    identity: accountIdentity,
+    label: accountIdentity.includes('@') ? accountIdentity : `Conta Google ${state.accounts.length + 1}`,
+    service,
+    calendars,
+    selectedIds,
+    events: [],
+    error: '',
+    status: 'connected',
+    loadedMonth: '',
+  };
+}
+const alreadyListed = (state, account) =>
+  state.accounts.some(
+    (item) =>
+      (account.serverId && item.serverId === account.serverId) ||
+      (account.identity && item.identity === account.identity),
+  );
+// Conta nova, logo depois da autorização do Google.
+async function loadGoogleCalendarList(connection = null) {
   const state = ui.googleCalendar;
-  const service = restoredService || googleCalendarPendingService;
+  const service = googleCalendarPendingService;
   if (!service) throw new Error('A autorização do Google foi perdida. Inicie a conexão novamente.');
   const requestId = ++state.requestId;
   state.status = 'loading-calendars';
@@ -272,44 +361,22 @@ async function loadGoogleCalendarList(connection = null, restoredService = null)
   render();
   try {
     const calendars = await service.getCalendars();
-    if (
-      ui.googleCalendar !== state ||
-      state.requestId !== requestId ||
-      (!restoredService && googleCalendarPendingService !== service)
-    )
+    if (ui.googleCalendar !== state || state.requestId !== requestId || googleCalendarPendingService !== service)
       return;
-    if (!calendars.length) throw new Error('Nenhum calendário com permissão de leitura foi encontrado.');
-    const primary = calendars.find((calendar) => calendar.primary);
-    const accountIdentity = connection?.email || primary?.id || '';
-    if (accountIdentity && state.accounts.some((account) => account.identity === accountIdentity)) {
-      throw new Error('Esta conta Google já está conectada nesta aba.');
+    const account = buildGoogleCalendarAccount(state, calendars, connection, service);
+    if (alreadyListed(state, account)) {
+      // A conta já tinha voltado sozinha (estava guardada): basta usar a que já está na lista.
+      googleCalendarPendingService = null;
+      state.status = 'connected';
+      render();
+      toast('Esta conta Google já estava conectada. Seus calendários continuam aqui.', 'info');
+      return;
     }
-    const primaryIds = calendars.filter((calendar) => calendar.primary).map((calendar) => calendar.id);
-    const knownIds = new Set(calendars.map((calendar) => calendar.id));
-    const savedIds = (connection?.selectedCalendarIds || []).filter((id) => knownIds.has(id));
-    const selectedIds = savedIds.length
-      ? savedIds
-      : primaryIds.length
-        ? primaryIds
-        : calendars.filter((calendar) => calendar.selected).map((calendar) => calendar.id);
-    if (!selectedIds.length) selectedIds.push(calendars[0].id);
-    const account = {
-      id: String(++googleCalendarConnectionSequence),
-      serverId: connection?.id || '',
-      identity: accountIdentity,
-      label: accountIdentity.includes('@') ? accountIdentity : `Conta Google ${state.accounts.length + 1}`,
-      service,
-      calendars,
-      selectedIds,
-      events: [],
-      error: '',
-      status: 'connected',
-      loadedMonth: '',
-    };
     state.accounts.push(account);
-    if (!restoredService) googleCalendarPendingService = null;
+    googleCalendarPendingService = null;
     state.status = 'connected';
     state.error = '';
+    state.restoreFailed = false;
     render();
     await loadGoogleCalendarEvents([account.id]);
   } catch (error) {
@@ -318,31 +385,155 @@ async function loadGoogleCalendarList(connection = null, restoredService = null)
     state.error = error instanceof Error ? error.message : 'Não foi possível carregar seus calendários do Google.';
     service.clear();
     if (googleCalendarPendingService === service) googleCalendarPendingService = null;
-    if (restoredService) state.status = state.accounts.length ? 'connected' : 'disconnected';
     render();
   }
 }
+// Começa a buscar as contas guardadas, os calendários e os eventos do mês junto com os dados da conta,
+// em paralelo. Desde já o app sabe que as agendas estão chegando, para não oferecer "Conectar agenda"
+// a quem já está conectada. restoreGoogleCalendarAccounts usa o resultado quando o app abre.
+export function prefetchGoogleCalendarRestore({ early = true } = {}) {
+  if (!googleCalendar.isConfigured() || !googleCalendar.persistent()) return null;
+  ui.googleCalendar.restoring = true;
+  ui.googleCalendar.restoreFailed = false;
+  const month = ui.taskCal;
+  const range = googleCalendarRange(month);
+  const userId = accountSession?.user?.id || '';
+  const promise = Promise.all([
+    loadGoogleCalendarServiceFactory(),
+    googleCalendar.connections(),
+    early
+      ? import('../services/early-account-load.js')
+          .then(({ takeEarlyGoogleConnections }) => takeEarlyGoogleConnections(userId))
+          .catch(() => null)
+      : null,
+  ]).then(async ([createService, connections, earlyLoad]) => {
+    // A lista e o primeiro acesso podem já ter vindo na abertura da página; senão, busca agora.
+    const earlyItems = earlyLoad ? await earlyLoad.catch(() => null) : null;
+    const saved = earlyItems ? earlyItems.map((item) => item.connection) : await connections.list();
+    return saved.map((connection, index) => {
+      const service = createService();
+      let earlyToken = earlyItems?.[index]?.token || null;
+      service.useTokenProvider(async () => {
+        const first = earlyToken;
+        earlyToken = null;
+        return (first && (await first)) || connections.token(connection.id);
+      });
+      const eventIds = (Array.isArray(connection?.selectedCalendarIds) ? connection.selectedCalendarIds : []).filter(
+        (id) => typeof id === 'string' && id,
+      );
+      const calendars = service.getCalendars();
+      const events = eventIds.length ? service.getEvents(eventIds, range) : null;
+      // Os erros são tratados quando o resultado é usado; aqui só evitam aviso de promessa sem tratamento.
+      calendars.catch(() => {});
+      events?.catch(() => {});
+      return { connection, service, calendars, events, eventIds, month };
+    });
+  });
+  promise.catch(() => {});
+  return promise;
+}
+const RESTORE_RETRY_DELAYS_MS = [1500, 4000];
+// Só tenta de novo o que pode ser passageiro (rede, Google ou servidor ocupados). Acesso revogado no Google
+// ou permissão de leitura recusada não melhoram sozinhos.
+const restoreRetryable = (error) =>
+  !['reauthorization-required', 'no-refresh-token', 'calendar-scope-missing', 'not-found'].includes(error?.code);
+const restoreWait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function restoredCalendars(item, state) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return { calendars: await (attempt === 0 ? item.calendars : item.service.getCalendars()) };
+    } catch (error) {
+      if (attempt >= RESTORE_RETRY_DELAYS_MS.length || !restoreRetryable(error)) return { error };
+      await restoreWait(RESTORE_RETRY_DELAYS_MS[attempt]);
+      if (ui.googleCalendar !== state) return {};
+    }
+  }
+}
 // Reabre as contas guardadas no servidor assim que o app inicia, sem pedir nova autorização.
-export async function restoreGoogleCalendarAccounts() {
+// Não depende da vez das outras buscas: tocar numa aba ou buscar eventos enquanto as contas chegam
+// não faz uma conta guardada sumir.
+export async function restoreGoogleCalendarAccounts(prefetched = null) {
   if (!googleCalendar.isConfigured() || !googleCalendar.persistent()) return;
   const state = ui.googleCalendar;
+  state.restoring = true;
+  state.restoreFailed = false;
+  let failed = false;
+  let lostAccount = '';
   try {
-    const [createService, connections] = await Promise.all([
-      loadGoogleCalendarServiceFactory(),
-      googleCalendar.connections(),
-    ]);
-    const saved = await connections.list();
+    const restored = (await (prefetched || prefetchGoogleCalendarRestore({ early: false }))) || [];
     if (ui.googleCalendar !== state) return;
-    for (const connection of saved) {
-      if (ui.googleCalendar !== state) return;
-      if (state.accounts.some((account) => account.serverId === connection.id)) continue;
-      const service = createService();
-      service.useTokenProvider(() => connections.token(connection.id));
-      await loadGoogleCalendarList(connection, service);
+    const results = await Promise.all(
+      restored.map(async (item) => ({ item, ...(await restoredCalendars(item, state)) })),
+    );
+    if (ui.googleCalendar !== state) return;
+    const needEvents = [];
+    const prefetchedEvents = [];
+    for (const { item, calendars, error } of results) {
+      if (error || !calendars) {
+        if (!error) continue;
+        item.service.clear();
+        if (error.code === 'reauthorization-required') lostAccount = item.connection.email || 'uma conta Google';
+        else failed = true;
+        console.error('Aurora: não foi possível reabrir uma conta do Google Agenda.', error);
+        continue;
+      }
+      let account;
+      try {
+        account = buildGoogleCalendarAccount(state, calendars, item.connection, item.service);
+      } catch (buildError) {
+        failed = true;
+        console.error('Aurora: uma conta do Google Agenda voltou sem calendários.', buildError);
+        continue;
+      }
+      if (alreadyListed(state, account)) continue;
+      state.accounts.push(account);
+      // Na abertura os eventos já vieram junto com a lista de calendários: usa sem buscar de novo.
+      if (item.events && item.month === ui.taskCal && sameIds(item.eventIds, account.selectedIds)) {
+        account.status = 'loading-events';
+        prefetchedEvents.push({ account, item });
+      } else needEvents.push(account.id);
     }
+    if (state.accounts.length && !['authorizing', 'loading-calendars', 'loading-sdk'].includes(state.status))
+      state.status = 'connected';
+    state.restoring = false;
+    state.restoreFailed = failed;
+    if (lostAccount)
+      state.error = `O Google encerrou o acesso de ${lostAccount}. Para ver essa agenda de novo, adicione a conta outra vez.`;
+    else if (failed)
+      state.error =
+        'Não foi possível trazer suas agendas do Google agora. Elas continuam conectadas: toque em Tentar de novo.';
+    render();
+    await Promise.all([
+      ...prefetchedEvents.map(async ({ account, item }) => {
+        const events = await item.events.catch(() => null);
+        if (ui.googleCalendar !== state || !state.accounts.includes(account)) return;
+        if (events && ui.taskCal === item.month && !account.loadedMonth) {
+          applyAccountEvents(account, events, item.month);
+          render();
+        } else await loadGoogleCalendarEvents([account.id]);
+      }),
+      needEvents.length ? loadGoogleCalendarEvents(needEvents) : null,
+    ]);
   } catch (error) {
+    if (ui.googleCalendar !== state) return;
     console.error('Aurora: não foi possível restaurar o Google Agenda.', error);
+    state.restoreFailed = true;
+    state.error =
+      'Não foi possível trazer suas agendas do Google agora. Elas continuam conectadas: toque em Tentar de novo.';
+  } finally {
+    if (ui.googleCalendar === state && state.restoring) {
+      state.restoring = false;
+      render();
+    }
   }
+}
+// "Tentar de novo" depois de uma falha passageira: busca outra vez só as contas que ainda não voltaram.
+export function retryGoogleCalendarRestore() {
+  const state = ui.googleCalendar;
+  if (state.restoring) return;
+  state.error = '';
+  render();
+  void restoreGoogleCalendarAccounts();
 }
 export function prepareGoogleCalendar() {
   if (!googleCalendar.isConfigured())

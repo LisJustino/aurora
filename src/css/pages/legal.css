@@ -161,7 +161,7 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .legal-document .legal-summary ul {
@@ -393,7 +393,7 @@
   border-radius: var(--r-hero);
   background: var(--bg);
   color: var(--ink);
-  box-shadow: 0 30px 80px rgb(30 15 10 / 28%);
+  box-shadow: var(--elev-2);
 }
 
 @supports (height: 100dvh) {
@@ -413,9 +413,34 @@
   flex-direction: column;
 }
 
+/* Mesmo fundo escurecido, raio e entrada das outras janelas do app. */
 .legal-modal::backdrop {
-  background: rgb(26 19 17 / 55%);
-  backdrop-filter: blur(3px);
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .legal-modal[open] {
+    animation: dialog-enter var(--duration-base) var(--ease-decelerate) both;
+  }
+}
+/* No celular (como as outras janelas, abaixo de 900 px) o documento é uma folha presa ao pé da tela. */
+@media (width < 900px) {
+  .legal-modal {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    margin: 0;
+    border-radius: var(--r-hero) var(--r-hero) 0 0;
+  }
+}
+@media (width < 900px) and (prefers-reduced-motion: no-preference) {
+  .legal-modal[open] {
+    animation: sheet-enter var(--duration-slow) var(--ease-decelerate) both;
+  }
+  .legal-modal[open]::backdrop {
+    animation: sheet-backdrop-in var(--duration-slow) var(--ease-decelerate) both;
+  }
 }
 
 .legal-modal > .legal-modal-header {
@@ -530,11 +555,21 @@
     padding-inline: var(--space-2);
   }
 
+  /* Folha presa ao pé da tela. A altura usa a menor área visível (svh), para o topo não
+     encostar na barra de status do iPhone quando o Safari mostra ou esconde as barras. */
   .legal-modal {
-    width: 100vw;
-    max-height: calc(100dvh - max(12px, env(safe-area-inset-top, 0px)));
-    margin: auto 0 0;
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-height: calc(100vh - env(safe-area-inset-top, 0px) - var(--space-5));
+    margin: 0;
     border-radius: var(--r-hero) var(--r-hero) 0 0;
+  }
+
+  @supports (height: 100svh) {
+    .legal-modal {
+      max-height: calc(100svh - env(safe-area-inset-top, 0px) - var(--space-5));
+    }
   }
 
   .legal-modal > .legal-modal-header {

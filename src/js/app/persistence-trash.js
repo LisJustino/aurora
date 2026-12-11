@@ -119,7 +119,9 @@ export function restoreTrashEntry(id) {
       const alreadyExists =
         record.collection === 'cycle'
           ? target.some((item) => cyclePeriodKey(item) === record.key)
-          : target.some((item) => item.id === record.key);
+          : record.collection === 'diary'
+            ? target.some((item) => item.date === record.key)
+            : target.some((item) => item.id === record.key);
       if (alreadyExists) {
         toast('Um registro com o mesmo identificador já existe. O item continua na lixeira.', 'info');
         return false;
@@ -294,7 +296,9 @@ export function restoreTrashEntries(ids) {
         const alreadyExists =
           record.collection === 'cycle'
             ? target.some((item) => cyclePeriodKey(item) === record.key)
-            : target.some((item) => item.id === record.key);
+            : record.collection === 'diary'
+              ? target.some((item) => item.date === record.key)
+              : target.some((item) => item.id === record.key);
         if (alreadyExists) {
           ok = false;
           break;

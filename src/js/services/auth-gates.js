@@ -12,6 +12,7 @@ import { setSubmitPending } from './account-form-fields.js';
 import { requestAccountDeletionWithDetails, signOutLocal } from './account-client.js';
 import { flagGoogleRevocationWarning } from '../features/footer/storage-notice.js';
 import { showAuthPage } from './auth-page.js';
+import { ACCOUNT_DELETE_WORD, isAccountDeleteWord } from '../constants/account-deletion.js';
 export async function recordCurrentLegalConsentAudit(client) {
   await recordLegalConsentEvents(client, [
     { documentType: 'terms', documentVersion: TERMS_DOCUMENT_VERSION, action: 'accepted' },
@@ -25,8 +26,8 @@ export async function deleteAccountAfterRefusal(ctx, user) {
   for (;;) {
     const result = await showAuthPage(ctx, 'delete-account', user.email, message, null, '', user);
     if (result.nextMode === 'legal-consent') return false;
-    if (result.deleteConfirmation !== 'EXCLUIR') {
-      message = 'Digite EXCLUIR exatamente como aparece para confirmar a exclusão permanente.';
+    if (!isAccountDeleteWord(result.deleteConfirmation)) {
+      message = `Digite ${ACCOUNT_DELETE_WORD} para confirmar a exclusão permanente.`;
       continue;
     }
     setSubmitPending(result.submit, true);

@@ -1,3 +1,4 @@
+import { say } from '../utils/voice.js';
 import { $ } from '../utils/dom.js';
 import { addDays, isDay, shiftMonth, shortDate, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
@@ -7,19 +8,28 @@ import { ANNUAL_PLAN_IDEA_CATEGORIES, ANNUAL_PLAN_IDEAS } from '../features/plan
 import { MAX_COUNT_TARGET } from '../features/planning/goal-progress.js';
 import { playMotion, prefersReducedMotion } from '../utils/motion.js';
 import { weekDays } from '../features/planning/week.js';
-import { nextDue } from '../features/planning/recurrence.js';
+import { nextDueOf } from '../features/planning/recurrence.js';
 import { ACTIONS } from './actions.js';
 import { plural } from './core.js';
 
-import { applyBulkTasks, askDiscardDialog, dlgClose, dlgOpen, requestActionConfirmation } from './dialogs.js';
+import {
+  applyBulkTasks,
+  askDiscardDialog,
+  dialogHasChanges,
+  dlgClose,
+  dlgOpen,
+  requestActionConfirmation,
+} from './dialogs.js';
 import { moveTask } from './global-events-drag.js';
 import {
   authorizeGoogleCalendar,
   connectedGoogleCalendarAccounts,
   disconnectGoogleCalendar,
   googleCalendar,
+  ensureGoogleCalendarMonth,
   loadGoogleCalendarEvents,
   prepareGoogleCalendar,
+  retryGoogleCalendarRestore,
   toggleGoogleCalendar,
 } from './google-agenda.js';
 import { todayTasks } from './home.js';
@@ -35,6 +45,8 @@ import { nav, openFinanceQuickAction, render } from './render.js';
 import { findTask, mkTask, openTaskDialog, toast } from './samples-backup.js';
 import { completionFeedback, vibrateFeedback } from './shell.js';
 import { S, settingsView, ui, weekStartDay } from './state.js';
+import { shiftWeek } from '../features/planning/week-strip.js';
+import { rescheduleTask } from './task-reschedule.js';
 
 export const PLANNING_ACTIONS = {
   'edit-task': (el) => {
@@ -47,7 +59,12 @@ export const PLANNING_ACTIONS = {
         title: task.title,
         due: task.dueDate || '',
         time: task.time || '',
-        repeat: task.repeat || 'none',
+        repeat: task.repeatRule ? 'custom' : task.repeat || 'none',
+        repeatEvery: String(task.repeatRule?.every || task.repeatRule?.days || 2),
+        repeatUnit: task.repeatRule?.kind || 'weeks',
+        repeatDays: Array.isArray(task.repeatRule?.days) ? [...task.repeatRule.days] : [],
+        remind: task.remind ?? '',
+        duration: task.duration ? String(task.duration) : '',
         subs: (task.subtasks || []).map((item) => ({ ...item })),
         priority: task.priority,
         icon: taskIconKey(task.icon),
@@ -142,9 +159,9 @@ export const PLANNING_ACTIONS = {
     task.doneAt = task.done ? new Date().toISOString() : undefined;
     let nextTask = null;
     if (task.done && task.repeat && task.repeat !== 'none' && task.dueDate) {
-      let nextDate = nextDue(task.dueDate, task.repeat),
+      let nextDate = nextDueOf(task, today()),
         attempts = 0;
-      while (nextDate < today() && attempts++ < 800) nextDate = nextDue(nextDate, task.repeat);
+      while (nextDate < today() && attempts++ < 800) nextDate = nextDueOf({ ...task, dueDate: nextDate }, today());
       nextTask = {
         ...task,
         id: newId(),
@@ -188,7 +205,12 @@ export const PLANNING_ACTIONS = {
       }
       vibrateFeedback(completesLastTaskOfDay ? 'success' : 'light');
       completionFeedback(`.task[data-k="${task.id}"]`);
-      const message = nextTask ? `Concluída. Próxima: ${shortDate(nextTask.dueDate)}.` : 'Tarefa concluída.';
+      const message = nextTask
+        ? say(
+            `Concluída. Próxima: ${shortDate(nextTask.dueDate)}.`,
+            `Feito! A próxima vem em ${shortDate(nextTask.dueDate)}.`,
+          )
+        : 'Tarefa concluída.';
       toast(message, 'action', () => {
         const currentTask = findTask(task.id);
         if (!currentTask) return;
@@ -200,6 +222,15 @@ export const PLANNING_ACTIONS = {
         saveSlicesWithRollback(['tasks'], undoSnapshot, true, 'a ação de concluir a tarefa');
       });
     }
+  },
+  'task-repeat-day': (el) => {
+    if (ui.dlg?.type !== 'task') return;
+    const day = Number(el.dataset.day);
+    const days = new Set(ui.dlg.d.repeatDays || []);
+    if (days.has(day)) days.delete(day);
+    else days.add(day);
+    ui.dlg.d.repeatDays = [...days].sort((a, b) => a - b);
+    render();
   },
   'tg-del': (el) => {
     ui.dlg.d.tags.splice(Number(el.dataset.i), 1);
@@ -224,8 +255,29 @@ export const PLANNING_ACTIONS = {
     a.splice(Number(el.dataset.i), 1);
     render();
   },
+  // Faixa da semana: tocar no dia mostra só o que há nele; tocar de novo volta para a lista toda.
+  'plan-day': (el) => {
+    const day = el.dataset.v || '';
+    ui.planDay = day && ui.planDay !== day ? day : '';
+    // A agenda do dia escolhido (ou a de hoje, na lista toda) precisa estar carregada.
+    ensureGoogleCalendarMonth((ui.planDay || today()).slice(0, 7));
+    render();
+    requestAnimationFrame(() =>
+      document
+        .querySelector(day ? `.plan-week-day[data-v="${day}"]` : '.plan-week-day.is-today')
+        ?.focus({ preventScroll: true }),
+    );
+  },
+  'plan-week-shift': (el) => {
+    const step = Number(el.dataset.v) === -1 ? -1 : 1;
+    ui.planWeek = shiftWeek(ui.planWeek || today(), step);
+    ui.planDay = '';
+    ensureGoogleCalendarMonth(today().slice(0, 7));
+    render();
+    requestAnimationFrame(() => document.querySelector(`[data-action="plan-week-shift"][data-v="${step}"]`)?.focus());
+  },
   'plan-view': (el) => {
-    if (!['lista', 'listas', 'calendario', 'revisao', 'anual'].includes(el.dataset.v)) return;
+    if (!['lista', 'dia', 'listas', 'calendario', 'revisao', 'anual'].includes(el.dataset.v)) return;
     const focusTab = el.getAttribute('role') === 'tab';
     ui.planView = el.dataset.v;
     ui.annualEditingGoalId = '';
@@ -268,10 +320,14 @@ export const PLANNING_ACTIONS = {
     ui.annualGoalDraft = { title: idea.title, action: idea.action };
     ui.annualGoalFormOpen = true;
     render();
+    // A ideia já preenche a conquista e o primeiro passo: no celular o formulário só aparece na tela, sem abrir o
+    // teclado por cima do que a pessoa quer revisar. Com mouse e teclado, o cursor já fica no nome da conquista.
     requestAnimationFrame(() => {
-      const title = document.querySelector('.annual-goal-form [name="title"]');
-      title?.scrollIntoView({ block: 'center' });
-      title?.focus();
+      const form = document.querySelector('.annual-goal-form');
+      form?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (!window.matchMedia?.('(pointer: coarse)').matches) {
+        form?.querySelector('[name="title"]')?.focus({ preventScroll: true });
+      }
     });
   },
   'annual-idea-category': (el) => {
@@ -354,12 +410,21 @@ export const PLANNING_ACTIONS = {
       );
     }
     const snapshot = snapshotSlices(['settings']);
+    const position = plan.goals.indexOf(goal);
     plan.goals = plan.goals.filter((item) => item.id !== goal.id);
     if (ui.annualEditingGoalId === goal.id) ui.annualEditingGoalId = '';
-    saveSlicesWithRollback(['settings'], snapshot);
+    if (!saveSlicesWithRollback(['settings'], snapshot)) return;
+    toast('Conquista excluída.', 'action', () => {
+      const current = S.settings.prefs.annualPlans?.[ui.annualYear];
+      if (!current || current.goals.some((item) => item.id === goal.id)) return;
+      const undoSnapshot = snapshotSlices(['settings']);
+      current.goals.splice(Math.min(position, current.goals.length), 0, goal);
+      if (saveSlicesWithRollback(['settings'], undoSnapshot)) render();
+    });
   },
   'google-calendar-prepare': () => prepareGoogleCalendar(),
   'google-calendar-authorize': () => authorizeGoogleCalendar(),
+  'google-calendar-restore': () => retryGoogleCalendarRestore(),
   'google-calendar-refresh': (el) => {
     if (el.dataset.accountId) void loadGoogleCalendarEvents([el.dataset.accountId]);
   },
@@ -476,28 +541,11 @@ export const PLANNING_ACTIONS = {
       label = `Tarefa reagendada para ${shortDate(targetDate)}.`;
     } else if (when === 'none') {
       targetDate = null;
-      label = 'Data removida. A tarefa ficou sem prazo.';
+      label = 'Data removida. A tarefa foi para Algum dia.';
     } else {
       return;
     }
-    const previousDate = task.dueDate || null;
-    if (previousDate === targetDate) return;
-    const snapshot = snapshotSlices(['tasks']);
-    if (targetDate) task.dueDate = targetDate;
-    else delete task.dueDate;
-    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'o reagendamento da tarefa')) return;
-    vibrateFeedback('light');
-    toast(label, 'action', () => {
-      const currentTask = findTask(task.id);
-      if (!currentTask || (currentTask.dueDate || null) !== targetDate) {
-        toast('A tarefa mudou depois do reagendamento; as alterações atuais foram preservadas.', 'warning');
-        return;
-      }
-      const current = snapshotSlices(['tasks']);
-      if (previousDate) currentTask.dueDate = previousDate;
-      else delete currentTask.dueDate;
-      saveSlicesWithRollback(['tasks'], current, true, 'a restauração da tarefa');
-    });
+    if (rescheduleTask(task.id, targetDate, label)) vibrateFeedback('light');
   },
   'task-swipe-defer': (el) => {
     const task = findTask(el.dataset.id);
@@ -534,6 +582,16 @@ export const PLANNING_ACTIONS = {
     render();
     if (googleCalendar.isConnected()) void loadGoogleCalendarEvents();
   },
+  // "Ver no calendário" do dia escolhido: abre o Calendário já no mês e no dia.
+  'plan-day-calendar': (el) => {
+    const day = el.dataset.v || '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    ui.taskDay = day;
+    ui.planView = 'calendario';
+    ensureGoogleCalendarMonth(day.slice(0, 7));
+    render();
+    requestAnimationFrame(() => document.getElementById('plan-tab-calendario')?.focus({ preventScroll: true }));
+  },
   'tcal-day': (el) => {
     ui.taskDay = el.dataset.d;
     render();
@@ -565,7 +623,7 @@ export const PLANNING_ACTIONS = {
     const id = ui.dlg?.d?.id;
     const task = findTask(id);
     if (!task) return dlgClose();
-    if (ui.dlg.dirty) {
+    if (dialogHasChanges()) {
       askDiscardDialog(null, () =>
         requestActionConfirmation(
           'del-task',
@@ -620,7 +678,7 @@ export function openTodayTasks() {
   );
 }
 
-function moveTasksToTomorrow(tasks) {
+export function moveTasksToTomorrow(tasks) {
   if (!tasks.length) return;
   const targetDate = addDays(today(), 1);
   const previous = tasks.map((task) => ({ id: task.id, dueDate: task.dueDate }));

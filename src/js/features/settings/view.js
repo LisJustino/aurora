@@ -20,10 +20,16 @@ function renderSettingsSectionContent(s, p, selectedTab, renderers) {
   switch (selectedTab) {
     case 'personalization':
       return renderers.appearance(s);
+    case 'routine':
+      return renderers.routine(s);
+    case 'notifications':
+      return renderers.notifications(s);
     case 'home':
       return renderers.home(s);
     case 'help':
       return renderers.help(s);
+    case 'support':
+      return renderers.support();
     case 'data':
       return renderers.data(p);
     case 'calendars':
@@ -69,8 +75,10 @@ function renderSettingsSectionContent(s, p, selectedTab, renderers) {
       </article>
       <p class="mental-health-disclaimer">O Aurora não oferece atendimento psicológico. Estas informações são um caminho de apoio e não substituem acompanhamento profissional.</p>
     </section>`;
-    default:
+    case 'profile':
       return renderers.profile(s);
+    default:
+      return renderers[selectedTab] ? renderers[selectedTab](s, p) : renderers.profile(s);
   }
 }
 
@@ -84,6 +92,14 @@ export function settingsSectionMatches(section, query) {
   const haystack = normalizeSearch(`${label} ${description} ${keywords}`);
   return needle.split(/\s+/).every((word) => haystack.includes(word));
 }
+// Uma opção aparece na busca só quando há texto e ele bate com o nome ou as palavras dela.
+export function settingsOptionMatches(option, query) {
+  const needle = normalizeSearch(query);
+  if (!needle) return false;
+  const [, label, keywords = ''] = option;
+  const haystack = normalizeSearch(`${label} ${keywords}`);
+  return needle.split(/\s+/).every((word) => haystack.includes(word));
+}
 function normalizeSearch(value) {
   return String(value || '')
     .normalize('NFD')
@@ -92,7 +108,7 @@ function normalizeSearch(value) {
     .trim();
 }
 
-export function renderSettingsView({ S, ui, sections, settingsTabId, tabLabel, pageTitle, renderers }) {
+export function renderSettingsView({ S, ui, sections, options = [], settingsTabId, tabLabel, pageTitle, renderers }) {
   const s = S.settings;
   const p = s.prefs;
   const requestedTab = settingsTabId(ui.settingsTab);
@@ -103,6 +119,18 @@ export function renderSettingsView({ S, ui, sections, settingsTabId, tabLabel, p
   const query = ui.settingsQuery || '';
   const content = renderSettingsSectionContent(s, p, selected, renderers);
   const visible = sections.filter((section) => settingsSectionMatches(section, query));
+  const sectionNames = Object.fromEntries(sections.map(([id, label]) => [id, label]));
+  const optionLinks = options
+    .filter(([sectionId]) => sectionNames[sectionId])
+    .map((option) => {
+      const [sectionId, label, , target] = option;
+      return h`<a class="settings-option-link" href="${routePathFor(`config?section=${encodeURIComponent(sectionId)}`)}"
+        data-action="settings-option" data-settings-tab="${sectionId}" data-target="${target}"
+        data-option-label="${label}" ${settingsOptionMatches(option, query) ? '' : raw('hidden')}><b>${label}</b><small>${tabLabel(
+          sectionNames[sectionId],
+        )}</small></a>`;
+    });
+  const anyOption = options.some((option) => sectionNames[option[0]] && settingsOptionMatches(option, query));
   const menuItems = visible.map(([key, label, ic, description]) => {
     const current = !isRoot && selected === key;
     return h`<a class="settings-link" href="${routePathFor(`config?section=${encodeURIComponent(key)}`)}"
@@ -117,8 +145,10 @@ export function renderSettingsView({ S, ui, sections, settingsTabId, tabLabel, p
         <label class="settings-search"><span class="sr">Buscar nos Ajustes</span>${icon('search', 16)}<input
           id="settings-search" type="search" data-input="settings-search" value="${query}"
           placeholder="Buscar nos Ajustes" autocomplete="off"></label>
+        <div class="settings-option-results" id="settings-option-results" ${anyOption ? '' : raw('hidden')}><p
+          class="settings-option-heading">Opções</p>${optionLinks}</div>
         <nav class="settings-menu" id="settings-menu" aria-label="Opções de Ajustes">${
-          menuItems.length
+          menuItems.length || anyOption
             ? menuItems
             : h`<p class="settings-search-empty">Nada com “${query}”. Tente outra palavra, como tema, lixeira ou agenda.</p>`
         }</nav>

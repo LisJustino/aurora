@@ -5,7 +5,7 @@ import { icon } from '../utils/icons.js';
 import { pk, shortDate, today } from '../utils/dates.js';
 import { cardInvoice as calculateCardInvoice } from '../features/finance/calculations.js';
 import { ACCOUNT_TYPES } from '../features/finance/accounts.js';
-import { BANKS, OTHER_BANK, plural } from './core.js';
+import { bankCardStyle, BANKS, OTHER_BANK, plural } from './core.js';
 import { areaEmpty, brl, cap, empty, money } from './shell.js';
 import { S, ui } from './state.js';
 import {
@@ -20,7 +20,8 @@ import {
   cardInfo,
   cardDueLabel,
 } from './finance-view-base.js';
-import { catChip, accountChip, finRow, finAccountPicker } from './finance-view-parts.js';
+import { accountChip, finRow, finAccountPicker } from './finance-view-parts.js';
+import { cardBestDay, cardLimitByMonth } from './finance-tools.js';
 
 // Finanças: aba Contas e cartões
 function invoiceStatusBadge(invoice, todayIso) {
@@ -59,15 +60,15 @@ function creditCardCard(card, paymentAccounts) {
         : card.bank;
   const paymentAccount = paymentAccounts.find((account) => account.id === card.linkedAccountId);
   const name = accountDisplayName(card);
-  return h`<li class="cc"><div
-    class="cc-top">${card.bank ? accountChip(card) : catChip({ c: '#7c8fd4', i: 'card' })}<span class="grow"><span
-    class="ttl">${name}</span><span class="small muted">${
-      bankName
-        ? h`<span
-    class="user-value">${bankName}</span> · `
-        : ''
-    }${card.closingDay ? 'Fecha dia ' + card.closingDay : ''}${card.dueDay ? ' · vence dia ' + card.dueDay : ''}</span>${cardDueLabel(info.due)}</span><button
-    class="ibtn" data-action="acct-edit" data-id="${card.id}"
+  const brand = card.bank && card.bank !== OTHER_BANK && Object.hasOwn(BANKS, card.bank) ? BANKS[card.bank].name : '';
+  const days = [card.closingDay ? 'Fecha dia ' + card.closingDay : '', card.dueDay ? 'vence dia ' + card.dueDay : '']
+    .filter(Boolean)
+    .join(' · ');
+  return h`<li class="cc" data-card-id="${card.id}"><div class="cc-face fin-wallet-card" style="${bankCardStyle(card.bank)}"><span
+    class="fin-wallet-card-top"><span class="fin-wallet-card-bank">${brand || 'Cartão'}</span><i
+    class="fin-wallet-card-chip" aria-hidden="true"></i></span><span class="cc-face-name">${name}</span><span
+    class="cc-face-foot"><span class="fin-wallet-card-foot">${days ? cap(days) : ''}</span>${cardDueLabel(info.due)}</span><button
+    class="ibtn cc-face-edit" data-action="acct-edit" data-id="${card.id}"
     aria-label="Editar cartão ${name}${bankName ? ', ' + bankName : ''}">${icon('pencil', 18)}</button></div>
     <div class="cc-invoice-inline">
       <div class="cc-invoice-nav">
@@ -128,6 +129,8 @@ function creditCardCard(card, paymentAccounts) {
           ? h`<p class="small muted">Em aberto: ${money(info.used)} (${money(info.currentDueCents)} até este ciclo · ${money(info.futureCommittedCents)} em ${info.futureCount} ${plural(info.futureCount, 'parcela futura', 'parcelas futuras')}).</p>`
           : ''
     }
+    ${cardBestDay(card)}
+    ${cardLimitByMonth(card)}
     <details class="cc-invoice" id="d-invoice-${card.id}" ${ui.openDetails[`invoice-${card.id}`] ? raw('open') : ''}>
       <summary><span>${
         invoice.purchases.length
@@ -188,7 +191,7 @@ function finContas() {
         : h`<div class="card">${teachingEmptyState(FIRST_ACCOUNT_EMPTY)}</div>`
     }`;
 }
-function finCartoes() {
+export function finCartoes() {
   const cards = S.finance.accounts.filter(isCredit);
   const paymentAccounts = S.finance.accounts.filter((account) => !isCredit(account));
   return h`<div class="head"><div><h2>Cartões de crédito</h2><p

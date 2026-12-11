@@ -1,6 +1,8 @@
 import { renderPublicHeader } from '../appearance/public-controls.js';
 import { initializeFaqDisclosure, renderLegalDialog } from '../footer/view.js';
 import { brandMarkSvg } from '../../utils/brand-mark.js';
+import { halfSun } from '../../utils/half-sun.js';
+import { iconSvg } from '../../utils/icons.js';
 import { branch, stroke } from '../../utils/line-art.js';
 import { landing, login, privacy, signup, terms } from './links.js';
 
@@ -18,7 +20,7 @@ const initialDay = () => ({
   typed: '',
   added: false,
   balance: 234000,
-  coffee: false,
+  bakery: false,
   water: 5,
   habit: false,
 });
@@ -28,14 +30,9 @@ const WATER_GOAL = 8;
 const BUDGET = 380000;
 const brl = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const liters = () => (day.water * 0.25).toLocaleString('pt-BR');
-const round1 = (value) => Math.round(value * 10) / 10;
-const percent = (value) => `${Math.round(Math.min(Math.max(value, 0), 1) * 100)}%`;
 
 const LINE_ICONS = {
-  coffee:
-    stroke('M12 26h32v14a14 14 0 0 1-14 14h-4a14 14 0 0 1-14-14Z') +
-    stroke('M44 30h4a6 6 0 0 1 0 12h-5', 300) +
-    stroke('M22 8c-3 4 3 6 0 11M31 6c-3 4 3 6 0 11', 600),
+  list: stroke('M14 10h36v44H14Z') + stroke('M21 23l3 3 6-6M21 39l3 3 6-6', 300) + stroke('M35 23h9M35 39h9', 600),
   receipt: stroke('M16 8h32v48l-6-4-5 4-5-4-5 4-5-4-6 4Z') + stroke('M24 22h16M24 30h16M24 38h9', 300),
   book: stroke('M32 16c-6-5-14-6-22-4v38c8-2 16-1 22 4 6-5 14-6 22-4V12c-8-2-16-1-22 4Z') + stroke('M32 16v38', 400),
   moon: stroke('M40 10a22 22 0 1 0 14 34 18 18 0 1 1-14-34Z') + stroke('M16 14v6M13 17h6M50 52v4M48 54h4', 500),
@@ -50,8 +47,6 @@ const tryArrow = '<svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 14c10-
 /* ---------- Mini app ---------- */
 
 const check = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.5"/></svg>';
-const appTop = (label) =>
-  `<div class="day-app-top">${brandMarkSvg({ size: 26 })}<b>aurora<i>.</i></b><small>${label}</small></div>`;
 const taskRow = (task) => `<button type="button" class="day-task${task.done ? ' is-done' : ''}${
   task.fresh ? ' is-new' : ''
 }" data-day-task="${task.id}" aria-pressed="${task.done}"><span class="day-check">${check}</span><span
@@ -60,49 +55,116 @@ const doneCount = () =>
   day.tasks.filter((task) => task.done).length + (day.habit ? 1 : 0) + (day.water >= WATER_GOAL ? 1 : 0);
 const totalCount = () => day.tasks.length + 2;
 
+// As miniaturas seguem as telas do app: data pequena no topo, título, e o meio sol como progresso.
+// Tudo aqui é exemplo (nome, valores e tarefas); nada vem de uma conta de verdade.
+const sun = (options) => halfSun({ size: 'lg', ...options }).s;
+const screenHead = (kicker, title, avatar = true) =>
+  `<div class="day-head"><div><p class="day-kicker">${kicker}</p><h3>${title}</h3></div>${
+    avatar ? '<span class="day-avatar" aria-hidden="true">A</span>' : ''
+  }</div>`;
+// A barra de baixo do app, só como desenho: a área da cena fica marcada.
+const TABS = [
+  ['inicio', 'Início', 'fillHome'],
+  ['planejar', 'Planejar', 'fillCalendar'],
+  ['financas', 'Finanças', 'fillWallet'],
+  ['habitos', 'Hábitos', 'fillLeaf'],
+  ['ciclo', 'Ciclo', 'fillFlower'],
+];
+const screenTabs = (current) =>
+  `<div class="day-tabs" aria-hidden="true">${TABS.map(
+    ([id, label, icon]) =>
+      `<span class="day-tab${id === current ? ' is-current' : ''}">${iconSvg(icon, 20)}<span>${label}</span></span>`,
+  ).join('')}</div>`;
+const SCREEN_TAB = { inicio: 'inicio', financas: 'financas', habitos: 'habitos', noite: 'inicio' };
+const screenMarkup = (screen) => `<div class="day-body">${SCREENS[screen]()}</div>${screenTabs(SCREEN_TAB[screen])}`;
+const DAYS_LEFT = 20;
+
 const SCREENS = {
   inicio: () => {
-    const open = day.tasks.filter((task) => !task.done).length;
-    return `${appTop('Hoje')}<h3>Bom dia!</h3><p class="day-sub">${
-      open === 1 ? '1 coisa para hoje.' : `${open} coisas para hoje.`
-    } Uma de cada vez.</p>
+    const done = doneCount();
+    const total = totalCount();
+    return `${screenHead('Quinta-feira', 'Bom dia, Ana.')}
+    <div class="day-card day-sun-card">${sun({
+      value: done,
+      total,
+      big: String(done),
+      unit: ` de ${total}`,
+      small: 'feitos hoje',
+      label: `${done} de ${total} feitos hoje`,
+      color: 'var(--home-sun-morning, #c96f58)',
+      className: 'day-sun',
+    })}</div>
     <div class="day-input"><span class="day-field" data-day-typed>${day.added ? '' : day.typed}</span><button
       type="button" class="day-btn" data-day-action="add"${day.added ? ' disabled' : ''}>Adicionar</button></div>
     <div class="day-card" style="--day-c:var(--area-plan)"><div class="day-label">Hoje e amanhã</div>${day.tasks
       .map(taskRow)
       .join('')}</div>
-    <div class="day-chips"><div class="day-card" style="--day-c:var(--area-water)"><div class="day-label">Água</div><div
-      class="day-big">${liters()} L</div><div class="day-bar"><i style="width:${percent(day.water / WATER_GOAL)}"></i></div></div>
-    <div class="day-card" style="--day-c:var(--area-finances)"><div class="day-label">Saldo</div><div
-      class="day-big">${brl(day.balance)}</div><div class="day-bar"><i style="width:${percent(day.balance / BUDGET)}"></i></div></div></div>`;
+    <div class="day-area-suns"><div class="day-area-sun">${sun({
+      size: 'sm',
+      fill: true,
+      value: day.water,
+      total: WATER_GOAL,
+      big: `${liters()} L`,
+      label: `Água: ${liters()} litros de 2`,
+      color: 'var(--area-water)',
+    })}<span>Água</span></div><div class="day-area-sun">${sun({
+      size: 'sm',
+      value: BUDGET - day.balance,
+      total: BUDGET,
+      big: brl(day.balance).replace(/,\d\d$/, ''),
+      label: `${brl(day.balance)} livres no mês`,
+      color: 'var(--area-finances)',
+    })}<span>Finanças</span></div><div class="day-area-sun">${sun({
+      size: 'sm',
+      value: day.habit ? 1 : 0,
+      total: 1,
+      big: day.habit ? '1/1' : '0/1',
+      label: day.habit ? 'Hábito de hoje feito' : 'Hábito de hoje por fazer',
+      color: 'var(--area-habits)',
+    })}<span>Hábitos</span></div></div>`;
   },
-  financas: () => `${appTop('Finanças')}<h3>Este mês</h3><p class="day-sub">Disponível para gastar</p>
-    <div class="day-card" style="--day-c:var(--area-finances)"><div class="day-big day-huge">${brl(day.balance)}</div><div
-      class="day-bar"><i style="width:${percent(day.balance / BUDGET)}"></i></div><p class="day-sub day-tight">de ${brl(
-        BUDGET,
-      )} planejados</p></div>
-    <div class="day-row-actions"><button type="button" class="day-btn" data-day-action="coffee"${
-      day.coffee ? ' disabled' : ''
-    }>+ Café R$ 12,50</button></div>
+  financas: () => {
+    const spent = BUDGET - day.balance;
+    return `${screenHead('Dezembro', 'Finanças')}
+    <div class="day-card day-sun-card">${sun({
+      value: spent,
+      total: BUDGET,
+      big: brl(day.balance).replace(/,\d\d$/, ''),
+      small: 'livres até o fim do mês',
+      label: `${brl(day.balance)} livres até o fim do mês`,
+      color: 'var(--area-finances)',
+      className: 'day-sun',
+    })}<div class="day-split"><div><span>Gasto no mês</span><b>${brl(spent)}</b></div><div><span>Por dia, até o fim</span><b>${brl(
+      Math.floor(day.balance / DAYS_LEFT),
+    )}</b></div></div></div>
+    <div class="day-row-actions"><button type="button" class="day-btn" data-day-action="bakery"${
+      day.bakery ? ' disabled' : ''
+    }>+ Padaria R$ 12,50</button></div>
     <div class="day-card"><div class="day-label" style="--day-c:var(--area-finances)">Hoje</div>${
-      day.coffee
-        ? '<div class="day-row is-new"><span>Café com pão de queijo</span><span class="day-out">− R$ 12,50</span></div>'
+      day.bakery
+        ? '<div class="day-row is-new"><span>Pão e frutas</span><span class="day-out">− R$ 12,50</span></div>'
         : ''
     }<div class="day-row"><span>Mercado</span><span class="day-out">− R$ 86,40</span></div><div class="day-row"><span>Salário</span><span
-      class="day-in">+ R$ 3.800,00</span></div></div>`,
+      class="day-in">+ R$ 3.800,00</span></div></div>`;
+  },
   habitos: () => {
     const week = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
     const doneDays = [true, false, true, false, true, false, false];
-    return `${appTop('Hábitos')}<h3>Seus hábitos</h3><p class="day-sub">Um passo de cada vez</p>
-    <div class="day-card" style="--day-c:var(--area-water)"><div class="day-label">Água · meta de 2 L</div>
-    <div class="day-cups">${Array.from(
-      { length: WATER_GOAL },
-      (_, index) => `<span${index < day.water ? ' class="is-on"' : ''}></span>`,
-    ).join('')}</div>
-    <div class="day-water"><span class="day-big">${liters()} L</span><button type="button" class="day-btn day-btn-water"
-      data-day-action="water"${day.water >= WATER_GOAL ? ' disabled' : ''}>${
-        day.water >= WATER_GOAL ? 'Meta batida!' : '+ 1 copo'
-      }</button></div></div>
+    const full = day.water >= WATER_GOAL;
+    return `${screenHead('Quinta-feira', 'Hábitos')}
+    <div class="day-card day-water-card"><div class="day-water-top">${sun({
+      fill: true,
+      value: day.water,
+      total: WATER_GOAL,
+      label: `Água hoje: ${liters()} litros de 2`,
+      color: 'var(--area-water)',
+      className: 'day-water-sun',
+    })}<div><p class="day-cap">Água hoje</p><p class="day-big">${liters()} L <small>de 2 L</small></p><p class="day-cap">${
+      full ? 'Meta do dia atingida' : `Faltam ${WATER_GOAL - day.water} copos`
+    }</p></div></div>
+    <button type="button" class="day-btn day-btn-water" data-day-action="water"${full ? ' disabled' : ''}>${
+      full ? 'Meta batida!' : '+ 1 copo'
+    }</button></div>
     <div class="day-card" style="--day-c:var(--area-habits)"><div class="day-label">Ler 10 páginas</div><div class="day-week">${week
       .map((letter) => `<span aria-hidden="true">${letter}</span>`)
       .join('')}${doneDays
@@ -117,18 +179,30 @@ const SCREENS = {
   noite: () => {
     const done = doneCount();
     const total = totalCount();
-    const circumference = round1(2 * Math.PI * 58);
-    return `${appTop('22h05')}<h3>Seu dia</h3><p class="day-sub">Um resumo antes de dormir.</p>
-    <div class="day-card day-summary"><svg class="day-ring" viewBox="0 0 150 150" role="img"
-      aria-label="${done} de ${total} feitos hoje"><circle class="day-ring-bg" cx="75" cy="75" r="58"/><circle
-      class="day-ring-fg" cx="75" cy="75" r="58" stroke-dasharray="${circumference}"
-      stroke-dashoffset="${round1(circumference * (1 - done / total))}"/><text x="75" y="85"
-      text-anchor="middle">${done}/${total}</text></svg>
-    <p class="day-sub day-tight">${done >= total - 1 ? 'Dia bem vivido.' : 'Amanhã tem mais. Tudo bem.'}</p></div>
+    return `${screenHead('22h05', 'Boa noite, Ana.')}
+    <div class="day-card day-sun-card">${sun({
+      value: done,
+      total,
+      big: String(done),
+      unit: ` de ${total}`,
+      small: done >= total - 1 ? 'Dia bem vivido.' : 'Amanhã tem mais.',
+      label: `${done} de ${total} feitos hoje`,
+      color: 'var(--day-line-night)',
+      className: 'day-sun',
+    })}</div>
     <div class="day-card"><div class="day-label" style="--day-c:var(--p)">Amanhã</div>${
-      day.added ? '<div class="day-row"><span>Comprar pão</span><span>8h</span></div>' : ''
-    }<div class="day-row"><span>Caminhar 20 min</span><span>7h</span></div></div>
-    <div class="day-card"><div class="day-label" style="--day-c:var(--area-cycle)">Ciclo</div>Dia 14 de 28</div>`;
+      day.added ? '<div class="day-row"><span class="day-time">8h</span><span>Comprar pão</span></div>' : ''
+    }<div class="day-row"><span class="day-time">7h</span><span>Caminhar 20 min</span></div></div>
+    <div class="day-card day-cycle"><div class="day-label" style="--day-c:var(--area-cycle)">Ciclo</div><div class="day-cycle-row">${sun(
+      {
+        size: 'sm',
+        value: 14,
+        total: 28,
+        big: '14',
+        label: 'Dia 14 de 28 do ciclo',
+        color: 'var(--area-cycle)',
+      },
+    )}<span>Dia 14 de 28</span></div></div>`;
   },
 };
 
@@ -139,9 +213,9 @@ const SCREEN_LABELS = {
   noite: 'Exemplo do resumo do dia',
 };
 const phone = (screen, extra = '') => `<div class="landing-phone landing-reveal is-late" role="group"
-  aria-label="${SCREEN_LABELS[screen]}"><div class="landing-screen${extra}" data-day-screen="${screen}">${SCREENS[
-    screen
-  ]()}</div></div>`;
+  aria-label="${SCREEN_LABELS[screen]}"><div class="landing-screen${extra}" data-day-screen="${screen}">${screenMarkup(
+    screen,
+  )}</div></div>`;
 
 /* ---------- Página ---------- */
 
@@ -149,7 +223,7 @@ const SCENES = [
   {
     sky: 'morning',
     clock: '7h15',
-    icon: 'coffee',
+    icon: 'list',
     title: 'Bom dia. Tire da cabeça.',
     text: 'Escreva do jeito que você fala e vira tarefa com dia e hora. O que importa hoje aparece numa tela só.',
     hint: 'toque em Adicionar',
@@ -161,7 +235,7 @@ const SCENES = [
     icon: 'receipt',
     title: 'Gastou? Anota em dois toques.',
     text: 'Sem conectar o banco. Você registra e já sabe quanto ainda cabe no mês.',
-    hint: 'registre o café',
+    hint: 'registre a padaria',
     screen: 'financas',
   },
   {
@@ -243,7 +317,7 @@ export function landingMarkup() {
         <section class="public-hero landing-hero" data-sky="dawn" data-clock="6h02" aria-labelledby="landing-title">
           <div class="landing-hero-copy">
             <span class="landing-time">6h02, amanhecendo</span>
-            <h1 id="landing-title">Do primeiro café <em>à última luz.</em></h1>
+            <h1 id="landing-title">Do amanhecer <em>à última luz.</em></h1>
             <p class="landing-hero-lead">Tarefas, hábitos, água, contas e ciclo num app só. Calmo, em português e feito
               para a rotina de verdade.</p>
             <div class="landing-actions">
@@ -480,8 +554,8 @@ function initializeLandingDay(root) {
         day.typed = TYPED_TASK;
         day.tasks.push({ id: 'pao', title: 'Comprar pão', when: 'Amanhã · 8h', done: false, fresh: true });
         break;
-      case 'coffee':
-        day.coffee = true;
+      case 'bakery':
+        day.bakery = true;
         day.balance -= 1250;
         break;
       case 'water':
@@ -509,7 +583,7 @@ function initializeLandingDay(root) {
 
 function renderScreens(site) {
   site.querySelectorAll('[data-day-screen]').forEach((screen) => {
-    screen.innerHTML = SCREENS[screen.dataset.dayScreen]();
+    screen.innerHTML = screenMarkup(screen.dataset.dayScreen);
   });
 }
 

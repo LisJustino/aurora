@@ -7,7 +7,6 @@ import { finishOnboard } from './actions.js';
 import { DLG } from './onboarding.js';
 import { applyTheme, describeDialogOpener, render, restoreDialogOpener } from './render.js';
 import { toast } from './samples-backup.js';
-import { maybeOpenReleaseNotes } from './startup.js';
 import { S, toastController, ui } from './state.js';
 import { animateSheetExit, setupSheetDrag } from './dialogs-sheet.js';
 
@@ -35,6 +34,9 @@ export {
   dlgCapture,
   dlgTomorrowPick,
   dlgHomeArrange,
+  dlgDiaryList,
+  dlgPomodoro,
+  dlgHabitsPause,
   globalSearchResults,
   dlgSearch,
   dlgWipe,
@@ -45,36 +47,48 @@ export {
 function profileSetupDraft() {
   return {
     step: 0,
-    needs: [],
     theme: S.settings.theme,
-    originalAreas: { ...S.settings.areas },
     areas: { ...S.settings.areas },
-    areaOverrides: {},
   };
 }
 export function profileSetupComplete() {
   return S.settings.onboardingComplete;
 }
-export function openProfileSetup() {
+// Quem já respondeu "O que você quer acompanhar?" no cadastro vê só a escolha da cor.
+export function openProfileSetup({ recommendedAreas } = {}) {
   if (profileSetupComplete() || ui.dlg?.type === 'onboard') return;
   ui.returnDialog = null;
-  ui.dlg = createDialog('onboard', profileSetupDraft());
+  const draft = profileSetupDraft();
+  if (Array.isArray(recommendedAreas)) Object.assign(draft, { step: 1, single: true });
+  ui.dlg = createDialog('onboard', draft);
   render();
 }
 export const NON_EDITABLE_DIALOGS = new Set([
+  // Menus (avatar e Mais) abertos como folha no celular: só botões, nada a salvar.
+  'app-menu',
   // Escolher o que fica para amanhã: marcar caixas não é um rascunho a proteger.
   'tomorrow-pick',
+  // Simulações de Finanças: nada é salvo, então fechar não pede confirmação.
+  'finsim',
   'home-arrange',
+  'diary-list',
+  'pomodoro',
+  'habits-pause',
+  'habit-detail',
+  'list-share',
+  'list-invite',
   'action-confirm',
   'account-delete',
   'acctdelete',
-  'area-tutorial',
   'confirmation',
   'cycle-report',
+  'data-export',
   'discard',
   'export',
   'habit-other-day',
   'import',
+  // Senha do backup: fechar não pede confirmação, e a senha não fica em lugar nenhum.
+  'backup-password',
   'installment-summary',
   'onboard',
   'recurlist',
@@ -84,6 +98,15 @@ export const NON_EDITABLE_DIALOGS = new Set([
   'wipe',
   'wipe-complete',
 ]);
+// Dois tipos de janela: folha (formulários e listas; no celular sobe de baixo) e aviso (confirmação curta:
+// excluir, sair, descartar). O aviso aparece pequeno no meio da tela, também no celular.
+const ALERT_DIALOGS = new Set(['discard', 'confirmation', 'action-confirm', 'acctdelete', 'wipe']);
+export function isAlertDialog(dialog) {
+  if (!dialog) return false;
+  // Excluir lançamento é aviso; com parcelas, vira uma lista de escolhas (esta, as próximas, todas) e fica folha.
+  if (dialog.type === 'txdel') return !dialog.d?.gid;
+  return ALERT_DIALOGS.has(dialog.type);
+}
 export function dialogTracksDirty(dialog) {
   return Boolean(dialog && !NON_EDITABLE_DIALOGS.has(dialog.type));
 }
@@ -97,6 +120,47 @@ export function dialogDraftSnapshot(draft) {
   });
   return JSON.stringify(value);
 }
+// Campo vazio, falso ou lista vazia conta como "nada preenchido": a pergunta não aparece só porque um valor passou
+// de indefinido para vazio ao desenhar o formulário.
+function meaningfulDraft(value) {
+  if (Array.isArray(value)) return value.length ? value.map(meaningfulDraft) : undefined;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value)
+      .map(([key, item]) => [key, meaningfulDraft(item)])
+      .filter(([, item]) => item !== undefined);
+    return entries.length ? Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : undefined;
+  }
+  return value === '' || value === null || value === false ? undefined : value;
+}
+function fieldChanged(field) {
+  if (field.hasAttribute('data-no-dirty') || field.disabled) return false;
+  if (field instanceof HTMLSelectElement) {
+    if (field.multiple) return [...field.options].some((option) => option.selected !== option.defaultSelected);
+    // Sem opção marcada no desenho, o navegador mostra a primeira; isso não é mudança.
+    const marked = [...field.options].map((option) => option.defaultSelected).lastIndexOf(true);
+    return field.selectedIndex !== Math.max(0, marked);
+  }
+  if (field instanceof HTMLInputElement && ['checkbox', 'radio'].includes(field.type))
+    return field.checked !== field.defaultChecked;
+  if (field instanceof HTMLInputElement && field.type === 'file') return false;
+  return field.value !== field.defaultValue;
+}
+// "Tem mudança" quer dizer que a pessoa deixou algo diferente do que estava ao abrir: tocar num campo, abrir e
+// fechar uma lista ou apagar o que digitou não conta. Assim, fechar um formulário novo e vazio não pergunta nada.
+export function dialogHasChanges(dialog = ui.dlg) {
+  if (!dialogTracksDirty(dialog) || !dialog.dirty) return false;
+  let initial = {};
+  try {
+    initial = JSON.parse(dialog.initial || '{}');
+  } catch {
+    return true;
+  }
+  const draftKey = (draft) => JSON.stringify(meaningfulDraft(JSON.parse(dialogDraftSnapshot(draft || {}))) ?? null);
+  if (draftKey(dialog.d) !== draftKey(initial)) return true;
+  if (dialog !== ui.dlg || typeof document === 'undefined') return false;
+  const fields = document.querySelectorAll('#dlg :is(input, textarea, select)');
+  return [...fields].some(fieldChanged);
+}
 export function askDiscardDialog(next = null, onDiscard = null) {
   const previous = ui.dlg;
   ui.dlgPending = { previous, next, onDiscard };
@@ -105,7 +169,7 @@ export function askDiscardDialog(next = null, onDiscard = null) {
 }
 export const dlgOpen = (type, d = {}) => {
   const next = createDialog(type, d);
-  if (dialogTracksDirty(ui.dlg) && ui.dlg.dirty) {
+  if (dialogHasChanges()) {
     askDiscardDialog(next);
     return;
   }
@@ -121,7 +185,7 @@ export function confirmInDialog(message) {
     console.error('Aurora: já existe uma confirmação pendente.');
     return Promise.resolve(false);
   }
-  if (dialogTracksDirty(ui.dlg) && ui.dlg.dirty) {
+  if (dialogHasChanges()) {
     console.error('Aurora: não é possível abrir uma confirmação durante uma edição pendente.');
     toast('Salve ou feche a edição antes de confirmar esta ação.', 'info');
     return Promise.resolve(false);
@@ -155,6 +219,7 @@ export const CONFIRMABLE_ACTIONS = new Set([
   'habit-delete',
   'menu-reset',
   'planning-list-delete',
+  'routine-delete',
   'trash-delete-permanent',
   'trash-empty',
   'trash-restore-all',
@@ -192,27 +257,19 @@ export const dlgClose = () => {
       ui.dlg = previous?.type === 'tx' ? previous : null;
       render();
     };
-    if (ui.dlg.dirty) {
+    if (dialogHasChanges()) {
       askDiscardDialog(null, returnToTransaction);
       return;
     }
     returnToTransaction();
     return;
   }
-  if (dialogTracksDirty(ui.dlg) && ui.dlg.dirty) {
+  if (dialogHasChanges()) {
     askDiscardDialog();
     return;
   }
   if (ui.dlg?.type === 'onboard') {
     finishOnboard(true);
-    return;
-  }
-  if (ui.dlg?.type === 'area-tutorial') {
-    const afterOnboarding = ui.dlg.d.afterOnboarding === true;
-    ui.dlg = null;
-    ui.dlgPending = null;
-    render();
-    if (afterOnboarding) void maybeOpenReleaseNotes();
     return;
   }
   if (ui.dlg?.type === 'confirmation') {
@@ -270,8 +327,27 @@ export function dlgConfirmation() {
       class="btn primary" data-action="confirmation-accept">Continuar</button>`,
   );
 }
+// Novidades: o que saiu desde a última visita (juntado na abertura) ou, pela Ajuda, a última entrega.
+function releaseNotesView() {
+  if (ui.releaseNotes?.groups?.length) return ui.releaseNotes;
+  const latest = getReleaseNotes();
+  if (!latest) return null;
+  return {
+    title: latest.title,
+    intro: latest.intro,
+    groups: [{ id: 'latest', dateLabel: latest.dateLabel, items: latest.items }],
+    hidden: 0,
+  };
+}
+
+const releaseItemView = (item) => h`<li class="release-notes-item"><span class="release-notes-item-icon"
+  aria-hidden="true">${icon(item.icon || 'sparkles', 18)}</span><div class="release-notes-item-copy"><div
+  class="release-notes-item-head"><strong>${item.title}</strong>${
+    item.badge ? h`<span class="release-notes-badge is-${item.tone || 'new'}">${item.badge}</span>` : ''
+  }</div>${item.description ? h`<p>${item.description}</p>` : ''}</div></li>`;
+
 export function dlgReleaseNotes() {
-  const notes = getReleaseNotes();
+  const notes = releaseNotesView();
   if (!notes) {
     return dlgWrap(
       h`<div class="head head-nowrap"><h2 id="dt">Novidades</h2>${closeBtn}</div><p
@@ -279,22 +355,24 @@ export function dlgReleaseNotes() {
       h`<button type="button" class="btn primary" data-action="dlg-close">Fechar</button>`,
     );
   }
+  const single = notes.groups.length === 1;
   return dlgWrap(
     h`<div class="head release-notes-head"><span class="release-notes-mark"
       aria-hidden="true">${icon('sparkles', 20)}</span><div class="release-notes-heading"><p
-      class="release-notes-version">Novidades${notes.dateLabel ? ` · ${notes.dateLabel}` : ''}</p><h2
+      class="release-notes-version">Novidades${single && notes.groups[0].dateLabel ? ` · ${notes.groups[0].dateLabel}` : ''}</p><h2
       id="dt">${notes.title}</h2></div>${closeBtn}</div>
     <p class="release-notes-intro">${notes.intro}</p>
-    <ul class="release-notes-list">${notes.items.map(
-      (item) => h`<li class="release-notes-item"><span class="release-notes-item-icon"
-        aria-hidden="true">${icon(item.icon || 'sparkles', 18)}</span><div class="release-notes-item-copy"><div
-        class="release-notes-item-head"><strong>${item.title}</strong>${
-          item.badge
-            ? h`<span
-        class="release-notes-badge is-${item.tone || 'new'}">${item.badge}</span>`
-            : ''
-        }</div>${item.description ? h`<p>${item.description}</p>` : ''}</div></li>`,
-    )}</ul>`,
+    ${notes.groups.map(
+      (group) =>
+        h`<section class="release-notes-group" aria-label="${group.dateLabel ? `Novidades de ${group.dateLabel}` : 'Novidades'}">${
+          single || !group.dateLabel ? '' : h`<h3 class="release-notes-date">${group.dateLabel}</h3>`
+        }<ul class="release-notes-list">${group.items.map(releaseItemView)}</ul></section>`,
+    )}
+    ${
+      notes.hidden
+        ? h`<p class="small muted release-notes-more">E mais ${notes.hidden} ${notes.hidden === 1 ? 'mudança' : 'mudanças'} de entregas anteriores.</p>`
+        : ''
+    }`,
     h`<button type="button" class="btn primary" data-action="dlg-close">Entendi</button>`,
     'release-notes-dialog',
   );
@@ -323,18 +401,26 @@ function applyFitDlg() {
   if (!keyboard) {
     Object.assign(el.style, { inset: '0', left: '', right: '', top: '', width: '', height: '' });
     el.style.removeProperty('--dialog-available-height');
+    el.style.removeProperty('--dialog-keyboard-cover');
     return;
   }
   const height = Math.round(v.height);
+  // A camada desce por trás do teclado. No iPhone a barra das setas e o topo do teclado são translúcidos; sem isso
+  // aparecia entre a folha e o teclado uma faixa cinza do fundo escurecido. A folha estica até lá com um espaço
+  // vazio embaixo, e o conteúdo continua só na parte visível.
+  // Só no celular, onde o diálogo é uma folha presa embaixo; no tablet ele fica no meio da área visível.
+  const sheet = window.matchMedia?.('(width < 900px)').matches;
+  const cover = sheet ? Math.max(0, Math.round(window.innerHeight - v.height)) : 0;
   Object.assign(el.style, {
     inset: 'auto',
     left: '0',
     right: '0',
     width: 'auto',
     top: `${Math.max(0, Math.round(v.offsetTop))}px`,
-    height: `${height}px`,
+    height: `${height + cover}px`,
   });
   el.style.setProperty('--dialog-available-height', `${height}px`);
+  el.style.setProperty('--dialog-keyboard-cover', `${cover}px`);
 }
 function fitDlg() {
   applyFitDlg();
@@ -417,10 +503,14 @@ export function renderDialog() {
       dialogHistoryEntry = false;
       const scrollPosition = dialogHistoryScrollPosition;
       dialogHistoryScrollPosition = null;
-      if (scrollPosition) {
-        window.addEventListener('popstate', () => restoreDialogHistoryScroll(scrollPosition), { once: true });
+      // Só volta no histórico se ainda estamos na entrada da janela. Quando a janela fechou para abrir outra tela,
+      // essa tela já ocupou a entrada (veja nav), e voltar aqui desfaria a navegação.
+      if (history.state?.auroraDialog === true) {
+        if (scrollPosition) {
+          window.addEventListener('popstate', () => restoreDialogHistoryScroll(scrollPosition), { once: true });
+        }
+        history.back();
       }
-      history.back();
     }
     if (el) {
       animateSheetExit(el);
@@ -469,10 +559,13 @@ export function renderDialog() {
   }
   el.classList.toggle('is-intro', isIntro);
   el.dataset.route = ui.route;
+  // Pomodoro ocupa a tela inteira.
+  el.classList.toggle('is-fullscreen', ui.dlg.type === 'pomodoro');
   fitDlg();
   const isCardAccount = ui.dlg.type === 'account' && ui.dlg.d?.type === 'credit';
+  const isAlert = isAlertDialog(ui.dlg);
   const dialogHtml = `<div
-    class="dlg${isIntro ? ' intro-dialog' : ''}${isCycleLog ? ' cycle-log-dialog' : ''}${isCyclePeriod ? ' cycle-period-dialog' : ''}${isCardAccount ? ' card-account-dialog' : ''}"
+    class="dlg${isIntro ? ' intro-dialog' : ''}${isCycleLog ? ' cycle-log-dialog' : ''}${isCyclePeriod ? ' cycle-period-dialog' : ''}${isCardAccount ? ' card-account-dialog' : ''}${isAlert ? ' is-alert' : ''}"
     tabindex="-1"><span class="dlg-handle" aria-hidden="true"></span>${DLG[ui.dlg.type]().s}</div>`;
   morphHtml(el, dialogHtml, { forceReplace: opening || typeChanged });
   if (el.querySelector('#dt')) {
@@ -500,9 +593,11 @@ export function renderDialog() {
   let target = afSel ? findDialogFocusTarget(el, afSel) : null;
   if (!target) target = dialogRoot;
   if ((opening || typeChanged) && !afSel) target = dialogRoot;
-  if ((opening || typeChanged) && ui.dlg.type === 'search') target = el.querySelector('[data-dlg="query"]');
-  if ((opening || typeChanged) && ui.dlg.type === 'task') target = el.querySelector('[data-dlg="title"]');
-  if ((opening || typeChanged) && ui.dlg.type === 'capture') target = el.querySelector('#capture-input');
+  // No celular nenhum campo ganha foco ao abrir: o teclado só aparece quando a pessoa toca no campo.
+  const touch = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  if (!touch && (opening || typeChanged) && ui.dlg.type === 'search') target = el.querySelector('[data-dlg="query"]');
+  if (!touch && (opening || typeChanged) && ui.dlg.type === 'task') target = el.querySelector('[data-dlg="title"]');
+  if (!touch && (opening || typeChanged) && ui.dlg.type === 'capture') target = el.querySelector('#capture-input');
   if (target) target.focus({ preventScroll: true });
 }
 export function setReleaseDialogScroll(value) {
@@ -511,7 +606,11 @@ export function setReleaseDialogScroll(value) {
 }
 
 export function registerDialogs() {
-  if (window.visualViewport) visualViewport.addEventListener('resize', fitDlgSoon);
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', fitDlgSoon);
+    // O iPhone também rola a área visível ao abrir o teclado; a folha acompanha.
+    visualViewport.addEventListener('scroll', fitDlgSoon);
+  }
   window.addEventListener('resize', fitDlgSoon);
   document.addEventListener('focusin', (event) => {
     const target = event.target;

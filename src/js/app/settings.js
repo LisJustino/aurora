@@ -15,6 +15,9 @@ import {
 } from './settings-profile.js';
 import { h } from '../utils/dom.js';
 import { dataSettings } from './settings-data.js';
+import { supportSettings } from './settings-support.js';
+import { pixKey } from '../constants/support.js';
+import { notificationsSettings } from './settings-notifications.js';
 
 // Ajustes: abas, rotas e montagem da tela. Cada aba fica no seu arquivo settings-*.js.
 
@@ -36,7 +39,7 @@ export {
 
 const LEGACY_SETTINGS_TABS = {
   appearance: 'personalization',
-  preferences: 'personalization',
+  preferences: 'routine',
   calendar: 'personalization',
   areas: 'home',
   navigation: 'home',
@@ -52,7 +55,21 @@ export const SETTINGS_SECTIONS = [
     'Aparência e leitura',
     'sun',
     'Tema, cor, tamanho do texto',
-    'tema escuro claro cor fonte letra texto contraste movimento semana água vibração ocultar valores discreto',
+    'tema escuro claro cor fonte letra texto contraste movimento acessibilidade',
+  ],
+  [
+    'routine',
+    'Rotina e preferências',
+    'repeat',
+    'Semana, água, vibração, valores',
+    'semana segunda domingo água meta vibração tátil revisão ocultar valores discreto ciclo tom mensagens',
+  ],
+  [
+    'notifications',
+    'Avisos',
+    'bell',
+    'Ligar e testar neste aparelho',
+    'avisos notificações lembretes push celular teste',
   ],
   [
     'home',
@@ -69,6 +86,18 @@ export const SETTINGS_SECTIONS = [
     'Lixeira, baixar dados, excluir conta',
     'lixeira restaurar apagar exportar baixar backup cópia excluir conta privacidade',
   ],
+  // Só entra na lista quando há chave Pix (constants/support.js).
+  ...(pixKey()
+    ? [
+        [
+          'support',
+          'Apoiar o Aurora',
+          'coffee',
+          'Uma ajuda opcional, de qualquer valor',
+          'apoiar apoio doar doação contribuir ajudar colaborar pix',
+        ],
+      ]
+    : []),
   [
     'help',
     'Ajuda',
@@ -84,21 +113,44 @@ export const SETTINGS_SECTIONS = [
     'cvv apoio ajuda emocional psicólogo saúde mental',
   ],
 ];
+// Busca nos Ajustes também acha opções: [seção, nome, palavras, id do controle].
+export const SETTINGS_OPTIONS = [
+  ['personalization', 'Tema claro ou escuro', 'escuro claro automático modo noturno', 'personalization-mode-auto'],
+  ['personalization', 'Tamanho do texto', 'letra fonte maior menor ler', 'settings-text-scale'],
+  ['personalization', 'Alto contraste', 'contraste acessibilidade', 'settings-accessibility-contrast'],
+  ['personalization', 'Reduzir movimento', 'animação movimento', 'settings-accessibility-motion'],
+  ['routine', 'Primeiro dia da semana', 'segunda domingo calendário', 'routine-week-start'],
+  ['routine', 'Meta diária de água', 'água litros hidratação', 'routine-water-goal'],
+  ['routine', 'Retorno tátil', 'vibração vibrar', 'settings-accessibility-vibration'],
+  ['routine', 'Revisão semanal', 'domingo revisar semana', 'settings-pref-weekly-review'],
+  ['routine', 'Ocultar valores financeiros', 'esconder saldo dinheiro', 'settings-pref-finance-hidden'],
+  ['routine', 'Modo discreto no Ciclo', 'menstruação esconder', 'settings-pref-cycle-discreet'],
+  ['notifications', 'Ligar os avisos', 'notificação push lembrete celular', 'notifications-title'],
+  ['profile', 'Sair da conta', 'logout sessão desconectar', 'account-session-title'],
+  ['profile', 'Sair de todos os aparelhos', 'logout sessão celular perdido', 'account-session-title'],
+  ['data', 'Lixeira', 'restaurar apagado', 'trash-title'],
+  ['data', 'Baixar meus dados', 'exportar backup cópia', 'data-export-title'],
+  ['data', 'Excluir conta', 'apagar conta encerrar', 'account-delete-title'],
+];
 function viewConfig() {
   if (!settingsViewBundle) return '';
   return settingsViewBundle.renderSettingsView({
     S,
     ui,
     sections: SETTINGS_SECTIONS,
+    options: SETTINGS_OPTIONS,
     settingsTabId,
     tabLabel,
     pageTitle,
     renderers: {
       appearance: settingsViewBundle.aparencia,
+      routine: settingsViewBundle.rotina,
+      notifications: notificationsSettings,
       home: (s) => h`${settingsViewBundle.homeSettings(s)}${settingsViewBundle.areasNavigationSettings(s)}`,
       data: (p) => h`${dataSettings(p)}${dataExportCard()}${accountDeleteCard()}`,
       calendars: googleCalendarSettingsPanel,
       help: helpSettings,
+      support: supportSettings,
       profile: (s) => h`${profileSettings(s)}${accountSessionCard(s)}`,
     },
   });

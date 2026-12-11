@@ -1,5 +1,13 @@
 import { isDay, today } from '../utils/dates.js';
 import {
+  applyCycleGoal,
+  MAX_QUESTIONS,
+  normalizeCycleGoal,
+  pregnancyProgress,
+  withHotFlash,
+  withQuestion,
+} from '../features/cycle/goal.js';
+import {
   createCyclePeriod,
   cycleLogDays,
   MAX_CYCLE_LOG_RANGE_DAYS,
@@ -8,7 +16,14 @@ import {
 } from '../features/cycle/period.js';
 import { parseWaterWeightKg } from '../features/habits/water-goal.js';
 import { plural } from './core.js';
-import { cycleLogDraft, cyclePeriodKey, dayLog, hasAnyLog, syncLatestCycleWeight } from './cycle.js';
+import {
+  cycleLogDraft,
+  cyclePeriodKey,
+  cycleReportDialogHtml,
+  dayLog,
+  hasAnyLog,
+  syncLatestCycleWeight,
+} from './cycle.js';
 import { saveSlices, saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
@@ -112,3 +127,72 @@ export const CYCLE_FORMS = {
     if (saved) toast(`Sintomas adicionados a ${days.length} ${plural(days.length, 'dia', 'dias')}.`, 'success');
   },
 };
+
+// Objetivo do Ciclo: data prevista, consultas, horário de onda de calor e cartela.
+const cycleGoal = () => S.settings?.prefs?.cycleGoal || { kind: 'track' };
+function saveCycleGoal(next, message = '', flashDay = '') {
+  const snapshot = snapshotSlices(['settings', 'cycleLog']);
+  const slices = applyCycleGoal(S, next, { flashDay });
+  if (!saveSlicesWithRollback(slices, snapshot, false, 'objetivo do Ciclo')) return false;
+  render();
+  if (message) toast(message, 'success');
+  return true;
+}
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+Object.assign(CYCLE_FORMS, {
+  'cycle-due-date': (f, d) => {
+    const dueDate = String(d.get('dueDate') || '');
+    if (!pregnancyProgress(dueDate, today()))
+      return fieldError('Informe uma data prevista dentro das próximas 40 semanas.', '[name="dueDate"]');
+    saveCycleGoal({ ...cycleGoal(), kind: 'pregnant', dueDate }, 'Data prevista salva.');
+  },
+  'cycle-appointment': (f, d) => {
+    const date = String(d.get('date') || ''),
+      time = String(d.get('time') || ''),
+      title = String(d.get('title') || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fieldError('Informe o dia da consulta.', '[name="date"]');
+    if (time && !TIME.test(time)) return fieldError('Informe a hora no formato 14:30.', '[name="time"]');
+    const goal = cycleGoal();
+    const appointment = {
+      id: `${Date.now().toString(36)}`,
+      date,
+      ...(time ? { time } : {}),
+      title: title || 'Consulta',
+    };
+    if (saveCycleGoal({ ...goal, appointments: [...(goal.appointments || []), appointment] }, 'Consulta salva.'))
+      f.reset();
+  },
+  'cycle-flash-time': (f, d) => {
+    const time = String(d.get('time') || '');
+    if (!TIME.test(time)) return fieldError('Informe a hora no formato 14:30.', '[name="time"]');
+    const day = today();
+    saveCycleGoal(withHotFlash(cycleGoal(), day, time), `Onda de calor anotada às ${time}.`, day);
+  },
+  'cycle-question': (f, d) => {
+    const text = String(d.get('text') || '').trim();
+    if (!text) return fieldError('Escreva a pergunta que quer levar.', '[name="text"]');
+    if ((cycleGoal().questions || []).length >= MAX_QUESTIONS)
+      return fieldError(
+        `Dá para guardar até ${MAX_QUESTIONS} perguntas. Remova uma para anotar outra.`,
+        '[name="text"]',
+      );
+    if (!saveCycleGoal(withQuestion(cycleGoal(), text), 'Pergunta anotada.')) return;
+    f.reset();
+    if (ui.dlg?.type === 'cycle-report') {
+      ui.dlg.d.html = cycleReportDialogHtml(ui.dlg.d);
+      render();
+    }
+  },
+  'cycle-pill': (f, d) => {
+    const start = String(d.get('start') || ''),
+      active = Number(d.get('active')),
+      pause = Number(d.get('pause'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start > today())
+      return fieldError('Informe o dia em que a cartela atual começou.', '[name="start"]');
+    const goal = normalizeCycleGoal({ ...cycleGoal(), pill: { start, active, pause } });
+    if (!goal?.pill) return fieldError('Revise os dados da cartela.', '[name="start"]');
+    saveCycleGoal(goal, 'Cartela salva.');
+  },
+});

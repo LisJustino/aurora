@@ -17,6 +17,8 @@ import { commit } from './persistence.js';
 import { toast } from './samples-backup.js';
 import { brl, fieldError, vibrateFeedback } from './shell.js';
 import { S, ui, catNames } from './state.js';
+import { finMonthOf } from './finance-period.js';
+import { backFromDialog } from '../features/finance/extras.js';
 
 export function saveQuickFinanceEntryText(
   rawText,
@@ -66,11 +68,12 @@ export function saveQuickFinanceEntryText(
       createdAt: Date.now() + index,
     });
   }
-  ui.finMonth = parsed.date.slice(0, 7);
+  ui.finMonth = finMonthOf(parsed.date);
   commit('finance');
   vibrateFeedback('success');
   const label = parsed.kind === 'in' ? 'Receita' : 'Despesa';
-  toast(`${label} registrada: ${parsed.cleanDesc} · ${brl(parsed.cents)}.`, 'action', () => {
+  const summary = `${label} registrada: ${parsed.cleanDesc} · ${brl(parsed.cents)}.`;
+  toast(summary, 'action', () => {
     const idSet = new Set(createdIds);
     S.finance.tx = S.finance.tx.filter((item) => !idSet.has(item.id));
     commit('finance');
@@ -78,7 +81,8 @@ export function saveQuickFinanceEntryText(
   if (focusSelector) {
     requestAnimationFrame(() => document.querySelector(focusSelector)?.focus({ preventScroll: true }));
   }
-  return true;
+  // Devolve a frase do que foi registrado: a folha do "+" mostra na lista do que entrou agora.
+  return summary;
 }
 
 export const FINANCE_TRANSACTION_FORMS = {
@@ -144,20 +148,20 @@ export const FINANCE_TRANSACTION_FORMS = {
     if (!acc) return toast('Escolha uma conta.', 'info');
     if (tr && (!d.toAccountId || d.toAccountId === d.accountId))
       return toast('Escolha duas contas diferentes.', 'info');
-    if (!isDay(d.date)) return toast('Informe a data.', 'error');
+    if (!isDay(d.date)) return fieldError('Informe a data.', '[name="date"]');
     if (tr && d.date > today())
       return toast('Uma transferência futura não pode ser registrada como realizada.', 'error');
     if (!tr && !isCredit(acc) && d.date > today() && d.paid)
       return toast('Para um lançamento futuro, desmarque a opção de pagamento realizado.', 'info');
     if (!tr && !isCredit(acc) && d.paid && (!isDay(d.settledDate) || d.settledDate > today())) {
-      return toast('Informe uma data válida de pagamento ou recebimento, até hoje.', 'error');
+      return fieldError('Informe uma data válida de pagamento ou recebimento, até hoje.', '[name="settledDate"]');
     }
     if (!d.id && d.repeat === 'parcel') {
       const currentInstallment = Number(d.currentInstallment),
         totalInstallments = Number(d.times),
         installmentAmountMode = d.installmentAmountMode || 'total';
       if (!Number.isInteger(totalInstallments) || totalInstallments < 2 || totalInstallments > 60)
-        return toast('Informe um total entre 2 e 60 parcelas.', 'error');
+        return fieldError('Informe um total entre 2 e 60 parcelas.', '[name="times"]');
       if (!Number.isInteger(currentInstallment) || currentInstallment < 1 || currentInstallment > totalInstallments)
         return toast('A parcela atual deve estar entre 1 e o total de parcelas.', 'info');
       if (!['total', 'installment'].includes(installmentAmountMode))
@@ -181,6 +185,10 @@ export const FINANCE_TRANSACTION_FORMS = {
     ) {
       return fieldError('Informe juros válidos, entre zero e o valor da parcela.', '[data-dlg="interest"]');
     }
+    const canGoBack = d.kind === 'out' && (d.id ? !d.groupId && !d.recId : d.repeat === 'none');
+    const backResult = canGoBack ? backFromDialog(d, cents, parseMoney) : { back: null };
+    if (backResult.error) return toast(backResult.error, 'info');
+    const back = backResult.back;
     const matchedRule =
       !d.id && !d.categoryTouched && !tr
         ? matchCategoryRule(d.desc, d.kind, S.settings.prefs.financeCategoryRules)
@@ -205,7 +213,9 @@ export const FINANCE_TRANSACTION_FORMS = {
       if (base.type !== 'out' || (!isCredit(acc) && !paid)) delete t.anticipatedDate;
       if (settledDate) t.settledDate = settledDate;
       else delete t.settledDate;
-      ui.finMonth = d.date.slice(0, 7);
+      if (back) t.back = back;
+      else if (canGoBack || base.type !== 'out') delete t.back;
+      ui.finMonth = finMonthOf(d.date);
       ui.dlg = null;
       commit('finance');
       return toast('Lançamento atualizado.', 'success');
@@ -225,7 +235,7 @@ export const FINANCE_TRANSACTION_FORMS = {
       };
       recList().push(r);
       genRecurring();
-      ui.finMonth = d.date.slice(0, 7);
+      ui.finMonth = finMonthOf(d.date);
       if (continueAfterSave) {
         prepareTransactionDialogForAnother(d, base.category);
         commit('finance');
@@ -259,12 +269,13 @@ export const FINANCE_TRANSACTION_FORMS = {
         ...(!isCredit(acc) && installmentPaid ? { settledDate: offset === 0 ? settledDate : installmentDate } : {}),
         ...(interestCents !== undefined ? { interestCents: offset === 0 ? interestCents : 0 } : {}),
         createdAt: Date.now() + offset,
+        ...(back ? { back } : {}),
         ...(totalInstallments > 1
           ? { groupId: gid, desc: `${base.desc || base.category} (${installmentNumber}/${totalInstallments})` }
           : {}),
       });
     }
-    ui.finMonth = d.date.slice(0, 7);
+    ui.finMonth = finMonthOf(d.date);
     if (continueAfterSave) {
       prepareTransactionDialogForAnother(d, base.category);
       commit('finance');

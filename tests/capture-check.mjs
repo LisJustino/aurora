@@ -17,7 +17,7 @@ assert.equal(
   'Vai virar um gasto de R$ 12,50 em Alimentação.',
 );
 assert.match(capturePreviewSentence({ kind: 'finance', entryKind: 'in', cents: 420000, category: '' }), /^Vai virar uma entrada de R\$\s4\.200,00\.$/);
-assert.equal(capturePreviewSentence({ kind: 'task', recognized: false }), 'Vai virar uma tarefa sem data.');
+assert.equal(capturePreviewSentence({ kind: 'task', recognized: false }), 'Vai virar uma tarefa em Algum dia, sem data.');
 assert.equal(
   capturePreviewSentence({ kind: 'task', recognized: true, dateLabel: 'hoje', time: '14:00' }),
   'Vai virar uma tarefa para hoje às 14:00.',
@@ -28,7 +28,7 @@ assert.equal(capturePreviewSentence({ kind: 'task', error: 'Data inválida.' }),
 const results = [
   { kind: 'task' }, { kind: 'transaction' }, { kind: 'account' }, { kind: 'habit' }, { kind: 'water' }, { kind: 'action' }, { kind: 'cycle' },
 ];
-assert.equal(SEARCH_FILTERS.map(({ label }) => label).join(','), 'Tudo,Tarefas,Gastos,Hábitos');
+assert.equal(SEARCH_FILTERS.map(({ label }) => label).join(','), 'Tudo,Tarefas,Finanças,Hábitos');
 assert.equal(filterSearchResults(results, 'all').length, 7);
 assert.deepEqual(filterSearchResults(results, 'tasks').map(({ kind }) => kind), ['task']);
 assert.deepEqual(filterSearchResults(results, 'finance').map(({ kind }) => kind), ['transaction', 'account']);
@@ -51,4 +51,60 @@ console.log('capture: ok');
     examples: [{ label: '<b>', action: 'capture-open-with', data: { v: '"><script>' } }],
   }).s;
   assert.doesNotMatch(escaped, /<script>|<b>/);
+}
+
+// Repetir escrevendo: a expressão sai do título, marca a repetição e o primeiro dia.
+{
+  const { parseQuickRepeat, repeatLabel } = await import('../src/js/features/planning/recurrence.js');
+  const today = '2026-12-11'; // sexta
+  assert.deepEqual(parseQuickRepeat('pagar aluguel todo dia 5', today), {
+    title: 'pagar aluguel',
+    repeat: 'month',
+    date: '2027-01-05',
+    time: '',
+  });
+  assert.deepEqual(parseQuickRepeat('academia toda segunda 7h', today), {
+    title: 'academia',
+    repeat: 'week',
+    date: '2026-12-14',
+    time: '07:00',
+  });
+  assert.equal(parseQuickRepeat('remédio todo dia 8h', today).repeat, 'day');
+  assert.equal(parseQuickRepeat('remédio todo dia 8h', today).time, '08:00');
+  assert.equal(parseQuickRepeat('relatório dias úteis', '2026-12-12').date, '2026-12-14');
+  assert.equal(parseQuickRepeat('conta todo dia 31', '2027-02-10').date, '2027-02-28');
+  assert.equal(parseQuickRepeat('ligar para a mãe amanhã', today), null);
+  assert.equal(parseQuickRepeat('todo dia 40', today), null);
+  assert.equal(repeatLabel('month', '2027-01-05'), 'Todo mês, dia 5');
+  assert.equal(repeatLabel('week', '2026-12-12'), 'Todo sábado');
+  assert.equal(repeatLabel('week', '2026-12-14'), 'Toda segunda');
+  assert.equal(repeatLabel('weekday', '2026-12-14'), 'Dias úteis');
+  assert.equal(repeatLabel('none', '2026-12-14'), '');
+  assert.equal(
+    capturePreviewSentence({ kind: 'task', recognized: true, dateLabel: 'hoje', time: '08:00', repeat: 'Todo dia' }),
+    'Vai virar uma tarefa que repete: ↻ Todo dia. A primeira é hoje às 08:00.',
+  );
+}
+
+// Busca: datas por extenso, Diário e telas.
+{
+  const { searchRecords, searchDateLabel, searchDateWords } = await import('../src/js/features/search/search.js');
+  assert.equal(searchDateLabel('2026-12-12', '2026-12-11'), 'Amanhã');
+  assert.equal(searchDateLabel('2026-03-05', '2026-12-11'), '5 mar');
+  assert.equal(searchDateLabel('2025-03-05', '2026-12-11'), '5 mar 2025');
+  assert.match(searchDateWords('2026-12-11', '2026-12-11'), /11 de dezembro de 2026 · sexta-feira · 11\/12 · 11\/12\/2026 · hoje/);
+  const data = {
+    todayIso: '2026-12-11',
+    tasks: [
+      { id: 'a', title: 'Dentista', dueDate: '2026-12-12' },
+      { id: 'b', title: 'Mercado', dueDate: '2026-11-02' },
+    ],
+    diary: [{ date: '2026-12-10', text: 'Dia bom na praia com a família.' }],
+    actions: [{ id: 'settings:data', action: 'go:config?section=data', area: 'Ajustes', title: 'Privacidade e dados', aliases: ['lixeira', 'backup'] }],
+  };
+  assert.deepEqual(searchRecords(data, 'amanhã').map((item) => item.id), ['a']);
+  assert.deepEqual(searchRecords(data, 'novembro').map((item) => item.id), ['b']);
+  assert.equal(searchRecords(data, 'dentista')[0].detail, 'Amanhã · Pendente');
+  assert.equal(searchRecords(data, 'praia')[0].kind, 'diary');
+  assert.equal(searchRecords(data, 'lixeira')[0].action, 'go:config?section=data');
 }

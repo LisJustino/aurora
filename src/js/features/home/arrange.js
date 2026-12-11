@@ -15,7 +15,8 @@ export function homeArrangeList(layout) {
       return h`<li class="home-layout-item${shown ? '' : ' is-hidden'}">
         <label class="home-layout-toggle"><input type="checkbox" class="settings-switch" data-change="home-block-visible"
           data-home-block="${id}" ${shown ? raw('checked') : ''}><span><b>${label}</b><small>${description}</small></span></label>
-        <span class="home-layout-controls"><button type="button" class="ibtn" data-action="home-block-move"
+        <span class="home-layout-controls"><button type="button" class="ibtn home-drag-handle"
+          data-home-block="${id}" aria-label="Arrastar ${label}" title="Arraste para mudar de lugar">${icon('grip', 16)}</button><button type="button" class="ibtn" data-action="home-block-move"
           data-home-block="${id}" data-direction="-1" aria-label="Subir ${label}" ${index === 0 ? raw('disabled') : ''}>${icon('arrowUp', 16)}</button><button
           type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="1"
           aria-label="Descer ${label}" ${index === ordered.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 16)}</button></span>

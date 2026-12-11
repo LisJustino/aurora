@@ -1,5 +1,6 @@
+import { saveActiveHomeMode } from './core.js';
 import { commit } from './persistence.js';
-import { S } from './state.js';
+import { S, settingsView, updateSettingsDraft } from './state.js';
 
 const EDGE = 72;
 const SCROLL_STEP = 14;
@@ -22,7 +23,7 @@ function markTarget(index) {
 
 function finish(apply) {
   if (!drag) return;
-  const { row, handle, id, target, pointerId } = drag;
+  const { row, handle, id, target, pointerId, kind: drag_kind } = drag;
   drag = null;
   row.classList.remove('is-dragging');
   row.style.transform = '';
@@ -35,6 +36,7 @@ function finish(apply) {
     /* o ponteiro já foi liberado */
   }
   if (!apply) return;
+  if (drag_kind === 'home') return applyHomeOrder(id, target);
   const active = S.habits.filter((habit) => habit.status !== 'archived');
   const moved = active.find((habit) => habit.id === id);
   if (!moved) return;
@@ -54,13 +56,16 @@ function autoScroll(clientY) {
 
 export function registerHabitReorder() {
   document.addEventListener('pointerdown', (event) => {
-    const handle = event.target instanceof Element ? event.target.closest('.habit-drag-handle') : null;
+    const handle =
+      event.target instanceof Element ? event.target.closest('.habit-drag-handle, .home-drag-handle') : null;
     if (!handle || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    const row = handle.closest('.habit-manage-row');
+    const kind = handle.classList.contains('home-drag-handle') ? 'home' : 'habit';
+    const row = handle.closest(kind === 'home' ? '.home-layout-item' : '.habit-manage-row');
     if (!row) return;
     event.preventDefault();
     drag = {
-      id: handle.dataset.id,
+      kind,
+      id: kind === 'home' ? handle.dataset.homeBlock : handle.dataset.id,
       handle,
       row,
       pointerId: event.pointerId,
@@ -91,4 +96,21 @@ export function registerHabitReorder() {
   window.addEventListener('blur', () => {
     if (drag) finish(false);
   });
+}
+
+// "Arrumar o Início": arrastar um bloco pela alça muda a ordem (as setas continuam para teclado e leitor de tela).
+function applyHomeOrder(id, target) {
+  const current = settingsView().prefs.homeLayout.order;
+  const fixed = current.filter((block) => block === 'quick');
+  const movable = current.filter((block) => block !== 'quick');
+  const from = movable.indexOf(id);
+  if (from < 0) return;
+  const next = movable.filter((block) => block !== id);
+  next.splice(target, 0, id);
+  if (next.every((block, index) => block === movable[index])) return;
+  updateSettingsDraft((settings) => {
+    settings.prefs.homeLayout.order = [...fixed, ...next];
+    saveActiveHomeMode(settings);
+  });
+  requestAnimationFrame(() => document.querySelector(`.home-drag-handle[data-home-block="${id}"]`)?.focus());
 }

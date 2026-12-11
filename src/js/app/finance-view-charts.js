@@ -1,22 +1,23 @@
 import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { brl as formatBRL } from '../utils/currency.js';
-import { addDays, longDate, MESES_L, pad, shortDate, today } from '../utils/dates.js';
+import { addDays, dayDiff, longDate, MESES_L, pad, shortDate, today } from '../utils/dates.js';
 import { savingsRatePercent } from '../features/finance/calculations.js';
 import { brl, expenseTitle, money } from './shell.js';
 import { S, ui } from './state.js';
 import { catMeta, shiftMonth, monthStats, byCategory } from './finance-view-base.js';
+import { finMonthRange, finStartDay, thisFinMonth } from './finance-period.js';
 
 // Finanças: aba Resumo
 export function expenseTrendChart(ym, cur) {
-  if (ym > today().slice(0, 7)) {
+  if (ym > thisFinMonth()) {
     return h`<p class="fine finance-trend-empty">Este mês ainda é futuro; não há evolução diária real para mostrar.</p>`;
   }
-  const [year, month] = ym.split('-').map(Number);
-  const lastDay = cur ? today() : `${ym}-${pad(new Date(year, month, 0).getDate())}`;
+  const range = finMonthRange(ym);
+  const lastDay = cur ? today() : range.to;
   const monthRange = ui.financeTrendRange === 'month';
   const days = monthRange
-    ? Array.from({ length: Number(lastDay.slice(8)) }, (_, index) => `${ym}-${pad(index + 1)}`)
+    ? Array.from({ length: dayDiff(lastDay, range.from) + 1 }, (_, index) => addDays(range.from, index))
     : Array.from({ length: 7 }, (_, index) => addDays(lastDay, index - 6));
   const rangeLabel = monthRange ? 'Despesas do mês' : 'Despesas nos últimos 7 dias';
   const totals = days.map((day) =>
@@ -26,18 +27,17 @@ export function expenseTrendChart(ym, cur) {
   );
   const max = Math.max(1, ...totals);
   const selectedDay = days.includes(ui.financeWeekDay) ? ui.financeWeekDay : '';
+  // Valor curto em cima de cada barra, sem "R$" (o gráfico já é de reais), para caber em 12 px numa coluna
+  // de 40 px no celular. O valor completo fica no rótulo da barra e na linha do dia escolhido.
   const compactAmount = (cents) => {
     if (ui.financeValuesHidden) return '••••';
-    const value = cents / 100;
-    if (value >= 1_000_000_000)
-      return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value / 1_000_000_000)} bi`;
-    if (value >= 1_000_000)
-      return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value / 1_000_000)} mi`;
-    if (value >= 1_000)
-      return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value / 1_000)} mil`;
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(
-      value,
-    );
+    const value = Math.round(cents / 100);
+    const short = (amount, unit) =>
+      `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: amount < 10 ? 1 : 0 }).format(amount)} ${unit}`;
+    if (value >= 1_000_000_000) return short(value / 1_000_000_000, 'bi');
+    if (value >= 1_000_000) return short(value / 1_000_000, 'mi');
+    if (value >= 1_000) return short(value / 1_000, 'mil');
+    return String(value);
   };
   const summary = days
     .map((day, index) => `${longDate(day)}: ${ui.financeValuesHidden ? 'valor oculto' : formatBRL(totals[index])}`)
@@ -81,18 +81,19 @@ export function expenseTrendChart(ym, cur) {
 
 export function finRitmo(ym, st, cur) {
   if (!st.outAll && !st.inAll) return '';
-  const [y, m] = ym.split('-').map(Number),
-    dim = new Date(y, m, 0).getDate(),
-    day = cur ? Number(today().slice(8)) : dim;
-  const elapsed = cur ? today() : `${ym}-${pad(dim)}`;
+  const range = finMonthRange(ym),
+    dim = dayDiff(range.to, range.from) + 1,
+    day = cur ? dayDiff(today(), range.from) + 1 : dim;
+  const elapsed = cur ? today() : range.to;
   const seen = st.tx.filter((t) => t.date <= elapsed),
     out = seen.filter((t) => t.type === 'out').reduce((s, t) => s + t.cents, 0),
     income = seen.filter((t) => t.type === 'in').reduce((s, t) => s + t.cents, 0);
   const prevYM = shiftMonth(ym, -1),
     prev = monthStats(prevYM),
-    prevDim = new Date(Number(prevYM.slice(0, 4)), Number(prevYM.slice(5)), 0).getDate();
+    prevRange = finMonthRange(prevYM),
+    prevDim = dayDiff(prevRange.to, prevRange.from) + 1;
   const prevDay = cur ? Math.min(day, prevDim) : prevDim,
-    prevEnd = `${prevYM}-${pad(prevDay)}`;
+    prevEnd = addDays(prevRange.from, prevDay - 1);
   const prevOut = prev.tx.filter((t) => t.type === 'out' && t.date <= prevEnd).reduce((s, t) => s + t.cents, 0);
   const avg = Math.round(out / day),
     proj = cur ? Math.round((out / day) * dim) : null;
@@ -106,7 +107,7 @@ export function finRitmo(ym, st, cur) {
         data-v="7d">7 dias</button><button type="button" class="chip" aria-pressed="${ui.financeTrendRange === 'month'}"
         data-action="finance-trend-range" data-v="month">Mês</button></div></div>
     ${expenseTrendChart(ym, cur)}
-    <div class="stats3"><div><b>${money(avg)}</b><span>Gasto médio por dia até ${day}</span></div>${proj !== null ? h`<div><b>${money(proj)}</b><span>Projeção com base nos dias decorridos</span></div>` : h`<div><b>${money(out)}</b><span>Despesas até o fim do mês</span></div>`}<div><b
+    <div class="stats3"><div><b>${money(avg)}</b><span>Gasto médio por dia ${finStartDay() === 1 ? `até ${day}` : `em ${day} dias`}</span></div>${proj !== null ? h`<div><b>${money(proj)}</b><span>Projeção com base nos dias decorridos</span></div>` : h`<div><b>${money(out)}</b><span>Despesas até o fim do mês</span></div>`}<div><b
       class="${delta !== null && delta > 0 ? 'err' : ''}">${delta === null ? '—' : (delta > 0 ? '+' : '') + delta + '%'}</b><span>vs. mesmo período anterior</span></div></div>
     <p class="small muted">${rate !== null ? (rate >= 0 ? `Você está guardando ${rate}% da receita deste mês.` : `As despesas superaram a receita em ${Math.abs(rate)}%.`) : 'Sem receitas registradas neste mês.'}${
       top

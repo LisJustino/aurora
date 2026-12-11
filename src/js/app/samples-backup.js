@@ -5,8 +5,12 @@ import { filterValidRecords, isPlainObject } from '../core/data-integrity.js';
 import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { taskIconKey } from '../features/planning/task-icons.js';
 import { containsRemovedStudyData } from '../features/backup/validation.js';
+import { encryptBackup, isEncryptedBackup } from '../features/backup/encrypted-backup.js';
+import { downloadFile } from '../utils/download.js';
 import { isValidHabit } from '../features/habits/model.js';
-import { REPEATS } from '../features/planning/recurrence.js';
+import { normalizeRepeatRule, REPEATS } from '../features/planning/recurrence.js';
+import { normalizeRemind } from '../features/planning/reminders.js';
+import { normalizeDuration } from '../features/planning/day-blocks.js';
 import { isTime, SEX } from './core.js';
 import { confirmInDialog, dlgOpen } from './dialogs.js';
 import { commit, Persist } from './persistence.js';
@@ -39,7 +43,12 @@ const taskDraft = (due = '') => ({
   title: '',
   due,
   time: '',
+  remind: '',
+  duration: '',
   repeat: 'none',
+  repeatEvery: '2',
+  repeatUnit: 'weeks',
+  repeatDays: [],
   priority: 'normal',
   icon: '',
   tags: [],
@@ -48,6 +57,7 @@ const taskDraft = (due = '') => ({
 });
 export const openTaskDialog = (due = '') => dlgOpen('task', taskDraft(due));
 export const toast = showToast;
+export { downloadFile };
 
 // Exemplos
 export function loadSample() {
@@ -55,6 +65,45 @@ export function loadSample() {
   if (S.settings.prefs.sample) removeSampleData();
   const t = today(),
     sm = { sample: true };
+  // Três hábitos de exemplo, com a semana em andamento (como na tela de exemplo de Hábitos).
+  const pastDays = (count, skip = []) =>
+    Array.from({ length: count }, (_, index) => addDays(t, -index - 1)).filter((_, index) => !skip.includes(index));
+  const habitBase = { days: [0, 1, 2, 3, 4, 5, 6], status: 'active', createdAt: Date.now() - 30 * 86400000, ...sm };
+  S.habits.push(
+    {
+      ...habitBase,
+      id: newId(),
+      name: 'Beber água',
+      icon: 'droplet',
+      color: '#3f7fa0',
+      tracking: 'water',
+      completions: pastDays(4),
+    },
+    {
+      ...habitBase,
+      id: newId(),
+      name: 'Ler 10 minutos',
+      icon: 'book',
+      color: '#5e7a45',
+      completions: [t, ...pastDays(9)],
+    },
+    {
+      ...habitBase,
+      id: newId(),
+      name: 'Caminhar',
+      icon: 'activity',
+      color: '#c96f4a',
+      completions: [t, ...pastDays(6, [2])],
+    },
+    {
+      ...habitBase,
+      id: newId(),
+      name: 'Dormir antes das 23h',
+      icon: 'moon',
+      color: '#8a6aa8',
+      completions: pastDays(5, [1, 3]),
+    },
+  );
   S.tasks.push(
     mkTask({ title: 'Revisar orçamento mensal', dueDate: t, priority: 'high', ...sm }),
     mkTask({ title: 'Organizar documentos', dueDate: addDays(t, 2), ...sm }),
@@ -175,10 +224,12 @@ function removeSampleData() {
     goals: keepNonSample(S.finance.goals || []),
     recurring: (S.finance.recurring || []).filter((r) => accs.some((a) => a.id === r.accountId)),
   };
+  S.habits = keepNonSample(S.habits);
   S.cycle = keepNonSample(S.cycle);
   S.cycleLog = Object.fromEntries(Object.entries(S.cycleLog).filter(([, l]) => !l.sample));
   S.weight = keepNonSample(S.weight);
   S.checkins = keepNonSample(S.checkins || []);
+  S.diary = keepNonSample(S.diary || []);
   S.settings.prefs.sample = false;
 }
 export function clearSample() {
@@ -188,10 +239,11 @@ export function clearSample() {
 }
 
 // Backup
-function buildBackup() {
+export function buildBackup() {
   const s = S.settings;
   const backupPreferences = { ...s.prefs };
   delete backupPreferences.releaseNotesSeen;
+  delete backupPreferences.releaseNotesSeenAt;
   return JSON.stringify(
     {
       app: 'aurora',
@@ -207,6 +259,7 @@ function buildBackup() {
           title: t.title,
           done: t.done,
           tag: t.tag,
+          list: t.list,
           dueDate: t.dueDate,
           priority: t.priority,
           icon: t.icon,
@@ -215,6 +268,9 @@ function buildBackup() {
           doneAt: t.doneAt,
           createdAt: t.createdAt,
           repeat: t.repeat,
+          repeatRule: t.repeatRule,
+          remind: t.remind,
+          duration: t.duration,
           time: t.time,
           subtasks: t.subtasks,
           tags: t.tags,
@@ -240,6 +296,7 @@ function buildBackup() {
         cycleLog: S.cycleLog,
         weight: S.weight,
         checkins: S.checkins,
+        diary: S.diary,
         habits: S.habits,
         prefs: backupPreferences,
         about: { sex: s.profile.sex, age: s.profile.age, weightKg: s.profile.weightKg, heightCm: s.profile.heightCm },
@@ -252,14 +309,14 @@ function buildBackup() {
 export async function doExport() {
   if (Object.keys(ui.integrityIssues).length) {
     toast(
-      'O backup normal não foi criado para evitar omitir dados locais inválidos. Baixe a cópia de recuperação ou importe um backup confiável.',
+      'Alguns dados estão num formato que o Aurora não reconhece, então o backup ficaria incompleto. Baixe a cópia de recuperação, que guarda tudo como está.',
       'warning',
     );
     return;
   }
   if (
     !(await confirmInDialog(
-      'O arquivo de backup não tem proteção própria por senha. Quem tiver acesso a ele poderá ver dados financeiros, de saúde e do ciclo. Guarde-o em um local privado. Deseja continuar?',
+      'Este backup não tem senha. Quem tiver acesso ao arquivo poderá ver dados financeiros, de saúde e do ciclo. Guarde-o em um local privado, ou baixe o backup com senha. Deseja continuar?',
     ))
   )
     return;
@@ -270,16 +327,18 @@ export async function doExport() {
   commit('settings');
   toast('Backup baixado.', 'success');
 }
-export function downloadFile(name, contents, type) {
-  const url = URL.createObjectURL(new Blob([contents], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+// Backup com senha: o mesmo .json, cifrado aqui no aparelho. Sem a senha, ninguém abre o arquivo.
+export async function doLockedExport(password) {
+  if (Object.keys(ui.integrityIssues).length) {
+    toast('Baixe antes a cópia de recuperação, por causa dos dados com formato inválido.', 'warning');
+    return false;
+  }
+  const locked = await encryptBackup(buildBackup(), password);
+  downloadFile(`aurora-backup-com-senha-${today()}.json`, locked, 'application/json;charset=utf-8');
+  S.settings.prefs.lastBackup = new Date().toISOString();
+  commit('settings');
+  toast('Backup com senha baixado. Guarde a senha: sem ela o arquivo não abre.', 'success');
+  return true;
 }
 export async function exportRecoveryData() {
   if (!Persist.rawTables || !Object.keys(Persist.rawTables).length) {
@@ -304,24 +363,41 @@ export async function exportRecoveryData() {
     2,
   );
   downloadFile(`aurora-recovery-${today()}.json`, recovery, 'application/json;charset=utf-8');
-  toast('Cópia bruta de recuperação baixada. Ela não altera nem substitui os dados atuais.', 'success');
+  toast('Cópia de recuperação baixada. Nada mudou nos seus dados.', 'success');
 }
 function backupRecords(value, validator, label) {
   if (value == null) return [];
   const result = filterValidRecords(value, validator);
   if (result.rejectedCount) {
-    throw new Error(`O backup contém ${result.rejectedCount} registro(s) inválido(s) em ${label}; nada foi importado.`);
+    throw new Error(
+      `O backup tem ${result.rejectedCount === 1 ? '1 item que o Aurora não reconhece' : `${result.rejectedCount} itens que o Aurora não reconhece`} em ${label}. Nada foi restaurado.`,
+    );
   }
   return result.records;
 }
+// Nome de cada área como aparece no app, para a mensagem de erro não mostrar o nome interno.
+const BACKUP_SLICE_LABELS = {
+  tasks: 'Tarefas',
+  habits: 'Hábitos',
+  water: 'Água',
+  gym: 'Treinos',
+  finance: 'Finanças',
+  cycle: 'Ciclo',
+  cycleLog: 'registros do Ciclo',
+  weight: 'Peso',
+  diary: 'Diário',
+  checkins: 'check-ins',
+};
 function validatedBackupSlice(key, value) {
   const result = normalizeSlice(key, value);
   if (result.invalidCount) {
-    throw new Error(`O backup contém dados inválidos em ${key}; nada foi importado.`);
+    throw new Error(
+      `O backup tem dados que o Aurora não reconhece em ${BACKUP_SLICE_LABELS[key] || 'uma das áreas'}. Nada foi restaurado.`,
+    );
   }
   return result.value;
 }
-function parseBackup(text) {
+export function parseBackup(text) {
   if (text.length > 5 * 1024 * 1024) throw new Error('O arquivo excede o limite de 5 MB.');
   let j;
   try {
@@ -343,14 +419,14 @@ function parseBackup(text) {
     throw new Error('Este backup contém dados de uma função removida e não pode ser importado.');
   }
   if (d.introSeen !== undefined && typeof d.introSeen !== 'boolean')
-    throw new Error('O indicador da introdução no backup está inválido.');
+    throw new Error('O backup tem dados que o Aurora não reconhece. Nada foi restaurado.');
   if (
     d.profile !== undefined &&
     (!isPlainObject(d.profile) ||
       (d.profile.name !== undefined && !isText(d.profile.name)) ||
       (d.profile.preferredName !== undefined && !isText(d.profile.preferredName)))
   )
-    throw new Error('O perfil do backup está inválido.');
+    throw new Error('O perfil no backup tem dados que o Aurora não reconhece. Nada foi restaurado.');
   const sourceTasks = backupRecords(
     d.tasks,
     (task) =>
@@ -371,6 +447,8 @@ function parseBackup(text) {
       title: t.title.slice(0, 120),
       done: !!t.done,
       tag: typeof t.tag === 'string' ? t.tag : 'Pessoal',
+      // Item de lista volta para a lista dele.
+      ...(typeof t.list === 'string' && t.list ? { list: t.list.slice(0, 60) } : {}),
       dueDate: isDay(t.dueDate) ? t.dueDate : null,
       priority: ['low', 'normal', 'high'].includes(t.priority) ? t.priority : 'normal',
       ...(taskIconKey(t.icon) ? { icon: taskIconKey(t.icon) } : {}),
@@ -379,7 +457,12 @@ function parseBackup(text) {
       ...(t.doneAt !== undefined ? { doneAt: t.doneAt } : {}),
       createdAt: t.createdAt || Date.now(),
       ...(REPEATS[t.repeat] && t.repeat !== 'none' ? { repeat: t.repeat } : {}),
+      ...(REPEATS[t.repeat] && t.repeat !== 'none' && normalizeRepeatRule(t.repeatRule)
+        ? { repeatRule: normalizeRepeatRule(t.repeatRule) }
+        : {}),
       ...(isTime(t.time) ? { time: t.time } : {}),
+      ...(isTime(t.time) && normalizeRemind(t.remind) !== null ? { remind: normalizeRemind(t.remind) } : {}),
+      ...(normalizeDuration(t.duration) ? { duration: normalizeDuration(t.duration) } : {}),
       ...(Number.isSafeInteger(t.focusSeconds) && t.focusSeconds >= 0 ? { focusSeconds: t.focusSeconds } : {}),
       ...(Array.isArray(t.tags) && t.tags.length ? { tags: t.tags.slice(0, 12).map((g) => g.slice(0, 24)) } : {}),
       ...(typeof t.notes === 'string' && t.notes ? { notes: t.notes.slice(0, 2000) } : {}),
@@ -410,11 +493,12 @@ function parseBackup(text) {
     prefs: ex.prefs,
   });
   if (settingsResult.invalidCount)
-    throw new Error('As configurações do backup contêm dados inválidos; nada foi importado.');
+    throw new Error('Os ajustes no backup têm dados que o Aurora não reconhece. Nada foi restaurado.');
   const settings = settingsResult.value;
   delete settings.prefs.releaseNotesSeen;
+  delete settings.prefs.releaseNotesSeenAt;
   if (ex.about !== undefined && !isPlainObject(ex.about))
-    throw new Error('Os dados do perfil no backup estão inválidos.');
+    throw new Error('O perfil no backup tem dados que o Aurora não reconhece. Nada foi restaurado.');
   if (ex.about && typeof ex.about === 'object') {
     const a = ex.about;
     if (
@@ -427,7 +511,7 @@ function parseBackup(text) {
         a.heightCm !== null &&
         !(Number.isInteger(a.heightCm) && a.heightCm >= 80 && a.heightCm <= 250))
     )
-      throw new Error('Os dados do perfil no backup estão inválidos.');
+      throw new Error('O perfil no backup tem dados que o Aurora não reconhece. Nada foi restaurado.');
     Object.assign(settings.profile, {
       sex: SEX[a.sex] ? a.sex : '',
       age: Number.isFinite(a.age) ? a.age : null,
@@ -447,6 +531,9 @@ function parseBackup(text) {
     cycle: validatedBackupSlice('cycle', ex.cycle),
     cycleLog: validatedBackupSlice('cycleLog', ex.cycleLog),
     weight: validatedBackupSlice('weight', ex.weight),
+    // Backups antigos não trazem Diário nem check-ins: aí o que existe na conta fica como está.
+    diary: ex.diary === undefined ? null : validatedBackupSlice('diary', ex.diary),
+    checkins: ex.checkins === undefined ? null : validatedBackupSlice('checkins', ex.checkins),
   };
 }
 export async function importFile(file) {
@@ -465,12 +552,10 @@ export async function importFile(file) {
     return err('Não consegui ler o arquivo.');
   }
   try {
-    try {
-      JSON.parse(text);
-    } catch {
-      const parsed = parseBackup(text);
+    // Backup com senha: pede a senha antes de mostrar o que tem dentro.
+    if (isEncryptedBackup(text)) {
       ui.dlg = null;
-      dlgOpen('import', { parsed });
+      dlgOpen('backup-password', { mode: 'unlock', text });
       return;
     }
     const parsed = parseBackup(text);

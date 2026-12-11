@@ -11,12 +11,14 @@ import { defaultHomeModes, HOME_BLOCK_IDS, HOME_MODES } from '../features/home/p
 import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
 import {
   defaultMenuPreferences,
-  HIDDEN_MENU_IDS,
   isDefaultMenuPreferences,
   MENU_ITEMS,
   moveMenuItem,
 } from '../features/navigation/menu.js';
+import { isWaterHabit } from '../features/habits/model.js';
 import { saveActiveHomeMode } from './core.js';
+import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
+import { disablePushFromSettings, enablePushFromSettings, testPushFromSettings } from './task-reminders.js';
 import { requestActionConfirmation } from './dialogs.js';
 import { cycleThemeMode, render, setActiveRouteLocationKey, setThemeMode } from './render.js';
 import { toast } from './samples-backup.js';
@@ -27,7 +29,7 @@ import {
   ROUTES,
   SETTINGS_SECTIONS,
 } from './settings.js';
-import { updateAccessibilityLook, vibrateFeedback } from './shell.js';
+import { hiddenMenuIds, updateAccessibilityLook, vibrateFeedback } from './shell.js';
 import {
   normalizeSettings,
   S,
@@ -98,6 +100,23 @@ export const SETTINGS_ACTIONS = {
     }
   },
   // Volta para a lista dos Ajustes.
+  // Busca nos Ajustes: abre a seção da opção e leva o foco até ela, com um destaque rápido.
+  'settings-option': (el, event) => {
+    event?.preventDefault();
+    const tab = el.dataset.settingsTab;
+    if (!SETTINGS_SECTIONS.some(([id]) => id === tab)) return;
+    ui.settingsQuery = '';
+    SETTINGS_ACTIONS['settings-section'](el, event || { preventDefault() {} });
+    const target = el.dataset.target ? document.getElementById(el.dataset.target) : null;
+    if (!target) return;
+    requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.focus({ preventScroll: true });
+      const box = target.closest('.appearance-settings-option, .accessibility-option, section, label') || target;
+      box.classList.add('settings-found');
+      setTimeout(() => box.classList.remove('settings-found'), 1600);
+    });
+  },
   'settings-back': (el, event) => {
     event?.preventDefault();
     const previousTab = ui.settingsTab;
@@ -117,7 +136,7 @@ export const SETTINGS_ACTIONS = {
     const id = el.dataset.menuId;
     if (![-1, 1].includes(direction) || !MENU_ITEMS.some((item) => item.id === id)) return;
     const current = settingsView().prefs.menuOrder;
-    const order = moveMenuItem(current, id, direction, HIDDEN_MENU_IDS);
+    const order = moveMenuItem(current, id, direction, hiddenMenuIds());
     if (order.every((item, index) => item === current[index])) return;
     updateSettingsDraft((settings) => {
       settings.prefs.menuOrder = order;
@@ -224,14 +243,31 @@ export const SETTINGS_ACTIONS = {
       settings.look.weekStart = weekStart;
     });
   },
+  'preferences-voice': (el) => {
+    const voice = el.dataset.v;
+    if (!['calmo', 'animado'].includes(voice)) return;
+    updateSettingsDraft((settings) => {
+      settings.look.voice = voice;
+    });
+  },
+  // Uma meta de água só: a dos Ajustes e a do hábito de água mudam juntas.
   'preferences-water-goal': (el) => {
     const goal = Number(el.dataset.v);
     if (!Number.isInteger(goal) || goal < 500 || goal > 10000) return;
+    const waterHabit = S.habits.find((habit) => habit.status !== 'archived' && isWaterHabit(habit));
+    if (waterHabit && waterHabit.waterGoalMl !== goal) {
+      const snapshot = snapshotSlices(['habits']);
+      waterHabit.waterGoalMl = goal;
+      if (!saveSlicesWithRollback(['habits'], snapshot, false, 'a meta de água')) return;
+    }
     updateSettingsDraft((settings) => {
       settings.prefs.waterGoalMl = goal;
     });
     vibrateFeedback('light');
   },
+  'settings-push-on': () => enablePushFromSettings(),
+  'settings-push-off': () => disablePushFromSettings(),
+  'settings-push-test': () => testPushFromSettings(),
   'preferences-weekly-review': (el) => {
     const next = settingsView().prefs.weeklyReviewReminder !== true;
     updateSettingsDraft((settings) => {
@@ -293,4 +329,5 @@ export const SETTINGS_ACTIONS = {
     });
   },
   'look-cycle': cycleThemeMode,
+  'look-toggle': (el) => setThemeMode(el.dataset.v),
 };

@@ -1,6 +1,6 @@
 import { esc, h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { MESES, pk, shortDate, today } from '../utils/dates.js';
+import { dayDiff, MESES, pk, shortDate, today } from '../utils/dates.js';
 import { monthlyCloseSummary as summarizeMonthlyClose, reportMonthStats } from '../features/finance/calculations.js';
 import { buildCashflowForecast, FORECAST_HORIZONS } from '../features/finance/cashflow-forecast.js';
 import { extractFinanceTags } from '../features/finance/quick-entry.js';
@@ -22,10 +22,12 @@ import {
 } from './finance-view-base.js';
 import { donut, finRow, monthNav, FIN_REPORT_TABS, finReportPicker } from './finance-view-parts.js';
 import { finRitmo, monthlyFlowChart } from './finance-view-summary.js';
+import { finMonthRange, finStartDay, thisFinMonth } from './finance-period.js';
+import { finYearReport } from './finance-tools.js';
 
 // Finanças: aba Relatórios
 function finMonthClose(ym) {
-  const close = summarizeMonthlyClose(S.finance.tx, ym, accById);
+  const close = summarizeMonthlyClose(S.finance.tx, ym, accById, finStartDay());
   return h`<details class="card finance-month-close" id="d-month-close" ${ui.openDetails['month-close'] ? raw('open') : ''}>
     <summary class="finance-month-close-summary"><span><b>Fechamento do mês</b><small>${cap(ymLabel(ym))} · revisão por competência</small></span><span
       class="finance-close-summary-hint">Detalhes${icon('chevDown', 14)}</span></summary>
@@ -57,17 +59,18 @@ function finMonthClose(ym) {
 }
 function finRelatorioMensal(ym) {
   const F = S.finance,
-    cur = ym === today().slice(0, 7);
+    cur = ym === thisFinMonth();
   const items = budgetReport({
     transactions: F.tx,
     budgets: F.budgets,
     settings: S.settings.prefs.financeBudgetSettings,
     month: ym,
     previousMonth: shiftMonth(ym, -1),
-    throughDay: cur ? Number(today().slice(8)) : null,
+    throughDay: cur ? dayDiff(today(), finMonthRange(ym).from) + 1 : null,
     accountForId: accById,
     formatMoney: brl,
     shiftMonth,
+    startDay: finStartDay(),
   });
   if (!items.length) return '';
   return h`<section class="card finance-month-report" aria-labelledby="finance-month-report-title"><div
@@ -110,7 +113,7 @@ function finCategoryTrend(txs, ym) {
   const span = Array.from({ length: 6 }, (_, i) => shiftMonth(ym, i - 5));
   const perMonth = span.map((m) => ({
     m,
-    totals: new Map(byCategory(reportMonthStats(txs, m, accById, ui.repBasis).tx, 'out')),
+    totals: new Map(byCategory(reportMonthStats(txs, m, accById, ui.repBasis, finStartDay()).tx, 'out')),
   }));
   const overall = new Map();
   perMonth.forEach(({ totals }) =>
@@ -188,7 +191,7 @@ function forecastChartSvg(forecast, hidden) {
     </div>
   </div>`;
 }
-function finCashflowForecast() {
+export function finCashflowForecast() {
   const F = S.finance;
   const now = today();
   const horizonDays = FORECAST_HORIZONS.includes(ui.finForecastDays) ? ui.finForecastDays : 30;
@@ -287,13 +290,13 @@ export function finRel() {
     ui.repAcc && accById(ui.repAcc)
       ? S.finance.tx.filter((t) => t.accountId === ui.repAcc || t.toAccountId === ui.repAcc)
       : S.finance.tx;
-  const st = reportMonthStats(reportTx, ym, accById, ui.repBasis);
+  const st = reportMonthStats(reportTx, ym, accById, ui.repBasis, finStartDay());
   const list = byCategory(st.tx, kind),
     total = list.reduce((s, [, v]) => s + v, 0);
   const col = (n) => (kind === 'out' ? outMeta(n).c : catMeta({ type: 'in', category: n }).c);
   const months = Array.from({ length: 6 }, (_, i) => {
     const m = shiftMonth(ym, i - 5),
-      s = reportMonthStats(reportTx, m, accById, ui.repBasis);
+      s = reportMonthStats(reportTx, m, accById, ui.repBasis, finStartDay());
     return { l: MESES[Number(m.slice(5)) - 1], i: s.inAll, o: s.outAll };
   });
   const avgOut = Math.round(months.reduce((s, m) => s + m.o, 0) / 6);
@@ -349,12 +352,14 @@ export function finRel() {
       ${finCategoryTrend(reportTx, ym)}`;
   } else if (active === 'comparar') {
     content = finCompare();
+  } else if (active === 'ano') {
+    content = finYearReport();
   } else {
     content = h`${finRelatorioMensal(ym)}
-      ${finRitmo(ym, monthTransactions, ym === today().slice(0, 7))}
+      ${finRitmo(ym, monthTransactions, ym === thisFinMonth())}
       ${finMonthClose(ym)}
       ${monthlyFlowChart(ym, avgOut)}`;
   }
-  return h`${active !== 'comparar' && active !== 'projecao' ? monthNav() : ''}${finReportPicker()}<div id="fin-report-panel" role="tabpanel"
+  return h`${!['comparar', 'projecao', 'ano'].includes(active) ? monthNav() : ''}${finReportPicker()}<div id="fin-report-panel" role="tabpanel"
     aria-label="Relatório selecionado">${content}</div>`;
 }

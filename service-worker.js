@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aurora-static-v15';
+const CACHE_NAME = 'aurora-static-v16';
 const API_PATH = /\/(?:api|auth|functions|rest|rpc|storage)(?:\/|$)/i;
 const SETTINGS_ROUTE = 'ajustes(?:/(?:perfil|aparencia|inicio|areas|dados|agendas|apoio|conta))?';
 const APP_ROUTE = new RegExp(`^/(?:inicio|planejar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?$`, 'i');
@@ -120,3 +120,39 @@ self.addEventListener('fetch', (event) => {
   })());
 });
 
+
+// Lembretes de tarefa: o servidor manda o aviso cifrado; aqui ele vira uma notificação do aparelho.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'Aurora', body: event.data?.text?.() || '' };
+  }
+  const title = typeof data.title === 'string' && data.title ? data.title.slice(0, 120) : 'Aurora';
+  const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/planejar';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: typeof data.body === 'string' ? data.body.slice(0, 200) : '',
+    tag: typeof data.tag === 'string' ? data.tag.slice(0, 64) : undefined,
+    icon: '/icons/aurora-192.png',
+    badge: '/icons/aurora-192.png',
+    data: { url },
+  }));
+});
+
+// Tocar no aviso abre o Aurora (ou traz a janela aberta para a frente) no Meu dia.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/planejar', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    if (open) {
+      await open.focus();
+      if ('navigate' in open) await open.navigate(target.href).catch(() => {});
+      return;
+    }
+    await self.clients.openWindow(target.href);
+  })());
+});

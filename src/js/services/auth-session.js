@@ -2,6 +2,7 @@ import { genericAuthError } from './account-errors.js';
 import { hasCompleteProfile, hasCurrentLegalConsent, hasSocialIdentity } from './account-consent.js';
 import { hasCurrentCycleDataConsent } from './cycle-consent.js';
 import { getAccountClient } from './account-client.js';
+import { takeEarlyAccountLoad } from './early-account-load.js';
 
 // Le a sessao atual sem abrir nenhuma tela. Retorna null quando nao ha sessao
 // salva; lanca o erro do Supabase quando a sessao existe mas nao valida.
@@ -20,10 +21,13 @@ export async function readCurrentSession(client, { passwordRecoveryRequested = f
     (!hasSocialIdentity(session.user) || hasCompleteProfile(session.user)) &&
     typeof client.rpc === 'function';
   const prefetchedIncludeCycle = canSpeculativelyLoad ? hasCurrentCycleDataConsent(session.user) : false;
+  const loadNow = () =>
+    Promise.resolve(client.rpc('load_relational_account', { p_include_cycle: prefetchedIncludeCycle }));
+  // Reaproveita a leitura que já começou na abertura da página, se for da mesma pessoa.
   const prefetchedPromise = canSpeculativelyLoad
-    ? Promise.resolve(client.rpc('load_relational_account', { p_include_cycle: prefetchedIncludeCycle })).catch(
-        () => null,
-      )
+    ? takeEarlyAccountLoad(session.user.id, prefetchedIncludeCycle)
+        .then((earlyLoad) => (earlyLoad ? earlyLoad.then((result) => result || loadNow()) : loadNow()))
+        .catch(() => null)
     : null;
   const {
     data: { user },

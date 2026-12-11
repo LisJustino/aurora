@@ -1,4 +1,5 @@
 import { today } from '../utils/dates.js';
+import { ACCOUNT_DELETE_WORD, accountDeletionReason, isAccountDeleteWord } from '../constants/account-deletion.js';
 import { newId } from '../utils/ids.js';
 import { postSignOutPath } from '../core/router.js';
 import {
@@ -13,18 +14,20 @@ import { parseWaterMl } from '../features/habits/water-goal.js';
 import { weekDays } from '../features/planning/week.js';
 import { recordWaterEntry } from './actions.js';
 import { norm } from './core.js';
-import { reviewBulkHabits, reviewBulkTasks } from './dialogs.js';
+import { dlgOpen, reviewBulkHabits, reviewBulkTasks } from './dialogs.js';
 import { reviewBulkEntry } from './finance-dialogs.js';
 import { resetGoogleCalendarState } from './google-agenda.js';
 import { loadAccountData, Persist, saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { render } from './render.js';
-import { toast } from './samples-backup.js';
+import { doLockedExport, parseBackup, toast } from './samples-backup.js';
+import { BACKUP_PASSWORD_MIN, decryptBackup } from '../features/backup/encrypted-backup.js';
 import { fieldError } from './shell.js';
 import { setIntentionalSignOut } from './startup.js';
 import { accountSession, catNames, S, saveProfileDraft, saveSettingsDraft, ui, weekStartDay } from './state.js';
 import { CYCLE_FORMS } from './forms-cycle.js';
 import { registerHomeQuickWater, TASK_FORMS } from './forms-tasks.js';
 import { HABIT_FORMS } from './forms-habits.js';
+import { SHARED_LIST_FORMS } from './shared-lists.js';
 import { num, parseQuickPriority } from './forms-parse.js';
 import { CHANGES } from './forms-changes.js';
 
@@ -41,11 +44,12 @@ async function deleteAccountFromSettings(form) {
     if (submit) submit.disabled = false;
     if (ui.dlg?.type === 'account-delete') ui.dlg.d.pending = false;
   };
-  if (!accountSession) return showError('Entre na conta que deseja excluir.');
-  if (ui.legacyImport.busy) return showError('Aguarde a importação terminar antes de excluir a conta.');
-  if (String(new FormData(form).get('deleteConfirmation') || '') !== 'EXCLUIR') {
-    return showError('Digite EXCLUIR exatamente como aparece para confirmar.');
+  if (!accountSession) return showError('Entre na conta que deseja apagar.');
+  if (ui.legacyImport.busy) return showError('Aguarde a importação terminar antes de apagar a conta.');
+  if (!isAccountDeleteWord(new FormData(form).get('deleteConfirmation'))) {
+    return showError(`Digite ${ACCOUNT_DELETE_WORD} para confirmar.`);
   }
+  const reason = accountDeletionReason(ui.dlg?.type === 'account-delete' ? ui.dlg.d.reason : '');
 
   if (submit) submit.disabled = true;
   if (ui.dlg?.type === 'account-delete') ui.dlg.d.pending = true;
@@ -58,7 +62,7 @@ async function deleteAccountFromSettings(form) {
     }
 
     const { requestAccountDeletionWithDetails, signOutLocal } = await import('../services/account-client.js');
-    const deletion = await requestAccountDeletionWithDetails(accountSession.client);
+    const deletion = await requestAccountDeletionWithDetails(accountSession.client, { reason });
     if (!deletion.deleted) {
       showError(
         'O Aurora não recebeu confirmação da exclusão. Verifique a conexão e o estado da conta antes de tentar novamente.',
@@ -94,6 +98,36 @@ async function deleteAccountFromSettings(form) {
   }
 }
 export const FORMS = {
+  // Backup com senha: baixar cifrado ou abrir um arquivo cifrado para restaurar.
+  'backup-password': async (form, data) => {
+    const password = String(data.get('password') || '');
+    const showError = (message) => {
+      const error = form.querySelector('#backup-password-error');
+      if (error) error.textContent = message;
+      form.querySelector('[name="password"]')?.focus();
+    };
+    if (password.length < BACKUP_PASSWORD_MIN) return showError('A senha precisa ter pelo menos 8 caracteres.');
+    const submit = document.querySelector('#dlg button[form="backup-password-form"]');
+    if (submit) submit.disabled = true;
+    try {
+      if (ui.dlg?.d?.mode === 'unlock') {
+        const text = await decryptBackup(ui.dlg.d.text, password);
+        const parsed = parseBackup(text);
+        ui.dlg = null;
+        dlgOpen('import', { parsed });
+        return;
+      }
+      if (password !== String(data.get('repeat') || '')) return showError('As duas senhas não são iguais.');
+      if (await doLockedExport(password)) {
+        ui.dlg = null;
+        render();
+      }
+    } catch (error) {
+      showError(error instanceof Error ? error.message : 'Não foi possível usar esta senha.');
+    } finally {
+      if (submit?.isConnected) submit.disabled = false;
+    }
+  },
   'dlg-taskbulk': () => reviewBulkTasks(),
   'dlg-habitbulk': () => reviewBulkHabits(),
   'dlg-txbulk': () => reviewBulkEntry(),
@@ -174,12 +208,13 @@ export const FORMS = {
   },
   'account-delete': deleteAccountFromSettings,
   'water-add': (f, d) => {
-    const habit = S.habits.find((item) => item.id === f.dataset.id);
-    if (!habit || !isWaterHabit(habit) || habit.status !== 'active') {
+    const habit = f.dataset.id ? S.habits.find((item) => item.id === f.dataset.id) : null;
+    if (f.dataset.id && (!habit || !isWaterHabit(habit) || habit.status !== 'active')) {
       return toast('Este hábito de água não está disponível para registro.', 'info');
     }
     const amount = parseWaterMl(d.get('amount'));
     if (amount === null) return fieldError('Informe um volume inteiro entre 1 e 10.000 mL.', '[name="amount"]');
+    ui.waterOther = false;
     recordWaterEntry(amount, habit);
   },
   'settings-save': saveSettingsDraft,
@@ -187,6 +222,7 @@ export const FORMS = {
   ...CYCLE_FORMS,
   ...TASK_FORMS,
   ...HABIT_FORMS,
+  ...SHARED_LIST_FORMS,
 };
 export const SETTINGS_INPUT_CHANGES = new Set(['home-message']);
 

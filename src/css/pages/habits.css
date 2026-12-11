@@ -94,9 +94,21 @@
   font-weight: var(--weight-semibold);
   cursor: pointer;
 }
+/* Hoje: um ponto embaixo do nome, sem borda a mais (a borda é só de marcado). */
 .habit-weekday-picker label.is-today span {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, var(--line));
+  position: relative;
   color: var(--accent);
+}
+.habit-weekday-picker label.is-today span::after {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
 }
 .habit-weekday-picker input:checked + span {
   border-color: var(--accent);
@@ -169,7 +181,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .habit-month-day {
   position: relative;
@@ -232,10 +244,8 @@ button.habit-month-day {
   gap: var(--space-3);
 }
 .weekly-review-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
   padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
@@ -252,8 +262,46 @@ button.habit-month-day {
   letter-spacing: 0.1em;
 }
 .weekly-review-hero h2 {
-  margin: 6px 0 0;
+  margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-section);
+}
+.weekly-review-hero .plan-week-static {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.weekly-review-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@media (width >= 700px) {
+  .weekly-review-highlights {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.weekly-highlight {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.weekly-highlight b {
+  font: 500 1.6rem / 1.1 var(--font-display);
+}
+.weekly-highlight span {
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.weekly-highlight small {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
 }
 .weekly-review-hero p {
   max-width: 60ch;
@@ -1040,7 +1088,7 @@ button.habit-month-day {
 }
 .habit-dot i {
   font-style: normal;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .habit-dot.is-off {
   border-style: dashed;
@@ -1158,50 +1206,77 @@ button.habit-month-day {
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.habit-idea-categories.is-preview {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
+/* Grade compacta, igual aos Modelos prontos de Listas: duas colunas no celular e a ideia aberta na linha toda. */
+.habit-idea-categories.is-preview,
 .habit-idea-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-@media (width <= 900px) {
-  .habit-idea-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (width <= 700px) {
-  .habit-idea-categories.is-preview,
-  .habit-idea-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  grid-auto-flow: row dense;
+  gap: var(--space-2);
 }
 .habit-idea {
   --hc: var(--accent);
-  display: grid;
+  display: flex;
   min-width: 0;
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  overflow: hidden;
+  flex-direction: column;
   border: 1px solid var(--border-card);
   border-radius: var(--r-card);
   background: var(--surface-raised);
   box-shadow: var(--elev-1);
   color: var(--ink);
-  text-align: left;
-  cursor: pointer;
   transition:
     border-color var(--duration-fast) var(--ease-standard),
     background-color var(--duration-fast) var(--ease-standard);
 }
+.habit-idea.is-open {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--hc, var(--accent)) 40%, var(--border-card));
+}
+.habit-idea-toggle {
+  display: grid;
+  width: 100%;
+  min-height: 64px;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 10px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.habit-idea-toggle:active { transform: scale(.98); }
+.habit-idea-toggle:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--hc, var(--accent)) 60%, var(--accent));
+  outline-offset: -2px;
+}
+.habit-idea-more {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+}
+.habit-idea-more p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.habit-idea-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
 .habit-idea-icon {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   place-items: center;
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--hc, var(--accent)) 14%, var(--surface-soft));
@@ -1213,9 +1288,6 @@ button.habit-month-day {
     background: var(--surface-raised);
   }
 }
-.habit-idea:focus-visible {
-  outline-offset: 2px;
-}
 .habit-idea[hidden],
 .habit-idea-section[hidden],
 .habit-idea-empty[hidden] {
@@ -1224,9 +1296,11 @@ button.habit-month-day {
 .habit-ideas-expand[hidden] {
   display: none;
 }
+/* A coluna precisa de minmax(0, 1fr): sem isso o subtítulo numa linha só alarga a coluna e passa da borda do cartão. */
 .habit-idea-copy {
   display: grid;
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--space-1);
 }
@@ -1235,14 +1309,21 @@ button.habit-month-day {
   font-size: var(--text-sm);
   line-height: 1.25;
 }
-.habit-idea-copy > small {
+.habit-idea-copy > b {
   display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.habit-idea-copy > small {
+  max-width: 100%;
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-xs);
   line-height: 1.4;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .habit-idea-tags {
   display: flex;
@@ -1371,10 +1452,17 @@ button.habit-month-day {
 .habit-color-picker {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-1);
 }
-.habit-icon-picker label,
+/* A bolinha continua com 36 px, mas o toque vale os 44 px do quadrado em volta. */
 .habit-color-picker label {
+  position: relative;
+  display: grid;
+  width: var(--target-size);
+  height: var(--target-size);
+  place-items: center;
+}
+.habit-icon-picker label {
   position: relative;
   display: block;
 }
@@ -1522,15 +1610,31 @@ button.habit-month-day.is-done:not(:disabled):hover {
 .habit-year-month {
   display: grid;
   min-width: 0;
+  min-height: var(--target-size);
   align-content: start;
   gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.habit-year-month.is-current {
+  border-color: var(--line-strong);
+}
+.habit-year-month:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .habit-year-month > b {
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   letter-spacing: 0.03em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .habit-year-grid {
   display: grid;
@@ -1720,10 +1824,10 @@ button.habit-month-day.is-done:not(:disabled):hover {
 .habit-today .habit-dot-day,
 .habit-others .habit-dot-day {
   color: var(--muted);
-  font-size: 9px;
+  font-size: max(12px, 0.75rem);
   font-weight: var(--weight-semibold);
   line-height: 1;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .habit-today .habit-dot i,
 .habit-others .habit-dot i {
@@ -1733,7 +1837,7 @@ button.habit-month-day.is-done:not(:disabled):hover {
   place-items: center;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
-  font-size: 11px;
+  font-size: max(12px, 0.75rem);
 }
 .habit-today .habit-dot.is-done i,
 .habit-others .habit-dot.is-done i {
@@ -1897,7 +2001,7 @@ button.habit-month-day.is-done:not(:disabled):hover {
   color: var(--muted);
   font-size: var(--text-xs);
   text-align: center;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .habit-today-actions {
@@ -2137,7 +2241,7 @@ button.habit-month-day.is-done:not(:disabled):hover {
 /* Primeira letra maiúscula na exibição, sem alterar o nome salvo. */
 .habit-title::first-letter,
 .main[data-route="habitos"] .habit-review-copy > b::first-letter {
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 /* Abas de Hábitos herdam 100% do componente unificado .tabs em selectors.css */
@@ -2254,8 +2358,8 @@ button.habit-month-day.is-done:not(:disabled):hover {
 }
 .habit-day-option > span {
   color: var(--muted);
-  font-size: 9px;
-  text-transform: uppercase;
+  font-size: max(12px, 0.75rem);
+  text-transform: none;
 }
 .habit-day-option.is-selected {
   border-color: var(--accent);
@@ -2343,4 +2447,151 @@ button.habit-month-day.is-done:not(:disabled):hover {
 .habit-ideas-start {
   display: flex;
   margin: var(--space-3) 0 var(--space-1);
+}
+
+/* Folga automática: círculo tracejado e a frase curta embaixo do hábito. */
+.habit-rest-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.habit-rest-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1.5px dashed var(--muted);
+  border-radius: 999px;
+}
+
+/* Pausar hábitos: até quando e o motivo. */
+.habits-pause-help {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.habits-pause-quick,
+.habits-pause-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+.habits-pause-reasons > span {
+  width: 100%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Ideias de hábito em lista de uma coluna, no padrão das ideias de Nova conquista: ícone, nome inteiro e o que a ideia
+   é, sem cortar. Tocar abre o hábito já preenchido. "Ver todas" e "Criar um hábito do zero" ficam alinhados à lista. */
+.habit-idea-categories.is-preview,
+.habit-idea-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (width >= 900px) {
+  .habit-idea-categories.is-preview,
+  .habit-idea-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  }
+}
+.habit-idea-toggle {
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  min-height: 56px;
+  /* Ícone e texto pelo topo, como nos modelos de lista; só a seta fica no meio. */
+  align-items: start;
+  padding: var(--space-3);
+}
+.habit-idea-toggle > .habit-idea-go {
+  align-self: center;
+}
+.habit-idea-toggle .habit-idea-icon {
+  width: 36px;
+  height: 36px;
+}
+.habit-idea-copy > b {
+  display: block;
+  font-size: var(--text-base, 1rem);
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+.habit-idea-copy > small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+.habit-idea-go {
+  color: var(--muted);
+}
+.habit-ideas-expand {
+  margin-inline-start: 0;
+  padding-inline: 0;
+}
+.habit-ideas-start {
+  margin: var(--space-2) 0 0;
+}
+.habit-ideas-start .habit-ideas-blank {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Formulário do hábito: o essencial à vista, o resto em Mais opções. */
+.habit-more {
+  border-top: 1px solid var(--screen-hair, var(--line));
+}
+/* Título em cima com a seta na mesma linha; o resumo embaixo, numa linha só. Sem caixa em volta, os campos
+   de dentro ficam no mesmo recuo dos de fora. */
+.habit-more-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2, 8px);
+  row-gap: 2px;
+  min-height: var(--target-size);
+  padding: var(--space-3, 12px) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.habit-more-summary::-webkit-details-marker {
+  display: none;
+}
+.habit-more-title {
+  grid-column: 1;
+  grid-row: 1;
+  font-weight: 600;
+}
+.habit-more-summary .ic {
+  grid-column: 2;
+  grid-row: 1;
+}
+.habit-more-hint {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.habit-more[open] .habit-more-summary .ic {
+  transform: rotate(180deg);
+}
+.habit-more-body {
+  display: grid;
+  gap: var(--space-3, 12px);
+  padding: 0 0 var(--space-3, 12px);
+}
+
+/* Dia com anotação no calendário do mês. */
+.habit-month-day {
+  position: relative;
+}
+.habit-month-note {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }

@@ -11,6 +11,7 @@ import {
   resolveBulkCategory,
 } from '../features/finance/bulk-entry.js';
 import { installmentSummary as summarizeInstallments } from '../features/finance/calculations.js';
+import { formatPercent, invoicePlanCost } from '../features/finance/simulations.js';
 import { CAT_ICONS, CATEGORY_ICON_LABELS, categoryLeafName, LIST_COLORS, norm, plural } from './core.js';
 import { closeBtn, dlgField, dlgOpen, dlgWrap } from './dialogs.js';
 import { genRecurring, guessCategory, recList } from './finance-extras.js';
@@ -32,6 +33,7 @@ import { categoryEntries, catInfo, catNames, financeDialogViews, S, topCategoryN
 
 // Diálogos de Finanças
 import { ACCOUNT_DIALOGS } from './finance-dialogs-accounts.js';
+import { finMonthOf } from './finance-period.js';
 
 export const moneyIn = (c) => (c ? (c / 100).toFixed(2).replace('.', ',') : '');
 export function anticipationCandidates(groupId, fromDate = today()) {
@@ -144,10 +146,7 @@ export function applyBulkEntry() {
   });
   genRecurring();
   const total = txIds.size + S.finance.tx.filter((transaction) => recIds.has(transaction.recId)).length;
-  ui.finMonth = chosen
-    .map((row) => row.date)
-    .sort()[0]
-    .slice(0, 7);
+  ui.finMonth = finMonthOf(chosen.map((row) => row.date).sort()[0]);
   ui.dlg = null;
   commit(...(categoriesChanged ? ['finance', 'settings'] : ['finance']));
   toast(
@@ -178,10 +177,10 @@ export function newTxDlg(kind = 'out', preferCredit = false, repeat = 'none', ov
   dlgOpen('tx', {
     kind,
     amount: '',
-    desc: '',
+    desc: overrides.desc || '',
     tags: '',
-    category: defaults.category,
-    categoryTouched: false,
+    category: overrides.category || defaults.category,
+    categoryTouched: Boolean(overrides.category),
     accountId: first ? first.id : '',
     toAccountId: second?.id || '',
     date: initialDate,
@@ -205,6 +204,10 @@ export function prepareTransactionDialogForAnother(d, category) {
     currentInstallment: '1',
     installmentAmountMode: 'total',
     times: '2',
+    backMode: '',
+    backAmount: '',
+    backPeople: '2',
+    backFrom: '',
   });
   delete d.continueAfterSave;
   if (ui.dlg) ui.dlg.dirty = false;
@@ -397,7 +400,18 @@ export function invoicePlanPreviewText(d) {
     times <= 60 &&
     Number.isSafeInteger(totalCents)
   ) {
-    return `Principal em parcelas: ${brl(principalCents)}. Total programado com juros: ${brl(totalCents)}. A programação fica pendente e não reduz o saldo da conta até cada parcela ser marcada como paga.`;
+    const cost = invoicePlanCost({
+      invoiceCents: principalCents,
+      installmentCents: Math.round(principalCents / times) + interestCents,
+      count: times,
+    });
+    const costText =
+      cost && interestCents > 0
+        ? ` Custo total: ${formatPercent(cost.monthlyRate)} ao mês, ${formatPercent(cost.yearlyRate, 1)} ao ano.`
+        : interestCents === 0
+          ? ' Sem juros.'
+          : '';
+    return `Principal em parcelas: ${brl(principalCents)}. Total programado com juros: ${brl(totalCents)}.${costText} A programação fica pendente e não reduz o saldo da conta até cada parcela ser marcada como paga.`;
   }
   return 'O principal será dividido em centavos pelas parcelas; os juros informados serão adicionados a cada uma. A programação fica pendente e não reduz o saldo da conta até cada parcela ser marcada como paga.';
 }
@@ -554,7 +568,14 @@ function dlgInstallmentSummary() {
         </button>
       </li>`,
       )}</ul>
-    </section>`,
+    </section>
+    ${
+      transaction.type === 'out' && summary.remainingCount > 0
+        ? h`<button type="button" class="btn sm fin-sim-link" data-action="fin-sim" data-k="antecipar"
+          data-installment="${summary.installments[summary.installments.length - 1].cents}"
+          data-times="${summary.remainingCount}">${icon('clock', 15)}Vale a pena antecipar?</button>`
+        : ''
+    }`,
     h`<button class="btn back" data-action="dlg-close">Fechar</button>`,
   );
 }

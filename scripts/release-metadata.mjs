@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const NON_USER_FACING_TYPES = new Set(['build', 'chore', 'ci', 'docs', 'refactor', 'style', 'test']);
 const VISIBLE_TYPES = {
@@ -27,6 +28,26 @@ export function releaseTitleFromCommit(subject) {
   return `${label}: ${readableSummary}`;
 }
 
+const ITEM_KINDS = {
+  novidade: { badge: 'Novidade', tone: 'new', icon: 'sparkles' },
+  melhoria: { badge: 'Melhoria', tone: 'improvement', icon: 'sparkles' },
+  correção: { badge: 'Correção', tone: 'fix', icon: 'check' },
+  correcao: { badge: 'Correção', tone: 'fix', icon: 'check' },
+};
+
+// O id vem do texto das novidades, não do commit: emendar o commit do dia sem mudar o texto
+// não mostra as mesmas novidades de novo, e qualquer texto novo aparece uma vez para cada conta.
+export function releaseIdFromItems(items) {
+  const digest = createHash('sha256').update(JSON.stringify(items)).digest('hex');
+  return `novidades-${digest.slice(0, 12)}`;
+}
+
+export function releaseDateLabel(isoDate) {
+  const date = new Date(isoDate);
+  if (!isoDate || Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' }).format(date);
+}
+
 export function releaseItemsFromCommit(body) {
   if (typeof body !== 'string') return [];
   const lines = body.split(/\r?\n/);
@@ -41,17 +62,19 @@ export function releaseItemsFromCommit(body) {
       continue;
     }
     if (/^[A-Za-z][A-Za-z0-9-]*:\s/.test(cleanLine)) break;
-    const text = cleanLine.replace(/^(?:[-*]\s+|\d+[.)]\s+)/, '').trim();
+    let text = cleanLine.replace(/^(?:[-*]\s+|\d+[.)]\s+)/, '').trim();
+    if (!text) continue;
+    // "(Correção) Título: descrição" marca o tipo do item; sem marca, o item é uma novidade.
+    const kind = text.match(/^\((novidade|melhoria|correção|correcao)\)\s*/i);
+    const label = kind ? ITEM_KINDS[kind[1].toLocaleLowerCase('pt-BR')] : null;
+    if (kind) text = text.slice(kind[0].length).trim();
     if (!text) continue;
     const splitIndex = text.indexOf(': ');
-    if (splitIndex > 0 && splitIndex <= 64) {
-      items.push({
-        title: text.slice(0, splitIndex).trim(),
-        description: text.slice(splitIndex + 2).trim(),
-      });
-    } else {
-      items.push({ title: text, description: '' });
-    }
+    const item =
+      splitIndex > 0 && splitIndex <= 64
+        ? { title: text.slice(0, splitIndex).trim(), description: text.slice(splitIndex + 2).trim() }
+        : { title: text, description: '' };
+    items.push(label ? { ...item, ...label } : item);
   }
   return items;
 }
@@ -73,9 +96,12 @@ export function releaseMetadataFromCommits(commits) {
   if (!release) return null;
   const items = releaseItemsFromCommit(release.body);
   const description = releaseDescriptionFromCommit(release.body);
+  const dateLabel = releaseDateLabel(release.date);
   return {
-    id: release.id,
+    id: releaseIdFromItems(items),
     title: releaseTitleFromCommit(release.subject),
+    ...(dateLabel ? { dateLabel } : {}),
+    ...(release.date ? { date: release.date } : {}),
     items,
     ...(description ? { description } : {}),
   };
@@ -90,14 +116,19 @@ function runGit(root, args) {
 }
 
 export function readReleaseMetadata(root) {
-  const log = runGit(root, ['log', '-100', '--format=%H%x1f%s%x1f%b%x1e', 'HEAD']);
+  const log = runGit(root, ['log', '-100', '--format=%H%x1f%aI%x1f%s%x1f%b%x1e', 'HEAD']);
   const commits = log
     .split('\x1e')
     .map((record) => {
       const fields = record.trim().split('\x1f');
-      return fields.length < 2
+      return fields.length < 3
         ? null
-        : { id: fields[0].trim(), subject: fields[1].trim(), body: fields.slice(2).join('\x1f').trim() };
+        : {
+            id: fields[0].trim(),
+            date: fields[1].trim(),
+            subject: fields[2].trim(),
+            body: fields.slice(3).join('\x1f').trim(),
+          };
     })
     .filter(Boolean);
 

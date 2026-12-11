@@ -9,7 +9,7 @@ export {
 
 export const TERMS_DOCUMENT_VERSION = '2.1';
 
-export const PRIVACY_POLICY_VERSION = '2.4';
+export const PRIVACY_POLICY_VERSION = '2.8';
 
 export const MINIMUM_ACCOUNT_AGE = 16;
 

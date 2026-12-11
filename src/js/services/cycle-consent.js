@@ -1,4 +1,4 @@
-export const CYCLE_DATA_CONSENT_VERSION = '2.1';
+export const CYCLE_DATA_CONSENT_VERSION = '2.2';
 
 export function createCycleDataConsentMetadata(acceptedAt = new Date()) {
   if (!(acceptedAt instanceof Date) || Number.isNaN(acceptedAt.getTime())) {

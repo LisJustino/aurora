@@ -259,9 +259,18 @@
   .empty-state .empty-action,
   .empty-state .empty-action > .btn { width: 100%; }
 }
+/* No celular o aviso vazio é uma coluna só: ícone menor em cima, texto e botão começando na mesma linha. */
 @media (width <= 480px) {
-  .empty-state { flex-direction: initial; align-items: start; padding: var(--space-4); }
+  .empty-state {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    justify-items: start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+  .empty-state .empty-state-icon { width: 36px; height: 36px; }
   .empty-state .empty-copy { width: auto; }
+  .empty-state .empty-action { grid-column: 1 / -1; justify-self: stretch; }
 }
 
 /* Progresso fala a mesma linguagem em todas as áreas, preservando a cor de cada contexto. */
@@ -315,6 +324,31 @@
 .sync-status > .btn {
   flex: none;
   margin-inline-start: auto;
+}
+/* "Salvando…" vem e vai a cada toque. Dentro da página ele empurrava a tela para baixo e de volta;
+   aqui ele flutua no topo sem ocupar espaço e só aparece se o envio demorar. */
+.main > .sync-status[data-status="pending"] {
+  position: fixed;
+  z-index: var(--z-toast);
+  top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  min-height: 0;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  box-shadow: var(--elev-1);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: sync-status-in var(--duration-base) var(--ease-standard) 800ms both;
+}
+.main > .sync-status[data-status="pending"]::before { margin-block: auto; }
+@keyframes sync-status-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .main > .sync-status[data-status="pending"] { animation-duration: 1ms; }
 }
 
 .pwa-update-notice {

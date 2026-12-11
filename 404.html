@@ -23,6 +23,9 @@
       --btn: #7e4c38;
       --on-btn: #fff;
       --focus: #5a3324;
+      --sun-off: #eadbd3;
+      --sun-line: #b08f83;
+      --horizon: #dcc8be;
       --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --font-brand: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -38,6 +41,9 @@
         --line: rgba(246, 226, 216, .09);
         --accent: color-mix(in srgb, #c9776d 74%, #fff);
         --focus: #edc6bc;
+        --sun-off: #3f302b;
+        --sun-line: #8f766b;
+        --horizon: #46352f;
       }
     }
 
@@ -93,11 +99,21 @@
       box-shadow: 0 10px 24px -20px rgb(74 37 52 / 36%), 0 1px 3px rgb(74 37 52 / 7%);
       text-align: center;
     }
+    .public-error-sun {
+      display: block;
+      width: min(100%, 168px);
+      height: auto;
+      overflow: visible;
+    }
+    .public-error-sun .sun { fill: var(--sun-off); }
+    .public-error-sun .sun-out { fill: none; stroke: var(--sun-line); stroke-width: 2.5; stroke-dasharray: 3 5; stroke-linecap: round; }
+    .public-error-sun .horizon { fill: none; stroke: var(--horizon); stroke-width: 4; stroke-linecap: round; }
     .public-error-code {
-      color: var(--accent);
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: .12em;
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 600;
+      letter-spacing: .14em;
+      text-transform: uppercase;
     }
     h1 {
       margin: 0;
@@ -137,9 +153,13 @@
       <span class="wordmark">aurora<i>.</i></span>
     </a>
     <section class="public-error-card">
+      <svg class="public-error-sun" viewBox="0 0 120 72" aria-hidden="true" focusable="false">
+        <path class="sun" d="M39.5 54A22 22 0 0 1 80.5 54Z"/>
+        <path class="horizon" d="M14 54H106M40 64H80"/>
+      </svg>
       <span class="public-error-code" aria-hidden="true">404</span>
       <h1 id="not-found-title">Esta página não existe<i>.</i></h1>
-      <p>Confira se o endereço está correto ou volte à página inicial.</p>
+      <p>O sol se pôs por aqui. Confira se o endereço está certo ou volte para o começo.</p>
       <a class="action" href="/">Voltar ao Aurora</a>
     </section>
   </main>

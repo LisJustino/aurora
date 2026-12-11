@@ -1,10 +1,5 @@
 import { iconSvg } from '../utils/icons.js';
-import {
-  LEGACY_PASSWORD_MIN_LENGTH,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_REQUIREMENTS_MESSAGE,
-} from './password-policy.js';
+import { LEGACY_PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './password-policy.js';
 
 const EMAIL_DOMAINS = [
   'gmail.com',
@@ -225,25 +220,54 @@ export function createField(form, labelText, name, type, autocomplete, value = '
   return input;
 }
 
-// Troca a dica fixa do campo de senha por uma contagem enquanto a pessoa digita, para ela saber por que o botão
-// ainda está desabilitado. Sem aria-live de propósito: anunciar a cada tecla atrapalha quem usa leitor de tela.
-export function bindPasswordLengthHint(input) {
-  const help = input.closest('.account-field')?.querySelector('.account-field-help');
-  if (!help) return;
+// Mostra as regras da senha embaixo do campo e marca cada uma assim que a pessoa cumpre.
+// Sem aria-live de propósito: anunciar a cada tecla atrapalha quem usa leitor de tela.
+export function bindPasswordRules(input, confirmInput) {
+  const field = input.closest('.account-field');
+  if (!field) return;
+  const list = create('ul', 'account-password-rules');
+  list.id = `${input.id}-rules`;
+  const items = {};
+  const addItem = (key) => {
+    const item = create('li', 'account-password-rule');
+    item.dataset.rule = key;
+    const icon = create('span', 'account-password-rule-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    const state = create('span', 'account-password-rule-state');
+    const text = create('span', 'account-password-rule-text');
+    item.append(icon, state, text);
+    list.append(item);
+    items[key] = { item, icon, state, text };
+  };
+  addItem('length');
+  addItem('match');
+  const describedBy = (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+  input.setAttribute('aria-describedby', [...describedBy, list.id].join(' '));
+  field.append(list);
+
+  const setItem = (key, met, label) => {
+    const { item, icon, state, text } = items[key];
+    item.classList.toggle('is-met', met);
+    icon.innerHTML = iconSvg(met ? 'check' : 'circle', 14);
+    state.textContent = met ? 'Feito: ' : 'Falta: ';
+    text.textContent = label;
+  };
   const update = () => {
-    const missing = PASSWORD_MIN_LENGTH - input.value.length;
-    if (!input.value) {
-      help.textContent = PASSWORD_REQUIREMENTS_MESSAGE;
-      delete help.dataset.state;
-    } else if (missing > 0) {
-      help.textContent = `Faltam ${missing} ${missing === 1 ? 'caractere' : 'caracteres'} (mínimo de ${PASSWORD_MIN_LENGTH}).`;
-      help.dataset.state = 'short';
-    } else {
-      help.textContent = 'Tamanho da senha ok.';
-      help.dataset.state = 'ok';
+    const length = input.value.length;
+    const missing = PASSWORD_MIN_LENGTH - length;
+    let lengthLabel = `Pelo menos ${PASSWORD_MIN_LENGTH} caracteres`;
+    if (length > 0 && missing > 0) {
+      lengthLabel += missing === 1 ? ' (falta 1)' : ` (faltam ${missing})`;
     }
+    if (length > PASSWORD_MAX_LENGTH) lengthLabel = `No máximo ${PASSWORD_MAX_LENGTH} caracteres`;
+    setItem('length', missing <= 0 && length <= PASSWORD_MAX_LENGTH, lengthLabel);
+    setItem('match', Boolean(confirmInput?.value) && confirmInput.value === input.value, 'As duas senhas iguais');
   };
   input.addEventListener('input', update);
+  input.addEventListener('change', update);
+  confirmInput?.addEventListener('input', update);
+  confirmInput?.addEventListener('change', update);
+  update();
 }
 
 export function createFormGroup(className, legendText) {

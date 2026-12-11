@@ -82,7 +82,10 @@ export const Persist = {
         baseSlices: baseSlicesFor(this.offlineQueuedSlices, this.confirmedState),
       });
       if (wasEmpty) {
-        toast('Sem conexão: alteração salva neste aparelho e será sincronizada ao reconectar.', 'info');
+        toast(
+          'Sem internet. A alteração fica guardada enquanto o Aurora estiver aberto e é salva quando a conexão voltar.',
+          'info',
+        );
       }
       return true;
     }
@@ -231,7 +234,7 @@ export const Persist = {
         }
       }
       if (hadOfflineQueue) {
-        toast('Alterações offline sincronizadas com sucesso.', 'success');
+        toast('Internet de volta. Suas alterações foram salvas.', 'success');
       }
       return syncState.failed.size === 0 && ui.persistBlocked.size === 0;
     })();
@@ -245,7 +248,7 @@ export const Persist = {
   },
   retryPending() {
     if (navigator.onLine === false) {
-      toast('Ainda sem conexão. Suas alterações continuam salvas neste aparelho.', 'info');
+      toast('Ainda sem internet. Deixe o Aurora aberto para salvar suas alterações quando a conexão voltar.', 'info');
       return;
     }
     if (this.pendingSnapshot) {
@@ -391,6 +394,12 @@ export function initializeBirthdayFromMetadata(user) {
   prefs.birthday = birthday;
   saveSlices('settings');
 }
+// O app só desenha as telas da conta depois que os dados da conta chegaram (ou na prévia local).
+// Antes disso a tela é a de entrada ou de aceite dos termos, e desenhar o Início ali mostrava
+// um Início vazio, sem conta: nada salvava e o botão de sair não aparecia.
+export function accountDataReady() {
+  return Boolean(ui.preview || (Persist.store && Persist.confirmedState));
+}
 export const saveSlices = (...ks) => {
   if (ui.preview) return true;
   const saved = Persist.saveMany([...new Set(ks)]);
@@ -447,3 +456,16 @@ export {
   restoreTrashEntries,
   restoreTrashEntry,
 } from './persistence-trash.js';
+
+// Itens que mudaram aqui e ainda não foram confirmados pela nuvem (ponto dourado nas linhas).
+// Compara a lista atual com a última versão confirmada, só nas áreas com envio pendente.
+export function unsyncedIds(slice, list) {
+  if (!syncState.pending.has(slice) && !Persist.offlineQueuedSlices?.has?.(slice)) return new Set();
+  const confirmed = Persist.confirmedState?.[slice];
+  const confirmedList = Array.isArray(confirmed) ? confirmed : Array.isArray(confirmed?.tx) ? confirmed.tx : null;
+  if (!confirmedList) return new Set();
+  const before = new Map(confirmedList.map((item) => [item?.id, JSON.stringify(item)]));
+  return new Set(
+    (list || []).filter((item) => item?.id && before.get(item.id) !== JSON.stringify(item)).map((item) => item.id),
+  );
+}

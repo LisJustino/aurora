@@ -2,14 +2,20 @@ import { PALETTES } from '../appearance/palettes.js';
 
 export const HOME_BLOCKS = [
   ['quick', 'Adicionar tarefa', 'Campo rápido para registrar o próximo passo.'],
-  ['notices', 'Avisos', 'Um aviso por vez: contas, atrasadas, orçamento e novidades.'],
+  ['needs', 'Precisa de você hoje', 'Contas, fatura, pílula, consulta e atrasadas, do mais urgente ao menos.'],
+  ['notices', 'Avisos', 'Um aviso por vez: orçamento, cópia dos dados e novidades.'],
   ['areas', 'Sóis das áreas', 'Hábitos, água, finanças e ciclo de hoje.'],
+  ['timeline', 'Seu dia em horas', 'Compromissos e tarefas com hora e os horários livres.'],
+  ['log', 'Registrar com um toque', 'Água, humor, sintoma e gasto sem abrir cada área.'],
   ['today', 'Hoje', 'Tarefas atrasadas, de hoje e concluídas.'],
   ['habits', 'Hábitos de hoje', 'Marcar os hábitos do dia.'],
   ['summary', 'Resumo do dia', 'Aparece só quando Hoje está escondido.'],
+  ['diary', 'Diário de hoje', 'Uma página para escrever sobre o dia.'],
 ];
-// Blocos que chegaram depois: entram logo abaixo do sol e visíveis em arranjos salvos antes deles.
-const LATER_BLOCKS = ['notices', 'areas'];
+// Blocos que chegaram depois: visíveis em arranjos salvos antes deles. O que precisa de você, avisos,
+// sóis, o dia em horas e o registro rápido entram logo abaixo do sol; o diário entra no fim.
+const LATER_BLOCKS = ['needs', 'notices', 'areas', 'timeline', 'log'];
+const LATER_END_BLOCKS = ['diary'];
 
 export const HOME_SHORTCUTS = [
   {
@@ -90,15 +96,22 @@ export function normalizeHomeLayout(value) {
   const known = [...new Set(order.filter((id) => id !== 'quick'))];
   const missing = HOME_BLOCK_IDS.filter((id) => id !== 'quick' && !known.includes(id));
   const arrivedLater = missing.filter((id) => LATER_BLOCKS.includes(id));
+  const arrivedAtEnd = missing.filter((id) => LATER_END_BLOCKS.includes(id));
   const visible = Array.isArray(layout.visible)
     ? [
         ...layout.visible.filter((id) => HOME_BLOCK_IDS.includes(id)),
         // Um arranjo salvo antes dos blocos novos não os esconde.
-        ...(order.length ? arrivedLater : []),
+        ...(order.length ? [...arrivedLater, ...arrivedAtEnd] : []),
       ]
     : HOME_BLOCK_IDS;
   return {
-    order: ['quick', ...arrivedLater, ...known, ...missing.filter((id) => !LATER_BLOCKS.includes(id))],
+    order: [
+      'quick',
+      ...arrivedLater,
+      ...known,
+      ...missing.filter((id) => !LATER_BLOCKS.includes(id) && !LATER_END_BLOCKS.includes(id)),
+      ...arrivedAtEnd,
+    ],
     visible: HOME_BLOCK_IDS.filter((id) => new Set(visible).has(id)),
   };
 }

@@ -25,6 +25,7 @@
 @import url("./pages/areas.css");
 @import url("./pages/layouts.css");
 @import url("./pages/planning.css");
+@import url("./pages/planning-my-day.css");
 @import url("./design-system/buttons.css");
 @import url("./design-system/selectors.css");
 @import url("./design-system/fields-skin.css");
@@ -45,3 +46,4 @@
 @import url("./design-system/area-identity.css");
 @import url("./design-system/header.css");
 @import url("./design-system/brand-app.css");
+@import url("./design-system/screens.css");

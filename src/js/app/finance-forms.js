@@ -7,6 +7,7 @@ import { render } from './render.js';
 import { toast } from './samples-backup.js';
 import { fieldError } from './shell.js';
 import { S, ui } from './state.js';
+import { normalizeFinanceMonthStartDay } from '../features/finance/period.js';
 import { FINANCE_TRANSACTION_FORMS, saveQuickFinanceEntryText } from './finance-forms-transactions.js';
 import { FINANCE_ACCOUNT_FORMS } from './finance-forms-accounts.js';
 import { registerHomeQuickFinance } from './forms-tasks.js';
@@ -112,6 +113,16 @@ export function registerFinanceForms() {
     'rep-cat': (el) => {
       ui.repCat = el.value;
       render();
+    },
+    // Planos: dia em que o mês começa (o do salário). O mês escolhido nas setas volta para o atual.
+    'finance-month-start': (el) => {
+      const day = normalizeFinanceMonthStartDay(Number(el.value));
+      const snapshot = snapshotSlices(['settings']);
+      S.settings.prefs.financeMonthStartDay = day;
+      ui.finMonth = '';
+      if (!saveSlicesWithRollback(['settings'], snapshot, true, 'o dia em que o mês começa')) return;
+      render();
+      toast(day === 1 ? 'O mês volta a começar no dia 1.' : `Agora o mês começa no dia ${day}.`, 'success');
     },
   });
 }

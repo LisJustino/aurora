@@ -22,7 +22,7 @@ const check = (passed, name, detail = '') => {
   check(offlinePage?.status() === 200, '/offline.html responde HTTP 200');
   for (const [colorScheme, expectedBackground] of [
     ['light', 'rgb(251, 245, 241)'],
-    ['dark', 'rgb(26, 19, 17)'],
+    ['dark', 'rgb(34, 23, 19)'],
   ]) {
     await page.emulateMedia({ colorScheme });
     const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -70,13 +70,18 @@ const check = (passed, name, detail = '') => {
   await page.locator('#toast .toast-message')
     .filter({ hasText: 'Alterações aplicadas nesta demonstração' })
     .waitFor({ state: 'visible' });
-  await page.locator('.settings-mobile-trigger').click();
+  // No celular, Ajustes abre como lista; dentro de um item, "Ajustes" volta para a lista.
+  await page.locator('.settings-back').click();
+  await page.waitForFunction(() => location.pathname === '/ajustes' && !location.search);
   await page.locator('.settings-link[data-settings-tab="personalization"]').click();
   await page.waitForFunction(() => location.pathname === '/ajustes/aparencia' && !location.search);
   await page.locator('#settings-content[role="region"][aria-label="Seção de ajustes: Aparência e leitura"]').waitFor();
   await page.goBack();
+  await page.waitForFunction(() => location.pathname === '/ajustes');
+  await page.goBack();
   await page.waitForFunction(() => location.pathname === '/ajustes/perfil');
   check(await profileName.inputValue() === secondProfileName, 'perfil permanece salvo ao trocar de seção');
+  await page.goForward();
   await page.goForward();
   await page.waitForFunction(() => location.pathname === '/ajustes/aparencia');
 
@@ -94,6 +99,8 @@ const check = (passed, name, detail = '') => {
   await page.getByText('Salvo nesta demonstração.').waitFor({ state: 'visible' });
   check(await page.locator('.appearance-settings .settings-save-actions').count() === 0,
     'aparência salva automaticamente sem barra de alterações pendentes');
+  await page.goBack();
+  await page.waitForFunction(() => location.pathname === '/ajustes');
   await page.goBack();
   await page.waitForFunction(() => location.pathname === '/ajustes/perfil');
   const pendingProfileName = `${originalProfileName} antes de navegar`;
@@ -113,14 +120,16 @@ const check = (passed, name, detail = '') => {
     history.pushState(null, '', '/config?section=data');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  await page.waitForFunction(() => location.pathname === '/ajustes/dados');
+  await page.waitForFunction(() => location.pathname === '/ajustes/privacidade');
   check(
     await page.locator('.settings-data-overview h2').innerText() === 'Gerenciar seus dados',
     'Ajustes de dados mantém a seção de recuperação',
   );
+  // "Baixar meus dados" fica aqui; restaurar backup fica dentro da mesma janela, não solto na página.
   check(
-    await page.locator('[data-action="export"], input[data-change="import"]').count() === 0,
-    'Ajustes não oferece exportação ou restauração de backup',
+    await page.locator('.data-export-card [data-action="data-export-open"]').count() === 1
+      && await page.locator('input[data-change="import"]').count() === 0,
+    'Ajustes oferece baixar ou restaurar pela janela, sem campo de arquivo solto na página',
   );
   check(
     await page.locator('.settings-data-migration').count() === 0
@@ -131,14 +140,13 @@ const check = (passed, name, detail = '') => {
   const inconsistentSpacing = [];
   const unlabeledSettingsSections = [];
   const sectionNames = {
-    profile: 'Meu perfil',
+    profile: 'Perfil e conta',
     personalization: 'Aparência e leitura',
-    home: 'Tela inicial',
-    'areas-navigation': 'Áreas e menu',
-    data: 'Dados e recuperação',
+    home: 'Áreas e tela inicial',
     calendars: 'Agendas',
+    data: 'Privacidade e dados',
+    help: 'Ajuda',
     'mental-health': 'Apoio psicológico',
-    account: 'Conta e ajuda',
   };
   for (const width of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width, height: 844 });
@@ -159,32 +167,30 @@ const check = (passed, name, detail = '') => {
             'título do perfil sem pontuação duplicada',
           );
         }
-        const trigger = page.locator('.settings-mobile-trigger');
-        await trigger.waitFor({ state: 'visible' });
-        await trigger.click();
-        const menuLayout = await page.evaluate(() => {
+        const back = page.locator('.settings-back');
+        await back.waitFor({ state: 'visible' });
+        check(await page.locator('.settings-nav-shell').isHidden(), 'no celular, a tela do item esconde a lista de Ajustes');
+        await back.click();
+        await page.waitForFunction(() => location.pathname === '/ajustes' && !location.search);
+        const listLayout = await page.evaluate(() => {
           const menu = document.querySelector('.settings-menu');
-          const links = [...menu.querySelectorAll('.settings-link')];
-          const headings = [...menu.querySelectorAll('.settings-menu-heading')];
+          const content = document.querySelector('#settings-content');
           return {
             visible: getComputedStyle(menu).display !== 'none',
-            count: links.length,
-            headingsVisible: headings.every((heading) => heading.getBoundingClientRect().height > 4),
+            count: menu.querySelectorAll('.settings-link').length,
+            contentHidden: getComputedStyle(content).display === 'none',
           };
         });
         check(
-          menuLayout.visible && menuLayout.count === Object.keys(sectionNames).length && menuLayout.headingsVisible,
-          'menu móvel expande verticalmente com grupos e todas as seções',
+          listLayout.visible && listLayout.count === Object.keys(sectionNames).length && listLayout.contentHidden,
+          'no celular, Ajustes abre como lista com todas as seções',
         );
-        await page.locator('.settings-link[data-settings-tab="account"]').click();
-        await page.locator('.settings-link[data-settings-tab="account"][aria-current="page"]').waitFor({ state: 'attached' });
-        check(
-          (await trigger.getAttribute('aria-expanded')) === 'false',
-          'menu móvel fecha após selecionar uma seção',
-        );
-        await trigger.click();
+        await page.locator('.settings-link[data-settings-tab="help"]').click();
+        await page.waitForFunction(() => location.pathname === '/ajustes/ajuda');
+        check(await page.locator('.settings-nav-shell').isHidden(), 'escolher um item abre a tela dele no lugar da lista');
+        await page.locator('.settings-back').click();
         await page.locator('.settings-link[data-settings-tab="profile"]').click();
-        await page.locator('.settings-link[data-settings-tab="profile"][aria-current="page"]').waitFor({ state: 'attached' });
+        await page.waitForFunction(() => location.pathname === '/ajustes/perfil');
       }
       const cardSpacing = await page.locator(
         '.settings-content > .card, .settings-content > .surface-open, .settings-content > .profile-settings-container > .card, .settings-content > .settings-account-list > .card',

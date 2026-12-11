@@ -6,6 +6,7 @@ import {
   revokeGoogleToken,
 } from '../_shared/google-calendar-tokens.js';
 import { parseAllowedOrigins } from './allowed-origins.js';
+import { readDeletionReason, recordDeletionReason } from './deletion-reasons.js';
 
 const corsHeaders = (origin) => ({
   'Access-Control-Allow-Origin': origin,
@@ -99,10 +100,14 @@ Deno.serve(async (request) => {
     }
   }
 
+  const reason = await readDeletionReason(request);
   const { error: deleteError } = await deleteAccountPermanently(adminClient, userData.user.id);
   if (deleteError) {
     console.error('delete-account: Supabase did not confirm account deletion.');
     return jsonResponse({ error: 'account-deletion-unavailable' }, 503, requestOrigin || undefined);
+  }
+  if (reason && !(await recordDeletionReason(adminClient, reason))) {
+    console.error('delete-account: the deletion reason was not recorded.');
   }
 
   return jsonResponse({ deleted: true, googleRevocationWarning }, 200, requestOrigin || undefined);

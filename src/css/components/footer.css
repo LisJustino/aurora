@@ -399,6 +399,13 @@
   max-width: none;
   padding-inline: var(--gut-l) var(--gut-r);
 }
+/* No celular o "+" flutua acima da barra de abas (58 px): o fim da página ganha essa altura a mais para que
+   Termos, Política e Contato não fiquem embaixo dele. */
+@media (width < 900px) {
+  .app > .app-footer.app-footer-compact {
+    padding-bottom: calc(var(--nav-h) + 58px + var(--space-4) * 2 + env(safe-area-inset-bottom, 0px));
+  }
+}
 
 .app-footer-compact .app-footer-links {
   display: flex;

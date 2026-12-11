@@ -117,10 +117,16 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
   .dlg-back:has(.dlg.intro-dialog) { align-items: center; padding: var(--space-3); }
   .dlg:not(.intro-dialog) {
     width: 100%;
-    max-height: min(var(--dialog-available-height, 92dvh), 820px);
+    /* svh (tela com as barras do Safari abertas) não muda quando as barras aparecem ou somem: com dvh, uma folha
+       alta mudava de altura logo depois de abrir e dava um pulo. */
+    max-height: min(var(--dialog-available-height, 92svh), 820px);
     margin: 0;
     border-radius: var(--r-hero) var(--r-hero) 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  /* O rodapé já soma a área da barra de início do iPhone; somar de novo na folha deixava uma faixa vazia embaixo. */
+  .dlg:not(.intro-dialog):has(> .dlg-foot) {
+    padding-bottom: 0;
   }
   .dlg:not(.intro-dialog) .dlg-foot {
     position: sticky;
@@ -131,12 +137,70 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
   }
 }
 
+/* Barra de ações das folhas no celular (Ciclo, Finanças, Hábitos, tarefas…): sempre 8 px entre os botões, e
+   nenhum botão com largura mínima própria empurra o vizinho (o Cancelar do registro do Ciclo tinha 152 px e
+   encostava no Salvar). Embaixo, só o espaço da barra de início do iPhone, sem somar outro por cima. */
+@media (width <= 480px) {
+  .dlg-back .dlg:not(.intro-dialog) > .dlg-foot {
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
+  }
+  .dlg-back .dlg:not(.intro-dialog) > .dlg-foot > .btn {
+    min-width: 0;
+  }
+}
+
+/* Dois tipos de janela. Folha: formulários e listas, sobe de baixo (regras acima). Aviso: confirmação curta
+   (excluir, sair, descartar), um quadro pequeno no meio da tela, sem alça e sem arrastar para fechar. */
+@media (width < 900px) {
+  .dlg-back:has(> .dlg.is-alert) {
+    align-items: center;
+    padding: max(var(--space-4), env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-right, 0px))
+      max(var(--space-4), env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
+  }
+  .dlg-back .dlg.is-alert {
+    width: min(100%, 400px);
+    max-height: min(var(--dialog-available-height, 86svh), 640px);
+    border-radius: var(--r-hero);
+    padding-bottom: 0;
+  }
+  .dlg-back .dlg.is-alert > .dlg-handle {
+    display: none;
+  }
+  .dlg-back .dlg.is-alert .head {
+    touch-action: auto;
+  }
+  .dlg-back .dlg.is-alert:not(.intro-dialog) > .dlg-foot {
+    position: static;
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-4);
+  }
+}
+
+/* Menu do avatar e "Mais" abertos como folha no celular. */
+.app-menu-sheet {
+  gap: var(--space-3);
+}
+.app-menu-list {
+  display: grid;
+  gap: var(--space-1);
+}
+.app-menu-list .profile-menu-item {
+  width: 100%;
+  min-height: var(--target-size);
+}
+
 /* Com o teclado aberto sobra pouca altura. O modal vira uma folha compacta: o cabeçalho perde o ícone e a
    chamada, o rodapé usa uma linha (a ação principal ocupa o espaço que sobra; com 3 botões de texto ele quebra
    em duas) e o formulário usa o resto. */
 @media (width < 900px) {
+  /* A camada vai até o fim da tela, por trás do teclado (ver applyFitDlg). A folha ganha embaixo o mesmo
+     espaço que o teclado cobre: o fundo dela continua atrás da barra das setas e do teclado, sem faixa cinza,
+     e os campos e botões ficam na parte visível. */
   .dlg-back.is-keyboard-open .dlg:not(.intro-dialog) {
-    padding-bottom: 0;
+    max-height: calc(min(var(--dialog-available-height, 92svh), 820px) + var(--dialog-keyboard-cover, 0px));
+    padding-bottom: var(--dialog-keyboard-cover, 0px);
   }
   .dlg-back.is-keyboard-open .dlg:not(.intro-dialog) .dlg-foot {
     flex-direction: row;
@@ -167,7 +231,8 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
   .dlg-back.is-keyboard-open .dlg:not(.intro-dialog) .dlg-foot:has(> .btn:nth-child(3)) .btn.primary {
     flex: 1 1 96px;
   }
-  /* Botão só com ícone (excluir) vira um quadrado do tamanho do alvo de toque. */
+  /* Botão só com ícone (excluir) vira um quadrado do tamanho do alvo de toque. Só para botão sem texto: um botão
+     com ícone e texto também casa com svg:only-child (texto não conta como elemento) e ficava cortado. */
   .dlg-back.is-keyboard-open .dlg:not(.intro-dialog) .dlg-foot .btn:has(> svg:only-child) {
     width: 44px;
     padding-inline: 0;
@@ -209,5 +274,63 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
   .dlg-back.is-keyboard-open .task-icon-picker label {
     flex: 0 0 44px;
     scroll-snap-align: start;
+  }
+}
+
+/* ---- Área de toque de 44 px no celular ----
+   Estes botões continuam com o desenho compacto, mas o dedo acerta numa área de pelo menos 44 × 44 px,
+   como a Apple pede. O ::after só cresce para os lados que estão abaixo de 44 px e não aparece. */
+@media (pointer: coarse), (width <= 700px) {
+  :is(
+    .capture-chip,
+    a.footer-link,
+    button.footer-link,
+    .toast button,
+    .screen-head .btn,
+    .screen-head .area-page-extra .btn,
+    .home-notice-actions .btn,
+    .home-notice-close,
+    .screen-pill,
+    .main .tabs > .tab,
+    .shared-item-check,
+    .fin-line .btn.sm.ghost[data-action='fin-back-done'],
+    .main[data-route='financas'] .mnav .ibtn,
+    .list-folder-chip,
+    .list-menu-folder-chip,
+    .list-create-close,
+    .list-swatch,
+    .list-item-menu .task-menu-trigger,
+    .topbar .header-actions .iconbtn,
+    .topbar .nav .profile-menu-trigger,
+    .header-account-trigger
+  ) {
+    position: relative;
+  }
+  :is(
+    .capture-chip,
+    a.footer-link,
+    button.footer-link,
+    .toast button,
+    .screen-head .btn,
+    .screen-head .area-page-extra .btn,
+    .home-notice-actions .btn,
+    .home-notice-close,
+    .screen-pill,
+    .main .tabs > .tab,
+    .shared-item-check,
+    .fin-line .btn.sm.ghost[data-action='fin-back-done'],
+    .main[data-route='financas'] .mnav .ibtn,
+    .list-folder-chip,
+    .list-menu-folder-chip,
+    .list-create-close,
+    .list-swatch,
+    .list-item-menu .task-menu-trigger,
+    .topbar .header-actions .iconbtn,
+    .topbar .nav .profile-menu-trigger,
+    .header-account-trigger
+  )::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - var(--target-size)) / 2));
   }
 }

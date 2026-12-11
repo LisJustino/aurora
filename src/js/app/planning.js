@@ -1,7 +1,9 @@
 import { teachingEmptyState } from '../utils/empty-state.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { isoDay, today } from '../utils/dates.js';
+import { fullDayLabel, isoDay, today } from '../utils/dates.js';
+import { renderWeekStrip, weekStripDays } from '../features/planning/week-strip.js';
+import { groupListSections, splitListQuantity } from '../features/planning/list-sections.js';
 import { filteredTasks as selectFilteredTasks } from '../features/planning/task-selection.js';
 import { filterAnnualPlanIdeas } from '../features/planning/annual-plan.js';
 import {
@@ -16,16 +18,22 @@ import {
   simpleListSuggestions,
 } from '../features/planning/simple-lists.js';
 import { norm, orderOf, plural } from './core.js';
+import { cyclePhasesOutside } from './cycle-outside.js';
 import { calendarAgenda, ymLabel } from './finance-view.js';
 import {
+  calendarEventsOn,
   calendarEventTaskKey,
   calendarEventsList,
   connectedGoogleCalendarAccounts,
+  googleCalendarLoading,
   todayCalendarEvents,
 } from './google-agenda.js';
 import { taskRow } from './render.js';
-import { areaEmpty, areaPageTitle, cap, weeklyReviewView } from './shell.js';
+import { ownedShareLine, sharedListsAvailable, sharedListsView } from './shared-lists.js';
+import { areaEmpty, areaPageTitle, cap } from './shell.js';
 import { allTags, plannedTasks, planningViewBundle, S, ui, weekStartDay } from './state.js';
+import { myDayBanner, myDayView } from './my-day.js';
+import { reviewView } from './review-period.js';
 
 const FILTERS = [
   ['todas', 'Todas'],
@@ -67,7 +75,39 @@ export function filteredTasks() {
     { normalize: norm, orderOf },
   );
 }
+// Dia escolhido na faixa da semana: tudo o que há nele (eventos da agenda, contas e ciclo, tarefas), no mesmo
+// título e cartão de "Hoje". "Ver no calendário" abre este dia no Calendário.
+function planDayHtml(day) {
+  const tdy = today();
+  const tasks = plannedTasks()
+    .filter((task) => task.dueDate === day && !String(task.groupId || '').startsWith('google-calendar:'))
+    .sort((a, b) => Number(a.done) - Number(b.done) || String(a.time || '99').localeCompare(String(b.time || '99')));
+  const events = calendarEventsOn(day, { respectFilters: false });
+  const agenda = calendarAgenda(day.slice(0, 7))[day] || [];
+  const loading = !events.length && googleCalendarLoading();
+  const empty = !tasks.length && !events.length && !agenda.length;
+  const title = day === tdy ? 'Hoje' : fullDayLabel(day, tdy);
+  return h`<section class="grp plan-grp plan-day-list" aria-labelledby="plan-day-title"><div
+    class="screen-sec plan-grp-head"><h2 id="plan-day-title" class="gh">${title}</h2><button type="button"
+    class="screen-sec-link" data-action="plan-day-calendar" data-v="${day}">Ver no calendário</button></div><div
+    class="card plan-grp-card">${events.length ? calendarEventsList(events) : ''}${
+      agenda.length
+        ? h`<ul class="agenda-day-list plan-day-agenda">${agenda.map(
+            (item) =>
+              h`<li class="agenda-${item.kind}"><span class="agenda-day-icon">${icon(
+                item.kind === 'cycle' ? 'heart' : 'wallet',
+                16,
+              )}</span><span class="grow">${item.label}</span>${item.amount ? h`<b>${item.amount}</b>` : ''}</li>`,
+          )}</ul>`
+        : ''
+    }${tasks.length ? h`<ul class="list">${tasks.map((task) => taskRow(task, false, false, { hideTodayBadge: day === tdy }))}</ul>` : ''}${
+      empty
+        ? h`<p class="plan-day-empty" role="status">${loading ? 'Carregando a agenda deste dia…' : 'Nada marcado para este dia.'}</p>`
+        : ''
+    }<button type="button" class="plan-day-add" data-action="task-new" data-due="${day}">${icon('plus', 16)}Adicionar tarefa neste dia</button></div></section>`;
+}
 export function taskListHtml() {
+  if (ui.planDay) return planDayHtml(ui.planDay);
   const all = filteredTasks(),
     { f, sort } = ui.filters,
     tdy = today();
@@ -146,7 +186,8 @@ export function taskListHtml() {
     ['Atrasadas', 'bad', (t) => !t.done && t.dueDate && t.dueDate < tdy],
     ['Hoje', '', (t) => !t.done && t.dueDate === tdy],
     ['Próximas', '', (t) => !t.done && t.dueDate && t.dueDate > tdy],
-    ['Sem data', '', (t) => !t.done && !t.dueDate],
+    // Tarefas sem data ficam em "Algum dia", no fim; não aparecem no Início.
+    ['Algum dia', 'someday', (t) => !t.done && !t.dueDate],
     ['Concluídas', '', (t) => t.done && (t.doneAt ? isoDay(t.doneAt) === tdy : t.dueDate === tdy)],
   ];
   return h`<div class="task-results-groups">${G.map(([l, c, fn]) => {
@@ -154,13 +195,13 @@ export function taskListHtml() {
     const totalInGroup = all.filter(fn).length;
     const ev = l === 'Hoje' ? events : [];
     return it.length || ev.length
-      ? h`<section class="grp"><h2 class="gh ${c}">${l}<span
-        class="n">${totalInGroup + ev.length}</span></h2>${l === 'Atrasadas' ? overdueActionBar(totalInGroup, false) : ''}${ev.length ? calendarEventsList(ev) : ''}${
+      ? h`<section class="grp plan-grp"><div class="screen-sec plan-grp-head"><h2 class="gh ${c}">${l}</h2><span
+        class="screen-sec-note n">${totalInGroup + ev.length}</span></div><div class="card plan-grp-card">${l === 'Atrasadas' ? overdueActionBar(totalInGroup, false) : ''}${ev.length ? calendarEventsList(ev) : ''}${
           it.length
             ? h`<ul
         class="list">${it.map((task) => taskRow(task, false, false, { hideTodayBadge: l === 'Hoje' }))}</ul>`
             : ''
-        }</section>`
+        }</div></section>`
       : '';
   })}</div>${more}`;
 }
@@ -171,6 +212,8 @@ function listItemRow(task, lists) {
   const others = lists.filter((list) => list.name !== task.list);
   const starred = task.priority === 'alta';
   const notePlaceholder = simpleListPlaceholders(task.list).note;
+  // Quantidade separada do texto ("queijo 300g"): fica num campo curto à direita.
+  const { name, qty } = splitListQuantity(task.title);
   return h`<li class="list-item ${task.done ? 'done' : ''} ${starred ? 'is-starred' : ''}" data-k="${task.id}" data-id="${task.id}">
     <button type="button" class="list-check" role="checkbox" aria-checked="${String(task.done)}"
       aria-label="${task.done ? 'Desmarcar' : 'Marcar'}: ${task.title}" data-action="toggle"
@@ -180,7 +223,10 @@ function listItemRow(task, lists) {
         ${starred ? h`<span class="list-item-star" title="Em destaque" aria-label="Em destaque">${icon('sparkles', 13)}</span>` : ''}
         <textarea class="list-item-input" rows="1" maxlength="120" autocomplete="off" enterkeyhint="done"
           aria-label="Item: ${task.title}" data-list-item-field="title" data-id="${task.id}" data-autogrow
-          data-keep-focused>${task.title}</textarea>
+          data-keep-focused>${name}</textarea>
+        <input class="list-item-qty${qty ? '' : ' is-empty'}" type="text" value="${qty}" maxlength="16" autocomplete="off"
+          enterkeyhint="done" placeholder="qtd." aria-label="Quantidade de ${name}" data-list-item-field="qty"
+          data-id="${task.id}" data-keep-focused>
       </div>
       <input class="list-item-note" type="text" value="${task.notes || ''}" maxlength="80" autocomplete="off"
         enterkeyhint="done" placeholder="${notePlaceholder}" aria-label="Observação de ${task.title}"
@@ -312,24 +358,33 @@ function listCreateCard() {
 }
 function templateCard(tpl, existing) {
   const exists = existing.has(simpleListNameKey(tpl.name));
-  const preview = tpl.items.slice(0, 3);
-  return h`<article class="list-template-card" style="--list-c:${tpl.color}">
-    <header class="list-template-card-head">
+  const open = ui.listTemplateOpen === tpl.id;
+  const count = `${tpl.items.length} ${plural(tpl.items.length, 'item', 'itens')}`;
+  // Cartão compacto em grade; os itens e o botão de usar aparecem só ao tocar, para caberem vários modelos na tela.
+  return h`<article class="list-template-card${open ? ' is-open' : ''}" style="--list-c:${tpl.color}">
+    <button type="button" class="list-template-toggle" data-action="planning-list-template-preview"
+      data-template="${tpl.id}" aria-expanded="${String(open)}" aria-controls="list-template-${tpl.id}">
       <span class="list-template-icon" aria-hidden="true">${icon(simpleListIcon(tpl.name), 17)}</span>
-      <div class="list-template-card-title">
-        <h3>${tpl.name}</h3>
-        <span class="list-template-card-folder">${tpl.folder}</span>
-      </div>
-    </header>
-    <ul class="list-template-preview" aria-label="Itens incluídos">
-      ${preview.map((item) => h`<li>${item}</li>`)}
-      ${tpl.items.length > preview.length ? h`<li class="more">+${tpl.items.length - preview.length} itens</li>` : ''}
-    </ul>
-    <footer class="list-template-card-foot">
-      <span class="small muted">${tpl.items.length} ${plural(tpl.items.length, 'item', 'itens')}</span>
-      <button type="button" class="btn sm ${exists ? 'ghost' : ''}" data-action="planning-list-template"
-        data-template="${tpl.id}">${exists ? 'Abrir lista' : 'Usar modelo'}</button>
-    </footer>
+      <span class="list-template-card-title">
+        <span class="list-template-name">${tpl.name}</span>
+        <span class="list-template-card-meta">${exists ? 'Já está nas suas listas' : `${tpl.folder} · ${count}`}</span>
+      </span>
+    </button>
+    ${
+      open
+        ? h`<div class="list-template-detail" id="list-template-${tpl.id}">
+          <ul class="list-template-preview" aria-label="Itens incluídos">
+            ${tpl.items.map((item) => h`<li>${item}</li>`)}
+          </ul>
+          <div class="list-template-card-foot">
+            <button type="button" class="btn back" data-action="planning-list-template-preview"
+              data-template="${tpl.id}">Fechar</button>
+            <button type="button" class="btn ${exists ? 'back' : 'primary'}" data-action="planning-list-template"
+              data-template="${tpl.id}">${exists ? 'Abrir lista' : `Usar modelo (${count})`}</button>
+          </div>
+        </div>`
+        : ''
+    }
   </article>`;
 }
 function listsTemplatesView(lists) {
@@ -423,9 +478,16 @@ export function listItemsBodyHtml(activeName) {
       <button type="button" class="btn ghost sm" data-action="planning-list-search-clear">Mostrar todos os itens</button>
     </div>`;
   }
+  // Lista de compras ganha seções automáticas pelo nome do item (Hortifrúti, Padaria...).
+  const sections = hasFilter ? null : groupListSections(openItems);
   return h`${
     openItems.length
-      ? h`<ul class="list-items" aria-label="Itens para marcar" data-list-sortable="${activeName}">${openItems.map((task) => listItemRow(task, lists))}</ul>`
+      ? sections
+        ? h`<div class="list-sections">${sections.map(
+            (group) => h`<section class="list-section"><h4 class="list-section-title">${group.section}</h4><ul
+              class="list-items" aria-label="${group.section}">${group.items.map((task) => listItemRow(task, lists))}</ul></section>`,
+          )}</div>`
+        : h`<ul class="list-items" aria-label="Itens para marcar" data-list-sortable="${activeName}">${openItems.map((task) => listItemRow(task, lists))}</ul>`
       : h`<p class="list-all-done"><span>${icon('check', 18)}</span>Tudo marcado nesta lista.</p>`
   }
   ${
@@ -437,6 +499,8 @@ export function listItemsBodyHtml(activeName) {
             'list-done-chev',
           )}</summary>
           <ul class="list-items">${doneItems.map((task) => listItemRow(task, lists))}</ul>
+          <button type="button" class="btn ghost sm list-clear-done" data-action="planning-list-clear-completed"
+            data-name="${activeName}">${icon('trash', 15)}Limpar feitos</button>
         </details>`
       : ''
   }`;
@@ -459,6 +523,7 @@ function listDetail(lists, activeName) {
           maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Nome da lista"
           data-list-title-input data-name="${activeName}" data-keep-focused></h3>
         ${list.folder ? h`<span class="list-folder-tag">${icon('folder', 12)}<span>${list.folder}</span></span>` : ''}
+        ${sharedListsAvailable() ? ownedShareLine(activeName) : ''}
       </div>
       ${
         items.length
@@ -506,6 +571,12 @@ function listDetail(lists, activeName) {
             index > 0
               ? h`<button type="button" class="task-menu-item" data-action="planning-list-pin"
                   data-name="${activeName}">${icon('arrowUp', 15)}<span>Fixar no topo</span></button>`
+              : ''
+          }
+          ${
+            sharedListsAvailable()
+              ? h`<button type="button" class="task-menu-item" data-action="list-share-open"
+                  data-name="${activeName}">${icon('user', 15)}<span>Compartilhar</span></button>`
               : ''
           }
           <button type="button" class="task-menu-item" data-action="planning-list-duplicate"
@@ -575,7 +646,9 @@ function listDetail(lists, activeName) {
 }
 export function taskListsHtml() {
   const lists = S.settings.lists || [];
-  const activeTab = ui.listsTab === 'modelos' ? 'modelos' : 'minhas';
+  const shareOn = sharedListsAvailable();
+  const activeTab =
+    ui.listsTab === 'modelos' ? 'modelos' : ui.listsTab === 'compartilhadas' && shareOn ? 'compartilhadas' : 'minhas';
   const names = lists.map((list) => list.name);
   if (names.length && !names.includes(ui.taskListName)) ui.taskListName = names[0];
   if (!names.length) ui.taskListName = '';
@@ -587,7 +660,20 @@ export function taskListsHtml() {
       }</button>
     <button type="button" class="chip" data-action="planning-lists-tab" data-tab="modelos"
       aria-pressed="${String(activeTab === 'modelos')}">${icon('sparkles', 15)}<span>Modelos prontos</span></button>
+    ${
+      shareOn
+        ? h`<button type="button" class="chip" data-action="planning-lists-tab" data-tab="compartilhadas"
+      aria-pressed="${String(activeTab === 'compartilhadas')}">${icon('user', 15)}<span>Compartilhadas</span>${
+        ui.sharedLists?.memberOf?.length
+          ? h`<span class="lists-tab-count">${ui.sharedLists.memberOf.length}</span>`
+          : ''
+      }</button>`
+        : ''
+    }
   </div>`;
+  if (activeTab === 'compartilhadas') {
+    return h`<div class="lists-page-section">${subnav}${sharedListsView()}</div>`;
+  }
   if (activeTab === 'modelos') {
     return h`<div class="lists-page-section">${subnav}${listsTemplatesView(lists)}</div>`;
   }
@@ -627,13 +713,30 @@ export function viewPlanejar() {
         cap,
         ymLabel,
         taskRow,
-        googleCalendarPlanPanel: () => renderGoogleCalendarPlanPanel(connectedGoogleCalendarAccounts()),
+        googleCalendarPlanPanel: () =>
+          renderGoogleCalendarPlanPanel(connectedGoogleCalendarAccounts(), {
+            restoring: Boolean(ui.googleCalendar.restoring),
+            restoreFailed: Boolean(ui.googleCalendar.restoreFailed),
+          }),
         agendaForMonth: calendarAgenda,
         calendarEventTaskKey,
       }),
-    weeklyReviewView,
+    weeklyReviewView: reviewView,
     taskListHtml,
     taskListsHtml,
+    myDayView,
+    myDayBanner,
+    weekStrip: () =>
+      renderWeekStrip(
+        weekStripDays({
+          tasks: plannedTasks(),
+          anchor: ui.planWeek || today(),
+          today: today(),
+          weekStart: weekStartDay(),
+          phaseOf: cyclePhasesOutside()?.phaseOf,
+        }),
+        ui.planDay,
+      ),
   });
 }
 

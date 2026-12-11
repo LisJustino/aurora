@@ -20,3 +20,12 @@ assert.deepEqual(backupReminder({ lastBackup: ago(90), snoozedUntil: snoozed, re
 assert.deepEqual(backupReminder({ lastBackup: ago(90), snoozedUntil: 'x', recordCount: 50, now }), { never: false, days: 90 });
 
 console.log('backup-reminder-check: ok');
+
+{
+  const { lastBackupLabel } = await import('../src/js/features/backup/reminder.js');
+  const now = new Date(2026, 11, 11, 20, 0).getTime();
+  assert.equal(lastBackupLabel(null, now), 'Você ainda não baixou um backup.');
+  assert.match(lastBackupLabel(new Date(2026, 11, 11, 18, 5).toISOString(), now), /^Último backup hoje às 18:05\.$/);
+  assert.match(lastBackupLabel(new Date(2026, 11, 10, 9, 0).toISOString(), now), /^Último backup ontem às 09:00\.$/);
+  assert.match(lastBackupLabel(new Date(2026, 10, 29, 9, 0).toISOString(), now), /há 12 dias\.$/);
+}

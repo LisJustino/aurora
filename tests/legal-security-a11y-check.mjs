@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { recordLegalConsentEvents } from '../src/js/services/account-consent.js';
+import { decodeCloudflareEmail } from '../src/js/features/footer/legal-dialog.js';
 import { exportAccountSnapshotJson, requestAccountDeletionWithDetails } from '../src/js/services/account-client.js';
 
 const headers = readFileSync(new URL('../_headers', import.meta.url), 'utf8');
@@ -132,5 +133,20 @@ const snapshot = await exportAccountSnapshotJson(
 assert.equal(snapshot.source, 'aurora');
 assert.equal(snapshot.includeCycle, false);
 assert.deepEqual(snapshot.account, { tasks: [] });
+
+// E-mail de contato: o Cloudflare não deve reescrever (email_off) e, se reescrever, o painel decifra.
+const cloudflareEncode = (email, key) =>
+  key.toString(16).padStart(2, '0') +
+  [...email].map((character) => (character.charCodeAt(0) ^ key).toString(16).padStart(2, '0')).join('');
+assert.equal(decodeCloudflareEmail(cloudflareEncode('contato@aurora-rotinas.com.br', 0x5a)), 'contato@aurora-rotinas.com.br');
+assert.equal(decodeCloudflareEmail('zz'), '');
+assert.equal(decodeCloudflareEmail(cloudflareEncode('<b>@x.y', 3)), '');
+assert.match(legalDialogSource, /restoreProtectedEmails\(source\)/);
+for (const page of ['terms.html', 'privacy.html']) {
+  const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
+  const links = html.match(/<a href="mailto:[^"]+">[^<]+<\/a>/g) || [];
+  assert.ok(links.length > 0, `${page} deve ter o e-mail de contato`);
+  for (const link of links) assert.ok(html.includes(`<!--email_off-->${link}<!--/email_off-->`), `${page}: e-mail fora de email_off`);
+}
 
 console.log('legal-security-a11y-check: all checks passed');

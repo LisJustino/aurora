@@ -21,3 +21,21 @@ export function backupReminder({ lastBackup, snoozedUntil, recordCount, now = Da
 export function backupSnoozeUntil(now = Date.now()) {
   return new Date(now + BACKUP_SNOOZE_DAYS * DAY_MS).toISOString();
 }
+
+// Frase do último backup em Privacidade e dados: "Último backup hoje às 18h05", "há 12 dias" ou "nunca".
+export function lastBackupLabel(lastBackup, now = Date.now()) {
+  const last = validTime(lastBackup);
+  if (!Number.isFinite(last)) return 'Você ainda não baixou um backup.';
+  const date = new Date(last);
+  const time = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const startOfDay = (value) => {
+    const day = new Date(value);
+    day.setHours(0, 0, 0, 0);
+    return day.getTime();
+  };
+  const days = Math.round((startOfDay(now) - startOfDay(last)) / DAY_MS);
+  if (days <= 0) return `Último backup hoje às ${time}.`;
+  if (days === 1) return `Último backup ontem às ${time}.`;
+  const day = date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+  return `Último backup em ${day}, há ${days} dias.`;
+}

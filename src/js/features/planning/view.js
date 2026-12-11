@@ -1,5 +1,6 @@
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
+import { halfSun } from '../../utils/half-sun.js';
 import { emptyState } from '../../utils/empty-state.js';
 import { DIAS, longDate, MESES_L, pad } from '../../utils/dates.js';
 import { agendaLabel, agendaMarker } from './agenda.js';
@@ -11,6 +12,9 @@ import {
   ANNUAL_PLAN_LIMITS,
   filterAnnualPlanIdeas,
 } from './annual-plan.js';
+
+// Sem "(s)": o número diz se é uma ou várias.
+const pendingLabel = (count) => (count === 0 ? 'Nada pendente' : `${count} ${count === 1 ? 'pendente' : 'pendentes'}`);
 
 export function renderPlanningView({
   S,
@@ -24,6 +28,9 @@ export function renderPlanningView({
   weeklyReviewView,
   taskListHtml,
   taskListsHtml,
+  weekStrip = () => '',
+  myDayView = () => '',
+  myDayBanner = () => '',
 }) {
   const filters = ui.filters;
   const annualPlanView = () => renderAnnualPlanView({ S, ui, plural, today });
@@ -34,6 +41,7 @@ export function renderPlanningView({
   const annualGoalsCount = ((S.settings.prefs.annualPlans || {})[ui.annualYear]?.goals || []).length;
   const views = [
     ['lista', 'Tarefas', 'list', pendingTasksCount],
+    ['dia', 'Meu dia', 'sun', 0],
     ['listas', 'Listas', 'note', listsCount],
     ['anual', 'Plano anual', 'target', annualGoalsCount],
     ['calendario', 'Calendário', 'calendar', 0],
@@ -52,18 +60,11 @@ export function renderPlanningView({
             'plus',
             16,
           )}Nova conquista</button>`
-        : h`<div class="split-btn"><button type="button" class="btn primary"
-    data-action="task-new">${icon('plus', 16)}Nova tarefa</button><details class="task-menu split-btn-menu">
-      <summary class="btn primary" aria-label="Outras formas de adicionar" title="Outras formas de adicionar">${icon(
-        'chevDown',
-        16,
-      )}</summary>
-      <div class="task-menu-panel" role="group" aria-label="Outras formas de adicionar">
-        <button type="button" class="task-menu-item" data-action="task-bulk">${icon('list', 15)}<span>Várias de uma vez</span></button>
-      </div>
-    </details></div>`;
+        : h`<button type="button" class="btn screen-pill plan-new-pill" data-action="task-new"
+            aria-label="Nova tarefa">${icon('plus', 16)}Nova</button>`;
+  const isTasks = planView === 'lista';
   return h`${areaPageTitle('planejar', 'Planejar', headerCta)}
-    <section class="surface-open plain" aria-labelledby="mt"><h2 id="mt" class="sr">${activeView[1]}</h2>
+    <section class="surface-open plain${isTasks ? ' is-tasks' : ''}" aria-labelledby="mt"><h2 id="mt" class="sr">${activeView[1]}</h2>
       <div class="plan-view-tabs">
       <div class="tabs plan-view-segments" role="tablist"
         aria-label="Visualizações do Planejar">${views.map(
@@ -83,11 +84,18 @@ export function renderPlanningView({
             ? annualPlanView()
             : planView === 'calendario'
               ? taskCalendar()
-              : planView === 'revisao'
-                ? weeklyReviewView()
-                : h`${planFilterToggle(filters, filterOptions, ui.planFiltersOpen)}<div class="plan-filters ${
-                    ui.planFiltersOpen || filters.q ? 'is-open' : ''
-                  }" id="plan-filters"><div class="scroll-x" role="group"
+              : planView === 'dia'
+                ? myDayView()
+                : planView === 'revisao'
+                  ? weeklyReviewView()
+                  : h`<nav class="screen-shortcuts plan-more" aria-label="Mais em Planejar">${views
+                      .filter(([value]) => value !== 'lista')
+                      .map(
+                        ([value, label, ic]) => h`<button type="button" class="screen-pill" data-action="plan-view"
+                      data-v="${value}">${icon(ic, 15)}${label}</button>`,
+                      )}<button type="button" class="screen-pill" data-action="task-bulk">${icon('list', 15)}Várias de uma vez</button></nav>${myDayBanner()}${weekStrip()}${planFilterToggle(filters, filterOptions, ui.planFiltersOpen)}<div class="plan-filters ${
+                      ui.planFiltersOpen || filters.q ? 'is-open' : ''
+                    }" id="plan-filters"><div class="scroll-x" role="group"
                 aria-label="Filtrar tarefas">${filterOptions.map(
                   ([key, label]) => h`<button class="chip"
                 aria-pressed="${filters.f === key}" data-action="set-filter"
@@ -107,7 +115,8 @@ export function renderPlanningView({
         ].map(
           ([key, label]) => h`<option value="${key}" ${filters.sort === key ? raw('selected') : ''}>${label}</option>`,
         )}</select></label></div></div>
-      <div id="task-results" aria-live="polite" tabindex="-1">${taskListHtml()}</div>`
+      <div id="task-results" aria-live="polite" tabindex="-1">${taskListHtml()}</div>
+`
       }</div></section>`;
 }
 // No celular os filtros e a busca ficam recolhidos atrás deste botão.
@@ -157,7 +166,7 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
     { id: '', title: 'Ao longo do ano', months: 'sem data definida' },
   ];
   const STATUS_LABEL = {
-    done: 'Cumprida',
+    done: 'Conquistada',
     'on-track': 'No ritmo',
     behind: 'Atrasada',
     missed: 'Não cumprida',
@@ -167,7 +176,7 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
     const linkedTask = S.tasks.find((task) => task.id === goal.taskId);
     const progress = progressOf.get(goal.id);
     const isDone = progress.status === 'done';
-    return h`<li class="annual-goal${isDone ? ' is-done' : ''}">
+    return h`<li class="annual-goal${isDone ? ' is-done' : ''}" id="annual-goal-${goal.id}">
       <button type="button" class="annual-goal-check" data-action="annual-goal-toggle" data-id="${goal.id}"
         aria-pressed="${goal.done}"
         aria-label="${goal.done ? 'Reabrir' : 'Marcar como concluída'}: ${goal.title}">${isDone ? icon('check', 16) : ''}</button>
@@ -251,6 +260,18 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
       class="btn primary">${editing ? 'Salvar conquista' : 'Adicionar conquista'}</button><button type="button"
       class="btn ghost" data-action="annual-goal-edit-cancel">Cancelar</button></div>
   </form>`;
+  // No celular o roteiro vira grade de 2 colunas: trimestre vazio ocupa meia linha, trimestre com conquistas
+  // (ou com o formulário aberto) ocupa a linha toda. Um vazio que ficaria sozinho na linha também ocupa a linha
+  // toda, para manter a ordem dos trimestres sem deixar buracos.
+  const roadmapFull = quarterData.map(
+    ({ id }) => goals.some((goal) => goal.quarter === id) || (ui.annualGoalFormOpen && ui.annualGoalQuarter === id),
+  );
+  const roadmapWide = roadmapFull.map((full, index) => {
+    if (full) return true;
+    let column = 0;
+    for (let before = 0; before < index; before += 1) column = roadmapFull[before] ? 0 : (column + 1) % 2;
+    return column === 0 && (index === quarterData.length - 1 || roadmapFull[index + 1]);
+  });
   const activeIdeaFilters = ui.annualIdeaCategory !== 'all' || Boolean(String(ui.annualIdeaQuery || '').trim());
   return h`<section class="annual-planner" aria-labelledby="annual-plan-title">
     <header class="annual-plan-hero">
@@ -265,9 +286,10 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
       <div class="annual-plan-progress-card" aria-label="Resumo das conquistas do ano">
         <span class="annual-plan-progress-ring"
           style="--annual-progress:${goals.length ? Math.round((completed / goals.length) * 100) : 0}%"><b>${goals.length ? `${Math.round((completed / goals.length) * 100)}%` : '—'}</b></span>
-        <span><b>${goals.length} ${plural(goals.length, 'conquista', 'conquistas')}</b><small>${balance.ended ? `Você cumpriu ${completed} de ${goals.length}` : `${completed} cumprida(s) · ${balance.counts['on-track']} no ritmo · ${balance.counts.behind} atrasada(s)`}</small></span>
+        <span><b>${goals.length} ${plural(goals.length, 'conquista', 'conquistas')}</b><small>${balance.ended ? `Você cumpriu ${completed} de ${goals.length}` : `${completed} conquistada(s) · ${balance.counts['on-track']} no ritmo · ${balance.counts.behind} atrasada(s)`}</small></span>
       </div>
     </header>
+    ${goals.length ? annualSuns(balance.items, STATUS_LABEL) : ''}
     ${
       goals.length
         ? h`<section class="annual-balance${balance.ended ? ' is-final' : ''}" aria-labelledby="annual-balance-title">
@@ -328,8 +350,8 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
             ) => h`<button type="button" class="annual-idea" data-annual-idea="${idea.id}" data-action="annual-idea-use"
               data-id="${idea.id}" ${visibleIdeaIds.has(idea.id) ? '' : raw('hidden')}>
             <span class="annual-idea-category">${ANNUAL_PLAN_IDEA_CATEGORIES.find(({ id }) => id === idea.category)?.label || ''}</span>
-            <b>${idea.title}</b><span class="annual-idea-first-step"><b>Primeiro passo</b>${idea.action}</span>
-            <span class="annual-idea-use">${icon('plus', 15)} Usar esta ideia</span>
+            <b class="annual-idea-title">${idea.title}</b><span class="annual-idea-first-step"><b>Primeiro passo</b>${idea.action}</span>
+            <span class="annual-idea-use">${icon('plus', 15)} Usar ideia</span>
           </button>`,
           )}
           ${emptyState({
@@ -348,11 +370,13 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
     <div class="annual-roadmap-heading"><div><p
       class="section-kicker">Seu roteiro</p><h3>O ano, passo a passo</h3></div><p
       class="small muted">Metas flexíveis: você pode mudar o trimestre quando quiser.</p></div>
-    <div class="annual-roadmap">${quarterData.map(({ id, title, months }) => {
+    <div class="annual-roadmap">${quarterData.map(({ id, title, months }, index) => {
       const quarterGoals = goals.filter((goal) => goal.quarter === id);
       const quarterCompleted = quarterGoals.filter((goal) => goal.done).length;
       const isEditingHere = ui.annualGoalFormOpen && ui.annualGoalQuarter === id;
-      return h`<section class="annual-quarter${isEditingHere ? ' is-editing' : ''}" data-quarter="${id}"
+      const wide = roadmapWide[index];
+      return h`<section class="annual-quarter${isEditingHere ? ' is-editing' : ''}${wide ? ' is-wide' : ''}"
+        data-quarter="${id}"
         aria-labelledby="annual-${id || 'year'}-title">
         <header class="annual-quarter-heading"><div><span
           class="annual-quarter-marker">${id ? id.toUpperCase() : icon('calendar', 16)}</span><div><h4
@@ -366,8 +390,11 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
               : emptyState({
                   title: id ? 'Ainda sem conquistas neste período.' : 'Sem conquistas sem data.',
                   description: 'Você pode escolher um passo pequeno ou deixar este espaço em aberto.',
+                  // No trimestre (meia largura no celular) o botão diz só "Adicionar", para caber numa linha.
                   action: h`<button type="button" class="btn sm" data-action="annual-goal-add"
-                    data-quarter="${id}">${icon('plus', 15)}Adicionar conquista</button>`,
+                    data-quarter="${id}" aria-label="Adicionar conquista: ${title}">${icon('plus', 15)}${
+                      id ? 'Adicionar' : 'Adicionar conquista'
+                    }</button>`,
                   iconName: 'target',
                   headingLevel: 'h5',
                   className: 'annual-quarter-empty',
@@ -484,8 +511,8 @@ export function renderTaskCalendar({
     <div class="tcal" role="group"
       aria-label="Calendário de tarefas, contas, ciclo e eventos das agendas conectadas">${weekdays.map((weekday) => h`<em>${weekday}</em>`)}${raw(cells.join(''))}</div>
     <div class="tcal-legend" aria-hidden="true"><span><u class="has-tasks"></u>Tarefas</span><span><u class="dn"></u>Concluídas</span><span><u class="google-event-dot"></u>Agenda</span></div></div>
-    <div class="tcal-detail"><section class="card tcal-day-card"><div class="head"><h3>${ui.taskDay === tdy ? 'Hoje' : cap(longDate(ui.taskDay))}</h3><span
-      class="small muted">${day.filter((task) => !task.done).length} pendente(s)</span></div>
+    <div class="tcal-detail"><section class="card tcal-day-card"><div class="head tcal-day-head"><h3>${ui.taskDay === tdy ? 'Hoje' : cap(longDate(ui.taskDay))}</h3><span
+      class="small muted">${pendingLabel(day.filter((task) => !task.done).length)}</span></div>
       ${
         day.length
           ? h`<ul class="list">${day.map(taskRow)}</ul><button type="button" class="btn sm" data-action="task-new"
@@ -529,7 +556,8 @@ export function renderTaskCalendar({
                 data-event-day="${event.day}" data-event-time="${event.allDay ? '' : event.time}"
                 data-calendar-name="${event.calendarName}"
                 data-account-label="${event.accountLabel}"><span>${icon('check', 15)}</span></button><span
-                class="grow"><b>${event.title}</b><small>${eventSourceLabel(event)}</small></span></li>`;
+                class="grow"><b>${event.title}</b><small
+                title="${eventSourceLabel(event)}">${eventSourceLabel(event)}</small></span></li>`;
             })}</ul>`
           : emptyState({
               title: 'Nenhum evento neste dia.',
@@ -547,7 +575,9 @@ export function renderTaskCalendar({
     ${googleCalendarPlanPanel()}`;
 }
 
-export function renderGoogleCalendarPlanPanel(accounts) {
+// Enquanto as contas guardadas voltam (ou se não voltaram por um problema passageiro), o painel não
+// oferece "Conectar agenda": a agenda continua conectada na conta Aurora.
+export function renderGoogleCalendarPlanPanel(accounts, { restoring = false, restoreFailed = false } = {}) {
   const selectedCalendars = accounts.reduce((count, account) => count + account.selectedIds.length, 0);
   return h`<section class="surface-open google-calendar-panel" aria-labelledby="google-calendar-title">
     <div class="head"><div><h3 id="google-calendar-title">Seus calendários</h3><span
@@ -556,14 +586,43 @@ export function renderGoogleCalendarPlanPanel(accounts) {
     ${
       accounts.length
         ? h`<p class="small muted">${selectedCalendars} ${selectedCalendars === 1 ? 'calendário selecionado' : 'calendários selecionados'} em ${accounts.length} ${accounts.length === 1 ? 'conta' : 'contas'}. Selecione um dia para ver os eventos junto às tarefas.</p>`
-        : emptyState({
-            title: 'Nenhuma agenda conectada.',
-            description: 'Conecte uma agenda quando quiser ver seus eventos ao lado das tarefas.',
-            action: h`<a class="btn primary" href="${routePathFor('config?section=calendars')}">Conectar agenda</a>`,
-            iconName: 'calendar',
-            headingLevel: 'h4',
-            className: 'google-calendar-plan-empty',
-          })
+        : restoring
+          ? h`<p class="small muted" role="status" aria-live="polite">Carregando suas agendas…</p>`
+          : restoreFailed
+            ? emptyState({
+                title: 'Suas agendas não carregaram agora.',
+                description: 'Elas continuam conectadas. Tente de novo em instantes.',
+                action: h`<button type="button" class="btn primary"
+                  data-action="google-calendar-restore">Tentar de novo</button>`,
+                iconName: 'calendar',
+                headingLevel: 'h4',
+                className: 'google-calendar-plan-empty',
+              })
+            : emptyState({
+                title: 'Nenhuma agenda conectada.',
+                description: 'Conecte uma agenda quando quiser ver seus eventos ao lado das tarefas.',
+                action: h`<a class="btn primary" href="${routePathFor('config?section=calendars')}">Conectar agenda</a>`,
+                iconName: 'calendar',
+                headingLevel: 'h4',
+                className: 'google-calendar-plan-empty',
+              })
     }
   </section>`;
+}
+
+// Plano do ano em sóis: um meio sol por conquista, com o selo No ritmo / Atrasada / Conquistada.
+// Tocar leva ao cartão da conquista logo abaixo.
+function annualSuns(items, statusLabel) {
+  const colors = { done: 'var(--good, var(--p))', behind: 'var(--warn)', missed: 'var(--bad)' };
+  return h`<ul class="annual-suns" aria-label="Suas conquistas do ano">${items.map(({ goal, progress }) => {
+    const pct = progress.pct ?? (progress.status === 'done' ? 100 : 0);
+    return h`<li><a class="annual-sun is-${progress.status}" href="#annual-goal-${goal.id}">${halfSun({
+      value: pct,
+      total: 100,
+      label: `${goal.title}: ${statusLabel[progress.status]}${progress.pct !== null ? `, ${pct}%` : ''}`,
+      size: 'md',
+      color: colors[progress.status] || 'var(--p)',
+      className: 'annual-sun-art',
+    })}<b>${goal.title}</b><span class="annual-sun-seal">${statusLabel[progress.status]}</span></a></li>`;
+  })}</ul>`;
 }

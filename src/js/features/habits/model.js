@@ -5,6 +5,7 @@ import { weekDays } from '../planning/week.js';
 import { isPlainObject } from '../../core/data-integrity.js';
 import { estimateWaterGoal, isValidWaterGoalMl, normalizeWaterHabit } from './water-goal.js';
 import { habitStartedOnOrBefore, isValidHabitCreatedAt } from './dates.js';
+import { isValidHabitChallenge, isValidHabitNotes, isValidHabitSlips } from './extras.js';
 
 export const HABIT_ICONS = Object.freeze([
   ['droplet', 'Água'],
@@ -122,34 +123,26 @@ const SUGGESTED_HABIT_TAGGED_IDS = Object.freeze({
     'meditate',
     'journal',
     'gratitude',
-    'pause',
     'fruit',
     'weight',
     'active-break',
-    'mobility',
-    'check-in-with-yourself',
     'prepare-snack',
     'make-bed',
-    'five-minute-tidy',
+    'tidy',
     'make-grocery-list',
     'clear-desk',
     'set-out-clothes',
     'keys-in-place',
-    'wash-face',
     'use-floss',
     'care-for-hands',
     'apply-lip-balm',
     'pause-for-eye-rest',
-    'walk-10-minutes',
     'stretch-neck-shoulders',
-    'mindful-minute',
     'brain-dump',
     'name-your-feelings',
     'try-new-food',
-    'review-weekly-priorities',
     'check-daily-budget',
     'open-curtains',
-    'plan-snacks',
     'pack-a-lunch',
     'sunscreen',
     'connect',
@@ -169,7 +162,6 @@ const SUGGESTED_HABIT_TAGGED_IDS = Object.freeze({
     'journal',
     'gratitude',
     'screens',
-    'pause',
     'fruit',
     'cook',
     'meal-plan',
@@ -184,13 +176,10 @@ const SUGGESTED_HABIT_TAGGED_IDS = Object.freeze({
     'review-calendar',
     'organize-bag',
     'care-for-plant',
-    'five-minute-tidy',
     'prepare-for-bed',
-    'check-in-with-yourself',
     'plan-rest',
     'study',
     'weekly-reflection',
-    'screen-free-break',
     'try-new-recipe',
     'prepare-breakfast',
     'make-grocery-list',
@@ -200,9 +189,7 @@ const SUGGESTED_HABIT_TAGGED_IDS = Object.freeze({
     'keys-in-place',
     'organize-digital-files',
     'weekly-reset',
-    'wash-face',
     'use-floss',
-    'moisturize-skin',
     'care-for-hands',
     'apply-lip-balm',
     'pause-for-eye-rest',
@@ -213,30 +200,17 @@ const SUGGESTED_HABIT_TAGGED_IDS = Object.freeze({
     'practice-balance',
     'brain-dump',
     'focus-single-task',
-    'mindful-minute',
     'screen-free-morning',
-    'learn-something-new',
-    'creative-writing',
     'listen-to-music',
     'name-your-feelings',
-    'quiet-time',
-    'prepare-lunch',
     'include-vegetable',
     'try-new-food',
-    'sit-down-to-eat',
     'prep-ingredients',
-    'make-a-simple-meal',
     'sort-laundry',
-    'reset-kitchen',
-    'review-weekly-priorities',
     'check-daily-budget',
-    'charge-phone-away',
     'clear-inbox',
-    'evening-room-reset',
     'take-out-trash',
-    'prepare-workspace',
     'open-curtains',
-    'plan-snacks',
     'pack-a-lunch',
     'connect',
     'learn-language',
@@ -248,17 +222,13 @@ const SUGGESTED_HABIT_TAGGED_IDS = Object.freeze({
     'walk',
     'dance',
     'active-break',
-    'mobility',
     'take-stairs',
-    'play-outside',
-    'walk-10-minutes',
     'yoga-at-home',
     'bodyweight-strength',
     'stretch-neck-shoulders',
-    'move-after-meal',
     'practice-balance',
   ]),
-  outdoor: Object.freeze(['cycle', 'walk-with-dog', 'play-a-sport', 'outdoor-movement']),
+  outdoor: Object.freeze(['walk', 'cycle', 'walk-with-dog', 'play-a-sport', 'outdoor-movement']),
   equipment: Object.freeze(['gym', 'cycle', 'play-a-sport', 'practice-instrument']),
 });
 
@@ -349,7 +319,21 @@ export function isValidHabit(habit) {
     (habit.weeklyGoal === undefined ||
       (Number.isInteger(habit.weeklyGoal) && habit.weeklyGoal >= 1 && habit.weeklyGoal <= 7)) &&
     (habit.waterGoalMl === undefined || isValidWaterGoalMl(habit.waterGoalMl)) &&
-    (habit.createdAt === undefined || isValidHabitCreatedAt(habit.createdAt))
+    (habit.kind === undefined || HABIT_KINDS.includes(habit.kind)) &&
+    (habit.target === undefined || (Number.isInteger(habit.target) && habit.target >= 1 && habit.target <= 9999)) &&
+    (habit.unit === undefined || (typeof habit.unit === 'string' && habit.unit.length <= 20)) &&
+    (habit.moment === undefined || HABIT_MOMENT_KEYS.includes(habit.moment)) &&
+    (habit.pausedUntil === undefined || isDay(habit.pausedUntil)) &&
+    (habit.amounts === undefined ||
+      (isPlainObject(habit.amounts) &&
+        Object.keys(habit.amounts).length <= 1000 &&
+        Object.entries(habit.amounts).every(
+          ([day, value]) => isDay(day) && Number.isInteger(value) && value >= 0 && value <= 99999,
+        ))) &&
+    (habit.createdAt === undefined || isValidHabitCreatedAt(habit.createdAt)) &&
+    isValidHabitNotes(habit.notes) &&
+    isValidHabitChallenge(habit.challenge) &&
+    isValidHabitSlips(habit.slips)
   );
 }
 
@@ -589,7 +573,12 @@ export function habitStats(
   const weeklyTarget = habitWeeklyTarget(habit);
   let cursor = isComplete(today) ? today : addDays(today, -1);
   if (isSkipped(today)) cursor = today;
+  // Folga automática: um dia programado perdido por semana não quebra a sequência;
+  // dois perdidos seguidos (ou um segundo na mesma semana) recomeçam. A folga só vale entre dias feitos.
   let streak = 0;
+  const restDays = [];
+  const restWeeks = new Set();
+  let lastCounted = '';
   for (let checked = 0; checked < 3660; checked++) {
     if (!habitStartedOnOrBefore(habit, cursor)) break;
     if (isSkipped(cursor)) {
@@ -597,11 +586,20 @@ export function habitStats(
       continue;
     }
     if (habit.days.includes(pk(cursor).getDay())) {
-      if (!isComplete(cursor)) break;
-      streak++;
+      if (isComplete(cursor)) {
+        streak++;
+        lastCounted = 'done';
+      } else {
+        const weekKey = weekDays(cursor, weekStart)[0];
+        if (lastCounted !== 'done' || restWeeks.has(weekKey)) break;
+        restWeeks.add(weekKey);
+        restDays.push(cursor);
+        lastCounted = 'rest';
+      }
     }
     cursor = addDays(cursor, -1);
   }
+  if (lastCounted === 'rest') restDays.pop();
   return {
     completedThisWeek,
     scheduledThisWeek: scheduled.length,
@@ -610,6 +608,7 @@ export function habitStats(
     weeklyStreak:
       weeklyTarget === null ? null : weeklyGoalStreak(habit, weeklyTarget, today, weekStart, isComplete, isSkipped),
     streak,
+    restDays,
     week: week.map((day) => ({
       day,
       completed: habitStartedOnOrBefore(habit, day) && isComplete(day),
@@ -673,3 +672,80 @@ export const HABIT_TABS = [
   ['historico', 'Histórico', 'calendarCheck'],
   ['gerenciar', 'Gerenciar', 'sliders'],
 ];
+
+// Marcos da sequência em forma de frase (sem pontos nem selos).
+export function habitMilestone(streak) {
+  if (streak === 100) return '100 dias seguidos. Isso já é parte de você.';
+  if (streak === 30) return '30 dias seguidos. Um mês inteiro.';
+  if (streak === 7) return '7 dias seguidos. Uma semana inteira.';
+  return '';
+}
+
+// "Ontem virou folga. A próxima folga fica disponível na segunda."
+export function habitRestNote(restDays, today, weekStart = 1) {
+  const yesterday = addDays(today, -1);
+  if (!restDays.includes(yesterday) && !restDays.includes(today)) return '';
+  const next = weekDays(addDays(weekDays(today, weekStart)[0], 7), weekStart)[0];
+  const name = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][pk(next).getDay()];
+  return `${restDays.includes(today) ? 'Hoje' : 'Ontem'} virou folga. A próxima folga fica disponível ${pk(next).getDay() === 0 || pk(next).getDay() === 6 ? 'no' : 'na'} ${name}.`;
+}
+
+export const HABIT_PAUSE_REASONS = Object.freeze(['Viagem', 'Saúde', 'Outro']);
+
+// A pausa acaba no dia seguinte ao "até quando": nesse dia os hábitos voltam sozinhos.
+export function habitPauseEnded(pause, today) {
+  return Boolean(pause && isDay(pause.until) && today > pause.until);
+}
+
+// Tipo do hábito: Fazer (marcar feito), Quantidade (contar até a meta) ou Evitar (marcar o dia em que conseguiu evitar).
+export const HABIT_KINDS = Object.freeze(['do', 'count', 'avoid']);
+export const HABIT_KIND_LABELS = Object.freeze({ do: 'Fazer', count: 'Quantidade', avoid: 'Evitar' });
+export const habitKind = (habit) => (HABIT_KINDS.includes(habit?.kind) ? habit.kind : 'do');
+
+// Momento do dia: agrupa a lista de Hoje. Sem momento, o hábito fica em "Qualquer hora".
+export const HABIT_MOMENTS = Object.freeze([
+  ['manha', 'Manhã'],
+  ['tarde', 'Tarde'],
+  ['noite', 'Noite'],
+]);
+export const HABIT_MOMENT_KEYS = HABIT_MOMENTS.map(([key]) => key);
+export const habitMomentLabel = (habit) => HABIT_MOMENTS.find(([key]) => key === habit?.moment)?.[1] || 'Qualquer hora';
+
+// Dia marcado como feito antes de virar Quantidade (ou sem contagem guardada) conta como meta cumprida.
+export function habitAmountFor(habit, day) {
+  const stored = Number(habit?.amounts?.[day]);
+  if (Number.isInteger(stored) && stored > 0) return stored;
+  return habit?.completions?.includes(day) ? (Number.isInteger(habit.target) ? habit.target : 1) : 0;
+}
+
+// Soma (ou tira) da quantidade do dia; o dia conta como feito ao chegar na meta.
+export function addHabitAmount(habit, day, delta) {
+  if (habitKind(habit) !== 'count' || !isDay(day) || !Number.isInteger(delta)) return false;
+  const target = Number.isInteger(habit.target) ? habit.target : 1;
+  const next = Math.max(0, Math.min(99999, habitAmountFor(habit, day) + delta));
+  const amounts = { ...(habit.amounts || {}) };
+  if (next) amounts[day] = next;
+  else delete amounts[day];
+  // Guarda só o último ano de quantidades; o feito/não feito continua nas conclusões.
+  const keys = Object.keys(amounts).sort();
+  keys.slice(0, Math.max(0, keys.length - 400)).forEach((key) => delete amounts[key]);
+  habit.amounts = amounts;
+  const done = next >= target;
+  const has = habit.completions.includes(day);
+  if (done && !has) habit.completions = [...habit.completions, day].sort();
+  if (!done && has) habit.completions = habit.completions.filter((item) => item !== day);
+  return true;
+}
+
+// Pausa de um hábito com data de volta: no dia seguinte ao "até", ele volta sozinho.
+export function resumeHabitsPastUntil(habits, day) {
+  if (!Array.isArray(habits) || !isDay(day)) return 0;
+  let count = 0;
+  for (const habit of habits) {
+    if (habit.status === 'paused' && isDay(habit.pausedUntil) && day > habit.pausedUntil) {
+      if (resumeHabitRecord(habit, day)) count++;
+      delete habit.pausedUntil;
+    }
+  }
+  return count;
+}

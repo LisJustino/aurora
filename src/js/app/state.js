@@ -1,3 +1,4 @@
+import { voiced } from '../utils/voice.js';
 import { $ } from '../utils/dom.js';
 import { dk, today } from '../utils/dates.js';
 import { isPlainObject } from '../core/data-integrity.js';
@@ -8,6 +9,7 @@ import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
 import { DEFAULT_MENU_ORDER, DEFAULT_VISIBLE_MENU_ITEMS } from '../features/navigation/menu.js';
 import { DEF_LISTS, defaultHomeLayout, defCats, preserveCopyTerms, SEX } from './core.js';
 import { normalizeSettings } from './state-validation.js';
+import { financeMonthOf } from '../features/finance/period.js';
 
 const stateHooks = {
   render: () => {},
@@ -22,7 +24,7 @@ export function requestRender() {
   stateHooks.render();
 }
 export function showToast(msg, tone, undo) {
-  toastController.show(msg, tone, undo);
+  toastController.show(voiced(msg), tone, undo);
 }
 
 // Estado do app. Validação dos dados em state-validation.js e categorias em state-categories.js.
@@ -103,6 +105,8 @@ export const defaults = () => ({
   weight: [],
   // Check-in da manhã (tabela daily_checkins): energia e tempo livre de cada dia.
   checkins: [],
+  // Diário de hoje (tabela diary_entries): uma entrada por dia, com texto, humor de 1 a 5 e foto opcional.
+  diary: [],
 });
 export const SLICES = Object.keys(defaults());
 export let S = defaults();
@@ -119,13 +123,22 @@ export const syncState = {
   conflicts: new Set(),
 };
 export const ui = {
+  // Ponto dourado: ids de tarefas, lançamentos e hábitos ainda não enviados (preenchido a cada desenho).
+  unsynced: null,
   preview: false,
   demo: false,
   feedbackPromptVisible: false,
   feedbackPromptScheduleAttempted: false,
   dragId: null,
   quickActionsOpen: false,
+  // O que entrou agora pela folha do "+" (até 3 frases), para anotar várias coisas seguidas.
+  captureAdded: [],
   planView: 'lista',
+  focusPicking: false,
+  blockPick: '',
+  blockDragId: null,
+  reviewKind: 'semana',
+  reviewKey: '',
   taskListName: '',
   taskListOpen: false,
   creatingTaskList: false,
@@ -135,6 +148,7 @@ export const ui = {
   listFolder: 'all',
   listsTab: 'minhas',
   listTemplateCategory: 'all',
+  listTemplateOpen: '',
   annualYear: String(Math.max(2026, Number(today().slice(0, 4)))),
   annualEditingGoalId: '',
   annualGoalFormOpen: false,
@@ -144,16 +158,28 @@ export const ui = {
   annualIdeaQuery: '',
   taskCal: dk().slice(0, 7),
   taskDay: dk(),
-  googleCalendar: { status: 'disconnected', accounts: [], error: '', requestId: 0 },
+  googleCalendar: {
+    status: 'disconnected',
+    accounts: [],
+    error: '',
+    requestId: 0,
+    restoring: false,
+    restoreFailed: false,
+  },
   habitMonth: today().slice(0, 7),
   habitTab: 'hoje',
   habitReordering: false,
   habitHistoryId: '',
   habitWeekOpen: {},
+  waterOther: false,
+  cycMonth: false,
+  cycFeel: '',
   habitSuggestions: null,
   habitIdeaCategory: 'all',
   habitIdeaTag: 'all',
   habitIdeasExpanded: false,
+  habitIdeaOpen: '',
+  navCollapsed: false,
   profileDraft: null,
   profileSaving: false,
   profileImageBusy: false,
@@ -176,9 +202,18 @@ export const ui = {
   settingsTab: '',
   settingsQuery: '',
   releaseStrip: false,
+  releaseNotes: null,
   // Início: avisos fechados hoje (chave do dia + ids), qual aviso está à mostra e o último estado do sol do dia.
   homeNotices: { day: '', dismissed: [], index: 0 },
   homeSunLast: null,
+  // Diário: texto mostrado nesta sessão (chave do dia) e a pergunta pedida.
+  diaryRevealed: '',
+  // Planejar: dia escolhido na faixa da semana e um dia da semana mostrada.
+  planDay: '',
+  // Pomodoro aberto (só na memória; some ao fechar).
+  pomodoro: null,
+  planWeek: '',
+  diaryPrompt: null,
   trashFilter: 'all',
   trashQuery: '',
   pwaUpdateAvailable: false,
@@ -186,7 +221,14 @@ export const ui = {
   exploreNoticeDismissed: false,
   filters: { f: 'todas', q: '', sort: 'prazo' },
   planFiltersOpen: false,
-  finMonth: dk().slice(0, 7),
+  // Mês das Finanças: sem escolha, segue o mês atual (que pode começar no dia do salário).
+  finMonthChosen: '',
+  get finMonth() {
+    return this.finMonthChosen || financeMonthOf(today(), S.settings?.prefs?.financeMonthStartDay);
+  },
+  set finMonth(value) {
+    this.finMonthChosen = value || '';
+  },
   finTab: 'resumo',
   finPlanTab: 'limites',
   finReportTab: 'resumo',
@@ -198,6 +240,8 @@ export const ui = {
   finForecastExpanded: false,
   finBudgetQ: '',
   finInvoiceShift: {},
+  finYear: null,
+  finReserveMonths: 6,
   finFilter: 'todos',
   finAcc: '',
   finQ: '',
@@ -235,8 +279,7 @@ export const toastController = createToastController({
   getContext: () => ({ top: Boolean(ui.dlg || ui.quickActionsOpen) }),
   getOverride: () => {
     if (Object.keys(ui.integrityIssues).length) {
-      const slices = Object.keys(ui.integrityIssues).join(', ');
-      return `Dados inválidos em ${slices}. A gravação está bloqueada; revise Dados e recuperação em Ajustes.`;
+      return 'Alguns dados estão num formato que o Aurora não reconhece, então ele parou de salvar para não perder nada. Confira em Ajustes, em Privacidade e dados.';
     }
     if (ui.persistFailed.size) {
       return {

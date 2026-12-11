@@ -21,6 +21,9 @@ import {
   isAccountDeletionConfirmed,
   isExistingAccountSignup,
   isPasswordRecoveryCallback,
+  isPendingEmailConfirmationSignup,
+  loginCodeRequestErrorMessage,
+  loginCodeVerifyErrorMessage,
   passwordRecoveryErrorMessage,
   signupErrorMessage,
 } from '../src/js/services/account-errors.js';
@@ -227,7 +230,7 @@ assert.match(signupErrorMessage({ code: 'user_already_exists' }), /já está vin
 assert.match(signupErrorMessage(null, {
   session: null,
   user: { identities: [] },
-}), /Ajustes → Meu perfil → Excluir conta/);
+}), /Ajustes → Privacidade e dados → Apagar conta/);
 assert.equal(signupErrorMessage({ code: 'weak_password' }), PASSWORD_REJECTED_MESSAGE);
 assert.match(signupErrorMessage({ code: 'invalid_email' }), /e-mail foi digitado corretamente/);
 assert.match(signupErrorMessage({ status: 429 }), /Muitas tentativas/);
@@ -242,8 +245,8 @@ assert.deepEqual(createLegalConsentMetadata(new Date('2026-10-29T12:00:00.000Z')
   privacy_policy_version: PRIVACY_POLICY_VERSION,
 });
 assert.equal(TERMS_DOCUMENT_VERSION, '2.1');
-assert.equal(PRIVACY_POLICY_VERSION, '2.4');
-assert.equal(CYCLE_DATA_CONSENT_VERSION, '2.1');
+assert.equal(PRIVACY_POLICY_VERSION, '2.8');
+assert.equal(CYCLE_DATA_CONSENT_VERSION, '2.2');
 assert.deepEqual(createCycleDataConsentMetadata(new Date('2026-11-08T12:00:00.000Z')), {
   cycle_data_consent_at: '2026-11-08T12:00:00.000Z',
   cycle_data_consent_version: CYCLE_DATA_CONSENT_VERSION,
@@ -267,7 +270,7 @@ const landingSource = readFileSync(new URL('../src/js/features/landing/view.js',
 const signupAgeMigration = readFileSync(new URL('../supabase/migrations/20261103000000_signup_minimum_age.sql', import.meta.url), 'utf8');
 const ageAttestationMigration = readFileSync(new URL('../supabase/migrations/20261116010000_signup_age_attestation.sql', import.meta.url), 'utf8');
 assert.match(termsDocument, /<meta name="aurora-legal-version" content="2\.1">/);
-assert.match(privacyDocument, /<meta name="aurora-legal-version" content="2\.4">/);
+assert.match(privacyDocument, /<meta name="aurora-legal-version" content="2\.8">/);
 const analyticsSection = privacyDocument.match(/<section id="privacy-analytics">([\s\S]*?)<\/section>/)?.[1];
 assert.ok(analyticsSection, 'A política deve explicar a medição de acessos da Cloudflare.');
 assert.match(analyticsSection, /Cloudflare Web Analytics/);
@@ -277,14 +280,32 @@ assert.match(analyticsSection, /melhorias/);
 assert.match(analyticsSection, /cookies de publicidade/);
 assert.match(analyticsSection, /href="https:\/\/developers\.cloudflare\.com\/web-analytics\/"/);
 assert.match(analyticsSection, /href="https:\/\/www\.cloudflare\.com\/privacypolicy\/"/);
-assert.match(privacyDocument, /Versão 2\.4 · última atualização: 10 de dezembro de 2026/);
+assert.match(privacyDocument, /Versão 2\.8 · última atualização: 11 de dezembro de 2026/);
+assert.match(privacyDocument, /Versão 2\.8 · em vigor desde 11 de dezembro de 2026/);
+assert.match(privacyDocument, /Minutos de foco do Pomodoro\.<\/strong> .*Fica só neste aparelho/);
+assert.match(privacyDocument, /Listas compartilhadas \(opcional\)/);
+assert.match(privacyDocument, /A exceção é uma lista que você compartilhar/);
+assert.match(privacyDocument, /O e-mail de ninguém é mostrado/);
+assert.match(privacyDocument, /Motivo ao apagar a conta \(opcional\)\.<\/strong> .*Guardamos só o motivo e o dia, sem ligação com você/);
+assert.match(privacyDocument, /Motivo ao apagar a conta\.<\/strong> Até 365 dias/);
+assert.doesNotMatch(privacyDocument, /EXCLUIR/);
+assert.match(privacyDocument, /enviados pelo Resend/);
+assert.match(privacyDocument, /o Resend, que recebe seu e-mail e o código/);
+assert.match(privacyDocument, /você confirma o e-mail com um código de 6 dígitos/);
+assert.doesNotMatch(privacyDocument, /não precisa ser confirmado para entrar/);
+assert.match(privacyDocument, /Baixar meus dados\.<\/strong> .*o Aurora não guarda nem envia essas cópias/);
+assert.match(privacyDocument, /Apoiar o Aurora só mostra uma chave Pix e um QR code, gerados no próprio aparelho/);
+assert.match(privacyDocument, /O Pix é feito no app do seu banco, fora do Aurora/);
+assert.match(privacyDocument, /Convite de lista compartilhada\.<\/strong> .*só o código desse convite.*Nenhum dado pessoal vai junto/);
 assert.match(privacyDocument, /Foto de perfil opcional/);
 assert.match(privacyDocument, /comprimida para até 240 KB/);
 assert.match(privacyDocument, /não é criptografada de ponta a ponta/);
-assert.match(privacyDocument, /métodos contraceptivos, resultados de testes de gravidez ou ovulação, peso, uso de medicação e anotações/);
+assert.match(privacyDocument, /métodos contraceptivos, resultados de testes de gravidez ou ovulação, peso, uso de medicação, anotações e o objetivo escolhido/);
+assert.match(privacyDocument, /a data prevista do parto e as consultas da gravidez, os horários das ondas de calor/);
+assert.match(privacyDocument, /o objetivo escolhido e o que foi anotado nele também são apagados/);
 assert.match(mainSource, /Usar dados no Ciclo/);
 assert.match(mainSource, /Permito que o Aurora use esses dados no Ciclo/);
-assert.match(termsDocument, /última atualização: 10 de dezembro de 2026/);
+assert.match(termsDocument, /última atualização: 11 de dezembro de 2026/);
 assert.match(termsDocument, /pelo menos 16 anos/i);
 assert.match(privacyDocument, /pelo menos 16 anos/i);
 assert.match(signupAgeMigration, /metadata_age::integer < 16/);
@@ -296,17 +317,26 @@ assert.match(privacyDocument, /o Aurora não solicita nem armazena sua data de n
 assert.doesNotMatch(accountAuthSource, /confirmEmail/);
 assert.doesNotMatch(accountAuthSource, /birthDate/);
 assert.doesNotMatch(termsDocument, /confirme o endereço de e-mail/);
-assert.match(accountAuthSource, /não precisa confirmar o e-mail para entrar/i);
+assert.match(accountAuthSource, /enviar um código para confirmar este e-mail/i);
+assert.doesNotMatch(accountAuthSource, /não precisa confirmar o e-mail para entrar/i);
 assert.match(accountAuthSource, /erro pode impedir a recuperação da senha/i);
 assert.doesNotMatch(landingSource, /endereço.*recuperação da senha/i);
 assert.doesNotMatch(landingSource, /acesso é liberado sem confirmação de e-mail/i);
 assert.equal(hasCurrentLegalConsent({
   user_metadata: {
     terms_version: '2.1',
-    privacy_policy_version: '2.4',
+    privacy_policy_version: '2.8',
     terms_accepted_at: '2026-10-29T12:00:00.000Z',
   },
 }), true);
+// Quem aceitou a 2.7 precisa aceitar a 2.8 de novo.
+assert.equal(hasCurrentLegalConsent({
+  user_metadata: {
+    terms_version: '2.1',
+    privacy_policy_version: '2.7',
+    terms_accepted_at: '2026-10-29T12:00:00.000Z',
+  },
+}), false);
 assert.equal(hasCurrentLegalConsent({
   user_metadata: {
     terms_version: '2.1',
@@ -353,14 +383,15 @@ assert.equal(hasCurrentLegalConsent({ user_metadata: null }), false);
 assert.equal(hasCurrentCycleDataConsent({
   user_metadata: {
     cycle_data_consent_at: '2026-11-08T12:00:00.000Z',
-    cycle_data_consent_version: '2.1',
+    cycle_data_consent_version: '2.2',
     cycle_data_consent_revoked_at: null,
   },
 }), true);
+// O Ciclo ganhou o objetivo: quem aceitou a 2.1 aceita de novo.
 assert.equal(hasCurrentCycleDataConsent({
   user_metadata: {
     cycle_data_consent_at: '2026-11-08T12:00:00.000Z',
-    cycle_data_consent_version: '2.0',
+    cycle_data_consent_version: '2.1',
     cycle_data_consent_revoked_at: null,
   },
 }), false);
@@ -442,7 +473,7 @@ assert.equal(hasSocialIdentity({ app_metadata: { provider: 'email' } }), false);
 assert.doesNotMatch(accountAuthSource, /createGenderSelect\(form/);
 assert.doesNotMatch(accountAuthSource, /form\.elements\.sex\.checkValidity\(\)/);
 assert.doesNotMatch(accountAuthSource, /sex:\s*profileDraft\.sex/);
-assert.doesNotMatch(accountAuthSource, /auth\.resend\(/);
+assert.match(accountAuthSource, /auth\.resend\(\{ type: 'signup', email: address \}\)/);
 assert.doesNotMatch(accountAuthSource, /verify-email/);
 assert.doesNotMatch(accountAuthSource, /Authentication → Users/);
 assert.doesNotMatch(accountAuthSource, /Confirm email/);
@@ -461,11 +492,11 @@ assert.equal(PASSWORD_MAX_LENGTH, 72);
 assert.equal(PASSWORD_REQUIREMENTS.length, 1);
 assert.equal(PASSWORD_REQUIREMENTS[0][1], 'entre 12 e 72 caracteres');
 
-// A contagem de caracteres aparece no cadastro e na redefinição de senha, não só a dica fixa
+// As regras da senha aparecem marcadas no cadastro e na redefinição de senha, com quantos caracteres faltam
 assert.equal(
-  (accountAuthSource.match(/bindPasswordLengthHint\(form\.elements\.password\)/g) || []).length,
+  (accountAuthSource.match(/bindPasswordRules\(form\.elements\.password, form\.elements\.confirmPassword\)/g) || []).length,
   2,
-  'cadastro e redefinição devem mostrar quantos caracteres faltam na senha',
+  'cadastro e redefinição devem mostrar as regras da senha e o que já foi cumprido',
 );
 assert.equal(validatePassword('Abcdefg1!').valid, false);
 assert.equal(validatePassword('abcdefghijkl').valid, true);
@@ -507,3 +538,23 @@ assert.equal(accountModeFromLocation(new URL('https://aurora.example/entrar')), 
 assert.equal(accountModeFromLocation(new URL('https://aurora.example/criar-conta?etapa=acesso')), 'signup-access');
 
 console.log('account-auth-check: all checks passed');
+
+assert.equal(
+  isPendingEmailConfirmationSignup(null, {
+    user: { id: 'u', identities: [{ provider: 'email' }] },
+    session: null,
+  }),
+  true,
+);
+assert.equal(isPendingEmailConfirmationSignup(null, { user: { id: 'u', identities: [] }, session: null }), false);
+assert.equal(
+  isPendingEmailConfirmationSignup(null, { user: { id: 'u', identities: [{}] }, session: { access_token: 't' } }),
+  false,
+);
+assert.match(loginCodeRequestErrorMessage({ code: 'otp_disabled' }), /Não encontramos uma conta/);
+assert.match(loginCodeRequestErrorMessage({ message: 'Signups not allowed for otp' }), /Não encontramos uma conta/);
+assert.match(loginCodeRequestErrorMessage({ status: 429 }), /Aguarde um minuto/);
+assert.match(loginCodeVerifyErrorMessage({ code: 'otp_expired' }), /peça um novo código/);
+assert.match(accountAuthSource, /signInWithOtp\(\{ email: address, options: \{ shouldCreateUser: false \} \}\)/);
+assert.match(accountAuthSource, /verifyOtp\(/);
+assert.match(accountAuthSource, /Entrar com código por e-mail/);

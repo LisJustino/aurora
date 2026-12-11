@@ -7,8 +7,11 @@
   width: 100%;
   max-width: none;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   margin-inline: auto;
+  /* Nada passa da largura da tela: sem isso, um cartão mais largo deixa a página balançar de lado no celular.
+     clip (e não hidden) não cria rolagem própria, então o cabeçalho grudado continua funcionando. */
+  overflow-x: clip;
 }
 
 .app > .topbar { grid-row: 1; }
@@ -45,8 +48,8 @@
 
 .main.route-enter { animation: route-enter var(--duration-base) var(--ease-decelerate) both; }
 @keyframes route-enter {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .main { view-transition-name: route-page; }
 ::view-transition-old(route-page) { animation: 100ms var(--ease-standard) both route-page-out; }

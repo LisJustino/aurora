@@ -1,15 +1,20 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import {
+  CUSTOM_DEFAULT,
+  CUSTOM_PALETTE,
+  hexOk,
   LOOK_DEFAULT,
-  normalizePaletteId,
+  normalizeThemeId,
   PALETTES,
   TEXT_SCALE_MAX,
   TEXT_SCALE_MIN,
 } from '../features/appearance/palettes.js';
 import { renderSettingsSegment as settingsSegment } from '../features/settings/view.js';
 import { accessibilityOption } from './render.js';
-import { settingsView } from './state.js';
+import { isWaterHabit } from '../features/habits/model.js';
+import { waterGoalForHabit } from '../features/habits/water-goal.js';
+import { S, settingsView } from './state.js';
 
 // Ajustes: aparência
 export const HOME_MESSAGE_PRESETS = Object.freeze([
@@ -24,24 +29,26 @@ const WATER_GOAL_PRESETS = Object.freeze([
   [2500, '2,5 L'],
   [3000, '3 L'],
 ]);
+const settingsGroup = (id, title, description, content) =>
+  h`<section class="appearance-settings-group" aria-labelledby="${id}"><div class="appearance-settings-copy"><h3
+    id="${id}">${title}</h3><p>${description}</p></div>${content}</section>`;
+
 export function aparencia(s) {
   s = settingsView();
   const L = s.look;
-  const theme = normalizePaletteId(s.theme);
-  const currentPalette = PALETTES[theme][0];
+  const theme = normalizeThemeId(s.theme, L);
+  const customSelected = theme === CUSTOM_PALETTE;
+  const customColor = hexOk(L.custom) ? L.custom : CUSTOM_DEFAULT;
+  const currentPalette = customSelected ? 'personalizada' : PALETTES[theme][0];
   const textPercent = Math.round((L.textScale || 1) * 100);
   const systemReducesMotion =
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  const waterGoalMl = s.prefs.waterGoalMl || 2000;
-  const waterPresetMatches = WATER_GOAL_PRESETS.some(([value]) => value === waterGoalMl);
-  const group = (id, title, description, content) =>
-    h`<section class="appearance-settings-group" aria-labelledby="${id}"><div class="appearance-settings-copy"><h3
-      id="${id}">${title}</h3><p>${description}</p></div>${content}</section>`;
+  const group = settingsGroup;
   const defaultAppearance =
     theme === 'rose' && L.textScale === LOOK_DEFAULT.textScale && !L.contrast && !L.reduceMotion;
   return h`<form class="card settings-section-card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
     <div class="settings-section-heading has-action appearance-settings-heading"><div><h2
-      id="appearance-settings-title">Aparência e leitura</h2><p>Ajuste o tema, as cores, a leitura, a acessibilidade e o comportamento da rotina. As alterações são salvas automaticamente.</p></div><button
+      id="appearance-settings-title">Aparência e leitura</h2><p>Tema, cores, tamanho do texto e acessibilidade. As alterações são salvas automaticamente.</p></div><button
       type="button" class="btn sm"
       data-action="appearance-reset" ${defaultAppearance ? raw('disabled') : ''}>Restaurar padrão visual</button></div>
     ${group(
@@ -67,7 +74,12 @@ export function aparencia(s) {
           ([k, [n, , dark]]) => h`<button type="button"
         class="swatch" aria-label="Cor ${n}" aria-pressed="${String(theme === k)}" data-action="set-theme"
         data-v="${k}"><i style="background:${dark}" aria-hidden="true"></i><span>${n}</span></button>`,
-        )}</div>`,
+        )}<label class="swatch appearance-custom-color${customSelected ? ' is-selected' : ''}"><i
+          class="appearance-custom-preview"${customSelected ? raw(` style="background:${customColor}"`) : ''}
+          aria-hidden="true"></i><span>Personalizada</span><input class="appearance-custom-input" type="color" data-change="look-custom"
+          value="${customColor}" aria-label="Escolher uma cor personalizada"></label></div>
+      <p class="small muted appearance-custom-note">Na cor personalizada, o Aurora escurece ou clareia o tom quando
+        precisa, para o texto continuar fácil de ler no claro e no escuro.</p>`,
     )}
     ${group(
       'appearance-reading-title',
@@ -102,13 +114,27 @@ export function aparencia(s) {
       )}
     </div>`,
     )}
-    ${group(
-      'appearance-routine-title',
-      'Rotina e comportamento',
-      'Ajuste calendário, meta padrão de água, retorno tátil e privacidade nas telas.',
+  </form>`;
+}
+
+// Ajustes: rotina e preferências (o que não é aparência).
+export function rotina(s) {
+  s = settingsView();
+  const waterHabit = S.habits.find((habit) => (habit.status || 'active') !== 'archived' && isWaterHabit(habit));
+  const waterGoalMl = waterHabit ? waterGoalForHabit(waterHabit, s.prefs.waterGoalMl) : s.prefs.waterGoalMl || 2000;
+  const waterPresetMatches = WATER_GOAL_PRESETS.some(([value]) => value === waterGoalMl);
+  return h`<form class="card settings-section-card appearance-settings" data-form="settings-save" aria-labelledby="routine-settings-title">
+    <div class="settings-section-heading"><div><h2
+      id="routine-settings-title">Rotina e preferências</h2><p>Semana, meta de água, vibração e o que fica escondido nas telas. As alterações são salvas automaticamente.</p></div></div>
+    ${settingsGroup(
+      'routine-calendar-title',
+      'Semana, água e telas',
+      waterHabit
+        ? 'A meta de água daqui é a mesma do seu hábito de água: mudar num lugar muda no outro.'
+        : 'A meta de água vale para quando você criar o hábito de água.',
       h`<div class="routine-settings-stack">
       <div class="appearance-settings-controls">
-        <div class="appearance-settings-option"><span
+        <div class="appearance-settings-option" id="routine-week-start" tabindex="-1"><span
           class="appearance-settings-label">A semana começa na</span>${settingsSegment(
             s.look,
             'weekStart',
@@ -120,6 +146,17 @@ export function aparencia(s) {
             'preferences-week-start',
           )}</div>
         <div class="appearance-settings-option"><span
+          class="appearance-settings-label">Tom das mensagens</span>${settingsSegment(
+            s.look,
+            'voice',
+            'Tom das mensagens',
+            [
+              ['calmo', 'Calmo'],
+              ['animado', 'Animado'],
+            ],
+            'preferences-voice',
+          )}</div>
+        <div class="appearance-settings-option" id="routine-water-goal" tabindex="-1"><span
           class="appearance-settings-label">Meta diária de água${waterPresetMatches ? '' : ` · ${waterGoalMl.toLocaleString('pt-BR')} mL`}</span><div
           class="seg" role="group" aria-label="Meta diária de água padrão">${WATER_GOAL_PRESETS.map(
             ([value, label]) =>

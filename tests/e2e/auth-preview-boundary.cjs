@@ -36,7 +36,7 @@ const check = (passed, name, detail = '') => {
     const direct = page.locator(`.nav a.nav-item[href="/${route}"]:visible`);
     if (route === 'config') {
       await page.locator('.header-account-trigger:visible').first().click();
-      await page.locator('.header-account-panel a[href="/ajustes"]').click();
+      await page.locator('#dlg .app-menu-list a[href="/ajustes"]').click();
     } else if (await direct.count()) {
       await direct.first().click();
     } else {

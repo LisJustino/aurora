@@ -29,7 +29,7 @@ const blockSelectors = [
       ['overview', ['today', 'habits', 'quick'], ['today', 'quick']],
     ]) {
       await page.locator('.header-account-trigger:visible').click();
-      await page.locator('.header-account-panel a[href="/ajustes"]').click();
+      await page.locator('#dlg .app-menu-list a[href="/ajustes"]').click();
       await page.locator('.settings-mobile-trigger').click();
       await page.locator('.settings-menu [data-settings-tab="home"]').click();
       await page.locator(`[data-action="home-mode"][data-home-mode="${mode}"]`).click();

@@ -7,13 +7,22 @@ import { normalizeBudgetSettings } from '../features/finance/budget-insights.js'
 import { hexOk } from '../features/appearance/palettes.js';
 import { findBankByName, norm, OTHER_BANK, CAT_ICONS, categoryLeafName } from './core.js';
 import { createDialog } from './dialogs.js';
-import { isCredit, accById, accountDisplayName, cardInfo, scheduledInvoicePrincipal } from './finance-view.js';
+import {
+  isCredit,
+  accById,
+  accBalance,
+  accountDisplayName,
+  cardInfo,
+  scheduledInvoicePrincipal,
+} from './finance-view.js';
 import { listArr, findCategory, replaceCategoryReferences, addItem } from './onboarding.js';
 import { commit, saveSlices } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
 import { fieldError, money } from './shell.js';
 import { S, ui, isSafeInteger } from './state.js';
+import { finMonthOf } from './finance-period.js';
+import { withMonthBalance } from '../features/finance/extras.js';
 
 export const FINANCE_ACCOUNT_FORMS = {
   'dlg-account': () => {
@@ -54,17 +63,26 @@ export const FINANCE_ACCOUNT_FORMS = {
       dueDay: d.type === 'credit' && du >= 1 && du <= 31 ? du : 0,
     };
     if (linkedAccount) patch.linkedAccountId = linkedAccount.id;
+    let account = current;
     if (d.id) {
       Object.assign(current, patch);
       if (d.type === 'credit' && !linkedAccount) delete current.linkedAccountId;
-    } else S.finance.accounts.push({ id: newId(), ...patch });
+    } else S.finance.accounts.push((account = { id: newId(), ...patch }));
+    // Investimento: cada vez que o saldo é salvo, ele fica guardado como o saldo do mês.
+    if (account.type === 'investment') {
+      const balances = withMonthBalance(account.balances, today().slice(0, 7), accBalance(account));
+      if (balances) account.balances = balances;
+    } else delete account.balances;
+    // Conta da empresa (MEI): fica nas preferências da conta no servidor, como o saldo do investimento.
+    if (d.pj === true) account.pj = true;
+    else delete account.pj;
     ui.dlg = null;
     commit('finance');
   },
   'dlg-budget': () => {
     const d = ui.dlg.d,
       c = parseMoney(d.limit);
-    if (!(c > 0)) return toast('Informe um limite maior que zero.', 'error');
+    if (!(c > 0)) return fieldError('Informe um limite maior que zero.', '[name="limit"]');
     Object.defineProperty(S.finance.budgets, d.cat, {
       value: { cents: c },
       enumerable: true,
@@ -92,7 +110,7 @@ export const FINANCE_ACCOUNT_FORMS = {
     ) {
       return toast('Não foi possível retornar ao lançamento. Feche esta janela e tente novamente.', 'info');
     }
-    if (!name) return toast('Informe o nome da categoria.', 'error');
+    if (!name) return fieldError('Informe o nome da categoria.', '[name="name"]');
     if (!CAT_ICONS.includes(d.icon) || !hexOk(d.color)) return toast('Escolha um ícone e uma cor válidos.', 'info');
     const parentEntry = parentName
       ? listArr(d.kind).find((category) => norm(category.name) === norm(parentName))
@@ -214,7 +232,8 @@ export const FINANCE_ACCOUNT_FORMS = {
       cents = parseMoney(d.amount),
       card = accById(d.cardId),
       source = accById(d.from);
-    if (!Number.isSafeInteger(cents) || cents <= 0) return toast('Informe um valor maior que zero.', 'error');
+    if (!Number.isSafeInteger(cents) || cents <= 0)
+      return fieldError('Informe um valor maior que zero.', '[name="amount"]');
     if (!card || !isCredit(card) || !source || isCredit(source) || source.id === card.id)
       return toast('Escolha um cartão e uma conta de origem válidos.', 'info');
     const outstanding = cardInfo(card).used;
@@ -223,11 +242,12 @@ export const FINANCE_ACCOUNT_FORMS = {
       const times = Number(d.times),
         interestCents = parseMoney(d.interest);
       const available = Math.max(0, outstanding - scheduledInvoicePrincipal(card.id));
-      if (!Number.isInteger(times) || times < 2 || times > 60) return toast('Informe de 2 a 60 parcelas.', 'error');
+      if (!Number.isInteger(times) || times < 2 || times > 60)
+        return fieldError('Informe de 2 a 60 parcelas.', '[name="times"]');
       if (!isSafeInteger(interestCents) || interestCents < 0)
-        return toast('Informe um valor válido de juros por parcela.', 'error');
+        return fieldError('Informe um valor válido de juros por parcela.', '[name="interest"]');
       if (!isDay(d.firstDueDate) || d.firstDueDate < today())
-        return toast('Informe o vencimento de hoje ou de uma data futura.', 'error');
+        return fieldError('Informe o vencimento de hoje ou de uma data futura.', '[name="firstDueDate"]');
       if (cents > available)
         return toast(
           h`O valor a parcelar não pode ultrapassar ${money(available)} (saldo em aberto descontadas outras parcelas programadas).`,
@@ -260,7 +280,7 @@ export const FINANCE_ACCOUNT_FORMS = {
         return toast('Não foi possível gerar as datas ou os valores das parcelas. Revise os dados.', 'info');
       }
       S.finance.tx.push(...plan);
-      ui.finMonth = plan[0].date.slice(0, 7);
+      ui.finMonth = finMonthOf(plan[0].date);
       ui.dlg = null;
       commit('finance');
       const total = plan.reduce((sum, transaction) => sum + transaction.cents, 0);

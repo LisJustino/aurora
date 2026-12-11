@@ -14,6 +14,21 @@ export function captureExamples({ finances = false, water = false } = {}) {
   ];
 }
 
+// O que cada exemplo vira, para os cartões de exemplo do "+" mostrarem o tipo com ícone, na ordem do tipo.
+const EXAMPLE_KINDS = Object.freeze({
+  [TASK_EXAMPLES[0]]: { order: 0, label: 'Compromisso', icon: 'calendar' },
+  [TASK_EXAMPLES[1]]: { order: 1, label: 'Tarefa', icon: 'check' },
+  [FINANCE_EXAMPLES[0]]: { order: 2, label: 'Gasto', icon: 'arrowDown' },
+  [FINANCE_EXAMPLES[1]]: { order: 3, label: 'Entrada', icon: 'arrowUp' },
+  [WATER_EXAMPLES[0]]: { order: 4, label: 'Água', icon: 'droplet' },
+});
+
+export const captureExampleKind = (example) =>
+  EXAMPLE_KINDS[example] || { order: 9, label: 'Exemplo', icon: 'sparkles' };
+
+export const captureExampleCards = (examples) =>
+  [...examples].map((example) => ({ example, ...captureExampleKind(example) })).sort((a, b) => a.order - b.order);
+
 export const capturePlaceholder = (example) => `Tente: ${example}`;
 
 const money = (cents) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
@@ -27,9 +42,13 @@ export function capturePreviewSentence(info) {
   if (info.kind === 'water') return `Vai somar ${info.ml.toLocaleString('pt-BR')} mL de água hoje.`;
   if (info.kind === 'finance') {
     const what = info.entryKind === 'in' ? 'uma entrada' : 'um gasto';
-    return `Vai virar ${what} de ${money(info.cents)}${info.category ? ` em ${info.category}` : ''}.`;
+    return `Vai virar ${what} de ${money(info.cents)}${info.category ? ` em ${info.category}` : ''}.${
+      info.fromLast ? ' Como da última vez.' : ''
+    }`;
   }
   if (info.error) return info.error;
-  if (!info.recognized) return 'Vai virar uma tarefa sem data.';
+  if (!info.recognized) return 'Vai virar uma tarefa em Algum dia, sem data.';
+  if (info.repeat)
+    return `Vai virar uma tarefa que repete: ↻ ${info.repeat}. A primeira é ${info.dateLabel}${info.time ? ` às ${info.time}` : ''}.`;
   return `Vai virar uma tarefa para ${info.dateLabel}${info.time ? ` às ${info.time}` : ''}.`;
 }

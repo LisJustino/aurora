@@ -102,6 +102,11 @@ export function registerFinanceTransactionActions() {
           times: '2',
           groupId: t.groupId || '',
           recId: t.recId || '',
+          backMode: t.back ? (t.back.people ? 'split' : 'back') : '',
+          backAmount: t.back ? moneyIn(t.back.cents) : '',
+          backPeople: String(t.back?.people || 2),
+          backFrom: t.back?.from || '',
+          backDone: t.back?.done === true,
         });
     },
     'installment-open': (el) => {

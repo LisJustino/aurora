@@ -21,7 +21,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .cycle-consent-card p {
   color: var(--muted);
@@ -356,7 +356,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
+  text-transform: none;
   line-height: 1.2;
 }
 .cycle-day-ring b {
@@ -533,7 +533,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .cycle-calendar-card .cal > span,
 .cycle-calendar-card .cal button {
@@ -681,7 +681,7 @@
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.04em;
 }
 .cycle-forecast-chip > b {
@@ -1042,6 +1042,10 @@
   width: auto;
   justify-content: flex-start;
   margin-block-start: var(--space-2);
+}
+@media (width <= 480px) {
+  .cycle-start-empty .empty-state { grid-template-columns: minmax(0, 1fr); }
+  .cycle-start-empty .empty-state .empty-action { grid-column: 1 / -1; width: 100%; margin-block-start: 0; }
 }
 .cycle-empty-actions {
   display: flex;
@@ -1414,7 +1418,7 @@ button.cycle-log-selected-pill:hover {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .cycle-section-divider::after {
   flex: 1;
@@ -1911,7 +1915,7 @@ button.cycle-log-selected-pill:hover {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .cycle-subcat > .chips {
   margin-top: 0;
@@ -2210,183 +2214,6 @@ button.cycle-log-selected-pill:hover {
   min-width: 0;
 }
 
-.dlg:has(.area-tutorial-body) {
-  width: min(100%, 680px);
-}
-.area-tutorial-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.area-tutorial-body > * {
-  flex: none;
-}
-.area-tutorial-head {
-  align-items: center;
-}
-.area-tutorial-head h2 {
-  margin: 0;
-}
-.area-tutorial-intro {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-}
-.area-guide-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.area-guide-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.area-guide-tab[aria-selected="true"] {
-  border-color: var(--accent);
-  background: var(--soft);
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
-}
-.area-guide-section {
-  display: grid;
-  gap: var(--space-2);
-}
-.area-guide-section > h3 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-.area-guide-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.area-guide-card {
-  display: grid;
-  grid-template-columns: var(--icon-box-sm) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-group);
-  background: var(--surface-soft);
-}
-.area-guide-card-icon {
-  display: grid;
-  width: var(--icon-box-sm);
-  height: var(--icon-box-sm);
-  place-items: center;
-  border-radius: var(--r-control);
-  background: var(--soft2);
-  color: var(--accent);
-}
-.area-guide-card-copy {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-}
-.area-guide-card-copy > b {
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  line-height: 1.3;
-}
-.area-guide-card-copy > p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-.area-guide-where {
-  display: inline-flex;
-  width: fit-content;
-  margin-top: var(--space-1);
-  padding: var(--space-half) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--accent);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-.area-guide-steps-box {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-group);
-  background: var(--surface);
-}
-.area-guide-steps {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-inline-start: var(--space-5);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-.area-guide-steps li {
-  display: list-item;
-}
-.area-guide-steps li::marker {
-  color: var(--accent);
-  font-weight: var(--weight-bold);
-}
-.area-guide-steps strong {
-  display: block;
-  color: var(--ink);
-  font-weight: var(--weight-semibold);
-}
-.area-guide-tips {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
-  border-radius: var(--r-group);
-  background: var(--soft);
-}
-.area-guide-tips > h3 {
-  color: var(--accent);
-}
-.area-guide-tips > ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-inline-start: var(--space-4);
-  color: var(--ink);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-.area-guide-note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-group);
-  background: var(--surface-soft);
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-.area-guide-note > .ic {
-  flex: none;
-  margin-top: var(--space-half);
-  color: var(--accent);
-}
-@media (width <= 700px) {
-  .area-guide-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .finance-privacy-note {
   width: fit-content;
   max-width: 100%;
@@ -2471,14 +2298,12 @@ button.cycle-log-selected-pill:hover {
   pointer-events: none;
 }
 .cycle-discreet-note,
-.cycle-delay-note,
 .cycle-soon-note {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
 }
 .cycle-discreet-note > .ic,
-.cycle-delay-note > .ic,
 .cycle-soon-note > .ic {
   flex: none;
   margin-top: 2px;
@@ -2502,8 +2327,7 @@ button.cycle-log-selected-pill:hover {
     flex-basis: 100%;
   }
 }
-.cycle-history-list,
-.cycle-patterns .list {
+.cycle-history-list {
   display: grid;
   gap: var(--space-3);
   margin: 0;
@@ -2605,31 +2429,6 @@ button.cycle-log-selected-pill:hover {
   border-radius: inherit;
   background: var(--area-cycle);
 }
-.cycle-patterns .list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
-}
-.cycle-patterns .list li:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-.cycle-patterns .list li > span {
-  color: var(--ink);
-  font-size: var(--text-sm);
-}
-.cycle-patterns .list li > b {
-  padding: var(--space-half) var(--space-2);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--area-cycle) 10%, var(--surface-soft));
-  color: var(--area-cycle);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  text-align: right;
-}
 .cycle-report-body .cycle-report {
   display: grid;
   gap: var(--space-2);
@@ -2641,7 +2440,7 @@ button.cycle-log-selected-pill:hover {
   margin: var(--space-3) 0 0;
   font-size: var(--text-sm);
 }
-.cycle-report-body .cycle-report ul {
+.cycle-report-body .cycle-report :is(ul, ol) {
   margin: 0;
   padding-left: 1.2rem;
 }
@@ -2673,6 +2472,49 @@ button.cycle-log-selected-pill:hover {
   margin: 0;
   font-weight: var(--weight-semibold);
   text-align: right;
+}
+.cycle-report-questions {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.cycle-report-questions h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.cycle-report-questions > .fine {
+  margin: 0;
+}
+.cycle-question-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: var(--text-sm);
+}
+.cycle-question-list > li > span {
+  display: inline;
+}
+.cycle-question-list > li {
+  line-height: 1.45;
+}
+.cycle-question-list .ibtn {
+  vertical-align: middle;
+  margin-left: var(--space-1);
+}
+.cycle-question-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.cycle-question-form > .field {
+  flex: 1;
+  min-width: 0;
+}
+.cycle-question-form > .btn {
+  min-height: 44px;
 }
 .cycle-report-options {
   display: flex;
@@ -2708,4 +2550,212 @@ button.cycle-log-selected-pill:hover {
 .cycle-quick-details[open] {
   display: grid;
   gap: var(--space-3);
+}
+
+/* Ciclo (Etapa 7): previsão em faixa e padrões em frases. */
+.cycle-forecast {
+  display: grid;
+  gap: 6px;
+}
+.main .cycle-forecast .cycle-forecast-title {
+  margin: 0;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+}
+.cycle-forecast-range {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.cycle-forecast-likely {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.cycle-forecast-band {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 2px;
+}
+.cycle-forecast-track {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cyc-period) 28%, transparent);
+}
+.cycle-forecast-track i {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--card, #fff);
+  border-radius: 50%;
+  background: var(--cyc-period);
+  transform: translate(-50%, -50%);
+}
+.cycle-forecast-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: max(12px, 0.75rem);
+}
+.cycle-forecast-note {
+  margin: 4px 0 0;
+}
+.cycle-patterns {
+  display: grid;
+  gap: var(--space-3);
+}
+.cycle-patterns .cycle-patterns-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.cycle-pattern-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cycle-pattern-list li {
+  display: grid;
+  gap: 2px;
+}
+.cycle-pattern-list small {
+  color: var(--muted);
+}
+
+/* Ciclo: avisos com fonte e o que esperar nos próximos dias */
+.cycle-alerts,
+.cycle-ahead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cycle-alerts h2,
+.cycle-ahead h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+}
+.cycle-alerts h2 > .ic {
+  flex: none;
+  color: var(--area-cycle);
+}
+.cycle-alerts.is-doctor h2 > .ic {
+  color: var(--warn);
+}
+.cycle-alert-list,
+.cycle-ahead-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cycle-alert-list > li,
+.cycle-ahead-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--line);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.cycle-alert-list > li.is-doctor {
+  border-left-color: var(--warn);
+}
+.cycle-alert-list > li.is-note,
+.cycle-ahead-list > li {
+  border-left-color: var(--area-cycle);
+}
+.cycle-alert-doctor {
+  font-weight: 600;
+}
+.cycle-ahead-list small {
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.cycle-alerts-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.cycle-alerts-foot > .btn {
+  min-height: 44px;
+}
+.cycle-alerts-foot > .fine,
+.cycle-ahead > .fine {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+/* Fase do ciclo nos dias da semana do Planejar (fica aqui para o Planejar não mudar de arquivo) */
+.plan-week-phase {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--area-cycle);
+}
+.plan-week-day > .plan-week-phase {
+  margin-top: 1px;
+}
+.plan-week-phase.is-follicular {
+  background: color-mix(in srgb, var(--area-cycle) 40%, var(--surface-soft));
+}
+.plan-week-phase.is-fertile {
+  background: var(--area-water);
+}
+.plan-week-phase.is-ovulation {
+  background: var(--warn);
+}
+.plan-week-phase.is-luteal {
+  background: var(--p);
+}
+.plan-week-phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.plan-week-phase-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Hábitos: ideias para a fase do ciclo de hoje */
+.habit-phase-ideas {
+  display: grid;
+  gap: var(--space-2);
+}
+.habit-phase-ideas h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.habit-phase-ideas > p {
+  margin: 0;
+}
+.habit-phase-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.habit-phase-list > .chip {
+  min-height: 44px;
+  gap: 6px;
 }

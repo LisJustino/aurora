@@ -58,6 +58,8 @@ export const CATEGORY_ICON_LABELS = {
 export const SETTINGS_SECTION_PATHS = Object.freeze({
   profile: 'perfil',
   personalization: 'aparencia',
+  routine: 'rotina',
+  notifications: 'avisos',
   home: 'areas',
   calendars: 'agendas',
   data: 'privacidade',
@@ -75,7 +77,7 @@ export const SETTINGS_PATH_SECTIONS = Object.freeze({
 
 export const LEGACY_SETTINGS_SECTIONS = Object.freeze({
   appearance: 'personalization',
-  preferences: 'personalization',
+  preferences: 'routine',
   calendar: 'personalization',
   areas: 'home',
   navigation: 'home',

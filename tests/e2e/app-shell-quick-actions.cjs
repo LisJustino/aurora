@@ -567,14 +567,18 @@ const check = (passed, name, detail = '') => {
     'dock móvel mostra as cinco áreas na ordem escolhida');
   check(!await page.locator('.topbar .nav .profile-menu-trigger').isVisible(),
     'dock móvel não tem o botão Mais quando todas as áreas cabem');
-  await page.locator('.header-account-control .header-account-trigger').click();
-  const profileMenu = page.locator('.header-account-panel');
+  const visibleAccountMenu = page.locator('.header-account-control').filter({ visible: true });
+  await visibleAccountMenu.locator('.header-account-trigger').click();
+  // No celular o menu da conta abre como folha que sobe de baixo, igual às outras janelas.
+  const profileMenu = page.locator('#dlg[data-dialog-type="app-menu"]');
+  await profileMenu.locator('a[href="/ajustes"]').waitFor({ state: 'visible' });
   check(await profileMenu.locator('a[href="/ajustes"]').isVisible(),
     'cabeçalho móvel mantém o acesso a Perfil e ajustes');
-  check(await profileMenu.locator('.nav-overflow-group').count() === 0,
+  check(await profileMenu.locator('a[data-route]:not([href="/ajustes"])').count() === 0,
     'menu da conta não lista áreas, porque todas estão no dock');
   await page.keyboard.press('Escape');
-  check(await page.locator('.header-account-control').getAttribute('open') === null,
+  await page.locator('#dlg').waitFor({ state: 'detached' });
+  check(await page.locator('#dlg').count() === 0,
     'Escape fecha o menu da conta');
   await cycleMenuToggle.uncheck();
   await page.waitForFunction(() => document.querySelectorAll('.topbar .nav > a:not(.nav-enable-areas)').length === 4);

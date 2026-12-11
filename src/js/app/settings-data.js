@@ -16,7 +16,7 @@ import { confirmInDialog } from './dialogs.js';
 import { Persist } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
-import { areaEmpty } from './shell.js';
+import { areaAvailable, areaEmpty } from './shell.js';
 import {
   accountSession,
   defaults,
@@ -317,8 +317,8 @@ export function trashResultsHtml(p) {
   if (!activeEntries.length) {
     return areaEmpty(
       'A lixeira está vazia.',
-      'Quando você excluir itens, eles ficam disponíveis aqui por até 30 dias.',
-      h`<a class="btn primary" href="/inicio">Ir para o início</a>`,
+      'Quando você apagar uma tarefa, um gasto, um dia do Diário ou outro item, ele fica aqui por 30 dias para você trazer de volta.',
+      null,
       'trash',
       'h3',
       'settings-trash-empty',
@@ -377,7 +377,8 @@ export function dataSettings(p) {
     ['Tarefas', S.tasks.length, 'calendarCheck', 'planning'],
     ['Hábitos', S.habits.length, 'check', 'habits'],
     ['Lançamentos', S.finance.tx.length, 'wallet', 'finances'],
-    ['Ciclo', S.cycle.length, 'heart', 'cycle'],
+    // Escondido para quem não tem Ciclo, a menos que ainda haja registros guardados.
+    ...(areaAvailable('cycle') || S.cycle.length ? [['Ciclo', S.cycle.length, 'heart', 'cycle']] : []),
     ['Na lixeira', trashEntries.length, 'trash', 'neutral'],
   ];
   return h`<section class="card settings-section-card settings-data-overview"

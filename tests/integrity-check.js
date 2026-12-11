@@ -48,7 +48,7 @@ try {
   Object.defineProperty(input, 'files', { configurable: true, value: [file] });
   input.dispatchEvent(new frame.contentWindow.Event('change', { bubbles: true }));
   await new Promise((resolve) => setTimeout(resolve, 150));
-  check(appDocument.querySelector('#imperr')?.textContent.includes('registro(s) inválido(s)'), 'Backup inválido é rejeitado sem importação parcial');
+  check(appDocument.querySelector('#imperr')?.textContent.includes('que o Aurora não reconhece'), 'Backup inválido é rejeitado sem importação parcial');
 } catch (error) {
   check(false, 'Execução de integridade', error.message);
 } finally {

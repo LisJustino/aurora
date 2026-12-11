@@ -1,4 +1,5 @@
 import { accountFormBalance } from '../features/finance/accounts.js';
+import { ACCOUNT_DELETE_STEPS, accountDeleteDraft, accountDeleteStep } from '../constants/account-deletion.js';
 import { ACTIONS } from './actions.js';
 import { LIST_COLORS } from './core.js';
 import { dlgOpen, dlgClose } from './dialogs.js';
@@ -19,18 +20,34 @@ import { accountSession, S, categoryMatch, ui } from './state.js';
 export function registerFinanceAccountActions() {
   Object.assign(ACTIONS, {
     'account-delete-open': () => {
-      if (!accountSession) return toast('Entre na conta que deseja excluir.', 'info');
-      dlgOpen('account-delete');
+      if (!accountSession) return toast('Entre na conta que deseja apagar.', 'info');
+      dlgOpen('account-delete', accountDeleteDraft());
+    },
+    'account-delete-next': () => {
+      if (ui.dlg?.type !== 'account-delete' || ui.dlg.d.pending) return;
+      ui.dlg.d.step = Math.min(ACCOUNT_DELETE_STEPS, accountDeleteStep(ui.dlg.d) + 1);
+      render();
+    },
+    'account-delete-back': () => {
+      if (ui.dlg?.type !== 'account-delete' || ui.dlg.d.pending) return;
+      ui.dlg.d.step = Math.max(1, accountDeleteStep(ui.dlg.d) - 1);
+      render();
     },
     'category-manager': () => dlgOpen('category-manager', {}),
     'finance-category-rule-delete': (el) => {
       const index = S.settings.prefs.financeCategoryRules.findIndex((rule) => rule.id === el.dataset.id);
       if (index < 0) return;
       const snapshot = snapshotSlices(['settings']);
-      S.settings.prefs.financeCategoryRules.splice(index, 1);
+      const [removed] = S.settings.prefs.financeCategoryRules.splice(index, 1);
       if (!saveSlicesWithRollback(['settings'], snapshot, false, 'a regra de categoria')) return;
       render();
-      toast('Regra automática removida.', 'success');
+      toast('Regra automática removida.', 'action', () => {
+        const rules = S.settings.prefs.financeCategoryRules;
+        if (rules.some((rule) => rule.id === removed.id)) return;
+        const undoSnapshot = snapshotSlices(['settings']);
+        rules.splice(Math.min(index, rules.length), 0, removed);
+        if (saveSlicesWithRollback(['settings'], undoSnapshot, false, 'a volta da regra de categoria')) render();
+      });
     },
     'category-new': (el) => {
       const kind = el.dataset.kind;
@@ -96,6 +113,7 @@ export function registerFinanceAccountActions() {
           limit: moneyIn(a.limitCents),
           closing: a.closingDay ? String(a.closingDay) : '',
           due: a.dueDay ? String(a.dueDay) : '',
+          pj: a.pj === true,
         });
     },
     'acct-del': () => {

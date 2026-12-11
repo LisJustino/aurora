@@ -19,6 +19,9 @@
 }
 .half-sun-halo { fill: var(--half-sun-halo, var(--surface)); }
 .half-sun-dot { fill: var(--half-sun-color); transition: cx 600ms var(--ease-decelerate), cy 600ms var(--ease-decelerate); }
+/* Água subindo dentro do meio sol (fica aqui para a landing e a entrada, que não carregam as telas do app) */
+.half-sun-water { fill: color-mix(in srgb, var(--half-sun-color) 10%, transparent); stroke: none; }
+.half-sun-water.is-full { fill: color-mix(in srgb, var(--half-sun-color) 26%, transparent); }
 .half-sun-horizon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .half-sun-center {
   position: absolute;
@@ -33,7 +36,7 @@
 .half-sun--md { --half-sun-big: 1.15rem; }
 .half-sun--sm { --half-sun-big: .8rem; }
 .half-sun--sm .half-sun-center { inset: auto 0 6% 0; }
-.half-sun--sm .half-sun-center span { font-size: .65rem; }
+.half-sun--sm .half-sun-center span { font-size: max(12px, 0.75rem); }
 
 /* Menos movimento: o sol esmaece até a nova posição em vez de deslizar pelo arco. */
 :root[data-motion="reduce"] .half-sun-fill,

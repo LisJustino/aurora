@@ -6,7 +6,8 @@ import { dlgClose } from './dialogs.js';
 const isSheetViewport = () => window.matchMedia('(width < 900px)').matches;
 export function animateSheetExit(dialogEl) {
   if (!isSheetViewport() || prefersReducedMotion(settingsView().look.reduceMotion)) return;
-  const sheet = dialogEl.querySelector('.dlg:not(.intro-dialog)');
+  // O aviso no meio da tela não desce como folha: some junto com a camada escura.
+  const sheet = dialogEl.querySelector('.dlg:not(.intro-dialog, .is-alert)');
   if (!sheet || typeof sheet.animate !== 'function') return;
   const rect = sheet.getBoundingClientRect();
   if (!rect.height) return;
@@ -50,7 +51,7 @@ export function setupSheetDrag() {
       if (drag || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
       if (!(event.target instanceof Element) || !isSheetViewport()) return;
       const dialogEl = event.target.closest('#dlg');
-      const sheet = dialogEl?.querySelector('.dlg:not(.intro-dialog)');
+      const sheet = dialogEl?.querySelector('.dlg:not(.intro-dialog, .is-alert)');
       if (!dialogEl || !sheet || !sheet.contains(event.target)) return;
       const onHandle = Boolean(event.target.closest('.dlg-handle'));
       const head = event.target.closest('.head');

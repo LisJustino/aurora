@@ -89,7 +89,7 @@ export function isAccountDeletionConfirmed(error, data) {
 
 export function signupErrorMessage(error, data = {}) {
   if (isExistingAccountSignup(error, data)) {
-    return 'Este e-mail já está vinculado a uma conta, então não criamos outra. Para manter a conta, entre ou recupere o acesso. Se quiser começar de novo, entre na conta e use Ajustes → Meu perfil → Excluir conta. Depois que a exclusão permanente for confirmada, você poderá se cadastrar novamente com esse e-mail; os dados apagados não podem ser recuperados.';
+    return 'Este e-mail já está vinculado a uma conta, então não criamos outra. Para manter a conta, entre ou recupere o acesso. Se quiser começar de novo, entre na conta e use Ajustes → Privacidade e dados → Apagar conta. Depois que a exclusão permanente for confirmada, você poderá se cadastrar novamente com esse e-mail; os dados apagados não podem ser recuperados.';
   }
   const code = typeof error?.code === 'string' ? error.code.toLowerCase() : '';
   if (code === 'p0001' && /signup_minimum_age/i.test(error?.message || '')) {
@@ -103,6 +103,62 @@ export function signupErrorMessage(error, data = {}) {
   }
   if (code === 'over_email_send_rate_limit' || error?.status === 429) {
     return 'Muitas tentativas de cadastro em pouco tempo. Aguarde alguns minutos e tente novamente.';
+  }
+  return genericAuthError();
+}
+
+function isOfflineAuthError(error) {
+  const name = typeof error?.name === 'string' ? error.name : '';
+  return (
+    (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+    name === 'AuthRetryableFetchError' ||
+    error instanceof TypeError
+  );
+}
+
+function authErrorCode(error) {
+  return typeof error?.code === 'string' ? error.code.toLowerCase() : '';
+}
+
+export function isPendingEmailConfirmationSignup(error, data = {}) {
+  const identities = data?.user?.identities;
+  return Boolean(!error && data?.user && !data.session && Array.isArray(identities) && identities.length > 0);
+}
+
+export function loginCodeRequestErrorMessage(error) {
+  const code = authErrorCode(error);
+  const providerMessage = [error?.message, error?.msg]
+    .filter((value) => typeof value === 'string')
+    .join(' ')
+    .toLowerCase();
+  if (isOfflineAuthError(error)) {
+    return 'Sem conexão com a internet. Confira sua conexão e peça o código novamente.';
+  }
+  if (['over_email_send_rate_limit', 'over_request_rate_limit'].includes(code) || error?.status === 429) {
+    return 'Um código acabou de ser pedido. Aguarde um minuto antes de pedir outro.';
+  }
+  if (
+    ['otp_disabled', 'signup_disabled', 'user_not_found', 'email_not_found'].includes(code) ||
+    /signups not allowed for otp|user not found/.test(providerMessage)
+  ) {
+    return 'Não encontramos uma conta com esse e-mail. Confira o endereço ou crie uma conta.';
+  }
+  if (code === 'email_address_invalid' || code === 'invalid_email') {
+    return 'Confira se o e-mail foi digitado corretamente e tente novamente.';
+  }
+  return 'Não foi possível enviar o código agora. Tente novamente em instantes.';
+}
+
+export function loginCodeVerifyErrorMessage(error) {
+  const code = authErrorCode(error);
+  if (isOfflineAuthError(error)) {
+    return 'Sem conexão com a internet. Confira sua conexão e tente novamente.';
+  }
+  if (code === 'over_request_rate_limit' || error?.status === 429) {
+    return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
+  }
+  if (['otp_expired', 'invalid_credentials', 'validation_failed'].includes(code) || error?.status === 403) {
+    return 'Esse código não vale mais ou foi digitado errado. Confira os números ou peça um novo código.';
   }
   return genericAuthError();
 }

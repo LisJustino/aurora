@@ -38,7 +38,9 @@ export function renderPublicHeader({ authMode = '' } = {}) {
     const isCurrentMode = authMode === mode;
     const action = authMode ? `data-account-mode="${mode}"` : `data-public-action="${mode}"`;
     const current = isCurrentMode ? 'aria-current="page" disabled' : '';
-    const variant = mode === 'signup' ? 'primary' : '';
+    // Na landing, Criar conta é o botão cheio do topo. Nas telas de entrada o botão cheio é o do formulário,
+    // então os dois do topo ficam com contorno, sem disputar a atenção.
+    const variant = mode === 'signup' && !authMode ? 'primary' : '';
     const accessibleLabel = mode === 'signup' ? 'Criar conta grátis' : 'Entrar';
     if (!authMode) {
       const href = isLanding

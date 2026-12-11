@@ -1,24 +1,32 @@
+import { halfSun } from '../utils/half-sun.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { addDays, DIAS, isoDay, longDate, MESES, pk, today } from '../utils/dates.js';
+import { addDays, DIAS, isoDay, longDate, MESES, pk, shortDate, today } from '../utils/dates.js';
 import { habitStartedOnOrBefore } from '../features/habits/dates.js';
 import {
   filterSuggestedHabits,
+  habitAmountFor,
   habitColor,
   habitEntryForDay,
   habitEntryType,
   habitIconKey,
   habitIsSkipped,
+  habitKind,
   habitMonthDays,
   habitMonthStats,
   habitStats,
+  habitMilestone,
+  habitRestNote,
   habitWeeklyTarget,
   isWaterHabit,
   isWeightHabit,
   remainingHabitSuggestions,
 } from '../features/habits/model.js';
 import { waterGoalForHabit, waterGoalReached, waterMlForDay } from '../features/habits/water-goal.js';
+import { habitAvoidRun, habitChallenge, habitNoteFor } from '../features/habits/extras.js';
+import { phaseHabitIdeas } from '../features/cycle/ahead.js';
 import { plural, preserveCopyTerms } from './core.js';
+import { cyclePhasesOutside } from './cycle-outside.js';
 import { ymLabel } from './finance-view.js';
 import { habitCompletedFor } from './home.js';
 import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
@@ -57,7 +65,7 @@ function habitDaysLabel(habit) {
 export function habitMonthlyHistory(habit) {
   const days = habitMonthDays(ui.habitMonth, weekStartDay());
   const stats = habitMonthStats(habit, ui.habitMonth, today(), (day) => habitCompletedFor(habit, day));
-  return h`<section class="habit-month" aria-label="Calendário mensal de ${habit.name}">
+  return h`<section class="habit-month" id="habit-month-cal" tabindex="-1" aria-label="Calendário mensal de ${habit.name}">
     <div class="mnav"><button class="ibtn" type="button" data-action="habit-month" data-n="-1"
       aria-label="Mês anterior">${icon('chevLeft', 18)}</button><b>${cap(ymLabel(ui.habitMonth))}</b><button
       class="ibtn" type="button" data-action="habit-month" data-n="1"
@@ -75,18 +83,23 @@ export function habitMonthlyHistory(habit) {
         const completed = started && habitCompletedFor(habit, day);
         const skipped = started && habitIsSkipped(habit, day, today());
         const future = day > today();
-        const label = `${longDate(day)}: ${skipped ? 'dia pulado' : completed ? 'concluído' : scheduled ? (future ? 'programado' : 'não concluído') : 'não programado'}`;
+        const note = habitNoteFor(habit, day);
+        const label = `${longDate(day)}: ${skipped ? 'dia pulado' : completed ? 'concluído' : scheduled ? (future ? 'programado' : 'não concluído') : 'não programado'}${note ? `. Anotação: ${note}` : ''}`;
         const cls = `habit-month-day${completed ? ' is-done' : ''}${skipped ? ' is-skipped' : ''}${!scheduled ? ' is-off' : ''}${future ? ' is-future' : ''}${day === today() ? ' is-today' : ''}`;
         const editable = S.habits.includes(habit) && (habit.status || 'active') === 'active' && scheduled && !future;
         return editable
           ? h`<button type="button" class="${cls}" data-action="habit-day" data-id="${habit.id}" data-d="${day}"
             aria-pressed="${completed}"
-            aria-label="${label}"><b>${pk(day).getDate()}</b>${completed ? icon('check', 12) : ''}</button>`
+            aria-label="${label}"><b>${pk(day).getDate()}</b>${completed ? icon('check', 12) : ''}${
+              note ? h`<i class="habit-month-note" aria-hidden="true"></i>` : ''
+            }</button>`
           : h`<span class="${cls}"
-            aria-label="${label}"><b>${pk(day).getDate()}</b>${completed ? icon('check', 12) : ''}</span>`;
+            aria-label="${label}"><b>${pk(day).getDate()}</b>${completed ? icon('check', 12) : ''}${
+              note ? h`<i class="habit-month-note" aria-hidden="true"></i>` : ''
+            }</span>`;
       })}
     </div>
-    <p class="small muted">Toque em um dia programado que já passou para marcar ou desmarcar.</p>
+    <p class="small muted">Toque em um dia programado que já passou para marcar ou desmarcar. O pontinho mostra que o dia tem anotação.</p>
   </section>`;
 }
 export function habitYearHeat(habit) {
@@ -110,19 +123,23 @@ export function habitYearHeat(habit) {
       cells.push({ day, scheduled, completed, skipped });
     }
     const label = `${MESES[first.getMonth()]}${first.getMonth() === 0 ? ` ${first.getFullYear()}` : ''}`;
-    return { label, lead, cells };
+    return { label, month, lead, cells };
   });
   return h`<section class="habit-year" aria-label="Últimos 12 meses de ${habit.name}">
     <h3>Últimos 12 meses</h3>
     <p class="small muted">${done} de ${planned} ${plural(planned, 'dia programado concluído', 'dias programados concluídos')} nos últimos 12 meses.</p>
-    <div class="habit-year-months" role="img"
-      aria-label="Calendário de 12 meses de ${habit.name}: ${done} de ${planned} dias programados concluídos">${months.map(
-        ({ label, lead, cells }) => h`<div class="habit-year-month"><b>${label}</b><div
+    <div class="habit-year-months" role="group"
+      aria-label="Calendário de 12 meses de ${habit.name}: ${done} de ${planned} dias programados concluídos. Toque num mês para abrir">${months.map(
+        ({ label, month, lead, cells }) => h`<button type="button" class="habit-year-month${
+          month === ui.habitMonth ? ' is-current' : ''
+        }" data-action="habit-month-pick" data-ym="${month}" aria-label="Abrir ${ymLabel(month)}: ${
+          cells.filter((cell) => cell.completed).length
+        } ${plural(cells.filter((cell) => cell.completed).length, 'dia feito', 'dias feitos')}"><b>${label}</b><div
         class="habit-year-grid">${Array.from({ length: lead }, () => h`<span class="habit-year-pad"></span>`)}${cells.map(
           (cell) => h`<span
         class="habit-year-cell${cell.completed ? ' is-done' : cell.skipped ? ' is-skipped' : cell.scheduled ? ' is-missed' : ''}"
-        title="${longDate(cell.day)}${cell.skipped ? ' · pulado' : ''}"></span>`,
-        )}</div></div>`,
+        aria-hidden="true"></span>`,
+        )}</div></button>`,
       )}</div>
     <p class="habit-year-legend small muted">
       <span class="habit-year-legend-item"><span class="habit-year-cell"></span>sem meta</span>
@@ -206,53 +223,102 @@ export function undoLastWaterEntry(habit) {
   render();
   toast(`${Math.round(last.ml).toLocaleString('pt-BR')} mL removidos do dia.`, 'success');
 }
-function waterQuickControls(habit, { compact = false } = {}) {
-  if (habit.status !== 'active') return '';
-  const hasUndo = Boolean(lastWaterEntryToday());
-  return h`<div class="water-controls-bar${compact ? ' is-compact' : ''}">
-    <div class="water-quick-amounts" role="group"
-      aria-label="Registrar quantidade rápida">${[150, 250, 330, 500].map(
-        (ml) => h`<button type="button"
-      class="btn sm water-chip-btn" data-action="water-quick" data-id="${habit.id}"
-      data-ml="${ml}">+${ml} mL</button>`,
-      )}</div>
-    <div class="water-custom-row">
-      <form class="water-add-form" data-form="water-add" data-id="${habit.id}">
-        <label class="sr" for="water-amount-${habit.id}">Quantidade consumida em mL</label>
-        <div class="water-add-controls"><input id="water-amount-${habit.id}" name="amount" type="number" min="1"
-          max="10000" step="1" inputmode="numeric" placeholder="Outro (mL)" required><button type="submit"
-          class="btn sm">Adicionar</button></div>
-      </form>${
-        hasUndo
-          ? h`<button type="button" class="btn sm ghost water-undo-btn"
-      data-action="water-undo" data-id="${habit.id}" aria-label="Desfazer último registro de água">${icon('undo', 14)}Desfazer</button>`
+// "1,3 L" a partir de 1 litro; abaixo disso, "750 mL".
+function waterAmountLabel(ml) {
+  if (ml >= 1000) {
+    return `${(Math.round(ml / 100) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`;
+  }
+  return `${Math.round(ml).toLocaleString('pt-BR')} mL`;
+}
+function lastCupLabel() {
+  const last = lastWaterEntryToday();
+  if (!last) return 'Nenhum copo ainda hoje';
+  const minutes = Math.max(0, Math.round((Date.now() - Date.parse(last.at)) / 60000));
+  if (minutes < 1) return 'Último copo há pouco';
+  if (minutes < 60) return `Último copo há ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return `Último copo há ${hours} ${hours === 1 ? 'hora' : 'horas'}`;
+}
+
+// Cartão da água como na tela de exemplo: meio sol azul, quanto já foi e três botões.
+// Sem hábito de água (só registros soltos), o cartão usa a meta dos ajustes.
+// Bloco Corpo: último peso, diferença para o anterior e a meta. Aparece para quem acompanha peso.
+export function habitBodyCard() {
+  const entries = [...(S.weight || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const tracking = S.settings.weightTracking === true || S.habits.some(isWeightHabit);
+  if (!entries.length && !tracking) return h``;
+  const last = entries.at(-1);
+  const previous = entries.at(-2);
+  const goal = S.settings.prefs.weightGoalKg;
+  const kg = (value) => value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const diff = last && previous ? Math.round((last.kg - previous.kg) * 10) / 10 : null;
+  const toGoal = last && goal ? Math.round((last.kg - goal) * 10) / 10 : null;
+  return h`<div class="screen-sec"><h2 id="habit-body-title">Corpo</h2></div>
+    <section class="card habit-body" aria-labelledby="habit-body-title">
+      <div class="habit-body-main"><span class="habit-body-icon" aria-hidden="true">${icon('scale', 20)}</span><div>${
+        last
+          ? h`<p class="habit-body-value">${kg(last.kg)} <small>kg</small></p><p class="small muted">${
+              last.date === today() ? 'Hoje' : `Em ${shortDate(last.date)}`
+            }${diff !== null && diff !== 0 ? ` · ${diff > 0 ? '+' : '−'}${kg(Math.abs(diff))} kg desde ${shortDate(previous.date)}` : ''}</p>`
+          : h`<p class="habit-body-value">Sem registro</p><p class="small muted">Registre o peso quando quiser.</p>`
+      }</div></div>
+      ${
+        goal
+          ? h`<p class="habit-body-goal">Meta: ${kg(goal)} kg${
+              toGoal === null ? '' : toGoal === 0 ? ' · meta alcançada' : ` · faltam ${kg(Math.abs(toGoal))} kg`
+            }</p>`
           : ''
       }
-    </div>
-  </div>`;
+      <button type="button" class="screen-pill" data-action="body-weight-open">${icon('plus', 15)}${
+        last?.date === today() ? 'Atualizar peso' : 'Registrar peso'
+      }</button>
+    </section>`;
 }
-export function habitWaterTracker(habit) {
-  if (!isWaterHabit(habit)) return '';
+
+export function habitWaterTracker(habit = null) {
+  if (habit && !isWaterHabit(habit)) return '';
   const currentDay = today();
   const total = waterMlForDay(S.water, currentDay);
-  const target = waterGoalForHabit(habit, S.settings.prefs.waterGoalMl);
-  const remaining = Math.max(0, target - total);
-  const percent = target ? Math.min(100, Math.round((total / target) * 100)) : 0;
-  const cupCount = 8;
-  const filledCups = target ? Math.min(cupCount, Math.round((total / target) * cupCount)) : 0;
-  const cups = Array.from(
-    { length: cupCount },
-    (_, index) => h`<span class="water-cup${index < filledCups ? ' is-filled' : ''}"></span>`,
-  );
-  return h`<section class="water-tracker" style="--hc:${habitColor(habit)};--water-pct:${percent}%" aria-label="Acompanhamento de água">
-    <div class="water-tracker-head">
-      <div class="water-tracker-summary"><div class="water-tracker-kicker-row"><span class="section-kicker">${habit.name}</span><span class="water-tracker-pct" aria-hidden="true">${percent}%</span></div><div
-        class="water-tracker-metric"><b class="water-tracker-value">${total.toLocaleString('pt-BR')} mL</b><span>de ${target.toLocaleString('pt-BR')} mL${remaining ? ` · faltam ${remaining.toLocaleString('pt-BR')} mL` : ' · meta atingida'}</span></div></div>
-    </div>
-    <div class="water-tracker-cups" aria-hidden="true">${cups}</div>
-    <progress value="${Math.min(total, target)}" max="${target}"
-      aria-label="Progresso da meta diária de água"></progress>
-    ${waterQuickControls(habit)}
+  const target = habit
+    ? waterGoalForHabit(habit, S.settings.prefs.waterGoalMl)
+    : Number(S.settings.prefs.waterGoalMl) || 2000;
+  const active = habit ? habit.status === 'active' : true;
+  const hasUndo = active && Boolean(lastWaterEntryToday());
+  return h`<section class="card water-card" aria-label="Água de hoje">
+    <div class="water-card-top">${halfSun({
+      fill: true,
+      value: total,
+      total: target,
+      size: 'lg',
+      color: 'var(--area-water)',
+      label: `Água hoje: ${waterAmountLabel(total)} de ${waterAmountLabel(target)}.`,
+      className: 'water-card-sun',
+    })}<div class="water-card-copy"><p class="water-card-cap">Água hoje</p><p class="water-card-value">${waterAmountLabel(
+      total,
+    )} <small>de ${waterAmountLabel(target)}</small></p><p class="water-card-cap">${
+      total >= target ? 'Meta do dia atingida' : lastCupLabel()
+    }</p></div></div>${
+      active
+        ? h`<div class="water-card-cups" role="group" aria-label="Registrar água">${[250, 500].map(
+            (ml) =>
+              h`<button type="button" data-action="water-quick" data-id="${habit?.id || ''}" data-ml="${ml}">+ ${ml} ml</button>`,
+          )}<button type="button" data-action="water-other" aria-expanded="${String(Boolean(ui.waterOther))}">Outro</button></div>${
+            ui.waterOther
+              ? h`<form class="water-add-form water-card-other" data-form="water-add" data-id="${habit?.id || ''}">
+          <label class="sr" for="water-amount-${habit?.id || ''}">Quantidade em mL</label>
+          <input id="water-amount-${habit?.id || ''}" name="amount" type="number" min="1" max="10000" step="1" inputmode="numeric"
+            placeholder="Quantos mL?" required data-keep><button type="submit" class="btn sm">Adicionar</button></form>`
+              : ''
+          }${
+            hasUndo
+              ? h`<button type="button" class="water-card-undo" data-action="water-undo" data-id="${habit?.id || ''}">${icon(
+                  'undo',
+                  14,
+                )}Desfazer o último</button>`
+              : ''
+          }`
+        : ''
+    }
   </section>`;
 }
 function waterSummary() {
@@ -290,17 +356,23 @@ export function habitRow(habit) {
   const done = habitCompletedFor(habit, today());
   const pending = canCheck && !done;
   const stats = habitStats(habit, today(), weekStartDay(), (day) => habitCompletedFor(habit, day));
+  const restNote = stats.streak >= 1 ? habitRestNote(stats.restDays || [], today(), weekStartDay()) : '';
   const color = habitColor(habit);
   const target = stats.weeklyTarget ?? stats.scheduledThisWeek;
   const water = isWaterHabit(habit);
   const waterTotal = water ? waterMlForDay(S.water, today()) : 0;
   const waterTarget = water ? waterGoalForHabit(habit, S.settings.prefs.waterGoalMl) : 0;
   const waterRemaining = water ? Math.max(0, waterTarget - waterTotal) : 0;
-  const waterPercent = water && waterTarget ? Math.min(100, Math.round((waterTotal / waterTarget) * 100)) : 0;
   const weightEntry = isWeightHabit(habit) ? S.weight.find((entry) => entry.date === today()) : null;
+  const kind = habitKind(habit);
+  const amount = kind === 'count' ? habitAmountFor(habit, today()) : 0;
+  const amountTarget = kind === 'count' ? habit.target || 1 : 0;
+  const unitText = habit.unit ? ` ${habit.unit}` : '';
   const sub =
     status === 'paused'
-      ? 'Pausado'
+      ? habit.pausedUntil
+        ? `Pausado até ${shortDate(habit.pausedUntil)}`
+        : 'Pausado'
       : skipped
         ? 'Dia pulado'
         : water
@@ -309,93 +381,82 @@ export function habitRow(habit) {
             ? weightEntry
               ? `Peso registrado: ${weightEntry.kg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`
               : 'Informe o peso de hoje'
-            : habitEntryType(habit) !== 'check'
-              ? habitEntryForDay(habit, today())
-                ? `${habitEntryType(habit) === 'select' ? 'Escolha de hoje' : 'Registro de hoje'}: ${habitEntryForDay(habit, today())}`
-                : habitEntryType(habit) === 'select'
-                  ? 'Escolha uma opção hoje'
-                  : 'Escreva o registro de hoje'
-              : habitDaysLabel(habit);
+            : kind === 'count'
+              ? `${amount.toLocaleString('pt-BR')} de ${amountTarget.toLocaleString('pt-BR')}${unitText}${amount >= amountTarget ? ' · meta do dia' : ''}`
+              : kind === 'avoid'
+                ? avoidLabel(habitAvoidRun(habit, today()).current)
+                : habitEntryType(habit) !== 'check'
+                  ? habitEntryForDay(habit, today())
+                    ? `${habitEntryType(habit) === 'select' ? 'Escolha de hoje' : 'Registro de hoje'}: ${habitEntryForDay(habit, today())}`
+                    : habitEntryType(habit) === 'select'
+                      ? 'Escolha uma opção hoje'
+                      : 'Escreva o registro de hoje'
+                  : habitDaysLabel(habit);
   const weekOpen = Boolean(ui.habitWeekOpen[habit.id]);
-  const orderList = S.habits.filter((item) => item.status !== 'archived');
-  const orderIndex = orderList.indexOf(habit);
-  const circleLabel = `${skipped ? 'Dia pulado' : done ? 'Desmarcar' : 'Marcar como feito'}: ${habit.name}`;
-  return h`<li class="habit-row${water ? ' is-water' : ''}${done ? ' is-done' : ''}${pending ? ' is-pending' : ''}${canCheck ? '' : ' is-off'}"
-    data-habit-id="${habit.id}" style="--hc:${color}">
-    <button type="button" class="habit-circle" data-action="habit-check" data-id="${habit.id}"
-      aria-pressed="${String(done)}" aria-label="${circleLabel}" ${canCheck ? '' : raw('disabled')}>
-      <span class="habit-circle-icon">${icon(habitIconKey(habit), 22)}</span><span
-        class="habit-circle-check">${icon('check', 22)}</span>
-    </button>
-    <div class="habit-main"><span class="habit-title">${habit.name}${
-      status === 'paused'
-        ? h` <span
-      class="badge">Pausado</span>`
+  const challenge = habitChallenge(habit, today());
+  const note = habitNoteFor(habit, today());
+  const circleLabel = `${skipped ? 'Dia pulado' : done ? 'Desmarcar' : kind === 'avoid' ? 'Consegui evitar hoje' : 'Marcar como feito'}: ${habit.name}`;
+  // Linha como na tela de exemplo: ícone cheio na cor do hábito, nome, a semana em meio-sóis e o círculo de marcar.
+  // Tocar no nome abre a ficha do hábito: sequência, mês, anotação e as opções juntas.
+  const days = habitLastSevenDays(habit);
+  const doneDays = days.filter((day) => day.state === 'on').length;
+  const extraSub =
+    status === 'paused' ||
+    skipped ||
+    water ||
+    isWeightHabit(habit) ||
+    kind !== 'do' ||
+    habitEntryType(habit) !== 'check'
+      ? sub
+      : '';
+  const mainContent = h`<span class="habit-title">${habit.name}${ui.unsynced?.habits?.has(habit.id) ? h`<span class="unsynced-dot" title="Ainda não enviado"><span class="sr"> (ainda não enviado)</span></span>` : ''}${
+    status === 'paused' ? h` <span class="badge">Pausado</span>` : ''
+  }</span><span class="habit-days" role="img"
+    aria-label="Últimos 7 dias: ${doneDays} de 7 feitos">${days.map((day) =>
+      raw(
+        `<svg viewBox="0 0 18 11" aria-hidden="true"><path class="is-${day.state}" d="M1.5 10a7.5 7.5 0 0 1 15 0z"/></svg>`,
+      ),
+    )}</span>${extraSub ? h`<span class="habit-sub">${extraSub}</span>` : ''}${
+      stats.streak >= 2
+        ? h`<span class="habit-streak">${habitMilestone(stats.streak) || `${stats.streak} dias seguidos`}</span>`
         : ''
-    }</span><span
-      class="habit-sub">${canCheck && stats.goalMet ? h`${icon('sparkles', 13)}Meta da semana cumprida · ` : ''}${sub}</span>${
-        stats.streak >= 2
-          ? h`<span
-      class="habit-streak">${stats.streak} dias seguidos</span>`
-          : ''
-      }</div>
+    }${
+      restNote
+        ? h`<span class="habit-rest-note"><span class="habit-rest-dot" aria-hidden="true"></span>${restNote}</span>`
+        : ''
+    }${
+      challenge
+        ? challenge.ended
+          ? h`<span class="habit-sub habit-challenge-line is-ended">O desafio de ${challenge.total} dias acabou. Toque para escolher o que fazer.</span>`
+          : h`<span class="habit-sub habit-challenge-line">Desafio: dia ${challenge.day} de ${challenge.total}</span>`
+        : ''
+    }${note ? h`<span class="habit-sub habit-note-line">${icon('note', 13)}${note}</span>` : ''}`;
+  return h`<li class="habit-row habit-line${kind === 'count' ? ' is-count' : ''}${water ? ' is-water' : ''}${done ? ' is-done' : ''}${pending ? ' is-pending' : ''}${canCheck ? '' : ' is-off'}"
+    data-habit-id="${habit.id}" style="--hc:${color}">
+    <span class="habit-line-icon" aria-hidden="true">${icon(habitIconKey(habit), 20)}</span>
     ${
       saved
-        ? h`<div class="habit-row-controls">${
-            status === 'active'
-              ? h`<button type="button" class="ibtn habit-week-toggle" data-action="habit-week-toggle"
-            data-id="${habit.id}" aria-expanded="${weekOpen}" aria-controls="habit-week-${habit.id}"
-            aria-label="${weekOpen ? 'Esconder' : 'Ver'} a semana de ${habit.name}">${icon('chevDown', 18)}</button>`
-              : ''
-          }<details class="habit-menu">
-            <summary class="ibtn habit-menu-trigger" aria-label="Mais opções para ${habit.name}">${icon('more', 18)}</summary>
-            <div class="habit-menu-panel" role="group" aria-label="Ações de ${habit.name}">
-              <button type="button" class="habit-menu-item" data-action="habit-edit-open"
-                data-id="${habit.id}">${icon('pencil', 16)}Editar</button>${
-                  status === 'active' && dayOn && !done
-                    ? h`<button type="button" class="habit-menu-item" data-action="habit-skip" data-id="${habit.id}"
-                aria-pressed="${skipped}">${icon(skipped ? 'undo' : 'chevRight', 16)}${skipped ? 'Desfazer pulo' : 'Pular hoje'}</button>`
-                    : ''
-                }<button type="button" class="habit-menu-item" data-action="habit-toggle-pause"
-                data-id="${habit.id}">${icon(status === 'active' ? 'pause' : 'play', 16)}${status === 'active' ? 'Pausar' : 'Retomar'}</button><button
-                type="button" class="habit-menu-item" data-action="habit-history-open"
-                data-id="${habit.id}">${icon('calendarCheck', 16)}Ver histórico</button>${
-                  orderList.length > 1
-                    ? h`<button type="button" class="habit-menu-item" data-action="habit-move" data-dir="-1"
-                data-id="${habit.id}" ${orderIndex <= 0 ? raw('disabled') : ''}>${icon('arrowUp', 16)}Mover para cima</button><button
-                type="button" class="habit-menu-item" data-action="habit-move" data-dir="1"
-                data-id="${habit.id}" ${orderIndex < 0 || orderIndex >= orderList.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 16)}Mover para baixo</button>`
-                    : ''
-                }<hr class="habit-menu-sep" aria-hidden="true"><button type="button" class="habit-menu-item"
-                data-action="habit-archive" data-id="${habit.id}">${icon('archive', 16)}Arquivar</button><button
-                type="button" class="habit-menu-item is-danger" data-action="habit-delete"
-                data-id="${habit.id}">${icon('trash', 16)}Excluir</button>
-            </div>
-          </details></div>`
-        : ''
+        ? h`<button type="button" class="habit-main habit-main-open" data-action="habit-detail-open"
+      data-id="${habit.id}" aria-label="${habit.name}: abrir a ficha, anotar e ver as opções">${mainContent}</button>`
+        : h`<div class="habit-main">${mainContent}</div>`
     }
     ${
-      water && status === 'active'
-        ? h`<div class="habit-water-panel" aria-label="Acompanhamento de água">
-          <div class="habit-water-progress-row">
-            <progress value="${Math.min(waterTotal, waterTarget)}" max="${waterTarget}"
-              aria-label="Progresso da meta diária de água"></progress>
-            <span class="water-tracker-pct" aria-live="polite">${waterPercent}%</span>
-          </div>
-          ${waterQuickControls(habit, { compact: true })}
-        </div>`
-        : ''
+      kind === 'count' && !done
+        ? h`<button type="button" class="habit-mark habit-count-add" data-action="habit-count-add"
+      data-id="${habit.id}" aria-label="Somar 1 em ${habit.name} (${amount} de ${amountTarget})"
+      ${canCheck ? '' : raw('disabled')}>+1</button>`
+        : h`<button type="button" class="habit-mark${done ? ' is-done' : ''}" data-action="habit-check" data-id="${habit.id}"
+      aria-pressed="${String(done)}" aria-label="${circleLabel}" ${canCheck ? '' : raw('disabled')}>${icon('fillCheck', 20)}</button>`
     }
-    <div class="habit-week-summary"><progress value="${Math.min(stats.completedThisWeek, target || 0)}" max="${target || 1}"
-      aria-label="Progresso de ${habit.name} nesta semana"></progress><span>${stats.completedThisWeek} de ${target} na semana</span>${
-        saved && skipped && status === 'active' && dayOn && !done
-          ? h`<button type="button" class="btn sm ghost habit-inline-action" data-action="habit-skip"
-        data-id="${habit.id}">${icon('undo', 14)}Desfazer pulo</button>`
-          : saved && status === 'paused'
-            ? h`<button type="button" class="btn sm ghost habit-inline-action" data-action="habit-toggle-pause"
-        data-id="${habit.id}">${icon('play', 14)}Retomar</button>`
-            : ''
-      }</div>
+    ${
+      saved && skipped && status === 'active' && dayOn && !done
+        ? h`<button type="button" class="btn sm ghost habit-inline-action" data-action="habit-skip"
+      data-id="${habit.id}">${icon('undo', 14)}Desfazer pulo</button>`
+        : saved && status === 'paused'
+          ? h`<button type="button" class="btn sm ghost habit-inline-action" data-action="habit-toggle-pause"
+      data-id="${habit.id}">${icon('play', 14)}Retomar</button>`
+          : ''
+    }
     ${
       weekOpen
         ? h`<div class="habit-week" id="habit-week-${habit.id}" role="group"
@@ -414,6 +475,18 @@ export function habitRow(habit) {
         : ''
     }
   </li>`;
+}
+
+export const avoidLabel = (days) => (days === 1 ? '1 dia sem' : `${days.toLocaleString('pt-BR')} dias sem`);
+
+// Últimos 7 dias (o último é hoje): cheio quando feito, contorno na cor quando é hoje e ainda falta.
+function habitLastSevenDays(habit) {
+  const currentDay = today();
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = addDays(currentDay, index - 6);
+    const done = habitCompletedFor(habit, day);
+    return { day, state: done ? 'on' : day === currentDay ? 'today' : 'off' };
+  });
 }
 export function habitManageRow(habit) {
   const status = habit.status || 'active';
@@ -461,7 +534,7 @@ export function habitManagementRow(habit) {
             data-id="${habit.id}">${icon('calendarCheck', 16)}Ver histórico</button>
           <hr class="habit-menu-sep" aria-hidden="true">
           <button type="button" class="habit-menu-item" data-action="habit-archive"
-            data-id="${habit.id}">${icon('archive', 16)}Arquivar</button>
+            data-id="${habit.id}">${icon('archive', 16)}Encerrar</button>
           <button type="button" class="habit-menu-item is-danger" data-action="habit-delete"
             data-id="${habit.id}">${icon('trash', 16)}Excluir</button>
         </div>
@@ -495,12 +568,18 @@ export function viewHabits() {
     habitMonthlyHistory,
     habitYearHeat,
     habitWaterTracker,
+    habitBodyCard,
     waterSummary,
     preserveCopyTerms,
     habitColor,
     habitIconKey,
     habitDaysLabel,
     renderHabitsTemplate,
+    cyclePhaseIdeas: (suggestions) => {
+      const phase = cyclePhasesOutside()?.phaseOf(today());
+      const ideas = phase ? phaseHabitIdeas(phase.key, suggestions) : null;
+      return ideas ? { ...ideas, label: phase.label } : null;
+    },
   });
 }
 

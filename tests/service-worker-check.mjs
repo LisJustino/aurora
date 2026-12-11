@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
+import { buildVersion, stampServiceWorker } from '../scripts/service-worker-version.mjs';
 
 const source = await readFile(new URL('../service-worker.js', import.meta.url), 'utf8');
 const handlers = new Map();
@@ -156,7 +159,32 @@ assert.equal(await dispatchFetch(request('/ajustes/dados', 'navigate')), htmlRes
 stored.delete('https://aurora.test/index.html');
 assert.equal(await dispatchFetch(request('/pages/inicio.html', 'navigate')), offlineResponse, 'uncached offline routes should show the branded offline page');
 
-assert.match(source, /aurora-static-v15/);
+assert.match(source, /^const CACHE_NAME = 'aurora-static-v16';$/m);
+
+// Cada build com conteúdo novo precisa publicar um service worker diferente.
+const buildDir = await mkdtemp(join(tmpdir(), 'aurora-sw-'));
+try {
+  await mkdir(join(buildDir, 'assets'));
+  await writeFile(join(buildDir, 'index.html'), '<html></html>');
+  await writeFile(join(buildDir, 'assets', 'main-a.js'), 'console.log(1)');
+  await writeFile(join(buildDir, 'service-worker.js'), 'ignorado');
+  const firstVersion = await buildVersion(buildDir, source);
+  assert.match(firstVersion, /^[a-f0-9]{12}$/);
+  assert.equal(await buildVersion(buildDir, source), firstVersion, 'the same build must keep the same worker version');
+  await writeFile(join(buildDir, 'service-worker.js'), 'outro conteúdo');
+  assert.equal(await buildVersion(buildDir, source), firstVersion, 'the published worker itself must not change the version');
+  await writeFile(join(buildDir, 'assets', 'main-a.js'), 'console.log(2)');
+  const secondVersion = await buildVersion(buildDir, source);
+  assert.notEqual(secondVersion, firstVersion, 'a new deploy must change the worker version');
+  const stamped = stampServiceWorker(source, firstVersion);
+  assert.match(stamped, new RegExp(`^const CACHE_NAME = 'aurora-static-v16-${firstVersion}';$`, 'm'));
+  assert.equal(stamped.replace(`-${firstVersion}'`, "'"), source, 'stamping must only change the cache name');
+  assert.notEqual(stampServiceWorker(source, secondVersion), stamped);
+  assert.throws(() => stampServiceWorker(source, 'x/../y'));
+  assert.throws(() => stampServiceWorker('const outro = 1;', firstVersion));
+} finally {
+  await rm(buildDir, { recursive: true, force: true });
+}
 assert.match(source, /APP_SHELL_ASSET/);
 assert.match(source, /APP_ROUTE/);
 assert.match(source, /APP_DOCUMENT/);

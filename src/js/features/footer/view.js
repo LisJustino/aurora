@@ -44,7 +44,7 @@ export function renderFaqList({ includeSuggestion = true } = {}) {
           <details>
             <summary>Como posso apagar meus dados?<span class="footer-faq-disclosure"
               aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Inicie a exclusão permanente da conta em Ajustes → Meu perfil. Itens excluídos recentemente podem ser recuperados em Ajustes → Dados e recuperação.</p>
+            <p>Para apagar a conta de vez, vá em Ajustes → Privacidade e dados. Os itens que você apagou há pouco ficam na lixeira, no mesmo lugar.</p>
           </details>
 ${
   includeSuggestion

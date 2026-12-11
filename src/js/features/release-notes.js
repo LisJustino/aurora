@@ -1,103 +1,141 @@
-export const CURATED_RELEASE = Object.freeze({
-  id: '2026-12-05',
-  dateLabel: '5 de dezembro',
-  title: 'O que há de novo no Aurora',
-  intro: 'Corrigimos a fatura do cartão e deixamos Finanças mais simples.',
-  items: Object.freeze([
-    Object.freeze({
-      icon: 'wallet',
-      badge: 'Correção',
-      tone: 'fix',
-      title: 'Fatura fechada separada da aberta',
-      description:
-        'A fatura fechada continua aparecendo até ser paga, e a projeção, o calendário e o pagamento usam o mesmo valor. Assinaturas futuras não consomem mais o limite. A Visão geral ficou mais curta, Movimentações guarda os filtros em Filtrar e o cadastro em lista fica dentro de Lançamento.',
-    }),
-    Object.freeze({
-      icon: 'wallet',
-      badge: 'Correção',
-      tone: 'fix',
-      title: 'Cartão: limite e fatura corrigidos',
-      description:
-        'Compras e parcelas agora consomem o limite mesmo quando o cartão já começou com um valor usado. Se o seu cartão foi cadastrado assim, edite-o e confira a dívida atual. Em cartões só com vencimento, compras feitas depois dele vão para a próxima fatura.',
-    }),
-    Object.freeze({
-      icon: 'wallet',
-      badge: 'Novidade',
-      tone: 'new',
-      title: 'Movimentações separando pendentes e pagos + captura rápida no Início',
-      description:
-        'O que já foi pago ou recebido desce automaticamente para uma seção própria, sem se misturar com o que ainda falta pagar. No Início, você também pode digitar gastos como “mercado 85,50” direto na barra rápida.',
-    }),
-    Object.freeze({
-      icon: 'heart',
-      badge: 'Novidade',
-      tone: 'new',
-      title: 'Ciclo livre em Áreas e menu e calendários unificados',
-      description:
-        'Qualquer pessoa pode ativar o Ciclo em Áreas e menu (mantendo o consentimento de privacidade). Planejar, Finanças, Hábitos e Ciclo agora compartilham calendários limpos em duas colunas.',
-    }),
-    Object.freeze({
-      icon: 'note',
-      badge: 'Melhoria',
-      tone: 'improvement',
-      title: 'Listas renovadas em Planejar e Hábitos mais leves',
-      description:
-        'Comece Listas com 10 modelos prontos e aproveite a tela de Hábitos sem botões duplicados, com criação guiada e catálogo de sugestões mais organizado.',
-    }),
-    Object.freeze({
-      icon: 'check',
-      badge: 'Correção',
-      tone: 'fix',
-      title: 'Sincronização mais segura e navegação mais rápida',
-      description:
-        'Suas alterações não somem se a conexão oscilar, o arraste de itens não fica preso ao alternar de janela e o carregamento das telas ficou mais leve.',
-    }),
-  ]),
-});
+// Novidades: ao abrir o app, a pessoa vê numa janela só tudo o que saiu desde a última vez que viu
+// as novidades (o histórico fica em release-history.js; o commit do dia com "Novidades no Aurora:" também entra).
+import { RELEASE_HISTORY } from './release-history.js';
 
-const rawMetadata = typeof __AURORA_RELEASE_METADATA__ === 'undefined' ? null : __AURORA_RELEASE_METADATA__;
+const TITLE = 'O que há de novo no Aurora';
+// Quem ficou muito tempo fora vê as mudanças mais novas primeiro, até este tanto de itens.
+export const MAX_PENDING_ITEMS = 12;
 
-function explicitReleaseFromMetadata(metadata) {
-  if (!metadata || typeof metadata !== 'object' || !metadata.id) return null;
-  if (Array.isArray(metadata.items) && metadata.items.length > 0) {
-    return {
-      id: metadata.id,
-      dateLabel: metadata.dateLabel || '',
-      title: metadata.title || 'O que há de novo no Aurora',
-      intro: metadata.intro || 'Veja as melhorias mais recentes desta atualização.',
-      items: metadata.items.map((item) => ({
-        icon: item.icon || 'sparkles',
-        badge: item.badge || 'Novidade',
-        tone: item.tone || 'new',
-        title: item.title,
-        description: item.description || '',
-      })),
-    };
-  }
-  return null;
+const MONTHS = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+// Dia no horário de Brasília (a hora da entrega pode passar da meia-noite em UTC).
+function dateLabelFor(time) {
+  if (!Number.isFinite(time)) return '';
+  const brasilia = new Date(time - 3 * 60 * 60 * 1000);
+  return `${brasilia.getUTCDate()} de ${MONTHS[brasilia.getUTCMonth()]}`;
 }
 
-const activeRelease = explicitReleaseFromMetadata(rawMetadata) || CURATED_RELEASE;
-
-export const RELEASE_VERSION = activeRelease.id;
-
-export function getReleaseNotes(version = RELEASE_VERSION) {
-  if (version !== activeRelease.id || !activeRelease.items.length) return null;
+function normalizeItem(item) {
   return {
-    dateLabel: activeRelease.dateLabel,
-    title: activeRelease.title,
-    intro: activeRelease.intro,
-    items: activeRelease.items.map((item) => ({ ...item })),
+    icon: item.icon || (item.tone === 'fix' ? 'check' : 'sparkles'),
+    badge: item.badge || 'Novidade',
+    tone: item.tone || 'new',
+    title: item.title,
+    description: item.description || '',
   };
 }
 
-export function shouldShowReleaseNotes(settings, version = RELEASE_VERSION) {
-  if (!getReleaseNotes(version)) return false;
-  return settings?.prefs?.releaseNotesSeen !== version;
+function normalizeRelease(release) {
+  if (!release?.id || !Array.isArray(release.items) || !release.items.length) return null;
+  const parsed = Date.parse(release.at || release.date || '');
+  // Sem data (build antigo), o lançamento conta como o mais novo.
+  const time = Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+  return {
+    id: String(release.id),
+    time,
+    dateLabel: release.dateLabel || dateLabelFor(time),
+    intro: release.intro || 'Veja o que mudou no Aurora desde a última atualização.',
+    items: release.items.filter((item) => item?.title).map(normalizeItem),
+  };
 }
 
-export function markReleaseNotesSeen(settings, version = RELEASE_VERSION) {
-  if (!getReleaseNotes(version) || !settings?.prefs || typeof settings.prefs !== 'object') return false;
-  settings.prefs.releaseNotesSeen = version;
+const rawMetadata = typeof __AURORA_RELEASE_METADATA__ === 'undefined' ? null : __AURORA_RELEASE_METADATA__;
+
+function buildReleases(metadata) {
+  const list = RELEASE_HISTORY.map(normalizeRelease).filter(Boolean);
+  const fromCommit = normalizeRelease(metadata);
+  if (fromCommit && !list.some((release) => release.id === fromCommit.id)) list.push(fromCommit);
+  return list.sort((a, b) => a.time - b.time);
+}
+
+const RELEASES = buildReleases(rawMetadata);
+const LATEST = RELEASES[RELEASES.length - 1] || null;
+
+export const CURATED_RELEASE = RELEASE_HISTORY[0];
+export const RELEASE_VERSION = LATEST?.id || '';
+
+// A última entrega, como aparece na Ajuda.
+export function getReleaseNotes(version = RELEASE_VERSION) {
+  const release = RELEASES.find((item) => item.id === version);
+  if (!release) return null;
+  return {
+    dateLabel: release.dateLabel,
+    title: TITLE,
+    intro: release.intro,
+    items: release.items.map((item) => ({ ...item })),
+  };
+}
+
+// Até quando a pessoa já viu. Vale a hora atual da última novidade vista (pelo id), para que
+// mudar a hora de uma entrega no histórico não esconda nem repita novidades; a data guardada
+// só vale quando o id não está mais no histórico. Contas antigas só guardavam o id.
+function seenTime(prefs) {
+  const known = RELEASES.find((release) => release.id === prefs?.releaseNotesSeen);
+  if (known && known.time !== Number.MAX_SAFE_INTEGER) return known.time;
+  const at = Date.parse(prefs?.releaseNotesSeenAt || '');
+  if (Number.isFinite(at)) return at;
+  return known ? known.time : null;
+}
+
+// Entregas ainda não vistas, da mais nova para a mais antiga. Sem nada guardado, só a última.
+export function pendingReleases(settings) {
+  if (!LATEST) return [];
+  const seen = seenTime(settings?.prefs);
+  if (seen === null) return settings?.prefs?.releaseNotesSeen === LATEST.id ? [] : [LATEST];
+  return RELEASES.filter((release) => release.time > seen).reverse();
+}
+
+// Tudo o que mudou desde a última visita, numa janela só, separado por dia de entrega.
+export function getPendingReleaseNotes(settings) {
+  const releases = pendingReleases(settings);
+  if (!releases.length) return null;
+  let room = MAX_PENDING_ITEMS;
+  let hidden = 0;
+  const groups = [];
+  for (const release of releases) {
+    const items = release.items.slice(0, Math.max(0, room));
+    hidden += release.items.length - items.length;
+    room -= items.length;
+    if (!items.length) continue;
+    // Entregas do mesmo dia ficam juntas, embaixo de uma data só.
+    const sameDay = groups.find((group) => group.dateLabel === release.dateLabel);
+    if (sameDay) sameDay.items.push(...items.map((item) => ({ ...item })));
+    else groups.push({ id: release.id, dateLabel: release.dateLabel, items: items.map((item) => ({ ...item })) });
+  }
+  const total = releases.reduce((sum, release) => sum + release.items.length, 0);
+  return {
+    title: TITLE,
+    intro:
+      releases.length > 1
+        ? `Tudo o que mudou desde a sua última visita: ${total} ${total === 1 ? 'mudança' : 'mudanças'}, da mais nova para a mais antiga.`
+        : releases[0].intro,
+    groups,
+    total,
+    hidden,
+  };
+}
+
+export function shouldShowReleaseNotes(settings) {
+  return pendingReleases(settings).length > 0;
+}
+
+export function markReleaseNotesSeen(settings) {
+  if (!LATEST || !settings?.prefs || typeof settings.prefs !== 'object') return false;
+  settings.prefs.releaseNotesSeen = LATEST.id;
+  const time = LATEST.time === Number.MAX_SAFE_INTEGER ? Date.now() : LATEST.time;
+  settings.prefs.releaseNotesSeenAt = new Date(time).toISOString();
   return true;
 }

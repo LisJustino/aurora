@@ -195,3 +195,248 @@ body:has(#app > .app-skeleton) { overflow: hidden; }
 @media (max-height: 420px) {
   .account-loading-content { gap: var(--space-4); }
 }
+
+/* Início com sessão salva: a estrutura da tela aparece na hora, antes dos dados chegarem.
+   Só formas neutras; nenhum dado da conta é guardado no aparelho para montar esta tela. */
+.app-skeleton.home-skeleton {
+  display: flex;
+  flex-direction: column;
+  place-items: stretch;
+  padding: 0;
+}
+.home-skeleton-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: content-box;
+  min-height: var(--space-9);
+  padding: env(safe-area-inset-top, 0px) var(--gut-r) 0 var(--gut-l);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-strong);
+}
+.home-skeleton-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--loading-ink);
+}
+.home-skeleton-brand img {
+  display: block;
+  width: 36px;
+  height: 36px;
+}
+.home-skeleton-brand .wordmark { font-size: var(--text-base); }
+.home-skeleton-add { display: none; }
+.home-skeleton-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.home-skeleton-actions .skeleton {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.home-skeleton-page {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+  padding: var(--space-4) var(--gut-r) 0 var(--gut-l);
+}
+.home-skeleton-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.home-skeleton-head-copy {
+  display: grid;
+  flex: 1;
+  gap: var(--space-3);
+}
+.home-skeleton-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.home-skeleton-kicker { width: 38%; height: 12px; }
+.home-skeleton-title {
+  width: 72%;
+  height: 30px;
+  border-radius: var(--r-control);
+}
+.home-skeleton-sun { justify-items: center; }
+.home-skeleton-arc {
+  width: 132px;
+  height: 66px;
+  border-radius: 66px 66px 0 0;
+}
+.home-skeleton-section {
+  width: 22%;
+  height: 16px;
+  margin-top: var(--space-2);
+}
+.home-skeleton-list { gap: var(--space-4); }
+.home-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.home-skeleton-check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.home-skeleton-nav {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-half);
+  padding: var(--space-1) max(var(--space-2), env(safe-area-inset-right, 0px))
+    calc(var(--space-1) + env(safe-area-inset-bottom, 0px)) max(var(--space-2), env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--surface-strong);
+}
+.home-skeleton-tab {
+  display: grid;
+  min-height: var(--control-lg);
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+}
+.home-skeleton-tab .skeleton:first-child {
+  width: 36px;
+  height: 26px;
+}
+.home-skeleton-tab .skeleton:last-child {
+  width: 40px;
+  height: 8px;
+}
+
+/* Mesmo cartão e mesmo pulso do esboço de dentro do app, para a troca não mudar o visual. */
+.home-skeleton .skeleton-card {
+  gap: 12px;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--screen-card-radius, 24px);
+  box-shadow: var(--screen-card-shadow, 0 1px 2px rgb(46 26 19 / 5%), 0 12px 30px -24px rgb(46 26 19 / 35%));
+}
+:root[data-theme="dark"] .home-skeleton .skeleton-card {
+  box-shadow: var(--screen-card-shadow, 0 1px 2px rgb(0 0 0 / 25%));
+}
+.home-skeleton .skeleton { animation: home-skeleton-pulse 1.6s ease-in-out infinite; }
+.home-skeleton .skeleton::after { display: none; }
+@keyframes home-skeleton-pulse {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-skeleton .skeleton { animation: none; }
+}
+:root[data-motion="reduce"] .home-skeleton .skeleton { animation: none; }
+
+/* No computador: menu lateral com logo, "+ Adicionar" e abas, e o Início numa coluna central. */
+@media (width >= 900px) {
+  .app-skeleton.home-skeleton {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .home-skeleton-top {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 36px;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 24px 14px 16px;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .home-skeleton-brand {
+    min-height: 48px;
+    padding: 0 14px;
+  }
+  .home-skeleton-brand .wordmark { font-size: var(--text-xl); }
+  .home-skeleton-avatar { display: none; }
+  .home-skeleton-add {
+    display: block;
+    width: 100%;
+    height: 48px;
+    border-radius: 14px;
+  }
+  .home-skeleton-actions {
+    margin-top: auto;
+    padding: 12px 6px 0;
+  }
+  .home-skeleton-page {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: calc(44rem + 2 * clamp(20px, 4vw, 52px));
+    padding: clamp(var(--space-6), 3vw, var(--space-7)) clamp(20px, 4vw, 52px) 0;
+  }
+  .home-skeleton-nav {
+    top: 196px;
+    right: auto;
+    bottom: auto;
+    left: 14px;
+    display: flex;
+    width: 212px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+    border-top: 0;
+    background: none;
+  }
+  .home-skeleton-tab {
+    display: flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 0 14px;
+  }
+  .home-skeleton-tab .skeleton:first-child {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+  }
+  .home-skeleton-tab .skeleton:last-child {
+    width: 88px;
+    height: 12px;
+  }
+}
+
+/* Aviso de carga lenta por cima do esqueleto (aparece depois de 10 segundos). */
+.app-slow-note {
+  position: fixed;
+  inset: auto var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-6));
+  z-index: 10;
+  margin: 0 auto;
+  max-width: 28rem;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-group);
+  background: var(--surface-strong);
+  box-shadow: var(--elev-1);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  text-align: center;
+}
+
+/* Abertura travada: o aviso de demora traz o botão de tentar de novo, com 44 px para o toque. */
+.app-slow-note { display: grid; gap: var(--space-3); justify-items: center; }
+.app-slow-note [data-slow-load-retry],
+.account-loading-content [data-slow-load-retry] { min-height: var(--control-md, 44px); min-width: 44px; }

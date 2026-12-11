@@ -50,14 +50,12 @@ import {
   statementDuplicateStatus,
 } from '../src/js/features/finance/statement.js';
 import {
-  AREA_GUIDES,
-  AREA_GUIDE_IDS,
   FINANCE_PRIVACY_NOTICE,
   isValidAreaTutorialsSeen,
   normalizeAreaTutorialsSeen,
 } from '../src/js/features/area-guides.js';
 
-import { LOOK_DEFAULT, PALETTES, darkenFor, hexOk, lum, normalizePaletteId, normalizeTextScale, paletteColors } from '../src/js/features/appearance/palettes.js';
+import { DARK_BG, DARK_ON_ACCENT, LOOK_DEFAULT, PALETTES, darkAccentColor, darkAccentFor, darkenFor, hexOk, lum, normalizePaletteId, normalizeTextScale, normalizeThemeId, paletteColors } from '../src/js/features/appearance/palettes.js';
 import { renderPublicHeader } from '../src/js/features/appearance/public-controls.js';
 import { nextDue } from '../src/js/features/planning/recurrence.js';
 import { parseQuickDate } from '../src/js/features/planning/quick-date.js';
@@ -138,7 +136,7 @@ import {
 } from '../src/js/features/profile/model.js';
 import { isProfileAvatarImageData, PROFILE_AVATAR_MAX_BYTES } from '../src/js/features/profile/avatar-image.js';
 import { canAccessCycle } from '../src/js/features/cycle/access.js';
-import { isLikelyQuickFinanceCapture } from '../src/js/features/finance/quick-entry.js';
+import { isLikelyQuickFinanceCapture, quickFinanceKnownWords } from '../src/js/features/finance/quick-entry.js';
 import { habitCreatedOn, habitStartedOnOrBefore, isValidHabitCreatedAt } from '../src/js/features/habits/dates.js';
 import {
   defaultHomeLayout,
@@ -339,8 +337,9 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
 
   if (!pastEstimate.includes('Data estimada já passou')
     || !pastEstimate.includes('A data estimada já passou.')
-    || pastEstimate.includes('Próximo início estimado')
-    || !futureEstimate.includes('Próximo início estimado')
+    || pastEstimate.includes('Próxima menstruação')
+    || !futureEstimate.includes('Próxima menstruação')
+    || !futureEstimate.includes('Não servem como método para evitar gravidez.')
     || futureEstimate.includes('Data estimada já passou')
     || pastEstimate.includes('Mais registrados nos últimos 90 dias')
     || !pastEstimate.includes('cramps')) {
@@ -479,7 +478,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     taskRow: () => '',
   };
   const html = flatHtml(renderHomeView(model, renderers).s);
-  const todayIndex = html.indexOf('class="home-today-card"');
+  const todayIndex = html.indexOf('class="card home-today-card"');
   const habitsIndex = html.indexOf('HABITS');
   // O resumo só aparece quando o bloco Hoje está oculto, sem repetir os números dos sóis.
   const withoutToday = (blockId) => blockId !== 'today';
@@ -597,8 +596,10 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: journeyTask } },
     overdue: [journeyTask],
   }, renderers).s);
-  if (!journeyHtml.includes('aria-labelledby="home-journey-title"')
-    || !journeyHtml.includes('id="home-journey-title">Seu dia em movimento</h2>')
+  // A próxima tarefa fica dentro do cartão do sol, com "Feito" (sai o bloco "Seu dia em movimento").
+  if (journeyHtml.includes('Seu dia em movimento')
+    || !journeyHtml.includes('class="home-next is-overdue"')
+    || !journeyHtml.includes('class="home-next-done" data-action="toggle"')
     || !journeyHtml.includes('data-action="edit-task"')
     || !journeyHtml.includes('data-id="journey-task"')
     || !journeyHtml.includes('Marcar consulta de rotina')
@@ -611,7 +612,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: null } },
     pendingCalendarEvents: [{ title: 'Consulta de rotina' }],
   }, renderers).s);
-  if (!eventJourneyHtml.includes('class="home-journey-action" href="/planejar"')
+  if (!eventJourneyHtml.includes('class="home-next" href="/planejar"')
     || !eventJourneyHtml.includes('Consulta de rotina')) {
     throw new Error('Sem tarefa, a jornada deve usar somente o primeiro compromisso pendente.');
   }
@@ -622,8 +623,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     pendingCalendarEvents: [],
     inbox: [{ id: 'inbox-task', title: 'Tarefa sem prazo' }],
   }, renderers).s;
-  if (noJourneyActionHtml.includes('class="home-journey"')
-    || noJourneyActionHtml.includes('class="home-journey-action"')
+  if (noJourneyActionHtml.includes('class="home-next')
     || noJourneyActionHtml.includes('Tarefa sem prazo')) {
     throw new Error('A jornada não deve inventar um próximo passo a partir de tarefas sem prazo.');
   }
@@ -646,8 +646,8 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     overdue: [journeyTask],
     showHomeBlock: (blockId) => blockId !== 'today',
   }, renderers).s;
-  if (hiddenJourneyHtml.includes('class="home-journey"')) {
-    throw new Error('A jornada deve respeitar a visibilidade do bloco Hoje.');
+  if (!hiddenJourneyHtml.includes('class="home-next is-overdue"')) {
+    throw new Error('A próxima tarefa fica no cartão do sol mesmo com o bloco Hoje oculto.');
   }
   if (emptyArgs?.[0] !== 'Seu Início começa aqui'
     || emptyArgs[2] !== ''
@@ -741,6 +741,14 @@ test('falha ao carregar dados oferece tentar novamente e sair', () => {
     || !continuation.includes('showAccountDataLoadError(root, error, user)')) {
     throw new Error('A falha de carga precisa oferecer ações recuperáveis e ser conectada ao catch.');
   }
+  if (!screen.includes("window.addEventListener('online', retryWhenOnline)")
+    || screen.includes('Nenhum dado local foi usado como substituto')
+    || screen.includes('error.message')) {
+    throw new Error('Sem internet, a tela deve falar simples e tentar de novo sozinha quando a conexão voltar.');
+  }
+  if (!continuation.includes('setTimeout(() => showSlowLoadingNotice(root), SLOW_LOAD_NOTICE_MS)')) {
+    throw new Error('Uma carga demorada precisa avisar o que está acontecendo.');
+  }
 });
 
 test('indicador só aparece durante a gravação ou quando requer atenção', () => {
@@ -752,7 +760,7 @@ test('indicador só aparece durante a gravação ou quando requer atenção', ()
     || !source.includes('Salvando alterações…')
     || !source.includes('Não foi possível sincronizar.')
     || !source.includes('Sua conta mudou em outro dispositivo')
-    || !source.includes('Sem internet. Tudo fica salvo aqui.')
+    || !source.includes('Sem internet. O que você mudar fica guardado enquanto o Aurora estiver aberto.')
     || !source.includes('Alterações feitas offline não serão salvas')
     || !source.includes('class="sync-status"')
     || source.includes('persistenceNotice()')
@@ -777,7 +785,7 @@ test('landing conta um dia, prioriza o cadastro e não oferece demonstração', 
   if (documentStub.title !== landingTitle) throw new Error('A landing deve atualizar o título da aba.');
   const entryHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const expectedContent = [
-    'Do primeiro café',
+    'Do amanhecer',
     'à última luz.',
     'Criar minha conta grátis',
     'Grátis e sem cartão.',
@@ -826,7 +834,7 @@ test('landing conta um dia, prioriza o cadastro e não oferece demonstração', 
     || (markup.match(/name="landing-faq"/g) || []).length !== 3) {
     throw new Error('A landing deve ter quatro telas de exemplo e três perguntas.');
   }
-  if (!markup.includes('data-day-action="add"') || !markup.includes('data-day-action="coffee"')
+  if (!markup.includes('data-day-action="add"') || !markup.includes('data-day-action="bakery"')
     || !markup.includes('data-day-action="water"') || !markup.includes('data-day-action="habit"')) {
     throw new Error('Os celulares da landing devem ter as ações de exemplo.');
   }
@@ -864,11 +872,12 @@ test('landing conta um dia, prioriza o cadastro e não oferece demonstração', 
   }
 });
 
-test('cabeçalho de autenticação compartilha navegação e ação principal da landing', () => {
+test('cabeçalho de autenticação compartilha navegação da landing, com Criar conta em contorno', () => {
   const markup = renderPublicHeader({ authMode: 'login' });
   if (!markup.includes('href="/#faq">Perguntas</a>')
     || markup.includes('data-landing-clock')
-    || !/class="btn primary public-account-action[^"]*"\s+data-account-mode="signup"/.test(markup)
+    || !/class="btn\s+public-account-action[^"]*"\s+data-account-mode="signup"/.test(markup)
+    || /class="btn primary public-account-action/.test(markup)
     || !markup.includes('data-public-control="theme-cycle"')) {
     throw new Error('O cabeçalho de autenticação deve manter navegação, CTA e controle de tema da landing.');
   }
@@ -1117,32 +1126,10 @@ test('catálogo de ícones mantém estilo, acessibilidade e entradas válidas', 
   ok(invalidSizeRejected, 'tamanhos inválidos precisam falhar explicitamente');
 });
 
-test('orientações cobrem as telas e esclarecem a privacidade financeira', () => {
-  const routes = ['inicio', 'planejar', 'financas', 'habitos', 'ciclo'];
-  equal(AREA_GUIDE_IDS.join(','), routes.join(','));
-  Object.values(AREA_GUIDES).forEach((guide) => {
-    ok(guide.title);
-    ok(guide.summary);
-    ok(guide.steps.length >= 3);
-    guide.steps.forEach((step) => {
-      ok(step.title);
-      ok(step.text);
-    });
-    ok(Array.isArray(guide.features) && guide.features.length >= 4);
-    guide.features.forEach((feature) => {
-      ok(feature.title);
-      ok(feature.text);
-      ok(feature.where);
-    });
-    ok(Array.isArray(guide.tips) && guide.tips.length >= 2);
-  });
-  equal(Object.hasOwn(AREA_GUIDES, 'config'), false);
-  ok(AREA_GUIDES.financas.steps.some((step) => step.text.includes('manualmente')));
-  ok(AREA_GUIDES.habitos.steps.some((step) => step.text.includes('cada volume em mL') && step.text.includes('automaticamente')));
+test('aviso de privacidade das finanças continua claro', () => {
   ok(FINANCE_PRIVACY_NOTICE.includes('não se conecta a bancos'));
   ok(FINANCE_PRIVACY_NOTICE.includes('nem solicita sua senha bancária'));
   ok(FINANCE_PRIVACY_NOTICE.includes('associados à sua conta Aurora'));
-  ok(AREA_GUIDES.ciclo.note.includes('método contraceptivo'));
 });
 
 test('preferências de tutoriais aceitam rotas conhecidas e mantêm compatibilidade anterior', () => {
@@ -1658,7 +1645,7 @@ test('descarta opções de menu removidas ao normalizar preferências antigas', 
   truthy(isValidMenuOrder(oldOrder));
   truthy(isValidVisibleMenuItems(oldVisibleItems));
   equal(normalizeMenuOrder(oldOrder).join(','), 'inicio,planejar,financas,agua,ciclo,habitos');
-  equal(normalizeVisibleMenuItems(oldVisibleItems).join(','), 'financas,ciclo,habitos,agua');
+  equal(normalizeVisibleMenuItems(oldVisibleItems).join(','), 'financas,habitos,ciclo,agua');
   falsy(isValidMenuOrder([...oldOrder, 'retired']));
   falsy(isValidVisibleMenuItems([...oldVisibleItems, 'retired']));
 });
@@ -2434,11 +2421,16 @@ test('ícone e cor de exibição têm padrão seguro', () => {
 });
 
 test('catálogo de ideias tem ids únicos, ícones e cores válidos', () => {
-  equal(SUGGESTED_HABITS.length, 99);
+  equal(SUGGESTED_HABITS.length, 76);
   equal(new Set(SUGGESTED_HABITS.map((item) => item.id)).size, SUGGESTED_HABITS.length);
-  for (const id of ['water', 'reading', 'training', 'pause', 'dental-care', 'active-break', 'study', 'connect', 'mindful-meal', 'make-bed', 'five-minute-tidy', 'plan-rest', 'walk-with-dog', 'learn-language', 'weekly-reflection', 'try-new-recipe', 'clear-desk', 'weekly-reset', 'wash-face', 'yoga-at-home', 'brain-dump', 'prepare-lunch', 'check-daily-budget']) {
+  for (const id of ['water', 'reading', 'training', 'tidy', 'dental-care', 'active-break', 'study', 'connect', 'mindful-meal', 'make-bed', 'meditate', 'plan-rest', 'walk-with-dog', 'learn-language', 'weekly-reflection', 'try-new-recipe', 'clear-desk', 'weekly-reset', 'skincare', 'yoga-at-home', 'brain-dump', 'cook', 'check-daily-budget']) {
     ok(SUGGESTED_HABITS.some((item) => item.id === id), id);
   }
+  // Ideias quase iguais saíram do catálogo para não repetir sugestões.
+  for (const id of ['pause', 'mindful-minute', 'quiet-time', 'five-minute-tidy', 'wash-face', 'moisturize-skin', 'walk-10-minutes', 'make-a-simple-meal', 'prepare-lunch', 'sit-down-to-eat', 'check-in-with-yourself']) {
+    ok(!SUGGESTED_HABITS.some((item) => item.id === id), `sem repetição: ${id}`);
+  }
+  equal(new Set(SUGGESTED_HABITS.map((item) => item.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())).size, SUGGESTED_HABITS.length);
   ok(SUGGESTED_HABIT_CATEGORIES.some((category) => category.title === 'Cuidados pessoais'));
   ok(SUGGESTED_HABIT_CATEGORIES.some((category) => category.title === 'Cuidados com a mente'));
   ok(SUGGESTED_HABITS.some((item) => item.id === 'skincare' && item.category === 'personal-care'));
@@ -2579,17 +2571,40 @@ test('toda paleta nomeada gera cor de destaque com contraste mínimo 4,5 contra 
   });
 });
 
-test('só existem as cinco cores da marca e as paletas antigas passam para a mais próxima', () => {
-  equal(Object.keys(PALETTES).join(','), 'rose,blush,sage,ocean,plum');
+test('cores prontas da marca e as paletas antigas passam para a mais próxima', () => {
+  equal(
+    Object.keys(PALETTES).join(','),
+    'rose,blush,sage,ocean,plum,terracotta,honey,olive,wine,sand,petrol',
+  );
   equal(PALETTES.rose[2], '#7e4c38');
   equal(normalizePaletteId('coral'), 'blush');
   equal(normalizePaletteId('teal'), 'ocean');
   equal(normalizePaletteId('custom'), 'rose');
+  equal(normalizeThemeId('custom', { custom: '#123456' }), 'custom');
+  equal(normalizeThemeId('custom', { custom: 'azul' }), 'rose');
+  equal(normalizeThemeId('terracotta', {}), 'terracotta');
   equal(normalizePaletteId('qualquer'), 'rose');
   equal(paletteColors('lavender')[1], PALETTES.plum[2]);
   equal(hexOk('#12abEF'), true);
   equal(hexOk('#12abE'), false);
   equal(darkenFor('#000000'), '#000000');
+});
+
+test('cor personalizada fica legível no claro e no escuro', () => {
+  const ratio = (a, b) => {
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  ['#ffd23f', '#ffffff', '#000000', '#1b2a8f', '#e8f0ff', '#7c6cf0', '#3b1f12'].forEach((color) => {
+    const [base, dark] = paletteColors('custom', { custom: color });
+    equal(base, color);
+    ok(ratio(dark, '#ffffff') >= 4.5, `${color} no claro`);
+    const accent = darkAccentColor(darkAccentFor(base));
+    ok(ratio(accent, DARK_BG) >= 4.5, `${color} no escuro`);
+    ok(ratio(accent, DARK_ON_ACCENT) >= 4.5, `${color} texto do botão no escuro`);
+  });
+  // As cores prontas já passam no escuro e não mudam.
+  Object.values(PALETTES).forEach(([, color]) => equal(darkAccentFor(color), color));
 });
 
 test('tamanho do texto parte do celular e aceita o tamanho antigo', () => {
@@ -2637,10 +2652,11 @@ test('foto de perfil aceita apenas imagem JPEG dentro do limite salvo', () => {
   equal(Object.hasOwn(normalizeProfileAppearance({ avatarImage: 'invalid' }), 'avatarImage'), false);
 });
 
-test('Ciclo pode ser ativado livremente por qualquer perfil sem gate de gênero', () => {
+test('Ciclo some só para quem marca Homem; vazio ou outra opção mantém a área', () => {
   equal(canAccessCycle({ sex: '' }), true);
-  equal(canAccessCycle({ sex: 'm' }), true);
+  equal(canAccessCycle({ sex: 'm' }), false);
   equal(canAccessCycle({ sex: 'nb' }), true);
+  equal(canAccessCycle({ sex: 'o' }), true);
   equal(canAccessCycle({ sex: 'n' }), true);
   equal(canAccessCycle({ sex: 'f' }), true);
   equal(canAccessCycle({ sex: '' }, true), true);
@@ -2656,6 +2672,17 @@ test('captura rápida do Início identifica finanças sem falso positivo em tare
   equal(isLikelyQuickFinanceCapture('comprar 2 livros'), false);
   equal(isLikelyQuickFinanceCapture('pagar boleto dia 15'), false);
   equal(isLikelyQuickFinanceCapture('consulta 85,50 #compromisso'), false);
+  // Número inteiro vira gasto só quando a palavra já foi gasto antes ("uber 25").
+  const known = quickFinanceKnownWords({
+    transactions: [{ type: 'out', desc: 'Uber para o trabalho' }, { type: 'in', desc: 'Salário' }],
+    categories: ['Mercado'],
+  });
+  equal(isLikelyQuickFinanceCapture('uber 25', { knownWords: known }), true);
+  equal(isLikelyQuickFinanceCapture('Mercado da esquina 120', { knownWords: known }), true);
+  equal(isLikelyQuickFinanceCapture('uber 25'), false);
+  equal(isLikelyQuickFinanceCapture('salário 4200', { knownWords: known }), false);
+  equal(isLikelyQuickFinanceCapture('uber dia 15', { knownWords: known }), false);
+  equal(isLikelyQuickFinanceCapture('comprar 2 livros', { knownWords: known }), false);
 });
 
 test('captura rápida do Início identifica água sem falso positivo em tarefas', () => {
@@ -2688,12 +2715,23 @@ test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () =>
 
 test('preferências do Início normalizam modos, layouts, atalhos, mensagem e cores', () => {
   equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'invalid'], visible: ['today', 'today', 'invalid'] })), JSON.stringify({
-    order: ['quick', 'notices', 'areas', 'today', 'habits', 'summary'],
-    visible: ['notices', 'areas', 'today'],
+    order: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'today', 'habits', 'summary', 'diary'],
+    visible: ['needs', 'notices', 'areas', 'timeline', 'log', 'today', 'diary'],
   }));
-  // Arranjo salvo depois dos blocos novos respeita o que a pessoa escondeu.
+  // Arranjo salvo antes do diário: o diário entra no fim e visível; o que precisa de você, o dia em horas e o
+  // registro rápido entram no topo e visíveis; o resto respeita o que a pessoa escondeu.
   equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
-    order: ['quick', 'today', 'notices', 'areas', 'habits', 'summary'],
+    order: ['quick', 'needs', 'timeline', 'log', 'today', 'notices', 'areas', 'habits', 'summary', 'diary'],
+    visible: ['needs', 'timeline', 'log', 'today', 'diary'],
+  }));
+  // Arranjo salvo depois do diário respeita o diário escondido.
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
+    visible: ['needs', 'timeline', 'log', 'today'],
+  }));
+  // Arranjo salvo depois dos blocos novos respeita os blocos novos escondidos.
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
     visible: ['today'],
   }));
   equal(JSON.stringify(normalizeHomeLayout(null)), JSON.stringify(defaultHomeLayout()));
@@ -2708,7 +2746,7 @@ test('preferências do Início normalizam modos, layouts, atalhos, mensagem e co
       shortcuts: ['habit', 'invalid', 'habit'],
     },
   }).focus), JSON.stringify({
-    layout: { order: ['quick', 'notices', 'areas', 'today', 'habits', 'summary'], visible: ['quick', 'notices', 'areas'] },
+    layout: { order: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'today', 'habits', 'summary', 'diary'], visible: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'diary'] },
     shortcuts: ['habit'],
   }));
   equal(normalizeHomeMessage(`  mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH)}  `), `mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH - 9)}`);
