@@ -14,7 +14,7 @@ import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { agendaForMonth as buildAgendaForMonth } from '../features/planning/agenda.js';
 import { plural } from './core.js';
 import { recList } from './finance-extras.js';
-import { areaEmpty, areaOn, brl, expenseTitle, money } from './shell.js';
+import { areaEmpty, areaOn, areaPageTitle, brl, expenseTitle, money } from './shell.js';
 import { accountSession, S, ui } from './state.js';
 import {
   catMeta,
@@ -270,12 +270,16 @@ function dot(color, iconName) {
   return h`<span class="screen-dot" style="--dot:${color}" aria-hidden="true">${icon(iconName, 18)}</span>`;
 }
 
+// Cabeçalho igual ao das outras abas (data e "Finanças"); o saldo vem logo abaixo.
 export function finMonthHead() {
   const hidden = ui.financeValuesHidden;
-  return h`<header class="screen-head fin-balance-head"><div class="page-title-copy"><h1 class="sr">Finanças</h1><p
-    class="screen-kicker">Saldo nas contas</p><p class="fin-balance-value">${balanceValue(netBalance())}</p></div><button
-    type="button" class="screen-pill fin-eye" data-action="finance-values-toggle" aria-pressed="${String(hidden)}"
-    aria-label="${hidden ? 'Mostrar valores' : 'Esconder valores'}">${icon(hidden ? 'eyeOff' : 'eye', 18)}</button></header>`;
+  const eye = h`<button type="button" class="screen-pill fin-eye" data-action="finance-values-toggle"
+    aria-pressed="${String(hidden)}" aria-label="${hidden ? 'Mostrar valores' : 'Esconder valores'}">${icon(
+      hidden ? 'eyeOff' : 'eye',
+      18,
+    )}</button>`;
+  return h`${areaPageTitle('financas', 'Finanças', eye)}<section class="fin-balance" aria-label="Saldo nas contas"><p
+    class="fin-balance-label">Saldo nas contas</p><p class="fin-balance-value">${balanceValue(netBalance())}</p></section>`;
 }
 
 export function finMonthOverview() {

@@ -844,13 +844,20 @@
 }
 
 /* ---------- Finanças ---------- */
-.fin-balance-head .page-title-copy {
+.fin-balance {
+  display: grid;
   gap: 2px;
+  margin: 0 0 4px;
+}
+.fin-balance-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 .fin-balance-value {
   margin: 0;
   color: var(--ink);
-  font: 600 2.5rem/1.05 var(--font-display);
+  font: 600 2.25rem/1.05 var(--font-display);
   font-variation-settings: "opsz" 144, "SOFT" 30;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -1659,4 +1666,56 @@ body:has(.app > .main) {
   border-radius: 50%;
   background: #c99a3a;
   vertical-align: middle;
+}
+
+/* Menu lateral: logo, "+ Adicionar", abas e ícones de baixo na mesma coluna (14 px da borda do item). */
+@media (width >= 900px) {
+  :root .app > .topbar {
+    padding: 24px 14px 16px;
+  }
+  :root .app > .topbar > .brand {
+    min-height: 48px;
+    padding: 0 14px;
+  }
+  .capture-fab {
+    top: 84px;
+    left: 14px;
+    width: 212px;
+    height: 48px;
+    padding: 0 14px;
+    gap: 14px;
+    border-radius: 14px;
+    font-size: 0.9375rem;
+  }
+  .capture-fab .ic {
+    width: 22px;
+    height: 22px;
+  }
+  :root .app > .topbar > .nav {
+    margin-top: 76px;
+    gap: 2px;
+  }
+  .app > .topbar .nav :is(.nav-item, a) {
+    gap: 14px;
+    min-height: 46px;
+    padding: 0 14px;
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni,
+  .app > .topbar .nav :is(.nav-item, a) .ni .ic {
+    width: 22px;
+    height: 22px;
+  }
+  .app > .topbar .nav :is(.tab-label-group, .tab-label) {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  :root .app > .topbar > .header-actions {
+    justify-content: space-between;
+    padding: 12px 6px 0;
+    border-top: 1px solid var(--screen-hair);
+  }
+  :root .app > .topbar > .header-actions .iconbtn {
+    width: 44px;
+    height: 44px;
+  }
 }

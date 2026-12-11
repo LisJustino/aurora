@@ -368,8 +368,8 @@ export function profileAvatarMarkup(appearance, className = 'profile-greeting-av
 const PAGE_KICKER = {
   Planejar: 'day',
   Hábitos: 'day',
-  Finanças: 'month',
-  Ciclo: 'month',
+  Finanças: 'day',
+  Ciclo: 'day',
 };
 function pageKicker(title) {
   const kind = PAGE_KICKER[title];
