@@ -64,7 +64,7 @@ export const FINANCE_ACCOUNT_FORMS = {
   'dlg-budget': () => {
     const d = ui.dlg.d,
       c = parseMoney(d.limit);
-    if (!(c > 0)) return toast('Informe um limite maior que zero.', 'error');
+    if (!(c > 0)) return fieldError('Informe um limite maior que zero.', '[name="limit"]');
     Object.defineProperty(S.finance.budgets, d.cat, {
       value: { cents: c },
       enumerable: true,
@@ -92,7 +92,7 @@ export const FINANCE_ACCOUNT_FORMS = {
     ) {
       return toast('Não foi possível retornar ao lançamento. Feche esta janela e tente novamente.', 'info');
     }
-    if (!name) return toast('Informe o nome da categoria.', 'error');
+    if (!name) return fieldError('Informe o nome da categoria.', '[name="name"]');
     if (!CAT_ICONS.includes(d.icon) || !hexOk(d.color)) return toast('Escolha um ícone e uma cor válidos.', 'info');
     const parentEntry = parentName
       ? listArr(d.kind).find((category) => norm(category.name) === norm(parentName))
@@ -214,7 +214,8 @@ export const FINANCE_ACCOUNT_FORMS = {
       cents = parseMoney(d.amount),
       card = accById(d.cardId),
       source = accById(d.from);
-    if (!Number.isSafeInteger(cents) || cents <= 0) return toast('Informe um valor maior que zero.', 'error');
+    if (!Number.isSafeInteger(cents) || cents <= 0)
+      return fieldError('Informe um valor maior que zero.', '[name="amount"]');
     if (!card || !isCredit(card) || !source || isCredit(source) || source.id === card.id)
       return toast('Escolha um cartão e uma conta de origem válidos.', 'info');
     const outstanding = cardInfo(card).used;
@@ -223,11 +224,12 @@ export const FINANCE_ACCOUNT_FORMS = {
       const times = Number(d.times),
         interestCents = parseMoney(d.interest);
       const available = Math.max(0, outstanding - scheduledInvoicePrincipal(card.id));
-      if (!Number.isInteger(times) || times < 2 || times > 60) return toast('Informe de 2 a 60 parcelas.', 'error');
+      if (!Number.isInteger(times) || times < 2 || times > 60)
+        return fieldError('Informe de 2 a 60 parcelas.', '[name="times"]');
       if (!isSafeInteger(interestCents) || interestCents < 0)
-        return toast('Informe um valor válido de juros por parcela.', 'error');
+        return fieldError('Informe um valor válido de juros por parcela.', '[name="interest"]');
       if (!isDay(d.firstDueDate) || d.firstDueDate < today())
-        return toast('Informe o vencimento de hoje ou de uma data futura.', 'error');
+        return fieldError('Informe o vencimento de hoje ou de uma data futura.', '[name="firstDueDate"]');
       if (cents > available)
         return toast(
           h`O valor a parcelar não pode ultrapassar ${money(available)} (saldo em aberto descontadas outras parcelas programadas).`,

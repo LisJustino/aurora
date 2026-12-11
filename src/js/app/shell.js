@@ -63,7 +63,10 @@ export function acquireActiveScrollLocks() {
 /* Erro junto ao campo: marca o campo, escreve a mensagem logo abaixo e leva o foco até ele.
    Só mexe no DOM do diálogo aberto; some quando a pessoa volta a digitar. Cai para o aviso se não achar o campo. */
 export function fieldError(message, selector) {
-  const field = selector ? document.querySelector(`#dlg ${selector}`) : null;
+  // Primeiro no diálogo aberto; depois no formulário da própria tela (ex.: "Outro" da água).
+  const field = selector
+    ? document.querySelector(`#dlg ${selector}`) || document.querySelector(`.main form ${selector}`)
+    : null;
   if (!field) return toast(message, 'info');
   const label = field.type === 'checkbox' ? field.closest('fieldset') : field.closest('label') || field.parentElement;
   label.querySelector('.field-err')?.remove();

@@ -374,9 +374,17 @@ export const PLANNING_ACTIONS = {
       );
     }
     const snapshot = snapshotSlices(['settings']);
+    const position = plan.goals.indexOf(goal);
     plan.goals = plan.goals.filter((item) => item.id !== goal.id);
     if (ui.annualEditingGoalId === goal.id) ui.annualEditingGoalId = '';
-    saveSlicesWithRollback(['settings'], snapshot);
+    if (!saveSlicesWithRollback(['settings'], snapshot)) return;
+    toast('Conquista excluída.', 'action', () => {
+      const current = S.settings.prefs.annualPlans?.[ui.annualYear];
+      if (!current || current.goals.some((item) => item.id === goal.id)) return;
+      const undoSnapshot = snapshotSlices(['settings']);
+      current.goals.splice(Math.min(position, current.goals.length), 0, goal);
+      if (saveSlicesWithRollback(['settings'], undoSnapshot)) render();
+    });
   },
   'google-calendar-prepare': () => prepareGoogleCalendar(),
   'google-calendar-authorize': () => authorizeGoogleCalendar(),

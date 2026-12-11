@@ -320,6 +320,13 @@ function scheduleRouteSkeleton(delay = 120) {
     return Boolean(document.querySelector('.app > .main[data-skeleton]'));
   };
 }
+// Parte do dia para o céu do topo das telas (madrugada, manhã, tarde, noite).
+export function dayPart(hour) {
+  if (hour < 5) return 'madrugada';
+  if (hour < 12) return 'manha';
+  if (hour < 18) return 'tarde';
+  return 'noite';
+}
 function renderApp(routeChanged, viewTransition) {
   if (!$('#app')) return;
   acquireActiveScrollLocks();
@@ -327,6 +334,7 @@ function renderApp(routeChanged, viewTransition) {
   const preservedScroll = !routeChanged && !ui.dlg && !scrollLocked ? { x: window.scrollX, y: window.scrollY } : null;
   ui.dirty = false;
   applyTheme();
+  document.documentElement.dataset.daypart = dayPart(new Date().getHours());
   // O app inteiro usa as cores do céu da hora, como a landing e as telas de conta.
   document.documentElement.dataset.daySky = skyForHour(new Date().getHours());
   document.querySelectorAll('#app details[id^="d-"]').forEach((details) => {

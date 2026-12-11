@@ -144,20 +144,20 @@ export const FINANCE_TRANSACTION_FORMS = {
     if (!acc) return toast('Escolha uma conta.', 'info');
     if (tr && (!d.toAccountId || d.toAccountId === d.accountId))
       return toast('Escolha duas contas diferentes.', 'info');
-    if (!isDay(d.date)) return toast('Informe a data.', 'error');
+    if (!isDay(d.date)) return fieldError('Informe a data.', '[name="date"]');
     if (tr && d.date > today())
       return toast('Uma transferência futura não pode ser registrada como realizada.', 'error');
     if (!tr && !isCredit(acc) && d.date > today() && d.paid)
       return toast('Para um lançamento futuro, desmarque a opção de pagamento realizado.', 'info');
     if (!tr && !isCredit(acc) && d.paid && (!isDay(d.settledDate) || d.settledDate > today())) {
-      return toast('Informe uma data válida de pagamento ou recebimento, até hoje.', 'error');
+      return fieldError('Informe uma data válida de pagamento ou recebimento, até hoje.', '[name="settledDate"]');
     }
     if (!d.id && d.repeat === 'parcel') {
       const currentInstallment = Number(d.currentInstallment),
         totalInstallments = Number(d.times),
         installmentAmountMode = d.installmentAmountMode || 'total';
       if (!Number.isInteger(totalInstallments) || totalInstallments < 2 || totalInstallments > 60)
-        return toast('Informe um total entre 2 e 60 parcelas.', 'error');
+        return fieldError('Informe um total entre 2 e 60 parcelas.', '[name="times"]');
       if (!Number.isInteger(currentInstallment) || currentInstallment < 1 || currentInstallment > totalInstallments)
         return toast('A parcela atual deve estar entre 1 e o total de parcelas.', 'info');
       if (!['total', 'installment'].includes(installmentAmountMode))

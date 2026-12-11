@@ -1424,3 +1424,125 @@
   border-radius: 6px;
   background: var(--screen-hair);
 }
+
+/* ---------- Movimento (Etapa 1) ---------- */
+/* Troca de aba: a tela nova entra do lado da aba escolhida. */
+:root[data-route-dir="forward"]::view-transition-new(route-page) {
+  animation: 220ms var(--ease-standard, ease) both route-slide-in-right;
+}
+:root[data-route-dir="back"]::view-transition-new(route-page) {
+  animation: 220ms var(--ease-standard, ease) both route-slide-in-left;
+}
+@keyframes route-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes route-slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+/* Esboço da tela enquanto carrega: cartões no formato novo, pulsando devagar. */
+.main .skeleton-card {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.skeleton {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+.skeleton::after {
+  display: none;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Abertura: o meio sol sobe sobre o horizonte enquanto o app prepara o espaço. */
+.account-loading-indicator {
+  position: relative;
+  width: 96px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 0;
+  background: none;
+  animation: none;
+}
+.account-loading-indicator::before {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  border-radius: 50%;
+  background: var(--screen-cacau, #7e4c38);
+  content: "";
+  transform: translateY(70%);
+  animation: sun-rise 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) infinite alternate;
+}
+.account-loading-indicator::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  content: "";
+}
+@keyframes sun-rise {
+  to {
+    transform: translateY(30%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .account-loading-indicator::before {
+    animation: none;
+  }
+  .account-loading-indicator::before {
+    transform: translateY(30%);
+  }
+}
+:root[data-motion="reduce"] .skeleton,
+:root[data-motion="reduce"] .account-loading-indicator::before {
+  animation: none;
+}
+:root[data-motion="reduce"] .account-loading-indicator::before {
+  transform: translateY(30%);
+}
+
+/* Céu da hora: um tom suave no topo de todas as telas, que muda com a parte do dia. */
+:root {
+  --sky-tint: transparent;
+}
+:root[data-daypart="madrugada"] {
+  --sky-tint: color-mix(in srgb, #5b6a96 16%, transparent);
+}
+:root[data-daypart="manha"] {
+  --sky-tint: color-mix(in srgb, #e8a27c 20%, transparent);
+}
+:root[data-daypart="tarde"] {
+  --sky-tint: color-mix(in srgb, #e9c27a 18%, transparent);
+}
+:root[data-daypart="noite"] {
+  --sky-tint: color-mix(in srgb, #8a5a6e 18%, transparent);
+}
+body:has(.app > .main) {
+  background-image: linear-gradient(to bottom, var(--sky-tint), transparent 260px);
+  background-repeat: no-repeat;
+}
+:root[data-contrast="more"] body:has(.app > .main) {
+  background-image: none;
+}

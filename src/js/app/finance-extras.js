@@ -26,7 +26,7 @@ import { DLG } from './onboarding.js';
 import { commit, createTrashRecord, moveRecordsToTrash, restoreTrashEntry } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
-import { areaEmpty, cap, expenseTitle, money } from './shell.js';
+import { areaEmpty, cap, expenseTitle, money, fieldError } from './shell.js';
 import { catNames, S, ui } from './state.js';
 
 // Finanças 2: lançamentos fixos, importação de extratos e relatórios
@@ -454,7 +454,7 @@ export function registerFinanceExtras() {
         cents = parseMoney(d.amount),
         day = Math.round(num(d.day));
       if (!r) return dlgClose();
-      if (!(cents > 0)) return toast('Informe um valor maior que zero.', 'error');
+      if (!(cents > 0)) return fieldError('Informe um valor maior que zero.', '[name="amount"]');
       if (!(day >= 1 && day <= 31)) return toast('O dia deve ser de 1 a 31.', 'error');
       Object.assign(r, {
         desc: d.desc.trim().slice(0, 80),

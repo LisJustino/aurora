@@ -27,10 +27,16 @@ export function registerFinanceAccountActions() {
       const index = S.settings.prefs.financeCategoryRules.findIndex((rule) => rule.id === el.dataset.id);
       if (index < 0) return;
       const snapshot = snapshotSlices(['settings']);
-      S.settings.prefs.financeCategoryRules.splice(index, 1);
+      const [removed] = S.settings.prefs.financeCategoryRules.splice(index, 1);
       if (!saveSlicesWithRollback(['settings'], snapshot, false, 'a regra de categoria')) return;
       render();
-      toast('Regra automática removida.', 'success');
+      toast('Regra automática removida.', 'action', () => {
+        const rules = S.settings.prefs.financeCategoryRules;
+        if (rules.some((rule) => rule.id === removed.id)) return;
+        const undoSnapshot = snapshotSlices(['settings']);
+        rules.splice(Math.min(index, rules.length), 0, removed);
+        if (saveSlicesWithRollback(['settings'], undoSnapshot, false, 'a volta da regra de categoria')) render();
+      });
     },
     'category-new': (el) => {
       const kind = el.dataset.kind;
