@@ -1,6 +1,6 @@
 import { $ } from '../utils/dom.js';
 import { formatMoneyInput, parseMoney } from '../utils/currency.js';
-import { today, longDate } from '../utils/dates.js';
+import { addDays, today, longDate } from '../utils/dates.js';
 import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { filterWeightInput } from '../features/profile/weight.js';
 import { HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
@@ -26,6 +26,7 @@ import { listItemsBodyHtml, taskListHtml, updateAnnualIdeaFilters } from './plan
 import { render } from './render.js';
 import { firstName, profileDraftFromSettings, profileDraftHasChanges, trashResultsHtml } from './settings.js';
 import { areaOn, money, profileGreeting } from './shell.js';
+import { capturePreviewSentence } from '../features/capture/examples.js';
 import { ui, S, scheduleProfileAutosave, categoryMatch } from './state.js';
 
 export function registerInputEvents() {
@@ -238,18 +239,18 @@ export function registerInputEvents() {
         render();
       }
     }
-    if (el.id === 'home-quick-title-input') {
-      const preview = $('#home-quick-date-preview');
+    if (el.matches?.('[data-quick-capture]')) {
+      const preview = el.form?.querySelector('[data-quick-preview]');
+      // A folha do "+" mostra uma frase inteira; o campo do Início, um selo curto.
+      const sentence = preview?.dataset.style === 'sentence';
       const rawValue = el.value.trim();
       // “tarefa:” no começo força uma tarefa: não é gasto nem água.
       const forceTask = /^tarefa:\s*/i.test(rawValue);
       const value = forceTask ? rawValue.replace(/^tarefa:\s*/i, '') : rawValue;
-      let handledSpecial = false;
+      let info = null;
       const waterMl = value && !forceTask && areaOn('habits') ? parseQuickWaterCapture(value) : null;
-      if (waterMl && preview) {
-        preview.textContent = `Hidratação · +${waterMl.toLocaleString('pt-BR')} mL`;
-        preview.dataset.kind = 'water';
-        handledSpecial = true;
+      if (waterMl) {
+        info = { kind: 'water', ml: waterMl };
       } else if (
         value &&
         !forceTask &&
@@ -268,24 +269,37 @@ export function registerInputEvents() {
           defaultOutAccountId: outDefaults.accountId,
           defaultInAccountId: inDefaults.accountId,
         });
-        if (parsed.valid && preview) {
-          const moneyStr = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
-            parsed.cents / 100,
-          );
-          preview.textContent = `Finanças · ${parsed.kind === 'in' ? '+' : '-'}${moneyStr} · ${parsed.category}`;
-          preview.dataset.kind = 'finance';
-          handledSpecial = true;
-        }
+        if (parsed.valid)
+          info = { kind: 'finance', entryKind: parsed.kind, cents: parsed.cents, category: parsed.category };
       }
-      if (!handledSpecial && preview) {
+      if (!info && !rawValue && sentence) info = { kind: 'empty' };
+      if (!info) {
         const date = parseQuickDate(el.value, today());
-        delete preview.dataset.kind;
-        preview.textContent =
-          date.error ||
-          (!date.recognized
-            ? 'Sem prazo'
-            : `${date.date === today() ? 'Hoje' : longDate(date.date)}${date.time ? ` · ${date.time}` : ''}`);
+        info = {
+          kind: 'task',
+          error: date.error,
+          recognized: date.recognized,
+          dateLabel:
+            date.date === today() ? 'hoje' : date.date === addDays(today(), 1) ? 'amanhã' : longDate(date.date),
+          time: date.time,
+        };
       }
+      if (preview) {
+        if (info.kind === 'water' || info.kind === 'finance') preview.dataset.kind = info.kind;
+        else delete preview.dataset.kind;
+        if (sentence) preview.textContent = capturePreviewSentence(info);
+        else if (info.kind === 'water') preview.textContent = `Hidratação · +${info.ml.toLocaleString('pt-BR')} mL`;
+        else if (info.kind === 'finance')
+          preview.textContent = `Finanças · ${info.entryKind === 'in' ? '+' : '-'}${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(info.cents / 100)} · ${info.category}`;
+        else
+          preview.textContent =
+            info.error ||
+            (!info.recognized
+              ? 'Sem prazo'
+              : `${info.dateLabel.charAt(0).toUpperCase()}${info.dateLabel.slice(1)}${info.time ? ` · ${info.time}` : ''}`);
+      }
+      const examples = el.form?.querySelector('[data-quick-examples]');
+      if (examples) examples.hidden = Boolean(rawValue);
       const submit = el.form?.querySelector('button[type="submit"]');
       if (submit) submit.disabled = !rawValue;
     }

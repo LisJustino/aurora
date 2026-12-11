@@ -306,6 +306,8 @@
 .sync-status[data-status="warning"]::before,
 .sync-status[data-status="pending"]::before { background: var(--warn); }
 .sync-status[data-status="error"]::before { background: var(--bad); }
+/* Sem internet: ponto dourado, o mesmo que marca o que ainda não foi enviado. */
+.sync-status[data-status="offline"]::before { background: var(--area-finances); }
 .sync-status-copy {
   min-width: 0;
   overflow-wrap: anywhere;

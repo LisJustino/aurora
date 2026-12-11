@@ -95,6 +95,15 @@ export const TASK_FORMS = {
     });
   },
   'home-quick-task': (f, d) => {
+    // O mesmo formulário existe no Início e na folha do "+"; na folha, salvar fecha a folha.
+    const inCapture = ui.dlg?.type === 'capture' && Boolean(f.closest?.('dialog, .dlg'));
+    const inputSelector = inCapture ? '#capture-input' : '#home-quick-title-input';
+    const closeCapture = () => {
+      if (!inCapture) return false;
+      ui.dlg = null;
+      render();
+      return true;
+    };
     const rawTitle = String(d.get('title') || '').trim();
     // “tarefa:” no começo força uma tarefa, mesmo que o texto pareça gasto ou água.
     const forceTask = /^tarefa:\s*/i.test(rawTitle);
@@ -102,12 +111,15 @@ export const TASK_FORMS = {
     if (!title) return toast('Escreva uma tarefa.', 'info');
     const waterMl = !forceTask && areaOn('habits') ? parseQuickWaterCapture(title) : null;
     if (waterMl && homeQuickWaterHandler?.(waterMl)) {
-      requestAnimationFrame(() => $('#home-quick-title-input')?.focus({ preventScroll: true }));
+      if (!closeCapture()) requestAnimationFrame(() => $(inputSelector)?.focus({ preventScroll: true }));
       return;
     }
     if (!forceTask && areaOn('finances') && S.finance.accounts.length > 0 && isLikelyQuickFinanceCapture(title)) {
-      const savedFinance = homeQuickFinanceHandler?.(title, { focusSelector: '#home-quick-title-input' });
-      if (savedFinance) return;
+      const savedFinance = homeQuickFinanceHandler?.(title, { focusSelector: inputSelector });
+      if (savedFinance) {
+        closeCapture();
+        return;
+      }
       // Parecia gasto e não validou: o motivo já apareceu no aviso, não vira tarefa.
       if (homeQuickFinanceHandler) return;
     }
@@ -138,6 +150,7 @@ export const TASK_FORMS = {
       }),
     );
     const saved = saveSlices(...slices);
+    if (saved && inCapture) ui.dlg = null;
     render();
     if (saved) {
       if (!date.recognized) {
@@ -149,7 +162,7 @@ export const TASK_FORMS = {
           'success',
         );
       }
-      requestAnimationFrame(() => $('#home-quick-title-input')?.focus());
+      if (!inCapture) requestAnimationFrame(() => $(inputSelector)?.focus());
     }
   },
   'tg-add': (f, d) => {

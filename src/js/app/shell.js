@@ -21,7 +21,7 @@ import { renderWeeklyReviewView } from '../features/planning/review-view.js';
 import { triggerHapticFeedback } from '../services/native-experience.js';
 
 import { releaseDialogScroll, setReleaseDialogScroll } from './dialogs.js';
-import { isCredit, upcomingDueItems } from './finance-view.js';
+import { upcomingDueItems } from './finance-view.js';
 import { habitCompletedFor } from './home.js';
 import { Persist } from './persistence.js';
 import { modeBtn, taskRow } from './render.js';
@@ -131,68 +131,13 @@ export function shell(body) {
       aria-label="${overdue} ${overdue === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'}"></span>`
           : ''
       }</span>${tabLabel(label)}</a>`;
-  const financeQuickActions = !areaOn('finances')
-    ? ''
-    : !S.finance.accounts.length
-      ? h`<button type="button" data-action="quick-action-account"><span
-        class="ni">${icon('wallet', 18)}</span><span>Criar conta financeira</span></button>`
-      : ui.route === 'financas'
-        ? h`
-        ${
-          S.finance.accounts.length > 1
-            ? h`<button type="button" data-action="quick-action-finance"
-          data-kind="tr"><span class="ni">${icon('repeat', 18)}</span><span>Transferência entre suas contas</span></button>`
-            : ''
-        }
-        <button type="button" data-action="quick-action-finance" data-kind="in"><span
-          class="ni">${icon('plus', 18)}</span><span>Receita</span></button>
-        <button type="button" data-action="quick-action-finance" data-kind="out"><span
-          class="ni">${icon('arrowDown', 18)}</span><span>Despesa</span></button>
-        <button type="button" data-action="quick-action-bulk"><span
-          class="ni">${icon('list', 18)}</span><span>Cadastrar vários</span></button>
-        ${
-          S.finance.accounts.some(isCredit)
-            ? h`<button type="button" data-action="quick-action-finance"
-          data-kind="card"><span class="ni">${icon('card', 18)}</span><span>Despesa cartão</span></button>`
-            : ''
-        }`
-        : h`<button type="button" data-action="quick-action-transaction"><span
-          class="ni">${icon('wallet', 18)}</span><span>Lançamento</span></button>`;
-  const isFinanceRoute = ui.route === 'financas';
-  const quickActionItems = isFinanceRoute
-    ? financeQuickActions
-    : h`
-      <button type="button" data-action="quick-action-task"><span
-        class="ni">${icon('calendarCheck', 18)}</span><span>Nova tarefa</span></button>
-      <button type="button" data-action="quick-action-list"><span
-        class="ni">${icon('note', 18)}</span><span>Nova lista</span></button>
-      ${
-        areaOn('habits')
-          ? h`<button type="button" data-action="quick-action-habit"><span
-        class="ni">${icon('check', 18)}</span><span>Novo hábito</span></button>`
-          : ''
-      }
-      <button type="button" data-action="quick-action-water"><span
-        class="ni">${icon('water', 18)}</span><span>Beber água</span></button>
-      ${financeQuickActions}
-      ${
-        !areaOn('finances') || !S.finance.accounts.length
-          ? h`<button type="button"
-        data-action="quick-action-expense"><span
-        class="ni">${icon('arrowDown', 18)}</span><span>Lançar despesa</span></button>`
-          : ''
-      }`;
-  const quickActionsHeading = isFinanceRoute ? 'Ações de Finanças' : 'Criar rapidamente';
-  const quickActions = h`<div class="nav-quick-control">
-    <button type="button" class="nav-quick-trigger iconbtn"
-      data-action="quick-actions-toggle" title="Criar" aria-label="Ações rápidas"
-      aria-expanded="${String(ui.quickActionsOpen)}" aria-controls="quick-actions-menu">${icon('plus', 20)}</button>
-    <div class="quick-actions-menu" id="quick-actions-menu"
-      role="group" aria-label="${quickActionsHeading}" ${ui.quickActionsOpen ? '' : raw('hidden')}><p
-      class="quick-actions-heading">${quickActionsHeading}</p>${quickActionItems}</div>
-  </div>`;
-  // O menu "+" é o mesmo em todas as rotas: fica no cabeçalho e abre logo abaixo dele.
-  const headerQuickActions = quickActions;
+  // O "+" flutua acima da barra de abas (no computador, fica no topo do menu lateral) e abre só o campo de escrever.
+  const captureButton = h`<button type="button" class="capture-fab" data-action="capture-open"
+    aria-label="Adicionar tarefa, gasto ou água" title="Adicionar">${icon('plus', 26)}<span
+    class="capture-fab-label">Adicionar</span></button>`;
+  // A lupa fica no topo de todas as telas.
+  const headerSearch = h`<button type="button" class="iconbtn header-search" data-action="search-open"
+    aria-label="Buscar no Aurora" title="Buscar (Ctrl+K)">${icon('search', 20)}</button>`;
   const hasOverflow = overflowItems.length > 0;
   const overflowCurrent = overflowItems.some(({ id }) => isCurrent(id));
   const accountAppearance = normalizeProfileAppearance(S.settings.prefs.profileAppearance);
@@ -264,7 +209,8 @@ export function shell(body) {
       class="pull-refresh-label"></span></div>
     <header class="topbar">${brandLink}<nav class="nav" id="primary-navigation"
       aria-label="Principal">${navItems}</nav>${profileMenuPanel}<div
-      class="header-actions">${headerQuickActions}${modeBtn('iconbtn theme-trigger')}${headerProfileMenu}${headerAccountMenu}</div></header>
+      class="header-actions">${headerSearch}${modeBtn('iconbtn theme-trigger')}${headerProfileMenu}${headerAccountMenu}</div></header>
+    ${captureButton}
     <main class="main" id="main" data-route="${ui.route}" tabindex="-1">
       ${
         ui.demo
@@ -313,11 +259,12 @@ function persistenceStatus() {
     message = 'Dados protegidos precisam de revisão antes de salvar.';
     action = h`<a class="btn ghost sm" href="${routePathFor('config?section=data')}">Revisar dados</a>`;
   } else if (navigator.onLine === false) {
-    status = 'warning';
+    // Selo discreto: some sozinho quando a internet volta.
+    status = 'offline';
     const queuedCount = Persist.offlineQueuedCount || (Persist.pendingSnapshot ? 1 : 0);
     message = Persist.pendingSnapshot
-      ? `Sem conexão · ${queuedCount} ${queuedCount === 1 ? 'alteração salva' : 'alterações salvas'} neste aparelho. Sincronizaremos ao reconectar.`
-      : 'Sem conexão · alterações serão salvas neste aparelho e sincronizadas ao reconectar.';
+      ? `Sem internet. ${queuedCount === 1 ? '1 alteração guardada' : `${queuedCount} alterações guardadas`} aqui, enviamos quando voltar.`
+      : 'Sem internet. Tudo fica salvo aqui.';
     action = '';
   } else if (syncState.pending.size) {
     status = 'pending';

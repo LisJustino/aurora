@@ -224,3 +224,17 @@ export function searchRecords(
     .sort((left, right) => right.score - left.score || left.title.localeCompare(right.title, 'pt-BR'))
     .slice(0, limit);
 }
+
+// Filtros da busca: Tudo, Tarefas, Gastos e Hábitos. Ações e Ciclo só aparecem em "Tudo".
+export const SEARCH_FILTERS = Object.freeze([
+  Object.freeze({ id: 'all', label: 'Tudo', kinds: null }),
+  Object.freeze({ id: 'tasks', label: 'Tarefas', kinds: Object.freeze(['task', 'annual-goal']) }),
+  Object.freeze({ id: 'finance', label: 'Gastos', kinds: Object.freeze(['transaction', 'account', 'finance-goal']) }),
+  Object.freeze({ id: 'habits', label: 'Hábitos', kinds: Object.freeze(['habit', 'water']) }),
+]);
+
+export function filterSearchResults(results, filterId = 'all') {
+  const filter = SEARCH_FILTERS.find(({ id }) => id === filterId);
+  if (!filter?.kinds) return results;
+  return results.filter((item) => filter.kinds.includes(item.kind));
+}

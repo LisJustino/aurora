@@ -1,7 +1,8 @@
 import { esc, h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { isWaterHabit } from '../features/habits/model.js';
-import { searchRecords } from '../features/search/search.js';
+import { captureExamples, capturePlaceholder, capturePreviewSentence } from '../features/capture/examples.js';
+import { filterSearchResults, SEARCH_FILTERS, searchRecords } from '../features/search/search.js';
 import { norm } from './core.js';
 import { CYC, cycLabel, isBleeding } from './cycle.js';
 import { relationalDataWipeScope } from './settings.js';
@@ -74,7 +75,8 @@ export function globalSearchResults(query) {
         }),
       )
     : {};
-  const results = searchRecords(
+  const filterId = ui.dlg?.type === 'search' ? ui.dlg.d.filter || 'all' : 'all';
+  const allResults = searchRecords(
     {
       tasks: S.tasks,
       annualPlans: S.settings.prefs.annualPlans || {},
@@ -121,8 +123,12 @@ export function globalSearchResults(query) {
     },
     query,
   );
+  const results = filterSearchResults(allResults, filterId);
   if (String(query).trim().length < 2)
     return h`<p class="small muted">Digite pelo menos duas letras para buscar em ${searchAreas}.</p>`;
+  if (!results.length && allResults.length)
+    return h`<p class="small muted global-search-filter-empty">Nada em ${SEARCH_FILTERS.find(({ id }) => id === filterId)?.label || 'Tudo'}. <button
+      type="button" class="link-btn" data-action="search-filter" data-v="all">Ver em Tudo</button></p>`;
   if (!results.length)
     return areaEmpty(
       'Nenhum resultado encontrado.',
@@ -192,6 +198,11 @@ export function dlgSearch() {
     <label class="search global-search-input"><span
       class="sr">Buscar em todas as áreas</span>${icon('search', 18)}<input id="f0" type="search" data-dlg="query"
       value="${query}" placeholder="Tarefa, meta, hábito, conta ou descrição" autocomplete="off"></label>
+    <div class="global-search-filters" role="group" aria-label="Filtrar resultados">${SEARCH_FILTERS.map(
+      ({ id, label }) =>
+        h`<button type="button" class="capture-chip global-search-filter" data-action="search-filter" data-v="${id}"
+          aria-pressed="${String((ui.dlg.d.filter || 'all') === id)}">${label}</button>`,
+    )}</div>
     <div id="global-search-results" aria-live="polite">${globalSearchResults(query)}</div>`,
     h`    <span class="small muted">Atalho: Ctrl+K ou ⌘K · Esc para fechar</span><button class="btn back"
       data-action="dlg-close">Fechar</button>`,
@@ -221,5 +232,35 @@ export function dlgWipeComplete() {
       id="dt">Seus dados foram apagados</h2><p>${warning || 'As cópias antigas ainda não importadas foram preservadas. Sua conta continua ativa e você pode começar novamente.'}</p></div></div>`,
     h`<button type="button" class="btn primary" data-action="wipe-home">Ir para o Início</button>`,
     'wipe-complete-dialog',
+  );
+}
+
+// Exemplos das áreas que a pessoa usa (gasto só com uma conta criada, água só com Hábitos).
+export function currentCaptureExamples() {
+  return captureExamples({
+    finances: areaOn('finances') && S.finance.accounts.length > 0,
+    water: areaOn('habits'),
+  });
+}
+
+// O "+": só o campo de escrever, a frase do que vai ser criado e exemplos que preenchem o campo.
+export function dlgCapture() {
+  const examples = currentCaptureExamples();
+  return dlgWrap(
+    h`<div class="head capture-head"><h2 id="dt">O que você quer anotar?</h2>${closeBtn}</div>
+    <form class="capture-form" data-form="home-quick-task" autocomplete="off">
+      <label class="sr" for="capture-input">Escreva uma tarefa, um gasto ou água</label>
+      <input id="capture-input" class="capture-input" data-quick-capture name="title" type="text" maxlength="120"
+        enterkeyhint="done" placeholder="${capturePlaceholder(examples[0])}" aria-describedby="capture-preview">
+      <p id="capture-preview" class="capture-preview" data-quick-preview data-style="sentence"
+        aria-live="polite">${capturePreviewSentence({ kind: 'empty' })}</p>
+      <div class="capture-examples" data-quick-examples role="group" aria-label="Exemplos">${examples.map(
+        (example) =>
+          h`<button type="button" class="capture-chip" data-action="capture-example" data-v="${example}">${example}</button>`,
+      )}</div>
+      <button class="btn primary capture-submit" type="submit" disabled>${icon('plus', 18)}Adicionar</button>
+    </form>`,
+    '',
+    'capture-body',
   );
 }

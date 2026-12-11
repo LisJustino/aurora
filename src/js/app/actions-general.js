@@ -6,9 +6,11 @@ import { prefersReducedMotion } from '../utils/motion.js';
 import { showPwaInstallPrompt } from '../services/pwa-install.js';
 import { isWaterHabit } from '../features/habits/model.js';
 import { ACTIONS, focusQuickActionsTrigger } from './actions.js';
+import { capturePlaceholder } from '../features/capture/examples.js';
 import {
   CONFIRMABLE_ACTIONS,
   confirmInDialog,
+  currentCaptureExamples,
   dlgClose,
   dlgDiscardChanges,
   dlgKeepEditing,
@@ -152,9 +154,28 @@ export const GENERAL_ACTIONS = {
       .querySelector(`[data-action="finance-trend-range"][data-v="${ui.financeTrendRange}"]`)
       ?.focus({ preventScroll: true });
   },
+  // O "+": abre a folha só com o campo de escrever.
+  'capture-open': () => {
+    ui.quickActionsOpen = false;
+    dlgOpen('capture', {});
+    startCapturePlaceholderRotation();
+  },
+  // Chip de exemplo: preenche o campo e mostra a prévia, sem salvar.
+  'capture-example': (el) => {
+    const input = $('#capture-input');
+    if (!input) return;
+    input.value = el.dataset.v || '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus({ preventScroll: true });
+  },
   'search-open': (el) => {
     el?.closest('details')?.removeAttribute('open');
     dlgOpen('search', { query: '' });
+  },
+  'search-filter': (el) => {
+    if (ui.dlg?.type !== 'search') return;
+    ui.dlg.d.filter = el.dataset.v || 'all';
+    render();
   },
   'search-clear': () => {
     if (ui.dlg?.type !== 'search') return;
@@ -381,3 +402,21 @@ export const GENERAL_ACTIONS = {
     render();
   },
 };
+
+// O texto de fundo do "+" troca de exemplo a cada 3 s enquanto o campo está vazio; para quando a folha fecha.
+let capturePlaceholderTimer = 0;
+function startCapturePlaceholderRotation() {
+  clearInterval(capturePlaceholderTimer);
+  let index = 0;
+  capturePlaceholderTimer = setInterval(() => {
+    const input = document.querySelector('#capture-input');
+    if (!input || ui.dlg?.type !== 'capture') {
+      clearInterval(capturePlaceholderTimer);
+      return;
+    }
+    if (input.value) return;
+    const examples = currentCaptureExamples();
+    index = (index + 1) % examples.length;
+    input.placeholder = capturePlaceholder(examples[index]);
+  }, 3000);
+}

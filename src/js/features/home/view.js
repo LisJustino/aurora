@@ -122,11 +122,11 @@ export function renderHomeView(model, renderers) {
             }</p></div></div>
           <form class="home-quick-form" data-form="home-quick-task">
             <label class="sr" for="home-quick-title-input">Nova tarefa ou compromisso</label>
-            <input id="home-quick-title-input" name="title" type="text" maxlength="120" autocomplete="off"
+            <input id="home-quick-title-input" data-quick-capture name="title" type="text" maxlength="120" autocomplete="off"
               enterkeyhint="done" placeholder="Ex.: revisar apresentação amanhã 14h"
               aria-describedby="home-quick-help home-quick-date-preview" required>
             <button class="btn primary home-quick-submit" type="submit" disabled>${icon('plus', 16)}Adicionar</button>
-            <span id="home-quick-date-preview" class="home-quick-date badge" aria-live="polite">Hoje</span>
+            <span id="home-quick-date-preview" class="home-quick-date badge" data-quick-preview aria-live="polite">Hoje</span>
           </form>
         </section>`
       : '',

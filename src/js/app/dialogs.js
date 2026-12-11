@@ -30,7 +30,14 @@ export {
   dlgHabitEdit,
   updateWaterSuggestionWeight,
 } from './dialogs-items.js';
-export { globalSearchResults, dlgSearch, dlgWipe, dlgWipeComplete } from './dialogs-search.js';
+export {
+  currentCaptureExamples,
+  dlgCapture,
+  globalSearchResults,
+  dlgSearch,
+  dlgWipe,
+  dlgWipeComplete,
+} from './dialogs-search.js';
 
 // Diálogos
 function profileSetupDraft() {
@@ -490,6 +497,7 @@ export function renderDialog() {
   if ((opening || typeChanged) && !afSel) target = dialogRoot;
   if ((opening || typeChanged) && ui.dlg.type === 'search') target = el.querySelector('[data-dlg="query"]');
   if ((opening || typeChanged) && ui.dlg.type === 'task') target = el.querySelector('[data-dlg="title"]');
+  if ((opening || typeChanged) && ui.dlg.type === 'capture') target = el.querySelector('#capture-input');
   if (target) target.focus({ preventScroll: true });
 }
 export function setReleaseDialogScroll(value) {

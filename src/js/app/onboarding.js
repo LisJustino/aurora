@@ -6,6 +6,7 @@ import { CAT_ICONS, categoryLeafName, LIST_COLORS, norm } from './core.js';
 import {
   closeBtn,
   dlgActionConfirm,
+  dlgCapture,
   dlgConfirmation,
   dlgCycleLog,
   dlgCyclePeriod,
@@ -429,6 +430,7 @@ export const DLG = {
   'cycle-report': dlgCycleReport,
   'habit-edit': dlgHabitEdit,
   search: dlgSearch,
+  capture: dlgCapture,
   'action-confirm': dlgActionConfirm,
   confirmation: dlgConfirmation,
   'release-notes': dlgReleaseNotes,
