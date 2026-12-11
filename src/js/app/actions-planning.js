@@ -35,6 +35,8 @@ import { nav, openFinanceQuickAction, render } from './render.js';
 import { findTask, mkTask, openTaskDialog, toast } from './samples-backup.js';
 import { completionFeedback, vibrateFeedback } from './shell.js';
 import { S, settingsView, ui, weekStartDay } from './state.js';
+import { shiftWeek } from '../features/planning/week-strip.js';
+import { rescheduleTask } from './task-reschedule.js';
 
 export const PLANNING_ACTIONS = {
   'edit-task': (el) => {
@@ -223,6 +225,24 @@ export const PLANNING_ACTIONS = {
     const a = ui.dlg.d.subs || [];
     a.splice(Number(el.dataset.i), 1);
     render();
+  },
+  // Faixa da semana: tocar no dia mostra só as tarefas dele; tocar de novo (ou em "Ver todas") volta.
+  'plan-day': (el) => {
+    const day = el.dataset.v || '';
+    ui.planDay = day && ui.planDay !== day ? day : '';
+    render();
+    requestAnimationFrame(() =>
+      document
+        .querySelector(day ? `.plan-week-day[data-v="${day}"]` : '.plan-week-day.is-today')
+        ?.focus({ preventScroll: true }),
+    );
+  },
+  'plan-week-shift': (el) => {
+    const step = Number(el.dataset.v) === -1 ? -1 : 1;
+    ui.planWeek = shiftWeek(ui.planWeek || today(), step);
+    ui.planDay = '';
+    render();
+    requestAnimationFrame(() => document.querySelector(`[data-action="plan-week-shift"][data-v="${step}"]`)?.focus());
   },
   'plan-view': (el) => {
     if (!['lista', 'listas', 'calendario', 'revisao', 'anual'].includes(el.dataset.v)) return;
@@ -476,28 +496,11 @@ export const PLANNING_ACTIONS = {
       label = `Tarefa reagendada para ${shortDate(targetDate)}.`;
     } else if (when === 'none') {
       targetDate = null;
-      label = 'Data removida. A tarefa ficou sem prazo.';
+      label = 'Data removida. A tarefa foi para Algum dia.';
     } else {
       return;
     }
-    const previousDate = task.dueDate || null;
-    if (previousDate === targetDate) return;
-    const snapshot = snapshotSlices(['tasks']);
-    if (targetDate) task.dueDate = targetDate;
-    else delete task.dueDate;
-    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'o reagendamento da tarefa')) return;
-    vibrateFeedback('light');
-    toast(label, 'action', () => {
-      const currentTask = findTask(task.id);
-      if (!currentTask || (currentTask.dueDate || null) !== targetDate) {
-        toast('A tarefa mudou depois do reagendamento; as alterações atuais foram preservadas.', 'warning');
-        return;
-      }
-      const current = snapshotSlices(['tasks']);
-      if (previousDate) currentTask.dueDate = previousDate;
-      else delete currentTask.dueDate;
-      saveSlicesWithRollback(['tasks'], current, true, 'a restauração da tarefa');
-    });
+    if (rescheduleTask(task.id, targetDate, label)) vibrateFeedback('light');
   },
   'task-swipe-defer': (el) => {
     const task = findTask(el.dataset.id);

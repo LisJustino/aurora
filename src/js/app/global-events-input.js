@@ -8,6 +8,7 @@ import { isLikelyQuickFinanceCapture, parseQuickFinanceEntry } from '../features
 import { renderCreditCardLimitPreview } from '../features/finance/dialogs.js';
 import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
 import { parseQuickDate } from '../features/planning/quick-date.js';
+import { parseQuickRepeat, repeatLabel } from '../features/planning/recurrence.js';
 import { LIST_COLORS, OTHER_BANK, findBankByName } from './core.js';
 import {
   createDialog,
@@ -38,6 +39,7 @@ export function registerInputEvents() {
       const counter = $('#home-message-count');
       if (counter) counter.textContent = `${el.value.length}/${HOME_MESSAGE_MAX_LENGTH}`;
     }
+    if (el.matches('#diary-text')) CHANGES['diary-type']?.(el);
     if (el instanceof HTMLInputElement && el.matches('.money-input')) {
       const formattedValue = formatMoneyInput(el.value);
       if (formattedValue !== el.value) {
@@ -276,7 +278,12 @@ export function registerInputEvents() {
       }
       if (!info && !rawValue && sentence) info = { kind: 'empty' };
       if (!info) {
-        const date = parseQuickDate(el.value, today());
+        const repeatInfo = /#compromisso\b/i.test(el.value) ? null : parseQuickRepeat(el.value, today());
+        const parsedDate = parseQuickDate(repeatInfo ? repeatInfo.title : el.value, today());
+        const date =
+          repeatInfo && !parsedDate.recognized && !parsedDate.error
+            ? { ...parsedDate, date: repeatInfo.date, time: repeatInfo.time, recognized: true }
+            : parsedDate;
         info = {
           kind: 'task',
           error: date.error,
@@ -284,6 +291,7 @@ export function registerInputEvents() {
           dateLabel:
             date.date === today() ? 'hoje' : date.date === addDays(today(), 1) ? 'amanhã' : longDate(date.date),
           time: date.time,
+          repeat: repeatInfo ? repeatLabel(repeatInfo.repeat, date.date) : '',
         };
       }
       if (preview) {
@@ -297,8 +305,8 @@ export function registerInputEvents() {
           preview.textContent =
             info.error ||
             (!info.recognized
-              ? 'Sem prazo'
-              : `${info.dateLabel.charAt(0).toUpperCase()}${info.dateLabel.slice(1)}${info.time ? ` · ${info.time}` : ''}`);
+              ? 'Algum dia'
+              : `${info.repeat ? `↻ ${info.repeat} · ` : ''}${info.dateLabel.charAt(0).toUpperCase()}${info.dateLabel.slice(1)}${info.time ? ` · ${info.time}` : ''}`);
       }
       const examples = el.form?.querySelector('[data-quick-examples]');
       if (examples) examples.hidden = Boolean(rawValue);

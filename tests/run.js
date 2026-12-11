@@ -2688,12 +2688,17 @@ test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () =>
 
 test('preferências do Início normalizam modos, layouts, atalhos, mensagem e cores', () => {
   equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'invalid'], visible: ['today', 'today', 'invalid'] })), JSON.stringify({
-    order: ['quick', 'notices', 'areas', 'today', 'habits', 'summary'],
-    visible: ['notices', 'areas', 'today'],
+    order: ['quick', 'notices', 'areas', 'today', 'habits', 'summary', 'diary'],
+    visible: ['notices', 'areas', 'today', 'diary'],
   }));
-  // Arranjo salvo depois dos blocos novos respeita o que a pessoa escondeu.
+  // Arranjo salvo antes do diário: o diário entra no fim e visível; o resto respeita o que a pessoa escondeu.
   equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
-    order: ['quick', 'today', 'notices', 'areas', 'habits', 'summary'],
+    order: ['quick', 'today', 'notices', 'areas', 'habits', 'summary', 'diary'],
+    visible: ['today', 'diary'],
+  }));
+  // Arranjo salvo depois do diário respeita o diário escondido.
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['quick', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
     visible: ['today'],
   }));
   equal(JSON.stringify(normalizeHomeLayout(null)), JSON.stringify(defaultHomeLayout()));
@@ -2708,7 +2713,7 @@ test('preferências do Início normalizam modos, layouts, atalhos, mensagem e co
       shortcuts: ['habit', 'invalid', 'habit'],
     },
   }).focus), JSON.stringify({
-    layout: { order: ['quick', 'notices', 'areas', 'today', 'habits', 'summary'], visible: ['quick', 'notices', 'areas'] },
+    layout: { order: ['quick', 'notices', 'areas', 'today', 'habits', 'summary', 'diary'], visible: ['quick', 'notices', 'areas', 'diary'] },
     shortcuts: ['habit'],
   }));
   equal(normalizeHomeMessage(`  mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH)}  `), `mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH - 9)}`);

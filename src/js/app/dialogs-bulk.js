@@ -37,7 +37,7 @@ export function dlgTaskBulk() {
           : h`<li><label class="row import-row-label"><input type="checkbox"
             data-dlg="rows.${index}.on" ${row.on ? raw('checked') : ''} aria-label="Criar ${row.title}"><span
             class="grow"><b class="ellip user-value">${row.title}</b><span
-            class="small muted">${row.dueDate ? `${shortDate(row.dueDate)}${row.time ? ` · ${row.time}` : ''}` : 'Sem prazo'}${row.tags.length ? ` · ${row.tags.map((tag) => `#${tag}`).join(' ')}` : ''}${row.duplicate ? ' · já existe (desmarcada)' : ''}</span></span></label></li>`,
+            class="small muted">${row.dueDate ? `${shortDate(row.dueDate)}${row.time ? ` · ${row.time}` : ''}` : 'Algum dia'}${row.tags.length ? ` · ${row.tags.map((tag) => `#${tag}`).join(' ')}` : ''}${row.duplicate ? ' · já existe (desmarcada)' : ''}</span></span></label></li>`,
       )}</ul>`,
       h`<button type="button" class="btn back" data-action="taskbulk-back">Voltar e editar</button><button type="button"
         class="btn primary"
@@ -65,7 +65,7 @@ export function dlgTaskBulk() {
     <details class="bulk-entry-help">
       <summary>Como montar cada linha</summary>
       <ul class="fine">
-        <li><b>Prazo:</b> escreva hoje, amanhã, um dia da semana ou uma data como 20/11. Sem prazo, a tarefa vai para a caixa de entrada.</li>
+        <li><b>Prazo:</b> escreva hoje, amanhã, um dia da semana ou uma data como 20/11. Sem data, a tarefa vai para Algum dia, no fim do Planejar.</li>
         <li><b>Horário:</b> acrescente 14h ou 14h30 junto com o prazo.</li>
         <li><b>Etiquetas:</b> use #saúde, #casa e assim por diante.</li>
         <li><b>Marcadores:</b> pode colar listas com "-", "•" ou números; eles são ignorados.</li>

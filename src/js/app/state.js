@@ -103,6 +103,8 @@ export const defaults = () => ({
   weight: [],
   // Check-in da manhã (tabela daily_checkins): energia e tempo livre de cada dia.
   checkins: [],
+  // Diário de hoje (tabela diary_entries): uma entrada por dia, com texto, humor de 1 a 5 e foto opcional.
+  diary: [],
 });
 export const SLICES = Object.keys(defaults());
 export let S = defaults();
@@ -179,6 +181,12 @@ export const ui = {
   // Início: avisos fechados hoje (chave do dia + ids), qual aviso está à mostra e o último estado do sol do dia.
   homeNotices: { day: '', dismissed: [], index: 0 },
   homeSunLast: null,
+  // Diário: texto mostrado nesta sessão (chave do dia) e a pergunta pedida.
+  diaryRevealed: '',
+  // Planejar: dia escolhido na faixa da semana e um dia da semana mostrada.
+  planDay: '',
+  planWeek: '',
+  diaryPrompt: null,
   trashFilter: 'all',
   trashQuery: '',
   pwaUpdateAvailable: false,

@@ -2,6 +2,7 @@ import { $ } from '../utils/dom.js';
 import { shiftMonth, today } from '../utils/dates.js';
 import { taskCompletedOn } from '../features/planning/task-selection.js';
 import { AREA_GUIDES } from '../features/area-guides.js';
+import { DIARY_PROMPTS, diaryEntryFor, upsertDiaryEntry } from '../features/home/diary.js';
 import { prefersReducedMotion } from '../utils/motion.js';
 import { showPwaInstallPrompt } from '../services/pwa-install.js';
 import { isWaterHabit } from '../features/habits/model.js';
@@ -144,6 +145,38 @@ export const GENERAL_ACTIONS = {
     saveCheckin((record) => {
       record[field] = value;
     });
+  },
+  // Diário de hoje: o texto salva sozinho (input com espera curta e change ao sair do campo).
+  'diary-text': (el) => saveDiaryText(el, true),
+  'diary-type': (el) => {
+    clearTimeout(diaryTimer);
+    diaryTimer = setTimeout(() => saveDiaryText(el, false), 900);
+  },
+  'diary-mood': (el) => {
+    const mood = Number(el.dataset.v);
+    const current = diaryEntryFor(S.diary, today());
+    saveDiary({ mood: current?.mood === mood ? null : mood }, true);
+  },
+  'diary-prompt': () => {
+    ui.diaryPrompt = Number.isInteger(ui.diaryPrompt)
+      ? ui.diaryPrompt + 1
+      : Math.floor(Math.random() * DIARY_PROMPTS.length);
+    render();
+    requestAnimationFrame(() => document.querySelector('#diary-text')?.focus({ preventScroll: true }));
+  },
+  'diary-reveal': () => {
+    ui.diaryRevealed = today();
+    render();
+    requestAnimationFrame(() => document.querySelector('#diary-text')?.focus({ preventScroll: true }));
+  },
+  'diary-list-open': () => dlgOpen('diary-list', {}),
+  'diary-day-open': (el) => {
+    if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: el.dataset.v };
+    render();
+  },
+  'diary-day-back': () => {
+    if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: '' };
+    render();
   },
   'checkin-dismiss': () =>
     saveCheckin((record) => {
@@ -468,6 +501,21 @@ function startCapturePlaceholderRotation() {
     index = (index + 1) % examples.length;
     input.placeholder = capturePlaceholder(examples[index]);
   }, 3000);
+}
+
+let diaryTimer = null;
+function saveDiaryText(el, shouldRender) {
+  clearTimeout(diaryTimer);
+  const text = String(el.value || '');
+  if ((diaryEntryFor(S.diary, today())?.text || '') === text) return;
+  // Quem está escrevendo continua vendo o texto mesmo depois de salvo.
+  ui.diaryRevealed = today();
+  saveDiary({ text }, shouldRender);
+}
+function saveDiary(patch, shouldRender) {
+  const snapshot = snapshotSlices(['diary']);
+  S.diary = upsertDiaryEntry(S.diary, today(), patch);
+  saveSlicesWithRollback(['diary'], snapshot, shouldRender, 'o diário de hoje');
 }
 
 function saveCheckin(update) {

@@ -30,6 +30,8 @@ export function capturePreviewSentence(info) {
     return `Vai virar ${what} de ${money(info.cents)}${info.category ? ` em ${info.category}` : ''}.`;
   }
   if (info.error) return info.error;
-  if (!info.recognized) return 'Vai virar uma tarefa sem data.';
+  if (!info.recognized) return 'Vai virar uma tarefa em Algum dia, sem data.';
+  if (info.repeat)
+    return `Vai virar uma tarefa que repete: ↻ ${info.repeat}. A primeira é ${info.dateLabel}${info.time ? ` às ${info.time}` : ''}.`;
   return `Vai virar uma tarefa para ${info.dateLabel}${info.time ? ` às ${info.time}` : ''}.`;
 }

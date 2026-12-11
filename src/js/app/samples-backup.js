@@ -179,6 +179,7 @@ function removeSampleData() {
   S.cycleLog = Object.fromEntries(Object.entries(S.cycleLog).filter(([, l]) => !l.sample));
   S.weight = keepNonSample(S.weight);
   S.checkins = keepNonSample(S.checkins || []);
+  S.diary = keepNonSample(S.diary || []);
   S.settings.prefs.sample = false;
 }
 export function clearSample() {
@@ -240,6 +241,7 @@ function buildBackup() {
         cycleLog: S.cycleLog,
         weight: S.weight,
         checkins: S.checkins,
+        diary: S.diary,
         habits: S.habits,
         prefs: backupPreferences,
         about: { sex: s.profile.sex, age: s.profile.age, weightKg: s.profile.weightKg, heightCm: s.profile.heightCm },

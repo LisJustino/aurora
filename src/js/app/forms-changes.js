@@ -13,6 +13,8 @@ import { catNames, settingsView, ui, updateSettingsDraft } from './state.js';
 // Formuláriosimport { num } from './forms.js';
 
 export const CHANGES = {
+  'diary-text': (el) => ACTIONS['diary-text']?.(el),
+  'diary-type': (el) => ACTIONS['diary-type']?.(el),
   'plan-view': (el) => ACTIONS['plan-view']({ dataset: { v: el.value } }),
   'finance-rule-kind': (el) => {
     if (ui.dlg?.type !== 'category-manager' || !['in', 'out'].includes(el.value)) return;

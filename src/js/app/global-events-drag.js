@@ -4,6 +4,8 @@ import { commit } from './persistence.js';
 import { filteredTasks } from './planning.js';
 import { findTask } from './samples-backup.js';
 import { S, ui } from './state.js';
+import { fullDayLabel, today } from '../utils/dates.js';
+import { rescheduleTask } from './task-reschedule.js';
 
 function renumberTasks() {
   [...S.tasks]
@@ -44,11 +46,34 @@ export function registerDragEvents() {
     }
   });
   document.addEventListener('dragover', (e) => {
-    if (ui.dragId && e.target.closest && e.target.closest('.task[draggable]')) e.preventDefault();
+    if (!ui.dragId || !e.target.closest) return;
+    // Soltar num dia da faixa da semana muda o dia da tarefa.
+    const day = e.target.closest('.plan-week-day');
+    if (day) {
+      e.preventDefault();
+      document.querySelectorAll('.plan-week-day.is-drop').forEach((el) => el !== day && el.classList.remove('is-drop'));
+      day.classList.add('is-drop');
+      return;
+    }
+    // Reordenar só vale na ordem manual.
+    if (ui.filters.sort === 'manual' && e.target.closest('.task[draggable]')) e.preventDefault();
   });
   document.addEventListener('drop', (e) => {
+    const day = e.target.closest && e.target.closest('.plan-week-day');
+    if (day && ui.dragId) {
+      e.preventDefault();
+      const id = ui.dragId;
+      ui.dragId = null;
+      day.classList.remove('is-drop');
+      rescheduleTask(
+        id,
+        day.dataset.v,
+        `Tarefa passada para ${fullDayLabel(day.dataset.v, today()).toLocaleLowerCase('pt-BR')}.`,
+      );
+      return;
+    }
     const li = e.target.closest && e.target.closest('.task[draggable]');
-    if (!li || !ui.dragId) return;
+    if (!li || !ui.dragId || ui.filters.sort !== 'manual') return;
     e.preventDefault();
     const d = findTask(ui.dragId),
       t = findTask(li.dataset.k);
@@ -59,6 +84,7 @@ export function registerDragEvents() {
     commit('tasks');
   });
   document.addEventListener('dragend', () => {
+    document.querySelectorAll('.plan-week-day.is-drop').forEach((el) => el.classList.remove('is-drop'));
     ui.dragId = null;
   });
 }

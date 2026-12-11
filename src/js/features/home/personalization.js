@@ -7,9 +7,12 @@ export const HOME_BLOCKS = [
   ['today', 'Hoje', 'Tarefas atrasadas, de hoje e concluídas.'],
   ['habits', 'Hábitos de hoje', 'Marcar os hábitos do dia.'],
   ['summary', 'Resumo do dia', 'Aparece só quando Hoje está escondido.'],
+  ['diary', 'Diário de hoje', 'Uma página para escrever sobre o dia.'],
 ];
-// Blocos que chegaram depois: entram logo abaixo do sol e visíveis em arranjos salvos antes deles.
+// Blocos que chegaram depois: visíveis em arranjos salvos antes deles. Avisos e sóis entram logo
+// abaixo do sol; o diário entra no fim.
 const LATER_BLOCKS = ['notices', 'areas'];
+const LATER_END_BLOCKS = ['diary'];
 
 export const HOME_SHORTCUTS = [
   {
@@ -90,15 +93,22 @@ export function normalizeHomeLayout(value) {
   const known = [...new Set(order.filter((id) => id !== 'quick'))];
   const missing = HOME_BLOCK_IDS.filter((id) => id !== 'quick' && !known.includes(id));
   const arrivedLater = missing.filter((id) => LATER_BLOCKS.includes(id));
+  const arrivedAtEnd = missing.filter((id) => LATER_END_BLOCKS.includes(id));
   const visible = Array.isArray(layout.visible)
     ? [
         ...layout.visible.filter((id) => HOME_BLOCK_IDS.includes(id)),
         // Um arranjo salvo antes dos blocos novos não os esconde.
-        ...(order.length ? arrivedLater : []),
+        ...(order.length ? [...arrivedLater, ...arrivedAtEnd] : []),
       ]
     : HOME_BLOCK_IDS;
   return {
-    order: ['quick', ...arrivedLater, ...known, ...missing.filter((id) => !LATER_BLOCKS.includes(id))],
+    order: [
+      'quick',
+      ...arrivedLater,
+      ...known,
+      ...missing.filter((id) => !LATER_BLOCKS.includes(id) && !LATER_END_BLOCKS.includes(id)),
+      ...arrivedAtEnd,
+    ],
     visible: HOME_BLOCK_IDS.filter((id) => new Set(visible).has(id)),
   };
 }

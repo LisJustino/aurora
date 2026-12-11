@@ -17,7 +17,7 @@ assert.equal(
   'Vai virar um gasto de R$ 12,50 em Alimentação.',
 );
 assert.match(capturePreviewSentence({ kind: 'finance', entryKind: 'in', cents: 420000, category: '' }), /^Vai virar uma entrada de R\$\s4\.200,00\.$/);
-assert.equal(capturePreviewSentence({ kind: 'task', recognized: false }), 'Vai virar uma tarefa sem data.');
+assert.equal(capturePreviewSentence({ kind: 'task', recognized: false }), 'Vai virar uma tarefa em Algum dia, sem data.');
 assert.equal(
   capturePreviewSentence({ kind: 'task', recognized: true, dateLabel: 'hoje', time: '14:00' }),
   'Vai virar uma tarefa para hoje às 14:00.',
@@ -51,4 +51,37 @@ console.log('capture: ok');
     examples: [{ label: '<b>', action: 'capture-open-with', data: { v: '"><script>' } }],
   }).s;
   assert.doesNotMatch(escaped, /<script>|<b>/);
+}
+
+// Repetir escrevendo: a expressão sai do título, marca a repetição e o primeiro dia.
+{
+  const { parseQuickRepeat, repeatLabel } = await import('../src/js/features/planning/recurrence.js');
+  const today = '2026-12-11'; // sexta
+  assert.deepEqual(parseQuickRepeat('pagar aluguel todo dia 5', today), {
+    title: 'pagar aluguel',
+    repeat: 'month',
+    date: '2027-01-05',
+    time: '',
+  });
+  assert.deepEqual(parseQuickRepeat('academia toda segunda 7h', today), {
+    title: 'academia',
+    repeat: 'week',
+    date: '2026-12-14',
+    time: '07:00',
+  });
+  assert.equal(parseQuickRepeat('remédio todo dia 8h', today).repeat, 'day');
+  assert.equal(parseQuickRepeat('remédio todo dia 8h', today).time, '08:00');
+  assert.equal(parseQuickRepeat('relatório dias úteis', '2026-12-12').date, '2026-12-14');
+  assert.equal(parseQuickRepeat('conta todo dia 31', '2027-02-10').date, '2027-02-28');
+  assert.equal(parseQuickRepeat('ligar para a mãe amanhã', today), null);
+  assert.equal(parseQuickRepeat('todo dia 40', today), null);
+  assert.equal(repeatLabel('month', '2027-01-05'), 'Todo mês, dia 5');
+  assert.equal(repeatLabel('week', '2026-12-12'), 'Todo sábado');
+  assert.equal(repeatLabel('week', '2026-12-14'), 'Toda segunda');
+  assert.equal(repeatLabel('weekday', '2026-12-14'), 'Dias úteis');
+  assert.equal(repeatLabel('none', '2026-12-14'), '');
+  assert.equal(
+    capturePreviewSentence({ kind: 'task', recognized: true, dateLabel: 'hoje', time: '08:00', repeat: 'Todo dia' }),
+    'Vai virar uma tarefa que repete: ↻ Todo dia. A primeira é hoje às 08:00.',
+  );
 }

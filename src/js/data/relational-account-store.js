@@ -11,6 +11,7 @@ const TABLES = [
   'task_tag_assignments',
   'weekly_reflections',
   'daily_checkins',
+  'diary_entries',
   'habits',
   'habit_logs',
   'water_logs',
@@ -28,6 +29,9 @@ const TABLES = [
   'trash_records',
 ];
 const MANAGED_TABLES = [...TABLES];
+// Tabelas novas que o banco pode ainda não ter (a migração é aplicada à mão com `npx supabase db push`).
+// Enquanto o banco não as devolve na leitura, o app não as manda na gravação, para não travar o resto.
+const OPTIONAL_TABLES = new Set(['diary_entries']);
 const VERSION_CONFIRMATION_ERROR =
   'O Supabase não confirmou as versões salvas. Verifique se a migration 20261030100000_relational_version_conflict.sql foi aplicada no projeto correto e se apply_relational_changes(jsonb) retorna jsonb. A gravação pode ter sido concluída; recarregue os dados da conta antes de tentar novamente.';
 const versionId = (table, row) => (table === 'profiles' || table === 'user_settings' ? row.user_id : row.id);
@@ -138,6 +142,13 @@ async function legacyLoad(client, includeCycle) {
   const result = await Promise.all(
     TABLES.map(async (table) => {
       if (!includeCycle && ['cycle_periods', 'cycle_days'].includes(table)) return [table, []];
+      if (OPTIONAL_TABLES.has(table)) {
+        try {
+          return [table, await selectAll(client, table, { excludeCycleTrash: !includeCycle })];
+        } catch {
+          return [table, null];
+        }
+      }
       return [table, await selectAll(client, table, { excludeCycleTrash: !includeCycle })];
     }),
   );
@@ -179,6 +190,10 @@ async function loadTables(client, includeCycle, prefetchedAccountLoad = null) {
   }
   const tables = {};
   for (const table of TABLES) {
+    if (OPTIONAL_TABLES.has(table) && !Array.isArray(data[table])) {
+      tables[table] = null;
+      continue;
+    }
     if (!Array.isArray(data[table])) {
       console.error(`Aurora: a leitura relacional agrupada não retornou a tabela ${table}.`);
       throw new Error(
@@ -373,6 +388,21 @@ function buildRows(userId, state, idMap) {
         dismissed: checkin.dismissed === true,
         deferred_task_ids: Array.isArray(checkin.deferred) ? checkin.deferred : [],
         is_test_data: checkin.sample === true,
+        deleted_at: null,
+      }),
+    );
+  }
+
+  for (const entry of state.diary || []) {
+    pushRow(
+      rows,
+      'diary_entries',
+      rowId(idMap, 'diary_entries', userId, entry.date, {
+        entry_date: entry.date,
+        body: typeof entry.text === 'string' ? entry.text.slice(0, 20000) : '',
+        mood: Number.isInteger(entry.mood) && entry.mood >= 1 && entry.mood <= 5 ? entry.mood : null,
+        photo_path: typeof entry.photo === 'string' && entry.photo ? entry.photo.slice(0, 500) : null,
+        is_test_data: entry.sample === true,
         deleted_at: null,
       }),
     );
@@ -1076,6 +1106,15 @@ function buildState(tables, idMap) {
         deferred: Array.isArray(row.deferred_task_ids) ? row.deferred_task_ids : [],
         ...(row.is_test_data ? { sample: true } : {}),
       })),
+    diary: active('diary_entries')
+      .sort((a, b) => String(a.entry_date).localeCompare(String(b.entry_date)))
+      .map((row) => ({
+        date: String(row.entry_date).slice(0, 10),
+        text: typeof row.body === 'string' ? row.body : '',
+        mood: Number.isInteger(row.mood) ? row.mood : null,
+        ...(row.photo_path ? { photo: row.photo_path } : {}),
+        ...(row.is_test_data ? { sample: true } : {}),
+      })),
     habits: active('habits').map((row) => habitFromRow(row, tables, idMap)),
     water: active('water_logs').map((row) => ({
       id: sourceId(idMap, 'water_logs', row.id),
@@ -1134,7 +1173,10 @@ export class RelationalAccountStore {
     }
     const prefetched = this.prefetchedAccountLoad;
     this.prefetchedAccountLoad = null;
-    const tables = await loadTables(this.client, includeCycle, prefetched);
+    const loaded = await loadTables(this.client, includeCycle, prefetched);
+    // Tabela opcional que o banco ainda não tem vira lista vazia e fica fora das gravações.
+    this.missingTables = new Set(TABLES.filter((table) => !Array.isArray(loaded[table])));
+    const tables = Object.fromEntries(TABLES.map((table) => [table, loaded[table] || []]));
     this.rawTables = tables;
     for (const table of TABLES) {
       this.rowVersions.get(table).clear();
@@ -1159,7 +1201,7 @@ export class RelationalAccountStore {
     }
     const rows = buildRows(this.userId, state, this.idMap);
     const previousRows = previousState ? buildRows(this.userId, previousState, this.idMap) : null;
-    const changes = MANAGED_TABLES.map((table) => {
+    const changes = MANAGED_TABLES.filter((table) => !this.missingTables?.has(table)).map((table) => {
       const nextRows = rows.get(table) || [];
       const previousTableRows = previousRows?.get(table) || [];
       const replaceMissing = previousRows === null;

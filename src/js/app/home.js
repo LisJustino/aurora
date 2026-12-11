@@ -19,6 +19,7 @@ import {
   usualDailyCompletions,
 } from '../features/home/home-today.js';
 import { halfSun } from '../utils/half-sun.js';
+import { DIARY_PROMPTS, diaryEntryFor } from '../features/home/diary.js';
 import { habitStartedOnOrBefore } from '../features/habits/dates.js';
 import { brl } from '../utils/currency.js';
 import { todayTasks as selectTodayTasks } from '../features/planning/task-selection.js';
@@ -187,7 +188,6 @@ export function viewInicio() {
   const overdue = pend.filter((t) => t.dueDate < todayKey);
   const dueToday = pend.filter((t) => t.dueDate === todayKey);
   const completed = tt.filter((t) => t.done);
-  const inbox = plannedTasks().filter((t) => !t.dueDate && !t.done);
   const optionalAreas = areaTiles();
   const homePrefs = settingsView().prefs;
   const homeLayout = homePrefs.homeLayout;
@@ -371,7 +371,6 @@ export function viewInicio() {
       dueToday,
       completed,
       nextTask,
-      inbox,
       emptyWorkspace,
       openCompleted: ui.openDetails['home-completed'],
       financeAccountsCount: S.finance.accounts.length,
@@ -382,6 +381,12 @@ export function viewInicio() {
       tomorrow,
       checkin,
       essentials,
+      diary: {
+        entry: diaryEntryFor(S.diary, todayKey),
+        revealed: ui.diaryRevealed === todayKey,
+        prompt: Number.isInteger(ui.diaryPrompt) ? DIARY_PROMPTS[ui.diaryPrompt % DIARY_PROMPTS.length] : '',
+        hasHistory: S.diary.some((entry) => entry.date < todayKey),
+      },
       notice: notices[noticeIndex] || null,
       noticeCount: notices.length,
       areaSuns,

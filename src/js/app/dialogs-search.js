@@ -9,6 +9,7 @@ import { relationalDataWipeScope } from './settings.js';
 import { areaEmpty, areaOn } from './shell.js';
 import { plannedTasks, S, settingsView, ui } from './state.js';
 import { homeArrangeList } from '../features/home/arrange.js';
+import { diaryDayLabel, diaryEntryFor, diaryHistory, diaryMood } from '../features/home/diary.js';
 import { today } from '../utils/dates.js';
 import { dlgWrap, closeBtn } from './dialogs.js';
 
@@ -294,6 +295,41 @@ export function dlgTomorrowPick() {
 }
 
 // "Arrumar o Início": esconder, mostrar e mudar a ordem dos blocos. O sol fica sempre no topo.
+// Dias anteriores do diário: data, humor, 📷 e o começo do texto. Tocar abre o dia inteiro.
+export function dlgDiaryList() {
+  const day = today();
+  const open = ui.dlg?.d?.day || '';
+  const history = diaryHistory(S.diary, day);
+  if (open) {
+    const entry = diaryEntryFor(S.diary, open);
+    const mood = diaryMood(entry?.mood);
+    return dlgWrap(
+      h`<div class="head"><button type="button" class="btn ghost sm" data-action="diary-day-back">${icon('chevLeft', 16)}Dias</button>${closeBtn}</div>
+      <h2 id="dt" class="diary-day-title">${diaryDayLabel(open, day)}</h2>
+      ${mood ? h`<p class="diary-day-mood"><span aria-hidden="true">${mood[1]}</span> ${mood[2]}</p>` : ''}
+      <div class="diary-day-text">${(entry?.text || '').split(/\n{2,}/).map((part) => h`<p>${part}</p>`)}</div>`,
+      '',
+    );
+  }
+  return dlgWrap(
+    h`<div class="head"><h2 id="dt">Dias anteriores</h2>${closeBtn}</div>
+    ${
+      history.length
+        ? h`<ul class="diary-list">${history.map(
+            (
+              item,
+            ) => h`<li><button type="button" class="diary-list-item" data-action="diary-day-open" data-v="${item.date}">
+              <span class="diary-list-date">${diaryDayLabel(item.date, day)}${
+                item.mood ? h` <span class="diary-list-mood" aria-label="${item.mood[2]}">${item.mood[1]}</span>` : ''
+              }${item.photo ? h` <span aria-label="Com foto">📷</span>` : ''}</span>
+              <span class="diary-list-preview">${item.preview || 'Só o humor do dia.'}</span></button></li>`,
+          )}</ul>`
+        : h`<p class="muted">Os dias que você escrever aparecem aqui.</p>`
+    }`,
+    '',
+  );
+}
+
 export function dlgHomeArrange() {
   return dlgWrap(
     h`<div class="head"><h2 id="dt">Arrumar o Início</h2>${closeBtn}</div>

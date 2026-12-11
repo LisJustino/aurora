@@ -281,6 +281,13 @@ const isValidCheckin = (record) =>
   optional(record, 'time', (value) => value === null || ['30m', '2h', 'day', 'unknown'].includes(value)) &&
   optional(record, 'dismissed', (value) => typeof value === 'boolean') &&
   optional(record, 'deferred', Array.isArray);
+const isValidDiaryEntry = (record) =>
+  isPlainObject(record) &&
+  isDay(record.date) &&
+  typeof record.text === 'string' &&
+  record.text.length <= 20000 &&
+  optional(record, 'mood', (value) => value === null || (Number.isInteger(value) && value >= 1 && value <= 5)) &&
+  optional(record, 'photo', isText);
 export const isValidCycleLog = (record) =>
   isPlainObject(record) &&
   ['flow', 'energy', 'sleep', 'discharge', 'note'].every((key) => optional(record, key, isText)) &&
@@ -617,6 +624,7 @@ export function normalizeSlice(k, v) {
       cycle: isValidCycleEntry,
       weight: isValidWeight,
       checkins: isValidCheckin,
+      diary: isValidDiaryEntry,
     };
     const result = recordsOrEmpty(v, validators[k]);
     return { value: result.records, invalidCount: result.rejectedCount };

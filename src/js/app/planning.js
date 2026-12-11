@@ -1,7 +1,8 @@
 import { teachingEmptyState } from '../utils/empty-state.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { isoDay, today } from '../utils/dates.js';
+import { fullDayLabel, isoDay, today } from '../utils/dates.js';
+import { renderWeekStrip, weekStripDays } from '../features/planning/week-strip.js';
 import { filteredTasks as selectFilteredTasks } from '../features/planning/task-selection.js';
 import { filterAnnualPlanIdeas } from '../features/planning/annual-plan.js';
 import {
@@ -67,7 +68,20 @@ export function filteredTasks() {
     { normalize: norm, orderOf },
   );
 }
+// Dia escolhido na faixa da semana: só as tarefas dele, as abertas primeiro.
+function planDayHtml(day) {
+  const tasks = plannedTasks()
+    .filter((task) => task.dueDate === day && !String(task.groupId || '').startsWith('google-calendar:'))
+    .sort((a, b) => Number(a.done) - Number(b.done) || String(a.time || '99').localeCompare(String(b.time || '99')));
+  return h`<section class="grp plan-day-list"><div class="plan-day-head"><h2 class="gh">${fullDayLabel(day, today())}<span
+    class="n">${tasks.length}</span></h2><button type="button" class="btn ghost sm" data-action="plan-day" data-v="">Ver todas</button></div>${
+      tasks.length
+        ? h`<ul class="list">${tasks.map(taskRow)}</ul>`
+        : h`<p class="small muted">Nada marcado para este dia.</p>`
+    }</section>`;
+}
 export function taskListHtml() {
+  if (ui.planDay) return planDayHtml(ui.planDay);
   const all = filteredTasks(),
     { f, sort } = ui.filters,
     tdy = today();
@@ -146,7 +160,8 @@ export function taskListHtml() {
     ['Atrasadas', 'bad', (t) => !t.done && t.dueDate && t.dueDate < tdy],
     ['Hoje', '', (t) => !t.done && t.dueDate === tdy],
     ['Próximas', '', (t) => !t.done && t.dueDate && t.dueDate > tdy],
-    ['Sem data', '', (t) => !t.done && !t.dueDate],
+    // Tarefas sem data ficam em "Algum dia", no fim; não aparecem no Início.
+    ['Algum dia', 'someday', (t) => !t.done && !t.dueDate],
     ['Concluídas', '', (t) => t.done && (t.doneAt ? isoDay(t.doneAt) === tdy : t.dueDate === tdy)],
   ];
   return h`<div class="task-results-groups">${G.map(([l, c, fn]) => {
@@ -634,6 +649,16 @@ export function viewPlanejar() {
     weeklyReviewView,
     taskListHtml,
     taskListsHtml,
+    weekStrip: () =>
+      renderWeekStrip(
+        weekStripDays({
+          tasks: plannedTasks(),
+          anchor: ui.planWeek || today(),
+          today: today(),
+          weekStart: weekStartDay(),
+        }),
+        ui.planDay,
+      ),
   });
 }
 

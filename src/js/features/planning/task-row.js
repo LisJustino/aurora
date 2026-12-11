@@ -2,7 +2,7 @@ import { addDays, dayDiff, isoDay, shortDate, today } from '../../utils/dates.js
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { taskIconKey } from './task-icons.js';
-import { REPEATS } from './recurrence.js';
+import { REPEATS, repeatLabel } from './recurrence.js';
 
 export function renderTaskRow(
   t,
@@ -49,18 +49,20 @@ export function renderTaskRow(
         tone: !t.done && d < 0 ? 'm-bad' : d === 0 && !isHomeNextStep ? 'm-warn' : '',
       });
   }
-  if (t.priority === 'high') metadata.push({ icon: 'flag', label: 'Alta', tone: 'm-hi' });
-  else if (t.priority === 'low') metadata.push({ icon: 'flag', label: 'Baixa', tone: '' });
-  if (t.repeat && t.repeat !== 'none') metadata.push({ icon: 'repeat', label: REPEATS[t.repeat], tone: '' });
-  if (subs.length) metadata.push({ icon: 'list', label: `${sd}/${subs.length}`, tone: '' });
+  // Prioridade: só a alta aparece, com "!" antes do nome e anel mais grosso na bolinha.
+  const highPriority = t.priority === 'high' && !t.done;
+  if (t.repeat && t.repeat !== 'none')
+    metadata.push({ icon: 'repeat', label: repeatLabel(t.repeat, t.dueDate) || REPEATS[t.repeat], tone: '' });
+  if (subs.length) metadata.push({ kind: 'subtasks', label: `${sd} de ${subs.length}`, done: sd, total: subs.length });
   if (t.notes) metadata.push({ icon: 'note', label: 'Nota', tone: '' });
-  (t.tags || []).forEach((tag) => metadata.push({ icon: 'tag', label: `#${tag}`, tone: '' }));
+  // Etiquetas: texto discreto, sem ícone nem pílula colorida.
+  (t.tags || []).forEach((tag) => metadata.push({ kind: 'tag', label: `#${tag}` }));
   if (t.groupTitle) metadata.push({ icon: 'list', label: t.groupTitle, tone: '' });
   const shownMetadata = metadata.slice(0, 3);
   const extraMetadata = metadata.length - shownMetadata.length;
 
   return h`<li class="task ${t.done ? 'done' : ''}${isReviewNextWeek ? ' weekly-plan-task' : ''}${isHomeNextStep ? ' home-next-task' : ''}"
-    data-k="${t.id}" ${manual ? raw('draggable="true"') : ''}>${
+    data-k="${t.id}" ${manual || (route === 'planejar' && !t.done) ? raw('draggable="true"') : ''}>${
       manual
         ? h`<span class="mvc"><button type="button"
     class="ibtn mv" data-action="mv-up" data-id="${t.id}"
@@ -69,21 +71,25 @@ export function renderTaskRow(
     aria-label="Mover para baixo: ${t.title}">${icon('arrowDown', 16)}</button></span>`
         : ''
     }
-    <button class="chk p-${t.priority}" role="checkbox" aria-checked="${String(t.done)}"
+    <button class="chk p-${t.priority}${highPriority ? ' is-high' : ''}" role="checkbox" aria-checked="${String(t.done)}"
       aria-label="${t.done ? 'Reabrir' : 'Concluir'}: ${t.title}" data-action="toggle"
       data-id="${t.id}"><span>${icon('check', 15)}</span></button>
     <button class="tt" data-action="edit-task" data-id="${t.id}"
       aria-label="${isHomeNextStep ? 'Próximo passo. ' : ''}Editar: ${t.title}"><span
       class="task-title-line">${taskIcon ? icon(taskIcon, 17, 'task-title-icon') : ''}<span
-      class="ttl">${t.title}</span>${
+      class="ttl">${highPriority ? h`<span class="task-prio" aria-hidden="true">!</span><span class="sr">Prioridade alta: </span>` : ''}${t.title}</span>${
         isHomeNextStep
           ? h`<span
       class="home-next-step-label">Próximo passo</span>`
           : ''
       }</span>
-      <span class="meta">${shownMetadata.map(
-        ({ icon: iconName, label, tone }) => h`<span class="meta-chip ${tone}"
-        title="${label}">${icon(iconName, 12)}${label}</span>`,
+      <span class="meta">${shownMetadata.map((item) =>
+        item.kind === 'tag'
+          ? h`<span class="meta-chip meta-tag">${item.label}</span>`
+          : item.kind === 'subtasks'
+            ? h`<span class="meta-chip meta-subtasks" title="${item.label} subtarefas feitas">${item.label}<span
+              class="meta-subtasks-bar" aria-hidden="true"><span style="--p:${Math.round((item.done / item.total) * 100)}%"></span></span></span>`
+            : h`<span class="meta-chip ${item.tone}" title="${item.label}">${icon(item.icon, 12)}${item.label}</span>`,
       )}${
         extraMetadata
           ? h`<span
@@ -110,7 +116,7 @@ export function renderTaskRow(
           data-id="${t.id}" data-when="next-week">${icon('arrow', 15)}<span>Próxima semana</span></button>${
             t.dueDate
               ? h`<button type="button" class="task-menu-item" data-action="task-reschedule"
-          data-id="${t.id}" data-when="none">${icon('inbox', 15)}<span>Sem prazo</span></button>`
+          data-id="${t.id}" data-when="none">${icon('inbox', 15)}<span>Algum dia</span></button>`
               : ''
           }<hr class="task-menu-sep">`
             : ''

@@ -13,6 +13,7 @@ import {
 import { isLikelyQuickFinanceCapture } from '../features/finance/quick-entry.js';
 import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
 import { parseQuickDate } from '../features/planning/quick-date.js';
+import { parseQuickRepeat, repeatLabel } from '../features/planning/recurrence.js';
 import { isTime, norm, parseTags } from './core.js';
 import { dlgClose } from './dialogs.js';
 import { homeFirstTaskSlices } from './home.js';
@@ -127,7 +128,13 @@ export const TASK_FORMS = {
     const quick = parseQuickPriority(title);
     const priority = quick.priority;
     const kind = /(^|\s)#compromisso\b/i.test(quick.title) ? 'appointment' : 'task';
-    const date = parseQuickDate(quick.title, today());
+    // Repetir escrevendo ("todo dia 5", "toda segunda"): a expressão sai do título e marca o primeiro dia.
+    const repeatInfo = kind === 'task' ? parseQuickRepeat(quick.title, today()) : null;
+    const parsedDate = parseQuickDate(repeatInfo ? repeatInfo.title : quick.title, today());
+    const date =
+      repeatInfo && !parsedDate.recognized && !parsedDate.error
+        ? { ...parsedDate, date: repeatInfo.date, time: repeatInfo.time, recognized: true }
+        : parsedDate;
     if (date.error) return toast(date.error, 'info');
     if (!date.title) return toast('Escreva o título da tarefa além da data.', 'info');
     if (kind === 'appointment' && (!date.recognized || !date.time)) {
@@ -147,14 +154,17 @@ export const TASK_FORMS = {
         priority,
         ...(date.time ? { time: date.time } : {}),
         ...(tags.length ? { tags } : {}),
+        ...(repeatInfo ? { repeat: repeatInfo.repeat } : {}),
       }),
     );
     const saved = saveSlices(...slices);
     if (saved && inCapture) ui.dlg = null;
     render();
     if (saved) {
-      if (!date.recognized) {
-        toast('Tarefa adicionada à caixa de entrada.', 'success');
+      if (repeatInfo) {
+        toast(`Tarefa adicionada: ↻ ${repeatLabel(repeatInfo.repeat, date.date)}.`, 'success');
+      } else if (!date.recognized) {
+        toast('Tarefa adicionada em Algum dia.', 'success');
       } else {
         const deadline = date.date === today() ? 'hoje' : shortDate(date.date);
         toast(

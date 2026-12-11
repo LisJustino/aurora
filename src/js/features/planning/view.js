@@ -24,6 +24,7 @@ export function renderPlanningView({
   weeklyReviewView,
   taskListHtml,
   taskListsHtml,
+  weekStrip = () => '',
 }) {
   const filters = ui.filters;
   const annualPlanView = () => renderAnnualPlanView({ S, ui, plural, today });
@@ -85,7 +86,7 @@ export function renderPlanningView({
               ? taskCalendar()
               : planView === 'revisao'
                 ? weeklyReviewView()
-                : h`${planFilterToggle(filters, filterOptions, ui.planFiltersOpen)}<div class="plan-filters ${
+                : h`${weekStrip()}${planFilterToggle(filters, filterOptions, ui.planFiltersOpen)}<div class="plan-filters ${
                     ui.planFiltersOpen || filters.q ? 'is-open' : ''
                   }" id="plan-filters"><div class="scroll-x" role="group"
                 aria-label="Filtrar tarefas">${filterOptions.map(

@@ -4,6 +4,7 @@ import { brl } from '../../utils/currency.js';
 import { clockLabel, skyArtSvg, skyForHour } from '../../utils/sky.js';
 import { halfSun } from '../../utils/half-sun.js';
 import { CHECKIN_ENERGY, CHECKIN_TIME } from './home-today.js';
+import { DIARY_MOODS, DIARY_TEXT_MAX } from './diary.js';
 
 export function renderHomeView(model, renderers) {
   const {
@@ -22,7 +23,6 @@ export function renderHomeView(model, renderers) {
     dueToday,
     completed,
     nextTask,
-    inbox,
     emptyWorkspace,
     openCompleted,
     optionalAreas,
@@ -38,6 +38,7 @@ export function renderHomeView(model, renderers) {
     tomorrow = null,
     checkin = { mode: null },
     essentials = [],
+    diary = null,
   } = model;
   const { empty, homeFirstSteps, homeHabitCheckins, profileAvatarMarkup, sampleBanner, calendarEventsList, taskRow } =
     renderers;
@@ -82,14 +83,7 @@ export function renderHomeView(model, renderers) {
                 : daySummary.tasks.total > 0 && daySummary.tasks.done === daySummary.tasks.total
                   ? h`<a class="home-day-next-task" href="/planejar"
                     aria-label="Todas as tarefas de hoje concluídas">${icon('check', 18)}<span><small>Tudo feito</small><b>Tarefas de hoje concluídas</b></span>${icon('chevRight', 16)}</a>`
-                  : inbox[0]
-                    ? h`<div class="home-day-next-task has-quick-action"><button type="button"
-                      class="chk p-${inbox[0].priority || 'normal'}" role="checkbox" aria-checked="false"
-                      aria-label="Concluir: ${inbox[0].title}" data-action="toggle"
-                      data-id="${inbox[0].id}"><span>${icon('check', 15)}</span></button><button type="button"
-                      class="home-day-next-task-body" data-action="edit-task" data-id="${inbox[0].id}"
-                      aria-label="Tarefa sem prazo: ${inbox[0].title}"><span><small>Sem prazo, ${inbox.length} ${inbox.length === 1 ? 'pendente' : 'pendentes'}</small><b>${inbox[0].title}</b></span>${icon('chevRight', 16)}</button></div>`
-                    : h`<p class="home-day-next-task is-empty">Nenhuma tarefa atrasada ou para hoje.</p>`
+                  : h`<p class="home-day-next-task is-empty">Nenhuma tarefa atrasada ou para hoje.</p>`
           }
           ${
             financeUpcoming
@@ -164,6 +158,7 @@ export function renderHomeView(model, renderers) {
           ${night && tomorrow ? homeTomorrow(tomorrow) : ''}
         </div>`
       : '',
+    diary: showHomeBlock('diary') && diary ? homeDiary(diary) : '',
     habits: showHomeBlock('habits') ? h`<div class="home-habits-block">${homeHabitCheckins(false)}</div>` : '',
   };
   const orderedBlocks = (homeBlockOrder || ['quick', 'notices', 'areas', 'today', 'habits', 'summary']).map(
@@ -315,5 +310,38 @@ function homeCheckin(checkin, essentials, taskRow) {
       <button type="button" class="btn ghost sm" data-action="checkin-dismiss">Pular</button></div>
     ${group('energy', 'Energia', CHECKIN_ENERGY)}
     ${group('time', 'Tempo livre', CHECKIN_TIME)}
+  </section>`;
+}
+
+// Diário de hoje: página em branco que salva sozinha. Com texto já escrito, o Início esconde o texto
+// até a pessoa tocar em "Mostrar" (no app instalado, o desbloqueio do celular entra aqui).
+function homeDiary({ entry, revealed, prompt, hasHistory }) {
+  const text = entry?.text || '';
+  const hidden = Boolean(text.trim()) && !revealed;
+  return h`<section class="home-diary" aria-labelledby="home-diary-title">
+    <div class="home-diary-head"><h2 id="home-diary-title" class="type-editorial-title">Diário de hoje</h2>${
+      hasHistory
+        ? h`<button type="button" class="btn ghost sm" data-action="diary-list-open">Dias anteriores</button>`
+        : ''
+    }</div>
+    ${
+      hidden
+        ? h`<div class="home-diary-locked"><p>Seu texto de hoje está guardado.</p><button type="button" class="btn sm"
+            data-action="diary-reveal">${icon('eye', 16)}Mostrar</button></div>`
+        : h`${prompt ? h`<p class="home-diary-prompt">${prompt}</p>` : ''}<label class="sr" for="diary-text">Diário de hoje</label><textarea
+            id="diary-text" class="home-diary-text" data-keep data-change="diary-text" maxlength="${DIARY_TEXT_MAX}" rows="4"
+            placeholder="Escreva algo sobre hoje…">${text}</textarea>
+          <div class="home-diary-foot">
+            <div class="home-diary-moods" role="group" aria-label="Como foi o dia (opcional)">${DIARY_MOODS.map(
+              ([
+                value,
+                symbol,
+                label,
+              ]) => h`<button type="button" class="home-diary-mood" data-action="diary-mood" data-v="${value}"
+                aria-pressed="${String(entry?.mood === value)}" aria-label="${label}" title="${label}"><span aria-hidden="true">${symbol}</span></button>`,
+            )}</div>
+            ${prompt ? '' : h`<button type="button" class="home-diary-ask" data-action="diary-prompt">Sem ideia? Ver uma pergunta</button>`}
+          </div>`
+    }
   </section>`;
 }

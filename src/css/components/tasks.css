@@ -618,3 +618,44 @@ details.card:not([open]) { gap: 0; }
 .annual-goal-bar { width: 100%; height: 6px; margin-top: var(--space-1); accent-color: var(--accent); }
 .annual-goal-bar.is-behind, .annual-goal-bar.is-missed { accent-color: var(--bad); }
 .annual-goal-counter { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* Prioridade alta: "!" antes do nome e anel cacau mais grosso (normal e baixa ficam iguais). */
+.task-prio {
+  margin-right: 0.3em;
+  color: var(--accent-strong, var(--btn));
+  font-weight: var(--weight-bold, 700);
+}
+.chk.is-high:not([aria-checked="true"]) span {
+  border-width: 2.5px;
+  border-color: var(--btn);
+  background: var(--surface);
+}
+/* Etiquetas: texto discreto, sem pílula. */
+.task .meta-chip.meta-tag {
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+/* Subtarefas: "2 de 4" com barrinha. */
+.task .meta-subtasks {
+  gap: var(--space-1);
+}
+.meta-subtasks-bar {
+  display: inline-block;
+  width: 2rem;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+.meta-subtasks-bar > span {
+  display: block;
+  width: var(--p);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--btn);
+}
+.gh.someday {
+  color: var(--muted);
+}

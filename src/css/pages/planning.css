@@ -1597,3 +1597,80 @@
   .list-create-card { padding: var(--space-3); }
 }
 .task-menu-panel .list-swatch { width: 26px; min-width: 0; height: 26px; min-height: 0; padding: 0; }
+
+/* ---------- Faixa da semana: um meio sol por dia ---------- */
+.plan-week {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.plan-week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.plan-week-range {
+  color: var(--muted);
+  font: 500 var(--text-sm) / 1.2 var(--font-display);
+}
+.plan-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.plan-week-day {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2) 2px;
+  border: 1px solid transparent;
+  border-radius: var(--r-card);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.plan-week-day:hover {
+  background: var(--surface);
+}
+.plan-week-day[aria-pressed="true"] {
+  border-color: var(--btn);
+  background: var(--surface);
+}
+.plan-week-name {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.plan-week-sun {
+  width: 100%;
+  max-width: 3rem;
+  margin: 0;
+}
+.plan-week-day.is-empty .plan-week-sun {
+  opacity: 0.45;
+}
+.plan-week-num {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold, 600);
+}
+.plan-week-day.is-today .plan-week-num {
+  display: grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: var(--btn);
+  color: var(--on-btn);
+}
+.plan-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.plan-week-day.is-drop {
+  border-color: var(--btn);
+  border-style: dashed;
+  background: var(--surface);
+}
