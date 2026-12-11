@@ -273,7 +273,7 @@ export function dlgHabitEdit() {
         ? h`<button type="button" class="btn danger back"
       data-action="habit-delete-dialog">${icon('trash', 18)}Excluir</button><button type="button" class="btn back"
       data-action="${habit?.status === 'archived' ? 'habit-restore' : 'habit-archive'}"
-      data-id="${d.id}">${habit?.status === 'archived' ? 'Restaurar' : 'Arquivar'}</button>`
+      data-id="${d.id}">${habit?.status === 'archived' ? 'Voltar a acompanhar' : 'Encerrar'}</button>`
         : h`<button
       class="btn back" data-action="dlg-close">Cancelar</button>`
     }<button class="btn primary" type="submit"

@@ -1,6 +1,6 @@
 import { DIAS, longDate, pk, today } from '../../utils/dates.js';
 import { waterMlForDay } from './water-goal.js';
-import { habitInsights } from './insights.js';
+import { carriedForwardSummary, habitInsights } from './insights.js';
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { emptyState } from '../../utils/empty-state.js';
@@ -42,7 +42,6 @@ export function renderHabitsView(dependencies) {
     habitWaterTracker,
     habitColor,
     habitIconKey,
-    habitDaysLabel,
     waterSummary,
     renderHabitsTemplate,
   } = dependencies;
@@ -185,7 +184,13 @@ export function renderHabitsView(dependencies) {
     'todays-habits': visibleTodays.length
       ? h`<ul class="habit-list" aria-label="Hábitos de hoje">${visibleTodays.map((habit) => habitRow(habit))}</ul>`.s
       : allPaused
-        ? h`<div class="habit-pause-banner" role="status">${icon('pause', 20)}<div class="grow"><b>Modo pausa ativo</b><p class="small muted">Todos os ${pausedLive.length} ${plural(pausedLive.length, 'hábito está pausado', 'hábitos estão pausados')}. Suas sequências ficam protegidas até você voltar.</p></div><button type="button" class="btn primary sm" data-action="habits-resume-all">${icon('play', 15)}Retomar todos</button></div>`
+        ? h`<div class="habit-pause-banner" role="status">${icon('pause', 20)}<div class="grow"><b>${
+            S.settings.prefs.habitPause?.until
+              ? `Pausados até ${new Date(`${S.settings.prefs.habitPause.until}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}`
+              : 'Modo pausa ativo'
+          }</b><p class="small muted">${S.settings.prefs.habitPause?.reason ? `${S.settings.prefs.habitPause.reason}. ` : ''}${
+            S.settings.prefs.habitPause?.until ? 'Eles voltam sozinhos depois dessa data. ' : ''
+          }As sequências ficam congeladas.</p></div><button type="button" class="btn primary sm" data-action="habits-resume-all">${icon('play', 15)}Voltar antes</button></div>`
             .s
         : emptyState({
             title: firstUse
@@ -367,17 +372,17 @@ export function renderHabitsView(dependencies) {
       : '',
     'archived-habits': archived.length
       ? h`<details class="card habit-ideas habit-archived" id="d-archived" ${ui.openDetails.archived ? raw('open') : ''}>
-        <summary><span class="habit-summary-copy"><span class="habit-summary-title"><b>Arquivados</b><span
-          class="habit-count">${archived.length}</span></span><small>Histórico preservado; você pode restaurar quando quiser.</small></span>${icon('chevDown', 18, 'chev')}</summary>
+        <summary><span class="habit-summary-copy"><span class="habit-summary-title"><b>Levados adiante</b><span
+          class="habit-count">${archived.length}</span></span><small>Hábitos encerrados. Encerrar não apaga nada.</small></span>${icon('chevDown', 18, 'chev')}</summary>
         <ul class="habit-list">${archived.map(
           (habit) => h`<li class="habit-row is-off"
         style="--hc:${habitColor(habit)}"><span
         class="habit-circle is-static">${icon(habitIconKey(habit), 22)}</span><div class="habit-main"><span
-        class="habit-title">${habit.name}</span><span class="habit-sub">${habitDaysLabel(habit)}</span></div><div
+        class="habit-title">${habit.name}</span><span class="habit-sub">${carriedForwardLine(habit)}</span></div><div
         class="habit-actions habit-actions--archived" role="group" aria-label="Ações de ${habit.name}"><button
         type="button" class="btn sm" data-action="habit-edit-open"
         data-id="${habit.id}">${icon('pencil', 15)}Editar</button><button type="button" class="btn sm"
-        data-action="habit-restore" data-id="${habit.id}">${icon('undo', 15)}Restaurar</button><button type="button"
+        data-action="habit-restore" data-id="${habit.id}">${icon('undo', 15)}Voltar a acompanhar</button><button type="button"
         class="btn sm danger" data-action="habit-delete"
         data-id="${habit.id}">${icon('trash', 15)}Excluir</button></div></li>`,
         )}</ul></details>`.s
@@ -485,4 +490,20 @@ export function renderHabitsView(dependencies) {
     'habit-panel': `<div id="habit-panel" class="habit-panel" role="${hasAny ? 'tabpanel' : 'region'}"${hasAny ? ` aria-labelledby="habit-tab-${tab}"` : ' aria-label="Hábitos"'}>${panels[hasAny ? tab : 'hoje']}</div>`,
   };
   return raw(renderHabitsTemplate(habitsTemplate, slots));
+}
+
+// "De 3 de março a 20 de novembro · 180 dias feitos · maior sequência de 21 · 74% dos dias"
+function carriedForwardLine(habit) {
+  const summary = carriedForwardSummary(habit);
+  if (!summary.done) return 'Nenhum dia marcado.';
+  const day = (key) =>
+    new Date(`${key}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+  return [
+    summary.from === summary.to ? day(summary.from) : `De ${day(summary.from)} a ${day(summary.to)}`,
+    `${summary.done} ${summary.done === 1 ? 'dia feito' : 'dias feitos'}`,
+    summary.best >= 2 ? `maior sequência de ${summary.best}` : '',
+    `${summary.percent}% dos dias`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }

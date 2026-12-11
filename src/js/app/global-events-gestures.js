@@ -2,9 +2,13 @@ import { ACTIONS } from './actions.js';
 import { vibrateFeedback } from './shell.js';
 import { ui } from './state.js';
 
-const PULL_REFRESH_THRESHOLD = 80;
+// Puxar para atualizar pede um gesto decidido: começa só depois de 32 px de puxada bem vertical
+// e só atualiza depois de mais 150 px. Rolagem que acabou de chegar ao topo não conta.
+const PULL_REFRESH_THRESHOLD = 150;
 const PULL_REFRESH_MAX_OFFSET = 88;
-const PULL_REFRESH_ACTIVATE_Y = 12;
+const PULL_REFRESH_ACTIVATE_Y = 32;
+const PULL_REFRESH_SCROLL_QUIET_MS = 450;
+let lastScrollAwayFromTop = 0;
 let pullRefreshState = null;
 let pullRefreshSettleTimer = 0;
 
@@ -22,7 +26,7 @@ function hasScrolledVerticalAncestor(target) {
 
 function dampedPullOffset(deltaY) {
   if (deltaY <= 0) return 0;
-  return PULL_REFRESH_MAX_OFFSET * (1 - Math.exp(-deltaY / 100));
+  return PULL_REFRESH_MAX_OFFSET * (1 - Math.exp(-deltaY / 140));
 }
 
 function clearPullRefreshProps(app, indicator, { animate = false } = {}) {
@@ -81,12 +85,20 @@ export function swallowSuppressedSwipeClick(e) {
 }
 
 export function registerGestureEvents() {
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (window.scrollY > 0) lastScrollAwayFromTop = Date.now();
+    },
+    { passive: true },
+  );
   document.addEventListener(
     'touchstart',
     (event) => {
       if (
         event.touches.length !== 1 ||
         window.scrollY > 0 ||
+        Date.now() - lastScrollAwayFromTop < PULL_REFRESH_SCROLL_QUIET_MS ||
         !window.matchMedia('(max-width: 899px)').matches ||
         ui.dlg
       )
@@ -134,7 +146,7 @@ export function registerGestureEvents() {
         return;
       }
       if (!pullRefreshState.engaged) {
-        if (Math.abs(deltaX) > Math.max(10, deltaY * 0.75)) {
+        if (Math.abs(deltaX) > Math.max(10, deltaY * 0.5)) {
           resetPullRefresh(false);
           return;
         }
@@ -142,10 +154,12 @@ export function registerGestureEvents() {
         pullRefreshState.engaged = true;
       }
       if (event.cancelable) event.preventDefault();
-      pullRefreshState.deltaY = deltaY;
-      const offset = dampedPullOffset(deltaY);
-      const progress = Math.min(1, deltaY / PULL_REFRESH_THRESHOLD);
-      const ready = deltaY >= PULL_REFRESH_THRESHOLD;
+      // A distância conta só depois da zona morta inicial.
+      const pulled = deltaY - PULL_REFRESH_ACTIVATE_Y;
+      pullRefreshState.deltaY = pulled;
+      const offset = dampedPullOffset(pulled);
+      const progress = Math.min(1, Math.max(0, pulled) / PULL_REFRESH_THRESHOLD);
+      const ready = pulled >= PULL_REFRESH_THRESHOLD;
       if (ready && !pullRefreshState.ready) {
         vibrateFeedback('light');
       }
@@ -203,6 +217,19 @@ export function registerGestureEvents() {
   document.addEventListener('touchcancel', () => resetPullRefresh(true), { passive: true });
   // Toque longo no topo do Início (o sol) abre "Arrumar o Início". Mexer o dedo ou soltar antes cancela.
   let homeHoldTimer = null;
+  let suppressHoldClickUntil = 0;
+  // O clique que vem logo depois do toque longo não abre a edição da tarefa.
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (Date.now() < suppressHoldClickUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+        suppressHoldClickUntil = 0;
+      }
+    },
+    true,
+  );
   let homeHoldStart = null;
   const cancelHomeHold = () => {
     clearTimeout(homeHoldTimer);
@@ -211,6 +238,18 @@ export function registerGestureEvents() {
   };
   document.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || ui.dlg || !(event.target instanceof Element)) return;
+    // Toque longo no nome de uma tarefa abre o Pomodoro com ela.
+    const taskButton = event.target.closest('.task:not(.done) .tt[data-id]');
+    if (taskButton) {
+      homeHoldStart = { x: event.clientX, y: event.clientY };
+      homeHoldTimer = setTimeout(() => {
+        cancelHomeHold();
+        vibrateFeedback('light');
+        suppressHoldClickUntil = Date.now() + 600;
+        ACTIONS['pomodoro-open']?.(taskButton);
+      }, 600);
+      return;
+    }
     if (!event.target.closest('.main[data-route="inicio"] > .home-head') || event.target.closest('a, button, input'))
       return;
     homeHoldStart = { x: event.clientX, y: event.clientY };

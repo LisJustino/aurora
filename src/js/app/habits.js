@@ -12,6 +12,8 @@ import {
   habitMonthDays,
   habitMonthStats,
   habitStats,
+  habitMilestone,
+  habitRestNote,
   habitWeeklyTarget,
   isWaterHabit,
   isWeightHabit,
@@ -290,6 +292,7 @@ export function habitRow(habit) {
   const done = habitCompletedFor(habit, today());
   const pending = canCheck && !done;
   const stats = habitStats(habit, today(), weekStartDay(), (day) => habitCompletedFor(habit, day));
+  const restNote = stats.streak >= 1 ? habitRestNote(stats.restDays || [], today(), weekStartDay()) : '';
   const color = habitColor(habit);
   const target = stats.weeklyTarget ?? stats.scheduledThisWeek;
   const water = isWaterHabit(habit);
@@ -336,7 +339,11 @@ export function habitRow(habit) {
       class="habit-sub">${canCheck && stats.goalMet ? h`${icon('sparkles', 13)}Meta da semana cumprida · ` : ''}${sub}</span>${
         stats.streak >= 2
           ? h`<span
-      class="habit-streak">${stats.streak} dias seguidos</span>`
+      class="habit-streak">${habitMilestone(stats.streak) || `${stats.streak} dias seguidos`}</span>`
+          : ''
+      }${
+        restNote
+          ? h`<span class="habit-rest-note"><span class="habit-rest-dot" aria-hidden="true"></span>${restNote}</span>`
           : ''
       }</div>
     ${
@@ -367,7 +374,7 @@ export function habitRow(habit) {
                 data-id="${habit.id}" ${orderIndex < 0 || orderIndex >= orderList.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 16)}Mover para baixo</button>`
                     : ''
                 }<hr class="habit-menu-sep" aria-hidden="true"><button type="button" class="habit-menu-item"
-                data-action="habit-archive" data-id="${habit.id}">${icon('archive', 16)}Arquivar</button><button
+                data-action="habit-archive" data-id="${habit.id}">${icon('archive', 16)}Encerrar</button><button
                 type="button" class="habit-menu-item is-danger" data-action="habit-delete"
                 data-id="${habit.id}">${icon('trash', 16)}Excluir</button>
             </div>
@@ -461,7 +468,7 @@ export function habitManagementRow(habit) {
             data-id="${habit.id}">${icon('calendarCheck', 16)}Ver histórico</button>
           <hr class="habit-menu-sep" aria-hidden="true">
           <button type="button" class="habit-menu-item" data-action="habit-archive"
-            data-id="${habit.id}">${icon('archive', 16)}Arquivar</button>
+            data-id="${habit.id}">${icon('archive', 16)}Encerrar</button>
           <button type="button" class="habit-menu-item is-danger" data-action="habit-delete"
             data-id="${habit.id}">${icon('trash', 16)}Excluir</button>
         </div>

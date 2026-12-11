@@ -11,6 +11,7 @@ import {
   isWaterHabit,
   isWeightHabit,
   pauseAllActiveHabits,
+  HABIT_PAUSE_REASONS,
   pauseHabitRecord,
   resumeAllPausedHabits,
   resumeHabitRecord,
@@ -494,32 +495,58 @@ export const HABIT_ACTIONS = {
     commit('habits');
     toast(habit.status === 'paused' ? 'Hábito pausado.' : 'Hábito retomado.', 'info');
   },
-  'habits-pause-all': () => {
-    const snapshot = snapshotSlices(['habits']);
+  // "Pausar todos" pergunta até quando (e o motivo, se quiser) antes de pausar.
+  'habits-pause-all': () => dlgOpen('habits-pause', { until: addDays(today(), 7), reason: '' }),
+  'habits-pause-until': (el) => {
+    if (ui.dlg?.type !== 'habits-pause') return;
+    ui.dlg.d = { ...ui.dlg.d, until: addDays(today(), Number(el.dataset.days) || 7) };
+    render();
+  },
+  'habits-pause-reason': (el) => {
+    if (ui.dlg?.type !== 'habits-pause') return;
+    ui.dlg.d = { ...ui.dlg.d, reason: ui.dlg.d.reason === el.dataset.v ? '' : el.dataset.v };
+    render();
+  },
+  'habits-pause-confirm': () => {
+    const input = document.getElementById('habits-pause-date');
+    const until = input?.value || ui.dlg?.d?.until;
+    if (!isDay(until) || until < today()) return toast('Escolha um dia a partir de hoje.', 'info');
+    const reason = HABIT_PAUSE_REASONS.includes(ui.dlg?.d?.reason) ? ui.dlg.d.reason : '';
+    const snapshot = snapshotSlices(['habits', 'settings']);
     const count = pauseAllActiveHabits(S.habits, today());
-    if (!count) return;
-    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a pausa dos hábitos')) return;
+    if (!count) {
+      ui.dlg = null;
+      render();
+      return;
+    }
+    S.settings.prefs.habitPause = { until, reason };
+    ui.dlg = null;
+    if (!saveSlicesWithRollback(['habits', 'settings'], snapshot, true, 'a pausa dos hábitos')) return;
     vibrateFeedback('light');
     toast(
       `Modo pausa ativado (${count} ${plural(count, 'hábito pausado', 'hábitos pausados')}). Suas sequências estão protegidas.`,
       'action',
       () => {
-        const undoSnapshot = snapshotSlices(['habits']);
+        const undoSnapshot = snapshotSlices(['habits', 'settings']);
         restoreSliceSnapshot(snapshot);
-        saveSlicesWithRollback(['habits'], undoSnapshot, true, 'a restauração dos hábitos');
+        saveSlicesWithRollback(['habits', 'settings'], undoSnapshot, true, 'a restauração dos hábitos');
       },
     );
   },
   'habits-resume-all': () => {
-    const snapshot = snapshotSlices(['habits']);
+    const snapshot = snapshotSlices(['habits', 'settings']);
     const count = resumeAllPausedHabits(S.habits, today());
-    if (!count) return;
-    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a retomada dos hábitos')) return;
+    S.settings.prefs.habitPause = null;
+    if (!count) {
+      saveSlicesWithRollback(['settings'], snapshot, true, 'a retomada dos hábitos');
+      return;
+    }
+    if (!saveSlicesWithRollback(['habits', 'settings'], snapshot, true, 'a retomada dos hábitos')) return;
     vibrateFeedback('success');
     toast(`${count} ${plural(count, 'hábito retomado', 'hábitos retomados')}.`, 'action', () => {
-      const undoSnapshot = snapshotSlices(['habits']);
+      const undoSnapshot = snapshotSlices(['habits', 'settings']);
       restoreSliceSnapshot(snapshot);
-      saveSlicesWithRollback(['habits'], undoSnapshot, true, 'a restauração da pausa');
+      saveSlicesWithRollback(['habits', 'settings'], undoSnapshot, true, 'a restauração da pausa');
     });
   },
   'habit-archive': (el) => {
@@ -534,7 +561,7 @@ export const HABIT_ACTIONS = {
     habit.status = 'archived';
     if (ui.dlg?.d?.id === habit.id) ui.dlg = null;
     commit('habits');
-    toast('Hábito arquivado. O histórico foi preservado.', 'action', () => {
+    toast('Hábito encerrado. Ele foi para Levados adiante; nada foi apagado.', 'action', () => {
       habit.status = previousStatus;
       commit('habits');
     });

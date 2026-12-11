@@ -589,7 +589,12 @@ export function habitStats(
   const weeklyTarget = habitWeeklyTarget(habit);
   let cursor = isComplete(today) ? today : addDays(today, -1);
   if (isSkipped(today)) cursor = today;
+  // Folga automática: um dia programado perdido por semana não quebra a sequência;
+  // dois perdidos seguidos (ou um segundo na mesma semana) recomeçam. A folga só vale entre dias feitos.
   let streak = 0;
+  const restDays = [];
+  const restWeeks = new Set();
+  let lastCounted = '';
   for (let checked = 0; checked < 3660; checked++) {
     if (!habitStartedOnOrBefore(habit, cursor)) break;
     if (isSkipped(cursor)) {
@@ -597,11 +602,20 @@ export function habitStats(
       continue;
     }
     if (habit.days.includes(pk(cursor).getDay())) {
-      if (!isComplete(cursor)) break;
-      streak++;
+      if (isComplete(cursor)) {
+        streak++;
+        lastCounted = 'done';
+      } else {
+        const weekKey = weekDays(cursor, weekStart)[0];
+        if (lastCounted !== 'done' || restWeeks.has(weekKey)) break;
+        restWeeks.add(weekKey);
+        restDays.push(cursor);
+        lastCounted = 'rest';
+      }
     }
     cursor = addDays(cursor, -1);
   }
+  if (lastCounted === 'rest') restDays.pop();
   return {
     completedThisWeek,
     scheduledThisWeek: scheduled.length,
@@ -610,6 +624,7 @@ export function habitStats(
     weeklyStreak:
       weeklyTarget === null ? null : weeklyGoalStreak(habit, weeklyTarget, today, weekStart, isComplete, isSkipped),
     streak,
+    restDays,
     week: week.map((day) => ({
       day,
       completed: habitStartedOnOrBefore(habit, day) && isComplete(day),
@@ -673,3 +688,27 @@ export const HABIT_TABS = [
   ['historico', 'Histórico', 'calendarCheck'],
   ['gerenciar', 'Gerenciar', 'sliders'],
 ];
+
+// Marcos da sequência em forma de frase (sem pontos nem selos).
+export function habitMilestone(streak) {
+  if (streak === 100) return '100 dias seguidos. Isso já é parte de você.';
+  if (streak === 30) return '30 dias seguidos. Um mês inteiro.';
+  if (streak === 7) return '7 dias seguidos. Uma semana inteira.';
+  return '';
+}
+
+// "Ontem virou folga. A próxima folga fica disponível na segunda."
+export function habitRestNote(restDays, today, weekStart = 1) {
+  const yesterday = addDays(today, -1);
+  if (!restDays.includes(yesterday) && !restDays.includes(today)) return '';
+  const next = weekDays(addDays(weekDays(today, weekStart)[0], 7), weekStart)[0];
+  const name = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][pk(next).getDay()];
+  return `${restDays.includes(today) ? 'Hoje' : 'Ontem'} virou folga. A próxima folga fica disponível ${pk(next).getDay() === 0 || pk(next).getDay() === 6 ? 'no' : 'na'} ${name}.`;
+}
+
+export const HABIT_PAUSE_REASONS = Object.freeze(['Viagem', 'Saúde', 'Outro']);
+
+// A pausa acaba no dia seguinte ao "até quando": nesse dia os hábitos voltam sozinhos.
+export function habitPauseEnded(pause, today) {
+  return Boolean(pause && isDay(pause.until) && today > pause.until);
+}

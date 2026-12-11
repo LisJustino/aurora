@@ -9,8 +9,17 @@ import { relationalDataWipeScope } from './settings.js';
 import { areaEmpty, areaOn } from './shell.js';
 import { plannedTasks, S, settingsView, ui } from './state.js';
 import { homeArrangeList } from '../features/home/arrange.js';
+import {
+  focusedTodayLabel,
+  formatClock,
+  POMODORO_MODES,
+  POMODORO_ROUNDS,
+  pomodoroLeft,
+} from '../features/pomodoro/timer.js';
+import { focusedMinutesToday } from './pomodoro.js';
 import { diaryDayLabel, diaryEntryFor, diaryHistory, diaryMood } from '../features/home/diary.js';
-import { today } from '../utils/dates.js';
+import { addDays, today } from '../utils/dates.js';
+import { HABIT_PAUSE_REASONS } from '../features/habits/model.js';
 import { dlgWrap, closeBtn } from './dialogs.js';
 
 // Busca geral e apagar dados
@@ -262,7 +271,8 @@ export function dlgCapture() {
           h`<button type="button" class="capture-chip" data-action="capture-example" data-v="${example}">${example}</button>`,
       )}</div>
       <button class="btn primary capture-submit" type="submit" disabled>${icon('plus', 18)}Adicionar</button>
-    </form>`,
+    </form>
+    <button type="button" class="btn ghost sm capture-focus" data-action="pomodoro-open">${icon('clock', 16)}Foco: começar um pomodoro</button>`,
     '',
     'capture-body',
   );
@@ -327,6 +337,65 @@ export function dlgDiaryList() {
         : h`<p class="muted">Os dias que você escrever aparecem aqui.</p>`
     }`,
     '',
+  );
+}
+
+// Pomodoro em tela cheia: modo, relógio grande, bolinhas das rodadas e o tempo focado no dia.
+export function dlgPomodoro() {
+  const state = ui.pomodoro;
+  if (!state) return dlgWrap(h`<div class="head"><h2 id="dt">Foco</h2>${closeBtn}</div>`, '');
+  const mode = POMODORO_MODES[state.mode];
+  const doneRounds = state.mode === 'focus' ? state.round - 1 : state.round;
+  return dlgWrap(
+    h`<div class="head pomodoro-head"><h2 id="dt" class="sr">Pomodoro</h2><button type="button" class="btn ghost sm"
+      data-action="dlg-close">Encerrar</button></div>
+    <div class="pomodoro" data-mode="${state.mode}">
+      <div class="pomodoro-modes" role="group" aria-label="Escolher o tempo">${Object.entries(POMODORO_MODES).map(
+        ([key, item]) => h`<button type="button" class="chip" data-action="pomodoro-mode" data-v="${key}"
+          aria-pressed="${String(state.mode === key)}">${item.label} ${item.minutes}</button>`,
+      )}</div>
+      <p class="pomodoro-label">${mode.label}${state.taskTitle ? h`<span>${state.taskTitle}</span>` : ''}</p>
+      <p id="pomodoro-clock" class="pomodoro-clock" role="timer" aria-live="off">${formatClock(pomodoroLeft(state))}</p>
+      <div class="pomodoro-rounds" role="img" aria-label="Rodada ${state.round} de ${POMODORO_ROUNDS}">${Array.from(
+        { length: POMODORO_ROUNDS },
+        (_, index) =>
+          h`<span class="${index < doneRounds ? 'is-done' : index === doneRounds && state.mode === 'focus' ? 'is-now' : ''}"></span>`,
+      )}</div>
+      <p class="pomodoro-round-text">Rodada ${state.round} de ${POMODORO_ROUNDS}</p>
+      <div class="pomodoro-actions"><button type="button" class="btn primary" data-action="pomodoro-toggle">${
+        state.running ? 'Pausar' : 'Continuar'
+      }</button><button type="button" class="btn ghost" data-action="pomodoro-skip">${
+        state.mode === 'focus' ? 'Ir para a pausa' : 'Voltar ao foco'
+      }</button></div>
+      <p class="pomodoro-today">${focusedTodayLabel(focusedMinutesToday())}</p>
+    </div>`,
+    '',
+    'pomodoro-body',
+  );
+}
+
+// Pausar todos os hábitos: até quando e o motivo (opcional). Voltam sozinhos no dia seguinte.
+export function dlgHabitsPause() {
+  const d = ui.dlg?.d || {};
+  const quick = [
+    [3, '3 dias'],
+    [7, '1 semana'],
+    [14, '2 semanas'],
+  ];
+  return dlgWrap(
+    h`<div class="head"><h2 id="dt">Pausar hábitos</h2>${closeBtn}</div>
+    <p class="habits-pause-help">As sequências ficam congeladas e os hábitos voltam sozinhos depois da data.</p>
+    <div class="habits-pause-quick" role="group" aria-label="Por quanto tempo">${quick.map(
+      ([days, label]) => h`<button type="button" class="chip" data-action="habits-pause-until" data-days="${days}"
+        aria-pressed="${String(d.until === addDays(today(), days))}">${label}</button>`,
+    )}</div>
+    <label class="field"><span>Até</span><input id="habits-pause-date" type="date" min="${today()}" value="${d.until || ''}"></label>
+    <div class="habits-pause-reasons" role="group" aria-label="Motivo (opcional)"><span>Motivo (opcional)</span>${HABIT_PAUSE_REASONS.map(
+      (reason) => h`<button type="button" class="chip" data-action="habits-pause-reason" data-v="${reason}"
+        aria-pressed="${String(d.reason === reason)}">${reason}</button>`,
+    )}</div>`,
+    h`<button type="button" class="btn ghost" data-action="dlg-close">Cancelar</button><button type="button"
+      class="btn primary" data-action="habits-pause-confirm">Pausar todos</button>`,
   );
 }
 

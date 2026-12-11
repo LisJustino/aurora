@@ -36,6 +36,8 @@ export {
   dlgTomorrowPick,
   dlgHomeArrange,
   dlgDiaryList,
+  dlgPomodoro,
+  dlgHabitsPause,
   globalSearchResults,
   dlgSearch,
   dlgWipe,
@@ -67,6 +69,8 @@ export const NON_EDITABLE_DIALOGS = new Set([
   'tomorrow-pick',
   'home-arrange',
   'diary-list',
+  'pomodoro',
+  'habits-pause',
   'action-confirm',
   'account-delete',
   'acctdelete',
@@ -471,6 +475,8 @@ export function renderDialog() {
   }
   el.classList.toggle('is-intro', isIntro);
   el.dataset.route = ui.route;
+  // Pomodoro ocupa a tela inteira.
+  el.classList.toggle('is-fullscreen', ui.dlg.type === 'pomodoro');
   fitDlg();
   const isCardAccount = ui.dlg.type === 'account' && ui.dlg.d?.type === 'credit';
   const dialogHtml = `<div

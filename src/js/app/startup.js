@@ -8,6 +8,8 @@ import {
   routePathFor,
 } from '../core/router.js';
 import { markReleaseNotesSeen, shouldShowReleaseNotes } from '../features/release-notes.js';
+import { habitPauseEnded, resumeAllPausedHabits } from '../features/habits/model.js';
+import { today } from '../utils/dates.js';
 import { renderFooterContent } from '../features/footer/view.js';
 import { initializeLegalDialogEvents } from '../features/footer/legal-dialog.js';
 import { submitSuggestion } from '../features/footer/suggestions.js';
@@ -138,6 +140,12 @@ async function continueAuthenticatedAurora(root, user) {
   }
 
   purgeExpiredTrash();
+  // Pausa com data de volta: no dia seguinte ao combinado, os hábitos voltam sozinhos.
+  if (habitPauseEnded(S.settings.prefs.habitPause, today())) {
+    resumeAllPausedHabits(S.habits, today());
+    S.settings.prefs.habitPause = null;
+    saveSlices('habits', 'settings');
+  }
   if (ui.persistFailed.size)
     toast(
       'Alguns dados protegidos não puderam ser carregados ou salvos. As cópias originais foram preservadas; revise os dados em Ajustes antes de continuar.',

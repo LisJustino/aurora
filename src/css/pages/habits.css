@@ -2380,3 +2380,38 @@ button.habit-month-day.is-done:not(:disabled):hover {
   display: flex;
   margin: var(--space-3) 0 var(--space-1);
 }
+
+/* Folga automática: círculo tracejado e a frase curta embaixo do hábito. */
+.habit-rest-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.habit-rest-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1.5px dashed var(--muted);
+  border-radius: 999px;
+}
+
+/* Pausar hábitos: até quando e o motivo. */
+.habits-pause-help {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.habits-pause-quick,
+.habits-pause-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+.habits-pause-reasons > span {
+  width: 100%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

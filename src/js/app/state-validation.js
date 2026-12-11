@@ -111,6 +111,13 @@ export function normalizeSettings(s) {
     prefs.weeklyReflection.text.length <= 500
       ? { weekOf: prefs.weeklyReflection.weekOf, text: prefs.weeklyReflection.text }
       : null;
+  // Pausa de todos os hábitos com data de volta (rodada 28).
+  o.prefs.habitPause =
+    isPlainObject(prefs.habitPause) &&
+    isDay(prefs.habitPause.until) &&
+    ['', 'Viagem', 'Saúde', 'Outro'].includes(prefs.habitPause.reason || '')
+      ? { until: prefs.habitPause.until, reason: prefs.habitPause.reason || '' }
+      : null;
   o.prefs.trash = normalizeTrash(prefs.trash === undefined ? [] : prefs.trash, isValidTrashEntry).entries;
   o.weightTracking = typeof source.weightTracking === 'boolean' ? source.weightTracking : d.weightTracking;
   o.onboardingComplete =

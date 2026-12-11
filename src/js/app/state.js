@@ -185,6 +185,8 @@ export const ui = {
   diaryRevealed: '',
   // Planejar: dia escolhido na faixa da semana e um dia da semana mostrada.
   planDay: '',
+  // Pomodoro aberto (só na memória; some ao fechar).
+  pomodoro: null,
   planWeek: '',
   diaryPrompt: null,
   trashFilter: 'all',

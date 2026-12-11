@@ -3,6 +3,8 @@ import { shiftMonth, today } from '../utils/dates.js';
 import { taskCompletedOn } from '../features/planning/task-selection.js';
 import { AREA_GUIDES } from '../features/area-guides.js';
 import { DIARY_PROMPTS, diaryEntryFor, upsertDiaryEntry } from '../features/home/diary.js';
+import { nextPomodoroStep, pausePomodoro, POMODORO_MODES, resumePomodoro } from '../features/pomodoro/timer.js';
+import { openPomodoro, startTicker } from './pomodoro.js';
 import { prefersReducedMotion } from '../utils/motion.js';
 import { showPwaInstallPrompt } from '../services/pwa-install.js';
 import { isWaterHabit } from '../features/habits/model.js';
@@ -170,6 +172,26 @@ export const GENERAL_ACTIONS = {
     requestAnimationFrame(() => document.querySelector('#diary-text')?.focus({ preventScroll: true }));
   },
   'diary-list-open': () => dlgOpen('diary-list', {}),
+  // Pomodoro: "Foco" no "+", "Focar com pomodoro" no menu da tarefa e toque longo na tarefa.
+  'pomodoro-open': (el) => openPomodoro(render, el?.dataset?.id || ''),
+  'pomodoro-toggle': () => {
+    ui.pomodoro = ui.pomodoro?.running ? pausePomodoro(ui.pomodoro) : resumePomodoro(ui.pomodoro);
+    render();
+    startTicker(render);
+  },
+  'pomodoro-skip': () => {
+    ui.pomodoro = nextPomodoroStep(ui.pomodoro);
+    render();
+    startTicker(render);
+  },
+  'pomodoro-mode': (el) => {
+    const mode = el.dataset.v;
+    if (!POMODORO_MODES[mode] || !ui.pomodoro) return;
+    const left = POMODORO_MODES[mode].minutes * 60000;
+    ui.pomodoro = { ...ui.pomodoro, mode, running: true, endsAt: Date.now() + left, left };
+    render();
+    startTicker(render);
+  },
   'diary-day-open': (el) => {
     if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: el.dataset.v };
     render();

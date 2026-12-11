@@ -121,6 +121,12 @@ export function renderTaskRow(
           }<hr class="task-menu-sep">`
             : ''
         }
+        ${
+          t.done
+            ? ''
+            : h`<button type="button" class="task-menu-item" data-action="pomodoro-open"
+          data-id="${t.id}">${icon('clock', 15)}<span>Focar com pomodoro</span></button>`
+        }
         <button type="button" class="task-menu-item" data-action="edit-task"
           data-id="${t.id}">${icon('pencil', 15)}<span>Editar</span></button>
         <button type="button" class="task-menu-item is-danger" data-action="del-task"
