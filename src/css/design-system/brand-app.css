@@ -113,10 +113,18 @@
   .main[data-route="inicio"] > .home-head.is-day-sky .home-head-inner {
     max-width: none;
   }
+  /* O desenho é mais alto que a faixa: alinha pelo pé para o sol e o horizonte
+     aparecerem inteiros, cortando só o céu vazio de cima. */
   .main[data-route="inicio"] > .home-head.is-day-sky > .home-sky {
     right: -8px;
-    width: min(320px, 86%);
-    max-height: 120px;
+    width: min(240px, 68%);
+    height: 92px;
+    overflow: hidden;
+  }
+  .main[data-route="inicio"] > .home-head.is-day-sky > .home-sky > svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
   }
   .main[data-route="inicio"] > .home-head.is-day-sky h1,
   .main[data-route="inicio"] > .home-head.is-day-sky h1.type-editorial-display {
