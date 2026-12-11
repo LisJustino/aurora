@@ -1,11 +1,7 @@
+import { homeArrangeList } from '../features/home/arrange.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import {
-  defaultHomeModes,
-  HOME_BLOCKS,
-  HOME_MESSAGE_MAX_LENGTH,
-  HOME_MODES,
-} from '../features/home/personalization.js';
+import { defaultHomeModes, HOME_MESSAGE_MAX_LENGTH, HOME_MODES } from '../features/home/personalization.js';
 import {
   canMoveMenuItem,
   FIXED_MENU_IDS,
@@ -15,6 +11,7 @@ import {
   normalizeMenuOrder,
 } from '../features/navigation/menu.js';
 import { AREAS } from './core.js';
+import { hiddenMenuIds } from './shell.js';
 import { sameJsonValue, settingsView } from './state.js';
 import { HOME_MESSAGE_PRESETS } from './settings-appearance.js';
 
@@ -23,7 +20,6 @@ function homeLayoutSettings(s) {
   const activeMode = s.prefs.homeMode;
   const modeDefaults = defaultHomeModes()[activeMode];
   const layout = s.prefs.homeLayout;
-  const ordered = layout.order.map((id) => HOME_BLOCKS.find(([blockId]) => blockId === id)).filter(Boolean);
   const isDefault = sameJsonValue(layout, modeDefaults.layout);
   const currentMessage = s.prefs.homeMessage || '';
   return h`<section class="home-layout-settings" aria-labelledby="home-layout-title">
@@ -77,29 +73,16 @@ function homeLayoutSettings(s) {
         <h3 id="home-blocks-group-title">Blocos exibidos</h3>
         <p>Ative, oculte ou reordene os cartões da tela inicial.</p>
       </div>
-      <ol class="home-layout-list" aria-label="Blocos da tela inicial">${ordered.map(
-        ([id, label, description], index) => h`<li class="home-layout-item">
-        <label class="home-layout-toggle"><input type="checkbox" class="settings-switch" data-change="home-block-visible" data-home-block="${id}"
-          aria-label="${layout.visible.includes(id) ? 'Ocultar' : 'Mostrar'} ${label} na tela inicial" ${layout.visible.includes(id) ? raw('checked') : ''}><span><b>${label}</b><small>${description}</small></span></label>
-        <span class="home-layout-controls"><span>${id === 'today' ? '1º · fixo' : `${index + 1}º`}</span>${
-          id === 'today'
-            ? ''
-            : h`<button
-          type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="-1"
-          aria-label="Mover ${label} para cima" ${index === 1 ? raw('disabled') : ''}>${icon('arrowUp', 16)}</button><button
-          type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="1"
-          aria-label="Mover ${label} para baixo" ${index === ordered.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 16)}</button>`
-        }</span>
-      </li>`,
-      )}</ol>
+      ${homeArrangeList(layout)}
     </section>
   </section>`;
 }
 export function areasNavigationSettings(s) {
   s = settingsView();
+  const hiddenIds = hiddenMenuIds();
   const items = normalizeMenuOrder(s.prefs.menuOrder)
     .map((id) => MENU_ITEMS.find((item) => item.id === id))
-    .filter((item) => item && !HIDDEN_MENU_IDS.includes(item.id));
+    .filter((item) => item && !hiddenIds.includes(item.id));
   const orderedItems = items;
   const isDefaultMenuSettings = isDefaultMenuPreferences(s.prefs);
   return h`<form class="card settings-section-card areas-navigation-settings" data-form="settings-save" aria-labelledby="areas-navigation-title">
@@ -158,14 +141,14 @@ export function areasNavigationSettings(s) {
                 : h`<span class="areas-navigation-order"><span
                   class="areas-navigation-position">${item.id === 'inicio' ? '1º' : FIXED_MENU_IDS.includes(item.id) ? 'Fixo' : `${orderIndex + 1}º`}</span>
                 ${
-                  canMoveMenuItem(s.prefs.menuOrder, item.id, -1, HIDDEN_MENU_IDS)
+                  canMoveMenuItem(s.prefs.menuOrder, item.id, -1, hiddenIds)
                     ? h`<button type="button" class="ibtn"
                   id="menu-move-up-${item.id}" data-action="menu-move" data-menu-id="${item.id}" data-direction="-1"
                   aria-label="Mover ${item.label} para cima">${icon('arrowUp', 16)}</button>`
                     : ''
                 }
                 ${
-                  canMoveMenuItem(s.prefs.menuOrder, item.id, 1, HIDDEN_MENU_IDS)
+                  canMoveMenuItem(s.prefs.menuOrder, item.id, 1, hiddenIds)
                     ? h`<button type="button" class="ibtn"
                   id="menu-move-down-${item.id}" data-action="menu-move" data-menu-id="${item.id}" data-direction="1"
                   aria-label="Mover ${item.label} para baixo">${icon('arrowDown', 16)}</button>`

@@ -1,9 +1,66 @@
-import { formatMoneyInput } from '../../utils/currency.js';
+import { formatMoneyInput, parseMoney } from '../../utils/currency.js';
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
-import { shortDate } from '../../utils/dates.js';
+import { pk, shiftMonth, shortDate, ymLabel } from '../../utils/dates.js';
+import { accountBalance, cardInfo, creditPurchaseLimitImpact, invoiceDueDate } from './calculations.js';
 import { bulkRowCount, bulkRowInstallmentCents, MAX_BULK_LINES } from './bulk-entry.js';
 import { extractFinanceTags, parseTagsInput } from './quick-entry.js';
+import { splitBack } from './extras.js';
+
+// Texto de "Dividir": quanto cada pessoa paga e quanto volta para quem pagou.
+export function renderSplitPreview(d, money) {
+  const total = parseMoney(d.amount),
+    people = Number(d.backPeople);
+  if (!(total > 0) || !Number.isInteger(people) || people < 2 || people > 20)
+    return h`<p class="fine">Informe o valor e quantas pessoas, contando você (de 2 a 20).</p>`;
+  const back = splitBack(total, people);
+  return h`<p class="fine">Cada pessoa paga ${money(Math.floor(total / people))}. Voltam ${money(back)} para você.</p>`;
+}
+
+export function renderCreditCardLimitPreview(card, finance, d, { todayIso, money }) {
+  if (!card || card.type !== 'credit' || d.id || d.kind !== 'out') return h``;
+  const info = cardInfo(finance, card, todayIso, {
+    shiftMonth,
+    parseDate: pk,
+    accountBalance: (account) => accountBalance(account, finance.tx),
+  });
+  const amountCents = parseMoney(d.amount || '');
+  const impact = creditPurchaseLimitImpact(card, info, {
+    amountCents,
+    repeat: d.repeat,
+    times: Number(d.times),
+    currentInstallment: Number(d.currentInstallment),
+    amountMode: d.installmentAmountMode || 'total',
+    date: d.date,
+    shiftMonth,
+    parseDate: pk,
+  });
+  if (!impact) {
+    if (!card.limitCents) return h``;
+    return h`<div id="tx-card-limit-preview" class="tx-card-limit-preview full" aria-live="polite">
+      <b>Limite disponível: ${money(info.avail ?? 0)} de ${money(card.limitCents)}</b>
+      <small>Compras parceladas comprometem o valor total restante no limite agora e entram mês a mês na fatura.</small>
+    </div>`;
+  }
+  const invoiceDue = invoiceDueDate(card, impact.firstInvoiceMonth, shiftMonth);
+  // A data de pagamento ajuda a escolher o melhor dia de compra.
+  const invoiceLabel = `${ymLabel(impact.firstInvoiceMonth)}${invoiceDue ? `, que vence em ${shortDate(invoiceDue)}` : ''}`;
+  const headline = impact.isParcel
+    ? h`Consome ${money(impact.committedCents)} do limite agora (${impact.installmentsToCreate}× de ${money(impact.firstParcelCents)})`
+    : h`Entra na fatura de ${invoiceLabel} (${money(impact.committedCents)})`;
+  const detail = impact.exceedsLimit
+    ? h`${impact.isParcel ? `1ª parcela na fatura de ${invoiceLabel} · ` : ''}Ultrapassa o limite disponível (${money(info.avail ?? 0)}) em ${money(impact.overLimitCents)}.`
+    : impact.hasLimit
+      ? h`${impact.isParcel ? `1ª parcela na fatura de ${invoiceLabel} · ` : ''}Restará ${money(impact.nextAvailCents)} de limite disponível.`
+      : impact.isParcel
+        ? h`1ª parcela na fatura de ${invoiceLabel} · total em aberto no cartão passa a ${money(impact.nextUsedCents)}.`
+        : h`Total em aberto no cartão passa a ${money(impact.nextUsedCents)}.`;
+  return h`<div id="tx-card-limit-preview" class="tx-card-limit-preview full${impact.exceedsLimit ? ' is-over' : ''}"
+    role="${impact.exceedsLimit ? 'alert' : 'status'}" aria-live="polite">
+    <b>${headline}</b>
+    <small>${detail}</small>
+  </div>`;
+}
 
 const BULK_EXAMPLE = [
   { label: 'Despesa única', text: 'Mercado - 230,50 - dia 15/12 - categoria alimentação' },
@@ -211,7 +268,11 @@ export function createFinanceDialogViews(dependencies) {
         tr
           ? dlgField('Data da transferência', h`<input type="date" data-dlg="date" value="${d.date}">`, 'full')
           : h`<p
-        class="fine full">Esta data organiza o lançamento no mês. Se não for hoje, ele começa como pendente.</p>`
+        class="fine full">${
+          isCredit(acc)
+            ? 'No cartão, a data define em qual fatura a compra entra conforme o dia de fechamento.'
+            : 'Esta data organiza o lançamento no mês. Se não for hoje, ele começa como pendente.'
+        }</p>`
       }
       ${
         !tr && !isCredit(acc)
@@ -231,6 +292,52 @@ export function createFinanceDialogViews(dependencies) {
               'full',
             )}<p
         class="fine full">Quando o valor entrou ou saiu da conta. Os relatórios por caixa usam esta data.</p>`
+          : ''
+      }
+      ${
+        d.kind === 'out' && (edit ? !d.groupId && !d.recId : d.repeat === 'none')
+          ? h`${formSection('Alguém vai te devolver?')}${dlgField(
+              'Devolução',
+              h`<select data-dlg="backMode"><option
+            value="" ${!d.backMode ? raw('selected') : ''}>Ninguém, a despesa é só minha</option><option
+            value="back" ${d.backMode === 'back' ? raw('selected') : ''}>Vai voltar uma parte</option><option
+            value="split" ${d.backMode === 'split' ? raw('selected') : ''}>Dividir em partes iguais</option></select>`,
+              'full',
+            )}${
+              d.backMode === 'back'
+                ? dlgField(
+                    h`Quanto volta (<span class="money">R$</span>)`,
+                    h`<input type="text" class="amt-in money-input" inputmode="decimal" data-dlg="backAmount"
+              value="${formatMoneyInput(d.backAmount || '')}" placeholder="00,00">`,
+                  )
+                : ''
+            }${
+              d.backMode === 'split'
+                ? dlgField(
+                    'Pessoas, contando você',
+                    h`<input type="number" min="2" max="20" data-dlg="backPeople" value="${d.backPeople || '2'}"
+              inputmode="numeric">`,
+                  )
+                : ''
+            }${
+              d.backMode
+                ? h`${dlgField(
+                    d.backMode === 'split' ? 'Com quem (opcional)' : 'De quem (opcional)',
+                    h`<input type="text" data-dlg="backFrom" value="${d.backFrom || ''}" maxlength="60"
+              autocomplete="off" class="user-value">`,
+                  )}${
+                    d.backMode === 'split'
+                      ? h`<div id="tx-split-slot" class="full">${renderSplitPreview(d, money)}</div>`
+                      : ''
+                  }${
+                    edit
+                      ? h`<label class="row full form-choice-row"><input type="checkbox" data-dlg="backDone" ${
+                          d.backDone ? raw('checked') : ''
+                        }><span class="small"><b>Já voltou</b></span></label>`
+                      : ''
+                  }`
+                : ''
+            }`
           : ''
       }
       ${
@@ -284,6 +391,14 @@ export function createFinanceDialogViews(dependencies) {
               class="fine full">Criada todo mês automaticamente, no mesmo dia. Edite ou pause em Fixas, na aba Lançamentos.</p>`
                 : ''
             }`
+          : ''
+      }
+      ${
+        !edit && !tr && isCredit(acc)
+          ? h`<div id="tx-card-limit-slot" class="full">${renderCreditCardLimitPreview(acc, S.finance, d, {
+              todayIso: today(),
+              money,
+            })}</div>`
           : ''
       }
     </form>`,

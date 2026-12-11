@@ -10,7 +10,7 @@ async function run() {
     await page.goto(process.argv[2] || 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
     await page.evaluate(async () => {
       await import('/src/css/auth.css');
-      const { createAccountForm } = await import('/src/js/services/account-auth.js');
+      const { createAccountForm } = await import('/src/js/services/account-form.js');
       createAccountForm(document.querySelector('#app'), {
         title: 'Termos atualizados',
         description: 'Leia e aceite a versão atualizada dos documentos.',
@@ -30,9 +30,15 @@ async function run() {
     ]) {
       const link = form.getByRole('link', { name: label });
       assert.equal(await link.getAttribute('href'), path);
-      assert.equal(await link.getAttribute('target'), '_blank');
-      assert.match(await link.getAttribute('rel'), /noopener/);
+      assert.equal(await link.getAttribute('target'), null, 'o documento abre no painel, sem sair da tela');
+      assert.equal(await link.getAttribute('data-legal-document'), path === '/terms.html' ? 'terms' : 'privacy');
     }
+    await form.getByRole('link', { name: 'Termos de Uso' }).click();
+    const legalPanel = page.locator('dialog[data-legal-modal]');
+    await legalPanel.locator('#terms-about').waitFor({ state: 'visible' });
+    assert.equal(new URL(page.url()).pathname === '/terms.html', false, 'abrir os termos não deve sair do reconsentimento');
+    await legalPanel.locator('[data-legal-modal-close]').last().click();
+    await legalPanel.waitFor({ state: 'hidden' });
     assert.equal(await form.locator('.account-legal-document').count(), 2, 'documentos devem aparecer em cartões Aurora');
     assert.equal(await page.locator('.account-gate > .account-intro').isVisible(), false, 'introdução genérica deve ser removida no reconsentimento');
 

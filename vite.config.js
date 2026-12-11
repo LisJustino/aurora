@@ -117,12 +117,13 @@ export default defineConfig({
   plugins: [accountChunkHint(), cloudflareHeadersForLocalTests(), pagesPreviewNotFound()],
   build: {
     chunkSizeWarningLimit: 550,
+    // A CSP só aceita fontes do próprio site (font-src 'self'): fonte nunca vira data: URL, mesmo pequena.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rollupOptions: {
       input: ['index.html', ...pageEntries].map((path) => resolve(root, path)),
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/@supabase/')) return 'vendor-supabase';
-          if (id.includes('/src/js/features/landing/demo.js')) return 'landing-demo';
           if (
             id.includes('/src/js/features/finance/view.js') ||
             id.includes('/src/js/features/finance/dialogs.js') ||

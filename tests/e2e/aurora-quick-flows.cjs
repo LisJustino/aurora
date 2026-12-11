@@ -84,6 +84,29 @@ const BASE = process.argv[2] || 'http://localhost:5173';
     const settledCountAfter = await page.locator('.fin-status-settled .list > li').count();
     assert.equal(settledCountAfter, settledCountBefore + 1, 'Item pago deve descer para a seção de pagos');
 
+    // 3) Cartão de crédito + limite em compra parcelada: prévia ao vivo + quebra ciclo atual vs parcelas futuras + quitação libera limite
+    await page.locator('[data-action="fin-tab"][data-t="contas"]').click();
+    await page.locator('[data-action="fin-account-tab"][data-t="cartoes"]').click();
+    await page.locator('.cc').first().waitFor({ state: 'visible' });
+    await page.locator('.cc [data-action="tx-new-card"]').first().click();
+    await page.locator('#tx-card-limit-preview').waitFor({ state: 'visible' });
+
+    await page.locator('#dlg [data-dlg="amount"]').fill('120000');
+    await page.locator('#dlg [data-dlg="desc"]').fill('Notebook teste');
+    await page.locator('#dlg [data-dlg="repeat"]').selectOption('parcel');
+    await page.locator('#dlg [data-dlg="times"]').fill('12');
+    await page.waitForTimeout(80);
+
+    const limitPreviewText = (await page.locator('#tx-card-limit-preview').textContent()) || '';
+    assert.match(limitPreviewText, /Consome R\$\s*1\.200,00 do limite agora.*12× de R\$\s*100,00/i, `Prévia de limite inesperada: ${limitPreviewText}`);
+
+    await page.locator('#dlg [data-action="tx-save"]').click();
+    await page.locator('.cc-limit-split').first().waitFor({ state: 'visible' });
+    const cardSplitText = (await page.locator('.cc-limit-split').first().textContent()) || '';
+    assert.match(cardSplitText, /Ciclo atual/i);
+    assert.match(cardSplitText, /Parcelas futuras.*11 parcelas/i, `Quebra de parcelas futuras inesperada: ${cardSplitText}`);
+    assert.equal(await page.locator('.cc-limit-seg--future').count() >= 1, true, 'Barra de limite deve destacar segmento de parcelas futuras');
+
     assert.deepEqual(errors, [], `Erros no console: ${errors.join('; ')}`);
     console.log('aurora-quick-flows: todos os cenários passaram sem erros no console.');
   } finally {

@@ -225,7 +225,7 @@
 
 .main[data-route="planejar"] > .card.plain {
   gap: var(--space-5);
-  padding: 24px;
+  padding: var(--card-padding);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--surface);
@@ -259,8 +259,6 @@
 }
 .main[data-route="planejar"] > .lead {
   max-width: 68ch;
-  margin-top: -18px;
-  padding: 0 8px;
   color: var(--muted);
   font-size: var(--text-base);
 }
@@ -320,8 +318,6 @@
 
 @media (width <= 700px) {
   .main[data-route="planejar"] > .lead {
-    margin-top: -12px;
-    padding-inline: 4px;
     font-size: var(--text-md);
   }
 }

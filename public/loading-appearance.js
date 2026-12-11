@@ -18,14 +18,14 @@
       || (mode === 'auto' && Boolean(systemTheme && systemTheme.matches));
     root.setAttribute('data-theme', isDark ? 'dark' : 'light');
     root.style.colorScheme = isDark ? 'dark' : 'light';
-    root.style.backgroundColor = isDark ? '#121110' : '#f6f4f0';
+    root.style.backgroundColor = isDark ? '#221713' : '#fbf5f1';
     var statusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (statusBar) statusBar.content = isDark ? 'black' : 'default';
     var themeMetas = typeof document.querySelectorAll === 'function'
       ? document.querySelectorAll('meta[name="theme-color"]')
       : [];
     for (var i = 0; i < themeMetas.length; i += 1) {
-      themeMetas[i].content = isDark ? '#121110' : '#f6f4f0';
+      themeMetas[i].content = isDark ? '#221713' : '#fbf5f1';
     }
   }
 
@@ -39,12 +39,15 @@
   }
 
   window.auroraManifestTheme = {
-    setMode: function (mode) {
+    // persist: false aplica o tema sem gravar no navegador (usado na demonstração).
+    setMode: function (mode, options) {
       var normalized = mode === 'dark' || mode === 'auto' || mode === 'light' ? mode : 'light';
       appearanceMode = normalized;
-      try {
-        if (window.localStorage) window.localStorage.setItem(MODE_STORAGE_KEY, normalized);
-      } catch (_error) {}
+      if (!options || options.persist !== false) {
+        try {
+          if (window.localStorage) window.localStorage.setItem(MODE_STORAGE_KEY, normalized);
+        } catch (_error) {}
+      }
       applyInitialTheme(normalized);
       syncManifest(normalized);
     }

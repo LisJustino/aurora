@@ -4,6 +4,7 @@ import {
   balanceSplit,
   cardInfo,
   cardInvoice,
+  creditPurchaseLimitImpact,
   dailyBudgetRoom,
   goalMonthlyPlan,
   invoiceDueDate,
@@ -128,5 +129,74 @@ assert.equal(signedAmount(invoiceInstallmentTx[1], 'main'), -55000);
 assert.equal(signedAmount(invoiceInstallmentTx[1], 'card'), 50000);
 assert.equal(accountBalance(checkingAccount, invoiceInstallmentTx), 90000);
 assert.equal(accountBalance(creditAccount, invoiceInstallmentTx), 0);
+
+// limite do cartão em compras parceladas: compromete total restante no limite e libera conforme cada fatura é paga
+const limitCard = { id: 'nubank', type: 'credit', initialCents: 0, limitCents: 300000, closingDay: 20, dueDay: 28 };
+const parcelTx = [
+  out('p1', '2026-12-04', 10000, 'Compras', 'nubank', { groupId: 'g1' }),
+  out('p2', '2027-01-04', 10000, 'Compras', 'nubank', { groupId: 'g1' }),
+  out('p3', '2027-02-04', 10000, 'Compras', 'nubank', { groupId: 'g1' }),
+  out('p4', '2027-03-04', 10000, 'Compras', 'nubank', { groupId: 'g1' }),
+  out('av', '2026-12-05', 5000, 'Alimentação', 'nubank'),
+];
+const cardHelpers = { shiftMonth, parseDate, accountBalance: (a) => accountBalance(a, parcelTx) };
+const beforePay = cardInfo({ tx: parcelTx }, limitCard, '2026-12-06', cardHelpers);
+assert.equal(beforePay.total, 15000);
+assert.equal(beforePay.used, 45000);
+assert.equal(beforePay.currentDueCents, 15000);
+assert.equal(beforePay.futureCommittedCents, 30000);
+assert.equal(beforePay.futureCount, 3);
+assert.equal(beforePay.avail, 255000);
+assert.equal(beforePay.overLimitCents, 0);
+
+// pagar a fatura de dezembro (R$ 150) quita o ciclo atual e libera R$ 150 no limite, mantendo R$ 300 das 3 parcelas futuras
+const paidParcelTx = [
+  ...parcelTx,
+  { id: 'pay-dec', type: 'tr', accountId: 'main', toAccountId: 'nubank', cents: 15000, date: '2026-12-28', paid: true },
+];
+const afterPay = cardInfo({ tx: paidParcelTx }, limitCard, '2026-12-18', {
+  shiftMonth,
+  parseDate,
+  accountBalance: (a) => accountBalance(a, paidParcelTx),
+});
+assert.equal(afterPay.ym, '2026-12');
+assert.equal(afterPay.currentDueCents, 0);
+assert.equal(afterPay.futureCommittedCents, 30000);
+assert.equal(afterPay.used, 30000);
+assert.equal(afterPay.avail, 270000);
+// após o fechamento (dia 28), o ciclo vira 2027-01 e a parcela 2/4 entra no ciclo atual
+const afterClose = cardInfo({ tx: paidParcelTx }, limitCard, '2026-12-28', {
+  shiftMonth,
+  parseDate,
+  accountBalance: (a) => accountBalance(a, paidParcelTx),
+});
+assert.equal(afterClose.ym, '2027-01');
+assert.equal(afterClose.currentDueCents, 10000);
+assert.equal(afterClose.futureCommittedCents, 20000);
+assert.equal(afterClose.avail, 270000);
+const decInvoicePaid = cardInvoice({ tx: paidParcelTx }, limitCard, '2026-12', helpers);
+assert.equal(decInvoicePaid.paidCents, 15000);
+assert.equal(decInvoicePaid.remainingCents, 0);
+const janInvoiceUnpaid = cardInvoice({ tx: paidParcelTx }, limitCard, '2027-01', helpers);
+assert.equal(janInvoiceUnpaid.paidCents, 0);
+assert.equal(janInvoiceUnpaid.remainingCents, 10000);
+
+// impacto ao parcelar uma compra acima do limite disponível (3/10 de R$ 400/parcela = 8 parcelas = R$ 3.200)
+const impact = creditPurchaseLimitImpact(limitCard, afterPay, {
+  amountCents: 40000,
+  repeat: 'parcel',
+  times: 10,
+  currentInstallment: 3,
+  amountMode: 'installment',
+  date: '2026-12-22',
+  shiftMonth,
+  parseDate,
+});
+assert.equal(impact.installmentsToCreate, 8);
+assert.equal(impact.committedCents, 320000);
+assert.equal(impact.firstInvoiceMonth, '2027-01');
+assert.equal(impact.exceedsLimit, true);
+assert.equal(impact.overLimitCents, 50000);
+assert.equal(impact.nextAvailCents, 0);
 
 console.log('finance-planning-check: ok');

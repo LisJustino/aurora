@@ -13,6 +13,7 @@ import {
 import { ACCOUNT_TYPES } from '../features/finance/accounts.js';
 import { BANKS, plural } from './core.js';
 import { catInfo, S } from './state.js';
+import { finStartDay } from './finance-period.js';
 
 // Finanças: contas, meses e fatura do cartão (base usada pelas outras partes)
 export const catMeta = (t) => {
@@ -48,7 +49,7 @@ export const accName = (id) => {
 export { shiftMonth, ymLabel };
 export const accBalance = (account) => balanceForAccount(account, S.finance.tx);
 export const netBalance = () => netAccountBalance(S.finance.accounts, S.finance.tx);
-export const monthStats = (month) => summarizeMonth(S.finance.tx, month, accById);
+export const monthStats = (month) => summarizeMonth(S.finance.tx, month, accById, finStartDay());
 export const byCategory = summarizeByCategory;
 
 // fatura do cartão

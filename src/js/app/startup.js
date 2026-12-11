@@ -1,25 +1,32 @@
 import {
   accountModeFromLocation,
   accountPathForMode,
-  isDemoLocation,
   isPublicLandingLocation,
   postSignOutPath,
   redirectToPublicLanding,
   routeFromLocation,
   routePathFor,
 } from '../core/router.js';
-import { markReleaseNotesSeen, shouldShowReleaseNotes } from '../features/release-notes.js';
+import { getPendingReleaseNotes, shouldShowReleaseNotes } from '../features/release-notes.js';
+import { habitPauseEnded, resumeAllPausedHabits, resumeHabitsPastUntil } from '../features/habits/model.js';
+import { today } from '../utils/dates.js';
+import { applySignupTracking } from '../features/onboarding/signup-tracking.js';
 import { renderFooterContent } from '../features/footer/view.js';
 import { initializeLegalDialogEvents } from '../features/footer/legal-dialog.js';
 import { submitSuggestion } from '../features/footer/suggestions.js';
 import { handlePublicControl, initializePublicAppearance } from '../features/appearance/public-controls.js';
 import { initializeCustomSelects } from '../features/selects/custom-select.js';
 import { startPwaInstallPrompt } from '../services/pwa-install.js';
+import { signOutLocal } from '../services/account-client.js';
 import { isNativeApp } from '../utils/platform.js';
-import { confirmInDialog, dlgOpen, openProfileSetup, profileSetupComplete } from './dialogs.js';
+import { confirmInDialog, openProfileSetup, profileSetupComplete } from './dialogs.js';
 import { genRecurring, reconcileRecurringTransactions } from './finance-extras.js';
 import { tick } from './global-events.js';
-import { resetGoogleCalendarState, restoreGoogleCalendarAccounts } from './google-agenda.js';
+import {
+  prefetchGoogleCalendarRestore,
+  resetGoogleCalendarState,
+  restoreGoogleCalendarAccounts,
+} from './google-agenda.js';
 import {
   initializeBirthdayFromMetadata,
   loadAccountData,
@@ -37,6 +44,7 @@ import {
   render,
 } from './render.js';
 import { loadSample, toast } from './samples-backup.js';
+import { captureListInvite, openPendingListInvite } from './shared-lists.js';
 import { ROUTES } from './settings.js';
 import {
   accountSession,
@@ -68,6 +76,39 @@ function renderAccountLoading(root) {
   root.replaceChildren(page);
 }
 
+const SLOW_LOAD_NOTICE_MS = 10000;
+const SLOW_LOAD_MESSAGE = 'Está demorando mais que o normal. Confira a internet ou toque em Tentar de novo.';
+
+function showSlowLoadingNotice(root) {
+  const waiting = root.querySelector(':scope > .account-loading, :scope > .app-skeleton');
+  if (!waiting) return;
+  const message = waiting.querySelector('.account-loading-message');
+  let note = message || root.querySelector('.app-slow-note');
+  if (message) message.textContent = SLOW_LOAD_MESSAGE;
+  else if (!note) {
+    note = document.createElement('div');
+    note.className = 'app-slow-note';
+    note.setAttribute('role', 'status');
+    note.textContent = SLOW_LOAD_MESSAGE;
+    root.append(note);
+  }
+  // Se a abertura travar, a pessoa não fica presa na espera: o botão abre o Aurora de novo do começo.
+  if (root.querySelector('[data-slow-load-retry]')) return;
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'btn primary';
+  retry.dataset.slowLoadRetry = '';
+  retry.textContent = 'Tentar de novo';
+  retry.addEventListener('click', () => window.location.reload());
+  (message?.closest('.account-loading-content') || note).append(retry);
+}
+
+// Espera da abertura: aos 10 segundos o aviso de demora aparece com o botão de tentar de novo.
+// Some sozinho quando a tela de espera dá lugar ao app, ao formulário de entrada ou a um aviso de erro.
+function watchSlowLoading(root) {
+  return setTimeout(() => showSlowLoadingNotice(root), SLOW_LOAD_NOTICE_MS);
+}
+
 function showAccountDataLoadError(root, error, user) {
   void import('../../css/pages/account-auth.css').catch(() => {});
   root.replaceChildren();
@@ -77,34 +118,54 @@ function showAccountDataLoadError(root, error, user) {
   page.className = 'account-gate';
   const card = document.createElement('section');
   card.className = 'account-card';
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const heading = document.createElement('h1');
-  heading.textContent = 'Não foi possível carregar seus dados';
+  heading.tabIndex = -1;
+  heading.textContent = offline ? 'Você está sem internet' : 'Não deu para abrir seus dados';
   const detail = document.createElement('p');
   detail.className = 'account-description';
   detail.setAttribute('role', 'alert');
-  detail.textContent = `${
-    error instanceof Error && error.message ? error.message : 'Os dados da conta não puderam ser carregados.'
-  } Nenhum dado local foi usado como substituto.`;
+  // O motivo técnico já foi para o console; a tela só diz o que fazer.
+  detail.textContent = offline
+    ? 'O Aurora precisa de internet para abrir seus dados. Assim que a conexão voltar, ele tenta de novo sozinho.'
+    : 'A conexão falhou no meio do caminho. Confira a internet e toque em Tentar novamente.';
   const actions = document.createElement('div');
   actions.className = 'row';
   const retry = document.createElement('button');
   retry.className = 'btn primary';
   retry.type = 'button';
   retry.textContent = 'Tentar novamente';
-  retry.addEventListener('click', () => {
+  let retried = false;
+  const retryLoad = () => {
+    if (retried) return;
+    retried = true;
+    window.removeEventListener('online', retryWhenOnline);
+    document.removeEventListener('visibilitychange', retryWhenVisible);
     retry.disabled = true;
     retry.textContent = 'Carregando…';
+    renderAccountLoading(root);
     void continueAuthenticatedAurora(root, user);
-  });
+  };
+  // Quando a internet volta (ou o app volta para a frente já com internet), tenta de novo sem esperar o toque.
+  const retryWhenOnline = () => retryLoad();
+  const retryWhenVisible = () => {
+    if (document.visibilityState === 'visible' && navigator.onLine !== false) retryLoad();
+  };
+  window.addEventListener('online', retryWhenOnline);
+  document.addEventListener('visibilitychange', retryWhenVisible);
+  retry.addEventListener('click', retryLoad);
   const exit = document.createElement('button');
   exit.className = 'btn ghost';
   exit.type = 'button';
   exit.textContent = 'Sair';
   exit.addEventListener('click', async () => {
     exit.disabled = true;
+    retried = true;
+    window.removeEventListener('online', retryWhenOnline);
+    document.removeEventListener('visibilitychange', retryWhenVisible);
     intentionalSignOut = true;
     try {
-      const { error: signOutError } = await accountSession.client.auth.signOut({ scope: 'local' });
+      const signOutError = await signOutLocal(accountSession.client);
       if (signOutError) throw signOutError;
       await Persist.wipe();
       resetGoogleCalendarState();
@@ -126,25 +187,50 @@ function showAccountDataLoadError(root, error, user) {
   heading.focus({ preventScroll: true });
 }
 
-async function continueAuthenticatedAurora(root, user) {
+async function continueAuthenticatedAurora(root, user, googleCalendarRestore = null) {
   preloadInitialRouteModule();
+  // Se a carga passa de 10 segundos, a tela de espera diz o que está acontecendo.
+  const slowNotice = setTimeout(() => showSlowLoadingNotice(root), SLOW_LOAD_NOTICE_MS);
   try {
-    const [{ purgeRemovedStudyDataFromBrowserStorage }] = await Promise.all([
-      import('../features/backup/removed-study-data.js'),
-      loadAccountData(),
-    ]);
-    purgeRemovedStudyDataFromBrowserStorage(window.localStorage, user.id);
+    await loadAccountData();
     initializeBirthdayFromMetadata(user);
   } catch (error) {
+    clearTimeout(slowNotice);
     console.error('Aurora: a conta foi autenticada, mas os dados protegidos não puderam ser carregados.', error);
     showAccountDataLoadError(root, error, user);
     return;
   }
+  clearTimeout(slowNotice);
+  try {
+    openLoadedAccount(root, user, googleCalendarRestore);
+  } catch (error) {
+    console.error('Aurora: os dados da conta abriram, mas a primeira tela não pôde ser desenhada.', error);
+    showAccountStartupError(root, OPEN_FAILED_MESSAGE, { retry: true });
+    return;
+  }
+  setInterval(tick, 1000);
+  await registerPwaSupport();
+  Persist.retryPending();
+}
 
+const OPEN_FAILED_MESSAGE =
+  'Seus dados estão salvos, mas o Aurora não conseguiu abrir a tela agora. Toque em Tentar de novo.';
+
+// Depois que os dados chegam: arrumações do dia e a primeira tela. Qualquer erro aqui vira um aviso com
+// Tentar de novo, em vez de deixar a pessoa parada em "Preparando seu espaço…".
+function openLoadedAccount(root, user, googleCalendarRestore) {
   purgeExpiredTrash();
+  // Pausa com data de volta: no dia seguinte ao combinado, os hábitos voltam sozinhos.
+  if (habitPauseEnded(S.settings.prefs.habitPause, today())) {
+    resumeAllPausedHabits(S.habits, today());
+    S.settings.prefs.habitPause = null;
+    saveSlices('habits', 'settings');
+  }
+  // Hábito pausado sozinho com data de volta.
+  if (resumeHabitsPastUntil(S.habits, today())) saveSlices('habits');
   if (ui.persistFailed.size)
     toast(
-      'Alguns dados protegidos não puderam ser carregados ou salvos. As cópias originais foram preservadas; revise os dados em Ajustes antes de continuar.',
+      'Alguns dados não abriram ou não foram salvos. Nada se perdeu; confira em Ajustes, em Privacidade e dados.',
       'error',
     );
   const recurringReconciled = reconcileRecurringTransactions();
@@ -155,25 +241,44 @@ async function continueAuthenticatedAurora(root, user) {
     const route = routeFromLocation(location, new Set(Object.keys(ROUTES)));
     if (location.hash && route.replacePath) onRoute();
   });
+  const signupAreas = applyAccountSignupTracking();
   setReleaseNoticePending(true);
   onRoute();
+  // A agenda entra logo depois do primeiro desenho, sem esperar o suporte offline terminar de instalar.
+  void restoreGoogleCalendarAccounts(googleCalendarRestore);
   preloadEnabledRouteModules();
-  if (!profileSetupComplete()) openProfileSetup();
-  else void maybeOpenReleaseNotes();
-  setInterval(tick, 1000);
-  await registerPwaSupport();
-  Persist.retryPending();
+  if (!profileSetupComplete()) openProfileSetup(signupAreas ? { recommendedAreas: signupAreas } : {});
+  else {
+    openPendingListInvite();
+    void maybeOpenReleaseNotes();
+  }
+}
+
+// Conta nova: liga as áreas escolhidas em "O que você quer acompanhar?" e salva nas
+// configurações da conta, no Supabase (a resposta só existia na memória até aqui).
+// Devolve as áreas para a personalização abrir direto na escolha da cor.
+function applyAccountSignupTracking() {
+  const tracking = accountSession?.signupTracking;
+  if (!tracking) return null;
+  delete accountSession.signupTracking;
+  const snapshot = snapshotSlices(['settings']);
+  const chosen = applySignupTracking(S.settings, tracking);
+  if (!chosen) return null;
+  if (!saveSlicesWithRollback(['settings'], snapshot, false, 'o que você escolheu acompanhar')) return null;
+  return chosen;
 }
 
 export async function maybeOpenReleaseNotes() {
   if (!releaseNoticePending || !accountSession?.user?.id || ui.dlg || !profileSetupComplete()) return;
   setReleaseNoticePending(false);
   if (!shouldShowReleaseNotes(S.settings)) return;
-  const snapshot = snapshotSlices(['settings']);
-  if (!markReleaseNotesSeen(S.settings)) return;
-  if (!saveSlicesWithRollback(['settings'], snapshot, false, 'a confirmação das novidades')) return;
-  if (!(await Persist.flush())) return;
-  dlgOpen('release-notes');
+  // Junta o que saiu desde a última visita; a janela mostra este conjunto.
+  ui.releaseNotes = getPendingReleaseNotes(S.settings);
+  // Novidades aparecem num aviso no Início, com "Ver" e fechar. Só contam como vistas quando a pessoa
+  // abre ou fecha o aviso: abrir o app não basta, porque a atualização automática recarrega a página
+  // logo depois de abrir e o aviso pode estar atrás de outros avisos do Início.
+  ui.releaseStrip = true;
+  render();
 }
 
 const RETURN_TO_KEY = 'aurora:return-to';
@@ -225,6 +330,7 @@ export async function startAuthenticatedAurora(
   preauthenticatedAccount = null,
 ) {
   renderAccountLoading(root);
+  watchSlowLoading(root);
   preloadInitialRouteModule();
   const storeWarmup = import('../data/relational-account-store.js').catch(() => {});
   let returnedToPublic = false;
@@ -251,12 +357,13 @@ export async function startAuthenticatedAurora(
   if (!accountSession) {
     if (returnedToPublic) {
       initializePublicAppearance();
-      if (isDemoLocation(location)) await showPublicDemo(root);
-      else await showPublicLanding(root);
+      await showPublicLanding(root);
       window.dispatchEvent(new Event('aurora:public-return'));
     }
     return;
   }
+  // A Agenda Google começa a carregar junto com os dados da conta, para o Hoje não esperar tudo em fila.
+  const googleCalendarRestore = prefetchGoogleCalendarRestore();
   const returnTo = readStorage(RETURN_TO_KEY);
   writeStorage(RETURN_TO_KEY, null);
   if (accountModeFromLocation(location) || authCallback) {
@@ -273,23 +380,15 @@ export async function startAuthenticatedAurora(
   await storeWarmup;
   await Persist.attach(accountSession);
   watchSessionExpiry(accountSession.client);
-  await continueAuthenticatedAurora(root, accountSession.user);
-  void restoreGoogleCalendarAccounts();
+  await continueAuthenticatedAurora(root, accountSession.user, googleCalendarRestore);
 }
 
-let stopStartupDemo = null;
 async function showPublicLanding(root) {
-  stopStartupDemo?.(root);
   const { renderLanding } = await import('../features/landing/view.js');
   renderLanding(root);
 }
-async function showPublicDemo(root) {
-  const { renderLandingDemo, stopLandingDemo } = await import('../features/landing/demo.js');
-  stopStartupDemo = stopLandingDemo;
-  renderLandingDemo(root);
-}
 
-export function showAccountStartupError(root, message) {
+export function showAccountStartupError(root, message, { retry = false } = {}) {
   void import('../../css/pages/account-auth.css').catch(() => {});
   root.replaceChildren();
   const layout = document.createElement('div');
@@ -299,7 +398,7 @@ export function showAccountStartupError(root, message) {
   const card = document.createElement('section');
   card.className = 'account-card';
   const heading = document.createElement('h1');
-  heading.textContent = 'Não foi possível iniciar a conta';
+  heading.textContent = retry ? 'Não deu para abrir o Aurora' : 'Não foi possível iniciar a conta';
   const detail = document.createElement('p');
   detail.className = 'account-description';
   detail.setAttribute('role', 'alert');
@@ -308,7 +407,17 @@ export function showAccountStartupError(root, message) {
   home.className = 'btn ghost';
   home.href = '/';
   home.textContent = 'Voltar à página inicial';
-  card.append(heading, detail, home);
+  if (retry) {
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'btn primary';
+    again.textContent = 'Tentar de novo';
+    again.addEventListener('click', () => window.location.reload());
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    actions.append(again, home);
+    card.append(heading, detail, actions);
+  } else card.append(heading, detail, home);
   page.append(card);
   const footer = document.createElement('footer');
   footer.className = 'app-footer site-footer account-gate-footer';
@@ -319,6 +428,8 @@ export function showAccountStartupError(root, message) {
 
 export async function startAurora() {
   const root = document.getElementById('app');
+  // Link de convite de lista (?convite=...): guarda o código antes do login e limpa o endereço.
+  captureListInvite();
   startPwaInstallPrompt();
   const routeMeta = document.querySelector('meta[name="aurora-route"]')?.content === 'landing';
   const authCallback = document.documentElement.dataset.auroraAuthCallback === 'true';
@@ -326,12 +437,13 @@ export async function startAurora() {
   const localPreview = Boolean(import.meta.env.DEV && new URLSearchParams(location.search).has('preview'));
   if (localPreview) {
     ui.preview = true;
-    S.settings.profile.name = 'Pessoa';
-    S.settings.profile.preferredName = 'Pessoa';
+    const name = 'Pessoa';
+    S.settings.profile.name = name;
+    S.settings.profile.preferredName = name;
     S.settings.onboardingComplete = true;
     S.settings.introSeen = true;
     loadSample();
-    if (typeof window.__auroraPreviewSeed === 'function') window.__auroraPreviewSeed(S);
+    if (localPreview && typeof window.__auroraPreviewSeed === 'function') window.__auroraPreviewSeed(S);
     if (location.pathname === '/' && (!location.hash || location.hash === '#landing')) {
       history.replaceState(null, '', `/inicio${location.search}`);
     }
@@ -352,31 +464,24 @@ export async function startAurora() {
       history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
     }
     const routeMode = accountModeFromLocation(location);
-    const preauthenticatedAccount = window.__auroraPreauthenticatedAccount || null;
-    delete window.__auroraPreauthenticatedAccount;
     await startAuthenticatedAurora(
       root,
       routeMode || (requestedMode === 'signup' ? 'signup' : 'login'),
       routeMeta,
       authCallback,
-      preauthenticatedAccount,
     );
     return;
   }
   initializePublicAppearance();
-  if (isDemoLocation(location)) await showPublicDemo(root);
-  else await showPublicLanding(root);
+  await showPublicLanding(root);
   const sessionRestore = (async () => {
     try {
-      const [{ getAccountClient }, { hasSupabaseConfig }] = await Promise.all([
-        import('../services/account-auth.js'),
+      const [{ hasValidSession }, { hasSupabaseConfig }] = await Promise.all([
+        import('../services/auth-session.js'),
         import('../data/supabase-client.js'),
       ]);
       if (!hasSupabaseConfig()) return false;
-      const client = await getAccountClient();
-      const { data, error } = await client.auth.getSession();
-      if (error) throw error;
-      if (!data.session?.user) return false;
+      if (!(await hasValidSession())) return false;
       try {
         await startAuthenticatedAurora(root);
         return true;
@@ -413,13 +518,7 @@ export async function startAurora() {
       main?.scrollIntoView({ block: 'start' });
       return;
     }
-    if (action === 'demo') {
-      await showPublicDemo(root);
-      window.scrollTo(0, 0);
-      return;
-    }
     if (action !== 'login' && action !== 'signup') return;
-    stopStartupDemo?.(root);
     root.querySelectorAll('[data-public-action]').forEach((button) => {
       if (button instanceof HTMLButtonElement) button.disabled = true;
       else if (button.dataset.publicAction !== 'skip' && button.dataset.publicAction !== 'landing')
@@ -459,6 +558,14 @@ export function registerStartup() {
       toast('A importação está em andamento. Aguarde a confirmação antes de sair.', 'warning');
       return;
     }
+    const everywhere = button.dataset.accountSignout === 'all';
+    if (
+      everywhere &&
+      !(await confirmInDialog(
+        'Isso encerra a sua conta em todos os aparelhos, inclusive neste. Para voltar, entre de novo com o código no e-mail. Quer sair de todos?',
+      ))
+    )
+      return;
     button.disabled = true;
     const synchronized = await Persist.flush();
     if (
@@ -472,7 +579,7 @@ export function registerStartup() {
     }
     intentionalSignOut = true;
     try {
-      const { error } = await accountSession.client.auth.signOut({ scope: 'local' });
+      const error = await signOutLocal(accountSession.client, everywhere ? 'global' : 'local');
       if (error) throw error;
     } catch (error) {
       intentionalSignOut = false;

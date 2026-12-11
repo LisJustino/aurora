@@ -1,10 +1,17 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { formatMoneyInput } from '../utils/currency.js';
-import { MESES } from '../utils/dates.js';
+import { MESES, MESES_L, today } from '../utils/dates.js';
 import { ACCOUNT_TYPES } from '../features/finance/accounts.js';
 import { BUDGET_ALERT_OPTIONS, budgetHistory, suggestBudgetCents } from '../features/finance/budget-insights.js';
 import { bankFieldValue, BANKS, findBankByName, OTHER_BANK, plural } from './core.js';
+import {
+  ACCOUNT_DELETE_STEPS,
+  ACCOUNT_DELETE_WORD,
+  ACCOUNT_DELETION_REASONS,
+  accountDeleteStep,
+  accountDeletionReason,
+} from '../constants/account-deletion.js';
 import { closeBtn, dlgField, dlgWrap } from './dialogs.js';
 import { recList } from './finance-extras.js';
 import {
@@ -18,6 +25,32 @@ import {
 } from './finance-view.js';
 import { expenseTitle, money } from './shell.js';
 import { S, ui } from './state.js';
+import { finStartDay } from './finance-period.js';
+import { balanceHistory } from '../features/finance/extras.js';
+
+// Saldo do investimento mês a mês, com quanto mudou desde o mês guardado antes.
+function investmentHistory(d) {
+  if (d.type !== 'investment') return '';
+  const month = today().slice(0, 7);
+  const rows = balanceHistory(d.id ? accById(d.id)?.balances : null);
+  const label = (ym) => `${MESES_L[Number(ym.slice(5, 7)) - 1]} de ${ym.slice(0, 4)}`;
+  return h`<section class="account-dialog-section full" aria-labelledby="account-investment-history-title">
+    <h3 id="account-investment-history-title">Saldo por mês</h3>
+    <p class="small muted">Ao salvar, o saldo atual fica guardado como o de ${label(month)}. Atualize uma vez por mês para ver quanto rendeu.</p>
+    ${
+      rows.length
+        ? h`<ul class="investment-history">${rows.map(
+            (row) =>
+              h`<li><span>${label(row.month).replace(/^./, (c) => c.toUpperCase())}</span><span class="investment-history-value">${money(row.cents)}${
+                row.delta != null
+                  ? h` <small class="${row.delta < 0 ? 'is-neg' : 'is-pos'}">${row.delta < 0 ? '−' : '+'}${money(Math.abs(row.delta))}</small>`
+                  : ''
+              }</span></li>`,
+          )}</ul>`
+        : ''
+    }
+  </section>`;
+}
 
 // Diálogos de Finançasimport { moneyIn } from './finance-dialogs.js';
 
@@ -171,6 +204,8 @@ function dlgAccount() {
                 value="${formatMoneyInput(d.balance)}" placeholder="0,00">`,
             )
       }
+      <label class="row full tx-settlement-toggle account-pj-field"><input type="checkbox" data-dlg="pj" ${d.pj ? raw('checked') : ''}><span class="small tx-settlement-toggle-copy"><b>Conta da empresa (PJ)</b><span class="muted">Para quem é MEI: o Aurora acompanha o faturamento, o DAS e o que você tira da empresa.</span></span></label>
+      ${investmentHistory(d)}
     </form>`,
     h`${
       edit
@@ -203,27 +238,80 @@ function dlgAccountDelete() {
       data-action="acct-del-confirm">Mover para a lixeira</button>`,
   );
 }
-function dlgPermanentlyDeleteAccount() {
+// Apagar a conta em três passos: por que (opcional), baixar os dados e digitar APAGAR.
+// Nada é apagado antes do último passo; voltar não perde a escolha feita.
+const stepHead = (step, title) =>
+  h`<div class="head head-nowrap account-delete-head"><div><p class="account-delete-step">Passo ${step} de ${ACCOUNT_DELETE_STEPS}</p><h2
+    id="dt">${title}</h2></div>${closeBtn}</div>
+  <ol class="account-delete-progress" aria-hidden="true">${Array.from(
+    { length: ACCOUNT_DELETE_STEPS },
+    (_, index) => h`<li class="${index + 1 < step ? 'is-done' : index + 1 === step ? 'is-current' : ''}"></li>`,
+  )}</ol>`;
+
+function reasonStep(draft) {
+  const selected = accountDeletionReason(draft.reason);
   return dlgWrap(
-    h`<div class="head head-nowrap"><h2 id="dt">Excluir conta e dados permanentemente?</h2>${closeBtn}</div>
-    <p class="small">Esta ação apagará sua conta e os dados associados. Não será possível recuperá-los. Um novo cadastro com este e-mail só poderá ser feito depois que a exclusão for confirmada.</p>
-    <p class="notice warn" role="alert">Os arquivos de backup que você baixou não serão removidos automaticamente.</p>
+    h`${stepHead(1, 'Por que você quer apagar a conta?')}
+    <fieldset class="account-delete-reasons"><legend class="sr">Motivo</legend>${ACCOUNT_DELETION_REASONS.map(
+      (reason) => h`<label class="account-delete-reason"><input type="radio" name="account-delete-reason"
+        data-dlg="reason" value="${reason.id}" ${reason.id === selected ? raw('checked') : ''}><span>${reason.label}</span></label>`,
+    )}<label class="account-delete-reason"><input type="radio" name="account-delete-reason" data-dlg="reason" value=""
+        ${selected ? '' : raw('checked')}><span>Prefiro não dizer</span></label></fieldset>
+    <p class="small muted account-delete-note">Guardamos só o motivo escolhido, sem nada que mostre quem apagou. Ajuda a melhorar o Aurora.</p>`,
+    h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button type="button"
+      class="btn primary" data-action="account-delete-next">Continuar</button>`,
+    'account-delete-body',
+  );
+}
+
+// O passo 2 abre a janela única de exportação (Ajustes > Privacidade e dados).
+// Depois de baixar, a pessoa volta em Apagar conta e segue do começo.
+function exportStep() {
+  return dlgWrap(
+    h`${stepHead(2, 'Baixe seus dados antes')}
+    <p class="small">Depois de apagar, não dá para recuperar nada. Baixe uma cópia de tarefas, hábitos, finanças e ciclo
+      para guardar onde quiser.</p>
+    <button type="button" class="btn account-delete-export" data-action="data-export-open">${icon('download', 16)}Baixar
+      meus dados</button>
+    <p class="small muted account-delete-note">Isso abre a janela de exportação. Depois de baixar, volte em Apagar conta
+      para terminar. Os arquivos que você baixou continuam com você.</p>`,
+    h`<button type="button" class="btn back" data-action="account-delete-back">Voltar</button><button type="button"
+      class="btn primary" data-action="account-delete-next">Continuar sem baixar</button>`,
+    'account-delete-body',
+  );
+}
+
+function confirmStep() {
+  return dlgWrap(
+    h`${stepHead(3, `Digite ${ACCOUNT_DELETE_WORD} para confirmar`)}
+    <p class="small">Sua conta e todos os dados (tarefas, hábitos, finanças, ciclo e listas) serão apagados para sempre.
+      Um novo cadastro com este e-mail só é possível depois que a exclusão terminar.</p>
     <form id="dlgform" class="form" data-form="account-delete">
       ${dlgField(
-        'Digite EXCLUIR para confirmar',
-        h`<input id="f0" type="text" name="deleteConfirmation"
-        data-dlg="deleteConfirmation" maxlength="7" pattern="EXCLUIR" autocomplete="off" required>`,
+        `Digite ${ACCOUNT_DELETE_WORD}`,
+        h`<input id="f0" type="text" name="deleteConfirmation" data-dlg="deleteConfirmation" maxlength="12"
+        autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" required>`,
         'full',
       )}
       <p class="notice warn full" data-account-delete-message role="alert" hidden></p>
     </form>`,
-    h`<button type="button" class="btn back" data-action="dlg-close">Cancelar</button><button type="submit"
-      class="btn danger" form="dlgform" data-account-delete-submit>Excluir conta e dados</button>`,
+    h`<button type="button" class="btn back" data-action="account-delete-back">Voltar</button><button type="submit"
+      class="btn danger" form="dlgform" data-account-delete-submit>Apagar conta e dados</button>`,
+    'account-delete-body',
   );
 }
+
+function dlgPermanentlyDeleteAccount() {
+  const draft = ui.dlg.d;
+  const step = accountDeleteStep(draft);
+  if (step === 2) return exportStep();
+  if (step === 3) return confirmStep(draft);
+  return reasonStep(draft);
+}
+
 function dlgBudget() {
   const d = ui.dlg.d;
-  const history = budgetHistory(S.finance.tx, d.cat, ui.finMonth, 3, shiftMonth);
+  const history = budgetHistory(S.finance.tx, d.cat, ui.finMonth, 3, shiftMonth, finStartDay());
   const suggestion = suggestBudgetCents(history);
   const historyLine = history.some((entry) => entry.cents > 0)
     ? h`<p class="small muted budget-history">Últimos 3 meses: ${history.map((entry, index) => h`${index ? ' · ' : ''}${MESES[Number(entry.month.slice(5)) - 1]} ${money(entry.cents)}`)}</p>`

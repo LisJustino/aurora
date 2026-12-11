@@ -2,8 +2,6 @@ import { pk, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { habitIsSkipped } from '../features/habits/model.js';
 import { waterGoalForHabit, waterGoalReached, waterMlForDay } from '../features/habits/water-goal.js';
-import { createDialog } from './dialogs.js';
-import { onboardingTourAreas } from './onboarding.js';
 import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
@@ -14,6 +12,8 @@ import { CYCLE_ACTIONS } from './actions-cycle.js';
 import { HABIT_ACTIONS } from './actions-habits.js';
 import { PLANNING_ACTIONS } from './actions-planning.js';
 import { PLANNING_LIST_ACTIONS } from './actions-planning-lists.js';
+import { MY_DAY_ACTIONS } from './actions-my-day.js';
+import { SHARED_LIST_ACTIONS } from './shared-lists.js';
 import { SETTINGS_ACTIONS } from './actions-settings.js';
 import { DATA_ACTIONS } from './actions-data.js';
 import { ONBOARDING_ACTIONS } from './actions-onboarding.js';
@@ -33,7 +33,8 @@ export function recordWaterEntry(amount, habit) {
   );
   const slices = ['water', ...(completing ? ['habits'] : [])];
   const snapshot = snapshotSlices(slices);
-  S.water.push({ id: newId(), ml: amount, at: new Date().toISOString() });
+  const entryId = newId();
+  S.water.push({ id: entryId, ml: amount, at: new Date().toISOString() });
   if (completing) habit.completions.push(day);
   const saved = saveSlicesWithRollback(slices, snapshot, false, 'o registro de água');
   if (!saved) return false;
@@ -44,6 +45,13 @@ export function recordWaterEntry(amount, habit) {
       ? `Meta diária atingida! ${amount.toLocaleString('pt-BR')} mL registrados.`
       : `${amount.toLocaleString('pt-BR')} mL registrados.`,
     'success',
+    // Desfazer tira só este registro (e a meta do dia, se foi ele que completou).
+    () => {
+      const undoSnapshot = snapshotSlices(slices);
+      S.water = S.water.filter((entry) => entry.id !== entryId);
+      if (completing) habit.completions = habit.completions.filter((item) => item !== day);
+      if (saveSlicesWithRollback(slices, undoSnapshot, false, 'o registro de água')) render();
+    },
   );
   return true;
 }
@@ -55,13 +63,8 @@ export function focusQuickActionsTrigger() {
 }
 
 export const ACTIONS = {};
-export function finishOnboard(skip = false, tutorialRoute = '') {
+export function finishOnboard(skip = false) {
   const d = ui.dlg.d;
-  if (tutorialRoute && !onboardingTourAreas(d).some((area) => area.id === tutorialRoute)) {
-    console.error('Aurora: tutorial de primeiro acesso solicitado para uma área indisponível.', tutorialRoute);
-    toast('Não foi possível abrir esse tutorial. Escolha um dos guias disponíveis.', 'info');
-    return false;
-  }
   const snapshot = snapshotSlices(['settings']);
   Object.assign(S.settings, { onboardingComplete: true, introSeen: true });
   if (!skip) {
@@ -75,16 +78,14 @@ export function finishOnboard(skip = false, tutorialRoute = '') {
     render();
     return false;
   }
-  ui.dlg = tutorialRoute
-    ? createDialog('area-tutorial', { route: tutorialRoute, afterOnboarding: true })
-    : ui.returnDialog;
+  ui.dlg = ui.returnDialog;
   ui.returnDialog = null;
   render();
   toast(
     skip ? 'Personalização inicial pulada. Você pode ativar áreas em Ajustes.' : 'Aurora personalizado para você.',
     'info',
   );
-  if (!tutorialRoute) void maybeOpenReleaseNotes();
+  void maybeOpenReleaseNotes();
   return true;
 }
 
@@ -95,6 +96,8 @@ export function registerActions() {
     HABIT_ACTIONS,
     PLANNING_ACTIONS,
     PLANNING_LIST_ACTIONS,
+    MY_DAY_ACTIONS,
+    SHARED_LIST_ACTIONS,
     SETTINGS_ACTIONS,
     DATA_ACTIONS,
     ONBOARDING_ACTIONS,

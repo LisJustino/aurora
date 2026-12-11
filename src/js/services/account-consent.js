@@ -9,7 +9,7 @@ export {
 
 export const TERMS_DOCUMENT_VERSION = '2.1';
 
-export const PRIVACY_POLICY_VERSION = '2.4';
+export const PRIVACY_POLICY_VERSION = '2.8';
 
 export const MINIMUM_ACCOUNT_AGE = 16;
 
@@ -59,7 +59,7 @@ export function hasSocialIdentity(user) {
     ...(Array.isArray(user?.app_metadata?.providers) ? user.app_metadata.providers : []),
     ...(Array.isArray(user?.identities) ? user.identities.map((identity) => identity?.provider) : []),
   ];
-  return providers.some((provider) => provider === 'google' || provider === 'apple');
+  return providers.some((provider) => provider === 'google');
 }
 
 export function getOAuthRedirectUrl(origin) {

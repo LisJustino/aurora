@@ -126,3 +126,19 @@ export function habitInsights(habits, today, windowDays = INSIGHT_WINDOW_DAYS) {
     bestStreak: perHabit.reduce((best, item) => (item.bestStreak > (best?.bestStreak ?? 0) ? item : best), null),
   };
 }
+
+// "Levados adiante": resumo de um hábito encerrado (período, dias feitos, maior sequência e % dos dias).
+export function carriedForwardSummary(habit) {
+  const done = [...new Set(habit?.completions || [])].sort();
+  if (!done.length) return { from: '', to: '', done: 0, best: 0, percent: 0 };
+  const from = done[0];
+  const to = done[done.length - 1];
+  const expected = habitExpectedDays(habit, from, to).length;
+  return {
+    from,
+    to,
+    done: done.length,
+    best: habitBestStreak(habit, to),
+    percent: expected ? Math.min(100, Math.round((done.length / expected) * 100)) : 100,
+  };
+}

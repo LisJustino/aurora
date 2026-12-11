@@ -129,6 +129,38 @@ export function nextPeriodRange(stats) {
   };
 }
 
+// Previsão em faixa: com ciclos que variam, mostra "entre X e Y" e o dia mais provável (a média).
+// Ciclos regulares (variação de até 3 dias) ficam com uma data só, porque a faixa seria pequena.
+export const REGULAR_RANGE_DAYS = 3;
+export function nextPeriodForecast(stats) {
+  const range = nextPeriodRange(stats);
+  if (!range) return null;
+  const span = dayDiff(range.to, range.from);
+  const band = span > REGULAR_RANGE_DAYS;
+  return {
+    from: range.from,
+    to: range.to,
+    likely: stats.next,
+    band,
+    minLength: stats.min,
+    maxLength: stats.max,
+    // Posição do dia mais provável na faixa, de 0 a 100, para o marcador.
+    likelyPercent: band ? Math.round((dayDiff(stats.next, range.from) / span) * 100) : 50,
+  };
+}
+
+// Padrões em frases curtas, como numa conversa ("Cólica costuma vir durante a menstruação.").
+const PATTERN_SUBJECTS = { mood: 'Humor', energy: 'Energia', sleep: 'Sono' };
+export function patternSentence(pattern) {
+  if (!pattern?.label) return '';
+  const when = pattern.bucket === 'period' ? 'durante a menstruação' : 'nos 5 dias antes da menstruação';
+  // Humor, energia e sono têm rótulos soltos ("Baixa", "Sensível"); a frase diz de quê.
+  const subject = PATTERN_SUBJECTS[pattern.category]
+    ? `${PATTERN_SUBJECTS[pattern.category]} ${pattern.label.toLowerCase()}`
+    : pattern.label;
+  return `${subject} costuma aparecer ${when}.`;
+}
+
 const DELAY_LOOKBACK_DAYS = 90;
 
 export function periodDelay(stats, asOfDate) {

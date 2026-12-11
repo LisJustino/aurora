@@ -1,9 +1,18 @@
 import { LOOK_DEFAULT, paletteColors } from './palettes.js';
 import { iconSvg } from '../../utils/icons.js';
 import { syncNativeAppearance } from '../../services/native-experience.js';
-import { APP_URL, login as loginUrl, signup as signupUrl } from '../landing/links.js';
+import { landing, login as loginUrl, signup as signupUrl } from '../landing/links.js';
 
-const publicLook = { ...LOOK_DEFAULT };
+// O site público ainda tem os controles próprios de leitura (a landing será refeita depois).
+const PUBLIC_LOOK_DEFAULT = Object.freeze({
+  ...LOOK_DEFAULT,
+  density: 'comfy',
+  font: 'm',
+  readable: false,
+  highlightLinks: false,
+});
+const PUBLIC_FONT_SCALE = Object.freeze({ s: 0.9, m: 1, l: 1.15 });
+const publicLook = { ...PUBLIC_LOOK_DEFAULT };
 let accessibilityOpen = false;
 let systemThemeQuery = null;
 
@@ -17,22 +26,21 @@ function setAccessibilityOpen(open) {
   accessibilityOpen = open;
 }
 
-export function renderPublicHeader({ demo = false, authMode = '' } = {}) {
-  const isLanding = !demo && !authMode;
-  const sectionHref = (id) => (isLanding ? `#${id}` : `/#${id}`);
-  const publicNav = demo
-    ? ''
-    : `
+export function renderPublicHeader({ authMode = '' } = {}) {
+  const isLanding = !authMode;
+  const publicNav = `
     <nav class="public-header-nav" aria-label="Navegação principal">
-      <a href="${sectionHref('areas')}">O que dá para organizar</a>
-      <a href="${sectionHref('steps')}">Como começar</a>
-      <a href="${sectionHref('faq')}">Perguntas</a>
+      <a href="${isLanding ? '#faq' : '/#faq'}">Perguntas</a>
     </nav>`;
+  // Na landing, o relógio acompanha a hora de cada bloco do dia.
+  const clock = isLanding ? '<span class="landing-clock" data-landing-clock aria-hidden="true">6h02</span>' : '';
   const accountAction = (mode, label) => {
     const isCurrentMode = authMode === mode;
     const action = authMode ? `data-account-mode="${mode}"` : `data-public-action="${mode}"`;
     const current = isCurrentMode ? 'aria-current="page" disabled' : '';
-    const variant = mode === 'signup' ? 'primary' : '';
+    // Na landing, Criar conta é o botão cheio do topo. Nas telas de entrada o botão cheio é o do formulário,
+    // então os dois do topo ficam com contorno, sem disputar a atenção.
+    const variant = mode === 'signup' && !authMode ? 'primary' : '';
     const accessibleLabel = mode === 'signup' ? 'Criar conta grátis' : 'Entrar';
     if (!authMode) {
       const href = isLanding
@@ -53,9 +61,10 @@ export function renderPublicHeader({ demo = false, authMode = '' } = {}) {
     '<span class="public-signup-label">Criar conta<span class="landing-header-free"> grátis</span></span>';
   return `
     <header class="topbar public-topbar ${authMode ? 'account-public-header' : ''}">
-      <a class="brand public-brand-link" href="${isLanding ? `${APP_URL}/` : './'}" data-public-action="landing"
+      <a class="brand public-brand-link" href="${isLanding ? landing : './'}" data-public-action="landing"
         aria-label="aurora., página inicial"><img class="public-brand-icon" src="${brandLogo}" alt="" aria-hidden="true"
         width="36" height="36"><span class="wordmark">aurora<span>.</span></span></a>
+      ${clock}
       ${publicNav}
       <span class="header-actions public-header-actions">
         ${accountAction('login', 'Entrar')}
@@ -69,7 +78,46 @@ export function renderPublicHeader({ demo = false, authMode = '' } = {}) {
     </header>`;
 }
 
+// Troca de tema: tudo muda de uma vez, com um único esmaecimento da página.
+// Sem isso, cada elemento anima a cor no seu próprio ritmo e o conteúdo
+// passa por um meio-termo turvo e ilegível.
 function applyPublicLook() {
+  const root = document.documentElement;
+  const previousTheme = root.getAttribute('data-theme');
+  const nextTheme = publicLook.mode === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : publicLook.mode;
+  if (!previousTheme || previousTheme === nextTheme) {
+    setPublicLook();
+    return;
+  }
+  root.setAttribute('data-theme-switching', '');
+  const release = () =>
+    requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-theme-switching')));
+  const reduceMotion = publicLook.reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion && typeof document.startViewTransition === 'function') {
+    // O tema novo se abre num círculo a partir do botão de tema, sem misturar as duas versões.
+    const origin =
+      document.activeElement?.closest?.('[data-public-control]') || document.querySelector('.theme-trigger');
+    const rect = origin?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth;
+    const y = rect ? rect.top + rect.height / 2 : 0;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transition = document.startViewTransition(setPublicLook);
+    transition.ready
+      .then(() =>
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 520, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' },
+        ),
+      )
+      .catch(() => {});
+    transition.finished.finally(release);
+  } else {
+    setPublicLook();
+    release();
+  }
+}
+
+function setPublicLook() {
   const root = document.documentElement;
   const [primary, accent] = paletteColors('rose', publicLook);
   const effectiveMode = publicLook.mode === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : publicLook.mode;
@@ -79,7 +127,7 @@ function applyPublicLook() {
   root.setAttribute('data-theme', effectiveMode);
   window.auroraManifestTheme?.setMode(publicLook.mode);
   root.setAttribute('data-density', publicLook.density);
-  root.setAttribute('data-fs', publicLook.font);
+  root.style.setProperty('--text-scale', String(PUBLIC_FONT_SCALE[publicLook.font] || 1));
   root.setAttribute('data-contrast', publicLook.contrast ? 'high' : 'normal');
   root.setAttribute('data-readable', String(publicLook.readable));
   root.setAttribute('data-links', publicLook.highlightLinks ? 'highlight' : 'normal');
@@ -129,13 +177,13 @@ function syncPublicControls() {
 }
 
 export function initializePublicAppearance() {
-  publicLook.mode = LOOK_DEFAULT.mode;
-  publicLook.density = LOOK_DEFAULT.density;
-  publicLook.font = LOOK_DEFAULT.font;
-  publicLook.contrast = LOOK_DEFAULT.contrast;
-  publicLook.readable = LOOK_DEFAULT.readable;
-  publicLook.highlightLinks = LOOK_DEFAULT.highlightLinks;
-  publicLook.reduceMotion = LOOK_DEFAULT.reduceMotion;
+  publicLook.mode = PUBLIC_LOOK_DEFAULT.mode;
+  publicLook.density = PUBLIC_LOOK_DEFAULT.density;
+  publicLook.font = PUBLIC_LOOK_DEFAULT.font;
+  publicLook.contrast = PUBLIC_LOOK_DEFAULT.contrast;
+  publicLook.readable = PUBLIC_LOOK_DEFAULT.readable;
+  publicLook.highlightLinks = PUBLIC_LOOK_DEFAULT.highlightLinks;
+  publicLook.reduceMotion = PUBLIC_LOOK_DEFAULT.reduceMotion;
   setAccessibilityOpen(false);
   if (!systemThemeQuery && typeof window.matchMedia === 'function') {
     systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -207,7 +255,7 @@ export function handlePublicControl(event, root) {
       publicLook.reduceMotion = !publicLook.reduceMotion;
       break;
     case 'reset':
-      Object.assign(publicLook, LOOK_DEFAULT);
+      Object.assign(publicLook, PUBLIC_LOOK_DEFAULT);
       break;
     default:
       return false;

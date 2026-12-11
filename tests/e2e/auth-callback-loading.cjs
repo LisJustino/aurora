@@ -14,6 +14,8 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
   try {
     const page = await browser.newPage();
     await page.emulateMedia({ colorScheme: 'dark' });
+    // Sem escolha salva o Aurora abre claro; o retorno escuro vale para quem segue o sistema.
+    await page.addInitScript(() => localStorage.setItem('aurora.theme-mode', 'auto'));
     const startupRequests = [];
     page.on('request', (request) => {
       if (/\/(?:loading-appearance|landing-guard)\.js(?:\?|$)/.test(request.url())) startupRequests.push(request.url());
@@ -91,12 +93,12 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
       const originalTitle = await title.elementHandle();
       assert.equal(await landingPage.locator('.public-main').evaluate((main) => getComputedStyle(main).animationName), 'none');
       releaseScripts();
-      const tab = landingPage.locator('[data-landing-tutorial-tab="tarefas"]');
+      const addTask = landingPage.locator('[data-day-action="add"]');
       await landingPage.waitForFunction(() => document.documentElement.dataset.theme === 'light'
         && document.querySelector('[data-public-control="theme-cycle"]')?.getAttribute('aria-label') === 'Alternar para tema escuro');
       assert.equal(await title.evaluate((element, original) => element === original, originalTitle), true, 'o título pré-renderizado deve ser preservado');
-      await tab.click();
-      assert.equal(await tab.getAttribute('aria-selected'), 'true', 'a landing hidratada deve continuar interativa');
+      await addTask.click();
+      await landingPage.locator('[data-day-screen="noite"]', { hasText: 'Comprar pão' }).waitFor();
       await landingPage.close();
     }
     const fullCssFile = readdirSync(assets).find((file) => /^main-.*\.css$/.test(file));
@@ -112,10 +114,9 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
     await cssPage.goto(BASE, { waitUntil: 'networkidle' });
     assert.equal(cssRequests.length, 0, 'a landing não deve solicitar a folha completa');
     assert.equal(sdkRequests.length, 0, 'a landing sem sessão não deve baixar o SDK Supabase');
-    await cssPage.locator('.public-hero [data-public-action="demo"]').click();
-    await cssPage.locator('.demo-main .home-head').waitFor();
-    assert.equal(cssRequests.length, 1, 'a demonstração deve carregar a folha completa');
-    assert.equal(await cssPage.locator('.demo-main .home-head').evaluate((header) => getComputedStyle(header).display), 'flex');
+    // Uma rota do app (sem sessão, leva ao login) carrega a folha completa uma vez.
+    await cssPage.goto(`${BASE}/inicio`, { waitUntil: 'networkidle' });
+    assert.equal(cssRequests.length, 1, 'a área do app deve carregar a folha completa');
     assert.equal(await cssPage.locator('#app').getAttribute('aria-busy'), null);
     await cssPage.close();
     const authCssFile = readdirSync(assets).find((file) => /^auth-.*\.css$/.test(file));
@@ -131,8 +132,7 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
       viewport: { width: 320, height: 700 },
     });
     await failurePage.route(`**${fullCss}`, (route) => route.abort());
-    await failurePage.goto(BASE, { waitUntil: 'load' });
-    await failurePage.locator('.public-hero [data-public-action="demo"]').click();
+    await failurePage.goto(`${BASE}/inicio`, { waitUntil: 'load' });
     await failurePage.getByRole('alert').getByRole('heading', { name: 'Não foi possível carregar o Aurora' }).waitFor();
     assert.equal(await failurePage.locator('#app').getAttribute('aria-busy'), null);
     const fallbackCardStyle = await failurePage.locator('#app > .account-page[role="alert"] > .account-card')
@@ -164,8 +164,7 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
     while (Date.now() < offlineDeadline) {
       offlineCached = await offlinePage.evaluate(async (href) => {
         if (!navigator.serviceWorker.controller) return false;
-        const demoHref = document.querySelector('meta[name="aurora-demo-chunk"]')?.content;
-        const targets = [href, ...(demoHref ? [demoHref] : [])];
+        const targets = [href];
         for (const target of targets) {
           if (!(await caches.match(new URL(target, location.origin).href))) return false;
         }
@@ -174,11 +173,7 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
       if (offlineCached) break;
       await new Promise((resolve) => setTimeout(resolve, 60));
     }
-    assert.equal(offlineCached, true, 'o service worker deve armazenar estilos e script da demonstração antes de ficar offline');
-    await offlineContext.setOffline(true);
-    await offlinePage.locator('.public-hero [data-public-action="demo"]').click();
-    await offlinePage.locator('.demo-main .home-head').waitFor();
-    assert.equal(await offlinePage.locator('.demo-main .home-head').evaluate((header) => getComputedStyle(header).display), 'flex');
+    assert.equal(offlineCached, true, 'o service worker deve armazenar os estilos do app antes de ficar offline');
     await offlineContext.close();
     console.log('Callback: carregamento sem landing em mobile e desktop, preservando a URL.');
   } finally {

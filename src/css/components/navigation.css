@@ -63,6 +63,10 @@
   box-shadow: none;
   font-weight: var(--weight-semibold);
 }
+/* No escuro cacau o fundo do item atual fica mais baixo para o texto manter 4,5:1 em qualquer cor. */
+:root[data-theme="dark"] .nav-item[aria-current="page"] {
+  background: color-mix(in srgb, var(--p) 9%, var(--surface));
+}
 .nav-item[aria-current="page"] .ni {
   border-color: transparent;
   border-radius: var(--r-pill);

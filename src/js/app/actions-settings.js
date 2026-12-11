@@ -8,15 +8,17 @@ import {
   PROFILE_GREETING_STYLES,
 } from '../features/profile/model.js';
 import { defaultHomeModes, HOME_BLOCK_IDS, HOME_MODES } from '../features/home/personalization.js';
-import { APPEARANCE_PRESETS, LOOK_DEFAULT } from '../features/appearance/palettes.js';
+import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
 import {
   defaultMenuPreferences,
-  HIDDEN_MENU_IDS,
   isDefaultMenuPreferences,
   MENU_ITEMS,
   moveMenuItem,
 } from '../features/navigation/menu.js';
+import { isWaterHabit } from '../features/habits/model.js';
 import { saveActiveHomeMode } from './core.js';
+import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
+import { disablePushFromSettings, enablePushFromSettings, testPushFromSettings } from './task-reminders.js';
 import { requestActionConfirmation } from './dialogs.js';
 import { cycleThemeMode, render, setActiveRouteLocationKey, setThemeMode } from './render.js';
 import { toast } from './samples-backup.js';
@@ -27,7 +29,7 @@ import {
   ROUTES,
   SETTINGS_SECTIONS,
 } from './settings.js';
-import { updateAccessibilityLook, vibrateFeedback } from './shell.js';
+import { hiddenMenuIds, updateAccessibilityLook, vibrateFeedback } from './shell.js';
 import {
   normalizeSettings,
   S,
@@ -63,11 +65,7 @@ export const SETTINGS_ACTIONS = {
     document.getElementById(el.id)?.focus({ preventScroll: true });
   },
   'accessibility-contrast': (el) => updateAccessibilityLook({ contrast: !settingsView().look.contrast }, el.id),
-  'accessibility-readable': (el) => updateAccessibilityLook({ readable: !settingsView().look.readable }, el.id),
-  'accessibility-links': (el) =>
-    updateAccessibilityLook({ highlightLinks: !settingsView().look.highlightLinks }, el.id),
-  'accessibility-spacing': (el) =>
-    updateAccessibilityLook({ density: settingsView().look.density === 'comfy' ? 'compact' : 'comfy' }, el.id),
+  'text-scale-device': () => updateAccessibilityLook({ textScale: 1 }, 'settings-text-scale'),
   'accessibility-motion': (el) => updateAccessibilityLook({ reduceMotion: !settingsView().look.reduceMotion }, el.id),
   'accessibility-vibration': (el) => {
     const next = settingsView().prefs.vibrationEnabled === false;
@@ -77,18 +75,6 @@ export const SETTINGS_ACTIONS = {
     if (next) vibrateFeedback('light');
     if (el.id) document.getElementById(el.id)?.focus({ preventScroll: true });
   },
-  'settings-menu-toggle': () => {
-    ui.settingsMenuOpen = !ui.settingsMenuOpen;
-    render();
-    requestAnimationFrame(() => {
-      if (ui.settingsMenuOpen) {
-        const current = $('.settings-menu .settings-link[aria-current="page"]') || $('.settings-menu .settings-link');
-        current?.focus({ preventScroll: true });
-      } else {
-        $('.settings-mobile-trigger')?.focus({ preventScroll: true });
-      }
-    });
-  },
   'settings-section': (el, event) => {
     const tab = el.dataset.settingsTab;
     if (!SETTINGS_SECTIONS.some(([id]) => id === tab)) return;
@@ -97,26 +83,60 @@ export const SETTINGS_ACTIONS = {
     ui.settingsMenuOpen = false;
     const url = new URL(routePathFor(`config?section=${encodeURIComponent(tab)}`), location.origin);
     new URL(location.href).searchParams.forEach((value, key) => {
-      if (key !== 'section' && key !== 'weight') url.searchParams.append(key, value);
+      if (key !== 'section' && key !== 'weight' && key !== 'tela') url.searchParams.append(key, value);
     });
     url.hash = '';
     history.pushState(null, '', `${url.pathname}${url.search}`);
     const resolved = routeFromLocation(url, new Set(Object.keys(ROUTES)));
     setActiveRouteLocationKey(`${resolved.route}?${resolved.query}`);
     render();
-    if (window.matchMedia('(max-width: 700px)').matches) {
-      $('.settings-mobile-trigger')?.focus({ preventScroll: true });
+    if (window.matchMedia('(width < 900px)').matches) {
+      // No celular a tela do item substitui a lista: começa do topo, com o foco no "voltar".
+      window.scrollTo({ top: 0 });
+      $('.settings-back')?.focus({ preventScroll: true });
     } else {
       const selectedTab = $(`.settings-menu [data-settings-tab="${tab}"]`);
       selectedTab?.focus({ preventScroll: true });
     }
+  },
+  // Volta para a lista dos Ajustes.
+  // Busca nos Ajustes: abre a seção da opção e leva o foco até ela, com um destaque rápido.
+  'settings-option': (el, event) => {
+    event?.preventDefault();
+    const tab = el.dataset.settingsTab;
+    if (!SETTINGS_SECTIONS.some(([id]) => id === tab)) return;
+    ui.settingsQuery = '';
+    SETTINGS_ACTIONS['settings-section'](el, event || { preventDefault() {} });
+    const target = el.dataset.target ? document.getElementById(el.dataset.target) : null;
+    if (!target) return;
+    requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.focus({ preventScroll: true });
+      const box = target.closest('.appearance-settings-option, .accessibility-option, section, label') || target;
+      box.classList.add('settings-found');
+      setTimeout(() => box.classList.remove('settings-found'), 1600);
+    });
+  },
+  'settings-back': (el, event) => {
+    event?.preventDefault();
+    const previousTab = ui.settingsTab;
+    ui.settingsTab = '';
+    const url = new URL(routePathFor('config'), location.origin);
+    new URL(location.href).searchParams.forEach((value, key) => {
+      if (key !== 'section' && key !== 'weight' && key !== 'tela') url.searchParams.append(key, value);
+    });
+    history.pushState(null, '', `${url.pathname}${url.search}`);
+    setActiveRouteLocationKey(`config?${url.search.slice(1)}`);
+    render();
+    window.scrollTo({ top: 0 });
+    ($(`.settings-menu [data-settings-tab="${previousTab}"]`) || $('#settings-search'))?.focus({ preventScroll: true });
   },
   'menu-move': (el) => {
     const direction = Number(el.dataset.direction);
     const id = el.dataset.menuId;
     if (![-1, 1].includes(direction) || !MENU_ITEMS.some((item) => item.id === id)) return;
     const current = settingsView().prefs.menuOrder;
-    const order = moveMenuItem(current, id, direction, HIDDEN_MENU_IDS);
+    const order = moveMenuItem(current, id, direction, hiddenMenuIds());
     if (order.every((item, index) => item === current[index])) return;
     updateSettingsDraft((settings) => {
       settings.prefs.menuOrder = order;
@@ -147,7 +167,7 @@ export const SETTINGS_ACTIONS = {
   'home-block-move': (el) => {
     const id = el.dataset.homeBlock,
       direction = Number(el.dataset.direction);
-    if (!HOME_BLOCK_IDS.includes(id) || id === 'today' || ![-1, 1].includes(direction)) return;
+    if (!HOME_BLOCK_IDS.includes(id) || id === 'quick' || ![-1, 1].includes(direction)) return;
     const current = settingsView().prefs.homeLayout.order;
     const index = current.indexOf(id),
       target = index + direction;
@@ -183,15 +203,6 @@ export const SETTINGS_ACTIONS = {
     updateSettingsDraft((settings) => {
       settings.theme = el.dataset.v;
     }),
-  'appearance-preset': (el) => {
-    const preset = APPEARANCE_PRESETS[el.dataset.v];
-    if (!preset) return;
-    updateSettingsDraft((settings) => {
-      settings.theme = preset.theme;
-      settings.look.density = preset.density;
-      settings.look.font = preset.font;
-    });
-  },
   'profile-appearance': (el) => {
     if (ui.profileImageBusy || ui.profileSaving) return;
     const key = el.dataset.k,
@@ -232,14 +243,31 @@ export const SETTINGS_ACTIONS = {
       settings.look.weekStart = weekStart;
     });
   },
+  'preferences-voice': (el) => {
+    const voice = el.dataset.v;
+    if (!['calmo', 'animado'].includes(voice)) return;
+    updateSettingsDraft((settings) => {
+      settings.look.voice = voice;
+    });
+  },
+  // Uma meta de água só: a dos Ajustes e a do hábito de água mudam juntas.
   'preferences-water-goal': (el) => {
     const goal = Number(el.dataset.v);
     if (!Number.isInteger(goal) || goal < 500 || goal > 10000) return;
+    const waterHabit = S.habits.find((habit) => habit.status !== 'archived' && isWaterHabit(habit));
+    if (waterHabit && waterHabit.waterGoalMl !== goal) {
+      const snapshot = snapshotSlices(['habits']);
+      waterHabit.waterGoalMl = goal;
+      if (!saveSlicesWithRollback(['habits'], snapshot, false, 'a meta de água')) return;
+    }
     updateSettingsDraft((settings) => {
       settings.prefs.waterGoalMl = goal;
     });
     vibrateFeedback('light');
   },
+  'settings-push-on': () => enablePushFromSettings(),
+  'settings-push-off': () => disablePushFromSettings(),
+  'settings-push-test': () => testPushFromSettings(),
   'preferences-weekly-review': (el) => {
     const next = settingsView().prefs.weeklyReviewReminder !== true;
     updateSettingsDraft((settings) => {
@@ -279,19 +307,15 @@ export const SETTINGS_ACTIONS = {
         'appearance-reset',
         {},
         'Restaurar aparência padrão?',
-        'Cores, tipografia, espaçamento e opções de acessibilidade voltarão aos valores padrão. O modo do tema escolhido no cabeçalho será mantido.',
+        'A cor de destaque, o tamanho do texto e as opções de acessibilidade voltarão ao padrão. O tema claro ou escuro será mantido.',
         'Restaurar padrão',
       );
     updateSettingsDraft((settings) => {
       settings.theme = 'rose';
       settings.look = {
         ...settings.look,
-        custom: LOOK_DEFAULT.custom,
-        density: LOOK_DEFAULT.density,
-        font: LOOK_DEFAULT.font,
+        textScale: LOOK_DEFAULT.textScale,
         contrast: LOOK_DEFAULT.contrast,
-        readable: LOOK_DEFAULT.readable,
-        highlightLinks: LOOK_DEFAULT.highlightLinks,
         reduceMotion: LOOK_DEFAULT.reduceMotion,
       };
     });
@@ -305,4 +329,5 @@ export const SETTINGS_ACTIONS = {
     });
   },
   'look-cycle': cycleThemeMode,
+  'look-toggle': (el) => setThemeMode(el.dataset.v),
 };

@@ -16,7 +16,7 @@ import { confirmInDialog } from './dialogs.js';
 import { Persist } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
-import { areaEmpty } from './shell.js';
+import { areaAvailable, areaEmpty } from './shell.js';
 import {
   accountSession,
   defaults,
@@ -317,8 +317,8 @@ export function trashResultsHtml(p) {
   if (!activeEntries.length) {
     return areaEmpty(
       'A lixeira está vazia.',
-      'Quando você excluir itens, eles ficam disponíveis aqui por até 30 dias.',
-      h`<a class="btn primary" href="/inicio">Ir para o início</a>`,
+      'Quando você apagar uma tarefa, um gasto, um dia do Diário ou outro item, ele fica aqui por 30 dias para você trazer de volta.',
+      null,
       'trash',
       'h3',
       'settings-trash-empty',
@@ -377,7 +377,8 @@ export function dataSettings(p) {
     ['Tarefas', S.tasks.length, 'calendarCheck', 'planning'],
     ['Hábitos', S.habits.length, 'check', 'habits'],
     ['Lançamentos', S.finance.tx.length, 'wallet', 'finances'],
-    ['Ciclo', S.cycle.length, 'heart', 'cycle'],
+    // Escondido para quem não tem Ciclo, a menos que ainda haja registros guardados.
+    ...(areaAvailable('cycle') || S.cycle.length ? [['Ciclo', S.cycle.length, 'heart', 'cycle']] : []),
     ['Na lixeira', trashEntries.length, 'trash', 'neutral'],
   ];
   return h`<section class="card settings-section-card settings-data-overview"
@@ -404,8 +405,8 @@ export function dataSettings(p) {
         ${
           trashEntries.length
             ? h`<div class="settings-trash-bulk">
-              <button type="button" class="btn sm" data-action="trash-restore-all" ${filteredEntries.length ? '' : raw('disabled')}>${icon('undo', 15)}${isFiltered ? 'Restaurar filtrados' : 'Restaurar tudo'}</button>
-              <button type="button" class="btn sm danger-outline" data-action="trash-empty" ${filteredEntries.length ? '' : raw('disabled')}>${icon('trash', 15)}${isFiltered ? 'Excluir filtrados' : 'Esvaziar lixeira'}</button>
+              <button type="button" class="btn sm" data-action="trash-restore-all" ${filteredEntries.length ? '' : raw('disabled')}>${icon('undo', 15)}${isFiltered ? 'Restaurar os filtrados' : 'Restaurar tudo'}</button>
+              <button type="button" class="btn sm danger-outline" data-action="trash-empty" ${filteredEntries.length ? '' : raw('disabled')}>${icon('trash', 15)}${isFiltered ? 'Apagar os filtrados' : 'Esvaziar a lixeira'}</button>
             </div>`
             : ''
         }
@@ -414,7 +415,7 @@ export function dataSettings(p) {
         trashEntries.length
           ? h`<div class="settings-trash-toolbar">
             ${
-              visibleCategories.length > 2
+              visibleCategories.length > 1
                 ? h`<div class="settings-trash-filters" role="group" aria-label="Filtrar lixeira por área">${visibleCategories.map(
                     (category) => {
                       const count = category.id === 'all' ? trashEntries.length : categoryCounts.get(category.id) || 0;
@@ -437,7 +438,10 @@ export function dataSettings(p) {
       }
       <div id="trash-results">${trashResultsHtml(p)}</div>
     </section>
-    <section class="card settings-section-card settings-data-care" aria-labelledby="settings-care-title">
+    ${
+      ui.demo
+        ? ''
+        : h`<section class="card settings-section-card settings-data-care" aria-labelledby="settings-care-title">
       <div class="settings-section-heading"><div><h2
         id="settings-care-title">Limpar dados da conta</h2><p>Apaga seus registros e preferências no Aurora, mas mantém sua conta e seu acesso.</p></div></div>
       <div class="settings-data-care-actions">
@@ -448,7 +452,8 @@ export function dataSettings(p) {
           <button type="button" class="btn danger" data-action="wipe-ask">Apagar dados e manter a conta</button>
         </section>
       </div>
-    </section>`;
+    </section>`
+    }`;
 }
 export function relationalDataWipeScope() {
   return h`<ul class="settings-data-scope" aria-label="Dados que serão apagados">

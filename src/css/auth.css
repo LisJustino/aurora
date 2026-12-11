@@ -1,5 +1,7 @@
 /* Folha enxuta para /entrar e /criar-conta: preserva exatamente a ordem de cascata de main.css. */
 @import url("./design-system/tokens.css");
+@import url("./design-system/sky.css");
+@import url("./design-system/half-sun.css");
 @import url("./base.css");
 @import url("./layout.css");
 @import url("./design-system/cards.css");
@@ -9,6 +11,7 @@
 @import url("./components/navigation.css");
 @import url("./components/accessibility.css");
 @import url("./components/responsive.css");
+@import url("./design-system/custom-selects.css");
 @import url("./design-system/buttons.css");
 @import url("./design-system/selectors.css");
 @import url("./design-system/fields-skin.css");
@@ -18,5 +21,6 @@
 @import url("./pages/account-auth.css");
 @import url("./components/footer.css");
 @import url("./pages/legal.css");
+@import url("./design-system/header.css");
 @import url("./design-system/typography.css");
 @import url("./design-system/motion.css");

@@ -22,7 +22,7 @@ export function isValidFeedbackPromptNextAt(value) {
 }
 
 export function feedbackSuggestionHref() {
-  return '/ajustes/conta';
+  return '/ajustes/ajuda';
 }
 
 export function renderFeedbackPrompt() {

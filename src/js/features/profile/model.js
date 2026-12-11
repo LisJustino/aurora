@@ -1,3 +1,4 @@
+import { normalizePaletteId, PALETTES } from '../appearance/palettes.js';
 import { isProfileAvatarImageData } from './avatar-image.js';
 
 export const PROFILE_SEX_OPTIONS = Object.freeze([
@@ -21,16 +22,10 @@ export const PROFILE_AVATARS = Object.freeze([
   Object.freeze(['moon', 'Lua']),
 ]);
 
-export const PROFILE_AVATAR_COLORS = Object.freeze([
-  Object.freeze(['rose', 'Rosé']),
-  Object.freeze(['coral', 'Coral']),
-  Object.freeze(['plum', 'Ameixa']),
-  Object.freeze(['lavender', 'Lavanda']),
-  Object.freeze(['ocean', 'Oceano']),
-  Object.freeze(['teal', 'Turquesa']),
-  Object.freeze(['sage', 'Sálvia']),
-  Object.freeze(['amber', 'Âmbar']),
-]);
+// As mesmas cores prontas da marca; cores antigas passam para a mais próxima.
+export const PROFILE_AVATAR_COLORS = Object.freeze(
+  Object.entries(PALETTES).map(([id, [name]]) => Object.freeze([id, name])),
+);
 
 export const PROFILE_GREETING_STYLES = Object.freeze([
   Object.freeze(['dynamic', 'Variável']),
@@ -63,7 +58,9 @@ export function normalizeProfileAppearance(value) {
     ...PROFILE_APPEARANCE_DEFAULT,
     ...appearance,
     avatar: avatars.has(appearance.avatar) ? appearance.avatar : PROFILE_APPEARANCE_DEFAULT.avatar,
-    avatarColor: colors.has(appearance.avatarColor) ? appearance.avatarColor : PROFILE_APPEARANCE_DEFAULT.avatarColor,
+    avatarColor: colors.has(appearance.avatarColor)
+      ? appearance.avatarColor
+      : normalizePaletteId(appearance.avatarColor),
     greeting: greetings.has(appearance.greeting) ? appearance.greeting : PROFILE_APPEARANCE_DEFAULT.greeting,
   };
   if (isProfileAvatarImageData(appearance.avatarImage)) normalized.avatarImage = appearance.avatarImage;

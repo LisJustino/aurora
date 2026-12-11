@@ -1,10 +1,10 @@
 export const MENU_ITEMS = [
-  { id: 'inicio', label: 'Início', icon: 'home', area: null },
-  { id: 'planejar', label: 'Planejar', icon: 'calendarCheck', area: null },
-  { id: 'financas', label: 'Finanças', icon: 'wallet', area: 'finances' },
-  { id: 'ciclo', label: 'Ciclo', icon: 'heart', area: 'cycle' },
-  { id: 'habitos', label: 'Hábitos', icon: 'check', area: 'habits' },
-  { id: 'agua', label: 'Água', icon: 'droplet', area: 'water' },
+  { id: 'inicio', label: 'Início', icon: 'fillHome', area: null },
+  { id: 'planejar', label: 'Planejar', icon: 'fillCalendar', area: null },
+  { id: 'financas', label: 'Finanças', icon: 'fillWallet', area: 'finances' },
+  { id: 'habitos', label: 'Hábitos', icon: 'fillLeaf', area: 'habits' },
+  { id: 'ciclo', label: 'Ciclo', icon: 'fillFlower', area: 'cycle' },
+  { id: 'agua', label: 'Água', icon: 'fillDrop', area: 'water' },
 ];
 
 const LEGACY_MENU_ID_ALIASES = {

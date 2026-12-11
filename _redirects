@@ -19,7 +19,7 @@
 /criar-conta/ /criar-conta 301
 /esqueci-senha/ /esqueci-senha 301
 /nova-senha/ /nova-senha 301
-/demonstracao/ /demonstracao 301
+/demonstracao/ / 301
 /privacy/ /privacy 301
 /terms/ /terms 301
 /agua /habitos 301
@@ -67,5 +67,5 @@
 /criar-conta / 200
 /esqueci-senha / 200
 /nova-senha / 200
-/demonstracao / 200
+/demonstracao / 301
 /* /404.html 404

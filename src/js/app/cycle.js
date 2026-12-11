@@ -1,180 +1,17 @@
-import { ymLabel } from '../utils/dates.js';
+import { longDate, shortDate, today, ymLabel } from '../utils/dates.js';
+import { esc } from '../utils/dom.js';
 import { cycleDayNumber, cycleStats, topSymptoms } from '../features/cycle/calculations.js';
 import { cyclePeriodKey } from '../features/cycle/period.js';
-import { CYCLE_SOCIAL_OPTIONS, CYCLE_TEST_RESULTS } from '../features/cycle/log.js';
+import { buildCycleReport, cycleReportHtml } from '../features/cycle/report.js';
+import { CYCLE_TEST_RESULTS } from '../features/cycle/log.js';
+import { CYC, cycLabel } from '../features/cycle/options.js';
 import { clamp, plural } from './core.js';
 import { syncLatestCycleWeight } from './persistence-trash.js';
 import { areaPageTitle, cap, gate } from './shell.js';
 import { estimatedCyclePhase, renderCycleView, S, ui, weekStartDay } from './state.js';
 
-// Ciclo: catálogo de opções do dia (inspirado em Clue/Flo, 100% compatível com o esquema do banco)
-export const CYC = [
-  {
-    id: 'flow',
-    title: 'Fluxo',
-    single: true,
-    opts: [
-      ['spot', 'Escape'],
-      ['light', 'Leve'],
-      ['medium', 'Médio'],
-      ['heavy', 'Intenso'],
-    ],
-  },
-  {
-    id: 'pain',
-    title: 'Dor e corpo',
-    subgroups: [
-      { label: 'Pelve e ciclo', values: ['cramp', 'pelvic', 'ovary', 'breast', 'back'] },
-      { label: 'Cabeça e corpo', values: ['head', 'migraine', 'muscle', 'joint', 'leg-heavy', 'dizziness'] },
-      { label: 'Temperatura e conforto', values: ['hotflash', 'chills', 'vulva', 'pain-sex', 'dryness'] },
-    ],
-    opts: [
-      ['cramp', 'Cólica'],
-      ['pelvic', 'Dor pélvica'],
-      ['ovary', 'Dor no ovário'],
-      ['breast', 'Seios sensíveis'],
-      ['back', 'Dor nas costas'],
-      ['head', 'Dor de cabeça'],
-      ['migraine', 'Enxaqueca'],
-      ['muscle', 'Dor muscular'],
-      ['joint', 'Dor nas articulações'],
-      ['leg-heavy', 'Pernas pesadas'],
-      ['dizziness', 'Tontura'],
-      ['hotflash', 'Ondas de calor'],
-      ['chills', 'Calafrios'],
-      ['vulva', 'Desconforto íntimo'],
-      ['pain-sex', 'Dor na relação'],
-      ['dryness', 'Ressecamento íntimo'],
-    ],
-  },
-  {
-    id: 'mood',
-    title: 'Mente e sentimentos',
-    subgroups: [
-      { label: 'Bem-estar e clareza', values: ['happy', 'calm', 'energized', 'focused', 'confident'] },
-      {
-        label: 'Emoções e oscilações',
-        values: [
-          'sensitive',
-          'moodswings',
-          'irritated',
-          'anxious',
-          'sad',
-          'tearful',
-          'stressed',
-          'apathetic',
-          'selfcritical',
-        ],
-      },
-      { label: 'Foco e memória', values: ['concentration', 'memory', 'brainfog'] },
-    ],
-    opts: [
-      ['happy', 'Feliz'],
-      ['calm', 'Tranquila'],
-      ['energized', 'Com energia'],
-      ['focused', 'Focada'],
-      ['confident', 'Confiante'],
-      ['sensitive', 'Sensível'],
-      ['moodswings', 'Oscilação de humor'],
-      ['irritated', 'Irritada'],
-      ['anxious', 'Ansiosa'],
-      ['sad', 'Triste'],
-      ['tearful', 'Vontade de chorar'],
-      ['stressed', 'Sobrecarregada'],
-      ['apathetic', 'Sem ânimo'],
-      ['selfcritical', 'Autocrítica'],
-      ['concentration', 'Dificuldade de concentração'],
-      ['memory', 'Esquecimentos ou lapsos de memória'],
-      ['brainfog', 'Mente nebulosa'],
-    ],
-  },
-  { id: 'social', title: 'Vida social', opts: CYCLE_SOCIAL_OPTIONS },
-  {
-    id: 'energy',
-    title: 'Energia',
-    single: true,
-    opts: [
-      ['exhausted', 'Exausta'],
-      ['low', 'Baixa'],
-      ['oscillating', 'Oscilante'],
-      ['normal', 'Normal'],
-      ['high', 'Alta'],
-    ],
-  },
-  {
-    id: 'digestion',
-    title: 'Digestão e apetite',
-    subgroups: [
-      {
-        label: 'Digestão',
-        values: ['bloat', 'retaining', 'gas', 'nausea', 'heartburn', 'stomachache', 'constip', 'diarrhea'],
-      },
-      { label: 'Apetite e vontades', values: ['sweet', 'salt', 'hungry', 'lowappetite'] },
-    ],
-    opts: [
-      ['bloat', 'Inchaço'],
-      ['retaining', 'Retenção de líquido'],
-      ['gas', 'Gases'],
-      ['nausea', 'Enjoo'],
-      ['heartburn', 'Azia'],
-      ['stomachache', 'Dor de estômago'],
-      ['constip', 'Prisão de ventre'],
-      ['diarrhea', 'Diarreia'],
-      ['sweet', 'Vontade de doce'],
-      ['salt', 'Vontade de salgado'],
-      ['hungry', 'Muito apetite'],
-      ['lowappetite', 'Pouco apetite'],
-    ],
-  },
-  {
-    id: 'sleep',
-    title: 'Sono',
-    single: true,
-    opts: [
-      ['great', 'Dormiu bem'],
-      ['short', 'Dormiu pouco'],
-      ['woke', 'Acordou à noite'],
-      ['restless', 'Sono agitado'],
-      ['insomnia', 'Insônia'],
-      ['dreams', 'Sonhos vívidos'],
-      ['sleepy', 'Muito sono'],
-    ],
-  },
-  {
-    id: 'skin',
-    title: 'Pele e cabelo',
-    subgroups: [
-      { label: 'Pele', values: ['goodskin', 'acne', 'oilyskin', 'dryskin', 'sensitive-skin'] },
-      { label: 'Cabelo', values: ['goodhair', 'oilyhair', 'dryhair', 'hairfall'] },
-    ],
-    opts: [
-      ['goodskin', 'Pele boa'],
-      ['acne', 'Acne'],
-      ['oilyskin', 'Pele oleosa'],
-      ['dryskin', 'Pele seca'],
-      ['sensitive-skin', 'Pele sensível'],
-      ['goodhair', 'Cabelo bom'],
-      ['oilyhair', 'Cabelo oleoso'],
-      ['dryhair', 'Cabelo ressecado'],
-      ['hairfall', 'Queda de cabelo'],
-    ],
-  },
-  {
-    id: 'discharge',
-    title: 'Corrimento',
-    single: true,
-    opts: [
-      ['none', 'Nenhum'],
-      ['sticky', 'Pegajoso'],
-      ['creamy', 'Cremoso'],
-      ['watery', 'Aquoso'],
-      ['eggwhite', 'Clara de ovo'],
-      ['spotting-tint', 'Rosado ou marrom'],
-      ['abundant', 'Abundante'],
-      ['atypical', 'Alterado'],
-    ],
-  },
-];
+// O catálogo de sinais do dia mora em features/cycle/options.js; continua saindo daqui para quem já importa.
+export { CYC, cycLabel };
 
 export const CYC_ICON = {
   flow: 'droplet',
@@ -335,7 +172,6 @@ export const CYC_SHORT_LABEL = {
   },
 };
 
-export const cycLabel = (cat, v) => (CYC.find((c) => c.id === cat)?.opts.find((o) => o[0] === v) || [undefined, v])[1];
 const cycleTestResultLabel = (value) => CYCLE_TEST_RESULTS.find(([id]) => id === value)?.[1] || '';
 export const dayLog = (k) => S.cycleLog[k] || {};
 export const isBleeding = (l) => ['light', 'medium', 'heavy'].includes(l.flow);
@@ -506,4 +342,21 @@ export function viewCiclo() {
     cap,
     ymLabel,
   });
+}
+
+// O resumo do diálogo "Resumo para consulta", refeito quando muda uma opção ou uma pergunta.
+export function cycleReportDialogHtml(d) {
+  const todayKey = today();
+  return cycleReportHtml(
+    buildCycleReport({
+      cycleLog: S.cycleLog,
+      stats: cycleStats(S.cycleLog, S.cycle, todayKey),
+      asOfDate: todayKey,
+      getLabel: cycLabel,
+      goal: S.settings?.prefs?.cycleGoal,
+      includeMedication: Boolean(d.includeMedication),
+      includeNotes: Boolean(d.includeNotes),
+    }),
+    { esc, longDate, shortDate, plural },
+  );
 }

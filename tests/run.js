@@ -8,7 +8,6 @@ import {
   accountModeFromLocation,
   accountPathForMode,
   canonicalPublicPath,
-  isDemoLocation,
   isPublicLandingHash,
   isPublicLandingLocation,
   postSignOutPath,
@@ -51,14 +50,12 @@ import {
   statementDuplicateStatus,
 } from '../src/js/features/finance/statement.js';
 import {
-  AREA_GUIDES,
-  AREA_GUIDE_IDS,
   FINANCE_PRIVACY_NOTICE,
   isValidAreaTutorialsSeen,
   normalizeAreaTutorialsSeen,
 } from '../src/js/features/area-guides.js';
 
-import { APPEARANCE_PRESETS, LOOK_DEFAULT, PALETTES, darkenFor, hexOk, lum, paletteColors } from '../src/js/features/appearance/palettes.js';
+import { DARK_BG, DARK_ON_ACCENT, LOOK_DEFAULT, PALETTES, darkAccentColor, darkAccentFor, darkenFor, hexOk, lum, normalizePaletteId, normalizeTextScale, normalizeThemeId, paletteColors } from '../src/js/features/appearance/palettes.js';
 import { renderPublicHeader } from '../src/js/features/appearance/public-controls.js';
 import { nextDue } from '../src/js/features/planning/recurrence.js';
 import { parseQuickDate } from '../src/js/features/planning/quick-date.js';
@@ -139,7 +136,7 @@ import {
 } from '../src/js/features/profile/model.js';
 import { isProfileAvatarImageData, PROFILE_AVATAR_MAX_BYTES } from '../src/js/features/profile/avatar-image.js';
 import { canAccessCycle } from '../src/js/features/cycle/access.js';
-import { isLikelyQuickFinanceCapture } from '../src/js/features/finance/quick-entry.js';
+import { isLikelyQuickFinanceCapture, quickFinanceKnownWords } from '../src/js/features/finance/quick-entry.js';
 import { habitCreatedOn, habitStartedOnOrBefore, isValidHabitCreatedAt } from '../src/js/features/habits/dates.js';
 import {
   defaultHomeLayout,
@@ -201,6 +198,7 @@ import {
   renderFeedbackPrompt,
 } from '../src/js/features/feedback/prompt.js';
 import { IC, ICON_SIZES, icon, iconSvg } from '../src/js/utils/icons.js';
+import { BRAND_COLORS, brandMarkSvg } from '../src/js/utils/brand-mark.js';
 import { readAppSource } from './app-source.mjs';
 
 // Compara HTML e código sem depender de quebras de linha e vírgulas finais
@@ -253,13 +251,13 @@ test('convite de feedback respeita os cinco dias e direciona para o formulário 
     || !isValidFeedbackPromptNextAt(nextAt)
     || !isValidFeedbackPromptNextAt(null)
     || isValidFeedbackPromptNextAt('data inválida')
-    || feedbackSuggestionHref() !== '/ajustes/conta') {
+    || feedbackSuggestionHref() !== '/ajustes/ajuda') {
     throw new Error('O agendamento, a validação ou o link de sugestão está incorreto.');
   }
   const prompt = renderFeedbackPrompt().s;
   if (!prompt.includes('Está gostando do Aurora?')
     || !prompt.includes('data-action="feedback-prompt-dismiss"')
-    || !prompt.includes('href="/ajustes/conta"')
+    || !prompt.includes('href="/ajustes/ajuda"')
     || !prompt.includes('Sugerir uma melhoria')) {
     throw new Error('O convite deve oferecer avaliação, adiamento e acesso ao formulário no app.');
   }
@@ -339,8 +337,9 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
 
   if (!pastEstimate.includes('Data estimada já passou')
     || !pastEstimate.includes('A data estimada já passou.')
-    || pastEstimate.includes('Próximo início estimado')
-    || !futureEstimate.includes('Próximo início estimado')
+    || pastEstimate.includes('Próxima menstruação')
+    || !futureEstimate.includes('Próxima menstruação')
+    || !futureEstimate.includes('Não servem como método para evitar gravidez.')
     || futureEstimate.includes('Data estimada já passou')
     || pastEstimate.includes('Mais registrados nos últimos 90 dias')
     || !pastEstimate.includes('cramps')) {
@@ -479,10 +478,9 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     taskRow: () => '',
   };
   const html = flatHtml(renderHomeView(model, renderers).s);
-  const quickIndex = html.indexOf('class="card surface-open home-quick-card"');
-  const todayIndex = html.indexOf('class="home-today-card"');
+  const todayIndex = html.indexOf('class="card home-today-card"');
   const habitsIndex = html.indexOf('HABITS');
-  // O resumo repete os números de Hoje: só aparece quando o bloco Hoje está oculto.
+  // O resumo só aparece quando o bloco Hoje está oculto, sem repetir os números dos sóis.
   const withoutToday = (blockId) => blockId !== 'today';
   const summaryHtml = flatHtml(renderHomeView({ ...model, showHomeBlock: withoutToday }, renderers).s);
   if (html.includes('class="home-day-summary card"')) {
@@ -493,29 +491,25 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     throw new Error('A Home não deve exibir a seção Mais do Início.');
   }
   const reversedHtml = flatHtml(
-    renderHomeView({ ...model, homeBlockOrder: ['quick', 'today', 'habits', 'summary'] }, renderers).s,
+    renderHomeView({ ...model, homeBlockOrder: ['quick', 'habits', 'today', 'summary'] }, renderers).s,
   );
   if (
-    quickIndex < 0
-    || todayIndex < 0
+    todayIndex < 0
     || habitsIndex < 0
     || summaryIndex < 0
-    || !(todayIndex < habitsIndex && habitsIndex < quickIndex)
-    || !(reversedHtml.indexOf('class="card surface-open home-quick-card"') < reversedHtml.indexOf('class="home-today-block"'))
+    || !(todayIndex < habitsIndex)
+    || !(reversedHtml.indexOf('HABITS') < reversedHtml.indexOf('class="home-today-block"'))
   ) {
     throw new Error('A Home deve aplicar a ordem configurada aos blocos no DOM.');
   }
-  if (!summaryHtml.includes('aria-label="Tarefas, 2 de 3 feitas"')
-    || !summaryHtml.includes('aria-label="Hábitos, 1 de 2 feitos, 1 faltando"')
-    || !summaryHtml.includes('aria-label="Água, 750 de 2.000 mililitros"')
-    || !summaryHtml.includes('home-day-chip-count" aria-hidden="true">38%')
+  // O campo rápido saiu do Início: adicionar fica no "+" flutuante.
+  if (summaryHtml.includes('home-day-chip')
     || html.includes('home-week-progress')
-    || !html.includes('data-form="home-quick-task"')
-    || html.includes('name="kind"')
-    || html.includes('name="priority"')
+    || html.includes('data-form="home-quick-task"')
+    || html.includes('home-quick-card')
     || html.includes('UPCOMING')
     || html.includes('href="/ciclo"')) {
-    throw new Error('A Home deve apresentar dados acessíveis, captura configurável e ocultar Ciclo sem consentimento.');
+    throw new Error('O Início não deve ter o campo rápido antigo nem mostrar Ciclo sem consentimento.');
   }
   for (const [id, selector] of [
     ['summary', 'home-day-summary'],
@@ -539,9 +533,8 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, cycle: { day: 12 } },
   }, renderers).s);
-  if (!cycleHtml.includes('href="/ciclo" aria-label="Ciclo, dia 12 do ciclo"')
-    || !cycleHtml.includes('home-day-chip-count" aria-hidden="true">12')) {
-    throw new Error('A faixa deve exibir o dia de Ciclo recebido do modelo.');
+  if (cycleHtml.includes('href="/ciclo"') || cycleHtml.includes('home-day-chip--cycle')) {
+    throw new Error('O resumo do dia não deve exibir o dia de Ciclo; os números ficam só no bento.');
   }
   const upcomingHtml = renderHomeView({
     ...model,
@@ -583,22 +576,83 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: true } },
   }, renderers).s;
-  if (!hiddenBalanceHtml.includes('Saldo atual nas contas oculto')
+  if (hiddenBalanceHtml.includes('home-day-chip--balance')
     || hiddenBalanceHtml.includes('R$ 123,45')) {
-    throw new Error('O saldo financeiro deve respeitar a preferência de ocultação.');
+    throw new Error('O resumo do dia não deve exibir o saldo; os números ficam só no bento.');
   }
   const visibleBalanceHtml = renderHomeView({
     ...model,
     showHomeBlock: withoutToday,
     daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: false } },
   }, renderers).s;
-  if (!/Saldo atual nas contas: R\$[^0-9]*123,45/.test(visibleBalanceHtml)) {
-    throw new Error('O resumo financeiro deve apresentar o saldo real quando estiver visível.');
+  if (visibleBalanceHtml.includes('home-day-chip--balance')
+    || /R\$\s?123,45/.test(visibleBalanceHtml)) {
+    throw new Error('O resumo do dia não deve exibir o saldo; os números ficam só no bento.');
+  }
+  const journeyTask = { id: 'journey-task', title: 'Marcar consulta de rotina', priority: 'high' };
+  const journeyHtml = flatHtml(renderHomeView({
+    ...model,
+    lead: '1 tarefa atrasada.',
+    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: journeyTask } },
+    overdue: [journeyTask],
+  }, renderers).s);
+  // A próxima tarefa fica dentro do cartão do sol, com "Feito" (sai o bloco "Seu dia em movimento").
+  if (journeyHtml.includes('Seu dia em movimento')
+    || !journeyHtml.includes('class="home-next is-overdue"')
+    || !journeyHtml.includes('class="home-next-done" data-action="toggle"')
+    || !journeyHtml.includes('data-action="edit-task"')
+    || !journeyHtml.includes('data-id="journey-task"')
+    || !journeyHtml.includes('Marcar consulta de rotina')
+    || !journeyHtml.includes('Atrasada')) {
+    throw new Error('A jornada deve destacar a próxima tarefa real e indicar quando ela está atrasada.');
+  }
+  const eventJourneyHtml = flatHtml(renderHomeView({
+    ...model,
+    lead: '1 evento pendente na agenda hoje.',
+    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: null } },
+    pendingCalendarEvents: [{ title: 'Consulta de rotina' }],
+  }, renderers).s);
+  if (!eventJourneyHtml.includes('class="home-next" href="/planejar"')
+    || !eventJourneyHtml.includes('Consulta de rotina')) {
+    throw new Error('Sem tarefa, a jornada deve usar somente o primeiro compromisso pendente.');
+  }
+  const noJourneyActionHtml = renderHomeView({
+    ...model,
+    lead: 'Nada marcado para hoje.',
+    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: null } },
+    pendingCalendarEvents: [],
+    inbox: [{ id: 'inbox-task', title: 'Tarefa sem prazo' }],
+  }, renderers).s;
+  if (noJourneyActionHtml.includes('class="home-next')
+    || noJourneyActionHtml.includes('Tarefa sem prazo')) {
+    throw new Error('A jornada não deve inventar um próximo passo a partir de tarefas sem prazo.');
+  }
+  const noProgressHtml = renderHomeView({
+    ...model,
+    daySummary: {
+      ...model.daySummary,
+      tasks: { done: 0, total: 0, next: null },
+      habits: { done: 0, total: 0, remaining: 0 },
+      water: null,
+    },
+  }, renderers).s;
+  // A faixa antiga de blocos saiu; sem tarefas nem hábitos, também não há sol do dia.
+  if (noProgressHtml.includes('home-bento') || noProgressHtml.includes('home-day-sun')) {
+    throw new Error('Sem tarefas nem hábitos, o Início não deve mostrar o sol do dia nem a faixa antiga.');
+  }
+  const hiddenJourneyHtml = renderHomeView({
+    ...model,
+    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: journeyTask } },
+    overdue: [journeyTask],
+    showHomeBlock: (blockId) => blockId !== 'today',
+  }, renderers).s;
+  if (!hiddenJourneyHtml.includes('class="home-next is-overdue"')) {
+    throw new Error('A próxima tarefa fica no cartão do sol mesmo com o bloco Hoje oculto.');
   }
   if (emptyArgs?.[0] !== 'Seu Início começa aqui'
     || emptyArgs[2] !== ''
-    || !html.includes('home-quick-form')) {
-    throw new Error('O estado sem tarefas, hábitos e contas deve apontar para a captura rápida sem uma segunda ação.');
+    || !String(emptyArgs[1]).includes('+')) {
+    throw new Error('O estado sem tarefas, hábitos e contas deve apontar para o "+" sem uma segunda ação.');
   }
 });
 
@@ -687,6 +741,14 @@ test('falha ao carregar dados oferece tentar novamente e sair', () => {
     || !continuation.includes('showAccountDataLoadError(root, error, user)')) {
     throw new Error('A falha de carga precisa oferecer ações recuperáveis e ser conectada ao catch.');
   }
+  if (!screen.includes("window.addEventListener('online', retryWhenOnline)")
+    || screen.includes('Nenhum dado local foi usado como substituto')
+    || screen.includes('error.message')) {
+    throw new Error('Sem internet, a tela deve falar simples e tentar de novo sozinha quando a conexão voltar.');
+  }
+  if (!continuation.includes('setTimeout(() => showSlowLoadingNotice(root), SLOW_LOAD_NOTICE_MS)')) {
+    throw new Error('Uma carga demorada precisa avisar o que está acontecendo.');
+  }
 });
 
 test('indicador só aparece durante a gravação ou quando requer atenção', () => {
@@ -698,7 +760,7 @@ test('indicador só aparece durante a gravação ou quando requer atenção', ()
     || !source.includes('Salvando alterações…')
     || !source.includes('Não foi possível sincronizar.')
     || !source.includes('Sua conta mudou em outro dispositivo')
-    || !source.includes('Sem conexão · alterações serão salvas neste aparelho e sincronizadas ao reconectar.')
+    || !source.includes('Sem internet. O que você mudar fica guardado enquanto o Aurora estiver aberto.')
     || !source.includes('Alterações feitas offline não serão salvas')
     || !source.includes('class="sync-status"')
     || source.includes('persistenceNotice()')
@@ -707,7 +769,7 @@ test('indicador só aparece durante a gravação ou quando requer atenção', ()
   }
 });
 
-test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', () => {
+test('landing conta um dia, prioriza o cadastro e não oferece demonstração', () => {
   const root = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {} };
   const previousDocument = globalThis.document;
   const documentStub = { title: '' };
@@ -723,71 +785,70 @@ test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', 
   if (documentStub.title !== landingTitle) throw new Error('A landing deve atualizar o título da aba.');
   const entryHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const expectedContent = [
-    'Sua rotina inteira,',
-    'num app só.',
+    'Do amanhecer',
+    'à última luz.',
     'Criar minha conta grátis',
-    'Testar na demonstração',
-    'Grátis, sem cartão',
-    'No navegador ou no celular',
-    'Em português',
-    'Um lugar calmo para cada parte do dia.',
-    'Veja o dia inteiro sem abrir três telas',
-    'Tire da cabeça sem transformar tudo em urgência',
-    'Constância leve, no ritmo da sua semana',
-    'Clareza sobre o mês, sem conectar seu banco',
-    'Seu ciclo ao lado do resto da rotina',
-    'Comece em um minuto.',
+    'Grátis e sem cartão.',
+    'em português',
+    'Bom dia. Tire da cabeça.',
+    'Gastou? Anota em dois toques.',
+    'Água e hábitos, sem culpa.',
+    'Feche o dia em paz.',
     'Feito para dar paz, não para prender sua atenção.',
-    'Seus dados pertencem a você',
-    'Sem conexão com bancos',
-    'Funciona no computador e no celular',
-    'Posso testar antes de criar conta?',
-    'Posso levar meus dados ou apagar a conta?',
-    'Com seu consentimento, você anota datas e sintomas e consulta médias.',
-    'Menos coisa na cabeça.',
-    'Mais dia para viver.',
+    'Sem conectar seu banco',
+    'Seus dados são seus',
+    'O Aurora é gratuito mesmo?',
+    'Anotar datas e sintomas e ver médias, só se você quiser.',
+    'Amanhã, a gente',
+    'começa de novo.',
+    'Já tenho conta',
     'Política de Privacidade',
   ];
   expectedContent.forEach((text) => {
     if (!markup.includes(text)) throw new Error(`Conteúdo ausente na landing: ${text}`);
   });
   const heroStart = markup.indexOf('class="public-hero landing-hero"');
-  const heroEnd = markup.indexOf('</section>', heroStart);
-  const hero = markup.slice(heroStart, heroEnd);
-  if (hero.indexOf('data-public-action="signup"') < 0
-    || hero.indexOf('data-public-action="signup"') > hero.indexOf('data-public-action="demo"')
-    || !hero.includes('btn primary large')) {
-    throw new Error('O cadastro deve ser a ação principal e aparecer antes da demonstração no hero.');
+  const hero = markup.slice(heroStart, markup.indexOf('</section>', heroStart));
+  if (!/class="btn primary large" href="\/criar-conta"\s+data-public-action="signup"/.test(hero)) {
+    throw new Error('O cadastro deve ser a ação principal do topo da landing.');
+  }
+  if (/demonstra/i.test(markup) || markup.includes('data-public-action="demo"')) {
+    throw new Error('A landing não deve mais oferecer a demonstração.');
   }
   const sectionMarkers = [
     'class="public-hero landing-hero"',
-    'class="public-tutorials landing-section"',
-    'class="landing-steps landing-section"',
-    'class="public-trust landing-trust landing-section"',
-    'class="public-faq landing-faq landing-section"',
-    'class="public-closing landing-final-cta landing-section"',
+    'data-sky="morning"',
+    'data-sky="noon"',
+    'data-sky="dusk"',
+    'data-sky="night"',
+    'class="landing-promises"',
+    'class="public-faq landing-faq"',
+    'class="landing-final"',
   ].map((marker) => markup.indexOf(marker));
   if (sectionMarkers.some((position) => position < 0)
     || sectionMarkers.some((position, index) => index > 0 && position <= sectionMarkers[index - 1])) {
-    throw new Error('A landing deve manter os seis blocos na ordem definida.');
+    throw new Error('A landing deve seguir as horas do dia, do amanhecer à noite.');
   }
-  if ((markup.match(/role="tab" /g) || []).length !== 5
-    || (markup.match(/role="tabpanel"/g) || []).length !== 5
-    || (markup.match(/class="public-faq-item"/g) || []).length !== 6
-    || (markup.match(/name="landing-faq"/g) || []).length !== 6) {
-    throw new Error('As cinco abas e seis perguntas devem estar disponíveis com controles acessíveis.');
+  if ((markup.match(/data-day-screen="/g) || []).length !== 4
+    || (markup.match(/class="public-faq-item"/g) || []).length !== 3
+    || (markup.match(/name="landing-faq"/g) || []).length !== 3) {
+    throw new Error('A landing deve ter quatro telas de exemplo e três perguntas.');
   }
-  if (!markup.includes('href="https://aurora-rotinas.com.br/criar-conta"')
-    || !markup.includes('href="https://aurora-rotinas.com.br/entrar"')
-    || !markup.includes('href="https://aurora-rotinas.com.br/demonstracao"')
-    || !markup.includes('href="https://aurora-rotinas.com.br/privacy.html"')) {
+  if (!markup.includes('data-day-action="add"') || !markup.includes('data-day-action="bakery"')
+    || !markup.includes('data-day-action="water"') || !markup.includes('data-day-action="habit"')) {
+    throw new Error('Os celulares da landing devem ter as ações de exemplo.');
+  }
+  if (!markup.includes('href="/criar-conta"')
+    || !markup.includes('href="/entrar"')
+    || !markup.includes('href="/privacy.html"')
+    || !markup.includes('href="/terms.html"')) {
     throw new Error('As ações da landing devem apontar apenas para rotas definidas do Aurora.');
   }
-  if (!markup.includes('loading="lazy"')
-    || !markup.includes('alt="Tela de tarefas do Aurora')
-    || !markup.includes('aria-label="Navegação principal"')
-    || !markup.includes('data-public-control="theme-cycle"')) {
-    throw new Error('Imagens, navegação e controle de tema precisam acompanhar os critérios da landing.');
+  if (!markup.includes('aria-label="Navegação principal"')
+    || !markup.includes('data-public-control="theme-cycle"')
+    || !markup.includes('data-public-action="login"')
+    || !markup.includes('data-landing-clock')) {
+    throw new Error('O topo da landing deve ter Entrar, o controle de tema e o relógio do dia.');
   }
   const structuredData = [...entryHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .flatMap((match) => JSON.parse(match[1]));
@@ -811,12 +872,12 @@ test('landing prioriza cadastro e apresenta as áreas e garantias com clareza', 
   }
 });
 
-test('cabeçalho de autenticação compartilha navegação e ação principal da landing', () => {
+test('cabeçalho de autenticação compartilha navegação da landing, com Criar conta em contorno', () => {
   const markup = renderPublicHeader({ authMode: 'login' });
-  if (!markup.includes('href="/#areas">O que dá para organizar</a>')
-    || !markup.includes('href="/#steps">Como começar</a>')
-    || !markup.includes('href="/#faq">Perguntas</a>')
-    || !/class="btn primary public-account-action[^"]*"\s+data-account-mode="signup"/.test(markup)
+  if (!markup.includes('href="/#faq">Perguntas</a>')
+    || markup.includes('data-landing-clock')
+    || !/class="btn\s+public-account-action[^"]*"\s+data-account-mode="signup"/.test(markup)
+    || /class="btn primary public-account-action/.test(markup)
     || !markup.includes('data-public-control="theme-cycle"')) {
     throw new Error('O cabeçalho de autenticação deve manter navegação, CTA e controle de tema da landing.');
   }
@@ -928,8 +989,10 @@ test('captura rápida reconhece datas civis, horário e preserva etiquetas', () 
   equal(parseQuickDate('Revisar tarefa', '2026-11-10').date, '2026-11-10');
   const nextWeek = parseQuickDate('Revisar próxima semana', '2026-11-18');
   equal(nextWeek.title, 'Revisar');
-  equal(nextWeek.date, '2026-11-25');
+  equal(nextWeek.date, '2026-11-23'); // próxima segunda, não daqui a sete dias
   equal(parseQuickDate('Renovar documento 20/11', '2026-11-18').date, '2026-11-20');
+  equal(parseQuickDate('Renovar documento 20/11', '2026-12-05').date, '2027-11-20'); // sem ano e já passou: ano que vem
+  equal(parseQuickDate('Renovar documento 20/11/2026', '2026-12-05').date, '2026-11-20'); // com ano, fica como escrito
   equal(parseQuickDate('Renovar documento 20/11/2027', '2026-11-18').date, '2027-11-20');
   ok(parseQuickDate('Agendar consulta 31/02', '2026-11-18').error);
   ok(parseQuickDate('Agendar consulta 20/11/26', '2026-11-18').error);
@@ -1063,32 +1126,10 @@ test('catálogo de ícones mantém estilo, acessibilidade e entradas válidas', 
   ok(invalidSizeRejected, 'tamanhos inválidos precisam falhar explicitamente');
 });
 
-test('orientações cobrem as telas e esclarecem a privacidade financeira', () => {
-  const routes = ['inicio', 'planejar', 'financas', 'habitos', 'ciclo'];
-  equal(AREA_GUIDE_IDS.join(','), routes.join(','));
-  Object.values(AREA_GUIDES).forEach((guide) => {
-    ok(guide.title);
-    ok(guide.summary);
-    ok(guide.steps.length >= 3);
-    guide.steps.forEach((step) => {
-      ok(step.title);
-      ok(step.text);
-    });
-    ok(Array.isArray(guide.features) && guide.features.length >= 4);
-    guide.features.forEach((feature) => {
-      ok(feature.title);
-      ok(feature.text);
-      ok(feature.where);
-    });
-    ok(Array.isArray(guide.tips) && guide.tips.length >= 2);
-  });
-  equal(Object.hasOwn(AREA_GUIDES, 'config'), false);
-  ok(AREA_GUIDES.financas.steps.some((step) => step.text.includes('manualmente')));
-  ok(AREA_GUIDES.habitos.steps.some((step) => step.text.includes('cada volume em mL') && step.text.includes('automaticamente')));
+test('aviso de privacidade das finanças continua claro', () => {
   ok(FINANCE_PRIVACY_NOTICE.includes('não se conecta a bancos'));
   ok(FINANCE_PRIVACY_NOTICE.includes('nem solicita sua senha bancária'));
   ok(FINANCE_PRIVACY_NOTICE.includes('associados à sua conta Aurora'));
-  ok(AREA_GUIDES.ciclo.note.includes('método contraceptivo'));
 });
 
 test('preferências de tutoriais aceitam rotas conhecidas e mantêm compatibilidade anterior', () => {
@@ -1569,17 +1610,17 @@ test('usa caminhos legíveis e converte hashes antigos sem perder query ou ânco
   equal(routeFromLocation(new URL('https://aurora.local/pomodoro'), routes).replacePath, '/inicio');
   equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados'), routes).route, 'config');
   equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados'), routes).query, 'section=data');
-  equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados'), routes).replacePath, null);
-  equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados?source=pwa&section=profile'), routes).replacePath, '/ajustes/dados?source=pwa');
+  equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados'), routes).replacePath, '/ajustes/privacidade');
+  equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados?source=pwa&section=profile'), routes).replacePath, '/ajustes/privacidade?source=pwa');
   equal(routeFromLocation(new URL('https://aurora.local/pages/inicio.html#main'), routes).replacePath, '/inicio#main');
   equal(routeFromLocation(new URL('https://aurora.local/#agua'), routes).replacePath, '/habitos');
-  equal(routeFromLocation(new URL('https://aurora.local/#config?section=data'), routes).replacePath, '/ajustes/dados');
-  equal(routeFromLocation(new URL('https://aurora.local/?source=pwa#config?section=data'), routes).replacePath, '/ajustes/dados?source=pwa');
-  equal(routeFromLocation(new URL('https://aurora.local/config?section=data'), routes).replacePath, '/ajustes/dados');
+  equal(routeFromLocation(new URL('https://aurora.local/#config?section=data'), routes).replacePath, '/ajustes/privacidade');
+  equal(routeFromLocation(new URL('https://aurora.local/?source=pwa#config?section=data'), routes).replacePath, '/ajustes/privacidade?source=pwa');
+  equal(routeFromLocation(new URL('https://aurora.local/config?section=data'), routes).replacePath, '/ajustes/privacidade');
   equal(routeFromLocation(new URL('https://aurora.local/perfil'), routes).replacePath, '/ajustes/perfil');
   equal(routeFromLocation(new URL('https://aurora.local/agua'), routes).route, 'habitos');
   equal(canonicalPublicPath(new URL('https://aurora.local/#inicio')), '/inicio');
-  equal(canonicalPublicPath(new URL('https://aurora.local/#config?section=data')), '/ajustes/dados');
+  equal(canonicalPublicPath(new URL('https://aurora.local/#config?section=data')), '/ajustes/privacidade');
   equal(canonicalPublicPath(new URL('https://aurora.local/#criar-conta?etapa=acesso')), '/criar-conta?etapa=acesso');
 });
 
@@ -1589,7 +1630,10 @@ test('resolve rotas públicas por caminho e preserva as âncoras da landing', ()
   equal(accountModeFromLocation(new URL('https://aurora.local/criar-conta?etapa=acesso')), 'signup-access');
   truthy(isPublicLandingLocation(new URL('https://aurora.local/')));
   truthy(isPublicLandingLocation(new URL('https://aurora.local/#landing-main')));
-  truthy(isDemoLocation(new URL('https://aurora.local/demonstracao')));
+  truthy(isPublicLandingLocation(new URL('https://aurora.local/demonstracao')));
+  equal(canonicalPublicPath(new URL('https://aurora.local/demonstracao')), '/');
+  equal(canonicalPublicPath(new URL('https://aurora.local/#demonstracao')), '/');
+  equal(accountPathForMode('landing'), '/');
   falsy(isPublicLandingLocation(new URL('https://aurora.local/inicio')));
   falsy(isPublicLandingLocation(new URL('https://aurora.local/#financas')));
 });
@@ -1601,7 +1645,7 @@ test('descarta opções de menu removidas ao normalizar preferências antigas', 
   truthy(isValidMenuOrder(oldOrder));
   truthy(isValidVisibleMenuItems(oldVisibleItems));
   equal(normalizeMenuOrder(oldOrder).join(','), 'inicio,planejar,financas,agua,ciclo,habitos');
-  equal(normalizeVisibleMenuItems(oldVisibleItems).join(','), 'financas,ciclo,habitos,agua');
+  equal(normalizeVisibleMenuItems(oldVisibleItems).join(','), 'financas,habitos,ciclo,agua');
   falsy(isValidMenuOrder([...oldOrder, 'retired']));
   falsy(isValidVisibleMenuItems([...oldVisibleItems, 'retired']));
 });
@@ -2377,11 +2421,16 @@ test('ícone e cor de exibição têm padrão seguro', () => {
 });
 
 test('catálogo de ideias tem ids únicos, ícones e cores válidos', () => {
-  equal(SUGGESTED_HABITS.length, 99);
+  equal(SUGGESTED_HABITS.length, 76);
   equal(new Set(SUGGESTED_HABITS.map((item) => item.id)).size, SUGGESTED_HABITS.length);
-  for (const id of ['water', 'reading', 'training', 'pause', 'dental-care', 'active-break', 'study', 'connect', 'mindful-meal', 'make-bed', 'five-minute-tidy', 'plan-rest', 'walk-with-dog', 'learn-language', 'weekly-reflection', 'try-new-recipe', 'clear-desk', 'weekly-reset', 'wash-face', 'yoga-at-home', 'brain-dump', 'prepare-lunch', 'check-daily-budget']) {
+  for (const id of ['water', 'reading', 'training', 'tidy', 'dental-care', 'active-break', 'study', 'connect', 'mindful-meal', 'make-bed', 'meditate', 'plan-rest', 'walk-with-dog', 'learn-language', 'weekly-reflection', 'try-new-recipe', 'clear-desk', 'weekly-reset', 'skincare', 'yoga-at-home', 'brain-dump', 'cook', 'check-daily-budget']) {
     ok(SUGGESTED_HABITS.some((item) => item.id === id), id);
   }
+  // Ideias quase iguais saíram do catálogo para não repetir sugestões.
+  for (const id of ['pause', 'mindful-minute', 'quiet-time', 'five-minute-tidy', 'wash-face', 'moisturize-skin', 'walk-10-minutes', 'make-a-simple-meal', 'prepare-lunch', 'sit-down-to-eat', 'check-in-with-yourself']) {
+    ok(!SUGGESTED_HABITS.some((item) => item.id === id), `sem repetição: ${id}`);
+  }
+  equal(new Set(SUGGESTED_HABITS.map((item) => item.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())).size, SUGGESTED_HABITS.length);
   ok(SUGGESTED_HABIT_CATEGORIES.some((category) => category.title === 'Cuidados pessoais'));
   ok(SUGGESTED_HABIT_CATEGORIES.some((category) => category.title === 'Cuidados com a mente'));
   ok(SUGGESTED_HABITS.some((item) => item.id === 'skincare' && item.category === 'personal-care'));
@@ -2488,12 +2537,12 @@ test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no pa
   // Sem modo salvo, segue o padrão claro do Aurora mesmo se o sistema estiver em modo escuro.
   equal(attributes['data-theme'], 'light');
   equal(root.style.colorScheme, 'light');
-  equal(root.style.backgroundColor, '#f6f4f0');
+  equal(root.style.backgroundColor, '#fbf5f1');
   equal(manifestHref, 'https://aurora.test/manifest-light.webmanifest');
 
   browserWindow.auroraManifestTheme.setMode('dark');
   equal(attributes['data-theme'], 'dark');
-  equal(root.style.backgroundColor, '#121110');
+  equal(root.style.backgroundColor, '#221713');
   equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
   equal(storage.get('aurora.theme-mode'), 'dark');
 
@@ -2505,13 +2554,14 @@ test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no pa
   equal(root.style.colorScheme, 'light');
 });
 
-test('a paleta Rosé acompanha as cores do gradiente da logo', () => {
+test('a logo Amanhecer usa só as cores da marca, sem degradê', () => {
   const logo = readFileSync(new URL('../icons/favicon.svg', import.meta.url), 'utf8');
-  const logoColors = [...logo.matchAll(/stop-color="(#[0-9a-f]{6})"/gi)].map((match) => match[1].toLowerCase());
-  equal(PALETTES.rose[0], 'Rosé');
-  equal(PALETTES.rose[1], logoColors[0]);
-  equal(PALETTES.rose[2], logoColors[1]);
-  truthy(PROFILE_AVATAR_COLORS.some(([id, label]) => id === 'rose' && label === PALETTES.rose[0]));
+  const rootLogo = readFileSync(new URL('../favicon.svg', import.meta.url), 'utf8');
+  equal(rootLogo, logo);
+  equal(logo.includes('Gradient'), false);
+  const colors = new Set([...logo.matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/gi)].map((match) => match[1].toUpperCase()));
+  equal([...colors].sort().join(','), [BRAND_COLORS.cacau, BRAND_COLORS.po].sort().join(','));
+  equal(logo.trim(), brandMarkSvg().replace(' aria-hidden="true"', ''));
 });
 
 test('toda paleta nomeada gera cor de destaque com contraste mínimo 4,5 contra branco', () => {
@@ -2521,23 +2571,50 @@ test('toda paleta nomeada gera cor de destaque com contraste mínimo 4,5 contra 
   });
 });
 
-test('cor personalizada inválida volta ao padrão e válida é escurecida até ter contraste', () => {
-  equal(paletteColors('custom', { custom: 'azul' })[0], LOOK_DEFAULT.custom);
-  const [base, dark] = paletteColors('custom', { custom: '#ffd23f' });
-  equal(base, '#ffd23f');
-  truthy(contrastOnWhite(dark) >= 4.5);
+test('cores prontas da marca e as paletas antigas passam para a mais próxima', () => {
+  equal(
+    Object.keys(PALETTES).join(','),
+    'rose,blush,sage,ocean,plum,terracotta,honey,olive,wine,sand,petrol',
+  );
+  equal(PALETTES.rose[2], '#7e4c38');
+  equal(normalizePaletteId('coral'), 'blush');
+  equal(normalizePaletteId('teal'), 'ocean');
+  equal(normalizePaletteId('custom'), 'rose');
+  equal(normalizeThemeId('custom', { custom: '#123456' }), 'custom');
+  equal(normalizeThemeId('custom', { custom: 'azul' }), 'rose');
+  equal(normalizeThemeId('terracotta', {}), 'terracotta');
+  equal(normalizePaletteId('qualquer'), 'rose');
+  equal(paletteColors('lavender')[1], PALETTES.plum[2]);
   equal(hexOk('#12abEF'), true);
   equal(hexOk('#12abE'), false);
   equal(darkenFor('#000000'), '#000000');
 });
 
-test('presets de aparência apontam para paletas e opções válidas de leitura', () => {
-  truthy(Object.keys(APPEARANCE_PRESETS).length >= 3);
-  Object.values(APPEARANCE_PRESETS).forEach((preset) => {
-    truthy(Object.hasOwn(PALETTES, preset.theme));
-    truthy(['comfy', 'compact'].includes(preset.density));
-    truthy(['s', 'm', 'l'].includes(preset.font));
+test('cor personalizada fica legível no claro e no escuro', () => {
+  const ratio = (a, b) => {
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  ['#ffd23f', '#ffffff', '#000000', '#1b2a8f', '#e8f0ff', '#7c6cf0', '#3b1f12'].forEach((color) => {
+    const [base, dark] = paletteColors('custom', { custom: color });
+    equal(base, color);
+    ok(ratio(dark, '#ffffff') >= 4.5, `${color} no claro`);
+    const accent = darkAccentColor(darkAccentFor(base));
+    ok(ratio(accent, DARK_BG) >= 4.5, `${color} no escuro`);
+    ok(ratio(accent, DARK_ON_ACCENT) >= 4.5, `${color} texto do botão no escuro`);
   });
+  // As cores prontas já passam no escuro e não mudam.
+  Object.values(PALETTES).forEach(([, color]) => equal(darkAccentFor(color), color));
+});
+
+test('tamanho do texto parte do celular e aceita o tamanho antigo', () => {
+  equal(normalizeTextScale(undefined, 'm'), 1);
+  equal(normalizeTextScale(undefined, 'l'), 1.15);
+  equal(normalizeTextScale(undefined, 's'), 0.9);
+  equal(normalizeTextScale(3), 1.4);
+  equal(normalizeTextScale(0.2), 0.85);
+  equal(normalizeTextScale('1.234'), 1.23);
+  equal(LOOK_DEFAULT.textScale, 1);
 });
 
 test('aparência de perfil valida opções sem descartar preferências futuras', () => {
@@ -2558,7 +2635,10 @@ test('aparência de perfil valida opções sem descartar preferências futuras',
   equal(invalid.avatarColor, PROFILE_APPEARANCE_DEFAULT.avatarColor);
   equal(invalid.greeting, PROFILE_APPEARANCE_DEFAULT.greeting);
   truthy(PROFILE_AVATARS.length >= 4);
-  truthy(PROFILE_AVATAR_COLORS.length >= 6);
+  // Toda cor do avatar precisa existir entre as cores da marca (senão a tela de Perfil quebra).
+  truthy(PROFILE_AVATAR_COLORS.every(([id]) => Object.hasOwn(PALETTES, id)));
+  equal(PROFILE_AVATAR_COLORS.length, Object.keys(PALETTES).length);
+  equal(normalizeProfileAppearance({ avatarColor: 'coral' }).avatarColor, 'blush');
   truthy(PROFILE_GREETING_STYLES.some(([id]) => id === 'dynamic'));
 });
 
@@ -2572,10 +2652,11 @@ test('foto de perfil aceita apenas imagem JPEG dentro do limite salvo', () => {
   equal(Object.hasOwn(normalizeProfileAppearance({ avatarImage: 'invalid' }), 'avatarImage'), false);
 });
 
-test('Ciclo pode ser ativado livremente por qualquer perfil sem gate de gênero', () => {
+test('Ciclo some só para quem marca Homem; vazio ou outra opção mantém a área', () => {
   equal(canAccessCycle({ sex: '' }), true);
-  equal(canAccessCycle({ sex: 'm' }), true);
+  equal(canAccessCycle({ sex: 'm' }), false);
   equal(canAccessCycle({ sex: 'nb' }), true);
+  equal(canAccessCycle({ sex: 'o' }), true);
   equal(canAccessCycle({ sex: 'n' }), true);
   equal(canAccessCycle({ sex: 'f' }), true);
   equal(canAccessCycle({ sex: '' }, true), true);
@@ -2591,6 +2672,17 @@ test('captura rápida do Início identifica finanças sem falso positivo em tare
   equal(isLikelyQuickFinanceCapture('comprar 2 livros'), false);
   equal(isLikelyQuickFinanceCapture('pagar boleto dia 15'), false);
   equal(isLikelyQuickFinanceCapture('consulta 85,50 #compromisso'), false);
+  // Número inteiro vira gasto só quando a palavra já foi gasto antes ("uber 25").
+  const known = quickFinanceKnownWords({
+    transactions: [{ type: 'out', desc: 'Uber para o trabalho' }, { type: 'in', desc: 'Salário' }],
+    categories: ['Mercado'],
+  });
+  equal(isLikelyQuickFinanceCapture('uber 25', { knownWords: known }), true);
+  equal(isLikelyQuickFinanceCapture('Mercado da esquina 120', { knownWords: known }), true);
+  equal(isLikelyQuickFinanceCapture('uber 25'), false);
+  equal(isLikelyQuickFinanceCapture('salário 4200', { knownWords: known }), false);
+  equal(isLikelyQuickFinanceCapture('uber dia 15', { knownWords: known }), false);
+  equal(isLikelyQuickFinanceCapture('comprar 2 livros', { knownWords: known }), false);
 });
 
 test('captura rápida do Início identifica água sem falso positivo em tarefas', () => {
@@ -2623,7 +2715,23 @@ test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () =>
 
 test('preferências do Início normalizam modos, layouts, atalhos, mensagem e cores', () => {
   equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'invalid'], visible: ['today', 'today', 'invalid'] })), JSON.stringify({
-    order: ['today', 'quick', 'habits', 'summary'],
+    order: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'today', 'habits', 'summary', 'diary'],
+    visible: ['needs', 'notices', 'areas', 'timeline', 'log', 'today', 'diary'],
+  }));
+  // Arranjo salvo antes do diário: o diário entra no fim e visível; o que precisa de você, o dia em horas e o
+  // registro rápido entram no topo e visíveis; o resto respeita o que a pessoa escondeu.
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['quick', 'needs', 'timeline', 'log', 'today', 'notices', 'areas', 'habits', 'summary', 'diary'],
+    visible: ['needs', 'timeline', 'log', 'today', 'diary'],
+  }));
+  // Arranjo salvo depois do diário respeita o diário escondido.
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
+    visible: ['needs', 'timeline', 'log', 'today'],
+  }));
+  // Arranjo salvo depois dos blocos novos respeita os blocos novos escondidos.
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
     visible: ['today'],
   }));
   equal(JSON.stringify(normalizeHomeLayout(null)), JSON.stringify(defaultHomeLayout()));
@@ -2638,7 +2746,7 @@ test('preferências do Início normalizam modos, layouts, atalhos, mensagem e co
       shortcuts: ['habit', 'invalid', 'habit'],
     },
   }).focus), JSON.stringify({
-    layout: { order: ['today', 'quick', 'habits', 'summary'], visible: ['quick'] },
+    layout: { order: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'today', 'habits', 'summary', 'diary'], visible: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'diary'] },
     shortcuts: ['habit'],
   }));
   equal(normalizeHomeMessage(`  mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH)}  `), `mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH - 9)}`);
@@ -2654,7 +2762,7 @@ test('preferências do Início normalizam modos, layouts, atalhos, mensagem e co
     habits: [{ completions: [] }],
   })), JSON.stringify([true, false, true]));
   equal(JSON.stringify(homeFirstStepsProgress(null)), JSON.stringify([false, false, false]));
-  equal(JSON.stringify(normalizeHomeAreaColors({ planning: 'coral', water: '#ffffff', unknown: 'rose' })), JSON.stringify({ planning: 'coral' }));
+  equal(JSON.stringify(normalizeHomeAreaColors({ planning: 'blush', water: '#ffffff', unknown: 'rose' })), JSON.stringify({ planning: 'blush' }));
   truthy(HOME_AREA_COLORS.length >= 5);
 });
 

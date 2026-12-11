@@ -1,9 +1,7 @@
-import { esc } from '../utils/dom.js';
-import { addDays, dayDiff, isDay, longDate, shortDate, today } from '../utils/dates.js';
-import { cycleStats } from '../features/cycle/calculations.js';
+import { addDays, dayDiff, isDay, longDate, pad, shortDate, today } from '../utils/dates.js';
 import { MAX_CYCLE_PERIOD_DAYS } from '../features/cycle/period.js';
 import { parseWaterWeightKg } from '../features/habits/water-goal.js';
-import { buildCycleReport, CYCLE_REPORT_PRINT_CSS, cycleReportHtml } from '../features/cycle/report.js';
+import { CYCLE_REPORT_PRINT_CSS } from '../features/cycle/report.js';
 import {
   CYCLE_DATA_CONSENT_VERSION,
   createCycleDataConsentRevocationMetadata,
@@ -11,10 +9,17 @@ import {
 } from '../services/cycle-consent.js';
 import { recordLegalConsentEvents } from '../services/account-consent.js';
 import { CYCLE_CONTRACEPTION_METHODS, CYCLE_TEST_RESULTS } from '../features/cycle/log.js';
-import { plural } from './core.js';
+import {
+  applyCycleGoal,
+  cycleGoalKind,
+  pendingPositiveTest,
+  withHotFlash,
+  withoutHotFlash,
+  withoutQuestion,
+} from '../features/cycle/goal.js';
 import {
   CYC,
-  cycLabel,
+  cycleReportDialogHtml,
   cycleLogDraft,
   cyclePeriodEnd,
   cyclePeriodKey,
@@ -41,7 +46,7 @@ export const CYCLE_ACTIONS = {
   'cycle-consent-revoke': async () => {
     if (ui.cycleConsentBusy || !accountSession?.client?.auth?.updateUser) return;
     const confirmed = await confirmInDialog(
-      'Retirar o consentimento vai bloquear a área Ciclo, mas não apaga os registros já salvos. Para pedir a exclusão, use o contato da Política de Privacidade ou exclua sua conta em Ajustes → Meu perfil.',
+      'Retirar o consentimento vai bloquear a área Ciclo, mas não apaga os registros já salvos. Para pedir a exclusão, use o contato da Política de Privacidade ou apague sua conta em Ajustes → Privacidade e dados.',
     );
     if (!confirmed) return;
     ui.cycleConsentBusy = true;
@@ -70,7 +75,7 @@ export const CYCLE_ACTIONS = {
   'cycle-consent-revoke-delete': async () => {
     if (ui.cycleConsentBusy || !accountSession?.client?.auth?.updateUser) return;
     const confirmed = await confirmInDialog(
-      'Esta ação apaga permanentemente todos os períodos, registros diários e itens de Ciclo na lixeira, além de retirar o consentimento e bloquear a área Ciclo. O peso do Perfil e a meta de água dos Hábitos serão mantidos. Essa exclusão não pode ser desfeita.',
+      'Esta ação apaga permanentemente todos os períodos, registros diários, o objetivo do Ciclo e os itens de Ciclo na lixeira, além de retirar o consentimento e bloquear a área Ciclo. O peso do Perfil e a meta de água dos Hábitos serão mantidos. Essa exclusão não pode ser desfeita.',
     );
     if (!confirmed) return;
     ui.cycleConsentBusy = true;
@@ -94,9 +99,14 @@ export const CYCLE_ACTIONS = {
             !entry?.records?.every((record) => record?.collection === 'cycle' || record?.collection === 'cycleLog'),
         );
       }
+      // O objetivo do Ciclo fica nas preferências da conta, fora das tabelas que o servidor apaga.
+      const hadGoal = Boolean(S.settings?.prefs?.cycleGoal);
+      if (hadGoal) delete S.settings.prefs.cycleGoal;
       ui.cycDay = '';
       if (!purgedOnServer) {
         saveSlices(['cycle', 'cycleLog', 'settings']);
+      } else if (hadGoal) {
+        saveSlices(['settings']);
       }
       const { data, error } = await accountSession.client.auth.updateUser({
         data: createCycleDataConsentRevocationMetadata(),
@@ -123,6 +133,17 @@ export const CYCLE_ACTIONS = {
       ui.cycleConsentBusy = false;
       render();
     }
+  },
+  'cyc-month-toggle': () => {
+    ui.cycMonth = !ui.cycMonth;
+    render();
+    if (ui.cycMonth) document.querySelector('.cycle-workspace')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  },
+  'cyc-feel': (el) => {
+    const key = el.dataset.k;
+    if (!['energy', 'mood', 'sleep'].includes(key)) return;
+    ui.cycFeel = ui.cycFeel === key ? '' : key;
+    render();
   },
   'cycle-discreet-toggle': () => {
     S.settings.prefs.cycleDiscreet = !S.settings.prefs.cycleDiscreet;
@@ -197,41 +218,24 @@ export const CYCLE_ACTIONS = {
     render();
   },
   'cyc-report-open': () => {
-    const todayKey = today();
-    const buildHtml = (includeMedication, includeNotes) =>
-      cycleReportHtml(
-        buildCycleReport({
-          cycleLog: S.cycleLog,
-          stats: cycleStats(S.cycleLog, S.cycle, todayKey),
-          asOfDate: todayKey,
-          getLabel: cycLabel,
-          includeMedication,
-          includeNotes,
-        }),
-        { esc, longDate, shortDate, plural },
-      );
-    dlgOpen('cycle-report', {
-      includeMedication: false,
-      includeNotes: false,
-      html: buildHtml(false, false),
-    });
+    const d = { includeMedication: false, includeNotes: false };
+    dlgOpen('cycle-report', { ...d, html: cycleReportDialogHtml(d) });
   },
   'cyc-report-option': (el) => {
     if (ui.dlg?.type !== 'cycle-report') return;
     const key = el.dataset.k;
     if (key !== 'includeMedication' && key !== 'includeNotes') return;
     ui.dlg.d[key] = !ui.dlg.d[key];
-    const todayKey = today();
-    const report = buildCycleReport({
-      cycleLog: S.cycleLog,
-      stats: cycleStats(S.cycleLog, S.cycle, todayKey),
-      asOfDate: todayKey,
-      getLabel: cycLabel,
-      includeMedication: Boolean(ui.dlg.d.includeMedication),
-      includeNotes: Boolean(ui.dlg.d.includeNotes),
-    });
-    ui.dlg.d.html = cycleReportHtml(report, { esc, longDate, shortDate, plural });
+    ui.dlg.d.html = cycleReportDialogHtml(ui.dlg.d);
     render();
+  },
+  'cyc-question-remove': (el) => {
+    const id = String(el.dataset.id || '');
+    if (!saveCycleGoal(withoutQuestion(cycleGoal(), id), 'Pergunta removida.')) return;
+    if (ui.dlg?.type === 'cycle-report') {
+      ui.dlg.d.html = cycleReportDialogHtml(ui.dlg.d);
+      render();
+    }
   },
   'cyc-report-print': () => {
     const html = ui.dlg?.type === 'cycle-report' ? ui.dlg.d.html : '';
@@ -648,3 +652,89 @@ export const CYCLE_ACTIONS = {
     toast('Registros do Ciclo movidos para a lixeira.', 'action', () => restoreTrashEntry(entry.id));
   },
 };
+
+// Objetivo do Ciclo (escolha, ondas de calor, cartela, testes). Lógica pura em features/cycle/goal.js.
+const cycleGoal = () => S.settings?.prefs?.cycleGoal || { kind: 'track' };
+function saveCycleGoal(next, message = '', flashDay = '') {
+  const snapshot = snapshotSlices(['settings', 'cycleLog']);
+  const slices = applyCycleGoal(S, next, { flashDay });
+  if (!saveSlicesWithRollback(slices, snapshot, false, 'objetivo do Ciclo')) return false;
+  render();
+  if (message) toast(message, 'success');
+  return true;
+}
+const nowTime = () => {
+  const now = new Date();
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+};
+
+Object.assign(CYCLE_ACTIONS, {
+  'cycle-goal-kind': (el) => {
+    const kind = String(el.dataset.v || '');
+    const current = cycleGoal();
+    if (cycleGoalKind({ kind }) !== kind || cycleGoalKind(current) === kind) return;
+    if (kind === 'pregnant' && !current.dueDate) ui.openDetails['cycle-goal'] = true;
+    const labels = {
+      track: 'Objetivo: Meu ciclo.',
+      conceive: 'Objetivo: Tentando engravidar.',
+      pregnant: 'Objetivo: Gravidez.',
+      perimenopause: 'Objetivo: Transição para a menopausa.',
+    };
+    saveCycleGoal({ ...current, kind }, labels[kind]);
+  },
+  'cycle-flash-now': () => {
+    const day = today(),
+      time = nowTime();
+    if (saveCycleGoal(withHotFlash(cycleGoal(), day, time), `Onda de calor anotada às ${time}.`, day))
+      vibrateFeedback('light');
+  },
+  'cycle-flash-remove': (el) => {
+    const day = String(el.dataset.d || ''),
+      time = String(el.dataset.t || '');
+    saveCycleGoal(withoutHotFlash(cycleGoal(), day, time), 'Horário removido.');
+  },
+  'cycle-appointment-remove': (el) => {
+    const id = String(el.dataset.id || '');
+    const goal = cycleGoal();
+    saveCycleGoal(
+      { ...goal, appointments: (goal.appointments || []).filter((item) => item.id !== id) },
+      'Consulta removida.',
+    );
+  },
+  'cycle-pill-clear': () => {
+    const { pill: _pill, ...goal } = cycleGoal();
+    saveCycleGoal(goal, 'Cartela removida.');
+  },
+  'cycle-pill-taken': () => {
+    const day = today();
+    const log = structuredClone(dayLog(day));
+    if (log.medicationTaken === true) delete log.medicationTaken;
+    else log.medicationTaken = true;
+    if (saveCycleLogDay(day, log)) vibrateFeedback('light');
+  },
+  'cyc-test-quick': (el) => {
+    const category = el.dataset.c,
+      value = el.dataset.v;
+    if (!['ovulationTestResult', 'pregnancyTestResult'].includes(category)) return;
+    if (!['positive', 'negative'].includes(value)) return;
+    const day = ui.cycDay && ui.cycDay <= today() ? ui.cycDay : today();
+    const log = structuredClone(dayLog(day));
+    if (log[category] === value) delete log[category];
+    else log[category] = value;
+    if (saveCycleLogDay(day, log)) vibrateFeedback('light');
+  },
+  'cycle-positive-yes': () => {
+    const goal = cycleGoal();
+    const positive = pendingPositiveTest(goal, S.cycleLog, today());
+    ui.openDetails['cycle-goal'] = true;
+    saveCycleGoal(
+      { ...goal, kind: 'pregnant', ...(positive ? { positiveSeen: positive } : {}) },
+      'Objetivo: Gravidez. Informe a data prevista quando souber.',
+    );
+  },
+  'cycle-positive-no': () => {
+    const goal = cycleGoal();
+    const positive = pendingPositiveTest(goal, S.cycleLog, today());
+    if (positive) saveCycleGoal({ ...goal, positiveSeen: positive });
+  },
+});

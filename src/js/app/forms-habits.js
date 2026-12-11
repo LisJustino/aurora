@@ -1,13 +1,18 @@
-import { today } from '../utils/dates.js';
+import { isDay, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import {
   applyWeightToWaterHabits,
   HABIT_COLORS,
   HABIT_ENTRY_TYPES,
   HABIT_ICON_KEYS,
+  HABIT_KINDS,
+  HABIT_MOMENT_KEYS,
   habitEntryOptions,
   habitEntryType,
+  habitKind,
   isWaterHabit,
+  pauseHabitRecord,
+  resumeHabitRecord,
 } from '../features/habits/model.js';
 import {
   estimateWaterGoal,
@@ -16,6 +21,14 @@ import {
   parseWaterWeightKg,
   waterGoalForHabit,
 } from '../features/habits/water-goal.js';
+import {
+  HABIT_CHALLENGE_MAX_DAYS,
+  HABIT_NOTE_MAX,
+  HABIT_NOTES_MAX,
+  habitNoteFor,
+  newHabitChallenge,
+  withHabitNote,
+} from '../features/habits/extras.js';
 import { weightChange } from '../features/habits/weight-tracking.js';
 import { focusQuickActionsTrigger, recordWaterEntry } from './actions.js';
 import { norm } from './core.js';
@@ -24,7 +37,7 @@ import { restoreSliceSnapshot, saveSlices, saveSlicesWithRollback, snapshotSlice
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
 import { areaOn, fieldError, setAreaEnabled } from './shell.js';
-import { currentProfileAge, S, ui } from './state.js';
+import { currentProfileAge, S, ui, updateSettingsDraft } from './state.js';
 
 export const HABIT_FORMS = {
   habit: (f, d) => {
@@ -175,6 +188,35 @@ export const HABIT_FORMS = {
       configuredEntryType = entryType;
       configuredEntryOptions = entryOptions;
     }
+    // Tipo, meta, momento do dia e pausa com data de volta.
+    const special = Boolean(draft?.weightEntry || draft?.waterSuggestion || draft?.tracking);
+    const kind = !special && HABIT_KINDS.includes(d.get('kind')) ? d.get('kind') : habit ? habitKind(habit) : 'do';
+    const target = kind === 'count' ? Number(d.get('target') ?? habit?.target ?? 1) : null;
+    if (kind === 'count' && (!Number.isInteger(target) || target < 1 || target > 9999)) {
+      return fieldError('A meta do dia deve ser um número inteiro de 1 a 9.999.', '[data-dlg="target"]');
+    }
+    const unit =
+      kind === 'count'
+        ? String(d.get('unit') ?? habit?.unit ?? '')
+            .trim()
+            .slice(0, 20)
+        : '';
+    const moment = d.has('moment')
+      ? HABIT_MOMENT_KEYS.includes(d.get('moment'))
+        ? d.get('moment')
+        : ''
+      : habit?.moment || '';
+    const pausedUntil = d.has('pausedUntil') ? String(d.get('pausedUntil') || '') : (habit?.pausedUntil ?? '');
+    if (pausedUntil && (!isDay(pausedUntil) || pausedUntil < today())) {
+      return fieldError('Escolha um dia a partir de hoje para a volta.', '[data-dlg="pausedUntil"]');
+    }
+    const challengeRaw = d.has('challengeDays') ? String(d.get('challengeDays') || '') : null;
+    const challengeDays = challengeRaw === null ? (habit?.challenge?.days ?? 0) : Number(challengeRaw || 0);
+    if (
+      challengeDays &&
+      (!Number.isInteger(challengeDays) || challengeDays < 2 || challengeDays > HABIT_CHALLENGE_MAX_DAYS)
+    )
+      return fieldError('Escolha quantos dias dura o desafio.', '[data-dlg="challengeDays"]');
     const tracksWater = Boolean(
       draft?.tracking === 'water' || draft?.waterSuggestion || isWaterHabit(habit) || isWaterHabit({ name }),
     );
@@ -228,8 +270,17 @@ export const HABIT_FORMS = {
         ...(tracksWater ? { tracking: 'water', waterGoalMl } : {}),
       });
       delete habit.remind;
+      applyHabitShape(habit, { kind, target, unit, moment });
+      if (pausedUntil && pausedUntil !== habit.pausedUntil) {
+        pauseHabitRecord(habit, today());
+        habit.pausedUntil = pausedUntil;
+      } else if (!pausedUntil && habit.pausedUntil) {
+        delete habit.pausedUntil;
+        if (habit.status === 'paused') resumeHabitRecord(habit, today());
+      }
       if (weeklyGoal) habit.weeklyGoal = weeklyGoal;
       else delete habit.weeklyGoal;
+      applyHabitChallenge(habit, challengeDays);
     } else {
       habit = {
         id: newId(),
@@ -245,6 +296,8 @@ export const HABIT_FORMS = {
         ...(tracksWater ? { tracking: 'water', waterGoalMl } : {}),
         ...(weeklyGoal ? { weeklyGoal } : {}),
       };
+      applyHabitShape(habit, { kind, target, unit, moment });
+      applyHabitChallenge(habit, challengeDays);
       S.habits.push(habit);
     }
     if (recordWaterAfterSave) {
@@ -264,7 +317,84 @@ export const HABIT_FORMS = {
     const saved = snapshot
       ? saveSlicesWithRollback(slices, snapshot, false, 'o peso e a meta de água')
       : saveSlices('habits');
+    // Uma meta de água só: a do hábito vale também nos Ajustes.
+    if (saved && tracksWater && S.settings.prefs.waterGoalMl !== waterGoalMl)
+      updateSettingsDraft((settings) => {
+        settings.prefs.waterGoalMl = waterGoalMl;
+      }, false);
     render();
     if (saved) toast(isEdit ? 'Hábito atualizado.' : 'Hábito adicionado.', 'success');
   },
+};
+
+// Desafio: o mesmo número de dias mantém a contagem; outro número recomeça hoje.
+function applyHabitChallenge(habit, days) {
+  if (!days) delete habit.challenge;
+  else if (habit.challenge?.days !== days) habit.challenge = newHabitChallenge(days, today());
+}
+
+function applyHabitShape(habit, { kind, target, unit, moment }) {
+  if (kind && kind !== 'do') habit.kind = kind;
+  else delete habit.kind;
+  if (kind === 'count') {
+    habit.target = target;
+    if (unit) habit.unit = unit;
+    else delete habit.unit;
+  } else {
+    delete habit.target;
+    delete habit.unit;
+    delete habit.amounts;
+  }
+  if (moment) habit.moment = moment;
+  else delete habit.moment;
+}
+
+// Folha do bloco Corpo: peso de hoje (opcional) e meta de peso (opcional).
+HABIT_FORMS['body-weight'] = (f, d) => {
+  const weightInput = String(d.get('weightKg') || '').trim();
+  const goalInput = String(d.get('goalKg') || '').trim();
+  const weightKg = weightInput ? parseWaterWeightKg(weightInput) : null;
+  if (weightInput && weightKg === null) return fieldError('O peso deve estar entre 20 e 400 kg.', '[name="weightKg"]');
+  const goalKg = goalInput ? parseWaterWeightKg(goalInput) : null;
+  if (goalInput && goalKg === null) return fieldError('A meta deve estar entre 20 e 400 kg.', '[name="goalKg"]');
+  const day = today();
+  const snapshot = snapshotSlices(['weight', 'settings', 'habits']);
+  if (weightKg !== null) {
+    const existing = S.weight.find((entry) => entry.date === day);
+    if (existing) existing.kg = weightKg;
+    else S.weight.push({ id: newId(), date: day, kg: weightKg });
+    S.weight.sort((a, b) => a.date.localeCompare(b.date));
+    S.settings.profile.weightKg = weightKg;
+    applyWeightToWaterHabits(S.habits, weightKg, currentProfileAge(S.settings));
+    const weightHabit = S.habits.find((item) => item.tracking === 'weight' && (item.status || 'active') === 'active');
+    if (weightHabit && !weightHabit.completions.includes(day))
+      weightHabit.completions = [...weightHabit.completions, day].sort();
+  }
+  S.settings.prefs.weightGoalKg = goalKg;
+  S.settings.weightTracking = true;
+  if (!saveSlicesWithRollback(['weight', 'settings', 'habits'], snapshot, false, 'o peso')) return;
+  ui.dlg = null;
+  render();
+  toast(weightKg !== null ? 'Peso registrado.' : 'Meta de peso salva.', 'success');
+};
+
+// Anotação do dia na ficha do hábito: uma linha curta, que aparece no calendário.
+HABIT_FORMS['habit-note'] = (f, d) => {
+  const habit = S.habits.find((item) => item.id === f.dataset.id);
+  if (!habit) return;
+  const text = String(d.get('note') || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length > HABIT_NOTE_MAX)
+    return fieldError(`A anotação pode ter até ${HABIT_NOTE_MAX} caracteres.`, '[name="note"]');
+  const day = today();
+  const had = Boolean(habitNoteFor(habit, day));
+  if (!text && !had) return toast('Escreva a anotação antes de salvar.', 'info');
+  const notes = withHabitNote(habit.notes, day, text);
+  if (notes.length > HABIT_NOTES_MAX) return toast('As anotações deste hábito chegaram ao limite.', 'warning');
+  const snapshot = snapshotSlices(['habits']);
+  if (notes.length) habit.notes = notes;
+  else delete habit.notes;
+  if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a anotação')) return;
+  toast(text ? 'Anotação salva.' : 'Anotação apagada.', 'success');
 };

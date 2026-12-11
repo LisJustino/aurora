@@ -17,6 +17,10 @@ import {
   finPlanPicker,
 } from './finance-view-parts.js';
 import { goalPlanLine, finFixas, budBar } from './finance-view-summary.js';
+import { finMonthBudgetCard, finMonthStartCard } from './finance-month-plans.js';
+import { finStartDay, thisFinMonth } from './finance-period.js';
+import { financeMonthDays } from '../features/finance/period.js';
+import { finEmergencyFund, finSimulations, finSubscriptions } from './finance-tools.js';
 
 // Finanças: aba Planejamento (limites e objetivos)
 function budgetRowHtml(r) {
@@ -48,7 +52,7 @@ function budgetRowHtml(r) {
 function finPlanLimites(ym) {
   const F = S.finance,
     asOfDate = today();
-  const budgetTotals = expenseBudgetByCategory(F.tx, ym, asOfDate);
+  const budgetTotals = expenseBudgetByCategory(F.tx, ym, asOfDate, finStartDay());
   const spent = Object.fromEntries(budgetTotals.total);
   const names = [...new Set([...catNames('out'), ...Object.keys(spent), ...Object.keys(F.budgets)])].filter(
     (n) => n !== 'Estudos' || spent[n] || F.budgets[n],
@@ -67,10 +71,8 @@ function finPlanLimites(ym) {
   const limited = rows.filter((r) => r.lim > 0),
     tl = limited.reduce((s, r) => s + r.lim, 0),
     ts = limited.reduce((s, r) => s + r.sp, 0);
-  const currentMonth = ym === asOfDate.slice(0, 7);
-  const [budgetYear, budgetMonth] = ym.split('-').map(Number);
-  const budgetDays = new Date(budgetYear, budgetMonth, 0).getDate();
-  const daysLeft = currentMonth ? budgetDays - Number(asOfDate.slice(8)) + 1 : 0;
+  const currentMonth = ym === thisFinMonth();
+  const daysLeft = currentMonth ? financeMonthDays(ym, finStartDay(), asOfDate).left : 0;
   const dailyRoom = daysLeft && tl > ts ? Math.floor((tl - ts) / daysLeft) : 0;
   const queryNeedle = norm((ui.finBudgetQ || '').trim());
   return h`<section class="card"><div class="head"><h2>Limites do mês</h2><button class="btn ghost sm"
@@ -158,12 +160,18 @@ export function finPlanejamento() {
   const commitmentCount = financeInstallmentPlans().length + recList().filter((r) => !r.paused).length;
   const content =
     active === 'objetivos'
-      ? finPlanObjetivos()
-      : active === 'relatorios'
-        ? financePanelViews.relatorios()
-        : active === 'compromissos'
-          ? h`${finInstallments()}${finFixas()}`
-          : finPlanLimites(ym);
+      ? h`${finEmergencyFund()}${finPlanObjetivos()}`
+      : active === 'simular'
+        ? finSimulations()
+        : active === 'relatorios'
+          ? financePanelViews.relatorios()
+          : active === 'previsao'
+            ? financePanelViews.previsao()
+            : active === 'cartoes'
+              ? h`<section class="finance-plan-cards">${financePanelViews.cartoes()}</section>`
+              : active === 'compromissos'
+                ? h`${finInstallments()}${finSubscriptions()}${finFixas()}`
+                : h`${finMonthBudgetCard(ym)}${finPlanLimites(ym)}${finMonthStartCard()}`;
   return h`${active === 'limites' ? monthNav() : ''}${finPlanPicker({
     limites: limitCount,
     objetivos: goalCount,

@@ -1,3 +1,4 @@
+import { setVoiceTone } from '../utils/voice.js';
 import { $, $$, h, raw } from '../utils/dom.js';
 import { morphHtml } from '../utils/dom-morph.js';
 import { icon } from '../utils/icons.js';
@@ -8,9 +9,9 @@ import { initializeFaqDisclosure } from '../features/footer/view.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { animateProgressRings, captureProgressRings, prefersReducedMotion } from '../utils/motion.js';
 import { MAX_CYCLE_PERIOD_DAYS } from '../features/cycle/period.js';
-import { HOME_AREA_COLORS, homeAreaColorValue, normalizeHomeAreaColors } from '../features/home/personalization.js';
+import { HOME_AREA_COLORS } from '../features/home/personalization.js';
 import { habitIsSkipped } from '../features/habits/model.js';
-import { paletteColors } from '../features/appearance/palettes.js';
+import { darkAccentFor, normalizeThemeId, paletteColors } from '../features/appearance/palettes.js';
 import { renderTaskRow } from '../features/planning/task-row.js';
 import { homeBadgeCount } from '../features/home/day-summary.js';
 import { syncNativeAppearance, updateAppIconBadge } from '../services/native-experience.js';
@@ -24,15 +25,16 @@ import { accById, accName, accountOptionLabel, isCredit } from './finance-view.j
 import { tick } from './global-events.js';
 import { requestHabitsTemplate } from './habits.js';
 import { habitCompletedFor } from './home.js';
-import { saveSlices } from './persistence.js';
+import { accountDataReady, saveSlices, unsyncedIds } from './persistence.js';
 import { toast } from './samples-backup.js';
 import { ROUTES, SETTINGS_SECTIONS, settingsTabId } from './settings.js';
 import {
   acquireActiveScrollLocks,
+  areaAvailable,
   areaOn,
   expenseTitle,
   money,
-  pageTitle,
+  areaPageTitle,
   shell,
   updateDocumentTitle,
 } from './shell.js';
@@ -81,6 +83,7 @@ import {
 import { applyPwaUpdate, hasUnsavedPwaChanges, registerPwaSupport, renderPwaUpdateNotice } from './pwa-update.js';
 import { describeDialogOpener, restoreDialogOpener } from './dialog-opener.js';
 import { isScrollStrip, markScrollEdges, updateScrollEdge } from './scroll-edges.js';
+import { skyForHour } from '../utils/sky.js';
 export {
   applyPwaUpdate,
   registerPwaSupport,
@@ -93,12 +96,14 @@ export {
 };
 
 // Tarefas (reuso)
+// Itens ainda não confirmados pela nuvem (ponto dourado): calculados uma vez por desenho da tela, em ui.unsynced.
 export function taskRow(t, reviewNextWeek = false, homeNextStep = false, options = {}) {
   const safeOptions = options && typeof options === 'object' ? options : {};
   return renderTaskRow(t, reviewNextWeek, homeNextStep, {
     route: ui.route,
     sort: ui.filters.sort,
     hideTodayBadge: Boolean(safeOptions.hideTodayBadge),
+    unsynced: Boolean(ui.unsynced?.tasks?.has(t.id)),
   });
 }
 export const prioOptions = (cur) =>
@@ -109,31 +114,44 @@ export function applyTheme(theme) {
   const settings = settingsView();
   const r = document.documentElement,
     L = settings.look,
-    th = theme || settings.theme,
+    th = normalizeThemeId(theme || settings.theme, L),
     [p, pd] = paletteColors(th, L);
-  r.setAttribute('data-palette', th);
-  r.style.setProperty('--p', p);
-  r.style.setProperty('--pd', pd);
   const effectiveMode = L.mode === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : L.mode;
+  r.setAttribute('data-palette', th);
+  // No escuro, uma cor muito fechada clareia o bastante para o destaque e o texto dos botões ficarem legíveis.
+  r.style.setProperty('--p', effectiveMode === 'dark' ? darkAccentFor(p) : p);
+  r.style.setProperty('--pd', pd);
   r.setAttribute('data-theme', effectiveMode);
-  window.auroraManifestTheme?.setMode(L.mode);
-  const areaColors = normalizeHomeAreaColors(settings.prefs.areaColors);
-  HOME_AREA_COLORS.forEach(({ id, css }) => {
-    const color = areaColors[id] ? homeAreaColorValue(areaColors[id], effectiveMode) : '';
-    if (color) r.style.setProperty(`--area-${css}`, color);
-    else r.style.removeProperty(`--area-${css}`);
-  });
-  r.setAttribute('data-density', L.density);
-  r.setAttribute('data-fs', L.font);
+  // A demonstração não grava nada no navegador, nem o tema.
+  window.auroraManifestTheme?.setMode(L.mode, { persist: !ui.preview && !ui.demo });
+  // As cores das áreas são fixas (cor + ícone próprios); a escolha antiga por área deixa de valer.
+  HOME_AREA_COLORS.forEach(({ css }) => r.style.removeProperty(`--area-${css}`));
+  // 1 é o tamanho de texto do celular ou do navegador; o ajuste multiplica a partir dele.
+  r.style.setProperty('--text-scale', String(L.textScale || 1));
+  r.removeAttribute('data-fs');
+  r.removeAttribute('data-density');
+  r.removeAttribute('data-readable');
+  r.removeAttribute('data-links');
   r.setAttribute('data-contrast', L.contrast ? 'high' : 'normal');
-  r.setAttribute('data-readable', L.readable ? 'true' : 'false');
-  r.setAttribute('data-links', L.highlightLinks ? 'highlight' : 'normal');
   r.setAttribute('data-motion', L.reduceMotion ? 'reduce' : 'normal');
   const themeColor = getComputedStyle(r).getPropertyValue('--bg').trim();
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
     meta.content = themeColor;
   });
   syncNativeAppearance(effectiveMode);
+}
+// Cor da barra de status: a mesma do topo da tela (o tom do céu da hora sobre o fundo), para o fundo do app ir até a
+// borda do iPhone sem uma faixa mais clara em cima.
+function syncTopColor() {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;width:0;height:0;color:var(--sky-top, var(--bg))';
+  document.body.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  if (!color) return;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    if (meta.content !== color) meta.content = color;
+  });
 }
 const systemThemeQuery =
   typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -147,7 +165,7 @@ function syncTopbarOffset() {
 function syncHeaderScrollState() {
   if (headerScrollFrame) return;
   headerScrollFrame = requestAnimationFrame(() => {
-    if (window.scrollY > 28) document.documentElement.setAttribute('data-scrolled', 'true');
+    if (window.scrollY > 8) document.documentElement.setAttribute('data-scrolled', 'true');
     else document.documentElement.removeAttribute('data-scrolled');
     syncTopbarOffset();
     headerScrollFrame = 0;
@@ -161,6 +179,15 @@ export function modeBtn(cls) {
   return h`<button type="button" class="${cls}" data-action="look-cycle"
     aria-label="${'Tema ' + MODE_NAME[m] + '. Tocar para alternar'}"
     title="${'Tema: ' + MODE_NAME[m]}">${icon(MODE_IC[m], cls === 'iconbtn theme-trigger' ? 20 : 18)}${cls === 'nl nlb' ? h`<span>Tema: ${MODE_NAME[m]}</span>` : ''}</button>`;
+}
+// Botão do topo no celular, ao lado do avatar: troca entre claro e escuro pelo que está na tela agora
+// (no automático, vai para o oposto do tema do aparelho). O ícone mostra o tema atual.
+export function headerThemeBtn() {
+  const mode = settingsView().look.mode;
+  const dark = mode === 'dark' || (mode === 'auto' && systemThemeQuery?.matches === true);
+  const label = dark ? 'Tema escuro. Tocar para usar o claro' : 'Tema claro. Tocar para usar o escuro';
+  return h`<button type="button" class="iconbtn head-theme-trigger" data-action="look-toggle"
+    data-v="${dark ? 'light' : 'dark'}" aria-label="${label}" title="${label}">${icon(dark ? 'moon' : 'sun', 20)}</button>`;
 }
 export function cycleThemeMode() {
   setThemeMode(MODE_NEXT[settingsView().look.mode] || 'auto');
@@ -187,10 +214,10 @@ export function accessibilityOption(id, action, label, description, pressed) {
     class="accessibility-state" aria-hidden="true">${pressed ? 'Ativado' : 'Desativado'}</span></button>`;
 }
 function cycleDataConsentGate() {
-  return h`${pageTitle('Ciclo')}
+  return h`${areaPageTitle('ciclo', 'Ciclo')}
     <section class="card cycle-consent-card" aria-labelledby="cycle-consent-title">
       <h2 id="cycle-consent-title">Usar dados no Ciclo<i>?</i></h2>
-      <p>O Ciclo pode guardar apenas os dados que você decidir registrar, como fluxo, sintomas, atividades, peso e medicações.</p>
+      <p>O Ciclo pode guardar apenas os dados que você decidir registrar, como fluxo, sintomas, atividades, peso, medicações e o seu objetivo, como gravidez ou transição para a menopausa.</p>
       <p>Você pode retirar o consentimento depois. Nesse caso, o Ciclo fica bloqueado, mas seus registros não são apagados. Veja como excluir dados na <a
         href="/privacy.html" data-legal-document="privacy" target="_blank"
         rel="noopener noreferrer">Política de Privacidade</a>.</p>
@@ -204,18 +231,6 @@ function cycleDataConsentGate() {
       </form>
     </section>`;
 }
-// A transição entre telas segue a ordem das abas: avançar entra pela direita, voltar pela esquerda.
-function setRouteDirection(from, to) {
-  const order = [...document.querySelectorAll('.topbar .nav [data-route]')].map((link) => link.dataset.route);
-  const position = (route) => {
-    const index = order.indexOf(route);
-    return index < 0 ? order.length : index;
-  };
-  document.documentElement.dataset.routeDir = position(to) >= position(from) ? 'forward' : 'back';
-}
-const clearRouteDirection = () => {
-  delete document.documentElement.dataset.routeDir;
-};
 // Itens de lista quebram linha; sem field-sizing no navegador, a altura é ajustada aqui.
 const SIZES_FIELDS = typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content');
 function fitListItemFields(root) {
@@ -228,6 +243,7 @@ function fitListItemFields(root) {
 }
 
 export function render() {
+  if (!accountDataReady()) return;
   if (!ui.preview && !S.settings.prefs.sample) {
     const day = today();
     void updateAppIconBadge(
@@ -243,17 +259,23 @@ export function render() {
     );
   }
   maybeShowFeedbackPrompt();
+  // Quem marcou "Homem" no perfil não tem Ciclo: um link antigo para /ciclo cai no Início.
+  if (ui.route === 'ciclo' && !areaAvailable('cycle')) {
+    ui.route = 'inicio';
+    history.replaceState(history.state, '', routePathFor('inicio'));
+  }
   const routeChanged = renderedRoute !== null && renderedRoute !== ui.route;
   const reducedMotion = prefersReducedMotion(settingsView().look.reduceMotion);
-  if (routeChanged && !reducedMotion) setRouteDirection(renderedRoute, ui.route);
   if (routeChanged && !reducedMotion && typeof document.startViewTransition === 'function') {
+    // A barra de baixo fica sólida e parada só durante a troca (ver is-route-changing em screens.css).
+    const root = document.documentElement;
+    root.classList.add('is-route-changing');
     const transition = document.startViewTransition(() => renderApp(true, true));
     transition.ready.catch(() => {});
     transition.updateCallbackDone.catch(() => {});
-    transition.finished.catch(() => {}).finally(clearRouteDirection);
+    transition.finished.catch(() => {}).finally(() => root.classList.remove('is-route-changing'));
     return;
   }
-  if (routeChanged && !reducedMotion) setTimeout(clearRouteDirection, 400);
   renderApp(routeChanged, false);
 }
 
@@ -320,13 +342,29 @@ function scheduleRouteSkeleton(delay = 120) {
     return Boolean(document.querySelector('.app > .main[data-skeleton]'));
   };
 }
+// Parte do dia para o céu do topo das telas (madrugada, manhã, tarde, noite).
+export function dayPart(hour) {
+  if (hour < 5) return 'madrugada';
+  if (hour < 12) return 'manha';
+  if (hour < 18) return 'tarde';
+  return 'noite';
+}
 function renderApp(routeChanged, viewTransition) {
   if (!$('#app')) return;
   acquireActiveScrollLocks();
   const scrollLocked = document.documentElement.hasAttribute('data-scroll-locked');
   const preservedScroll = !routeChanged && !ui.dlg && !scrollLocked ? { x: window.scrollX, y: window.scrollY } : null;
   ui.dirty = false;
+  ui.unsynced = {
+    tasks: unsyncedIds('tasks', S.tasks),
+    finance: unsyncedIds('finance', S.finance?.tx),
+    habits: unsyncedIds('habits', S.habits),
+  };
+  setVoiceTone(settingsView().look.voice);
   applyTheme();
+  document.documentElement.dataset.daypart = dayPart(new Date().getHours());
+  // O app inteiro usa as cores do céu da hora, como a landing e as telas de conta.
+  document.documentElement.dataset.daySky = skyForHour(new Date().getHours());
   document.querySelectorAll('#app details[id^="d-"]').forEach((details) => {
     ui.openDetails[details.id.slice(2)] = details.open;
   });
@@ -347,6 +385,7 @@ function renderApp(routeChanged, viewTransition) {
   initializeFaqDisclosure(app);
   fitListItemFields(app);
   markScrollEdges(app);
+  syncTopColor();
   if (routeChanged && !viewTransition) {
     const main = app.querySelector('.main');
     if (main) {
@@ -431,6 +470,13 @@ async function savePendingProfileDraft() {
   setProfileAutosaveTimer(null);
   return await saveProfileDraft();
 }
+// Uma janela aberta guarda uma entrada no histórico, para o Voltar do celular fechá-la. Se a janela já foi fechada
+// para ir a outra tela (menu Mais, Perfil e ajustes, busca), a nova tela toma o lugar dessa entrada. Antes, a janela
+// fechava com history.back() e logo depois a tela nova entrava; o Safari voltava por cima dela e Ajustes não abria.
+function pushRouteEntry(destination) {
+  if (!ui.dlg && history.state?.auroraDialog === true) history.replaceState(null, '', destination);
+  else history.pushState(null, '', destination);
+}
 export function nav(route) {
   const requestedPath = route.startsWith('/') ? route : routePathFor(route);
   const requestedUrl = new URL(requestedPath, location.href);
@@ -438,7 +484,7 @@ export function nav(route) {
   if (ui.route === 'config' && nextRoute !== 'config') resetSettingsTabBeforeLeaving();
   const destinationUrl = new URL(requestedPath, location.href);
   const preservedParams = new URLSearchParams(location.search);
-  ['section', 'weight', 'etapa', 'revisao'].forEach((key) => preservedParams.delete(key));
+  ['section', 'weight', 'etapa', 'revisao', 'tela'].forEach((key) => preservedParams.delete(key));
   new URLSearchParams(destinationUrl.search).forEach((value, key) => preservedParams.set(key, value));
   destinationUrl.search = preservedParams.toString();
   const destination = `${destinationUrl.pathname}${destinationUrl.search}${destinationUrl.hash}`;
@@ -447,13 +493,13 @@ export function nav(route) {
   if (hasUnsavedSettingsChanges() && nextRoute !== ui.route) {
     void savePendingProfileDraft().then((saved) => {
       if (!saved) return;
-      history.pushState(null, '', destination);
+      pushRouteEntry(destination);
       onRoute();
     });
     return;
   }
   if (currentPath !== nextPath) {
-    history.pushState(null, '', destination);
+    pushRouteEntry(destination);
     onRoute();
     return;
   }
@@ -508,6 +554,8 @@ function loadFinanceModules() {
             contas: accounts.finContasCartoes,
             planejamento: planning.finPlanejamento,
             relatorios: reports.finRel,
+            previsao: reports.finCashflowForecast,
+            cartoes: accounts.finCartoes,
           });
         })
         .catch((error) => {
@@ -549,6 +597,7 @@ function loadSettingsModules() {
           setSettingsViewBundle({
             renderSettingsView: view.renderSettingsView,
             aparencia: appearance.aparencia,
+            rotina: appearance.rotina,
             homeSettings: home.homeSettings,
             areasNavigationSettings: home.areasNavigationSettings,
           });
@@ -666,6 +715,7 @@ export function openFinanceQuickAction(action) {
   );
 }
 export function onRoute() {
+  if (!accountDataReady()) return;
   const wasBooted = ui.booted;
   const previousRoute = ui.route;
   const previousScroll = window.scrollY;
@@ -753,6 +803,8 @@ export function onRoute() {
     ui.planView = 'revisao';
   } else if (ui.route === 'planejar' && new URLSearchParams(query).get('aba') === 'listas') {
     ui.planView = 'listas';
+  } else if (ui.route === 'planejar' && new URLSearchParams(query).get('aba') === 'dia') {
+    ui.planView = 'dia';
   }
   const routeChanged = wasBooted && previousRoute !== ui.route;
   if (routeChanged) routeScrollPositions.set(previousRoute, previousScroll);
@@ -760,7 +812,7 @@ export function onRoute() {
   const requestedSettingsTab = settingsTabId(new URLSearchParams(query).get('section'));
   ui.settingsMenuOpen = false;
   if (ui.route === 'config') {
-    ui.settingsTab = SETTINGS_SECTIONS.some(([id]) => id === requestedSettingsTab) ? requestedSettingsTab : 'profile';
+    ui.settingsTab = SETTINGS_SECTIONS.some(([id]) => id === requestedSettingsTab) ? requestedSettingsTab : '';
   }
   render();
   if (resolved.scrollTarget) requestAnimationFrame(() => focusRouteTarget(resolved.scrollTarget));
@@ -803,7 +855,11 @@ export function registerRender() {
   syncHeaderScrollState();
   if (systemThemeQuery) {
     const updateSystemTheme = () => {
-      if (settingsView().look.mode === 'auto') applyTheme();
+      // O botão de tema do topo mostra o tema que está na tela, então redesenha junto.
+      if (settingsView().look.mode === 'auto') {
+        applyTheme();
+        render();
+      }
     };
     if (typeof systemThemeQuery.addEventListener === 'function')
       systemThemeQuery.addEventListener('change', updateSystemTheme);
@@ -847,6 +903,8 @@ export function registerRender() {
         return;
       const link = event.target.closest('a[href^="/"]');
       if (!link || link.dataset.action || link.download || (link.target && link.target !== '_self')) return;
+      // Criar conta e sair da demonstração recarregam a página, fora do app em memória.
+      if (link.dataset.demoExit !== undefined) return;
       const destinationUrl = new URL(link.href);
       if (destinationUrl.origin !== location.origin) return;
       event.preventDefault();

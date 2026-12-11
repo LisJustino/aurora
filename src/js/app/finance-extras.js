@@ -1,3 +1,4 @@
+import { lastCategoryFor } from '../features/finance/month-plans.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { formatMoneyInput, parseMoney } from '../utils/currency.js';
@@ -26,8 +27,11 @@ import { DLG } from './onboarding.js';
 import { commit, createTrashRecord, moveRecordsToTrash, restoreTrashEntry } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
-import { areaEmpty, cap, expenseTitle, money } from './shell.js';
+import { areaEmpty, cap, expenseTitle, money, fieldError } from './shell.js';
 import { catNames, S, ui } from './state.js';
+import { finMonthOf, finStartDay, thisFinMonth } from './finance-period.js';
+import { normalizePayCode } from '../features/finance/extras.js';
+import { copyText } from '../utils/clipboard.js';
 
 // Finanças 2: lançamentos fixos, importação de extratos e relatórios
 export const recList = () => S.finance.recurring || (S.finance.recurring = []);
@@ -98,8 +102,10 @@ export function finTools() {
         <label class="task-menu-item fin-import-action">${icon('upload', 15)}<span>Importar extrato</span><input type="file" class="sr"
           accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import"
           aria-label="Importar extrato CSV ou OFX"></label>
-        <button type="button" class="task-menu-item" data-action="fin-csv">${icon('download', 15)}<span>Exportar <span
-          class="case-preserve">CSV</span></span></button>
+        <button type="button" class="task-menu-item" data-action="fin-csv" data-period="month">${icon('download', 15)}<span>Planilha
+          do mês</span></button>
+        <button type="button" class="task-menu-item" data-action="fin-csv" data-period="year">${icon('download', 15)}<span>Planilha
+          do ano</span></button>
       </div>
     </details></div></div>`;
 }
@@ -171,6 +177,16 @@ function dlgRecur() {
         value="${a.id}" ${a.id === d.accountId ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`,
         )}</select>`,
       )}
+      ${
+        kind === 'out'
+          ? dlgField(
+              'Código do boleto ou Pix (opcional)',
+              h`<textarea data-dlg="payCode" rows="2" maxlength="600" autocomplete="off" spellcheck="false"
+        class="user-value" placeholder="Cole aqui para copiar na hora de pagar">${d.payCode || ''}</textarea>`,
+              'full',
+            )
+          : ''
+      }
       <label class="row full form-choice-row"><input type="checkbox"
         data-dlg="future" ${d.future ? raw('checked') : ''}><span
         class="small"><b>Aplicar aos próximos já criados</b><br><span
@@ -201,14 +217,27 @@ const KW = [
   [/curso|escola|faculdade|livro|udemy/, 'Educação'],
   [/salario|folha|pagamento de/, 'Salário'],
 ];
-export function guessCategory(desc, kind) {
+// Categoria sugerida e de onde ela veio ('rule', 'last' = como da última vez, 'keyword' ou 'default').
+export function guessCategoryInfo(desc, kind) {
+  const names = catNames(kind);
+  const customRule = matchCategoryRule(desc, kind, S.settings.prefs.financeCategoryRules);
+  if (customRule && names.includes(customRule.category)) return { category: customRule.category, source: 'rule' };
+  const last = lastCategoryFor(S.finance.tx, desc, kind);
+  if (last && names.includes(last)) return { category: last, source: 'last' };
+  const category = guessCategory(desc, kind, { skipLast: true });
+  return { category, source: 'guess' };
+}
+export function guessCategory(desc, kind, { skipLast = false } = {}) {
   const names = catNames(kind),
     n = norm(desc);
   const customRule = matchCategoryRule(desc, kind, S.settings.prefs.financeCategoryRules);
   if (customRule && names.includes(customRule.category)) return customRule.category;
-  const hit =
-    S.finance.tx.find((t) => t.type === kind && t.desc && norm(t.desc) === n) ||
-    S.finance.tx.find((t) => t.type === kind && t.desc && norm(t.desc).length >= 4 && n.includes(norm(t.desc)));
+  // O lançamento mais recente com o mesmo nome manda: se a pessoa trocou a categoria, a próxima vem trocada.
+  const last = skipLast ? '' : lastCategoryFor(S.finance.tx, desc, kind);
+  if (last && names.includes(last)) return last;
+  const hit = S.finance.tx.find(
+    (t) => t.type === kind && t.desc && norm(t.desc).length >= 4 && n.includes(norm(t.desc)),
+  );
   if (hit && names.includes(hit.category)) return hit.category;
   for (const [re, c] of KW) {
     const f = names.find((x) => norm(x) === norm(c));
@@ -293,12 +322,12 @@ function dlgImport2() {
 let statementDuplicateStatus;
 
 // comparar meses
-const monthOpts = () => Array.from({ length: 12 }, (_, i) => shiftMonth(today().slice(0, 7), -i));
+const monthOpts = () => Array.from({ length: 12 }, (_, i) => shiftMonth(thisFinMonth(), -i));
 export function finCompare() {
   const A = ui.cmpA || ui.finMonth,
     B = ui.cmpB || shiftMonth(A, -1);
-  const sa = reportMonthStats(S.finance.tx, A, accById, ui.repBasis);
-  const sb = reportMonthStats(S.finance.tx, B, accById, ui.repBasis);
+  const sa = reportMonthStats(S.finance.tx, A, accById, ui.repBasis, finStartDay());
+  const sb = reportMonthStats(S.finance.tx, B, accById, ui.repBasis, finStartDay());
   const ca = Object.fromEntries(byCategory(sa.tx, 'out')),
     cb = Object.fromEntries(byCategory(sb.tx, 'out'));
   const names = [...new Set([...Object.keys(ca), ...Object.keys(cb)])]
@@ -353,6 +382,18 @@ export function registerFinanceExtras() {
   Object.assign(DLG, { recurlist: dlgRecurList, recur: dlgRecur, impfin: dlgImport2 });
   Object.assign(ACTIONS, {
     'rec-list': () => dlgOpen('recurlist', {}),
+    'fin-back-done': (el) => {
+      const t = S.finance.tx.find((item) => item.id === el.dataset.id);
+      if (!t?.back || t.back.done) return;
+      t.back = { ...t.back, done: true };
+      commit('finance');
+      toast('Marcado como devolvido.', 'success');
+    },
+    'fin-copy-code': async (el) => {
+      const code = recById(el.dataset.id)?.payCode;
+      if (!code) return;
+      toast((await copyText(code)) ? 'Código copiado.' : 'Não consegui copiar o código.', 'info');
+    },
     'rec-edit': (el) => {
       const r = recById(el.dataset.id);
       if (r)
@@ -366,6 +407,7 @@ export function registerFinanceExtras() {
           accountId: r.accountId,
           future: true,
           paused: !!r.paused,
+          payCode: r.payCode || '',
         });
     },
     'rec-del': () => {
@@ -434,7 +476,7 @@ export function registerFinanceExtras() {
         .map((r) => r.date)
         .sort()
         .pop();
-      if (mo) ui.finMonth = mo.slice(0, 7);
+      if (mo) ui.finMonth = finMonthOf(mo);
       ui.dlg = null;
       commit('finance');
       toast(
@@ -454,7 +496,7 @@ export function registerFinanceExtras() {
         cents = parseMoney(d.amount),
         day = Math.round(num(d.day));
       if (!r) return dlgClose();
-      if (!(cents > 0)) return toast('Informe um valor maior que zero.', 'error');
+      if (!(cents > 0)) return fieldError('Informe um valor maior que zero.', '[name="amount"]');
       if (!(day >= 1 && day <= 31)) return toast('O dia deve ser de 1 a 31.', 'error');
       Object.assign(r, {
         desc: d.desc.trim().slice(0, 80),
@@ -464,6 +506,9 @@ export function registerFinanceExtras() {
         accountId: d.accountId,
         paused: !!d.paused,
       });
+      const payCode = r.type === 'out' ? normalizePayCode(d.payCode) : '';
+      if (payCode) r.payCode = payCode;
+      else delete r.payCode;
       if (d.future)
         S.finance.tx.forEach((t) => {
           if (t.recId === r.id && !isPaid(t) && t.date >= today()) {

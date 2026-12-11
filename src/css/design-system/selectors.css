@@ -142,6 +142,10 @@
   box-shadow: var(--btn-surface-shadow);
 }
 
+:root[data-theme="dark"] :is(.main, .dlg-back) .chip:not(.cycle-choice, .cycle-intimacy-choice):is([aria-pressed="true"], .on) {
+  color: var(--ink);
+}
+
 .seg { min-width: 0; }
 .appearance-settings-option .seg button { min-width: 0; padding-inline: 8px; }
 .appearance-settings-option .appearance-segment-label { min-width: 0; text-align: center; }

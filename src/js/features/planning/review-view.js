@@ -4,41 +4,19 @@ import { brl } from '../../utils/currency.js';
 // Revisão semanal: recebe os dados já calculados e só desenha a tela.
 export function renderWeeklyReviewView(model, { taskRow }) {
   const { review, week, weekMoney = null, currentReflection = '', reflectionEditing = false, formatDay } = model;
-  const habitPercent = review.habits.scheduled
-    ? Math.round((review.habits.completed / review.habits.scheduled) * 100)
-    : 0;
+  const { highlights = [], weekSuns = '' } = model;
   return h`<div class="weekly-review">
-    <section class="weekly-review-hero"><div><span>Revisão gentil</span><h2>Sua semana</h2><p>De ${formatDay(week[0])} a ${formatDay(week[6])}. Cada passo conta, no seu tempo.</p></div></section>
-    <section class="card weekly-review-main" aria-label="Resumo da semana">
-      <div class="review-stats">
-        <div class="stat"><b>${review.tasks.completed}</b><span>Tarefas concluídas</span></div>
-        <div class="stat"><b>${review.tasks.pending}</b><span>Pendentes nesta semana</span></div>
-        <div class="stat"><b>${review.waterDays}</b><span>Dias com meta de água</span></div>
-        <div class="stat"><b>${review.habits.onTrack}</b><span>Hábitos em dia</span></div>
-      </div>
-    </section>
-    ${
-      review.habits.count
-        ? h`<section class="card weekly-review-habits" aria-labelledby="weekly-habits-title">
-      <div class="head"><h3 id="weekly-habits-title">Hábitos</h3><span
-        class="small muted">${review.habits.completed} de ${review.habits.scheduled}</span></div>
-      ${
-        review.habits.scheduled
-          ? h`<div class="home-week-progress-track" role="progressbar" aria-label="Check-ins de hábitos nesta semana"
-            aria-valuemin="0" aria-valuemax="100" aria-valuenow="${habitPercent}"
-            aria-valuetext="${review.habits.completed} de ${review.habits.scheduled} check-ins feitos"><span
-            style="width: ${habitPercent}%"></span></div>
-          <p class="small muted">${review.habits.onTrack} de ${review.habits.count} ${review.habits.count === 1 ? 'hábito está' : 'hábitos estão'} em dia.</p>`
-          : h`<p class="small muted" role="status">Nenhum check-in previsto até agora nesta semana.</p>`
-      }
-    </section>`
-        : ''
-    }
+    <section class="weekly-review-hero"><h2>Sua semana</h2><p>${model.range || `De ${formatDay(week[0])} a ${formatDay(week[6])}.`}</p>${weekSuns}</section>
+    <section class="weekly-review-highlights" aria-label="Destaques da semana">${highlights.map(
+      (item) =>
+        h`<div class="weekly-highlight"><b>${item.value}</b><span>${item.label}</span>${
+          item.compare ? h`<small>${item.compare}</small>` : ''
+        }</div>`,
+    )}</section>
     ${
       weekMoney
         ? h`<section class="card weekly-review-money" aria-labelledby="weekly-money-title">
-      <div class="head"><h3 id="weekly-money-title">Dinheiro da semana</h3></div>
-      <p>${weekMoney.hidden ? 'Valores ocultos.' : h`Você gastou <b>${brl(weekMoney.spending.current)}</b> até hoje.`}${!weekMoney.hidden && weekMoney.spending.hasPrevious ? h` Na semana passada, no mesmo trecho, foram ${brl(weekMoney.spending.previous)}.` : ''}</p>
+      <div class="head"><h3 id="weekly-money-title">Contas e limites</h3></div>
       ${
         weekMoney.budget
           ? h`<p class="small muted">${

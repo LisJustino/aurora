@@ -5,9 +5,9 @@ import {
   filteredTx,
   accName,
   isPaid,
-  FIN_TABS,
   FIN_ACCOUNT_TABS,
   FIN_PLAN_TABS,
+  FIN_VIEWS,
   FIN_REPORT_TABS,
   isCredit,
   shiftMonth,
@@ -21,8 +21,13 @@ const csvCell = (v) => {
   const s = String(v == null ? '' : v);
   return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
-async function finCsv() {
-  const rows = filteredTx(),
+// Planilha do mês aberto (com os filtros da tela) ou do ano inteiro desse mês.
+async function finCsv(period = 'month') {
+  const year = ui.finMonth.slice(0, 4);
+  const rows =
+      period === 'year'
+        ? S.finance.tx.filter((t) => t.date.startsWith(year)).sort((a, b) => a.date.localeCompare(b.date))
+        : filteredTx(),
     head = [
       'Data',
       'Data de pagamento/recebimento',
@@ -52,10 +57,14 @@ async function finCsv() {
       .join(';'),
   );
   const csv = '\uFEFF' + [head.join(';'), ...lines].join('\r\n'),
-    name = `aurora-lancamentos-${ui.finMonth}.csv`;
-  if (!rows.length) return toast('Não há lançamentos para exportar neste filtro.', 'info');
+    name = `aurora-lancamentos-${period === 'year' ? year : ui.finMonth}.csv`;
+  if (!rows.length)
+    return toast(
+      period === 'year' ? `Não há lançamentos em ${year}.` : 'Não há lançamentos para exportar neste filtro.',
+      'info',
+    );
   downloadFile(name, csv, 'text/csv;charset=utf-8');
-  toast('Arquivo baixado.', 'success');
+  toast(period === 'year' ? `Planilha de ${year} baixada.` : 'Planilha do mês baixada.', 'success');
 }
 
 export function registerFinanceNavigationActions() {
@@ -63,7 +72,7 @@ export function registerFinanceNavigationActions() {
   Object.assign(ACTIONS, {
     'finance-category-rule-focus': () => document.querySelector('.finance-category-rule-form [name="phrase"]')?.focus(),
     'fin-tab': (el) => {
-      if (!FIN_TABS.some(([key]) => key === el.dataset.t)) {
+      if (!FIN_VIEWS.has(el.dataset.t)) {
         console.error('Aurora: seção de Finanças inválida.', el.dataset.t);
         return;
       }
@@ -168,7 +177,7 @@ export function registerFinanceNavigationActions() {
       const target = el.dataset.t;
       const accounts = target === 'contas' || target === 'cartoes';
       const reports = target === 'relatorios';
-      ui.finTab = accounts ? 'resumo' : reports || target === 'orcamento' ? 'planejamento' : target;
+      ui.finTab = accounts ? 'contas' : reports || target === 'orcamento' ? 'planejamento' : target;
       if (target === 'cartoes' || el.dataset.sub === 'cartoes') ui.finAccountTab = 'cartoes';
       if (el.dataset.sub === 'contas') ui.finAccountTab = 'contas';
       if (reports) {
@@ -187,7 +196,10 @@ export function registerFinanceNavigationActions() {
       render();
       window.scrollTo(0, 0);
       requestAnimationFrame(() => {
-        if (accounts) return $('.finance-accounts-section')?.scrollIntoView({ block: 'start' });
+        if (accounts) {
+          const card = el.dataset.id && $(`.cc[data-card-id="${CSS.escape(el.dataset.id)}"]`);
+          return card?.scrollIntoView({ block: 'start' });
+        }
         const selected = $(`.fin-section-option[data-t="${ui.finTab}"]`);
         selected?.focus({ preventScroll: true });
         selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -213,7 +225,7 @@ export function registerFinanceNavigationActions() {
     },
     'fin-month': (el) => {
       const n = Number(el.dataset.n);
-      ui.finMonth = n === 0 ? today().slice(0, 7) : shiftMonth(ui.finMonth, n);
+      ui.finMonth = n === 0 ? '' : shiftMonth(ui.finMonth, n);
       if (ui.finViewMode === 'calendario') {
         ui.finCalDay = today().startsWith(`${ui.finMonth}-`) ? today() : `${ui.finMonth}-01`;
       }
@@ -227,6 +239,6 @@ export function registerFinanceNavigationActions() {
       ui.repBasis = el.dataset.b === 'cash' ? 'cash' : 'competence';
       render();
     },
-    'fin-csv': () => finCsv(),
+    'fin-csv': (el) => finCsv(el.dataset.period === 'year' ? 'year' : 'month'),
   });
 }

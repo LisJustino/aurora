@@ -72,7 +72,7 @@ const check = (passed, name, detail = '') => {
   await page.goto(`${BASE}/?preview#inicio`);
   check(await page.getByRole('link', { name: 'Personalizar início' }).count() === 0, 'atalho Personalizar início foi removido do destaque');
   await page.locator('.header-account-trigger').click();
-  await page.locator('.header-account-panel a[href="/ajustes"]').click();
+  await page.locator('#dlg .app-menu-list a[href="/ajustes"]').click();
   await page.locator('.settings-mobile-trigger').click();
   await page.locator('.settings-link[data-settings-tab="areas-navigation"]').click();
   await page.locator('.areas-navigation-settings').waitFor({ state: 'visible' });
@@ -82,7 +82,7 @@ const check = (passed, name, detail = '') => {
   check(await card.count() === 0, 'cartão de primeiro acesso não aparece na demonstração');
 
   await page.locator('.header-account-trigger').click();
-  await page.locator('.header-account-panel a[href="/ajustes"]').click();
+  await page.locator('#dlg .app-menu-list a[href="/ajustes"]').click();
   await page.locator('.settings-mobile-trigger').click();
   await page.locator('.settings-link[data-settings-tab="areas-navigation"]').click();
   const activeAreas = await page.locator('.areas-navigation-toggle input:checked').evaluateAll((inputs) => inputs.map((input) => input.dataset.area));
@@ -165,7 +165,7 @@ const check = (passed, name, detail = '') => {
   await page.keyboard.press('Escape');
   await page.locator('#dlg').waitFor({ state: 'detached' });
   await page.locator('.header-account-trigger').click();
-  await page.locator('.header-account-panel a[href="/ajustes"]').click();
+  await page.locator('#dlg .app-menu-list a[href="/ajustes"]').click();
   await page.locator('.settings-mobile-trigger').click();
   await page.locator('.settings-link[data-settings-tab="account"]').click();
   check(await page.locator('.account-session-card [data-account-signout]').count() === 0,

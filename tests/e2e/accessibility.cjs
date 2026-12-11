@@ -5,22 +5,28 @@ const { completeProfile } = require('./setup.cjs');
 const BASE = process.argv[2] || 'http://127.0.0.1:5173';
 
 async function checkLandingInstallAndContrast(page) {
-  const link = page.locator('.landing-trust-privacy a');
-  const trustCards = page.locator('.landing-trust-grid > article');
-  assert.equal(await trustCards.count(), 4, 'seção de confiança apresenta os quatro pilares');
-  assert.match(await trustCards.nth(3).innerText(), /computador e no celular/i);
+  const link = page.locator('.landing-privacy-link a');
+  const promises = page.locator('.landing-promises-grid > article');
+  assert.equal(await promises.count(), 3, 'seção de promessas apresenta os três compromissos');
+  assert.match(await promises.nth(2).innerText(), /Seus dados são seus/i);
+  // O céu da landing muda de cor com transição ao rolar; a medição usa o estado final.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await link.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const foreground = await link.evaluate((element) => getComputedStyle(element).color);
       const bounds = await link.boundingBox();
       const paragraph = link.locator('xpath=..');
       const paragraphColor = await paragraph.evaluate((element) => getComputedStyle(element).color);
       await paragraph.evaluate((element) => { element.style.color = 'transparent'; });
       await link.evaluate((element) => { element.style.visibility = 'hidden'; });
+      // As estrelas ficam fixas enquanto o texto rola; a medição é contra o céu da seção.
+      await page.evaluate(() => document.querySelector('.landing-stars')?.style.setProperty('visibility', 'hidden'));
       const background = await page.screenshot({ clip: bounds });
+      await page.evaluate(() => document.querySelector('.landing-stars')?.style.removeProperty('visibility'));
       await link.evaluate((element) => { element.style.visibility = ''; });
       await paragraph.evaluate((element, color) => { element.style.color = color; }, paragraphColor);
       const minimum = await page.evaluate(async ({ image, foregroundColor }) => {
@@ -51,9 +57,9 @@ async function checkLandingInstallAndContrast(page) {
         return lowest;
       }, { image: background.toString('base64'), foregroundColor: foreground });
       assert.ok(minimum >= 4.5, `contraste do link em ${theme}/${width}px: ${minimum.toFixed(2)}:1`);
-      assert.ok(await trustCards.evaluateAll((items) => items.every((item) =>
+      assert.ok(await promises.evaluateAll((items) => items.every((item) =>
         parseFloat(getComputedStyle(item.querySelector('p')).fontSize) >= 14 && item.scrollWidth <= item.clientWidth)),
-      `pilares legíveis e sem corte em ${theme}/${width}px`);
+      `promessas legíveis e sem corte em ${theme}/${width}px`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         `landing sem overflow em ${theme}/${width}px`);
     }
@@ -96,6 +102,7 @@ async function checkContrast(page) {
     };
     const computedColor = (element, property) => color(getComputedStyle(element)[property]);
     const failures = [];
+    document.querySelector('.main').dataset.route = 'planejar';
     document.querySelector('input[type="text"]').scrollIntoView();
 
     for (const [palette, [, primary, accent]] of Object.entries(PALETTES)) {
@@ -112,6 +119,7 @@ async function checkContrast(page) {
             ['.btn:not(.primary):not(.danger):not(.ghost):not([disabled])', 4.5, 'botão secundário'],
             ['.btn.primary:not([disabled])', 4.5, 'botão primário'],
             ['.btn.danger:not([disabled])', 4.5, 'botão destrutivo'],
+            ['.chip[aria-pressed="true"]', 4.5, 'filtro ativo'],
             ['input[type="text"]', 4.5, 'campo de texto'],
             ['.badge.ok', 4.5, 'selo de sucesso'],
             ['.badge.warn', 4.5, 'selo de aviso'],
@@ -125,15 +133,10 @@ async function checkContrast(page) {
             }
             const foreground = computedColor(element, 'color');
             const style = getComputedStyle(element);
-            const backgrounds = selector === '.btn.primary:not([disabled])'
-              ? [...style.backgroundImage.matchAll(/(?:rgb|rgba|color)\([^)]*\)|#[\da-f]{3,8}/gi)].map(([value]) => value)
-              : [style.backgroundColor];
-            for (const backgroundValue of backgrounds) {
-              const background = color(backgroundValue);
-              const measured = ratio(foreground, background);
-              if (measured < minimum) {
-                failures.push(`${palette} ${theme}/${contrast}: ${label} ${measured.toFixed(2)}:1 (mín. ${minimum}:1)`);
-              }
+            const background = color(style.backgroundColor);
+            const measured = ratio(foreground, background);
+            if (measured < minimum) {
+              failures.push(`${palette} ${theme}/${contrast}: ${label} ${measured.toFixed(2)}:1 (mín. ${minimum}:1)`);
             }
           }
 
@@ -166,30 +169,36 @@ async function checkContrast(page) {
     assert.equal(await trigger.count(), 0, 'acessibilidade não fica no cabeçalho da landing');
     assert.equal(await publicPage.locator('.theme-trigger').count(), 1, 'tema continua disponível no cabeçalho da landing');
 
-    await publicPage.locator('.public-hero').getByRole('link', { name: 'Testar na demonstração' }).click();
-    await publicPage.getByRole('link', { name: 'Planejar', exact: true }).waitFor();
-    assert.equal(await trigger.count(), 0, 'acessibilidade não fica no cabeçalho da demonstração');
-
     const systemPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await systemPage.emulateMedia({ reducedMotion: 'reduce' });
-    await systemPage.goto(BASE);
-    await systemPage.locator('.public-hero').getByRole('link', { name: 'Testar na demonstração' }).click();
+    const systemUrl = new URL(BASE);
+    systemUrl.searchParams.set('preview', '1');
+    systemUrl.hash = 'inicio';
+    await systemPage.goto(systemUrl.toString());
+    await completeProfile(systemPage);
     await systemPage.evaluate(() => {
       window.__scrollCalls = [];
       const original = Element.prototype.scrollIntoView;
       Element.prototype.scrollIntoView = function (options) {
-        window.__scrollCalls.push(options);
+        const behavior = options && typeof options === 'object' && options.behavior;
+        window.__scrollCalls.push({
+          behavior: behavior || getComputedStyle(document.documentElement).scrollBehavior || 'auto',
+        });
         return original.call(this, options);
       };
       const originalScrollTo = window.scrollTo.bind(window);
       window.scrollTo = (options, ...rest) => {
-        if (options && typeof options === 'object') window.__scrollCalls.push(options);
+        const behavior = options && typeof options === 'object' && options.behavior;
+        window.__scrollCalls.push({
+          behavior: behavior || getComputedStyle(document.documentElement).scrollBehavior || 'auto',
+        });
         return originalScrollTo(options, ...rest);
       };
     });
-    await systemPage.getByRole('link', { name: 'Planejar', exact: true }).click();
+    await systemPage.getByRole('link', { name: /Planejar/ }).click();
+    await systemPage.waitForFunction(() => window.__scrollCalls.length > 0);
     const systemScroll = await systemPage.evaluate(() => window.__scrollCalls.at(-1));
-    assert.equal(systemScroll.behavior, 'auto', 'a demonstração deve respeitar a preferência de movimento do sistema');
+    assert.equal(systemScroll.behavior, 'auto', 'o app deve respeitar a preferência de movimento do sistema');
     await systemPage.close();
 
     await publicPage.setViewportSize({ width: 640, height: 900 });
@@ -231,6 +240,16 @@ async function checkContrast(page) {
     assert.deepEqual(errors, [], errors.join('\n'));
 
     await checkContrast(publicPage);
+    await publicPage.setViewportSize({ width: 390, height: 844 });
+    const mobileTargetSizes = await publicPage.evaluate(() =>
+      ['.task .tt', '.fr .pk'].map((selector) => {
+        const element = document.querySelector(selector);
+        if (!element) return { selector, height: null };
+        return { selector, height: element.getBoundingClientRect().height };
+      }),
+    );
+    assert.ok(mobileTargetSizes.every(({ height }) => height >= 44),
+      `alvos de tarefa e pagamento têm pelo menos 44 px no celular: ${JSON.stringify(mobileTargetSizes)}`);
     await publicPage.keyboard.press('Tab');
     const focusStyle = await publicPage.evaluate(() => {
       const style = getComputedStyle(document.activeElement);

@@ -5,7 +5,7 @@ const redirects = await readFile(new URL('../_redirects', import.meta.url), 'utf
 const rules = redirects.split('\n').map((line) => line.trim())
   .filter((line) => line && !line.startsWith('#'))
   .map((line) => line.split(/\s+/));
-const canonicalRoutes = ['inicio', 'planejar', 'financas', 'habitos', 'ciclo', 'ajustes', 'entrar', 'criar-conta', 'esqueci-senha', 'nova-senha', 'demonstracao'];
+const canonicalRoutes = ['inicio', 'planejar', 'financas', 'habitos', 'ciclo', 'ajustes', 'entrar', 'criar-conta', 'esqueci-senha', 'nova-senha'];
 for (const route of canonicalRoutes) {
   assert.ok(rules.some(([from, to, status]) => from === `/${route}` && to === '/' && status === '200'),
     `/${route}: a rota precisa servir a entrada da SPA no Cloudflare Pages.`);
@@ -33,6 +33,9 @@ const redirectTargets = {
   '/pages/ciclo.html': '/ciclo',
   '/pages/perfil.html': '/ajustes/perfil',
   '/pages/ajustes.html': '/ajustes',
+  // A demonstração saiu: endereços antigos levam para a landing.
+  '/demonstracao': '/',
+  '/demonstracao/': '/',
 };
 for (const [from, to] of Object.entries(redirectTargets)) {
   assert.ok(rules.some(([ruleFrom, ruleTo, status]) => ruleFrom === from && ruleTo === to && status === '301'),

@@ -32,14 +32,9 @@ export function renderSuggestionForm() {
 export function renderFaqList({ includeSuggestion = true } = {}) {
   return `<div class="footer-faq-content">
           <details>
-            <summary>A demonstração usa meus dados?<span class="footer-faq-disclosure"
-              aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Não. Ela usa apenas informações fictícias, não acessa sua conta e não salva alterações.</p>
-          </details>
-          <details>
             <summary>Preciso de uma conta?<span class="footer-faq-disclosure"
               aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Você pode explorar a demonstração sem cadastro. Para guardar seus próprios registros, crie uma conta.</p>
+            <p>Sim. É grátis e leva um minuto: a conta guarda seus registros e deixa tudo igual no celular e no computador.</p>
           </details>
           <details>
             <summary>O que acontece sem conexão?<span class="footer-faq-disclosure"
@@ -49,7 +44,7 @@ export function renderFaqList({ includeSuggestion = true } = {}) {
           <details>
             <summary>Como posso apagar meus dados?<span class="footer-faq-disclosure"
               aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Inicie a exclusão permanente da conta em Ajustes → Meu perfil. Itens excluídos recentemente podem ser recuperados em Ajustes → Dados e recuperação.</p>
+            <p>Para apagar a conta de vez, vá em Ajustes → Privacidade e dados. Os itens que você apagou há pouco ficam na lixeira, no mesmo lugar.</p>
           </details>
 ${
   includeSuggestion
@@ -63,7 +58,7 @@ ${
           <details>
             <summary>Como entro em contato com quem criou o Aurora?<span class="footer-faq-disclosure"
               aria-hidden="true">${iconSvg('chevDown', 16)}</span></summary>
-            <p>Elisa da Silva Justino: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
+            <p>Elisa Justino: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
           </details>
         </div>`;
 }
@@ -72,7 +67,6 @@ export function renderFooterContent({
   authenticated = false,
   accountError = false,
   preview = false,
-  demoAvailable = false,
   includeLegalDialog = true,
   includeFaq = true,
   pwaInstall = false,
@@ -92,9 +86,6 @@ export function renderFooterContent({
         ? `<a class="footer-link" href="/">Voltar à página inicial</a>`
         : `<a class="footer-link" href="/entrar" data-public-action="login">Entrar</a><a class="footer-link"
           href="/criar-conta" data-public-action="signup">Criar conta</a>`;
-  const demoLink = demoAvailable
-    ? '<a class="footer-link" href="/demonstracao" data-public-action="demo">Ver demonstração</a>'
-    : '';
   const installLink =
     pwaInstall && !isStandalone && typeof window !== 'undefined'
       ? '<button class="footer-link" type="button" data-action="pwa-install">Baixar o app</button>'
@@ -112,10 +103,10 @@ export function renderFooterContent({
         <div class="footer-link-list">${accountLinks}</div>
       </nav>
       ${
-        demoLink || installLink
-          ? `<nav class="footer-nav" aria-label="Demonstração e app">
+        installLink
+          ? `<nav class="footer-nav" aria-label="App">
         <h2>Uso</h2>
-        <div class="footer-link-list">${demoLink}${installLink}</div>
+        <div class="footer-link-list">${installLink}</div>
       </nav>`
           : ''
       }

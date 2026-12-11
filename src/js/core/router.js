@@ -42,6 +42,7 @@ function locationHashRoute(locationLike) {
     route === 'perfil' ||
     route === 'pessoal' ||
     route === 'academia';
+  // "demonstracao" é endereço antigo: a demonstração saiu e ele leva para a landing.
   const isPublicRoute = route === 'landing' || route === 'demonstracao';
   if (!isKnownRoute && !ACCOUNT_ROUTES.has(route) && !isPublicRoute) return null;
   return { route, query };
@@ -102,10 +103,10 @@ export function routeFromLocation(locationLike, availableRoutes, fallbackRoute =
 
 export function canonicalPublicPath(locationLike) {
   const url = new URL(locationLike.href);
+  if (locationPathRoute(url) === 'demonstracao') return `/${url.search}`;
   const hashRoute = locationHashRoute(url);
   if (!hashRoute) return null;
-  if (hashRoute.route === 'landing') return `/${url.search}`;
-  if (hashRoute.route === 'demonstracao') return `/demonstracao${url.search}`;
+  if (hashRoute.route === 'landing' || hashRoute.route === 'demonstracao') return `/${url.search}`;
   if (ACCOUNT_ROUTES.has(hashRoute.route)) {
     const params = new URLSearchParams(url.search);
     new URLSearchParams(hashRoute.query).forEach((value, key) => params.set(key, value));
@@ -116,11 +117,6 @@ export function canonicalPublicPath(locationLike) {
   new URLSearchParams(hashRoute.query).forEach((value, key) => params.set(key, value));
   const query = params.toString();
   return routePathFor(`${hashRoute.route}${query ? `?${query}` : ''}`);
-}
-
-export function isDemoLocation(locationLike) {
-  const url = new URL(locationLike.href);
-  return locationPathRoute(url) === 'demonstracao' || locationHashRoute(url)?.route === 'demonstracao';
 }
 
 export function isPublicAccountLocation(locationLike) {
@@ -163,7 +159,7 @@ export function accountPathForMode(mode) {
   if (mode === 'signup-access') return '/criar-conta?etapa=acesso';
   if (mode === 'recovery') return '/esqueci-senha';
   if (mode === 'update-password') return '/nova-senha';
-  if (mode === 'landing') return '/demonstracao';
+  if (mode === 'landing') return '/';
   return null;
 }
 
@@ -207,7 +203,7 @@ export function accountHashForMode(mode) {
   if (mode === 'signup-access') return '#criar-conta?etapa=acesso';
   if (mode === 'recovery') return '#esqueci-senha';
   if (mode === 'update-password') return '#nova-senha';
-  if (mode === 'landing') return '#demonstracao';
+  if (mode === 'landing') return '#landing';
   return null;
 }
 

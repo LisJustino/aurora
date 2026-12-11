@@ -10,7 +10,6 @@ async function completeProfile(page) {
   await page.locator('[data-dlg="name"]').fill('Pessoa de teste');
   await page.locator('[data-dlg="sex"]').selectOption('n');
   await page.locator('[data-action="ob-next"]').click();
-  await page.locator('[data-action="ob-next"]').click();
   await page.locator('[data-action="ob-finish"]').click();
   await onboarding.waitFor({ state: 'detached' });
 }

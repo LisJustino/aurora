@@ -19,6 +19,18 @@ const check = (passed, name, detail = '') => {
   await page.goto(`${BASE}/?preview#planejar`);
 
   await page.locator('.plan-view-segments').waitFor({ state: 'visible' });
+  const viewTabs = page.locator('.plan-view-segments');
+  const scrollCue = page.locator('.plan-view-scroll-cue');
+  check(await viewTabs.getAttribute('data-scroll-edge') === 'end' && await scrollCue.isVisible(),
+    'abas mobile indicam quando há outras visualizações para deslizar');
+  await viewTabs.evaluate((tabs) => { tabs.scrollLeft = tabs.scrollWidth; });
+  await page.waitForFunction(() => document.querySelector('.plan-view-segments')?.getAttribute('data-scroll-edge') === 'start');
+  check(await scrollCue.isVisible(), 'a instrução permanece disponível ao chegar ao fim das abas');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForFunction(() => !document.querySelector('.plan-view-segments')?.hasAttribute('data-scroll-edge'));
+  check(await scrollCue.isHidden(), 'a instrução some quando as visualizações cabem sem rolagem');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector('.plan-view-segments')?.getAttribute('data-scroll-edge') === 'end');
   check(await page.locator('.planning-overview, .planning-overview-stat, .planning-shortcuts').count() === 0,
     'Planejar não duplica filtros nem ocupa espaço com um cartão introdutório');
   check(await page.locator('.plan-view-segments [data-action="plan-view"]').count() === 5,

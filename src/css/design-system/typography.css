@@ -1,6 +1,8 @@
 /*
  * Hierarquia tipográfica do Aurora:
- * - Figtree (--font-sans / --font / --font-brand) em toda a interface, títulos, navegação, formulários, números e marca.
+ * - Figtree (--font-sans / --font) na interface, navegação, formulários e números.
+ * - Fraunces (--font-display / --font-editorial) nos títulos, igual à landing e às telas de conta.
+ * - Fraunces Wordmark (--font-brand) só no nome "aurora.", com arquivo reduzido às letras da marca.
  */
 .type-editorial-display,
 .type-editorial-title {
@@ -81,4 +83,16 @@ p {
   :root {
     --text-editorial-display: clamp(2.3rem, 10vw, 3rem);
   }
+}
+
+
+/* Unify the editorial hierarchy for section titles. */
+.main[data-route] h2,
+.main[data-route] .section-title {
+  font-family: var(--font);
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--leading-tight);
+  color: var(--ink);
 }

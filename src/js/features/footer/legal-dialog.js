@@ -8,6 +8,32 @@ let legalDialogEventsInitialized = false;
 const legalDialogReturnFocus = new WeakMap();
 const legalDialogScrollState = new WeakMap();
 
+// O Cloudflare pode trocar e-mails do HTML por "[email protected]" e decifrar com um script.
+// O painel não roda scripts do documento, então o e-mail é decifrado aqui (o código é um XOR simples).
+export function decodeCloudflareEmail(encoded) {
+  const hex = String(encoded || '');
+  if (!/^(?:[0-9a-f]{2}){2,}$/i.test(hex)) return '';
+  const key = parseInt(hex.slice(0, 2), 16);
+  let email = '';
+  for (let index = 2; index < hex.length; index += 2) {
+    email += String.fromCharCode(parseInt(hex.slice(index, index + 2), 16) ^ key);
+  }
+  return /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email) ? email : '';
+}
+
+function restoreProtectedEmails(root) {
+  root.querySelectorAll('[data-cfemail]').forEach((element) => {
+    const email = decodeCloudflareEmail(element.getAttribute('data-cfemail'));
+    if (email) element.replaceWith(root.ownerDocument.createTextNode(email));
+  });
+  root.querySelectorAll('a[href*="/cdn-cgi/l/email-protection"]').forEach((link) => {
+    const email = decodeCloudflareEmail(link.getAttribute('href').split('#')[1]);
+    if (!email) return;
+    link.setAttribute('href', `mailto:${email}`);
+    if (!link.textContent.includes('@')) link.textContent = email;
+  });
+}
+
 async function loadLegalDocument(name) {
   const documentInfo = LEGAL_DOCUMENTS[name];
   if (!documentInfo) throw new Error('Documento legal desconhecido.');
@@ -18,6 +44,7 @@ async function loadLegalDocument(name) {
   if (!source) throw new Error('O conteúdo do documento não foi encontrado.');
 
   source.querySelector('.legal-document-footer')?.remove();
+  restoreProtectedEmails(source);
   source.querySelectorAll('script, iframe, object, embed, form').forEach((element) => element.remove());
   source.querySelectorAll('*').forEach((element) => {
     [...element.attributes].forEach((attribute) => {
@@ -50,6 +77,7 @@ export async function showLegalDocument(
   dialog,
   name,
   savedScrollPosition = { left: window.scrollX, top: window.scrollY },
+  section = '',
 ) {
   const documentInfo = LEGAL_DOCUMENTS[name];
   if (!documentInfo || !(dialog instanceof HTMLDialogElement)) return false;
@@ -98,11 +126,16 @@ export async function showLegalDocument(
   try {
     content.replaceChildren(await loadLegalDocument(name));
     content.scrollTop = 0;
+    // Um link pode apontar para uma parte do documento (ex.: cookies na Política).
+    const destination = section
+      ? [...content.querySelectorAll('[id]')].find((element) => element.id === section)
+      : null;
     status.hidden = true;
     content.setAttribute('aria-busy', 'false');
     dialog.dataset.legalDocument = name;
     content.setAttribute('aria-label', documentInfo.title);
     content.focus({ preventScroll: true });
+    destination?.scrollIntoView({ block: 'start' });
     return true;
   } catch (error) {
     console.error('Aurora: não foi possível carregar o documento legal no modal.', error);
@@ -162,7 +195,9 @@ export function initializeLegalDialogEvents() {
     }
     event.preventDefault();
     if (!modal.open) legalDialogReturnFocus.set(modal, trigger || linkedDocument || document.activeElement);
-    await showLegalDocument(modal, documentName);
+    const link = trigger?.href ? trigger : linkedDocument;
+    const section = trigger?.dataset.legalSection || (link ? new URL(link.href, location.href).hash.slice(1) : '');
+    await showLegalDocument(modal, documentName, undefined, section);
   });
 
   document.addEventListener('keydown', (event) => {

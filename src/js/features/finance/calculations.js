@@ -1,3 +1,5 @@
+import { financeMonthDays, inFinanceMonth } from './period.js';
+
 export const isPaid = (transaction) => transaction.paid !== false;
 export const isCreditAccount = (account) => account && account.type === 'credit';
 
@@ -148,9 +150,9 @@ export function savingsRatePercent(incomeCents, expenseCents) {
   return incomeCents > 0 ? Math.round(((incomeCents - expenseCents) / incomeCents) * 100) : null;
 }
 
-export function monthStats(transactions, month, accountForId) {
+export function monthStats(transactions, month, accountForId, startDay = 1) {
   const monthTransactions = transactions.filter(
-    (transaction) => transaction.date.startsWith(month) && transaction.type !== 'tr',
+    (transaction) => inFinanceMonth(transaction.date, month, startDay) && transaction.type !== 'tr',
   );
   const sum = (predicate) =>
     monthTransactions.filter(predicate).reduce((total, transaction) => total + transaction.cents, 0);
@@ -172,16 +174,18 @@ export function monthStats(transactions, month, accountForId) {
   };
 }
 
-export function reportTransactions(transactions, month, accountForId, basis = 'competence') {
+export function reportTransactions(transactions, month, accountForId, basis = 'competence', startDay = 1) {
   if (basis === 'competence') {
-    return transactions.filter((transaction) => transaction.date.startsWith(month) && transaction.type !== 'tr');
+    return transactions.filter(
+      (transaction) => inFinanceMonth(transaction.date, month, startDay) && transaction.type !== 'tr',
+    );
   }
   if (basis !== 'cash') return [];
 
   return transactions.flatMap((transaction) => {
     if (!isPaid(transaction)) return [];
     const date = transaction.settledDate || transaction.date;
-    if (!date.startsWith(month)) return [];
+    if (!inFinanceMonth(date, month, startDay)) return [];
 
     if (transaction.type === 'in' || transaction.type === 'out') {
       if (isCreditAccount(accountForId(transaction.accountId))) return [];
@@ -203,8 +207,13 @@ export function reportTransactions(transactions, month, accountForId, basis = 'c
   });
 }
 
-export function reportMonthStats(transactions, month, accountForId, basis = 'competence') {
-  return monthStats(reportTransactions(transactions, month, accountForId, basis), month, accountForId);
+export function reportMonthStats(transactions, month, accountForId, basis = 'competence', startDay = 1) {
+  return monthStats(
+    reportTransactions(transactions, month, accountForId, basis, startDay),
+    month,
+    accountForId,
+    startDay,
+  );
 }
 
 export function byCategory(transactions, kind) {
@@ -217,9 +226,9 @@ export function byCategory(transactions, kind) {
   return [...totals.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-export function expenseBudgetByCategory(transactions, month, asOfDate) {
+export function expenseBudgetByCategory(transactions, month, asOfDate, startDay = 1) {
   const expenses = transactions.filter(
-    (transaction) => transaction.type === 'out' && transaction.date.startsWith(month),
+    (transaction) => transaction.type === 'out' && inFinanceMonth(transaction.date, month, startDay),
   );
   return {
     total: byCategory(expenses, 'out'),
@@ -234,15 +243,12 @@ export function expenseBudgetByCategory(transactions, month, asOfDate) {
   };
 }
 
-export function dailyBudgetRoom(budgets, transactions, month, asOfDate) {
-  const spentByCategory = new Map(expenseBudgetByCategory(transactions, month, asOfDate).total);
+export function dailyBudgetRoom(budgets, transactions, month, asOfDate, startDay = 1) {
+  const spentByCategory = new Map(expenseBudgetByCategory(transactions, month, asOfDate, startDay).total);
   const limited = Object.entries(budgets || {}).filter(([, budget]) => budget?.cents > 0);
   const limitCents = limited.reduce((sum, [, budget]) => sum + budget.cents, 0);
   const spentCents = limited.reduce((sum, [category]) => sum + (spentByCategory.get(category) || 0), 0);
-  const [year, monthNumber] = month.split('-').map(Number);
-  const monthDays = new Date(year, monthNumber, 0).getDate();
-  const currentMonth = asOfDate.startsWith(month);
-  const daysLeft = currentMonth ? monthDays - Number(asOfDate.slice(8, 10)) + 1 : 0;
+  const daysLeft = financeMonthDays(month, startDay, asOfDate).left;
   return {
     hasLimits: limited.length > 0,
     limitCents,
@@ -254,8 +260,8 @@ export function dailyBudgetRoom(budgets, transactions, month, asOfDate) {
   };
 }
 
-export function monthlyCloseSummary(transactions, month, accountForId) {
-  const summary = monthStats(transactions, month, accountForId);
+export function monthlyCloseSummary(transactions, month, accountForId, startDay = 1) {
+  const summary = monthStats(transactions, month, accountForId, startDay);
   const pending = summary.tx.filter(
     (transaction) => !isPaid(transaction) && !isCreditAccount(accountForId(transaction.accountId)),
   );
@@ -296,20 +302,41 @@ export function invoiceDueDate(card, month, shiftMonth) {
   return clampedDay(dueMonth, card.dueDay);
 }
 
-export function cardInvoice(finance, card, month, helpers) {
-  const { shiftMonth, parseDate } = helpers;
-  const purchases = finance.tx
+function cardCreditsTotal(transactions, card) {
+  const initialCredit = Math.max(0, card.initialCents || 0);
+  const credits = transactions
     .filter(
       (transaction) =>
-        transaction.accountId === card.id &&
-        transaction.type === 'out' &&
-        invoiceMonth(card, transaction.date, shiftMonth, parseDate) === month,
+        isPaid(transaction) &&
+        ((transaction.type === 'tr' && transaction.toAccountId === card.id) ||
+          (transaction.type === 'in' && transaction.accountId === card.id)),
     )
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+    .reduce((sum, transaction) => sum + signedAmount(transaction, card.id), 0);
+  return initialCredit + credits;
+}
+
+export function cardInvoice(finance, card, month, helpers) {
+  const { shiftMonth, parseDate } = helpers;
+  const purchases = [];
+  let priorPurchasesCents = 0;
+  for (const transaction of finance.tx) {
+    if (transaction.accountId !== card.id || transaction.type !== 'out') continue;
+    const txMonth = invoiceMonth(card, transaction.date, shiftMonth, parseDate);
+    if (txMonth === month) purchases.push(transaction);
+    else if (txMonth < month) priorPurchasesCents += transaction.cents;
+  }
+  purchases.sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  const total = purchases.reduce((sum, transaction) => sum + transaction.cents, 0);
+  const priorDebt = Math.max(0, -(card.initialCents || 0)) + priorPurchasesCents;
+  const creditsRemaining = Math.max(0, cardCreditsTotal(finance.tx, card) - priorDebt);
+  const paidCents = Math.min(total, creditsRemaining);
+  const remainingCents = Math.max(0, total - paidCents);
   return {
     month,
     purchases,
-    total: purchases.reduce((sum, transaction) => sum + transaction.cents, 0),
+    total,
+    paidCents,
+    remainingCents,
     closingDate: card.closingDay ? clampedDay(month, card.closingDay) : null,
     dueDate: invoiceDueDate(card, month, shiftMonth),
     installmentCount: purchases.filter((transaction) => transaction.groupId).length,
@@ -319,26 +346,93 @@ export function cardInvoice(finance, card, month, helpers) {
 export function cardInfo(finance, card, currentDate, helpers) {
   const { shiftMonth, parseDate, accountBalance: balanceFor } = helpers;
   const month = invoiceMonth(card, currentDate, shiftMonth, parseDate);
-  const total = finance.tx
-    .filter(
-      (transaction) =>
-        transaction.accountId === card.id &&
-        transaction.type === 'out' &&
-        invoiceMonth(card, transaction.date, shiftMonth, parseDate) === month,
-    )
-    .reduce((sum, transaction) => sum + transaction.cents, 0);
+  let total = 0;
+  let futureCents = 0;
+  let futureCount = 0;
+  for (const transaction of finance.tx) {
+    if (transaction.accountId !== card.id || transaction.type !== 'out') continue;
+    const txMonth = invoiceMonth(card, transaction.date, shiftMonth, parseDate);
+    if (txMonth === month) {
+      total += transaction.cents;
+    } else if (txMonth > month) {
+      futureCents += transaction.cents;
+      futureCount += 1;
+    }
+  }
   const dueDate = invoiceDueDate(card, month, shiftMonth);
   // Assinatura só ocupa o limite quando chega o dia; parcelamento ocupa o total desde a compra.
   const futureRecurring = finance.tx
     .filter((tx) => tx.accountId === card.id && tx.type === 'out' && tx.recId && tx.date > currentDate)
     .reduce((sum, tx) => sum + tx.cents, 0);
   const used = Math.max(0, -balanceFor(card) - futureRecurring);
+  const futureCommittedCents = Math.min(used, futureCents);
+  const currentDueCents = Math.max(0, used - futureCents);
+  const hasLimit = Boolean(card.limitCents > 0);
+  const avail = hasLimit ? Math.max(0, card.limitCents - used) : null;
+  const overLimitCents = hasLimit ? Math.max(0, used - card.limitCents) : 0;
+  const percent = hasLimit ? Math.round((used / card.limitCents) * 100) : 0;
   return {
     ym: month,
     total,
     due: dueDate,
     used,
-    avail: card.limitCents ? Math.max(0, card.limitCents - used) : null,
+    avail,
+    futureCents,
+    futureCount,
+    futureCommittedCents,
+    currentDueCents,
+    overLimitCents,
+    percent,
+  };
+}
+
+export function creditPurchaseLimitImpact(
+  card,
+  info,
+  {
+    amountCents,
+    repeat = 'none',
+    times = 1,
+    currentInstallment = 1,
+    amountMode = 'total',
+    date = '',
+    shiftMonth,
+    parseDate,
+  },
+) {
+  if (!isCreditAccount(card) || !Number.isSafeInteger(amountCents) || amountCents <= 0) return null;
+  const isParcel = repeat === 'parcel' && Number.isInteger(times) && times >= 2 && times <= 60;
+  const firstInstallment = isParcel ? Math.min(Math.max(1, Number(currentInstallment) || 1), times) : 1;
+  const installmentsToCreate = isParcel ? times - firstInstallment + 1 : 1;
+  const firstParcelCents = isParcel
+    ? amountMode === 'installment'
+      ? amountCents
+      : Math.floor(amountCents / times) + (firstInstallment === 1 ? amountCents % times : 0)
+    : amountCents;
+  const otherParcelCents = isParcel
+    ? amountMode === 'installment'
+      ? amountCents
+      : Math.floor(amountCents / times)
+    : 0;
+  const committedCents = isParcel ? firstParcelCents + otherParcelCents * (installmentsToCreate - 1) : amountCents;
+  const firstInvoiceMonth = date ? invoiceMonth(card, date, shiftMonth, parseDate) : info.ym;
+  const hasLimit = Boolean(card.limitCents > 0);
+  const nextUsedCents = info.used + committedCents;
+  const nextAvailCents = hasLimit ? Math.max(0, card.limitCents - nextUsedCents) : null;
+  const overLimitCents = hasLimit ? Math.max(0, nextUsedCents - card.limitCents) : 0;
+  return {
+    isParcel,
+    times: isParcel ? times : 1,
+    firstInstallment,
+    installmentsToCreate,
+    firstParcelCents,
+    committedCents,
+    firstInvoiceMonth,
+    hasLimit,
+    nextUsedCents,
+    nextAvailCents,
+    overLimitCents,
+    exceedsLimit: overLimitCents > 0,
   };
 }
 

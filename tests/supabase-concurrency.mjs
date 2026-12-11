@@ -82,7 +82,7 @@ try {
     ) values (
       '${userId}', 'authenticated', 'authenticated', '${email}', '',
       now(), '{"provider":"email","providers":["email"]}'::jsonb,
-      '{}'::jsonb, now(), now()
+      '{"name":"Usuário Concorrência","age":25,"birthday_month":5,"birthday_day":20,"birthday_reference_date":"2001-05-20"}'::jsonb, now(), now()
     );
     insert into public.tasks (id, user_id, title)
     values ('${taskId}', '${userId}', 'original');

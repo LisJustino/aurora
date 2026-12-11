@@ -1,5 +1,9 @@
+import { collectFinanceExtras, withFinanceExtras } from '../features/finance/extras.js';
 import { normalizeAccountType } from '../features/finance/accounts.js';
+import { isValidHabit } from '../features/habits/model.js';
 import { isTaskIconKey, taskIconKey } from '../features/planning/task-icons.js';
+import { collectTaskExtras, taskExtrasFor } from '../features/planning/task-extras.js';
+import { normalizeRemind } from '../features/planning/reminders.js';
 
 const TABLES = [
   'profiles',
@@ -11,6 +15,7 @@ const TABLES = [
   'task_tag_assignments',
   'weekly_reflections',
   'daily_checkins',
+  'diary_entries',
   'habits',
   'habit_logs',
   'water_logs',
@@ -28,6 +33,9 @@ const TABLES = [
   'trash_records',
 ];
 const MANAGED_TABLES = [...TABLES];
+// Tabelas novas que o banco pode ainda não ter (a migração é aplicada à mão com `npx supabase db push`).
+// Enquanto o banco não as devolve na leitura, o app não as manda na gravação, para não travar o resto.
+const OPTIONAL_TABLES = new Set(['diary_entries']);
 const VERSION_CONFIRMATION_ERROR =
   'O Supabase não confirmou as versões salvas. Verifique se a migration 20261030100000_relational_version_conflict.sql foi aplicada no projeto correto e se apply_relational_changes(jsonb) retorna jsonb. A gravação pode ter sido concluída; recarregue os dados da conta antes de tentar novamente.';
 const versionId = (table, row) => (table === 'profiles' || table === 'user_settings' ? row.user_id : row.id);
@@ -138,6 +146,13 @@ async function legacyLoad(client, includeCycle) {
   const result = await Promise.all(
     TABLES.map(async (table) => {
       if (!includeCycle && ['cycle_periods', 'cycle_days'].includes(table)) return [table, []];
+      if (OPTIONAL_TABLES.has(table)) {
+        try {
+          return [table, await selectAll(client, table, { excludeCycleTrash: !includeCycle })];
+        } catch {
+          return [table, null];
+        }
+      }
       return [table, await selectAll(client, table, { excludeCycleTrash: !includeCycle })];
     }),
   );
@@ -179,6 +194,10 @@ async function loadTables(client, includeCycle, prefetchedAccountLoad = null) {
   }
   const tables = {};
   for (const table of TABLES) {
+    if (OPTIONAL_TABLES.has(table) && !Array.isArray(data[table])) {
+      tables[table] = null;
+      continue;
+    }
     if (!Array.isArray(data[table])) {
       console.error(`Aurora: a leitura relacional agrupada não retornou a tabela ${table}.`);
       throw new Error(
@@ -330,6 +349,25 @@ function buildRows(userId, state, idMap) {
   delete prefs.trash;
   delete prefs.weeklyReflection;
   const habitWaterGoals = { ...(prefs.habitWaterGoals || {}) };
+  // Tipo, meta, momento do dia, pausa com volta, quantidades e registros escritos ficam nas preferências,
+  // como a meta de água por hábito (sem coluna nova na tabela de hábitos).
+  const habitExtras = {};
+  for (const habit of habits) {
+    const extra = {};
+    for (const key of ['kind', 'target', 'unit', 'moment', 'pausedUntil', 'entryType']) {
+      if (habit[key] !== undefined && habit[key] !== '') extra[key] = habit[key];
+    }
+    if (extra.kind === 'do') delete extra.kind;
+    if (extra.entryType === 'check') delete extra.entryType;
+    if (Array.isArray(habit.entryOptions) && habit.entryOptions.length) extra.entryOptions = habit.entryOptions;
+    if (Array.isArray(habit.entries) && habit.entries.length) extra.entries = habit.entries.slice(-400);
+    if (habit.amounts && Object.keys(habit.amounts).length) extra.amounts = habit.amounts;
+    // Anotação do dia, desafio com fim e dias sem: também nas preferências, senão somem ao recarregar o app.
+    if (Array.isArray(habit.notes) && habit.notes.length) extra.notes = habit.notes;
+    if (habit.challenge) extra.challenge = habit.challenge;
+    if (Array.isArray(habit.slips) && habit.slips.length) extra.slips = habit.slips;
+    if (Object.keys(extra).length) habitExtras[habit.id] = extra;
+  }
   for (const habit of habits) {
     if (Number.isInteger(habit.waterGoalMl) && habit.waterGoalMl >= 500 && habit.waterGoalMl <= 10000) {
       habitWaterGoals[habit.id] = habit.waterGoalMl;
@@ -341,6 +379,22 @@ function buildRows(userId, state, idMap) {
     preferences: {
       ...prefs,
       habitWaterGoals,
+      habitExtras,
+      taskExtras: collectTaskExtras([
+        ...(state.tasks || []),
+        ...[...indexForTrash(settings, 'tasks').values()].map((r) => r.value),
+      ]),
+      financeExtras: collectFinanceExtras({
+        tx: [...(state.finance?.tx || []), ...[...indexForTrash(settings, 'finance.tx').values()].map((r) => r.value)],
+        recurring: [
+          ...(state.finance?.recurring || []),
+          ...[...indexForTrash(settings, 'finance.recurring').values()].map((r) => r.value),
+        ],
+        accounts: [
+          ...(state.finance?.accounts || []),
+          ...[...indexForTrash(settings, 'finance.accounts').values()].map((r) => r.value),
+        ],
+      }),
       cats: settings.cats || { out: [], in: [] },
       weightTracking: settings.weightTracking === true,
       onboardingComplete: settings.onboardingComplete === true,
@@ -373,6 +427,21 @@ function buildRows(userId, state, idMap) {
         dismissed: checkin.dismissed === true,
         deferred_task_ids: Array.isArray(checkin.deferred) ? checkin.deferred : [],
         is_test_data: checkin.sample === true,
+        deleted_at: null,
+      }),
+    );
+  }
+
+  for (const entry of state.diary || []) {
+    pushRow(
+      rows,
+      'diary_entries',
+      rowId(idMap, 'diary_entries', userId, entry.date, {
+        entry_date: entry.date,
+        body: typeof entry.text === 'string' ? entry.text.slice(0, 20000) : '',
+        mood: Number.isInteger(entry.mood) && entry.mood >= 1 && entry.mood <= 5 ? entry.mood : null,
+        photo_path: typeof entry.photo === 'string' && entry.photo ? entry.photo.slice(0, 500) : null,
+        is_test_data: entry.sample === true,
         deleted_at: null,
       }),
     );
@@ -421,6 +490,7 @@ function buildRows(userId, state, idMap) {
         completed_at: task.doneAt || null,
         planned_time: task.time || null,
         repeat_rule: task.repeat || 'none',
+        remind_minutes: normalizeRemind(task.remind),
         notes: task.notes || null,
         sort_order: Number.isFinite(task.order) ? task.order : 0,
         focus_seconds: Number.isSafeInteger(task.focusSeconds) ? task.focusSeconds : 0,
@@ -814,6 +884,8 @@ function taskFromRow(row, tables, idMap, includeDeleted = false) {
     ...(row.completed_at ? { doneAt: row.completed_at } : {}),
     ...(plannedTime ? { time: plannedTime } : {}),
     ...(row.repeat_rule && row.repeat_rule !== 'none' ? { repeat: row.repeat_rule } : {}),
+    ...(normalizeRemind(row.remind_minutes) !== null ? { remind: normalizeRemind(row.remind_minutes) } : {}),
+    ...taskExtrasFor(tables.user_settings?.[0]?.preferences?.taskExtras?.[taskId], row),
     ...(row.notes ? { notes: row.notes } : {}),
     order: Number(row.sort_order) || 0,
     focusSeconds: row.focus_seconds,
@@ -824,7 +896,13 @@ function taskFromRow(row, tables, idMap, includeDeleted = false) {
   };
 }
 
-function financeRecordFromRow(row, table, idMap) {
+function financeRecordFromRow(row, table, idMap, extras = null) {
+  const record = financeRecordBase(row, table, idMap);
+  const kind = { finance_transactions: 'tx', finance_recurrences: 'recurring', finance_accounts: 'accounts' }[table];
+  return kind ? withFinanceExtras(record, kind, extras) : record;
+}
+
+function financeRecordBase(row, table, idMap) {
   const id = sourceId(idMap, table, row.id);
   if (table === 'finance_accounts')
     return {
@@ -937,7 +1015,7 @@ function loadTrash(tables, idMap) {
         'finance.goals': 'finance_goals',
         'finance.recurring': 'finance_recurrences',
       }[stored.collection];
-      value = financeRecordFromRow(row, table, idMap);
+      value = financeRecordFromRow(row, table, idMap, tables.user_settings?.[0]?.preferences?.financeExtras);
     }
     groups.get(stored.entry_legacy_id).records.push({
       collection: stored.collection,
@@ -952,31 +1030,46 @@ function loadTrash(tables, idMap) {
   }));
 }
 
+// Cada campo extra só entra se o hábito continuar válido; um valor estragado não derruba o hábito inteiro.
+function withHabitExtras(habit, extras) {
+  for (const [key, value] of Object.entries(extras)) {
+    if (Object.hasOwn(habit, key) && habit[key] !== undefined) continue;
+    const next = { ...habit, [key]: value };
+    if (isValidHabit(next)) habit[key] = value;
+  }
+  return habit;
+}
+
 function habitFromRow(row, tables, idMap, includeDeleted = false) {
   const habitId = sourceId(idMap, 'habits', row.id);
   const habitWaterGoals = tables.user_settings?.[0]?.preferences?.habitWaterGoals;
   const waterGoalMl = habitWaterGoals?.[habitId];
+  const extra = tables.user_settings?.[0]?.preferences?.habitExtras?.[habitId];
+  const extras = extra && typeof extra === 'object' && !Array.isArray(extra) ? extra : {};
   const createdAt = fromIso(row.created_at);
   const logs = tables.habit_logs.filter((log) => log.habit_id === row.id && (includeDeleted || includeActive(log)));
   const completions = logs.filter((log) => log.status === 'completed').map((log) => log.log_date);
   const skipped = logs.filter((log) => log.status === 'skipped').map((log) => log.log_date);
-  return {
-    id: habitId,
-    name: row.name,
-    days: row.scheduled_days,
-    completions,
-    status: row.status,
-    skipped: skipped.length ? skipped : undefined,
-    pausedFrom: row.paused_from || undefined,
-    pausedDays: row.paused_days || undefined,
-    tracking: row.tracking || undefined,
-    icon: row.icon || undefined,
-    color: row.color || undefined,
-    weeklyGoal: row.weekly_goal || undefined,
-    ...(Number.isFinite(createdAt) ? { createdAt } : {}),
-    ...(Number.isInteger(waterGoalMl) && waterGoalMl >= 500 && waterGoalMl <= 10000 ? { waterGoalMl } : {}),
-    sample: row.is_test_data || undefined,
-  };
+  return withHabitExtras(
+    {
+      id: habitId,
+      name: row.name,
+      days: row.scheduled_days,
+      completions,
+      status: row.status,
+      skipped: skipped.length ? skipped : undefined,
+      pausedFrom: row.paused_from || undefined,
+      pausedDays: row.paused_days || undefined,
+      tracking: row.tracking || undefined,
+      icon: row.icon || undefined,
+      color: row.color || undefined,
+      weeklyGoal: row.weekly_goal || undefined,
+      ...(Number.isFinite(createdAt) ? { createdAt } : {}),
+      ...(Number.isInteger(waterGoalMl) && waterGoalMl >= 500 && waterGoalMl <= 10000 ? { waterGoalMl } : {}),
+      sample: row.is_test_data || undefined,
+    },
+    extras,
+  );
 }
 
 function cycleLogFromRow(row) {
@@ -1048,14 +1141,21 @@ function buildState(tables, idMap) {
   delete settings.prefs.weightTracking;
   delete settings.prefs.onboardingComplete;
   delete settings.prefs.introSeen;
+  delete settings.prefs.financeExtras;
+  delete settings.prefs.taskExtras;
 
-  const financeAccounts = active('finance_accounts').map((row) => financeRecordFromRow(row, 'finance_accounts', idMap));
+  const financeExtras = preferences.financeExtras;
+  const financeAccounts = active('finance_accounts').map((row) =>
+    financeRecordFromRow(row, 'finance_accounts', idMap, financeExtras),
+  );
   const financeRecurring = active('finance_recurrences').map((row) =>
-    financeRecordFromRow(row, 'finance_recurrences', idMap),
+    financeRecordFromRow(row, 'finance_recurrences', idMap, financeExtras),
   );
   const finance = {
     accounts: financeAccounts,
-    tx: active('finance_transactions').map((row) => financeRecordFromRow(row, 'finance_transactions', idMap)),
+    tx: active('finance_transactions').map((row) =>
+      financeRecordFromRow(row, 'finance_transactions', idMap, financeExtras),
+    ),
     budgets: Object.fromEntries(
       active('finance_budgets').map((row) => [row.category, financeRecordFromRow(row, 'finance_budgets', idMap)]),
     ),
@@ -1074,6 +1174,15 @@ function buildState(tables, idMap) {
         time: row.available_time || null,
         dismissed: row.dismissed === true,
         deferred: Array.isArray(row.deferred_task_ids) ? row.deferred_task_ids : [],
+        ...(row.is_test_data ? { sample: true } : {}),
+      })),
+    diary: active('diary_entries')
+      .sort((a, b) => String(a.entry_date).localeCompare(String(b.entry_date)))
+      .map((row) => ({
+        date: String(row.entry_date).slice(0, 10),
+        text: typeof row.body === 'string' ? row.body : '',
+        mood: Number.isInteger(row.mood) ? row.mood : null,
+        ...(row.photo_path ? { photo: row.photo_path } : {}),
         ...(row.is_test_data ? { sample: true } : {}),
       })),
     habits: active('habits').map((row) => habitFromRow(row, tables, idMap)),
@@ -1134,7 +1243,10 @@ export class RelationalAccountStore {
     }
     const prefetched = this.prefetchedAccountLoad;
     this.prefetchedAccountLoad = null;
-    const tables = await loadTables(this.client, includeCycle, prefetched);
+    const loaded = await loadTables(this.client, includeCycle, prefetched);
+    // Tabela opcional que o banco ainda não tem vira lista vazia e fica fora das gravações.
+    this.missingTables = new Set(TABLES.filter((table) => !Array.isArray(loaded[table])));
+    const tables = Object.fromEntries(TABLES.map((table) => [table, loaded[table] || []]));
     this.rawTables = tables;
     for (const table of TABLES) {
       this.rowVersions.get(table).clear();
@@ -1159,7 +1271,7 @@ export class RelationalAccountStore {
     }
     const rows = buildRows(this.userId, state, this.idMap);
     const previousRows = previousState ? buildRows(this.userId, previousState, this.idMap) : null;
-    const changes = MANAGED_TABLES.map((table) => {
+    const changes = MANAGED_TABLES.filter((table) => !this.missingTables?.has(table)).map((table) => {
       const nextRows = rows.get(table) || [];
       const previousTableRows = previousRows?.get(table) || [];
       const replaceMissing = previousRows === null;
@@ -1265,5 +1377,62 @@ export class RelationalAccountStore {
     }
     this.rawTables = null;
     this.rowVersions = new Map(TABLES.map((table) => [table, new Map()]));
+  }
+
+  // Listas compartilhadas por convite. Tudo passa por funções do banco que conferem a participação;
+  // as listas de outras pessoas nunca entram no estado salvo desta conta.
+  sharedListCloudId(name) {
+    return this.idMap.get('task_lists')?.get(String(name)) || null;
+  }
+
+  async sharedListCall(fn, args = {}) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new Error('Sem conexão. Listas compartilhadas precisam de internet.');
+    }
+    const { data, error } = await this.client.rpc(fn, args);
+    if (error) {
+      const missing = error.code === 'PGRST202' || /Could not find the function/i.test(error.message || '');
+      if (missing) {
+        const unavailable = new Error('O compartilhamento de listas ainda não está ativo nesta conta.');
+        unavailable.code = 'shared-lists-unavailable';
+        throw unavailable;
+      }
+      throw new Error(error.message || 'Não foi possível falar com a nuvem agora.');
+    }
+    return data;
+  }
+
+  loadSharedLists() {
+    return this.sharedListCall('load_shared_lists');
+  }
+
+  createListInvite(listName, role = 'edit') {
+    const listId = this.sharedListCloudId(listName);
+    if (!listId) return Promise.reject(new Error('Espere a lista ser salva na nuvem e tente de novo.'));
+    return this.sharedListCall('create_list_invite', { p_list_id: listId, p_role: role });
+  }
+
+  acceptListInvite(code) {
+    return this.sharedListCall('accept_list_invite', { p_code: code });
+  }
+
+  addSharedListItem(listId, title) {
+    return this.sharedListCall('shared_list_add_item', { p_list_id: listId, p_title: title });
+  }
+
+  setSharedListItem(taskId, done) {
+    return this.sharedListCall('shared_list_set_item', { p_task_id: taskId, p_done: Boolean(done) });
+  }
+
+  removeSharedListItem(taskId) {
+    return this.sharedListCall('shared_list_remove_item', { p_task_id: taskId });
+  }
+
+  leaveSharedList(listId) {
+    return this.sharedListCall('leave_shared_list', { p_list_id: listId });
+  }
+
+  removeListMember(listId, memberId) {
+    return this.sharedListCall('remove_list_member', { p_list_id: listId, p_member_id: memberId });
   }
 }

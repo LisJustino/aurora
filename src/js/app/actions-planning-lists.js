@@ -127,7 +127,7 @@ export const PLANNING_LIST_ACTIONS = {
     toast(`Lista duplicada como “${copyName}”.`, 'success');
   },
   'planning-lists-tab': (el) => {
-    ui.listsTab = el.dataset.tab === 'modelos' ? 'modelos' : 'minhas';
+    ui.listsTab = ['modelos', 'compartilhadas'].includes(el.dataset.tab) ? el.dataset.tab : 'minhas';
     if (ui.listsTab === 'modelos') ui.creatingTaskList = false;
     render();
   },
@@ -138,6 +138,12 @@ export const PLANNING_LIST_ACTIONS = {
   },
   'planning-list-template-category': (el) => {
     ui.listTemplateCategory = String(el.dataset.category || 'all');
+    ui.listTemplateOpen = '';
+    render();
+  },
+  'planning-list-template-preview': (el) => {
+    const id = String(el.dataset.template || '');
+    ui.listTemplateOpen = ui.listTemplateOpen === id ? '' : id;
     render();
   },
   'planning-list-filter': (el) => {

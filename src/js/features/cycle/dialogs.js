@@ -8,6 +8,9 @@ const CONTRACEPTION_GROUPS = Object.freeze([
   { label: 'Emergência e outros', ids: ['emergency', 'other', 'none', 'undisclosed'] },
 ]);
 
+// Registro numa folha: dor, humor e energia já vêm abertos, um toque por item; o resto abre quando precisar.
+const SHEET_GROUPS = new Set(['pain', 'mood', 'energy']);
+
 function normalizeSearch(value) {
   return String(value || '')
     .normalize('NFD')
@@ -177,7 +180,7 @@ export function createCycleDialogViews(dependencies) {
       const isOpen =
         (query && matchingOpts.length > 0) ||
         openGroups.includes(group.id) ||
-        (current.length && !closedGroups.includes(group.id));
+        ((current.length || SHEET_GROUPS.has(group.id)) && !closedGroups.includes(group.id));
       const optionById = new Map(matchingOpts);
 
       const optionsContent = Array.isArray(group.subgroups)
@@ -248,6 +251,7 @@ export function createCycleDialogViews(dependencies) {
     const symptomCardsMarkup = symptomGroups.map(symptomGroupView);
     const dischargeMarkup = symptomGroupView(discharge);
 
+    // O peso saiu do registro do Ciclo (agora fica no bloco Corpo, em Hábitos); só reaparece para editar um peso já anotado.
     const weightMatches = !query || normalizeSearch('peso balanca kg').includes(query);
     const testsMatches = !query || normalizeSearch('testes ovulacao gravidez positivo negativo').includes(query);
     const medMatches = !query || normalizeSearch('medicacao remedio pilula tomei').includes(query);
@@ -314,7 +318,7 @@ export function createCycleDialogViews(dependencies) {
         : ''
     }
     <div class="cycle-symptoms-heading"><h3
-      id="cycle-symptoms-title">Sinais e bem-estar</h3><p>Abra apenas os temas que quiser anotar hoje.</p></div>
+      id="cycle-symptoms-title">Sinais e bem-estar</h3><p>Dor, humor e energia já ficam abertos. Os outros temas abrem com um toque.</p></div>
     <div class="cycle-symptom-grid" role="group"
       aria-labelledby="cycle-symptoms-title">${symptomCardsMarkup}</div>
     <div class="cycle-section-divider"><span>Corpo e intimidade</span></div>
@@ -412,7 +416,7 @@ export function createCycleDialogViews(dependencies) {
     <div class="cycle-section-divider"><span>Acompanhamento diário</span></div>
     <div class="cycle-daily-tracking-grid">
       <details class="sym cycle-symptom-group${weightHasRecord ? ' has-selection' : ''}"
-        data-category="weight" ${!weightMatches ? raw('hidden') : ''} ${(query && weightMatches) || openGroups.includes('weight') || (weightHasRecord && !closedGroups.includes('weight')) ? raw('open') : ''}>
+        data-category="weight" ${!weightMatches || !weightHasRecord ? raw('hidden') : ''} ${(query && weightMatches) || openGroups.includes('weight') || (weightHasRecord && !closedGroups.includes('weight')) ? raw('open') : ''}>
         <summary class="cycle-group-heading"><h3
           id="cycle-weight-title"><span class="cycle-group-icon" aria-hidden="true">${icon('scale', 15)}</span>Peso</h3><span
           class="cycle-group-meta">${
