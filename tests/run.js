@@ -57,7 +57,7 @@ import {
   normalizeAreaTutorialsSeen,
 } from '../src/js/features/area-guides.js';
 
-import { APPEARANCE_PRESETS, LOOK_DEFAULT, PALETTES, darkenFor, hexOk, lum, paletteColors } from '../src/js/features/appearance/palettes.js';
+import { LOOK_DEFAULT, PALETTES, darkenFor, hexOk, lum, normalizePaletteId, normalizeTextScale, paletteColors } from '../src/js/features/appearance/palettes.js';
 import { renderPublicHeader } from '../src/js/features/appearance/public-controls.js';
 import { nextDue } from '../src/js/features/planning/recurrence.js';
 import { parseQuickDate } from '../src/js/features/planning/quick-date.js';
@@ -605,7 +605,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     || !journeyHtml.includes('data-action="edit-task"')
     || !journeyHtml.includes('data-id="journey-task"')
     || !journeyHtml.includes('Marcar consulta de rotina')
-    || !journeyHtml.includes('ATRASADA')) {
+    || !journeyHtml.includes('Atrasada')) {
     throw new Error('A jornada deve destacar a próxima tarefa real e indicar quando ela está atrasada.');
   }
   const eventJourneyHtml = flatHtml(renderHomeView({
@@ -625,7 +625,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     pendingCalendarEvents: [],
     inbox: [{ id: 'inbox-task', title: 'Tarefa sem prazo' }],
   }, renderers).s;
-  if (!noJourneyActionHtml.includes('class="home-journey"')
+  if (noJourneyActionHtml.includes('class="home-journey"')
     || noJourneyActionHtml.includes('class="home-journey-action"')
     || noJourneyActionHtml.includes('Tarefa sem prazo')) {
     throw new Error('A jornada não deve inventar um próximo passo a partir de tarefas sem prazo.');
@@ -2557,7 +2557,7 @@ test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no pa
 
   browserWindow.auroraManifestTheme.setMode('dark');
   equal(attributes['data-theme'], 'dark');
-  equal(root.style.backgroundColor, '#1a1311');
+  equal(root.style.backgroundColor, '#221713');
   equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
   equal(storage.get('aurora.theme-mode'), 'dark');
 
@@ -2586,23 +2586,27 @@ test('toda paleta nomeada gera cor de destaque com contraste mínimo 4,5 contra 
   });
 });
 
-test('cor personalizada inválida volta ao padrão e válida é escurecida até ter contraste', () => {
-  equal(paletteColors('custom', { custom: 'azul' })[0], LOOK_DEFAULT.custom);
-  const [base, dark] = paletteColors('custom', { custom: '#ffd23f' });
-  equal(base, '#ffd23f');
-  truthy(contrastOnWhite(dark) >= 4.5);
+test('só existem as cinco cores da marca e as paletas antigas passam para a mais próxima', () => {
+  equal(Object.keys(PALETTES).join(','), 'rose,blush,sage,ocean,plum');
+  equal(PALETTES.rose[2], '#7e4c38');
+  equal(normalizePaletteId('coral'), 'blush');
+  equal(normalizePaletteId('teal'), 'ocean');
+  equal(normalizePaletteId('custom'), 'rose');
+  equal(normalizePaletteId('qualquer'), 'rose');
+  equal(paletteColors('lavender')[1], PALETTES.plum[2]);
   equal(hexOk('#12abEF'), true);
   equal(hexOk('#12abE'), false);
   equal(darkenFor('#000000'), '#000000');
 });
 
-test('presets de aparência apontam para paletas e opções válidas de leitura', () => {
-  truthy(Object.keys(APPEARANCE_PRESETS).length >= 3);
-  Object.values(APPEARANCE_PRESETS).forEach((preset) => {
-    truthy(Object.hasOwn(PALETTES, preset.theme));
-    truthy(['comfy', 'compact'].includes(preset.density));
-    truthy(['s', 'm', 'l'].includes(preset.font));
-  });
+test('tamanho do texto parte do celular e aceita o tamanho antigo', () => {
+  equal(normalizeTextScale(undefined, 'm'), 1);
+  equal(normalizeTextScale(undefined, 'l'), 1.15);
+  equal(normalizeTextScale(undefined, 's'), 0.9);
+  equal(normalizeTextScale(3), 1.4);
+  equal(normalizeTextScale(0.2), 0.85);
+  equal(normalizeTextScale('1.234'), 1.23);
+  equal(LOOK_DEFAULT.textScale, 1);
 });
 
 test('aparência de perfil valida opções sem descartar preferências futuras', () => {
@@ -2719,7 +2723,7 @@ test('preferências do Início normalizam modos, layouts, atalhos, mensagem e co
     habits: [{ completions: [] }],
   })), JSON.stringify([true, false, true]));
   equal(JSON.stringify(homeFirstStepsProgress(null)), JSON.stringify([false, false, false]));
-  equal(JSON.stringify(normalizeHomeAreaColors({ planning: 'coral', water: '#ffffff', unknown: 'rose' })), JSON.stringify({ planning: 'coral' }));
+  equal(JSON.stringify(normalizeHomeAreaColors({ planning: 'blush', water: '#ffffff', unknown: 'rose' })), JSON.stringify({ planning: 'blush' }));
   truthy(HOME_AREA_COLORS.length >= 5);
 });
 

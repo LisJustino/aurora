@@ -3,7 +3,16 @@ import { iconSvg } from '../../utils/icons.js';
 import { syncNativeAppearance } from '../../services/native-experience.js';
 import { landing, login as loginUrl, signup as signupUrl } from '../landing/links.js';
 
-const publicLook = { ...LOOK_DEFAULT };
+// O site público ainda tem os controles próprios de leitura (a landing será refeita depois).
+const PUBLIC_LOOK_DEFAULT = Object.freeze({
+  ...LOOK_DEFAULT,
+  density: 'comfy',
+  font: 'm',
+  readable: false,
+  highlightLinks: false,
+});
+const PUBLIC_FONT_SCALE = Object.freeze({ s: 0.9, m: 1, l: 1.15 });
+const publicLook = { ...PUBLIC_LOOK_DEFAULT };
 let accessibilityOpen = false;
 let systemThemeQuery = null;
 
@@ -116,7 +125,7 @@ function setPublicLook() {
   root.setAttribute('data-theme', effectiveMode);
   window.auroraManifestTheme?.setMode(publicLook.mode);
   root.setAttribute('data-density', publicLook.density);
-  root.setAttribute('data-fs', publicLook.font);
+  root.style.setProperty('--text-scale', String(PUBLIC_FONT_SCALE[publicLook.font] || 1));
   root.setAttribute('data-contrast', publicLook.contrast ? 'high' : 'normal');
   root.setAttribute('data-readable', String(publicLook.readable));
   root.setAttribute('data-links', publicLook.highlightLinks ? 'highlight' : 'normal');
@@ -166,13 +175,13 @@ function syncPublicControls() {
 }
 
 export function initializePublicAppearance() {
-  publicLook.mode = LOOK_DEFAULT.mode;
-  publicLook.density = LOOK_DEFAULT.density;
-  publicLook.font = LOOK_DEFAULT.font;
-  publicLook.contrast = LOOK_DEFAULT.contrast;
-  publicLook.readable = LOOK_DEFAULT.readable;
-  publicLook.highlightLinks = LOOK_DEFAULT.highlightLinks;
-  publicLook.reduceMotion = LOOK_DEFAULT.reduceMotion;
+  publicLook.mode = PUBLIC_LOOK_DEFAULT.mode;
+  publicLook.density = PUBLIC_LOOK_DEFAULT.density;
+  publicLook.font = PUBLIC_LOOK_DEFAULT.font;
+  publicLook.contrast = PUBLIC_LOOK_DEFAULT.contrast;
+  publicLook.readable = PUBLIC_LOOK_DEFAULT.readable;
+  publicLook.highlightLinks = PUBLIC_LOOK_DEFAULT.highlightLinks;
+  publicLook.reduceMotion = PUBLIC_LOOK_DEFAULT.reduceMotion;
   setAccessibilityOpen(false);
   if (!systemThemeQuery && typeof window.matchMedia === 'function') {
     systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -244,7 +253,7 @@ export function handlePublicControl(event, root) {
       publicLook.reduceMotion = !publicLook.reduceMotion;
       break;
     case 'reset':
-      Object.assign(publicLook, LOOK_DEFAULT);
+      Object.assign(publicLook, PUBLIC_LOOK_DEFAULT);
       break;
     default:
       return false;

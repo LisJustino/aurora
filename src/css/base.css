@@ -48,8 +48,8 @@ html {
   }
 }
 
-:root[data-fs="s"] { font-size: var(--text-sm); }
-:root[data-fs="l"] { font-size: var(--text-lg); }
+/* Tamanho do texto: parte do tamanho do celular ou do navegador (100%) e aplica o ajuste da pessoa. */
+:root { font-size: calc(100% * var(--text-scale, 1)); }
 
 body {
   min-height: 100vh;

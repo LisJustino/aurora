@@ -1,53 +1,46 @@
 /* Paletas de cor e cálculo de contraste do tema. Funções puras, sem acesso a estado ou DOM. */
+// As cinco cores de destaque da marca. A chave 'rose' é o padrão salvo nas contas (banco e migrações) e guarda o Cacau.
+// Cada entrada: [nome, cor clara, cor escura com contraste mínimo 4,5 contra branco].
 export const PALETTES = {
-  // A chave 'rose' é o padrão salvo nas contas (banco e migrações); hoje ela guarda a paleta da marca, Cacau.
   rose: ['Cacau', '#c9776d', '#7e4c38'],
-  blush: ['Rosé', '#d991aa', '#8d4665'],
-  coral: ['Coral', '#e07a5f', '#b5432a'],
-  crimson: ['Carmim', '#d6455d', '#a8213a'],
-  plum: ['Ameixa', '#b45fae', '#7c2f78'],
-  lavender: ['Lavanda', '#9a86b2', '#75618e'],
-  indigo: ['Índigo', '#6a67d8', '#4a46b8'],
-  ocean: ['Oceano', '#3b6fd1', '#274da6'],
-  sky: ['Céu', '#4f9be0', '#1f68b3'],
-  teal: ['Turquesa', '#2fa3b0', '#12707c'],
-  mint: ['Menta', '#4fb59a', '#1f7a63'],
-  sage: ['Sálvia', '#667e6e', '#4f6657'],
-  amber: ['Âmbar', '#d99a2b', '#8a5a00'],
-  earth: ['Terra', '#ad8c76', '#795b47'],
-  graphite: ['Grafite', '#7b8794', '#46505b'],
+  blush: ['Rosé', '#c4697f', '#a0485e'],
+  sage: ['Sálvia', '#7f9a66', '#5e7a45'],
+  ocean: ['Oceano', '#5f8fa8', '#3f6e86'],
+  plum: ['Ameixa', '#8f72ab', '#6d4f8a'],
 };
-export const APPEARANCE_PRESETS = Object.freeze({
-  calm: Object.freeze({
-    label: 'Calmo',
-    description: 'Sálvia e espaçamento confortável.',
-    theme: 'sage',
-    density: 'comfy',
-    font: 'm',
-  }),
-  classic: Object.freeze({
-    label: 'Clássico',
-    description: 'Cacau e visual equilibrado.',
-    theme: 'rose',
-    density: 'comfy',
-    font: 'm',
-  }),
-  vibrant: Object.freeze({
-    label: 'Vibrante',
-    description: 'Coral, texto maior e visual compacto.',
-    theme: 'coral',
-    density: 'compact',
-    font: 'l',
-  }),
+// Paletas antigas (e a cor personalizada) passam para a cor da marca mais próxima.
+const LEGACY_PALETTES = Object.freeze({
+  coral: 'blush',
+  crimson: 'blush',
+  lavender: 'plum',
+  indigo: 'plum',
+  sky: 'ocean',
+  teal: 'ocean',
+  mint: 'sage',
+  amber: 'rose',
+  earth: 'rose',
+  graphite: 'rose',
+  custom: 'rose',
 });
+export function normalizePaletteId(value) {
+  if (Object.hasOwn(PALETTES, value)) return value;
+  return LEGACY_PALETTES[value] || 'rose';
+}
+// Tamanho do texto: 1 é o tamanho escolhido no celular ou no navegador; o ajuste vai de 85% a 140%.
+export const TEXT_SCALE_MIN = 0.85;
+export const TEXT_SCALE_MAX = 1.4;
+const LEGACY_FONT_SCALE = Object.freeze({ s: 0.9, m: 1, l: 1.15 });
+export function normalizeTextScale(value, legacyFont) {
+  const number = Number(value);
+  if (Number.isFinite(number) && value !== null && value !== '') {
+    return Math.round(Math.min(TEXT_SCALE_MAX, Math.max(TEXT_SCALE_MIN, number)) * 100) / 100;
+  }
+  return LEGACY_FONT_SCALE[legacyFont] || 1;
+}
 export const LOOK_DEFAULT = {
   mode: 'light',
-  custom: '#7c6cf0',
-  density: 'comfy',
-  font: 'm',
+  textScale: 1,
   contrast: false,
-  readable: false,
-  highlightLinks: false,
   reduceMotion: false,
   weekStart: 1,
   start: 'inicio',
@@ -71,11 +64,7 @@ export function darkenFor(hex) {
   }
   return c;
 }
-export function paletteColors(t, look) {
-  if (t === 'custom') {
-    const p = hexOk(look.custom) ? look.custom : LOOK_DEFAULT.custom;
-    return [p, darkenFor(p)];
-  }
-  const x = PALETTES[t] || PALETTES.rose;
+export function paletteColors(t) {
+  const x = PALETTES[normalizePaletteId(t)];
   return [x[1], x[2]];
 }

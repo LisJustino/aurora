@@ -1,21 +1,17 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { APPEARANCE_PRESETS, LOOK_DEFAULT, paletteColors, PALETTES } from '../features/appearance/palettes.js';
+import {
+  LOOK_DEFAULT,
+  normalizePaletteId,
+  PALETTES,
+  TEXT_SCALE_MAX,
+  TEXT_SCALE_MIN,
+} from '../features/appearance/palettes.js';
 import { renderSettingsSegment as settingsSegment } from '../features/settings/view.js';
 import { accessibilityOption } from './render.js';
 import { settingsView } from './state.js';
 
 // Ajustes: aparência
-function activeAppearancePreset(settings) {
-  return (
-    Object.entries(APPEARANCE_PRESETS).find(
-      ([, preset]) =>
-        settings.theme === preset.theme &&
-        settings.look.density === preset.density &&
-        settings.look.font === preset.font,
-    )?.[0] || ''
-  );
-}
 export const HOME_MESSAGE_PRESETS = Object.freeze([
   'Um passo de cada vez.',
   'Foco no que importa hoje.',
@@ -31,40 +27,23 @@ const WATER_GOAL_PRESETS = Object.freeze([
 export function aparencia(s) {
   s = settingsView();
   const L = s.look;
-  const currentPalette = s.theme === 'custom' ? 'Personalizada' : PALETTES[s.theme]?.[0] || PALETTES.rose[0];
+  const theme = normalizePaletteId(s.theme);
+  const currentPalette = PALETTES[theme][0];
+  const textPercent = Math.round((L.textScale || 1) * 100);
+  const systemReducesMotion =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const waterGoalMl = s.prefs.waterGoalMl || 2000;
   const waterPresetMatches = WATER_GOAL_PRESETS.some(([value]) => value === waterGoalMl);
   const group = (id, title, description, content) =>
     h`<section class="appearance-settings-group" aria-labelledby="${id}"><div class="appearance-settings-copy"><h3
       id="${id}">${title}</h3><p>${description}</p></div>${content}</section>`;
   const defaultAppearance =
-    s.theme === 'rose' &&
-    L.custom === LOOK_DEFAULT.custom &&
-    L.density === LOOK_DEFAULT.density &&
-    L.font === LOOK_DEFAULT.font &&
-    !L.contrast &&
-    !L.readable &&
-    !L.highlightLinks &&
-    !L.reduceMotion;
+    theme === 'rose' && L.textScale === LOOK_DEFAULT.textScale && !L.contrast && !L.reduceMotion;
   return h`<form class="card settings-section-card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
     <div class="settings-section-heading has-action appearance-settings-heading"><div><h2
       id="appearance-settings-title">Aparência e leitura</h2><p>Ajuste o tema, as cores, a leitura, a acessibilidade e o comportamento da rotina. As alterações são salvas automaticamente.</p></div><button
       type="button" class="btn sm"
       data-action="appearance-reset" ${defaultAppearance ? raw('disabled') : ''}>Restaurar padrão visual</button></div>
-    ${group(
-      'appearance-presets-title',
-      'Estilos prontos',
-      'Escolha uma combinação inicial; você pode ajustar cada opção depois.',
-      h`<div
-      class="appearance-preset-grid" role="group"
-      aria-label="Estilos prontos">${Object.entries(APPEARANCE_PRESETS).map(
-        ([id, preset]) => h`<button type="button"
-      class="appearance-preset" data-action="appearance-preset" data-v="${id}"
-      aria-pressed="${String(activeAppearancePreset(s) === id)}"><span class="appearance-preset-swatch"
-      style="--preset-color:${PALETTES[preset.theme][1]}"
-      aria-hidden="true">${icon('check', 14)}</span><span><b>${preset.label}</b><small>${preset.description}</small></span></button>`,
-      )}</div>`,
-    )}
     ${group(
       'appearance-mode-title',
       'Tema',
@@ -82,50 +61,45 @@ export function aparencia(s) {
     ${group(
       'appearance-color-title',
       'Cor de destaque',
-      `Paleta atual: ${currentPalette}.`,
+      `Cor atual: ${currentPalette}. As áreas mantêm sempre a própria cor e o próprio ícone.`,
       h`<div class="swatches appearance-swatches" role="group"
-        aria-label="Paletas de cor">${Object.entries(PALETTES).map(
-          ([k, [n, c]]) => h`<button type="button"
-        class="swatch" aria-label="Cor ${n}" aria-pressed="${String(s.theme === k)}" data-action="set-theme"
-        data-v="${k}"><i style="background:${c}" aria-hidden="true"></i><span>${n}</span></button>`,
-        )}
-      <label class="swatch appearance-custom-color${s.theme === 'custom' ? ' is-selected' : ''}"
-        title="Escolher cor personalizada">
-        <i class="appearance-custom-preview"${
-          s.theme === 'custom' ? raw(` style="background:${paletteColors('custom', L)[0]}"`) : ''
-        } aria-hidden="true"></i>
-        <span>Personalizada</span>
-        <input class="sr" type="color" data-change="look-custom" value="${L.custom}"
-          aria-label="Escolher cor personalizada">
-      </label></div>`,
+        aria-label="Cor de destaque">${Object.entries(PALETTES).map(
+          ([k, [n, , dark]]) => h`<button type="button"
+        class="swatch" aria-label="Cor ${n}" aria-pressed="${String(theme === k)}" data-action="set-theme"
+        data-v="${k}"><i style="background:${dark}" aria-hidden="true"></i><span>${n}</span></button>`,
+        )}</div>`,
     )}
     ${group(
       'appearance-reading-title',
-      'Leitura e espaçamento',
-      'Ajuste o tamanho do texto e a distância entre os elementos da tela.',
-      h`<div class="appearance-settings-controls">
-      <div class="appearance-settings-option"><span
-        class="appearance-settings-label">Tamanho do texto</span>${settingsSegment(L, 'font', 'Tamanho do texto', [
-          ['s', 'Pequeno', '', 'sample'],
-          ['m', 'Médio', '', 'sample'],
-          ['l', 'Grande', '', 'sample'],
-        ])}</div>
-      <div class="appearance-settings-option"><span
-        class="appearance-settings-label">Espaçamento</span>${settingsSegment(L, 'density', 'Espaçamento', [
-          ['comfy', 'Confortável'],
-          ['compact', 'Compacto'],
-        ])}</div>
+      'Tamanho do texto',
+      'Começa no tamanho de texto do seu celular. O tracinho marca esse tamanho.',
+      h`<div class="text-scale-control">
+      <div class="text-scale-row"><span class="text-scale-small" aria-hidden="true">A</span><span
+        class="text-scale-track" style="--text-scale-device:${((1 - TEXT_SCALE_MIN) / (TEXT_SCALE_MAX - TEXT_SCALE_MIN)) * 100}%"><input
+        type="range" id="settings-text-scale" min="${TEXT_SCALE_MIN}" max="${TEXT_SCALE_MAX}" step="0.05"
+        value="${L.textScale || 1}" data-change="look-text-scale"
+        aria-label="Tamanho do texto" aria-valuetext="${textPercent}% do tamanho do celular"></span><span
+        class="text-scale-large" aria-hidden="true">A</span></div>
+      <div class="text-scale-preview" aria-hidden="true"><p>Dentista às 14h</p><small>Hoje, Saúde</small></div>
+      <button type="button" class="btn sm ghost" data-action="text-scale-device"
+        ${L.textScale === 1 ? raw('disabled') : ''}>Voltar ao do celular</button>
     </div>`,
     )}
     ${group(
       'appearance-accessibility-title',
       'Acessibilidade',
-      'Personalize contraste, leitura, links e movimento para todas as telas.',
+      'Contraste e movimento valem para todas as telas.',
       h`<div class="accessibility-options accessibility-settings-options">
       ${accessibilityOption('settings-accessibility-contrast', 'accessibility-contrast', 'Alto contraste', 'Reforça textos, bordas e foco.', L.contrast)}
-      ${accessibilityOption('settings-accessibility-readable', 'accessibility-readable', 'Legibilidade aprimorada', 'Usa uma fonte simples e aumenta o espaçamento entre linhas.', L.readable)}
-      ${accessibilityOption('settings-accessibility-links', 'accessibility-links', 'Destacar links', 'Sublinha os links para identificá-los com mais facilidade.', L.highlightLinks)}
-      ${accessibilityOption('settings-accessibility-motion', 'accessibility-motion', 'Reduzir movimento', 'Reduz animações e rolagens suaves.', L.reduceMotion)}
+      ${accessibilityOption(
+        'settings-accessibility-motion',
+        'accessibility-motion',
+        'Reduzir movimento',
+        systemReducesMotion
+          ? 'Seguindo o celular, que já pede menos movimento. O sol esmaece em vez de deslizar.'
+          : 'O sol esmaece em vez de deslizar e o “Dia completo” aparece parado.',
+        L.reduceMotion || systemReducesMotion,
+      )}
     </div>`,
     )}
     ${group(

@@ -1,0 +1,46 @@
+/* Meio sol sobre o horizonte (utils/half-sun.js): a forma de todo progresso do app. */
+.half-sun {
+  position: relative;
+  margin: 0;
+  /* Herda a cor do texto de onde está (o céu escuro da noite pede texto claro). */
+  color: inherit;
+}
+.half-sun-art { display: block; width: 100%; height: auto; overflow: visible; }
+.half-sun-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--half-sun-color) 22%, transparent);
+  stroke-linecap: round;
+}
+.half-sun-fill {
+  fill: none;
+  stroke: var(--half-sun-color);
+  stroke-linecap: round;
+  transition: stroke-dasharray 600ms var(--ease-decelerate);
+}
+.half-sun-halo { fill: var(--half-sun-halo, var(--surface)); }
+.half-sun-dot { fill: var(--half-sun-color); transition: cx 600ms var(--ease-decelerate), cy 600ms var(--ease-decelerate); }
+.half-sun-horizon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.half-sun-center {
+  position: absolute;
+  inset: auto 0 18% 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.half-sun-center b { font: 600 var(--half-sun-big, 1.5rem)/1 var(--font-display, var(--font)); letter-spacing: -.01em; }
+.half-sun-center span { opacity: .78; font-size: var(--text-xs, .75rem); }
+.half-sun--md { --half-sun-big: 1.15rem; }
+.half-sun--sm { --half-sun-big: .8rem; }
+.half-sun--sm .half-sun-center { inset: auto 0 6% 0; }
+.half-sun--sm .half-sun-center span { font-size: .65rem; }
+
+/* Menos movimento: o sol esmaece até a nova posição em vez de deslizar pelo arco. */
+:root[data-motion="reduce"] .half-sun-fill,
+:root[data-motion="reduce"] .half-sun-dot { transition: opacity var(--duration-base); }
+@media (prefers-reduced-motion: reduce) {
+  .half-sun-fill, .half-sun-dot { transition: opacity var(--duration-base); }
+}
+
+/* No topo do Início o sol fica sobre o céu da hora. */
+.home-head-sun { width: min(100%, 15rem); margin-block: var(--space-2, .75rem) 0; }

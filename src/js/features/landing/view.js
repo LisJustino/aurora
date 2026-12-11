@@ -318,7 +318,7 @@ export function landingMarkup() {
 
 const LIGHT_TEXT = { ink: '#3b241b', muted: '#6e5045', line: '#7e4c38' };
 const DARK_TEXT = { ink: '#f6ece6', muted: '#cdb8ae', line: '#dca096' };
-const NIGHT = { top: '#1a1311', bottom: '#2b1912', orb: '#f4e1d8', ...DARK_TEXT, x: 91, y: 13, night: true };
+const NIGHT = { top: '#221713', bottom: '#2b1912', orb: '#f4e1d8', ...DARK_TEXT, x: 91, y: 13, night: true };
 const SKIES = {
   light: {
     dawn: { top: '#f2c9ba', bottom: '#fbf0ea', orb: '#e9967f', ...LIGHT_TEXT, x: 88, y: 130 },

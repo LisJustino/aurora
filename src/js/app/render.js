@@ -8,9 +8,9 @@ import { initializeFaqDisclosure } from '../features/footer/view.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { animateProgressRings, captureProgressRings, prefersReducedMotion } from '../utils/motion.js';
 import { MAX_CYCLE_PERIOD_DAYS } from '../features/cycle/period.js';
-import { HOME_AREA_COLORS, homeAreaColorValue, normalizeHomeAreaColors } from '../features/home/personalization.js';
+import { HOME_AREA_COLORS } from '../features/home/personalization.js';
 import { habitIsSkipped } from '../features/habits/model.js';
-import { paletteColors } from '../features/appearance/palettes.js';
+import { normalizePaletteId, paletteColors } from '../features/appearance/palettes.js';
 import { renderTaskRow } from '../features/planning/task-row.js';
 import { homeBadgeCount } from '../features/home/day-summary.js';
 import { syncNativeAppearance, updateAppIconBadge } from '../services/native-experience.js';
@@ -110,8 +110,8 @@ export function applyTheme(theme) {
   const settings = settingsView();
   const r = document.documentElement,
     L = settings.look,
-    th = theme || settings.theme,
-    [p, pd] = paletteColors(th, L);
+    th = normalizePaletteId(theme || settings.theme),
+    [p, pd] = paletteColors(th);
   r.setAttribute('data-palette', th);
   r.style.setProperty('--p', p);
   r.style.setProperty('--pd', pd);
@@ -119,17 +119,15 @@ export function applyTheme(theme) {
   r.setAttribute('data-theme', effectiveMode);
   // A demonstração não grava nada no navegador, nem o tema.
   window.auroraManifestTheme?.setMode(L.mode, { persist: !ui.preview && !ui.demo });
-  const areaColors = normalizeHomeAreaColors(settings.prefs.areaColors);
-  HOME_AREA_COLORS.forEach(({ id, css }) => {
-    const color = areaColors[id] ? homeAreaColorValue(areaColors[id], effectiveMode) : '';
-    if (color) r.style.setProperty(`--area-${css}`, color);
-    else r.style.removeProperty(`--area-${css}`);
-  });
-  r.setAttribute('data-density', L.density);
-  r.setAttribute('data-fs', L.font);
+  // As cores das áreas são fixas (cor + ícone próprios); a escolha antiga por área deixa de valer.
+  HOME_AREA_COLORS.forEach(({ css }) => r.style.removeProperty(`--area-${css}`));
+  // 1 é o tamanho de texto do celular ou do navegador; o ajuste multiplica a partir dele.
+  r.style.setProperty('--text-scale', String(L.textScale || 1));
+  r.removeAttribute('data-fs');
+  r.removeAttribute('data-density');
+  r.removeAttribute('data-readable');
+  r.removeAttribute('data-links');
   r.setAttribute('data-contrast', L.contrast ? 'high' : 'normal');
-  r.setAttribute('data-readable', L.readable ? 'true' : 'false');
-  r.setAttribute('data-links', L.highlightLinks ? 'highlight' : 'normal');
   r.setAttribute('data-motion', L.reduceMotion ? 'reduce' : 'normal');
   const themeColor = getComputedStyle(r).getPropertyValue('--bg').trim();
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {

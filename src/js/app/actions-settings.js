@@ -8,7 +8,7 @@ import {
   PROFILE_GREETING_STYLES,
 } from '../features/profile/model.js';
 import { defaultHomeModes, HOME_BLOCK_IDS, HOME_MODES } from '../features/home/personalization.js';
-import { APPEARANCE_PRESETS, LOOK_DEFAULT } from '../features/appearance/palettes.js';
+import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
 import {
   defaultMenuPreferences,
   HIDDEN_MENU_IDS,
@@ -63,11 +63,7 @@ export const SETTINGS_ACTIONS = {
     document.getElementById(el.id)?.focus({ preventScroll: true });
   },
   'accessibility-contrast': (el) => updateAccessibilityLook({ contrast: !settingsView().look.contrast }, el.id),
-  'accessibility-readable': (el) => updateAccessibilityLook({ readable: !settingsView().look.readable }, el.id),
-  'accessibility-links': (el) =>
-    updateAccessibilityLook({ highlightLinks: !settingsView().look.highlightLinks }, el.id),
-  'accessibility-spacing': (el) =>
-    updateAccessibilityLook({ density: settingsView().look.density === 'comfy' ? 'compact' : 'comfy' }, el.id),
+  'text-scale-device': () => updateAccessibilityLook({ textScale: 1 }, 'settings-text-scale'),
   'accessibility-motion': (el) => updateAccessibilityLook({ reduceMotion: !settingsView().look.reduceMotion }, el.id),
   'accessibility-vibration': (el) => {
     const next = settingsView().prefs.vibrationEnabled === false;
@@ -183,15 +179,6 @@ export const SETTINGS_ACTIONS = {
     updateSettingsDraft((settings) => {
       settings.theme = el.dataset.v;
     }),
-  'appearance-preset': (el) => {
-    const preset = APPEARANCE_PRESETS[el.dataset.v];
-    if (!preset) return;
-    updateSettingsDraft((settings) => {
-      settings.theme = preset.theme;
-      settings.look.density = preset.density;
-      settings.look.font = preset.font;
-    });
-  },
   'profile-appearance': (el) => {
     if (ui.profileImageBusy || ui.profileSaving) return;
     const key = el.dataset.k,
@@ -279,19 +266,15 @@ export const SETTINGS_ACTIONS = {
         'appearance-reset',
         {},
         'Restaurar aparência padrão?',
-        'Cores, tipografia, espaçamento e opções de acessibilidade voltarão aos valores padrão. O modo do tema escolhido no cabeçalho será mantido.',
+        'A cor de destaque, o tamanho do texto e as opções de acessibilidade voltarão ao padrão. O tema claro ou escuro será mantido.',
         'Restaurar padrão',
       );
     updateSettingsDraft((settings) => {
       settings.theme = 'rose';
       settings.look = {
         ...settings.look,
-        custom: LOOK_DEFAULT.custom,
-        density: LOOK_DEFAULT.density,
-        font: LOOK_DEFAULT.font,
+        textScale: LOOK_DEFAULT.textScale,
         contrast: LOOK_DEFAULT.contrast,
-        readable: LOOK_DEFAULT.readable,
-        highlightLinks: LOOK_DEFAULT.highlightLinks,
         reduceMotion: LOOK_DEFAULT.reduceMotion,
       };
     });

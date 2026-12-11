@@ -2,6 +2,7 @@ import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { brl } from '../../utils/currency.js';
 import { clockLabel, skyArtSvg, skyForHour } from '../../utils/sky.js';
+import { halfSun } from '../../utils/half-sun.js';
 
 export function renderHomeView(model, renderers) {
   const {
@@ -47,28 +48,21 @@ export function renderHomeView(model, renderers) {
     : 0;
   const nextTaskInJourney = daySummary.tasks.next;
   const journeyAction = nextTaskInJourney
-    ? h`<button type="button" class="home-journey-action" data-action="edit-task"
+    ? h`<button type="button" class="home-journey-action${overdue.some((task) => task.id === nextTaskInJourney.id) ? ' is-overdue' : ''}" data-action="edit-task"
       data-id="${nextTaskInJourney.id}" aria-label="Próxima tarefa: ${nextTaskInJourney.title}">
-      <span><small>${overdue.some((task) => task.id === nextTaskInJourney.id) ? 'ATRASADA' : 'PRÓXIMA TAREFA'}</small>
+      <span><small>${overdue.some((task) => task.id === nextTaskInJourney.id) ? 'Atrasada' : 'Próxima tarefa'}</small>
       <b>${nextTaskInJourney.title}</b></span>${icon('chevRight', 18)}</button>`
     : pendingCalendarEvents[0]
       ? h`<a class="home-journey-action" href="/planejar"
         aria-label="Próximo compromisso: ${pendingCalendarEvents[0].title}">
-        <span><small>PRÓXIMO COMPROMISSO</small><b>${pendingCalendarEvents[0].title}</b></span>
+        <span><small>Próximo compromisso</small><b>${pendingCalendarEvents[0].title}</b></span>
         ${icon('chevRight', 18)}</a>`
       : '';
   const journey =
-    showHomeBlock('today') && (lead || journeyAction)
+    // O resumo do dia já está no céu; aqui fica só o passo seguinte, quando existe um.
+    showHomeBlock('today') && journeyAction
       ? h`<section class="home-journey" aria-labelledby="home-journey-title">
-      <div class="home-journey-context"><span class="section-kicker">HOJE</span>
-        <h2 id="home-journey-title">Seu dia em movimento</h2>${lead ? h`<p>${lead}</p>` : ''}
-      </div>${
-        journeyAction
-          ? h`<div class="home-journey-focus">
-        <span class="home-journey-label">Um próximo passo</span>${journeyAction}
-      </div>`
-          : ''
-      }
+      <h2 id="home-journey-title">Seu dia em movimento</h2>${journeyAction}
     </section>`
       : '';
 
@@ -86,27 +80,27 @@ export function renderHomeView(model, renderers) {
                 aria-checked="false" aria-label="Concluir: ${daySummary.tasks.next.title}" data-action="toggle"
                 data-id="${daySummary.tasks.next.id}"><span>${icon('check', 15)}</span></button><button type="button"
                 class="home-day-next-task-body" data-action="edit-task" data-id="${daySummary.tasks.next.id}"
-                aria-label="Próxima tarefa: ${daySummary.tasks.next.title}"><span><small>${overdue.some((task) => task.id === daySummary.tasks.next.id) ? 'ATRASADA' : 'PRÓXIMA TAREFA'}</small><b>${daySummary.tasks.next.title}</b></span>${icon('chevRight', 16)}</button></div>`
+                aria-label="Próxima tarefa: ${daySummary.tasks.next.title}"><span><small>${overdue.some((task) => task.id === daySummary.tasks.next.id) ? 'Atrasada' : 'Próxima tarefa'}</small><b>${daySummary.tasks.next.title}</b></span>${icon('chevRight', 16)}</button></div>`
               : pendingCalendarEvents[0]
                 ? h`<a class="home-day-next-task" href="/planejar"
-                  aria-label="Próximo compromisso: ${pendingCalendarEvents[0].title}">${icon('calendar', 18)}<span><small>AGENDA DE HOJE</small><b>${pendingCalendarEvents[0].title}</b></span>${icon('chevRight', 16)}</a>`
+                  aria-label="Próximo compromisso: ${pendingCalendarEvents[0].title}">${icon('calendar', 18)}<span><small>Agenda de hoje</small><b>${pendingCalendarEvents[0].title}</b></span>${icon('chevRight', 16)}</a>`
                 : daySummary.tasks.total > 0 && daySummary.tasks.done === daySummary.tasks.total
                   ? h`<a class="home-day-next-task" href="/planejar"
-                    aria-label="Todas as tarefas de hoje concluídas">${icon('check', 18)}<span><small>TUDO FEITO</small><b>Tarefas de hoje concluídas</b></span>${icon('chevRight', 16)}</a>`
+                    aria-label="Todas as tarefas de hoje concluídas">${icon('check', 18)}<span><small>Tudo feito</small><b>Tarefas de hoje concluídas</b></span>${icon('chevRight', 16)}</a>`
                   : inbox[0]
                     ? h`<div class="home-day-next-task has-quick-action"><button type="button"
                       class="chk p-${inbox[0].priority || 'normal'}" role="checkbox" aria-checked="false"
                       aria-label="Concluir: ${inbox[0].title}" data-action="toggle"
                       data-id="${inbox[0].id}"><span>${icon('check', 15)}</span></button><button type="button"
                       class="home-day-next-task-body" data-action="edit-task" data-id="${inbox[0].id}"
-                      aria-label="Tarefa sem prazo: ${inbox[0].title}"><span><small>SEM PRAZO · ${inbox.length} ${inbox.length === 1 ? 'PENDENTE' : 'PENDENTES'}</small><b>${inbox[0].title}</b></span>${icon('chevRight', 16)}</button></div>`
+                      aria-label="Tarefa sem prazo: ${inbox[0].title}"><span><small>Sem prazo, ${inbox.length} ${inbox.length === 1 ? 'pendente' : 'pendentes'}</small><b>${inbox[0].title}</b></span>${icon('chevRight', 16)}</button></div>`
                     : h`<p class="home-day-next-task is-empty">Nenhuma tarefa atrasada ou para hoje.</p>`
           }
           ${
             financeUpcoming
               ? h`<a class="home-day-upcoming${financeUpcoming.overdue ? ' has-overdue' : ''}" href="/financas"
                 aria-label="${financeUpcoming.hidden ? `A vencer em ${financeUpcoming.days} dias: ${financeUpcoming.count} ${financeUpcoming.count === 1 ? 'compromisso, valor oculto' : 'compromissos, valor oculto'}` : `A vencer em ${financeUpcoming.days} dias: ${financeUpcoming.count} ${financeUpcoming.count === 1 ? 'compromisso' : 'compromissos'}, ${brl(financeUpcoming.cents)}`}${financeUpcoming.overdue ? `, ${financeUpcoming.overdue} em atraso` : ''}">
-            ${icon('wallet', 16)}<span><small>A VENCER EM ${financeUpcoming.days} DIAS</small><b>${financeUpcoming.count} ${financeUpcoming.count === 1 ? 'compromisso' : 'compromissos'} · ${financeUpcoming.hidden ? '••••' : brl(financeUpcoming.cents)}${financeUpcoming.overdue ? ` · ${financeUpcoming.overdue} em atraso` : ''}</b></span>${icon('chevRight', 16)}
+            ${icon('wallet', 16)}<span><small>A vencer em ${financeUpcoming.days} dias</small><b>${financeUpcoming.count} ${financeUpcoming.count === 1 ? 'compromisso' : 'compromissos'} · ${financeUpcoming.hidden ? '••••' : brl(financeUpcoming.cents)}${financeUpcoming.overdue ? ` · ${financeUpcoming.overdue} em atraso` : ''}</b></span>${icon('chevRight', 16)}
           </a>`
               : ''
           }
@@ -116,7 +110,7 @@ export function renderHomeView(model, renderers) {
       ? h`<section class="card surface-open home-quick-card"
               aria-labelledby="home-quick-title">
           <div class="home-quick-copy"><div><h2 id="home-quick-title"
-            class="type-editorial-title">Qual é o próximo passo<i>?</i></h2><p
+            class="type-editorial-title">O que entra no seu dia?</h2><p
             id="home-quick-help">${
               daySummary.balance && daySummary.water
                 ? 'Enter adiciona. Vale “amanhã 14h”, “café 12,50” ou “água 300ml”.'
@@ -241,7 +235,7 @@ export function renderHomeView(model, renderers) {
                 : empty(
                     emptyWorkspace ? 'Seu Início começa aqui' : 'Seu dia está aberto',
                     emptyWorkspace
-                      ? 'Adicione sua primeira tarefa pelo campo “Qual é o próximo passo?” abaixo.'
+                      ? 'Adicione sua primeira tarefa pelo campo “O que entra no seu dia?”.'
                       : 'Inclua uma prioridade no Planejar.',
                     emptyWorkspace
                       ? ''
@@ -270,10 +264,20 @@ export function renderHomeView(model, renderers) {
           : ''
       }<i>.</i></h1><div class="home-head-controls"><span class="date home-head-date">${dateLabel}</span>${areaGuideButton('inicio')}</div></div><div
       class="home-head-meta">${lead ? h`<p class="lead home-head-line">${lead}</p>` : ''}${
-        // O progresso só aparece aqui quando o bloco de hoje, com o cartão de Tarefas, está oculto.
-        todayTotal && !showHomeBlock('today')
-          ? h`<span class="home-rhythm-pill" style="--rhythm-pct:${todayPercent}%" aria-hidden="true"><span
-        class="home-rhythm-dial"></span><b>${todayDone}/${todayTotal}</b><span>${todayDone === todayTotal ? 'concluídas' : 'hoje'}</span></span>`
+        // O dia aparece como o meio sol sobre o horizonte, a mesma forma da logo.
+        todayTotal
+          ? halfSun({
+              value: todayDone,
+              total: todayTotal,
+              size: 'md',
+              big: `${todayDone} de ${todayTotal}`,
+              small: todayDone === todayTotal ? 'tudo feito' : 'para hoje',
+              label:
+                todayDone === todayTotal
+                  ? `Hoje: ${todayTotal} de ${todayTotal} ${todayTotal === 1 ? 'tarefa feita' : 'tarefas feitas'}. Dia completo.`
+                  : `Hoje: ${todayDone} de ${todayTotal} ${todayTotal === 1 ? 'tarefa feita' : 'tarefas feitas'}. ${todayTotal - todayDone === 1 ? 'Falta 1' : `Faltam ${todayTotal - todayDone}`}.`,
+              className: 'home-head-sun',
+            })
           : ''
       }</div>${
         homeMessage

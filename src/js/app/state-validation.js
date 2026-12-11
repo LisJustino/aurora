@@ -20,7 +20,7 @@ import {
 } from '../features/home/personalization.js';
 import { isValidHabit, normalizeHabits } from '../features/habits/model.js';
 import { isValidWaterGoalMl } from '../features/habits/water-goal.js';
-import { hexOk, LOOK_DEFAULT, PALETTES } from '../features/appearance/palettes.js';
+import { hexOk, LOOK_DEFAULT, normalizePaletteId, normalizeTextScale } from '../features/appearance/palettes.js';
 import {
   isValidMenuOrder,
   isValidVisibleMenuItems,
@@ -116,17 +116,16 @@ export function normalizeSettings(s) {
   o.onboardingComplete =
     typeof source.onboardingComplete === 'boolean' ? source.onboardingComplete : d.onboardingComplete;
   o.introSeen = typeof source.introSeen === 'boolean' ? source.introSeen : o.onboardingComplete;
-  const L = { ...LOOK_DEFAULT, ...(isPlainObject(source.look) ? source.look : {}) };
-  if (!['auto', 'light', 'dark'].includes(L.mode)) L.mode = LOOK_DEFAULT.mode;
-  if (!['comfy', 'compact'].includes(L.density)) L.density = 'comfy';
-  if (!['s', 'm', 'l'].includes(L.font)) L.font = 'm';
-  if (typeof L.contrast !== 'boolean') L.contrast = LOOK_DEFAULT.contrast;
-  if (typeof L.readable !== 'boolean') L.readable = LOOK_DEFAULT.readable;
-  if (typeof L.highlightLinks !== 'boolean') L.highlightLinks = LOOK_DEFAULT.highlightLinks;
-  if (typeof L.reduceMotion !== 'boolean') L.reduceMotion = LOOK_DEFAULT.reduceMotion;
-  L.weekStart = Number(L.weekStart) === 0 ? 0 : 1;
-  L.start = 'inicio';
-  if (!hexOk(L.custom)) L.custom = LOOK_DEFAULT.custom;
+  const sourceLook = isPlainObject(source.look) ? source.look : {};
+  // Só as opções que ainda existem são guardadas; densidade, fonte de leitura, links e cor livre saíram.
+  const L = {
+    mode: ['auto', 'light', 'dark'].includes(sourceLook.mode) ? sourceLook.mode : LOOK_DEFAULT.mode,
+    textScale: normalizeTextScale(sourceLook.textScale, sourceLook.font),
+    contrast: typeof sourceLook.contrast === 'boolean' ? sourceLook.contrast : LOOK_DEFAULT.contrast,
+    reduceMotion: typeof sourceLook.reduceMotion === 'boolean' ? sourceLook.reduceMotion : LOOK_DEFAULT.reduceMotion,
+    weekStart: Number(sourceLook.weekStart) === 0 ? 0 : 1,
+    start: 'inicio',
+  };
   o.look = L;
   const cleanL = (a, withIcon) =>
     (Array.isArray(a) ? a : [])
@@ -151,7 +150,7 @@ export function normalizeSettings(s) {
   o.cats = { out: cleanCategoryGroup(s?.cats?.out, 'out'), in: cleanCategoryGroup(s?.cats?.in, 'in') };
   if (!o.cats.out.length) o.cats.out = dc.out;
   if (!o.cats.in.length) o.cats.in = dc.in;
-  if (!PALETTES[o.theme] && o.theme !== 'custom') o.theme = 'rose';
+  o.theme = normalizePaletteId(o.theme);
   delete o.accountTypes;
   return o;
 }
@@ -483,8 +482,11 @@ function settingsIssueCount(value) {
       issues++;
     if (Object.hasOwn(look, 'start') && look.start !== undefined && typeof look.start !== 'string') issues++;
     if (Object.hasOwn(look, 'custom') && look.custom !== undefined && !hexOk(look.custom)) issues++;
+    if (Object.hasOwn(look, 'textScale') && look.textScale !== undefined && !Number.isFinite(Number(look.textScale)))
+      issues++;
   }
-  if (Object.hasOwn(value, 'theme') && value.theme !== undefined && !PALETTES[value.theme] && value.theme !== 'custom')
+  // Paletas antigas continuam aceitas: a normalização troca pela cor da marca mais próxima.
+  if (Object.hasOwn(value, 'theme') && value.theme !== undefined && (typeof value.theme !== 'string' || !value.theme))
     issues++;
   if (
     Object.hasOwn(value, 'weightTracking') &&

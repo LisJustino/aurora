@@ -251,3 +251,33 @@
 .dots { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .list.tight > li { padding: 0; }
 .list.tight .fr-main { width: 100%; }
+
+/* Tamanho do texto: controle deslizante com o tamanho do celular marcado por um tracinho. */
+.text-scale-control { display: grid; gap: var(--space-3, 12px); }
+.text-scale-row { display: flex; align-items: center; gap: var(--space-3, 12px); }
+.text-scale-small, .text-scale-large { font-family: var(--font-display); color: var(--muted); line-height: 1; }
+.text-scale-small { font-size: .8rem; }
+.text-scale-large { font-size: 1.35rem; }
+.text-scale-track { position: relative; flex: 1; display: flex; align-items: center; }
+.text-scale-track::before {
+  content: "";
+  position: absolute;
+  left: var(--text-scale-device);
+  top: 50%;
+  width: 2px;
+  height: 18px;
+  border-radius: 1px;
+  background: var(--line-strong);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.text-scale-track input[type="range"] { position: relative; width: 100%; margin: 0; accent-color: var(--pd); min-height: 44px; background: none; }
+.text-scale-preview {
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface);
+}
+.text-scale-preview p { margin: 0; font-weight: 600; }
+.text-scale-preview small { color: var(--muted); }
+.text-scale-control .btn { justify-self: start; }

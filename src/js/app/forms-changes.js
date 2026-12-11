@@ -1,6 +1,6 @@
 import { $ } from '../utils/dom.js';
 import { HOME_BLOCK_IDS, HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
-import { hexOk } from '../features/appearance/palettes.js';
+import { normalizeTextScale } from '../features/appearance/palettes.js';
 import { MENU_ITEMS, normalizeVisibleMenuItems } from '../features/navigation/menu.js';
 import { ACTIONS } from './actions.js';
 import { saveActiveHomeMode } from './core.js';
@@ -75,24 +75,13 @@ export const CHANGES = {
       settings.prefs.homeMessage = el.value.slice(0, HOME_MESSAGE_MAX_LENGTH);
     }, false);
   },
-  'look-custom': (el) => {
-    if (hexOk(el.value))
-      updateSettingsDraft((settings) => {
-        settings.look.custom = el.value;
-        settings.theme = 'custom';
-      });
-  },
+  'look-text-scale': (el) =>
+    updateSettingsDraft((settings) => {
+      settings.look.textScale = normalizeTextScale(el.value);
+    }),
   'look-contrast': (el) =>
     updateSettingsDraft((settings) => {
       settings.look.contrast = el.checked;
-    }),
-  'look-readable': (el) =>
-    updateSettingsDraft((settings) => {
-      settings.look.readable = el.checked;
-    }),
-  'look-highlight-links': (el) =>
-    updateSettingsDraft((settings) => {
-      settings.look.highlightLinks = el.checked;
     }),
   'look-motion': (el) =>
     updateSettingsDraft((settings) => {

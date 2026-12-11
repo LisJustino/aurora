@@ -113,7 +113,7 @@
   /* Canvas e superfícies (respondem suavemente à paleta escolhida em --p) */
   --bg: #fbf5f1;
   --canvas-initial: #fbf5f1;
-  --loading-canvas-dark: #1a1311;
+  --loading-canvas-dark: #221713;
   --bg-strong: #f5eae4;
   --surface: #ffffff;
   --surface-strong: #ffffff;
@@ -384,12 +384,12 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1a1311;
-  --bg-strong: #211815;
-  --surface: #241a17;
-  --surface-strong: #2a1f1b;
-  --surface-raised: #33261f;
-  --surface-soft: #211815;
+  --bg: #221713;
+  --bg-strong: #281c17;
+  --surface: #2e211b;
+  --surface-strong: #33251e;
+  --surface-raised: #3a2a22;
+  --surface-soft: #281c17;
   --surface-chip: color-mix(in srgb, var(--surface) 88%, var(--bg));
   --surface-chip-active-base: var(--surface-raised);
   --surface-chip-active-tint: 20%;
@@ -445,13 +445,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: #1a1311;
+    --bg: #221713;
     --canvas-initial: var(--loading-canvas-dark);
-    --bg-strong: #211815;
-    --surface: #241a17;
-    --surface-strong: #2a1f1b;
-    --surface-raised: #33261f;
-    --surface-soft: #211815;
+    --bg-strong: #281c17;
+    --surface: #2e211b;
+    --surface-strong: #33251e;
+    --surface-raised: #3a2a22;
+    --surface-soft: #281c17;
     --surface-chip: color-mix(in srgb, var(--surface) 88%, var(--bg));
     --surface-chip-active-base: var(--surface-raised);
     --surface-chip-active-tint: 20%;
@@ -650,7 +650,7 @@
 }
 :is(.account-page, .account-intro)[data-sky="night"],
 :root[data-day-sky="night"] {
-  --sky-top: #1a1311;
+  --sky-top: #221713;
   --sky-bottom: #2b1912;
   --sky-orb: #f4e1d8;
   --sky-glow: transparent;
@@ -698,5 +698,5 @@
 }
 :root[data-theme="dark"] :is(.account-page, .account-intro)[data-sky="night"],
 :root[data-theme="dark"][data-day-sky="night"] {
-  --sky-wash: #1a1311;
+  --sky-wash: #221713;
 }

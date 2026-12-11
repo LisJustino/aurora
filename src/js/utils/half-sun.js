@@ -1,0 +1,69 @@
+// O meio sol sobre o horizonte é a forma de todo progresso do app (a mesma da logo).
+// Função pura: devolve o HTML, sem tocar no DOM. As cores e tamanhos ficam em design-system/half-sun.css.
+import { h, raw } from './dom.js';
+
+const SIZES = Object.freeze({
+  lg: { stroke: 14 },
+  md: { stroke: 10 },
+  sm: { stroke: 6 },
+});
+
+// Fração entre 0 e 1. Sem total, ou com valores inválidos, o sol fica na posição inicial.
+export function halfSunProgress(value, total) {
+  const amount = Number(value);
+  const max = Number(total);
+  if (!Number.isFinite(amount) || !Number.isFinite(max) || max <= 0) return 0;
+  return Math.min(1, Math.max(0, amount / max));
+}
+
+// Ponto do sol no arco: começa à esquerda do horizonte e chega à direita quando o progresso é completo.
+export function halfSunPoint(progress, { cx = 110, cy = 112, r = 99 } = {}) {
+  const angle = Math.PI * Math.min(1, Math.max(0, progress));
+  return { x: cx - r * Math.cos(angle), y: cy - r * Math.sin(angle) };
+}
+
+const round = (number) => Math.round(number * 100) / 100;
+
+/**
+ * @param {object} options
+ * @param {number} options.value Quanto já foi feito.
+ * @param {number} options.total Quanto há no total.
+ * @param {string} options.label Frase lida pelo leitor de tela, com o que o sol mostra.
+ * @param {string} [options.color] Cor do arco (padrão: cor de destaque).
+ * @param {'lg'|'md'|'sm'} [options.size]
+ * @param {string} [options.big] Texto grande no centro.
+ * @param {string} [options.small] Texto pequeno embaixo do grande.
+ * @param {string} [options.className]
+ */
+export function halfSun({
+  value,
+  total,
+  label,
+  color = 'var(--p)',
+  size = 'lg',
+  big = '',
+  small = '',
+  className = '',
+}) {
+  const { stroke } = SIZES[size] || SIZES.lg;
+  const cx = 110;
+  const cy = 112;
+  const r = 110 - stroke / 2 - 4;
+  const progress = halfSunProgress(value, total);
+  const percent = round(progress * 100);
+  const { x, y } = halfSunPoint(progress, { cx, cy, r });
+  const arc = `M${round(cx - r)} ${cy} A${round(r)} ${round(r)} 0 0 1 ${round(cx + r)} ${cy}`;
+  const classes = ['half-sun', `half-sun--${SIZES[size] ? size : 'lg'}`, progress >= 1 ? 'is-complete' : '', className]
+    .filter(Boolean)
+    .join(' ');
+  return h`<figure class="${classes}" role="img" aria-label="${label}" style="--half-sun-color:${color}">
+    <svg class="half-sun-art" viewBox="0 0 220 130" aria-hidden="true" focusable="false">
+      <path class="half-sun-track" d="${arc}" pathLength="100" stroke-width="${stroke}"/>
+      ${percent > 0 ? raw(`<path class="half-sun-fill" d="${arc}" pathLength="100" stroke-width="${stroke}" stroke-dasharray="${percent} 100"/>`) : ''}
+      <circle class="half-sun-halo" cx="${round(x)}" cy="${round(y)}" r="${stroke / 2 + 5}"/>
+      <circle class="half-sun-dot" cx="${round(x)}" cy="${round(y)}" r="${stroke / 2 + 1}"/>
+      <path class="half-sun-horizon" d="M2 ${cy + 10}H218"/>
+    </svg>
+    ${big || small ? h`<figcaption class="half-sun-center" aria-hidden="true">${big ? h`<b>${big}</b>` : ''}${small ? h`<span>${small}</span>` : ''}</figcaption>` : ''}
+  </figure>`;
+}
