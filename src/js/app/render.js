@@ -1,3 +1,4 @@
+import { setVoiceTone } from '../utils/voice.js';
 import { $, $$, h, raw } from '../utils/dom.js';
 import { morphHtml } from '../utils/dom-morph.js';
 import { icon } from '../utils/icons.js';
@@ -24,7 +25,7 @@ import { accById, accName, accountOptionLabel, isCredit } from './finance-view.j
 import { tick } from './global-events.js';
 import { requestHabitsTemplate } from './habits.js';
 import { habitCompletedFor } from './home.js';
-import { saveSlices } from './persistence.js';
+import { saveSlices, unsyncedIds } from './persistence.js';
 import { toast } from './samples-backup.js';
 import { ROUTES, SETTINGS_SECTIONS, settingsTabId } from './settings.js';
 import {
@@ -94,12 +95,16 @@ export {
 };
 
 // Tarefas (reuso)
+// Tarefas ainda não confirmadas pela nuvem; calculado uma vez por desenho da tela.
+let unsyncedTasks = null;
 export function taskRow(t, reviewNextWeek = false, homeNextStep = false, options = {}) {
   const safeOptions = options && typeof options === 'object' ? options : {};
+  unsyncedTasks ??= unsyncedIds('tasks', S.tasks);
   return renderTaskRow(t, reviewNextWeek, homeNextStep, {
     route: ui.route,
     sort: ui.filters.sort,
     hideTodayBadge: Boolean(safeOptions.hideTodayBadge),
+    unsynced: unsyncedTasks.has(t.id),
   });
 }
 export const prioOptions = (cur) =>
@@ -333,6 +338,8 @@ function renderApp(routeChanged, viewTransition) {
   const scrollLocked = document.documentElement.hasAttribute('data-scroll-locked');
   const preservedScroll = !routeChanged && !ui.dlg && !scrollLocked ? { x: window.scrollX, y: window.scrollY } : null;
   ui.dirty = false;
+  unsyncedTasks = null;
+  setVoiceTone(settingsView().look.voice);
   applyTheme();
   document.documentElement.dataset.daypart = dayPart(new Date().getHours());
   // O app inteiro usa as cores do céu da hora, como a landing e as telas de conta.

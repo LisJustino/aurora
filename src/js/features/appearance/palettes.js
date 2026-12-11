@@ -43,6 +43,7 @@ export const LOOK_DEFAULT = {
   contrast: false,
   reduceMotion: false,
   weekStart: 1,
+  voice: 'calmo',
   start: 'inicio',
 };
 export const hexOk = (v) => /^#[0-9a-f]{6}$/i.test(String(v));

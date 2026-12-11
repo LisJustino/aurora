@@ -120,6 +120,17 @@ export function aparencia(s) {
             'preferences-week-start',
           )}</div>
         <div class="appearance-settings-option"><span
+          class="appearance-settings-label">Tom das mensagens</span>${settingsSegment(
+            s.look,
+            'voice',
+            'Tom das mensagens',
+            [
+              ['calmo', 'Calmo'],
+              ['animado', 'Animado'],
+            ],
+            'preferences-voice',
+          )}</div>
+        <div class="appearance-settings-option"><span
           class="appearance-settings-label">Meta diária de água${waterPresetMatches ? '' : ` · ${waterGoalMl.toLocaleString('pt-BR')} mL`}</span><div
           class="seg" role="group" aria-label="Meta diária de água padrão">${WATER_GOAL_PRESETS.map(
             ([value, label]) =>

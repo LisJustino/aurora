@@ -131,6 +131,7 @@ export function normalizeSettings(s) {
     contrast: typeof sourceLook.contrast === 'boolean' ? sourceLook.contrast : LOOK_DEFAULT.contrast,
     reduceMotion: typeof sourceLook.reduceMotion === 'boolean' ? sourceLook.reduceMotion : LOOK_DEFAULT.reduceMotion,
     weekStart: Number(sourceLook.weekStart) === 0 ? 0 : 1,
+    voice: sourceLook.voice === 'animado' ? 'animado' : 'calmo',
     start: 'inicio',
   };
   o.look = L;

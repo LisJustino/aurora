@@ -224,6 +224,13 @@ export const SETTINGS_ACTIONS = {
       settings.look.weekStart = weekStart;
     });
   },
+  'preferences-voice': (el) => {
+    const voice = el.dataset.v;
+    if (!['calmo', 'animado'].includes(voice)) return;
+    updateSettingsDraft((settings) => {
+      settings.look.voice = voice;
+    });
+  },
   'preferences-water-goal': (el) => {
     const goal = Number(el.dataset.v);
     if (!Number.isInteger(goal) || goal < 500 || goal > 10000) return;

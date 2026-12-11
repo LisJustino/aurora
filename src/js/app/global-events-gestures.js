@@ -338,9 +338,10 @@ export function registerGestureEvents() {
         direction = '',
         label = '';
       if (state.kind === 'task') {
-        action = deltaX < 0 ? 'toggle' : 'task-swipe-defer';
-        direction = deltaX < 0 ? 'complete' : 'defer';
-        label = deltaX < 0 ? 'Concluir' : 'Adiar';
+        // Tarefa: arrastar para a direita conclui; para a esquerda adia.
+        action = deltaX > 0 ? 'toggle' : 'task-swipe-defer';
+        direction = deltaX > 0 ? 'complete' : 'defer';
+        label = deltaX > 0 ? 'Concluir' : 'Adiar';
       } else if (state.kind === 'habit') {
         const completed = row.classList.contains('is-done');
         if (deltaX < 0 && !completed) {

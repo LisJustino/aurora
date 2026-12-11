@@ -447,3 +447,16 @@ export {
   restoreTrashEntries,
   restoreTrashEntry,
 } from './persistence-trash.js';
+
+// Itens que mudaram aqui e ainda não foram confirmados pela nuvem (ponto dourado nas linhas).
+// Compara a lista atual com a última versão confirmada, só nas áreas com envio pendente.
+export function unsyncedIds(slice, list) {
+  if (!syncState.pending.has(slice) && !Persist.offlineQueuedSlices?.has?.(slice)) return new Set();
+  const confirmed = Persist.confirmedState?.[slice];
+  const confirmedList = Array.isArray(confirmed) ? confirmed : Array.isArray(confirmed?.tx) ? confirmed.tx : null;
+  if (!confirmedList) return new Set();
+  const before = new Map(confirmedList.map((item) => [item?.id, JSON.stringify(item)]));
+  return new Set(
+    (list || []).filter((item) => item?.id && before.get(item.id) !== JSON.stringify(item)).map((item) => item.id),
+  );
+}

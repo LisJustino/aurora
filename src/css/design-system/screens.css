@@ -1546,3 +1546,117 @@ body:has(.app > .main) {
 :root[data-contrast="more"] body:has(.app > .main) {
   background-image: none;
 }
+
+/* ---------- Menu lateral no computador (Etapa 2) ---------- */
+@media (width >= 900px) {
+  .app {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 0;
+  }
+  :root .app > .topbar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    margin: 0;
+    padding: 28px 16px 20px;
+    border: 0;
+    border-right: 1px solid var(--screen-hair);
+    background: var(--surface);
+  }
+  .app > .main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .app > .app-footer {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  :root .app > .topbar > .brand {
+    order: 0;
+    padding: 0 10px;
+  }
+  /* O "+ Adicionar" fica fixo no menu, logo abaixo do logo. */
+  .capture-fab {
+    top: 88px;
+    right: auto;
+    bottom: auto;
+    left: 16px;
+    z-index: calc(var(--z-header, 50) + 1);
+    width: 208px;
+    justify-content: flex-start;
+    box-shadow: none;
+  }
+  :root .app > .topbar > .nav {
+    order: 1;
+    width: auto;
+    max-width: none;
+    overflow: visible;
+    mask-image: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin: 72px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .app > .topbar .nav :is(.nav-item, a) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 14px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .app > .topbar .nav :is(.nav-item, a)[aria-current="page"] {
+    background: color-mix(in srgb, var(--screen-cacau) 12%, var(--surface));
+    color: var(--screen-cacau);
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    background: none;
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni .ic {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    stroke: none;
+  }
+  :root .app > .topbar > .header-actions {
+    order: 2;
+    justify-content: flex-start;
+    gap: 6px;
+    margin-top: auto;
+    padding: 0 4px;
+  }
+}
+
+/* Ponto dourado: item que mudou aqui e ainda não foi enviado para a nuvem. */
+.unsynced-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #c99a3a;
+  vertical-align: middle;
+}

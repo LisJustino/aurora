@@ -1,3 +1,4 @@
+import { say } from '../../utils/voice.js';
 // Regras do topo do Início: o sol do dia, a fila de avisos e os sóis pequenos das áreas.
 // Funções puras: recebem números já calculados e devolvem textos e listas, sem tocar no estado.
 
@@ -26,14 +27,16 @@ export function homeDaySun({ tasks = {}, habits = null } = {}) {
       : tasksTotal
         ? plural(tasksDone, 'feita', 'feitas')
         : plural(habitsDone, 'feito', 'feitos');
-  const detail = complete ? 'Dia completo. Bom descanso.' : `${parts.join(' e ')} ${doneWord}`;
+  const detail = complete
+    ? say('Dia completo. Bom descanso.', 'Dia completo! Você mandou bem.')
+    : `${parts.join(' e ')} ${doneWord}`;
   const left = total - done;
   return {
     done,
     total,
     complete,
     big: `${done} de ${total}`,
-    small: complete ? 'tudo feito' : 'para hoje',
+    small: complete ? say('tudo feito', 'tudo feito!') : 'para hoje',
     detail,
     label: complete
       ? `Hoje: ${total} de ${total} feitos. Dia completo.`

@@ -8,7 +8,7 @@ export function renderTaskRow(
   t,
   reviewNextWeek = false,
   homeNextStep = false,
-  { route, sort, hideTodayBadge = false } = {},
+  { route, sort, hideTodayBadge = false, unsynced = false } = {},
 ) {
   const isReviewNextWeek = reviewNextWeek === true;
   const isHomeNextStep = homeNextStep === true;
@@ -77,7 +77,11 @@ export function renderTaskRow(
     <button class="tt" data-action="edit-task" data-id="${t.id}"
       aria-label="${isHomeNextStep ? 'Próximo passo. ' : ''}Editar: ${t.title}"><span
       class="task-title-line">${taskIcon ? icon(taskIcon, 17, 'task-title-icon') : ''}<span
-      class="ttl">${highPriority ? h`<span class="task-prio" aria-hidden="true">!</span><span class="sr">Prioridade alta: </span>` : ''}${t.title}</span>${
+      class="ttl">${highPriority ? h`<span class="task-prio" aria-hidden="true">!</span><span class="sr">Prioridade alta: </span>` : ''}${t.title}${
+        unsynced
+          ? h`<span class="unsynced-dot" title="Ainda não enviado"><span class="sr"> (ainda não enviado)</span></span>`
+          : ''
+      }</span>${
         isHomeNextStep
           ? h`<span
       class="home-next-step-label">Próximo passo</span>`

@@ -1,3 +1,4 @@
+import { voiced } from '../utils/voice.js';
 import { $ } from '../utils/dom.js';
 import { dk, today } from '../utils/dates.js';
 import { isPlainObject } from '../core/data-integrity.js';
@@ -22,7 +23,7 @@ export function requestRender() {
   stateHooks.render();
 }
 export function showToast(msg, tone, undo) {
-  toastController.show(msg, tone, undo);
+  toastController.show(voiced(msg), tone, undo);
 }
 
 // Estado do app. Validação dos dados em state-validation.js e categorias em state-categories.js.

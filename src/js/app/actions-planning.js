@@ -1,3 +1,4 @@
+import { say } from '../utils/voice.js';
 import { $ } from '../utils/dom.js';
 import { addDays, isDay, shiftMonth, shortDate, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
@@ -190,7 +191,12 @@ export const PLANNING_ACTIONS = {
       }
       vibrateFeedback(completesLastTaskOfDay ? 'success' : 'light');
       completionFeedback(`.task[data-k="${task.id}"]`);
-      const message = nextTask ? `Concluída. Próxima: ${shortDate(nextTask.dueDate)}.` : 'Tarefa concluída.';
+      const message = nextTask
+        ? say(
+            `Concluída. Próxima: ${shortDate(nextTask.dueDate)}.`,
+            `Feito! A próxima vem em ${shortDate(nextTask.dueDate)}.`,
+          )
+        : 'Tarefa concluída.';
       toast(message, 'action', () => {
         const currentTask = findTask(task.id);
         if (!currentTask) return;

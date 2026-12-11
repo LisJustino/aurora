@@ -72,10 +72,10 @@
   pointer-events: none;
   transform: translateY(-50%);
 }
-.task[data-swipe-direction="complete"]::after,
 .habit-row[data-swipe-direction="complete"]::after,
 .fr[data-swipe-direction="delete"]::after { right: 14px; color: var(--ok); }
-.task[data-swipe-direction="defer"]::after,
+.task[data-swipe-direction="complete"]::after { left: 14px; color: var(--ok); }
+.task[data-swipe-direction="defer"]::after { right: 14px; color: var(--accent); }
 .habit-row[data-swipe-direction="undo"]::after { left: 14px; color: var(--accent); }
 .task.is-completing {
   overflow: hidden;
