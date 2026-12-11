@@ -41,7 +41,10 @@ ui.finMonth = day.slice(0, 7);
 const renders = (view) => assert.ok(String(view().s).length > 100);
 renders(finResumo);
 const monthlySummary = finResumo().s;
-assert.match(monthlySummary, /no cartão/);
+assert.match(monthlySummary, /Gasto no mês/);
+assert.match(monthlySummary, /Para onde foi/);
+assert.match(monthlySummary, /A vencer/);
+assert.match(monthlySummary, /livres até/);
 assert.doesNotMatch(monthlySummary, /\[object Object\]/);
 for (const mode of ['lista', 'calendario']) {
   ui.finViewMode = mode;

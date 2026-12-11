@@ -154,7 +154,7 @@ export const monthNav = () =>
     }<button class="ibtn" data-action="fin-month" data-n="1"
     aria-label="Próximo mês">${icon('chevRight', 20)}</button></div>`;
 export const FIN_TABS = [
-  ['resumo', 'Visão geral', 'home'],
+  ['resumo', 'Mês', 'home'],
   ['lancamentos', 'Movimentações', 'list'],
   ['planejamento', 'Planejamento', 'target'],
 ];

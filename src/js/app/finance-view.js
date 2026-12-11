@@ -2,7 +2,7 @@ import { h } from '../utils/dom.js';
 import { areaPageTitle, gate } from './shell.js';
 import { financePanelViews, financePrivacyNotice, renderFinanceView, S, ui } from './state.js';
 import { finSectionPicker } from './finance-view-parts.js';
-import { finResumo } from './finance-view-summary.js';
+import { finMonthHead, finResumo } from './finance-view-summary.js';
 import { finLanc } from './finance-view-transactions.js';
 
 // Finanças (contas, cartões, lançamentos, orçamento, relatórios).
@@ -38,6 +38,7 @@ export function viewFinancas() {
     areaPageTitle,
     financePrivacyNotice,
     finSectionPicker,
+    finMonthHead,
     panels: {
       resumo: () =>
         finResumo(

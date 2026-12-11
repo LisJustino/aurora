@@ -1,41 +1,38 @@
 import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { addDays, dayDiff, pad, shortDate, today } from '../utils/dates.js';
+import { addDays, dayDiff, MESES_L, shortDate, today } from '../utils/dates.js';
+import { halfSun } from '../utils/half-sun.js';
+import { brl as formatBRL } from '../utils/currency.js';
 import {
-  balanceSplit,
   dailyBudgetRoom,
   expenseBudgetByCategory,
   goalMonthlyPlan,
   linkedGoalProgressCents,
-  projectedNetAccountBalance,
-  savingsRatePercent,
 } from '../features/finance/calculations.js';
 import { cycleStats, nextPeriodRange } from '../features/cycle/calculations.js';
-import { budgetSettingsFor } from '../features/finance/budget-insights.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { agendaForMonth as buildAgendaForMonth } from '../features/planning/agenda.js';
 import { plural } from './core.js';
 import { recList } from './finance-extras.js';
-import { areaEmpty, areaOn, brl, cap, expenseTitle, money } from './shell.js';
+import { areaEmpty, areaOn, brl, expenseTitle, money } from './shell.js';
 import { accountSession, S, ui } from './state.js';
 import {
   catMeta,
   outMeta,
+  byCategory,
+  netBalance,
+  shiftMonth,
   isPaid,
   isCredit,
   accById,
   accountDisplayName,
   accName,
-  shiftMonth,
-  ymLabel,
-  netBalance,
   monthStats,
-  byCategory,
   cardInfo,
   scheduledInvoicePrincipal,
 } from './finance-view-base.js';
-import { catChip, accountChip, finRow, monthNav } from './finance-view-parts.js';
-import { categoryBars, categoryDonut, finRitmo, monthlyFlowChart } from './finance-view-charts.js';
+import { catChip, accountChip, finRow } from './finance-view-parts.js';
+import { finRitmo, monthlyFlowChart } from './finance-view-charts.js';
 export { finRitmo, monthlyFlowChart };
 
 export const UPCOMING_WINDOW_DAYS = 14;
@@ -77,6 +74,7 @@ export function upcomingDueItems() {
       key: `tx-${t.id}`,
       date: t.date,
       label: t.desc || t.category || 'Despesa',
+      category: t.category,
       cents: t.cents,
       kind: 'bill',
     }));
@@ -97,67 +95,6 @@ export function upcomingDueItems() {
   });
   return [...bills, ...invoices].sort((a, b) => a.date.localeCompare(b.date) || b.cents - a.cents);
 }
-function finProximos() {
-  const items = upcomingDueItems();
-  if (!items.length) {
-    return h`<section class="surface-open finance-upcoming"><div
-      class="head"><div><h2>A vencer em ${UPCOMING_WINDOW_DAYS} dias</h2></div></div><p
-      class="small muted">Nada pendente para os próximos ${UPCOMING_WINDOW_DAYS} dias.</p></section>`;
-  }
-  const shown = items.slice(0, 4),
-    total = items.reduce((sum, item) => sum + item.cents, 0);
-  return h`<section class="surface-open finance-upcoming"><div
-    class="head"><div><h2>A vencer em ${UPCOMING_WINDOW_DAYS} dias</h2><p
-    class="small muted">${items.length} ${plural(items.length, 'compromisso', 'compromissos')} · ${money(total)}</p></div><button
-    class="btn ghost sm" data-action="fin-go" data-t="lancamentos" data-f="pendentes"
-    data-clear-fin-filters>Ver pendentes</button></div>
-    <ul class="list finance-upcoming-list">${shown.map((item) => {
-      const days = dayDiff(item.date, today());
-      const when =
-        days < 0
-          ? h`<span class="badge bad">Atrasado</span>`
-          : days === 0
-            ? h`<span class="badge warn">Hoje</span>`
-            : h`<span class="small muted">${shortDate(item.date)}</span>`;
-      return h`<li class="finance-upcoming-item"><span class="grow"><span
-        class="ttl expense-name">${item.label}</span></span>${when}<b>${money(item.cents)}</b></li>`;
-    })}</ul>
-    ${
-      items.length > shown.length
-        ? h`<p
-      class="small muted">+ ${items.length - shown.length} ${plural(items.length - shown.length, 'outro', 'outros')} nos próximos ${UPCOMING_WINDOW_DAYS} dias.</p>`
-        : ''
-    }</section>`;
-}
-function finLimitesAtencao(ym) {
-  const F = S.finance,
-    totals = Object.fromEntries(expenseBudgetByCategory(F.tx, ym, today()).total);
-  const alerts = Object.entries(F.budgets || {})
-    .map(([name, budget]) => ({
-      name,
-      limit: budget.cents || 0,
-      spent: totals[name] || 0,
-      ...budgetSettingsFor(S.settings.prefs.financeBudgetSettings, name),
-    }))
-    .filter((row) => row.limit > 0 && (row.pinned || (row.spent / row.limit) * 100 >= row.alertPct))
-    .sort((a, b) => b.spent / b.limit - a.spent / a.limit)
-    .slice(0, 3);
-  if (!alerts.length) return '';
-  return h`<section class="surface-open finance-limit-alerts"><div
-    class="head"><div><h2>Limites em atenção</h2></div><button class="btn ghost sm" data-action="fin-go"
-    data-t="planejamento" data-sub="limites">Ver limites</button></div>
-    <ul class="list finance-limit-alert-list">${alerts.map((row) => {
-      const over = row.spent > row.limit,
-        meta = outMeta(row.name);
-      return h`<li><span class="finance-limit-alert-row">${catChip(meta)}<span class="grow"><span
-        class="ttl expense-name">${expenseTitle(row.name)}</span><span class="meta2">${
-          over
-            ? h`<span
-        class="m-bad">acima em ${money(row.spent - row.limit)}</span>`
-            : h`restam ${money(row.limit - row.spent)}`
-        } · ${money(row.spent)} de ${money(row.limit)}</span>${budBar(row.spent, row.limit)}</span></span></li>`;
-    })}</ul></section>`;
-}
 export function finQuickEntry() {
   if (!S.finance.accounts.length) return '';
   return h`<form class="card finance-quick-entry" data-form="finance-quick-add" aria-label="Lançamento rápido">
@@ -172,124 +109,28 @@ export function finQuickEntry() {
   </form>`;
 }
 export function finResumo(accountsSection = '') {
-  const F = S.finance,
-    ym = ui.finMonth,
-    st = monthStats(ym),
-    cur = ym === today().slice(0, 7),
-    bal = netBalance();
-  const [forecastYear, forecastMonth] = today().slice(0, 7).split('-').map(Number);
-  const forecastThrough = `${today().slice(0, 7)}-${pad(new Date(forecastYear, forecastMonth, 0).getDate())}`;
-  const forecastInvoices = F.accounts.filter(isCredit).map((card) => {
-    const info = cardInfo(card);
-    return {
-      dueDate: info.due,
-      cents: Math.max(0, info.currentDueCents - scheduledInvoicePrincipal(card.id)),
-    };
-  });
-  const forecast = projectedNetAccountBalance(F.accounts, F.tx, forecastThrough, forecastInvoices);
-  const result = st.inAll - st.outAll;
-  const balanceParts = balanceSplit(F.accounts, F.tx);
-  const savingsRate = savingsRatePercent(st.inAll, st.outAll);
-  const prevStats = monthStats(shiftMonth(ym, -1));
-  const resultDiff = result - (prevStats.inAll - prevStats.outAll);
-  const resultDelta =
-    prevStats.inAll || prevStats.outAll
-      ? h`<span class="finance-result-delta ${resultDiff < 0 ? 'is-negative' : ''}">${resultDiff === 0 ? 'Igual ao mês anterior' : h`${resultDiff > 0 ? '+' : '−'}${money(Math.abs(resultDiff))} vs. mês anterior`}</span>`
-      : '';
-  const cats = byCategory(st.tx, 'out'),
-    totOut = st.outAll;
-  const attentionLimits = finLimitesAtencao(ym);
+  // A visão é sempre do mês atual; os outros meses ficam em Movimentações.
+  const ym = today().slice(0, 7),
+    st = monthStats(ym);
   const attentionCards = finCartoesAtencao();
   const goalFocus = finObjetivoFoco();
-  const recentDescription = cur ? 'Mês atual · até hoje.' : `Mês selecionado · ${ymLabel(ym)}.`;
-  const flowMax = Math.max(st.inAll, st.outAll, 1);
+  const recentDescription = 'Mês atual · até hoje.';
   const recents = st.tx
-    .filter((transaction) => !cur || transaction.date <= today())
+    .filter((transaction) => transaction.date <= today())
     .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0))
     .slice(0, 5);
-  return h`${monthNav()}
-    <section class="fin-hero" aria-label="Saldo atual das contas">
-      <div class="fin-hero-main"><div><p class="fh-l">Saldo atual nas contas</p><p
-        class="fh-v ${bal < 0 ? 'neg' : ''}">${money(bal)}</p><p
-        class="fh-context">${balanceParts.hasSaved ? h`Disponível ${money(balanceParts.availableCents)} · guardado ${money(balanceParts.savedCents)}. Sem compras no cartão.` : 'Saldo real disponível, sem incluir compras no cartão.'}</p></div><div
-        class="fin-hero-actions"><button class="btn sm"
-        data-action="tx-new-in">${icon('plus', 16)}Receita</button><button class="btn sm primary"
-        data-action="tx-new">${icon('plus', 16)}Despesa</button><button class="btn sm"
-        data-action="tx-bulk">${icon('list', 16)}Vários</button></div></div>
-      <div class="finance-projection">${
-        cur
-          ? h`<p
-        class="section-kicker">Estimativa até o fim do mês</p><b>${money(forecast)}</b><p>Estimativa, não o saldo atual.</p><div
-        class="finance-projection-footer"><details
-        class="finance-projection-note"><summary>Como é calculada${icon('chevDown', 14)}</summary><p>Considera que os compromissos do mês serão pagos. Compras futuras no cartão não entram.</p></details><button
-        type="button" class="btn ghost sm" data-action="fin-go" data-t="relatorios"
-        data-sub="projecao">Projeção 30/60/90d</button></div>`
-          : h`<p
-        class="section-kicker">Mês selecionado</p><b>${cap(ymLabel(ym))}</b><p>O saldo acima é o saldo atual das contas.</p>`
-      }</div>
-      ${cur ? finGastoDiario(ym) : ''}
-    </section>
-    ${finQuickEntry()}
-    <section class="finance-month-snapshot" aria-labelledby="finance-month-title">
-      <div class="finance-month-heading"><div><h2 id="finance-month-title">Resumo do mês</h2></div><p
-        class="small muted">${cap(ymLabel(ym))}</p></div>
-      ${
-        st.inAll + st.outAll > 0
-          ? h`<div class="finance-cashflow-meter" aria-hidden="true">
-          <div class="finance-cashflow-labels">
-            <span class="is-income"><i></i>Entradas · ${Math.round((st.inAll / (st.inAll + st.outAll)) * 100)}%</span>
-            <span class="is-expense"><i></i>Saídas · ${Math.round((st.outAll / (st.inAll + st.outAll)) * 100)}%</span>
-          </div>
-          <div class="finance-cashflow-bar">
-            <span class="finance-cashflow-in" style="width:${Math.round((st.inAll / (st.inAll + st.outAll)) * 100)}%"></span>
-            <span class="finance-cashflow-out" style="width:${Math.round((st.outAll / (st.inAll + st.outAll)) * 100)}%"></span>
-          </div>
-        </div>`
-          : ''
-      }
-      <div class="fh-row">
-        <button type="button" class="finance-summary-stat is-income" data-action="fin-go" data-t="lancamentos"
-          data-f="in" data-clear-fin-filters aria-label="Ver receitas lançadas no mês"><span
-          class="finance-summary-icon"
-          aria-hidden="true">${icon('plus', 16)}</span><span>Receitas</span><b>${money(st.inAll)}</b><span
-          class="finance-flow-track" aria-hidden="true"><i
-          style="width:${Math.round((st.inAll / flowMax) * 100)}%"></i></span><small>${money(st.inPaid)} recebidas</small></button>
-        <button type="button" class="finance-summary-stat is-expense" data-action="fin-go" data-t="lancamentos"
-          data-f="out" data-clear-fin-filters aria-label="Ver despesas lançadas no mês"><span
-          class="finance-summary-icon"
-          aria-hidden="true">${icon('arrowDown', 16)}</span><span>Despesas</span><b>${money(st.outAll)}</b><span
-          class="finance-flow-track" aria-hidden="true"><i
-          style="width:${Math.round((st.outAll / flowMax) * 100)}%"></i></span><small>${money(st.outPaid)} pagas · ${money(st.outPending)} pendentes${st.outAll - st.outPaid - st.outPending > 0 ? h` · ${money(st.outAll - st.outPaid - st.outPending)} no cartão` : ''}</small></button>
-        <button type="button" class="finance-summary-stat is-result${result < 0 ? ' is-negative' : ''}"
-          data-action="fin-go" data-t="lancamentos" data-f="todos" data-clear-fin-filters
-          aria-label="Ver lançamentos do mês para conferir o resultado"><span class="finance-summary-icon"
-          aria-hidden="true">${icon('pie', 16)}</span><span>Resultado do mês</span><b>${money(result)}</b><small>${savingsRate === null ? 'Receitas menos despesas' : savingsRate >= 0 ? `Você guardou ${savingsRate}% da receita` : `Despesas ${Math.abs(savingsRate)}% acima da receita`}${resultDelta}</small></button>
-      </div>
-    </section>
+  // A visão do mês segue a tela de exemplo (finance-view-month.js); embaixo ficam cartões, objetivo, contas e
+  // os últimos lançamentos. O seletor de mês, o campo rápido e o resumo antigo saíram: o "+" lança, e os
+  // meses anteriores ficam em Movimentações.
+  return h`${finMonthOverview()}
+    ${finMonthUpcoming(upcomingDueItems())}
     ${
-      cur || attentionLimits || attentionCards || goalFocus
-        ? h`<div
-      class="fin-overview-grid fin-overview-attention">${cur ? finProximos() : ''}${attentionLimits}${attentionCards}${goalFocus}</div>`
+      attentionCards || goalFocus
+        ? h`<div class="fin-overview-grid fin-overview-attention">${attentionCards}${goalFocus}</div>`
         : ''
     }
     ${accountsSection}
     <div class="fin-overview-grid">
-      <section class="surface-open finance-category-breakdown"><div
-        class="head"><div><h2>Despesas por categoria</h2></div><button class="btn ghost sm" data-action="fin-go"
-        data-t="relatorios" data-sub="categorias">Relatórios</button></div>
-        ${
-          cats.length
-            ? h`${categoryDonut(cats, totOut)}${categoryBars(cats, totOut)}`
-            : areaEmpty(
-                'Nenhuma despesa neste mês.',
-                'Quando houver um lançamento, a divisão por categoria aparecerá aqui.',
-                h`<button
-          type="button" class="btn primary"
-          data-action="tx-new">${icon('plus', 16)}Registrar despesa</button>`,
-                'pie',
-                'h3',
-              )
-        }</section>
       <section class="surface-open finance-recent"><div class="head"><div><h2>Últimos lançamentos</h2><p
         class="small muted">${recentDescription}</p></div><button class="btn ghost sm" data-action="fin-go"
         data-t="lancamentos">Ver todos</button></div>${
@@ -308,20 +149,6 @@ export function finResumo(accountsSection = '') {
         }</section>
     </div>
     `;
-}
-function finGastoDiario(ym) {
-  const room = dailyBudgetRoom(S.finance.budgets, S.finance.tx, ym, today());
-  if (!room.hasLimits) {
-    return h`<div class="finance-daily-room is-empty"><p
-      class="section-kicker">Pode gastar por dia</p><p>Defina limites por categoria para ver quanto ainda cabe em cada dia.</p><button
-      type="button" class="btn ghost sm" data-action="fin-go" data-t="planejamento" data-sub="limites">Definir limites</button></div>`;
-  }
-  if (!room.perDayCents) {
-    return h`<div class="finance-daily-room is-over"><p
-      class="section-kicker">Pode gastar por dia</p><b>${money(0)}</b><p>${room.overCents ? h`Os limites já passaram ${money(room.overCents)}.` : 'Os limites do mês já foram usados.'}</p></div>`;
-  }
-  return h`<div class="finance-daily-room"><p
-    class="section-kicker">Pode gastar por dia</p><b>${money(room.perDayCents)}</b><p>Restam ${money(room.remainingCents)} nos limites, para ${room.daysLeft} ${plural(room.daysLeft, 'dia', 'dias')}.</p></div>`;
 }
 function finCartoesAtencao() {
   const F = S.finance;
@@ -421,3 +248,134 @@ export const budBar = (spent, lim) => {
   return h`<div class="bar ${cls}" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><span
     style="width:${pc}%"></span></div>`;
 };
+
+// ---------- Mês (como na tela de exemplo) ----------
+const monthName = (ym) => MESES_L[Number(ym.slice(5, 7)) - 1] || '';
+const dayMonth = (key) => `${Number(key.slice(8, 10))} de ${monthName(key)}`;
+
+// "R$ 7.045" grande e ",10" menor, como no exemplo.
+function balanceValue(cents) {
+  if (ui.financeValuesHidden) return h`<span aria-label="Valor oculto">••••</span>`;
+  const text = formatBRL(cents);
+  const comma = text.lastIndexOf(',');
+  return comma < 0 ? h`${text}` : h`${text.slice(0, comma)}<small>${text.slice(comma)}</small>`;
+}
+function spentUntil(month, lastDay) {
+  return byCategory(
+    S.finance.tx.filter((t) => t.date.startsWith(month) && Number(t.date.slice(8, 10)) <= lastDay),
+    'out',
+  ).reduce((sum, [, cents]) => sum + cents, 0);
+}
+function dot(color, iconName) {
+  return h`<span class="screen-dot" style="--dot:${color}" aria-hidden="true">${icon(iconName, 18)}</span>`;
+}
+
+export function finMonthHead() {
+  const hidden = ui.financeValuesHidden;
+  return h`<header class="screen-head fin-balance-head"><div class="page-title-copy"><h1 class="sr">Finanças</h1><p
+    class="screen-kicker">Saldo nas contas</p><p class="fin-balance-value">${balanceValue(netBalance())}</p></div><button
+    type="button" class="screen-pill fin-eye" data-action="finance-values-toggle" aria-pressed="${String(hidden)}"
+    aria-label="${hidden ? 'Mostrar valores' : 'Esconder valores'}">${icon(hidden ? 'eyeOff' : 'eye', 18)}</button></header>`;
+}
+
+export function finMonthOverview() {
+  const now = today();
+  const month = now.slice(0, 7);
+  const [year, monthNumber] = month.split('-').map(Number);
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  const endLabel = `${lastDay} de ${monthName(month)}`;
+  const stats = monthStats(month);
+  const room = dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, now);
+  const daysLeft = lastDay - Number(now.slice(8, 10)) + 1;
+  // Com limites: livre = o que sobra nos limites. Sem limites: o que entrou menos o que saiu no mês.
+  const free = room.hasLimits ? room.remainingCents : Math.max(0, stats.inAll - stats.outAll);
+  const sunValue = room.hasLimits ? room.spentCents : stats.outAll;
+  const sunTotal = room.hasLimits ? room.limitCents : stats.inAll;
+  const perDay = room.hasLimits ? room.perDayCents : daysLeft > 0 ? Math.floor(free / daysLeft) : 0;
+  const over = room.hasLimits && room.overCents > 0;
+  const sunCard = h`<section class="card fin-sun-card" aria-label="O mês até agora">${halfSun({
+    value: sunValue,
+    total: sunTotal || 1,
+    size: 'lg',
+    color: over ? 'var(--screen-bad)' : 'var(--area-finances)',
+    big: over ? brl(room.overCents) : brl(free),
+    small: over ? 'acima dos limites do mês' : `livres até ${endLabel}`,
+    label: over ? `Os limites do mês passaram ${brl(room.overCents)}.` : `${brl(free)} livres até ${endLabel}.`,
+    className: 'fin-sun',
+  })}<div class="fin-split"><div class="fin-tile is-spent"><span>Gasto no mês</span><b>${money(stats.outAll)}</b></div><div
+    class="fin-tile"><span>Por dia, até o fim</span><b>${money(perDay)}</b></div></div>${
+      room.hasLimits
+        ? ''
+        : h`<button type="button" class="fin-sun-hint" data-action="fin-go" data-t="planejamento" data-sub="limites">Definir
+      limites por categoria</button>`
+    }</section>`;
+
+  // Frase do mês: comparado com o mês anterior até o mesmo dia.
+  const today_ = Number(now.slice(8, 10));
+  const previous = shiftMonth(month, -1);
+  const spentNow = spentUntil(month, today_);
+  const spentBefore = spentUntil(previous, today_);
+  let insight = '';
+  if (spentBefore > 0 && spentNow > 0) {
+    const diff = Math.round(((spentNow - spentBefore) / spentBefore) * 100);
+    const less = diff < 0;
+    insight = h`<p class="screen-insight" style="--tint-ink:${less ? 'var(--area-habits)' : 'var(--screen-cacau)'}">${icon(
+      'trendUp',
+      18,
+    )}<span>${
+      diff === 0
+        ? h`Você gastou <b>o mesmo</b> que em ${monthName(previous)} até este dia do mês.`
+        : h`Você gastou <b>${Math.abs(diff)}% ${less ? 'menos' : 'mais'}</b> que em ${monthName(previous)} até este dia do mês.`
+    }</span></p>`;
+  }
+
+  // Para onde foi: categorias do mês com a barra do limite (ou da maior categoria, sem limite).
+  const totals = expenseBudgetByCategory(S.finance.tx, month, now).total;
+  const top = totals[0]?.[1] || 1;
+  const categories = totals.slice(0, 5).map(([name, cents]) => {
+    const meta = outMeta(name);
+    const limit = S.finance.budgets?.[name]?.cents || 0;
+    const width = Math.min(100, Math.round((cents / (limit || top)) * 100));
+    const overLimit = limit > 0 && cents > limit;
+    return h`<li class="fin-line"><span>${dot(meta.c, meta.i)}</span><div class="fin-line-main"><span
+      class="fin-line-title">${expenseTitle(name)}</span><span class="fin-bar" aria-hidden="true"><i
+      style="--w:${width}%;--bg:${overLimit ? 'var(--screen-bad)' : meta.c}"></i></span></div><span class="fin-line-value"><span
+      class="${overLimit ? 'is-over' : ''}">${money(cents)}</span>${limit ? h`<small>de ${money(limit)}</small>` : ''}</span></li>`;
+  });
+  return h`${sunCard}${insight}
+    <div class="screen-sec"><h2 id="fin-where-title">Para onde foi</h2><button type="button" class="screen-sec-link"
+      data-action="fin-go" data-t="relatorios" data-sub="categorias">Categorias</button></div>
+    <section class="card fin-lines" aria-labelledby="fin-where-title">${
+      categories.length ? h`<ul>${categories}</ul>` : h`<p class="fin-lines-empty">Nenhuma despesa neste mês ainda.</p>`
+    }</section>`;
+}
+
+export function finMonthUpcoming(items) {
+  const now = today();
+  const shown = items.slice(0, 4);
+  const when = (date) => {
+    const days = dayDiff(date, now);
+    if (days < 0) return `Atrasada desde ${dayMonth(date)}`;
+    if (days === 0) return 'Vence hoje';
+    if (days === 1) return `Amanhã, ${dayMonth(date)}`;
+    return `Em ${days} dias, ${dayMonth(date)}`;
+  };
+  return h`<div class="screen-sec"><h2 id="fin-upcoming-title">A vencer</h2>${
+    items.length > shown.length
+      ? h`<button type="button" class="screen-sec-link" data-action="fin-go" data-t="lancamentos" data-f="pendentes"
+      data-clear-fin-filters>Ver todas</button>`
+      : ''
+  }</div>
+    <section class="card fin-lines" aria-labelledby="fin-upcoming-title">${
+      shown.length
+        ? h`<ul>${shown.map((item) => {
+            const meta = item.kind === 'invoice' ? { c: 'var(--screen-cacau)', i: 'card' } : outMeta(item.category);
+            const late = dayDiff(item.date, now) < 0;
+            return h`<li class="fin-line"><span>${dot(meta.c, meta.i)}</span><div class="fin-line-main"><span
+              class="fin-line-title">${expenseTitle(item.label)}</span><span
+              class="fin-line-sub${late ? ' is-over' : ''}">${when(item.date)}</span></div><span
+              class="fin-line-value">${money(item.cents)}</span></li>`;
+          })}</ul>`
+        : h`<p class="fin-lines-empty">Nada para pagar nos próximos dias.</p>`
+    }</section>`;
+}
