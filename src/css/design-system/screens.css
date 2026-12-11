@@ -547,10 +547,10 @@
   .home-head .home-account-menu {
     display: none;
   }
-  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"]) {
+  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"]) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"]) > :not(.dlg) {
+  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"]) > :not(.dlg) {
     grid-column: 1 / -1;
     justify-self: center;
     width: 100%;
@@ -1000,4 +1000,247 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 18px;
+}
+
+/* ---------- Ciclo ---------- */
+:root {
+  --cyc-period: #b4475d;
+  --cyc-period-soft: #f8dfe3;
+  --cyc-folic: #eab8bf;
+  --cyc-fertile: #5d8fb0;
+  --cyc-luteal: #c99aa6;
+}
+[data-theme="dark"] {
+  --cyc-period: #d4697e;
+  --cyc-period-soft: color-mix(in srgb, #d4697e 22%, var(--surface));
+  --cyc-folic: #b9828b;
+  --cyc-fertile: #6f9fc0;
+  --cyc-luteal: #9a7680;
+}
+.cycle-month-pill .ic {
+  color: var(--cyc-period);
+}
+.cycle-content:not(.is-month) > .cycle-workspace,
+.cycle-content:not(.is-month) > .cycle-insights-grid {
+  display: none;
+}
+.main .cycle-sun-card {
+  display: block;
+  padding: 18px;
+}
+.cycle-sun {
+  position: relative;
+  max-width: 22rem;
+  margin: 0 auto;
+}
+.cycle-sun-art {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.cycle-arc {
+  fill: none;
+  stroke-width: 14;
+}
+.cycle-arc.is-period {
+  stroke: var(--cyc-period);
+}
+.cycle-arc.is-follicular {
+  stroke: var(--cyc-folic);
+}
+.cycle-arc.is-fertile {
+  stroke: var(--cyc-fertile);
+}
+.cycle-arc.is-luteal {
+  stroke: var(--cyc-luteal);
+}
+.cycle-arc.is-tracking {
+  stroke: color-mix(in srgb, var(--cyc-period) 18%, var(--surface));
+}
+.cycle-tick {
+  fill: var(--faint, var(--muted));
+  opacity: 0.6;
+}
+.cycle-sun-halo {
+  fill: var(--surface);
+}
+.cycle-sun-dot {
+  fill: var(--cyc-period);
+}
+.cycle-sun-horizon {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cycle-sun-center {
+  position: absolute;
+  inset: auto 0 14% 0;
+  display: grid;
+  justify-items: center;
+  margin: 0;
+}
+.cycle-sun-center b {
+  color: var(--ink);
+  font: 600 2.75rem/1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.cycle-sun-center span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.cycle-sun-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.cycle-sun-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--c, var(--cyc-period));
+}
+.cycle-sun-legend .is-follicular {
+  --c: var(--cyc-folic);
+}
+.cycle-sun-legend .is-fertile {
+  --c: var(--cyc-fertile);
+}
+.cycle-sun-legend .is-luteal {
+  --c: var(--cyc-luteal);
+}
+.cycle-sun-legend .is-tracking {
+  --c: color-mix(in srgb, var(--cyc-period) 18%, var(--surface));
+}
+.cycle-solid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 52px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cyc-period);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cycle-sun-more {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 10px;
+}
+.cycle-sun-more button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cycle-insight {
+  --tint-ink: var(--cyc-period);
+}
+.main .cycle-week-card {
+  display: block;
+  padding: 8px;
+}
+.cycle-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.cycle-week button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.cycle-week button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.cycle-week b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+.cycle-week .per b {
+  background: var(--cyc-period);
+  color: #fff;
+}
+.cycle-week .pred b {
+  border: 2px dashed var(--cyc-period);
+  color: var(--cyc-period);
+}
+.cycle-week .today {
+  background: var(--cyc-period-soft);
+  color: var(--cyc-period);
+  font-weight: 700;
+}
+.cycle-feel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.cycle-feel button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 4px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cycle-feel .screen-dot {
+  width: 32px;
+  height: 32px;
+}
+.cycle-feel button[aria-pressed="true"] {
+  background: var(--cyc-period);
+  color: #fff;
+}
+.cycle-feel button[aria-pressed="true"] .screen-dot {
+  background: rgb(255 255 255 / 0.22);
+}
+.cycle-feel button[aria-expanded="true"] {
+  outline: 2px solid var(--cyc-period);
+  outline-offset: 2px;
+}
+.cycle-feel-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cycle-content.is-month > .cycle-workspace {
+  margin-top: 22px;
 }

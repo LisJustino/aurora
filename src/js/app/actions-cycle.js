@@ -124,6 +124,17 @@ export const CYCLE_ACTIONS = {
       render();
     }
   },
+  'cyc-month-toggle': () => {
+    ui.cycMonth = !ui.cycMonth;
+    render();
+    if (ui.cycMonth) document.querySelector('.cycle-workspace')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  },
+  'cyc-feel': (el) => {
+    const key = el.dataset.k;
+    if (!['energy', 'mood', 'sleep'].includes(key)) return;
+    ui.cycFeel = ui.cycFeel === key ? '' : key;
+    render();
+  },
   'cycle-discreet-toggle': () => {
     S.settings.prefs.cycleDiscreet = !S.settings.prefs.cycleDiscreet;
     commit('settings');

@@ -153,6 +153,8 @@ export const ui = {
   habitHistoryId: '',
   habitWeekOpen: {},
   waterOther: false,
+  cycMonth: false,
+  cycFeel: '',
   habitSuggestions: null,
   habitIdeaCategory: 'all',
   habitIdeaTag: 'all',
