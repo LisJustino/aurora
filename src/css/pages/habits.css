@@ -232,10 +232,8 @@ button.habit-month-day {
   gap: var(--space-3);
 }
 .weekly-review-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
   padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
@@ -252,8 +250,46 @@ button.habit-month-day {
   letter-spacing: 0.1em;
 }
 .weekly-review-hero h2 {
-  margin: 6px 0 0;
+  margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-section);
+}
+.weekly-review-hero .plan-week-static {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.weekly-review-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@media (width >= 700px) {
+  .weekly-review-highlights {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.weekly-highlight {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.weekly-highlight b {
+  font: 500 1.6rem / 1.1 var(--font-display);
+}
+.weekly-highlight span {
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.weekly-highlight small {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
 }
 .weekly-review-hero p {
   max-width: 60ch;

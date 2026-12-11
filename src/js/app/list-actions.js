@@ -1,3 +1,4 @@
+import { joinListQuantity, splitListQuantity } from '../features/planning/list-sections.js';
 import {
   isSimpleListItem,
   normalizeSimpleListName,
@@ -41,19 +42,30 @@ export function saveListItemField(input) {
   const task = findTask(input.dataset.id);
   if (!task || !isSimpleListItem(task)) return;
   const field = input.dataset.listItemField;
-  const value = input.value.trim().replace(/\s+/g, ' ');
+  let value = input.value.trim().replace(/\s+/g, ' ');
+  // O texto e a quantidade aparecem em campos separados, mas ficam juntos no título do item.
+  if (field === 'qty') {
+    const { name, qty } = splitListQuantity(task.title);
+    if (value === qty) return;
+    const snapshot = snapshotSlices(['tasks']);
+    task.title = joinListQuantity(name, value).slice(0, SIMPLE_LIST_LIMITS.item);
+    saveSlicesWithRollback(['tasks'], snapshot, true, 'a quantidade do item');
+    return;
+  }
+  if (field === 'title' && value) value = joinListQuantity(value, splitListQuantity(task.title).qty);
   if (field === 'title') {
+    const shownName = splitListQuantity(task.title).name;
     if (!value) {
       // Título apagado sem querer: volta o antigo. Apagar é só pelo botão de excluir.
-      input.value = task.title;
+      input.value = shownName;
       return;
     }
     if (value.length > SIMPLE_LIST_LIMITS.item) {
-      input.value = task.title;
+      input.value = shownName;
       return toast(`O item pode ter até ${SIMPLE_LIST_LIMITS.item} caracteres.`, 'info');
     }
     if (value === task.title) {
-      input.value = task.title;
+      input.value = shownName;
       return;
     }
     const snapshot = snapshotSlices(['tasks']);

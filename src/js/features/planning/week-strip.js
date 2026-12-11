@@ -71,3 +71,19 @@ export function renderWeekStrip(days, selected = '') {
     )}</div>
   </section>`;
 }
+
+// Versão só para olhar (revisão da semana): os sete meios sóis sem botões nem setas.
+export function renderWeekSuns(days) {
+  return h`<ul class="plan-week-days plan-week-static" aria-label="Tarefas feitas em cada dia">${days.map(
+    (item) => h`<li class="plan-week-day${item.isToday ? ' is-today' : ''}${item.total ? '' : ' is-empty'}"><span
+      class="sr">${dayStripLabel(item)}</span><span class="plan-week-name" aria-hidden="true">${item.short}</span>${halfSun(
+        {
+          value: item.done,
+          total: item.total || 1,
+          label: '',
+          size: 'sm',
+          className: 'plan-week-sun',
+        },
+      )}<span class="plan-week-num" aria-hidden="true">${item.num}</span></li>`,
+  )}</ul>`;
+}

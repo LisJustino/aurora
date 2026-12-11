@@ -659,3 +659,37 @@ details.card:not([open]) { gap: 0; }
 .gh.someday {
   color: var(--muted);
 }
+
+/* Listas: quantidade à direita, seções automáticas e "Limpar feitos". */
+.list-item-qty {
+  flex: none;
+  width: 5.5rem;
+  padding: 2px var(--space-1);
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+.list-item-qty.is-empty {
+  width: 3.2rem;
+  opacity: 0.55;
+}
+.list-item-qty:focus-visible {
+  outline: none;
+  border-bottom-color: var(--btn);
+  opacity: 1;
+}
+.list-sections {
+  display: grid;
+  gap: var(--space-3);
+}
+.list-section-title {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font: 500 var(--text-sm) / 1.2 var(--font-display);
+}
+.list-clear-done {
+  margin-top: var(--space-2);
+}

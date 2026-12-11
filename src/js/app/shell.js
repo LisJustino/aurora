@@ -2,7 +2,9 @@ import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { brandMarkSvg } from '../utils/brand-mark.js';
 import { brl as formatBRL } from '../utils/currency.js';
-import { MESES_L, today } from '../utils/dates.js';
+import { MESES_L, addDays, today } from '../utils/dates.js';
+import { reviewHighlights } from '../features/planning/review-highlights.js';
+import { renderWeekSuns, weekRangeLabel, weekStripDays } from '../features/planning/week-strip.js';
 import { emptyState } from '../utils/empty-state.js';
 import { lockPageScroll } from '../utils/scroll-lock.js';
 import { routePathFor } from '../core/router.js';
@@ -310,8 +312,32 @@ export function weeklyReviewView() {
     const [year, month, date] = day.split('-').map(Number);
     return `${date} de ${MESES_L[month - 1]} de ${year}`;
   };
+  // Mesmo trecho da semana passada, para os destaques compararem.
+  const previous = weeklyReview(
+    plannedTasks(),
+    S.habits,
+    addDays(today(), -7),
+    weekStartDay(),
+    (habit, day) => habitCompletedFor(habit, day),
+    (habit, day) => habitIsSkipped(habit, day, today()),
+    (day) => waterGoalReached(waterMlForDay(S.water, day), waterGoal),
+  );
+  const highlights = reviewHighlights({ review, previous, money: weekMoney });
+  const sunDays = weekStripDays({ tasks: plannedTasks(), today: today(), weekStart: weekStartDay() });
+  const weekSuns = renderWeekSuns(sunDays);
+  const range = `${weekRangeLabel(sunDays).replace(/^./, (c) => c.toUpperCase())}.`;
   return renderWeeklyReviewView(
-    { review, week, weekMoney, currentReflection, reflectionEditing: ui.reflectionEditing, formatDay },
+    {
+      review,
+      week,
+      weekMoney,
+      currentReflection,
+      reflectionEditing: ui.reflectionEditing,
+      formatDay,
+      highlights,
+      weekSuns,
+      range,
+    },
     { taskRow },
   );
 }

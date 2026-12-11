@@ -1,5 +1,6 @@
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
+import { halfSun } from '../../utils/half-sun.js';
 import { emptyState } from '../../utils/empty-state.js';
 import { DIAS, longDate, MESES_L, pad } from '../../utils/dates.js';
 import { agendaLabel, agendaMarker } from './agenda.js';
@@ -158,7 +159,7 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
     { id: '', title: 'Ao longo do ano', months: 'sem data definida' },
   ];
   const STATUS_LABEL = {
-    done: 'Cumprida',
+    done: 'Conquistada',
     'on-track': 'No ritmo',
     behind: 'Atrasada',
     missed: 'Não cumprida',
@@ -168,7 +169,7 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
     const linkedTask = S.tasks.find((task) => task.id === goal.taskId);
     const progress = progressOf.get(goal.id);
     const isDone = progress.status === 'done';
-    return h`<li class="annual-goal${isDone ? ' is-done' : ''}">
+    return h`<li class="annual-goal${isDone ? ' is-done' : ''}" id="annual-goal-${goal.id}">
       <button type="button" class="annual-goal-check" data-action="annual-goal-toggle" data-id="${goal.id}"
         aria-pressed="${goal.done}"
         aria-label="${goal.done ? 'Reabrir' : 'Marcar como concluída'}: ${goal.title}">${isDone ? icon('check', 16) : ''}</button>
@@ -266,9 +267,10 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
       <div class="annual-plan-progress-card" aria-label="Resumo das conquistas do ano">
         <span class="annual-plan-progress-ring"
           style="--annual-progress:${goals.length ? Math.round((completed / goals.length) * 100) : 0}%"><b>${goals.length ? `${Math.round((completed / goals.length) * 100)}%` : '—'}</b></span>
-        <span><b>${goals.length} ${plural(goals.length, 'conquista', 'conquistas')}</b><small>${balance.ended ? `Você cumpriu ${completed} de ${goals.length}` : `${completed} cumprida(s) · ${balance.counts['on-track']} no ritmo · ${balance.counts.behind} atrasada(s)`}</small></span>
+        <span><b>${goals.length} ${plural(goals.length, 'conquista', 'conquistas')}</b><small>${balance.ended ? `Você cumpriu ${completed} de ${goals.length}` : `${completed} conquistada(s) · ${balance.counts['on-track']} no ritmo · ${balance.counts.behind} atrasada(s)`}</small></span>
       </div>
     </header>
+    ${goals.length ? annualSuns(balance.items, STATUS_LABEL) : ''}
     ${
       goals.length
         ? h`<section class="annual-balance${balance.ended ? ' is-final' : ''}" aria-labelledby="annual-balance-title">
@@ -567,4 +569,21 @@ export function renderGoogleCalendarPlanPanel(accounts) {
           })
     }
   </section>`;
+}
+
+// Plano do ano em sóis: um meio sol por conquista, com o selo No ritmo / Atrasada / Conquistada.
+// Tocar leva ao cartão da conquista logo abaixo.
+function annualSuns(items, statusLabel) {
+  const colors = { done: 'var(--good, var(--p))', behind: 'var(--warn)', missed: 'var(--bad)' };
+  return h`<ul class="annual-suns" aria-label="Suas conquistas do ano">${items.map(({ goal, progress }) => {
+    const pct = progress.pct ?? (progress.status === 'done' ? 100 : 0);
+    return h`<li><a class="annual-sun is-${progress.status}" href="#annual-goal-${goal.id}">${halfSun({
+      value: pct,
+      total: 100,
+      label: `${goal.title}: ${statusLabel[progress.status]}${progress.pct !== null ? `, ${pct}%` : ''}`,
+      size: 'md',
+      color: colors[progress.status] || 'var(--p)',
+      className: 'annual-sun-art',
+    })}<b>${goal.title}</b><span class="annual-sun-seal">${statusLabel[progress.status]}</span></a></li>`;
+  })}</ul>`;
 }

@@ -3,6 +3,7 @@ import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { fullDayLabel, isoDay, today } from '../utils/dates.js';
 import { renderWeekStrip, weekStripDays } from '../features/planning/week-strip.js';
+import { groupListSections, splitListQuantity } from '../features/planning/list-sections.js';
 import { filteredTasks as selectFilteredTasks } from '../features/planning/task-selection.js';
 import { filterAnnualPlanIdeas } from '../features/planning/annual-plan.js';
 import {
@@ -186,6 +187,8 @@ function listItemRow(task, lists) {
   const others = lists.filter((list) => list.name !== task.list);
   const starred = task.priority === 'alta';
   const notePlaceholder = simpleListPlaceholders(task.list).note;
+  // Quantidade separada do texto ("queijo 300g"): fica num campo curto à direita.
+  const { name, qty } = splitListQuantity(task.title);
   return h`<li class="list-item ${task.done ? 'done' : ''} ${starred ? 'is-starred' : ''}" data-k="${task.id}" data-id="${task.id}">
     <button type="button" class="list-check" role="checkbox" aria-checked="${String(task.done)}"
       aria-label="${task.done ? 'Desmarcar' : 'Marcar'}: ${task.title}" data-action="toggle"
@@ -195,7 +198,10 @@ function listItemRow(task, lists) {
         ${starred ? h`<span class="list-item-star" title="Em destaque" aria-label="Em destaque">${icon('sparkles', 13)}</span>` : ''}
         <textarea class="list-item-input" rows="1" maxlength="120" autocomplete="off" enterkeyhint="done"
           aria-label="Item: ${task.title}" data-list-item-field="title" data-id="${task.id}" data-autogrow
-          data-keep-focused>${task.title}</textarea>
+          data-keep-focused>${name}</textarea>
+        <input class="list-item-qty${qty ? '' : ' is-empty'}" type="text" value="${qty}" maxlength="16" autocomplete="off"
+          enterkeyhint="done" placeholder="qtd." aria-label="Quantidade de ${name}" data-list-item-field="qty"
+          data-id="${task.id}" data-keep-focused>
       </div>
       <input class="list-item-note" type="text" value="${task.notes || ''}" maxlength="80" autocomplete="off"
         enterkeyhint="done" placeholder="${notePlaceholder}" aria-label="Observação de ${task.title}"
@@ -438,9 +444,16 @@ export function listItemsBodyHtml(activeName) {
       <button type="button" class="btn ghost sm" data-action="planning-list-search-clear">Mostrar todos os itens</button>
     </div>`;
   }
+  // Lista de compras ganha seções automáticas pelo nome do item (Hortifrúti, Padaria...).
+  const sections = hasFilter ? null : groupListSections(openItems);
   return h`${
     openItems.length
-      ? h`<ul class="list-items" aria-label="Itens para marcar" data-list-sortable="${activeName}">${openItems.map((task) => listItemRow(task, lists))}</ul>`
+      ? sections
+        ? h`<div class="list-sections">${sections.map(
+            (group) => h`<section class="list-section"><h4 class="list-section-title">${group.section}</h4><ul
+              class="list-items" aria-label="${group.section}">${group.items.map((task) => listItemRow(task, lists))}</ul></section>`,
+          )}</div>`
+        : h`<ul class="list-items" aria-label="Itens para marcar" data-list-sortable="${activeName}">${openItems.map((task) => listItemRow(task, lists))}</ul>`
       : h`<p class="list-all-done"><span>${icon('check', 18)}</span>Tudo marcado nesta lista.</p>`
   }
   ${
@@ -452,6 +465,8 @@ export function listItemsBodyHtml(activeName) {
             'list-done-chev',
           )}</summary>
           <ul class="list-items">${doneItems.map((task) => listItemRow(task, lists))}</ul>
+          <button type="button" class="btn ghost sm list-clear-done" data-action="planning-list-clear-completed"
+            data-name="${activeName}">${icon('trash', 15)}Limpar feitos</button>
         </details>`
       : ''
   }`;
