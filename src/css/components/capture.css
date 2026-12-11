@@ -71,3 +71,19 @@
 .global-search-filter[aria-pressed="true"] { border-color: var(--pd); background: var(--pd); color: #fff; }
 .global-search-filter-empty .link-btn { padding: 0; border: 0; background: none; color: var(--pd); font: inherit; text-decoration: underline; cursor: pointer; }
 .header-search { display: inline-flex; }
+
+/* Novidades: faixa pequena no Início, uma vez depois de uma mudança. */
+.release-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin-bottom: var(--space-3, 12px);
+  padding: var(--space-1, 4px) var(--space-1, 4px) var(--space-1, 4px) var(--space-3, 12px);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm, .875rem);
+}
+.release-strip > svg { color: var(--pd); flex: none; }
+.release-strip > span { flex: 1; min-width: 0; }

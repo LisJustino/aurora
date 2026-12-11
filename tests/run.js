@@ -253,13 +253,13 @@ test('convite de feedback respeita os cinco dias e direciona para o formulário 
     || !isValidFeedbackPromptNextAt(nextAt)
     || !isValidFeedbackPromptNextAt(null)
     || isValidFeedbackPromptNextAt('data inválida')
-    || feedbackSuggestionHref() !== '/ajustes/conta') {
+    || feedbackSuggestionHref() !== '/ajustes/ajuda') {
     throw new Error('O agendamento, a validação ou o link de sugestão está incorreto.');
   }
   const prompt = renderFeedbackPrompt().s;
   if (!prompt.includes('Está gostando do Aurora?')
     || !prompt.includes('data-action="feedback-prompt-dismiss"')
-    || !prompt.includes('href="/ajustes/conta"')
+    || !prompt.includes('href="/ajustes/ajuda"')
     || !prompt.includes('Sugerir uma melhoria')) {
     throw new Error('O convite deve oferecer avaliação, adiamento e acesso ao formulário no app.');
   }
@@ -1630,17 +1630,17 @@ test('usa caminhos legíveis e converte hashes antigos sem perder query ou ânco
   equal(routeFromLocation(new URL('https://aurora.local/pomodoro'), routes).replacePath, '/inicio');
   equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados'), routes).route, 'config');
   equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados'), routes).query, 'section=data');
-  equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados'), routes).replacePath, null);
-  equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados?source=pwa&section=profile'), routes).replacePath, '/ajustes/dados?source=pwa');
+  equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados'), routes).replacePath, '/ajustes/privacidade');
+  equal(routeFromLocation(new URL('https://aurora.local/ajustes/dados?source=pwa&section=profile'), routes).replacePath, '/ajustes/privacidade?source=pwa');
   equal(routeFromLocation(new URL('https://aurora.local/pages/inicio.html#main'), routes).replacePath, '/inicio#main');
   equal(routeFromLocation(new URL('https://aurora.local/#agua'), routes).replacePath, '/habitos');
-  equal(routeFromLocation(new URL('https://aurora.local/#config?section=data'), routes).replacePath, '/ajustes/dados');
-  equal(routeFromLocation(new URL('https://aurora.local/?source=pwa#config?section=data'), routes).replacePath, '/ajustes/dados?source=pwa');
-  equal(routeFromLocation(new URL('https://aurora.local/config?section=data'), routes).replacePath, '/ajustes/dados');
+  equal(routeFromLocation(new URL('https://aurora.local/#config?section=data'), routes).replacePath, '/ajustes/privacidade');
+  equal(routeFromLocation(new URL('https://aurora.local/?source=pwa#config?section=data'), routes).replacePath, '/ajustes/privacidade?source=pwa');
+  equal(routeFromLocation(new URL('https://aurora.local/config?section=data'), routes).replacePath, '/ajustes/privacidade');
   equal(routeFromLocation(new URL('https://aurora.local/perfil'), routes).replacePath, '/ajustes/perfil');
   equal(routeFromLocation(new URL('https://aurora.local/agua'), routes).route, 'habitos');
   equal(canonicalPublicPath(new URL('https://aurora.local/#inicio')), '/inicio');
-  equal(canonicalPublicPath(new URL('https://aurora.local/#config?section=data')), '/ajustes/dados');
+  equal(canonicalPublicPath(new URL('https://aurora.local/#config?section=data')), '/ajustes/privacidade');
   equal(canonicalPublicPath(new URL('https://aurora.local/#criar-conta?etapa=acesso')), '/criar-conta?etapa=acesso');
 });
 
@@ -2627,7 +2627,10 @@ test('aparência de perfil valida opções sem descartar preferências futuras',
   equal(invalid.avatarColor, PROFILE_APPEARANCE_DEFAULT.avatarColor);
   equal(invalid.greeting, PROFILE_APPEARANCE_DEFAULT.greeting);
   truthy(PROFILE_AVATARS.length >= 4);
-  truthy(PROFILE_AVATAR_COLORS.length >= 6);
+  // Toda cor do avatar precisa existir entre as cores da marca (senão a tela de Perfil quebra).
+  truthy(PROFILE_AVATAR_COLORS.every(([id]) => Object.hasOwn(PALETTES, id)));
+  equal(PROFILE_AVATAR_COLORS.length, Object.keys(PALETTES).length);
+  equal(normalizeProfileAppearance({ avatarColor: 'coral' }).avatarColor, 'blush');
   truthy(PROFILE_GREETING_STYLES.some(([id]) => id === 'dynamic'));
 });
 

@@ -49,7 +49,7 @@ const settingsView = readFileSync(
   new URL('../src/js/features/settings/view.js', import.meta.url),
   'utf8',
 );
-assert.match(settingsView, /Você não precisa passar por isso sozinho/);
+assert.match(settingsView, /Ninguém precisa passar por isso sem apoio/);
 assert.match(settingsView, /Falar com alguém agora/);
 assert.match(settingsView, /Se houver risco imediato/);
 assert.match(settingsView, /tel:188/);

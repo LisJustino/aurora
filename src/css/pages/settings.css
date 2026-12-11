@@ -1311,3 +1311,113 @@
 }
 
 .main[data-route="config"] .account-faq { margin-top: var(--space-3); }
+
+/* Ajustes em lista curta com busca (fase 2). No computador: lista ao lado da tela do item.
+   No celular: sem item escolhido, só a lista; com um item, só a tela dele e "Ajustes" para voltar. */
+.main[data-route="config"] .settings-layout .settings-nav-shell {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.main[data-route="config"] .settings-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--muted);
+}
+.main[data-route="config"] .settings-search:focus-within { border-color: var(--pd); outline: 3px solid color-mix(in srgb, var(--pd) 22%, transparent); }
+.main[data-route="config"] .settings-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+.main[data-route="config"] .settings-layout .settings-menu {
+  display: grid;
+  position: static;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.main[data-route="config"] .settings-layout .settings-link {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+.main[data-route="config"] .settings-link[hidden] { display: none; }
+.main[data-route="config"] .settings-link-chevron { color: var(--muted); }
+.main[data-route="config"] .settings-search-empty { margin: var(--space-2) var(--space-3); color: var(--muted); font-size: var(--text-sm); }
+.main[data-route="config"] .settings-back { display: none; }
+
+@media (width >= 900px) {
+  .main[data-route="config"] .settings-link-chevron { display: none; }
+  .main[data-route="config"] .settings-layout .settings-link { grid-template-columns: 28px minmax(0, 1fr); }
+}
+
+@media (width < 900px) {
+  .main[data-route="config"] .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .main[data-route="config"] .settings-layout.is-root .settings-content { display: none; }
+  .main[data-route="config"] .settings-layout.has-section .settings-nav-shell { display: none; }
+  .main[data-route="config"] .settings-layout .settings-menu {
+    padding: var(--space-1);
+    border: 1px solid var(--settings-edge);
+    border-radius: var(--r-card);
+    background: var(--surface-strong);
+  }
+  .main[data-route="config"] .settings-layout .settings-link {
+    min-height: 60px;
+    color: var(--ink);
+  }
+  .main[data-route="config"] .settings-layout .settings-link + .settings-link { border-top: 1px solid var(--line); border-radius: 0; }
+  .main[data-route="config"] .settings-layout .settings-link-copy small { display: block; color: var(--muted); }
+  .main[data-route="config"] .settings-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+    margin-bottom: var(--space-2);
+    color: var(--pd);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+  }
+}
+
+/* Ajuda */
+.help-how-list { display: grid; gap: var(--space-1); }
+.help-how-item { border-bottom: 1px solid var(--line); }
+.help-how-item summary {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+}
+.help-how-item summary::-webkit-details-marker { display: none; }
+.help-how-icon { color: var(--pd); display: inline-flex; }
+.help-how-item[open] .help-how-chevron { transform: rotate(180deg); }
+.help-how-item p { margin: 0 0 var(--space-3) 36px; color: var(--muted); max-width: 64ch; }
+.help-news-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.help-news-item { display: grid; gap: var(--space-1); }
+.help-news-item p { margin: 0; color: var(--muted); }
+.help-news-badge { justify-self: start; padding: 2px 10px; border-radius: 999px; background: var(--soft2, color-mix(in srgb, var(--pd) 12%, transparent)); color: var(--pd); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.main[data-route="config"] .settings-screen-title { display: none; }
+@media (width < 900px) {
+  /* Na tela de um item, o título grande é o nome dele; "Ajustes" vira o link de voltar. */
+  .main[data-route="config"]:has(.settings-layout.has-section) > .page-title { display: none; }
+  .main[data-route="config"] .settings-layout.has-section .settings-screen-title {
+    display: block;
+    margin: 0 0 var(--space-4);
+    font: 600 clamp(1.75rem, 7vw, 2.25rem)/1.1 var(--font-display);
+  }
+}

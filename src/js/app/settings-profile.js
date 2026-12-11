@@ -2,6 +2,8 @@ import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { renderFaqList, renderSuggestionForm } from '../features/footer/view.js';
 import { CONTACT_EMAIL } from '../features/footer/suggestions.js';
+import { getReleaseNotes } from '../features/release-notes.js';
+import { HOW_IT_WORKS } from '../features/settings/how-it-works.js';
 import {
   normalizeProfileAppearance,
   PROFILE_APPEARANCE_DEFAULT,
@@ -153,7 +155,7 @@ export function profileSettings(s) {
   </form>
   </div>`;
 }
-export function accountSettings(s) {
+export function accountSessionCard(s) {
   const email = accountSession?.user?.email || '';
   const activeAreas = Object.values(s.areas || {}).filter(Boolean).length;
   const offlinePending = Persist.offlineQueuedCount || (Persist.pendingSnapshot ? 1 : 0);
@@ -166,10 +168,9 @@ export function accountSettings(s) {
         ? 'Alterações aguardando conexão'
         : 'Sincronizando alterações…'
       : 'Tudo sincronizado';
-  return h`<div class="settings-account-list">
-    <section class="card settings-section-card account-session-card" aria-labelledby="account-session-title">
+  return h`<section class="card settings-section-card account-session-card" aria-labelledby="account-session-title">
       <div class="settings-section-heading"><div><h2
-        id="account-session-title">Conta e ajuda</h2><p
+        id="account-session-title">Sua conta</h2><p
         class="account-session-email">${
           email
             ? h`Conectada como <b>${email}</b>`
@@ -184,38 +185,68 @@ export function accountSettings(s) {
             : ''
         }
       </div>
+    </section>`;
+}
+
+export function dataExportCard() {
+  return h`<section class="card settings-section-card data-export-card" aria-labelledby="data-export-title">
+    <div class="settings-section-heading has-action"><div><h2 id="data-export-title">Baixar meus dados</h2><p>Uma cópia de tudo o que está na sua conta, para guardar onde quiser.</p></div><button
+      type="button" class="btn" data-action="export">${icon('download', 16)}Baixar cópia</button></div>
+  </section>`;
+}
+
+export function accountDeleteCard() {
+  if (ui.demo) return '';
+  return h`<section class="card settings-section-card account-delete-card danger-zone" aria-labelledby="account-delete-title">
+    <div class="settings-section-heading account-delete-heading"><div><h2
+      id="account-delete-title">Excluir conta</h2><p>A exclusão apaga a conta e todos os dados e não pode ser desfeita.</p></div><button
+      type="button" class="btn danger" data-action="account-delete-open">Excluir conta</button></div>
+  </section>`;
+}
+
+// Ajuda: como funciona cada área, perguntas comuns, novidades, falar com o Aurora e documentos.
+export function helpSettings() {
+  const notes = getReleaseNotes();
+  const howItWorks = HOW_IT_WORKS.filter(({ area }) => !area || Boolean(S.settings.areas?.[area]));
+  return h`<div class="settings-account-list help-settings">
+    <section class="card settings-section-card help-how-card" aria-labelledby="help-how-title">
+      <div class="settings-section-heading"><div><h2 id="help-how-title">Como funciona</h2><p>Um texto curto para cada parte do Aurora.</p></div></div>
+      <div class="help-how-list">${howItWorks.map(
+        ({ title, text, ic }) => h`<details class="help-how-item"><summary><span class="help-how-icon"
+          aria-hidden="true">${icon(ic, 18)}</span><b>${title}</b>${icon('chevDown', 16, 'help-how-chevron')}</summary><p>${text}</p></details>`,
+      )}</div>
     </section>
+    <section class="card settings-section-card account-resources-card" aria-labelledby="help-faq-title">
+      <div class="settings-section-heading"><div><h2 id="help-faq-title">Perguntas comuns</h2></div></div>
+      ${raw(renderFaqList({ includeSuggestion: false }))}
+    </section>
+    ${
+      notes
+        ? h`<section class="card settings-section-card help-news-card" aria-labelledby="help-news-title">
+      <div class="settings-section-heading"><div><h2 id="help-news-title">Novidades</h2><p>${notes.dateLabel}. ${notes.intro}</p></div></div>
+      <ul class="help-news-list">${notes.items.map(
+        (item) =>
+          h`<li class="help-news-item"><span class="help-news-badge" data-tone="${item.tone}">${item.badge}</span><b>${item.title}</b><p>${item.description}</p></li>`,
+      )}</ul>
+    </section>`
+        : ''
+    }
     ${
       !ui.preview
         ? h`<section class="card settings-section-card account-feedback-card" aria-labelledby="account-feedback-title">
       <div class="settings-section-heading"><div><h2
-        id="account-feedback-title">Ajude a melhorar o Aurora</h2><p>Conte uma ideia, melhoria ou algo que não funcionou como esperado.</p></div></div>
+        id="account-feedback-title">Falar com o Aurora</h2><p>Conte uma ideia, uma dúvida ou algo que não funcionou. A mensagem chega direto para quem cuida do Aurora.</p></div></div>
       ${raw(renderSuggestionForm())}
     </section>`
         : ''
     }
-    <section class="card settings-section-card account-resources-card" aria-labelledby="account-resources-title">
-      <div class="settings-section-heading"><div><h2
-        id="account-resources-title">Ajuda e documentos</h2><p>Novidades, Termos de Uso, Política de Privacidade e contato com o Aurora.</p></div></div>
+    <section class="card settings-section-card help-docs-card" aria-labelledby="help-docs-title">
+      <div class="settings-section-heading"><div><h2 id="help-docs-title">Documentos</h2></div></div>
       <div class="row account-resource-actions"><button type="button" class="btn sm"
-        data-action="release-notes-open">${icon('sparkles', 15)}Novidades</button><button type="button" class="btn sm"
         data-legal-document="terms">Termos de Uso</button><button type="button" class="btn sm"
-        data-legal-document="privacy">Política de Privacidade</button><a class="btn sm"
-        href="mailto:${CONTACT_EMAIL}">Falar com o Aurora</a></div>
-      <details class="footer-faq account-faq" id="d-account-faq">
-        <summary>Perguntas frequentes <span aria-hidden="true">${icon('chevDown', 16)}</span></summary>
-        ${raw(renderFaqList({ includeSuggestion: ui.preview }))}
-      </details>
+        data-legal-document="privacy">Política de Privacidade</button><a class="btn sm ghost"
+        href="mailto:${CONTACT_EMAIL}">Escrever por e-mail</a></div>
     </section>
-    ${
-      ui.demo
-        ? ''
-        : h`<section class="card settings-section-card account-delete-card danger-zone" aria-labelledby="account-delete-title">
-      <div class="settings-section-heading account-delete-heading"><div><h2
-        id="account-delete-title">Excluir conta</h2><p>A exclusão apaga a conta e todos os dados e não pode ser desfeita.</p></div><button
-        type="button" class="btn danger" data-action="account-delete-open">Excluir conta</button></div>
-    </section>`
-    }
   </div>`;
 }
 export function profileDraftHasChanges(draft, profile, savedAppearance = PROFILE_APPEARANCE_DEFAULT) {

@@ -58,22 +58,27 @@ export const CATEGORY_ICON_LABELS = {
 export const SETTINGS_SECTION_PATHS = Object.freeze({
   profile: 'perfil',
   personalization: 'aparencia',
-  home: 'inicio',
-  'areas-navigation': 'areas',
-  data: 'dados',
+  home: 'areas',
   calendars: 'agendas',
+  data: 'privacidade',
+  help: 'ajuda',
   'mental-health': 'apoio',
-  account: 'conta',
 });
 
-export const SETTINGS_PATH_SECTIONS = Object.freeze(
-  Object.fromEntries(Object.entries(SETTINGS_SECTION_PATHS).map(([section, path]) => [path, section])),
-);
+// Endereços antigos continuam abrindo a tela certa.
+const LEGACY_SETTINGS_PATHS = Object.freeze({ inicio: 'home', dados: 'data', conta: 'profile' });
+
+export const SETTINGS_PATH_SECTIONS = Object.freeze({
+  ...LEGACY_SETTINGS_PATHS,
+  ...Object.fromEntries(Object.entries(SETTINGS_SECTION_PATHS).map(([section, path]) => [path, section])),
+});
 
 export const LEGACY_SETTINGS_SECTIONS = Object.freeze({
   appearance: 'personalization',
   preferences: 'personalization',
   calendar: 'personalization',
-  areas: 'areas-navigation',
-  navigation: 'areas-navigation',
+  areas: 'home',
+  navigation: 'home',
+  'areas-navigation': 'home',
+  account: 'profile',
 });

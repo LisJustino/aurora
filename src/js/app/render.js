@@ -762,7 +762,7 @@ export function onRoute() {
   const requestedSettingsTab = settingsTabId(new URLSearchParams(query).get('section'));
   ui.settingsMenuOpen = false;
   if (ui.route === 'config') {
-    ui.settingsTab = SETTINGS_SECTIONS.some(([id]) => id === requestedSettingsTab) ? requestedSettingsTab : 'profile';
+    ui.settingsTab = SETTINGS_SECTIONS.some(([id]) => id === requestedSettingsTab) ? requestedSettingsTab : '';
   }
   render();
   if (resolved.scrollTarget) requestAnimationFrame(() => focusRouteTarget(resolved.scrollTarget));

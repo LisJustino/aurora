@@ -16,7 +16,7 @@ import { initializeCustomSelects } from '../features/selects/custom-select.js';
 import { startPwaInstallPrompt } from '../services/pwa-install.js';
 import { signOutLocal } from '../services/account-client.js';
 import { isNativeApp } from '../utils/platform.js';
-import { confirmInDialog, dlgOpen, openProfileSetup, profileSetupComplete } from './dialogs.js';
+import { confirmInDialog, openProfileSetup, profileSetupComplete } from './dialogs.js';
 import { genRecurring, reconcileRecurringTransactions } from './finance-extras.js';
 import { tick } from './global-events.js';
 import { resetGoogleCalendarState, restoreGoogleCalendarAccounts } from './google-agenda.js';
@@ -169,7 +169,9 @@ export async function maybeOpenReleaseNotes() {
   if (!markReleaseNotesSeen(S.settings)) return;
   if (!saveSlicesWithRollback(['settings'], snapshot, false, 'a confirmação das novidades')) return;
   if (!(await Persist.flush())) return;
-  dlgOpen('release-notes');
+  // Novidades aparecem numa faixa pequena no Início, uma vez, com "Ver" e fechar.
+  ui.releaseStrip = true;
+  render();
 }
 
 const RETURN_TO_KEY = 'aurora:return-to';

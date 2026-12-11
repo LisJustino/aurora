@@ -227,6 +227,13 @@ export function shell(body) {
         role="status">${icon('alert', 18)}<span>Sem conexão com a internet. Alterações feitas offline não serão salvas; conecte-se e tente novamente.</span></div>`
           : ''
       }
+      ${
+        ui.releaseStrip && ui.route === 'inicio'
+          ? h`<aside class="release-strip" aria-label="Novidades">${icon('sparkles', 16)}<span>O Aurora tem novidades.</span><button
+        type="button" class="btn sm ghost" data-action="release-notes-open">Ver</button><button type="button"
+        class="ibtn release-strip-close" data-action="release-strip-dismiss" aria-label="Fechar aviso de novidades">${icon('close', 16)}</button></aside>`
+          : ''
+      }
       ${body}
       ${raw(renderLegalDialog())}
     </main>

@@ -404,8 +404,8 @@ export function dataSettings(p) {
         ${
           trashEntries.length
             ? h`<div class="settings-trash-bulk">
-              <button type="button" class="btn sm" data-action="trash-restore-all" ${filteredEntries.length ? '' : raw('disabled')}>${icon('undo', 15)}${isFiltered ? 'Restaurar filtrados' : 'Restaurar tudo'}</button>
-              <button type="button" class="btn sm danger-outline" data-action="trash-empty" ${filteredEntries.length ? '' : raw('disabled')}>${icon('trash', 15)}${isFiltered ? 'Excluir filtrados' : 'Esvaziar lixeira'}</button>
+              <button type="button" class="btn sm" data-action="trash-restore-all" ${filteredEntries.length ? '' : raw('disabled')}>${icon('undo', 15)}${isFiltered ? 'Restaurar os filtrados' : 'Restaurar tudo'}</button>
+              <button type="button" class="btn sm danger-outline" data-action="trash-empty" ${filteredEntries.length ? '' : raw('disabled')}>${icon('trash', 15)}${isFiltered ? 'Apagar os filtrados' : 'Esvaziar a lixeira'}</button>
             </div>`
             : ''
         }
@@ -414,7 +414,7 @@ export function dataSettings(p) {
         trashEntries.length
           ? h`<div class="settings-trash-toolbar">
             ${
-              visibleCategories.length > 2
+              visibleCategories.length > 1
                 ? h`<div class="settings-trash-filters" role="group" aria-label="Filtrar lixeira por área">${visibleCategories.map(
                     (category) => {
                       const count = category.id === 'all' ? trashEntries.length : categoryCounts.get(category.id) || 0;

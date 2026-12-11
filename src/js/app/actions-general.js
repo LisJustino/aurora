@@ -120,7 +120,12 @@ export const GENERAL_ACTIONS = {
       document.querySelector(`.area-guide-tab[data-area-guide="${route}"]`)?.focus({ preventScroll: true });
     });
   },
+  'release-strip-dismiss': () => {
+    ui.releaseStrip = false;
+    render();
+  },
   'release-notes-open': () => {
+    ui.releaseStrip = false;
     dlgOpen('release-notes');
   },
   'first-steps-dismiss': async () => {
@@ -326,11 +331,11 @@ export const GENERAL_ACTIONS = {
       return requestActionConfirmation(
         'trash-empty',
         {},
-        isFiltered ? 'Excluir itens filtrados?' : 'Esvaziar lixeira?',
+        isFiltered ? 'Apagar os itens filtrados?' : 'Esvaziar a lixeira?',
         isFiltered
-          ? `${filtered.length} ${filtered.length === 1 ? 'item exibido será apagado' : 'itens exibidos serão apagados'} permanentemente e não poderão ser recuperados.`
-          : `Todos os ${active.length} ${active.length === 1 ? 'item da lixeira serão apagados' : 'itens da lixeira serão apagados'} permanentemente e não poderão ser recuperados.`,
-        isFiltered ? 'Excluir filtrados' : 'Esvaziar lixeira',
+          ? `${filtered.length === 1 ? 'O item exibido será apagado' : `Os ${filtered.length} itens exibidos serão apagados`} para sempre. Não dá para recuperar depois.`
+          : `${active.length === 1 ? 'O item da lixeira será apagado' : `Os ${active.length} itens da lixeira serão apagados`} para sempre. Não dá para recuperar depois.`,
+        isFiltered ? 'Apagar os filtrados' : 'Esvaziar a lixeira',
       );
     }
     const removed = emptyTrashEntries(isFiltered ? filtered.map((entry) => entry.id) : null);

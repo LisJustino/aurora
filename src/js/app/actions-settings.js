@@ -73,18 +73,6 @@ export const SETTINGS_ACTIONS = {
     if (next) vibrateFeedback('light');
     if (el.id) document.getElementById(el.id)?.focus({ preventScroll: true });
   },
-  'settings-menu-toggle': () => {
-    ui.settingsMenuOpen = !ui.settingsMenuOpen;
-    render();
-    requestAnimationFrame(() => {
-      if (ui.settingsMenuOpen) {
-        const current = $('.settings-menu .settings-link[aria-current="page"]') || $('.settings-menu .settings-link');
-        current?.focus({ preventScroll: true });
-      } else {
-        $('.settings-mobile-trigger')?.focus({ preventScroll: true });
-      }
-    });
-  },
   'settings-section': (el, event) => {
     const tab = el.dataset.settingsTab;
     if (!SETTINGS_SECTIONS.some(([id]) => id === tab)) return;
@@ -100,12 +88,29 @@ export const SETTINGS_ACTIONS = {
     const resolved = routeFromLocation(url, new Set(Object.keys(ROUTES)));
     setActiveRouteLocationKey(`${resolved.route}?${resolved.query}`);
     render();
-    if (window.matchMedia('(max-width: 700px)').matches) {
-      $('.settings-mobile-trigger')?.focus({ preventScroll: true });
+    if (window.matchMedia('(width < 900px)').matches) {
+      // No celular a tela do item substitui a lista: começa do topo, com o foco no "voltar".
+      window.scrollTo({ top: 0 });
+      $('.settings-back')?.focus({ preventScroll: true });
     } else {
       const selectedTab = $(`.settings-menu [data-settings-tab="${tab}"]`);
       selectedTab?.focus({ preventScroll: true });
     }
+  },
+  // Volta para a lista dos Ajustes.
+  'settings-back': (el, event) => {
+    event?.preventDefault();
+    const previousTab = ui.settingsTab;
+    ui.settingsTab = '';
+    const url = new URL(routePathFor('config'), location.origin);
+    new URL(location.href).searchParams.forEach((value, key) => {
+      if (key !== 'section' && key !== 'weight' && key !== 'tela') url.searchParams.append(key, value);
+    });
+    history.pushState(null, '', `${url.pathname}${url.search}`);
+    setActiveRouteLocationKey(`config?${url.search.slice(1)}`);
+    render();
+    window.scrollTo({ top: 0 });
+    ($(`.settings-menu [data-settings-tab="${previousTab}"]`) || $('#settings-search'))?.focus({ preventScroll: true });
   },
   'menu-move': (el) => {
     const direction = Number(el.dataset.direction);

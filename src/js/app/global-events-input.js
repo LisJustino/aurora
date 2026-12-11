@@ -27,6 +27,8 @@ import { render } from './render.js';
 import { firstName, profileDraftFromSettings, profileDraftHasChanges, trashResultsHtml } from './settings.js';
 import { areaOn, money, profileGreeting } from './shell.js';
 import { capturePreviewSentence } from '../features/capture/examples.js';
+import { settingsSectionMatches } from '../features/settings/view.js';
+import { SETTINGS_SECTIONS } from './settings.js';
 import { ui, S, scheduleProfileAutosave, categoryMatch } from './state.js';
 
 export function registerInputEvents() {
@@ -383,6 +385,28 @@ export function registerInputEvents() {
     if (el.dataset.input === 'annual-ideas-search') {
       ui.annualIdeaQuery = el.value;
       updateAnnualIdeaFilters();
+    }
+    if (el.dataset.input === 'settings-search') {
+      // Filtra a lista sem redesenhar a tela, para o foco continuar no campo.
+      ui.settingsQuery = el.value;
+      let shown = 0;
+      document.querySelectorAll('.settings-menu .settings-link').forEach((link) => {
+        const section = SETTINGS_SECTIONS.find(([id]) => id === link.dataset.settingsTab);
+        const match = Boolean(section) && settingsSectionMatches(section, el.value);
+        link.hidden = !match;
+        if (match) shown += 1;
+      });
+      const menu = $('#settings-menu');
+      let empty = menu?.querySelector('.settings-search-empty');
+      if (menu && !shown && !empty) {
+        empty = document.createElement('p');
+        empty.className = 'settings-search-empty';
+        menu.append(empty);
+      }
+      if (empty) {
+        empty.hidden = shown > 0;
+        empty.textContent = `Nada com “${el.value.trim()}”. Tente outra palavra, como tema, lixeira ou agenda.`;
+      }
     }
     if (el.dataset.input === 'trash-search') {
       ui.trashQuery = el.value;
