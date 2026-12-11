@@ -1,7 +1,7 @@
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { brl } from '../../utils/currency.js';
-import { clockLabel, skyArtSvg, skyForHour } from '../../utils/sky.js';
+import { dayDiff, fullDayLabel, today } from '../../utils/dates.js';
 import { halfSun } from '../../utils/half-sun.js';
 import { CHECKIN_ENERGY, CHECKIN_TIME } from './home-today.js';
 import { DIARY_MOODS, DIARY_TEXT_MAX } from './diary.js';
@@ -22,9 +22,7 @@ export function renderHomeView(model, renderers) {
     overdue,
     dueToday,
     completed,
-    nextTask,
     emptyWorkspace,
-    openCompleted,
     optionalAreas,
     showHomeBlock,
     homeBlockOrder,
@@ -40,26 +38,24 @@ export function renderHomeView(model, renderers) {
     essentials = [],
     diary = null,
   } = model;
-  const { empty, homeFirstSteps, homeHabitCheckins, profileAvatarMarkup, sampleBanner, calendarEventsList, taskRow } =
-    renderers;
+  const {
+    empty,
+    homeFirstSteps,
+    homeHabitCheckins,
+    profileAvatarMarkup,
+    sampleBanner,
+    calendarEventsList,
+    taskRow,
+    accountMenu = '',
+  } = renderers;
   const nextTaskInJourney = daySummary.tasks.next;
-  const journeyAction = nextTaskInJourney
-    ? h`<button type="button" class="home-journey-action${overdue.some((task) => task.id === nextTaskInJourney.id) ? ' is-overdue' : ''}" data-action="edit-task"
-      data-id="${nextTaskInJourney.id}" aria-label="Próxima tarefa: ${nextTaskInJourney.title}">
-      <span><small>${overdue.some((task) => task.id === nextTaskInJourney.id) ? 'Atrasada' : 'Próxima tarefa'}</small>
-      <b>${nextTaskInJourney.title}</b></span>${icon('chevRight', 18)}</button>`
+  const overdueIds = new Set(overdue.map((task) => task.id));
+  // A próxima tarefa fica dentro do cartão do sol, com o botão "Feito" (como na tela de exemplo).
+  const nextRow = nextTaskInJourney
+    ? homeNextRow(nextTaskInJourney, overdueIds.has(nextTaskInJourney.id))
     : pendingCalendarEvents[0]
-      ? h`<a class="home-journey-action" href="/planejar"
-        aria-label="Próximo compromisso: ${pendingCalendarEvents[0].title}">
-        <span><small>Próximo compromisso</small><b>${pendingCalendarEvents[0].title}</b></span>
-        ${icon('chevRight', 18)}</a>`
-      : '';
-  const journey =
-    // O resumo do dia já está no céu; aqui fica só o passo seguinte, quando existe um.
-    showHomeBlock('today') && journeyAction
-      ? h`<section class="home-journey" aria-labelledby="home-journey-title">
-      <h2 id="home-journey-title">Seu dia em movimento</h2>${journeyAction}
-    </section>`
+      ? h`<a class="home-next" href="/planejar" aria-label="Próximo compromisso: ${pendingCalendarEvents[0].title}"><span
+        class="home-dot" style="--dot:var(--area-plan)">${icon('calendar', 18)}</span><span class="home-next-copy"><b>${pendingCalendarEvents[0].title}</b><small>Próximo compromisso</small></span></a>`
       : '';
 
   const primaryBlocks = {
@@ -101,48 +97,24 @@ export function renderHomeView(model, renderers) {
     areas: showHomeBlock('areas') && areaSuns.length ? homeAreaSunsStrip(areaSuns) : '',
     today: showHomeBlock('today')
       ? h`<div class="home-today-block">
-          ${journey}
-          <section class="home-today-card" aria-labelledby="th"><div class="head"><div><h2 id="th"
-            class="type-editorial-title">${night && overdue.length + dueToday.length ? 'Ficou aberto' : 'Hoje'}</h2></div>${
-              night && overdue.length + dueToday.length
-                ? h`<button type="button" class="btn sm" data-action="tasks-move-open-tomorrow">${icon('chevRight', 16)}Passar para amanhã</button>`
-                : ''
-            }</div>
+          <div class="screen-sec"><h2 id="th">${night && overdue.length + dueToday.length ? 'Ficou aberto' : 'Hoje'}</h2>${
+            night && overdue.length + dueToday.length
+              ? h`<button type="button" class="screen-sec-link" data-action="tasks-move-open-tomorrow">Passar para amanhã</button>`
+              : h`<a class="screen-sec-link" href="/planejar">Ver tudo</a>`
+          }</div>
+          <section class="card home-today-card" aria-labelledby="th">
             ${
               tt.length || calendarEvents.length
-                ? h`<div class="home-task-groups">
-              ${
-                overdue.length
-                  ? h`<section class="home-task-group is-overdue"
-                aria-label="Tarefas atrasadas"><h3>${icon('alert', 15)}Atrasadas <span>${overdue.length}</span></h3><ul
-                class="list">${overdue.map((task) => taskRow(task, false, task.id === nextTask?.id))}</ul></section>`
-                  : ''
-              }
-              ${
-                dueToday.length
-                  ? h`<section class="home-task-group"
-                aria-label="Tarefas para hoje"><h3>${icon('calendarCheck', 15)}Para hoje <span>${dueToday.length}</span></h3><ul
-                class="list">${dueToday.map((task) => taskRow(task, false, task.id === nextTask?.id))}</ul></section>`
-                  : ''
-              }
-              ${
-                calendarEvents.length
-                  ? h`<section class="home-task-group" aria-label="Eventos da agenda Google">
+                ? h`<ul class="home-rows">${[...overdue, ...dueToday].map((task) =>
+                    homeTaskRow(task, overdueIds.has(task.id)),
+                  )}${completed.map((task) => homeTaskRow(task, false))}</ul>${
+                    calendarEvents.length
+                      ? h`<section class="home-task-group" aria-label="Eventos da agenda Google">
                 <h3>${icon('calendar', 15)}Agenda Google <span>${pendingCalendarEvents.length}</span></h3>
                 ${calendarEventsList(calendarEvents)}
               </section>`
-                  : ''
-              }
-              ${
-                completed.length
-                  ? h`<details class="home-completed"
-                id="d-home-completed" ${openCompleted ? raw('open') : ''}><summary>${icon('check', 15)}Concluídas hoje <span
-                class="home-completed-count">${completed.length}</span><span class="home-disclosure-indicator"
-                aria-hidden="true">${icon('chevDown', 16)}</span></summary><ul
-                class="list">${completed.map(taskRow)}</ul></details>`
-                  : ''
-              }
-            </div>`
+                      : ''
+                  }`
                 : empty(
                     emptyWorkspace ? 'Seu Início começa aqui' : 'Seu dia está aberto',
                     emptyWorkspace
@@ -165,38 +137,38 @@ export function renderHomeView(model, renderers) {
     (id) => primaryBlocks[id] || '',
   );
 
+  const hour = new Date().getHours();
+  // O sol acompanha a hora: terracota de manhã, cacau à tarde e à noite.
+  const sunColor = hour < 12 ? 'var(--home-sun-morning, #c96f58)' : 'var(--home-sun-day, #7e4c38)';
   return h`
-    <header class="home-head is-day-sky" aria-labelledby="hi"><div class="home-sky" aria-hidden="true">${raw(
-      skyArtSvg(skyForHour(new Date().getHours()), 'home'),
-    )}</div><div class="home-head-inner"><p class="home-head-clock">${clockLabel()}</p><div
-      class="home-greeting">${profileAvatarMarkup(profileAppearance, 'home-profile-avatar')}<h1 id="hi"
-      class="type-editorial-display">${greeting}${
+    <header class="screen-head home-head" aria-labelledby="hi"><div class="page-title-copy"><p
+      class="screen-kicker">${dateLabel}</p><h1 id="hi" class="screen-title">${greeting}${
         name
           ? h`, <span
       class="proper-name">${name}</span>`
           : ''
-      }<i>.</i></h1><div class="home-head-controls"><span class="date home-head-date">${dateLabel}</span></div></div><div
-      class="home-head-meta">${lead ? h`<p class="lead home-head-line">${lead}</p>` : ''}${
-        // O dia aparece como o meio sol sobre o horizonte, a mesma forma da logo: tarefas e hábitos juntos.
-        daySun
-          ? h`<div class="home-day-sun${daySun.complete ? ' is-complete' : ''}">${halfSun({
-              value: daySun.done,
-              total: daySun.total,
-              size: 'md',
-              big: daySun.big,
-              small: daySun.small,
-              label: daySun.label,
-              className: 'home-head-sun',
-            })}<p class="home-day-sun-detail" role="status">${daySun.detail}</p>${
-              celebrate ? raw(dayPetals()) : ''
-            }</div>`
+      }.</h1></div>${accountMenu ? raw(accountMenu) : profileAvatarMarkup(profileAppearance, 'home-profile-avatar')}</header>
+    ${
+      // O dia aparece como o meio sol sobre o horizonte, a mesma forma da logo: tarefas e hábitos juntos.
+      daySun
+        ? h`<section class="card home-sun-card${daySun.complete ? ' is-complete' : ''}" aria-label="Seu dia"><div
+          class="home-day-sun">${halfSun({
+            value: daySun.done,
+            total: daySun.total,
+            size: 'lg',
+            big: String(daySun.done),
+            unit: ` de ${daySun.total}`,
+            small: daySun.detail,
+            label: daySun.label,
+            color: sunColor,
+            className: 'home-head-sun',
+          })}${celebrate ? raw(dayPetals()) : ''}</div>${nextRow}</section>`
+        : nextRow
+          ? h`<section class="card home-sun-card" aria-label="Seu dia">${nextRow}</section>`
           : ''
-      }</div>${
-        homeMessage
-          ? h`<p
-      class="home-personal-message">${homeMessage}</p>`
-          : ''
-      }</div></header>
+    }${lead && !daySun ? h`<p class="home-head-line">${lead}</p>` : ''}${
+      homeMessage ? h`<p class="home-personal-message">${homeMessage}</p>` : ''
+    }
     ${homeFirstSteps()}
     ${sampleBanner()}
     <div class="home-dashboard no-optional-areas">
@@ -245,7 +217,7 @@ function homeAreaSunsStrip(suns) {
       h`<a class="home-area-sun" href="${sun.href}" data-area="${sun.id}">${halfSun({
         value: sun.value,
         total: sun.total,
-        size: 'sm',
+        size: 'lg',
         big: sun.big,
         small: sun.small || '',
         label: sun.label,
@@ -344,4 +316,51 @@ function homeDiary({ entry, revealed, prompt, hasHistory }) {
           </div>`
     }
   </section>`;
+}
+
+// "Atrasada desde ontem", "Prioridade alta" ou nada; a hora vai à direita.
+function homeTaskSub(task, isOverdue) {
+  if (task.done) return '';
+  if (isOverdue) {
+    if (!task.dueDate) return 'Atrasada';
+    const days = -dayDiff(task.dueDate, today());
+    if (days === 1) return 'Atrasada desde ontem';
+    return `Atrasada desde ${fullDayLabel(task.dueDate, today()).split(', ')[1] || task.dueDate}`;
+  }
+  if (task.priority === 'high') return 'Prioridade alta';
+  return '';
+}
+function homeTaskTime(time) {
+  if (!time) return '';
+  const [hours, minutes] = String(time).split(':');
+  return minutes && minutes !== '00' ? `${Number(hours)}h${minutes}` : `${Number(hours)}h`;
+}
+
+// Linha simples do "Hoje": círculo de marcar, título, linha de apoio e hora à direita.
+function homeTaskRow(task, isOverdue) {
+  const sub = homeTaskSub(task, isOverdue);
+  const tone = task.done ? 'done' : isOverdue || task.priority === 'high' ? 'bad' : 'plan';
+  return h`<li class="task home-row is-${tone}${task.done ? ' done' : ''}" data-k="${task.id}"><button type="button"
+    class="home-check" role="checkbox" aria-checked="${String(Boolean(task.done))}"
+    aria-label="${task.done ? 'Desmarcar' : 'Concluir'}: ${task.title}" data-action="toggle" data-id="${task.id}">${
+      task.done ? icon('check', 14) : ''
+    }</button><button type="button" class="home-row-body" data-action="edit-task" data-id="${task.id}"><span
+    class="home-row-title">${task.title}</span>${sub ? h`<span class="home-row-sub">${sub}</span>` : ''}</button>${
+      task.time ? h`<span class="home-row-time">${homeTaskTime(task.time)}</span>` : ''
+    }</li>`;
+}
+
+// Próxima tarefa dentro do cartão do sol: ícone na cor, título, quando é e o botão "Feito".
+function homeNextRow(task, isOverdue) {
+  const when = isOverdue
+    ? homeTaskSub(task, true)
+    : task.time
+      ? `Próxima, às ${homeTaskTime(task.time)}`
+      : 'Próxima tarefa';
+  return h`<div class="home-next${isOverdue ? ' is-overdue' : ''}"><span class="home-dot" aria-hidden="true">${icon(
+    'calendarCheck',
+    18,
+  )}</span><button type="button" class="home-next-copy" data-action="edit-task" data-id="${task.id}"
+    aria-label="Próxima tarefa: ${task.title}"><b>${task.title}</b><small>${when}</small></button><button type="button"
+    class="home-next-done" data-action="toggle" data-id="${task.id}" aria-label="Concluir: ${task.title}">Feito</button></div>`;
 }

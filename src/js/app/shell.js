@@ -2,7 +2,7 @@ import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { brandMarkSvg } from '../utils/brand-mark.js';
 import { brl as formatBRL } from '../utils/currency.js';
-import { MESES_L, addDays, today } from '../utils/dates.js';
+import { MESES_L, addDays, fullDayLabel, today } from '../utils/dates.js';
 import { reviewHighlights } from '../features/planning/review-highlights.js';
 import { renderWeekSuns, weekRangeLabel, weekStripDays } from '../features/planning/week-strip.js';
 import { emptyState } from '../utils/empty-state.js';
@@ -180,21 +180,7 @@ export function shell(body) {
         : ''
     }
   </div>`;
-  const headerAccountMenu = h`<details class="header-account-control">
-    <summary class="iconbtn header-account-trigger" aria-label="Perfil e conta"
-      title="Perfil e conta">${profileAvatarMarkup(accountAppearance, 'profile-menu-avatar', 20)}</summary>
-    <div class="header-account-panel" role="group" aria-label="Perfil e conta">
-      <button class="profile-menu-item" type="button" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
-      <a class="profile-menu-item"
-        href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
-      ${
-        accountSession?.user && !ui.preview
-          ? h`<button class="profile-menu-item profile-menu-signout" type="button"
-        data-account-signout><span>Sair da conta</span></button>`
-          : ''
-      }
-    </div>
-  </details>`;
+  const headerAccountMenu = accountMenuControl();
   const navLinks = menuItems.map(navLink);
   const navItems = h`${navLinks}${profileMenu}${
     !hasActiveArea
@@ -342,6 +328,27 @@ export function weeklyReviewView() {
   );
 }
 
+// Menu do avatar (buscar, perfil e ajustes, sair). No celular ele fica no cabeçalho do Início;
+// no computador, na barra do topo.
+export function accountMenuControl(className = '') {
+  const accountAppearance = normalizeProfileAppearance(S.settings.prefs.profileAppearance);
+  return h`<details class="header-account-control${className ? ` ${className}` : ''}">
+    <summary class="iconbtn header-account-trigger" aria-label="Perfil e conta"
+      title="Perfil e conta">${profileAvatarMarkup(accountAppearance, 'profile-menu-avatar', 20)}</summary>
+    <div class="header-account-panel" role="group" aria-label="Perfil e conta">
+      <button class="profile-menu-item" type="button" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
+      <a class="profile-menu-item"
+        href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
+      ${
+        accountSession?.user && !ui.preview
+          ? h`<button class="profile-menu-item profile-menu-signout" type="button"
+        data-account-signout><span>Sair da conta</span></button>`
+          : ''
+      }
+    </div>
+  </details>`;
+}
+
 export function profileGreeting() {
   return timeBasedGreeting();
 }
@@ -353,21 +360,28 @@ export function profileAvatarMarkup(appearance, className = 'profile-greeting-av
     : icon(profileAppearance.avatar, iconSize);
   return h`<span class="${className}" style="--profile-avatar-color:${color}" aria-hidden="true">${content}</span>`;
 }
-const PAGE_CONTEXT = {
-  Planejar: ['Tarefas e prazos', 'Tarefas, listas, plano anual, calendário e revisão.'],
-  Finanças: ['Contas e lançamentos', 'Contas, lançamentos, orçamentos e metas.'],
-  Ciclo: ['Ciclo menstrual', 'Períodos, sintomas e estimativas em um só lugar.'],
-  Hábitos: ['Registro de hábitos', 'Rotina diária, hidratação e histórico semanal.'],
-  Ajustes: ['Perfil e preferências', 'Perfil, aparência, áreas e dados da sua conta.'],
+// Cabeçalho das telas como nas telas de exemplo: uma linha pequena em cima (o dia ou o mês),
+// o título grande e, à direita, só um botão-pílula.
+const PAGE_KICKER = {
+  Planejar: 'day',
+  Hábitos: 'day',
+  Finanças: 'month',
+  Ciclo: 'month',
 };
+function pageKicker(title) {
+  const kind = PAGE_KICKER[title];
+  if (kind === 'day') return fullDayLabel(today());
+  if (kind === 'month') {
+    const month = MESES_L[Number(today().slice(5, 7)) - 1] || '';
+    return month.charAt(0).toUpperCase() + month.slice(1);
+  }
+  return '';
+}
 export const pageTitle = (title, action = '') => {
-  const [eyebrow, description] = PAGE_CONTEXT[title] || [];
-  return h`<header class="page-title"><div class="page-title-copy">${
-    eyebrow
-      ? h`<span
-    class="page-title-eyebrow">${eyebrow}</span>`
-      : ''
-  }<h1>${title}</h1>${description ? h`<p>${description}</p>` : ''}</div>${action}</header>`;
+  const kicker = pageKicker(title);
+  return h`<header class="page-title screen-head"><div class="page-title-copy">${
+    kicker ? h`<p class="screen-kicker">${kicker}</p>` : ''
+  }<h1 class="screen-title">${title}</h1></div>${action}</header>`;
 };
 export const empty = (title, text, action = '', iconName = 'inbox') =>
   h`<section class="empty" role="status" aria-live="polite" aria-label="${title}"><span class="eic"

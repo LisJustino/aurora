@@ -479,7 +479,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     taskRow: () => '',
   };
   const html = flatHtml(renderHomeView(model, renderers).s);
-  const todayIndex = html.indexOf('class="home-today-card"');
+  const todayIndex = html.indexOf('class="card home-today-card"');
   const habitsIndex = html.indexOf('HABITS');
   // O resumo só aparece quando o bloco Hoje está oculto, sem repetir os números dos sóis.
   const withoutToday = (blockId) => blockId !== 'today';
@@ -597,8 +597,10 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: journeyTask } },
     overdue: [journeyTask],
   }, renderers).s);
-  if (!journeyHtml.includes('aria-labelledby="home-journey-title"')
-    || !journeyHtml.includes('id="home-journey-title">Seu dia em movimento</h2>')
+  // A próxima tarefa fica dentro do cartão do sol, com "Feito" (sai o bloco "Seu dia em movimento").
+  if (journeyHtml.includes('Seu dia em movimento')
+    || !journeyHtml.includes('class="home-next is-overdue"')
+    || !journeyHtml.includes('class="home-next-done" data-action="toggle"')
     || !journeyHtml.includes('data-action="edit-task"')
     || !journeyHtml.includes('data-id="journey-task"')
     || !journeyHtml.includes('Marcar consulta de rotina')
@@ -611,7 +613,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: null } },
     pendingCalendarEvents: [{ title: 'Consulta de rotina' }],
   }, renderers).s);
-  if (!eventJourneyHtml.includes('class="home-journey-action" href="/planejar"')
+  if (!eventJourneyHtml.includes('class="home-next" href="/planejar"')
     || !eventJourneyHtml.includes('Consulta de rotina')) {
     throw new Error('Sem tarefa, a jornada deve usar somente o primeiro compromisso pendente.');
   }
@@ -622,8 +624,7 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     pendingCalendarEvents: [],
     inbox: [{ id: 'inbox-task', title: 'Tarefa sem prazo' }],
   }, renderers).s;
-  if (noJourneyActionHtml.includes('class="home-journey"')
-    || noJourneyActionHtml.includes('class="home-journey-action"')
+  if (noJourneyActionHtml.includes('class="home-next')
     || noJourneyActionHtml.includes('Tarefa sem prazo')) {
     throw new Error('A jornada não deve inventar um próximo passo a partir de tarefas sem prazo.');
   }
@@ -646,8 +647,8 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     overdue: [journeyTask],
     showHomeBlock: (blockId) => blockId !== 'today',
   }, renderers).s;
-  if (hiddenJourneyHtml.includes('class="home-journey"')) {
-    throw new Error('A jornada deve respeitar a visibilidade do bloco Hoje.');
+  if (!hiddenJourneyHtml.includes('class="home-next is-overdue"')) {
+    throw new Error('A próxima tarefa fica no cartão do sol mesmo com o bloco Hoje oculto.');
   }
   if (emptyArgs?.[0] !== 'Seu Início começa aqui'
     || emptyArgs[2] !== ''
@@ -1658,7 +1659,7 @@ test('descarta opções de menu removidas ao normalizar preferências antigas', 
   truthy(isValidMenuOrder(oldOrder));
   truthy(isValidVisibleMenuItems(oldVisibleItems));
   equal(normalizeMenuOrder(oldOrder).join(','), 'inicio,planejar,financas,agua,ciclo,habitos');
-  equal(normalizeVisibleMenuItems(oldVisibleItems).join(','), 'financas,ciclo,habitos,agua');
+  equal(normalizeVisibleMenuItems(oldVisibleItems).join(','), 'financas,habitos,ciclo,agua');
   falsy(isValidMenuOrder([...oldOrder, 'retired']));
   falsy(isValidVisibleMenuItems([...oldVisibleItems, 'retired']));
 });

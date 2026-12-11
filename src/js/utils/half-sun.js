@@ -33,6 +33,7 @@ const round = (number) => Math.round(number * 100) / 100;
  * @param {'lg'|'md'|'sm'} [options.size]
  * @param {string} [options.big] Texto grande no centro.
  * @param {string} [options.small] Texto pequeno embaixo do grande.
+ * @param {string} [options.unit] Complemento menor ao lado do número grande (ex.: " de 3").
  * @param {string} [options.className]
  */
 export function halfSun({
@@ -43,6 +44,7 @@ export function halfSun({
   size = 'lg',
   big = '',
   small = '',
+  unit = '',
   className = '',
 }) {
   const { stroke } = SIZES[size] || SIZES.lg;
@@ -64,6 +66,6 @@ export function halfSun({
       <circle class="half-sun-dot" cx="${round(x)}" cy="${round(y)}" r="${stroke / 2 + 1}"/>
       <path class="half-sun-horizon" d="M2 ${cy + 10}H218"/>
     </svg>
-    ${big || small ? h`<figcaption class="half-sun-center" aria-hidden="true">${big ? h`<b>${big}</b>` : ''}${small ? h`<span>${small}</span>` : ''}</figcaption>` : ''}
+    ${big || small ? h`<figcaption class="half-sun-center" aria-hidden="true">${big ? h`<b>${big}${unit ? h`<small>${unit}</small>` : ''}</b>` : ''}${small ? h`<span>${small}</span>` : ''}</figcaption>` : ''}
   </figure>`;
 }

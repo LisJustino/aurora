@@ -55,6 +55,36 @@ export function loadSample() {
   if (S.settings.prefs.sample) removeSampleData();
   const t = today(),
     sm = { sample: true };
+  // Três hábitos de exemplo, com a semana em andamento (como na tela de exemplo de Hábitos).
+  const pastDays = (count, skip = []) =>
+    Array.from({ length: count }, (_, index) => addDays(t, -index - 1)).filter((_, index) => !skip.includes(index));
+  const habitBase = { days: [0, 1, 2, 3, 4, 5, 6], status: 'active', createdAt: Date.now() - 30 * 86400000, ...sm };
+  S.habits.push(
+    {
+      ...habitBase,
+      id: newId(),
+      name: 'Ler 10 minutos',
+      icon: 'book',
+      color: '#5e7a45',
+      completions: [t, ...pastDays(9)],
+    },
+    {
+      ...habitBase,
+      id: newId(),
+      name: 'Caminhar',
+      icon: 'activity',
+      color: '#c96f4a',
+      completions: [t, ...pastDays(6, [2])],
+    },
+    {
+      ...habitBase,
+      id: newId(),
+      name: 'Dormir antes das 23h',
+      icon: 'moon',
+      color: '#8a6aa8',
+      completions: pastDays(5, [1, 3]),
+    },
+  );
   S.tasks.push(
     mkTask({ title: 'Revisar orçamento mensal', dueDate: t, priority: 'high', ...sm }),
     mkTask({ title: 'Organizar documentos', dueDate: addDays(t, 2), ...sm }),
@@ -175,6 +205,7 @@ function removeSampleData() {
     goals: keepNonSample(S.finance.goals || []),
     recurring: (S.finance.recurring || []).filter((r) => accs.some((a) => a.id === r.accountId)),
   };
+  S.habits = keepNonSample(S.habits);
   S.cycle = keepNonSample(S.cycle);
   S.cycleLog = Object.fromEntries(Object.entries(S.cycleLog).filter(([, l]) => !l.sample));
   S.weight = keepNonSample(S.weight);

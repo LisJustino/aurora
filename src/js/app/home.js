@@ -1,6 +1,6 @@
 import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { addDays, longDate, pk, today } from '../utils/dates.js';
+import { addDays, fullDayLabel, pk, today } from '../utils/dates.js';
 import { routePathFor } from '../core/router.js';
 import { dailyBudgetRoom, netAccountBalance } from '../features/finance/calculations.js';
 import { monthBudgetProgress } from '../features/planning/week-finance.js';
@@ -43,7 +43,7 @@ import { AREAS, plural } from './core.js';
 import { UPCOMING_WINDOW_DAYS, upcomingDueItems } from './finance-view.js';
 import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { taskRow } from './render.js';
-import { areaOn, cap, empty, profileAvatarMarkup, profileGreeting } from './shell.js';
+import { accountMenuControl, areaOn, empty, profileAvatarMarkup, profileGreeting } from './shell.js';
 import { accountSession, plannedTasks, S, settingsView, ui } from './state.js';
 
 // Páginas: Início, Planejar, Foco
@@ -357,7 +357,7 @@ export function viewInicio() {
       name,
       profileAppearance,
       greeting,
-      dateLabel: cap(longDate(today())),
+      dateLabel: fullDayLabel(today()),
       daySummary,
       calendarEvents,
       pendingCalendarEvents,
@@ -401,6 +401,7 @@ export function viewInicio() {
       profileAvatarMarkup,
       sampleBanner,
       taskRow,
+      accountMenu: accountMenuControl('home-account-menu').s,
     },
   );
 }
