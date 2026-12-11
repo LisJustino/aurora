@@ -86,6 +86,11 @@ export const HABIT_ACTIONS = {
     }
   },
   'habitbulk-apply': () => applyBulkHabits(),
+  'water-other': () => {
+    ui.waterOther = !ui.waterOther;
+    render();
+    if (ui.waterOther) requestAnimationFrame(() => document.querySelector('.water-card-other input')?.focus());
+  },
   'water-quick': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
     if (!habit || !isWaterHabit(habit) || habit.status !== 'active') {

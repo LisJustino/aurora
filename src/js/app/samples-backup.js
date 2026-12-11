@@ -63,6 +63,15 @@ export function loadSample() {
     {
       ...habitBase,
       id: newId(),
+      name: 'Beber água',
+      icon: 'droplet',
+      color: '#3f7fa0',
+      tracking: 'water',
+      completions: pastDays(4),
+    },
+    {
+      ...habitBase,
+      id: newId(),
       name: 'Ler 10 minutos',
       icon: 'book',
       color: '#5e7a45',

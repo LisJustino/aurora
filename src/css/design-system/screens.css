@@ -542,10 +542,10 @@
   .home-head .home-account-menu {
     display: none;
   }
-  .main[data-route="inicio"] {
+  .main:is([data-route="inicio"], [data-route="habitos"]) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .main[data-route="inicio"] > :not(.dlg) {
+  .main:is([data-route="inicio"], [data-route="habitos"]) > :not(.dlg) {
     grid-column: 1 / -1;
     justify-self: center;
     width: 100%;
@@ -559,4 +559,281 @@
   .main[data-route="inicio"] .home-primary > * + * {
     margin-top: 14px;
   }
+}
+
+/* ---------- Peças extras comuns ---------- */
+.screen-sec-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+/* Frase que interpreta o dado: faixa clara na cor da área, ícone e o número em negrito. */
+.screen-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tint-ink, var(--screen-cacau)) 12%, var(--surface));
+  color: var(--tint-ink, var(--screen-cacau));
+  font-size: 0.90625rem;
+  line-height: 1.4;
+}
+.screen-insight b {
+  font-weight: 700;
+}
+.screen-insight .ic {
+  flex: none;
+  margin-top: 1px;
+}
+.screen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(46 26 19 / 8%);
+  cursor: pointer;
+}
+.screen-pill:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Hábitos ---------- */
+.screen-head .habit-new-pill .ic {
+  color: var(--area-habits);
+}
+.main[data-route="habitos"] .habit-panel {
+  display: block;
+}
+
+/* Água: meio sol azul à esquerda, número grande à direita, três botões embaixo. */
+.main .water-card {
+  display: block;
+  padding: 18px;
+}
+.water-card-top {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.water-card-sun {
+  width: 150px;
+  color: var(--ink);
+}
+.water-card .half-sun-track {
+  stroke: color-mix(in srgb, var(--area-water) 16%, var(--surface));
+}
+.water-card-copy p {
+  margin: 0;
+}
+.water-card-cap {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.water-card-cap:first-child {
+  margin-bottom: 4px;
+}
+.water-card-value {
+  margin-bottom: 4px;
+  font: 600 2.125rem/1 var(--font-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.water-card-value small {
+  color: var(--muted);
+  font: 500 0.9375rem var(--font);
+  letter-spacing: 0;
+}
+.water-card-cups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.water-card-cups button {
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--area-water) 14%, var(--surface));
+  color: var(--area-water);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.water-card-cups button:first-child {
+  background: var(--area-water);
+  color: var(--surface);
+}
+.water-card-cups button:focus-visible,
+.water-card-undo:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+.water-card-other {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.water-card-other input {
+  flex: 1;
+  min-width: 0;
+}
+.water-card-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Lista de hoje: ícone cheio, nome com a semana em meio-sóis e o círculo de marcar. */
+.main .habit-today {
+  display: block;
+  padding: 4px 16px;
+}
+.main .habit-today .habit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.main .habit-today .habit-line,
+.main[data-route="habitos"] .habit-today .habit-list > .habit-line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.main .habit-today .habit-line + .habit-line {
+  border-top: 1px solid var(--screen-hair);
+}
+.habit-line-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--hc);
+  color: #fff;
+}
+.habit-line.is-off .habit-line-icon {
+  opacity: 0.55;
+}
+.habit-line-menu {
+  position: relative;
+  min-width: 0;
+}
+.habit-line-menu > summary {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  cursor: pointer;
+}
+.habit-line-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.habit-line .habit-main {
+  min-width: 0;
+}
+.habit-line .habit-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.habit-line .habit-sub,
+.habit-line .habit-streak,
+.habit-line .habit-rest-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.habit-days {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.habit-days svg {
+  width: 18px;
+  height: 11px;
+}
+.habit-days .is-on {
+  fill: var(--hc);
+}
+.habit-days .is-off {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 25%, transparent);
+  stroke-width: 1.4;
+}
+.habit-days .is-today {
+  fill: none;
+  stroke: var(--hc);
+  stroke-width: 1.8;
+}
+.habit-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--hc);
+  border-radius: 50%;
+  background: none;
+  color: var(--hc);
+  cursor: pointer;
+}
+.habit-mark.is-done {
+  background: var(--hc);
+  color: #fff;
+}
+.habit-mark:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.habit-mark:focus-visible,
+.habit-line-menu > summary:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+.habit-line-menu .habit-menu-panel {
+  top: calc(100% + 6px);
+  left: 0;
+  right: auto;
+}
+.habit-line > .habit-inline-action,
+.habit-line > .habit-week {
+  grid-column: 2 / -1;
+}
+.habit-today-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.main[data-route="habitos"] .habit-line .habit-streak,
+.main[data-route="habitos"] .habit-line .habit-sub {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
 }

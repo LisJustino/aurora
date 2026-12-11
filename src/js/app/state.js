@@ -152,6 +152,7 @@ export const ui = {
   habitReordering: false,
   habitHistoryId: '',
   habitWeekOpen: {},
+  waterOther: false,
   habitSuggestions: null,
   habitIdeaCategory: 'all',
   habitIdeaTag: 'all',

@@ -180,6 +180,7 @@ export const FORMS = {
     }
     const amount = parseWaterMl(d.get('amount'));
     if (amount === null) return fieldError('Informe um volume inteiro entre 1 e 10.000 mL.', '[name="amount"]');
+    ui.waterOther = false;
     recordWaterEntry(amount, habit);
   },
   'settings-save': saveSettingsDraft,
