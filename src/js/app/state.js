@@ -174,6 +174,9 @@ export const ui = {
   settingsTab: '',
   settingsQuery: '',
   releaseStrip: false,
+  // Início: avisos fechados hoje (chave do dia + ids), qual aviso está à mostra e o último estado do sol do dia.
+  homeNotices: { day: '', dismissed: [], index: 0 },
+  homeSunLast: null,
   trashFilter: 'all',
   trashQuery: '',
   pwaUpdateAvailable: false,

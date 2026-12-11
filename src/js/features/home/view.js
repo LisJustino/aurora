@@ -28,7 +28,11 @@ export function renderHomeView(model, renderers) {
     showHomeBlock,
     homeBlockOrder,
     financeUpcoming = null,
-    backupNotice = null,
+    daySun = null,
+    celebrate = false,
+    notice = null,
+    noticeCount = 0,
+    areaSuns = [],
   } = model;
   const {
     areaGuideButton,
@@ -40,12 +44,6 @@ export function renderHomeView(model, renderers) {
     calendarEventsList,
     taskRow,
   } = renderers;
-  const todayTotal = daySummary.tasks.total;
-  const todayDone = daySummary.tasks.done;
-  const todayPercent = todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0;
-  const habitsPercent = daySummary.habits?.total
-    ? Math.min(100, Math.round((daySummary.habits.done / daySummary.habits.total) * 100))
-    : 0;
   const nextTaskInJourney = daySummary.tasks.next;
   const journeyAction = nextTaskInJourney
     ? h`<button type="button" class="home-journey-action${overdue.some((task) => task.id === nextTaskInJourney.id) ? ' is-overdue' : ''}" data-action="edit-task"
@@ -106,97 +104,13 @@ export function renderHomeView(model, renderers) {
           }
         </section>`
         : '',
-    quick: showHomeBlock('quick')
-      ? h`<section class="card surface-open home-quick-card"
-              aria-labelledby="home-quick-title">
-          <div class="home-quick-copy"><div><h2 id="home-quick-title"
-            class="type-editorial-title">O que entra no seu dia?</h2><p
-            id="home-quick-help">${
-              daySummary.balance && daySummary.water
-                ? 'Enter adiciona. Vale “amanhã 14h”, “café 12,50” ou “água 300ml”.'
-                : daySummary.balance
-                  ? 'Enter adiciona. Vale “amanhã 14h” ou “café 12,50”.'
-                  : daySummary.water
-                    ? 'Enter adiciona. Vale “amanhã 14h” ou “água 300ml”.'
-                    : 'Enter adiciona. Vale “amanhã 14h”.'
-            }</p></div></div>
-          <form class="home-quick-form" data-form="home-quick-task">
-            <label class="sr" for="home-quick-title-input">Nova tarefa ou compromisso</label>
-            <input id="home-quick-title-input" data-quick-capture name="title" type="text" maxlength="120" autocomplete="off"
-              enterkeyhint="done" placeholder="Ex.: revisar apresentação amanhã 14h"
-              aria-describedby="home-quick-help home-quick-date-preview" required>
-            <button class="btn primary home-quick-submit" type="submit" disabled>${icon('plus', 16)}Adicionar</button>
-            <span id="home-quick-date-preview" class="home-quick-date badge" data-quick-preview aria-live="polite">Hoje</span>
-          </form>
-        </section>`
-      : '',
+    // O campo rápido saiu: o "+" flutuante é o lugar de adicionar.
+    quick: '',
     today: showHomeBlock('today')
       ? h`<div class="home-today-block">
           ${journey}
-          <div class="home-bento-strip" aria-label="Pulso de hoje">
-            <a class="home-bento-tile home-bento-tile--plan" href="/planejar" style="--bento-pct:${todayPercent}%">
-              <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('calendarCheck', 16)}</span><span
-                class="home-bento-label">Tarefas</span></div>
-              <b class="home-bento-value">${todayDone}/${todayTotal}</b>
-              <span class="home-bento-sub">${todayTotal ? `${todayPercent}% concluído hoje` : 'Dia livre'}</span>
-              ${todayTotal ? h`<span class="home-bento-progress" aria-hidden="true"><span></span></span>` : ''}
-            </a>
-            ${
-              daySummary.water
-                ? h`<a class="home-bento-tile home-bento-tile--water" href="/habitos" style="--bento-pct:${daySummary.water.percent}%">
-              <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('water', 16)}</span><span
-                class="home-bento-label">Hidratação</span></div>
-              <b class="home-bento-value">${daySummary.water.percent}%</b>
-              <span class="home-bento-sub">${daySummary.water.total.toLocaleString('pt-BR')} / ${daySummary.water.goal.toLocaleString('pt-BR')} mL</span>
-              <span class="home-bento-progress" aria-hidden="true"><span></span></span>
-            </a>`
-                : ''
-            }
-            ${
-              daySummary.balance
-                ? h`<a class="home-bento-tile home-bento-tile--finances" href="/financas">
-              <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('wallet', 16)}</span><span
-                class="home-bento-label">Saldo atual</span></div>
-              <b class="home-bento-value home-bento-value--money">${daySummary.balance.hidden ? '••••' : brl(daySummary.balance.cents)}</b>
-              <span class="home-bento-sub">${financeUpcoming ? `${financeUpcoming.count} a vencer em ${financeUpcoming.days}d` : 'Contas em dia'}</span>
-            </a>`
-                : ''
-            }
-            ${
-              daySummary.cycle
-                ? h`<a class="home-bento-tile home-bento-tile--cycle" href="/ciclo">
-              <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('heart', 16)}</span><span
-                class="home-bento-label">Ciclo</span></div>
-              <b class="home-bento-value">${daySummary.cycle.day !== null ? `Dia ${daySummary.cycle.day}` : '—'}</b>
-              <span class="home-bento-sub">Acompanhamento ativo</span>
-            </a>`
-                : ''
-            }
-            ${
-              daySummary.habits
-                ? h`<a class="home-bento-tile home-bento-tile--habits" href="/habitos" style="--bento-pct:${habitsPercent}%">
-              <div class="home-bento-top"><span class="home-bento-icon" aria-hidden="true">${icon('check', 16)}</span><span
-                class="home-bento-label">Hábitos</span></div>
-              ${
-                daySummary.habits.total
-                  ? h`<b class="home-bento-value">${daySummary.habits.done}/${daySummary.habits.total}</b>
-              <span class="home-bento-sub">${daySummary.habits.remaining ? `Faltam ${daySummary.habits.remaining}` : 'Todos feitos'}</span>
-              <span class="home-bento-progress" aria-hidden="true"><span></span></span>`
-                  : h`<b class="home-bento-value is-muted">Nenhum hoje</b>
-              <span class="home-bento-sub">Criar hábito</span>`
-              }
-            </a>`
-                : ''
-            }
-          </div>
           <section class="home-today-card" aria-labelledby="th"><div class="head"><div><h2 id="th"
             class="type-editorial-title">Hoje</h2></div></div>
-            ${
-              completed.length && !overdue.length && !dueToday.length && !pendingCalendarEvents.length
-                ? h`<div class="home-day-complete"
-              role="status">${icon('check', 20)}<div><b>Dia concluído</b><p>Você terminou as tarefas de hoje. Amanhã é um novo começo.</p></div></div>`
-                : ''
-            }
             ${
               tt.length || calendarEvents.length
                 ? h`<div class="home-task-groups">
@@ -235,7 +149,7 @@ export function renderHomeView(model, renderers) {
                 : empty(
                     emptyWorkspace ? 'Seu Início começa aqui' : 'Seu dia está aberto',
                     emptyWorkspace
-                      ? 'Adicione sua primeira tarefa pelo campo “O que entra no seu dia?”.'
+                      ? 'Toque no + para adicionar sua primeira tarefa.'
                       : 'Inclua uma prioridade no Planejar.',
                     emptyWorkspace
                       ? ''
@@ -264,20 +178,19 @@ export function renderHomeView(model, renderers) {
           : ''
       }<i>.</i></h1><div class="home-head-controls"><span class="date home-head-date">${dateLabel}</span>${areaGuideButton('inicio')}</div></div><div
       class="home-head-meta">${lead ? h`<p class="lead home-head-line">${lead}</p>` : ''}${
-        // O dia aparece como o meio sol sobre o horizonte, a mesma forma da logo.
-        todayTotal
-          ? halfSun({
-              value: todayDone,
-              total: todayTotal,
+        // O dia aparece como o meio sol sobre o horizonte, a mesma forma da logo: tarefas e hábitos juntos.
+        daySun
+          ? h`<div class="home-day-sun${daySun.complete ? ' is-complete' : ''}">${halfSun({
+              value: daySun.done,
+              total: daySun.total,
               size: 'md',
-              big: `${todayDone} de ${todayTotal}`,
-              small: todayDone === todayTotal ? 'tudo feito' : 'para hoje',
-              label:
-                todayDone === todayTotal
-                  ? `Hoje: ${todayTotal} de ${todayTotal} ${todayTotal === 1 ? 'tarefa feita' : 'tarefas feitas'}. Dia completo.`
-                  : `Hoje: ${todayDone} de ${todayTotal} ${todayTotal === 1 ? 'tarefa feita' : 'tarefas feitas'}. ${todayTotal - todayDone === 1 ? 'Falta 1' : `Faltam ${todayTotal - todayDone}`}.`,
+              big: daySun.big,
+              small: daySun.small,
+              label: daySun.label,
               className: 'home-head-sun',
-            })
+            })}<p class="home-day-sun-detail" role="status">${daySun.detail}</p>${
+              celebrate ? raw(dayPetals()) : ''
+            }</div>`
           : ''
       }</div>${
         homeMessage
@@ -287,15 +200,8 @@ export function renderHomeView(model, renderers) {
       }</div></header>
     ${homeFirstSteps()}
     ${sampleBanner()}
-    ${
-      backupNotice
-        ? h`<aside class="notice home-backup-reminder"
-      role="status">${icon('alert', 18)}<span>${backupNotice.never ? 'Você ainda não fez um backup dos seus dados.' : `Faz ${backupNotice.days} dias desde o seu último backup.`} Uma cópia extra protege contra perdas.</span><span
-      class="home-backup-actions"><button type="button" class="btn sm primary"
-      data-action="export">Fazer backup</button><button type="button" class="btn sm ghost"
-      data-action="backup-snooze">Lembrar em 7 dias</button></span></aside>`
-        : ''
-    }
+    ${notice ? homeNoticeCard(notice, noticeCount) : ''}
+    ${areaSuns.length && showHomeBlock('today') ? homeAreaSunsStrip(areaSuns) : ''}
     <div class="home-dashboard no-optional-areas">
       <div class="home-primary">${orderedBlocks}</div>
     </div>
@@ -310,4 +216,52 @@ export function renderHomeView(model, renderers) {
         : ''
     }
   `;
+}
+
+// Um aviso por vez, abaixo do sol. "+N avisos" mostra o seguinte; fechar tira este até amanhã.
+function homeNoticeCard(notice, total) {
+  const rest = total - 1;
+  return h`<aside class="home-notice is-${notice.tone}" aria-label="Aviso" data-notice="${notice.id}">
+    <span class="home-notice-icon" aria-hidden="true">${icon(notice.icon, 18)}</span>
+    <p class="home-notice-text">${notice.text}</p>
+    <div class="home-notice-actions">${notice.actions.map((item, index) =>
+      item.href
+        ? h`<a class="btn sm${index === 0 ? ' primary' : ' ghost'}" href="${item.href}">${item.label}</a>`
+        : h`<button type="button" class="btn sm${index === 0 ? ' primary' : ' ghost'}" data-action="${item.action}">${item.label}</button>`,
+    )}${
+      rest > 0
+        ? h`<button type="button" class="home-notice-more" data-action="home-notice-next"
+          aria-label="Ver o próximo aviso. ${rest === 1 ? 'Há mais 1 aviso' : `Há mais ${rest} avisos`}">+${rest} ${rest === 1 ? 'aviso' : 'avisos'}</button>`
+        : ''
+    }</div>
+    <button type="button" class="ibtn home-notice-close" data-action="home-notice-close" data-id="${notice.id}"
+      aria-label="Fechar este aviso">${icon('close', 16)}</button>
+  </aside>`;
+}
+
+// Faixa de sóis pequenos das áreas ligadas. Cada sol é um link para a área.
+function homeAreaSunsStrip(suns) {
+  return h`<nav class="home-area-suns" aria-label="Suas áreas hoje">${suns.map(
+    (sun) =>
+      h`<a class="home-area-sun" href="${sun.href}" data-area="${sun.id}">${halfSun({
+        value: sun.value,
+        total: sun.total,
+        size: 'sm',
+        big: sun.big,
+        small: sun.small || '',
+        label: sun.label,
+        color: `var(--area-${sun.id}, var(--p))`,
+      })}<span class="home-area-sun-name">${sun.name}</span></a>`,
+  )}</nav>`;
+}
+
+// Pétalas que caem uma vez quando o dia fica completo. Com "reduzir movimento", o CSS esconde.
+function dayPetals() {
+  const petals = Array.from({ length: 14 }, (_, index) => {
+    const left = (index * 37) % 100;
+    const delay = ((index * 0.17) % 1.4).toFixed(2);
+    const turn = (index % 2 ? 1 : -1) * (120 + ((index * 53) % 200));
+    return `<span style="--petal-x:${left}%;--petal-delay:${delay}s;--petal-turn:${turn}deg"></span>`;
+  }).join('');
+  return `<div class="day-petals" aria-hidden="true">${petals}</div>`;
 }

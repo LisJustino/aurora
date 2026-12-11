@@ -1,0 +1,237 @@
+// Regras do topo do Início: o sol do dia, a fila de avisos e os sóis pequenos das áreas.
+// Funções puras: recebem números já calculados e devolvem textos e listas, sem tocar no estado.
+
+const plural = (count, one, many) => (count === 1 ? one : many);
+const count = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+
+/**
+ * O sol grande soma tarefas e hábitos de hoje. Água e Finanças ficam nos sóis pequenos.
+ * @returns {{done:number,total:number,complete:boolean,big:string,small:string,detail:string,label:string}|null}
+ */
+export function homeDaySun({ tasks = {}, habits = null } = {}) {
+  const tasksTotal = count(tasks.total);
+  const tasksDone = Math.min(count(tasks.done), tasksTotal);
+  const habitsTotal = count(habits?.total);
+  const habitsDone = Math.min(count(habits?.done), habitsTotal);
+  const total = tasksTotal + habitsTotal;
+  if (!total) return null;
+  const done = tasksDone + habitsDone;
+  const complete = done === total;
+  const parts = [];
+  if (tasksTotal) parts.push(`${tasksDone} ${plural(tasksDone, 'tarefa', 'tarefas')}`);
+  if (habitsTotal) parts.push(`${habitsDone} ${plural(habitsDone, 'hábito', 'hábitos')}`);
+  const doneWord =
+    tasksTotal && habitsTotal
+      ? 'feitos'
+      : tasksTotal
+        ? plural(tasksDone, 'feita', 'feitas')
+        : plural(habitsDone, 'feito', 'feitos');
+  const detail = complete ? 'Dia completo. Bom descanso.' : `${parts.join(' e ')} ${doneWord}`;
+  const left = total - done;
+  return {
+    done,
+    total,
+    complete,
+    big: `${done} de ${total}`,
+    small: complete ? 'tudo feito' : 'para hoje',
+    detail,
+    label: complete
+      ? `Hoje: ${total} de ${total} feitos. Dia completo.`
+      : `Hoje: ${done} de ${total} feitos (${parts.join(' e ')}). ${left === 1 ? 'Falta 1' : `Faltam ${left}`}.`,
+  };
+}
+
+// As pétalas caem só quando o último item do dia é fechado com o Início aberto,
+// não a cada nova renderização nem ao abrir um dia que já estava completo.
+export function shouldCelebrateDay(previous, current) {
+  return Boolean(
+    current?.complete && previous && previous.day === current.day && previous.complete === false && current.total > 0,
+  );
+}
+
+// Ordem da fila: vence hoje > atrasadas > dinheiro > resto; novidades sempre por último.
+const NOTICE_RANK = Object.freeze({ today: 0, overdue: 1, money: 2, other: 3, release: 9 });
+
+/**
+ * Monta a fila de avisos do Início. Mostra um por vez; fechar ou resolver mostra o próximo.
+ * @param {object} input
+ * @param {number} [input.billsDueToday] Contas e faturas que vencem hoje.
+ * @param {number} [input.billsOverdue] Contas e faturas vencidas e não pagas.
+ * @param {number} [input.tasksOverdue] Tarefas com data anterior a hoje.
+ * @param {string[]} [input.budgetsOver] Categorias que passaram do limite do mês.
+ * @param {string} [input.monthName] Nome do mês, para o aviso de orçamento.
+ * @param {{count:number,days:number}|null} [input.billsUpcoming] Contas a vencer nos próximos dias.
+ * @param {{never:boolean,days:number}|null} [input.backup] Lembrete de cópia dos dados.
+ * @param {boolean} [input.release] Há novidades desde a última visita.
+ * @param {string[]} [input.dismissed] Ids já fechados hoje.
+ */
+export function homeNotices({
+  billsDueToday = 0,
+  billsOverdue = 0,
+  tasksOverdue = 0,
+  budgetsOver = [],
+  monthName = '',
+  billsUpcoming = null,
+  backup = null,
+  release = false,
+  dismissed = [],
+} = {}) {
+  const list = [];
+  const dueToday = count(billsDueToday);
+  if (dueToday) {
+    list.push({
+      id: 'bills-today',
+      rank: NOTICE_RANK.today,
+      tone: 'warn',
+      icon: 'wallet',
+      text: `${dueToday === 1 ? 'Uma conta vence' : `${dueToday} contas vencem`} hoje.`,
+      actions: [{ label: 'Ver contas', href: '/financas' }],
+    });
+  }
+  const overdueTasks = count(tasksOverdue);
+  if (overdueTasks) {
+    list.push({
+      id: 'tasks-overdue',
+      rank: NOTICE_RANK.overdue,
+      tone: 'danger',
+      icon: 'alert',
+      text: `${overdueTasks} ${plural(overdueTasks, 'tarefa ficou', 'tarefas ficaram')} para trás.`,
+      actions: [{ label: 'Passar para hoje', action: 'tasks-reschedule-overdue' }],
+    });
+  }
+  const overdueBills = count(billsOverdue);
+  if (overdueBills) {
+    list.push({
+      id: 'bills-overdue',
+      rank: NOTICE_RANK.overdue,
+      tone: 'danger',
+      icon: 'wallet',
+      text: `${overdueBills === 1 ? 'Uma conta venceu' : `${overdueBills} contas venceram`} e ainda não ${overdueBills === 1 ? 'foi paga' : 'foram pagas'}.`,
+      actions: [{ label: 'Ver contas', href: '/financas' }],
+    });
+  }
+  const over = Array.isArray(budgetsOver) ? budgetsOver.filter(Boolean) : [];
+  if (over.length) {
+    const month = monthName ? ` de ${monthName}` : ' do mês';
+    list.push({
+      id: 'budget-over',
+      rank: NOTICE_RANK.money,
+      tone: 'warn',
+      icon: 'chart',
+      text:
+        over.length === 1
+          ? `${over[0]} passou do orçamento${month}.`
+          : `${over.length} categorias passaram do orçamento${month}.`,
+      actions: [{ label: 'Ver orçamento', href: '/financas' }],
+    });
+  }
+  const upcoming = count(billsUpcoming?.count) - dueToday - overdueBills;
+  if (upcoming > 0) {
+    list.push({
+      id: 'bills-upcoming',
+      rank: NOTICE_RANK.money,
+      tone: 'info',
+      icon: 'calendar',
+      text: `${upcoming} ${plural(upcoming, 'conta vence', 'contas vencem')} nos próximos ${billsUpcoming.days} dias.`,
+      actions: [{ label: 'Ver contas', href: '/financas' }],
+    });
+  }
+  if (backup) {
+    list.push({
+      id: 'backup',
+      rank: NOTICE_RANK.other,
+      tone: 'info',
+      icon: 'download',
+      text: backup.never
+        ? 'Você ainda não baixou uma cópia dos seus dados.'
+        : `Faz ${backup.days} dias desde a última cópia dos seus dados.`,
+      actions: [
+        { label: 'Baixar cópia', action: 'export' },
+        { label: 'Em 7 dias', action: 'backup-snooze' },
+      ],
+    });
+  }
+  if (release) {
+    list.push({
+      id: 'release',
+      rank: NOTICE_RANK.release,
+      tone: 'info',
+      icon: 'sparkles',
+      text: 'O Aurora tem novidades.',
+      actions: [{ label: 'Ver', action: 'release-notes-open' }],
+    });
+  }
+  const closed = new Set(Array.isArray(dismissed) ? dismissed : []);
+  return list
+    .filter((notice) => !closed.has(notice.id))
+    .map((notice, index) => ({ ...notice, order: index }))
+    .sort((a, b) => a.rank - b.rank || a.order - b.order)
+    .map(({ order, ...notice }) => notice);
+}
+
+const liters = (ml) =>
+  `${(Math.round((count(ml) / 1000) * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`;
+
+/**
+ * Sóis pequenos das áreas ligadas, na ordem Hábitos, Água, Finanças, Ciclo.
+ * Cada um traz a fração do arco, o texto do centro e a frase para leitor de tela.
+ */
+export function homeAreaSuns({ habits = null, water = null, finance = null, cycle = null } = {}) {
+  const suns = [];
+  if (habits && count(habits.total)) {
+    const done = Math.min(count(habits.done), count(habits.total));
+    suns.push({
+      id: 'habits',
+      href: '/habitos',
+      name: 'Hábitos',
+      value: done,
+      total: count(habits.total),
+      big: `${done} de ${count(habits.total)}`,
+      label: `Hábitos: ${done} de ${count(habits.total)} feitos hoje.`,
+    });
+  }
+  if (water && count(water.goal)) {
+    suns.push({
+      id: 'water',
+      href: '/habitos',
+      name: 'Água',
+      value: count(water.total),
+      total: count(water.goal),
+      big: liters(water.total),
+      small: `de ${liters(water.goal)}`,
+      label: `Água: ${liters(water.total)} de ${liters(water.goal)} hoje.`,
+    });
+  }
+  if (finance) {
+    const spent = count(finance.spentTodayCents);
+    const room = count(finance.perDayCents);
+    const text = finance.hidden ? '••••' : finance.format(spent);
+    suns.push({
+      id: 'finances',
+      href: '/financas',
+      name: 'Finanças',
+      // Com orçamento, o arco mostra quanto do valor do dia já foi usado; sem orçamento, fica vazio.
+      value: room ? Math.min(spent, room) : 0,
+      total: room || 1,
+      big: text,
+      small: 'hoje',
+      label: finance.hidden
+        ? 'Finanças: valores ocultos.'
+        : `Finanças: ${finance.format(spent)} gastos hoje${room ? ` de ${finance.format(room)} por dia` : ''}.`,
+    });
+  }
+  if (cycle) {
+    const day = Number.isFinite(cycle.day) && cycle.day > 0 ? cycle.day : null;
+    const length = count(cycle.length) || 28;
+    suns.push({
+      id: 'cycle',
+      href: '/ciclo',
+      name: 'Ciclo',
+      value: day ? Math.min(day, length) : 0,
+      total: length,
+      big: day ? `Dia ${day}` : '—',
+      label: day ? `Ciclo: dia ${day}.` : 'Ciclo: dia oculto.',
+    });
+  }
+  return suns;
+}

@@ -479,10 +479,9 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     taskRow: () => '',
   };
   const html = flatHtml(renderHomeView(model, renderers).s);
-  const quickIndex = html.indexOf('class="card surface-open home-quick-card"');
   const todayIndex = html.indexOf('class="home-today-card"');
   const habitsIndex = html.indexOf('HABITS');
-  // O resumo só aparece quando o bloco Hoje está oculto, sem repetir os números do bento.
+  // O resumo só aparece quando o bloco Hoje está oculto, sem repetir os números dos sóis.
   const withoutToday = (blockId) => blockId !== 'today';
   const summaryHtml = flatHtml(renderHomeView({ ...model, showHomeBlock: withoutToday }, renderers).s);
   if (html.includes('class="home-day-summary card"')) {
@@ -493,27 +492,25 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
     throw new Error('A Home não deve exibir a seção Mais do Início.');
   }
   const reversedHtml = flatHtml(
-    renderHomeView({ ...model, homeBlockOrder: ['quick', 'today', 'habits', 'summary'] }, renderers).s,
+    renderHomeView({ ...model, homeBlockOrder: ['quick', 'habits', 'today', 'summary'] }, renderers).s,
   );
   if (
-    quickIndex < 0
-    || todayIndex < 0
+    todayIndex < 0
     || habitsIndex < 0
     || summaryIndex < 0
-    || !(quickIndex < todayIndex && todayIndex < habitsIndex)
-    || !(reversedHtml.indexOf('class="card surface-open home-quick-card"') < reversedHtml.indexOf('class="home-today-block"'))
+    || !(todayIndex < habitsIndex)
+    || !(reversedHtml.indexOf('HABITS') < reversedHtml.indexOf('class="home-today-block"'))
   ) {
     throw new Error('A Home deve aplicar a ordem configurada aos blocos no DOM.');
   }
+  // O campo rápido saiu do Início: adicionar fica no "+" flutuante.
   if (summaryHtml.includes('home-day-chip')
-    || summaryHtml.includes('aria-label="Tarefas, 2 de 3 feitas"')
     || html.includes('home-week-progress')
-    || !html.includes('data-form="home-quick-task"')
-    || html.includes('name="kind"')
-    || html.includes('name="priority"')
+    || html.includes('data-form="home-quick-task"')
+    || html.includes('home-quick-card')
     || html.includes('UPCOMING')
     || html.includes('href="/ciclo"')) {
-    throw new Error('O resumo do dia não deve repetir os números do bento; a Home deve apresentar captura configurável e ocultar Ciclo sem consentimento.');
+    throw new Error('O Início não deve ter o campo rápido antigo nem mostrar Ciclo sem consentimento.');
   }
   for (const [id, selector] of [
     ['summary', 'home-day-summary'],
@@ -639,13 +636,9 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
       water: null,
     },
   }, renderers).s;
-  const cappedHabitProgressHtml = renderHomeView({
-    ...model,
-    daySummary: { ...model.daySummary, habits: { done: 2, total: 1, remaining: 0 } },
-  }, renderers).s;
-  if (noProgressHtml.includes('home-bento-progress')
-    || !cappedHabitProgressHtml.includes('style="--bento-pct:100%"')) {
-    throw new Error('A faixa deve omitir progresso sem dados e limitar o preenchimento visual a 100%.');
+  // A faixa antiga de blocos saiu; sem tarefas nem hábitos, também não há sol do dia.
+  if (noProgressHtml.includes('home-bento') || noProgressHtml.includes('home-day-sun')) {
+    throw new Error('Sem tarefas nem hábitos, o Início não deve mostrar o sol do dia nem a faixa antiga.');
   }
   const hiddenJourneyHtml = renderHomeView({
     ...model,
@@ -658,8 +651,8 @@ test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação princ
   }
   if (emptyArgs?.[0] !== 'Seu Início começa aqui'
     || emptyArgs[2] !== ''
-    || !html.includes('home-quick-form')) {
-    throw new Error('O estado sem tarefas, hábitos e contas deve apontar para a captura rápida sem uma segunda ação.');
+    || !String(emptyArgs[1]).includes('+')) {
+    throw new Error('O estado sem tarefas, hábitos e contas deve apontar para o "+" sem uma segunda ação.');
   }
 });
 

@@ -124,6 +124,23 @@ export const GENERAL_ACTIONS = {
     ui.releaseStrip = false;
     render();
   },
+  // Avisos do Início: um por vez. Fechar tira o aviso até amanhã; "+N avisos" mostra o seguinte.
+  'home-notice-close': (el) => {
+    const id = el.dataset.id;
+    if (id === 'release') ui.releaseStrip = false;
+    ui.homeNotices = { ...ui.homeNotices, dismissed: [...new Set([...ui.homeNotices.dismissed, id])] };
+    render();
+    requestAnimationFrame(() =>
+      document.querySelector('.home-notice a, .home-notice button')?.focus({ preventScroll: true }),
+    );
+  },
+  'home-notice-next': () => {
+    ui.homeNotices = { ...ui.homeNotices, index: ui.homeNotices.index + 1 };
+    render();
+    requestAnimationFrame(() =>
+      document.querySelector('.home-notice-more, .home-notice a, .home-notice button')?.focus({ preventScroll: true }),
+    );
+  },
   'release-notes-open': () => {
     ui.releaseStrip = false;
     dlgOpen('release-notes');

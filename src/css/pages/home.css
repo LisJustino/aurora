@@ -42,7 +42,7 @@
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  letter-spacing: .02em;
+  letter-spacing: 0.02em;
 }
 .main[data-route="inicio"] > .home-head h1 {
   max-width: none;
@@ -134,7 +134,7 @@
   align-items: center;
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -166,7 +166,6 @@
   flex-direction: column;
   align-items: flex-start;
 }
-
 
 .feedback-prompt {
   align-items: center;
@@ -1104,8 +1103,6 @@
   grid-column: 1 / -1;
 }
 
-
-
 .home-dashboard .strip > * {
   border-color: transparent;
   border-radius: var(--r-group);
@@ -1174,7 +1171,6 @@
     gap: var(--space-5);
   }
 }
-
 
 @media (width <= 700px) {
   .home-head .lead {
@@ -1295,10 +1291,6 @@
   box-shadow: none;
 }
 
-
-
-
-
 .home-completed summary {
   min-height: var(--control-md);
   padding-inline: var(--space-2);
@@ -1314,8 +1306,6 @@
 .home-completed .list {
   margin-top: var(--space-2);
 }
-
-
 
 .main[data-route="inicio"] .home-dashboard .strip > * {
   position: relative;
@@ -1367,7 +1357,6 @@
   }
 }
 
-
 @media (prefers-reduced-motion: reduce) {
   .home-first-steps-progress-fill,
   .main[data-route="inicio"] .home-dashboard .strip > * {
@@ -1385,14 +1374,6 @@
 .main[data-route="inicio"] {
   gap: clamp(var(--space-4), 2vw, var(--space-6));
 }
-
-
-
-
-
-
-
-
 
 .main[data-route="inicio"] .home-dashboard {
   grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.75fr);
@@ -1490,17 +1471,9 @@
   .main[data-route="inicio"] .home-dashboard {
     grid-template-columns: minmax(0, 1fr);
   }
-
-
-
 }
 
 @media (width <= 480px) {
-
-
-
-
-
   .main[data-route="inicio"] .home-dashboard .strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-1);
@@ -1825,7 +1798,6 @@
   }
 }
 
-
 .main[data-route="inicio"] .home-day-summary {
   display: grid;
   grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
@@ -2126,7 +2098,9 @@
   padding-inline: var(--space-3);
   border-radius: var(--r-control);
   background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .main[data-route="inicio"] .home-day-next-task:hover {
@@ -2345,4 +2319,186 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
+}
+
+/* ===== Etapa 3: sol do dia, avisos um por vez e sóis das áreas ===== */
+.home-day-sun {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+.home-day-sun-detail {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.home-day-sun.is-complete .home-day-sun-detail {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+/* Sobre o céu da hora, o texto segue as cores do céu (claras à noite). */
+.main[data-route="inicio"] > .home-head.is-day-sky .home-day-sun-detail {
+  color: var(--sky-muted);
+}
+.main[data-route="inicio"]
+  > .home-head.is-day-sky
+  .home-day-sun.is-complete
+  .home-day-sun-detail {
+  color: var(--sky-ink);
+}
+
+/* Pétalas: caem uma vez quando o último item do dia é fechado. */
+.day-petals {
+  position: absolute;
+  inset: -2rem -1rem auto;
+  height: 14rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+.day-petals span {
+  position: absolute;
+  top: -1rem;
+  left: var(--petal-x);
+  width: 0.7rem;
+  height: 0.45rem;
+  border-radius: 70% 0 70% 0;
+  background: color-mix(in srgb, var(--p) 70%, #fff);
+  opacity: 0;
+  animation: day-petal-fall 2.6s var(--ease-standard, ease-out)
+    var(--petal-delay) 1 forwards;
+}
+.day-petals span:nth-child(3n) {
+  background: color-mix(in srgb, var(--accent) 55%, #fff);
+}
+@keyframes day-petal-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  12% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(1.5rem, 13rem, 0) rotate(var(--petal-turn));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-petals {
+    display: none;
+  }
+}
+:root[data-motion="reduce"] .day-petals {
+  display: none;
+}
+
+/* Um aviso por vez, logo abaixo do sol. */
+.home-notice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--notice-tone, var(--accent));
+}
+.home-notice.is-warn {
+  --notice-tone: var(--warn);
+}
+.home-notice.is-danger {
+  --notice-tone: var(--bad);
+}
+.home-notice.is-info {
+  --notice-tone: var(--accent);
+}
+.home-notice-icon {
+  color: var(--notice-tone);
+  display: inline-flex;
+}
+.home-notice-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.home-notice-close {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+}
+.home-notice-actions {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.home-notice-more {
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.home-notice-more:hover {
+  color: var(--ink);
+}
+.home-notice-more:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Faixa de sóis pequenos: um por área ligada, tocar abre a área. */
+.home-area-suns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(6.5rem, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.home-area-suns::-webkit-scrollbar {
+  display: none;
+}
+.home-area-sun {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  scroll-snap-align: start;
+  transition: border-color var(--duration-fast, 0.15s)
+    var(--ease-standard, ease);
+}
+.home-area-sun:hover {
+  border-color: var(--border-hover);
+}
+.home-area-sun:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.home-area-sun .half-sun {
+  width: 100%;
+  max-width: 7.5rem;
+  margin: 0;
+}
+.home-area-sun-name {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--muted);
 }

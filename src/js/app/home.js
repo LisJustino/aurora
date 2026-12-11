@@ -2,7 +2,10 @@ import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { longDate, pk, today } from '../utils/dates.js';
 import { routePathFor } from '../core/router.js';
-import { netAccountBalance } from '../features/finance/calculations.js';
+import { dailyBudgetRoom, netAccountBalance } from '../features/finance/calculations.js';
+import { monthBudgetProgress } from '../features/planning/week-finance.js';
+import { homeAreaSuns, homeDaySun, homeNotices, shouldCelebrateDay } from '../features/home/home-today.js';
+import { brl } from '../utils/currency.js';
 import { todayTasks as selectTodayTasks } from '../features/planning/task-selection.js';
 import { cycleDayNumber, cycleStats } from '../features/cycle/calculations.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
@@ -283,6 +286,52 @@ export function viewInicio() {
           recordCount: S.tasks.length + S.finance.tx.length + S.habits.length + Object.keys(S.cycleLog).length,
         })
       : null;
+
+  // Sol do dia: tarefas + hábitos juntos. As pétalas caem só quando o último item é fechado aqui.
+  const daySun = homeDaySun({ tasks: daySummary.tasks, habits: daySummary.habits });
+  const sunNow = { day: todayKey, complete: Boolean(daySun?.complete), total: daySun?.total || 0 };
+  const celebrate = shouldCelebrateDay(ui.homeSunLast, sunNow);
+  ui.homeSunLast = sunNow;
+
+  // Avisos: um por vez, na ordem de prioridade; o que foi fechado hoje não volta até amanhã.
+  if (ui.homeNotices.day !== todayKey) ui.homeNotices = { day: todayKey, dismissed: [], index: 0 };
+  const month = todayKey.slice(0, 7);
+  const budget = showFinanceSummary ? monthBudgetProgress(S.finance.tx, S.finance.budgets, month) : null;
+  const notices = homeNotices({
+    billsDueToday: upcomingDue.filter((item) => item.date === todayKey).length,
+    billsOverdue: financeUpcoming?.overdue || 0,
+    tasksOverdue: overdue.length,
+    budgetsOver: budget?.over || [],
+    monthName: pk(todayKey).toLocaleDateString('pt-BR', { month: 'long' }),
+    billsUpcoming: financeUpcoming,
+    backup: backupNotice,
+    release: ui.releaseStrip,
+    dismissed: ui.homeNotices.dismissed,
+  });
+  const noticeIndex = notices.length ? ui.homeNotices.index % notices.length : 0;
+
+  // Sóis pequenos das áreas ligadas; tocar abre a área.
+  const budgetRoom = showFinanceSummary ? dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, todayKey) : null;
+  const areaSuns = homeAreaSuns({
+    habits: daySummary.habits,
+    water: daySummary.water,
+    finance: showFinanceSummary
+      ? {
+          spentTodayCents: S.finance.tx
+            .filter((item) => item.type === 'out' && item.date === todayKey)
+            .reduce((sum, item) => sum + (Number.isFinite(item.cents) ? item.cents : 0), 0),
+          perDayCents: budgetRoom?.hasLimits ? budgetRoom.perDayCents : 0,
+          hidden: Boolean(S.settings.prefs.financeValuesHidden),
+          format: brl,
+        }
+      : null,
+    cycle: daySummary.cycle
+      ? {
+          day: daySummary.cycle.day,
+          length: cycleStats(S.cycleLog, S.cycle, todayKey).avg,
+        }
+      : null,
+  });
   return renderHomeView(
     {
       name,
@@ -293,7 +342,8 @@ export function viewInicio() {
       calendarEvents,
       pendingCalendarEvents,
       homeMessage,
-      lead: showHomeBlock('summary') ? lead : '',
+      // Com o dia completo, o sol já diz "Dia completo. Bom descanso."; a frase de cima não repete.
+      lead: showHomeBlock('summary') && !daySun?.complete ? lead : '',
       tt,
       sundayReview,
       optionalAreas,
@@ -306,7 +356,11 @@ export function viewInicio() {
       openCompleted: ui.openDetails['home-completed'],
       financeAccountsCount: S.finance.accounts.length,
       financeUpcoming,
-      backupNotice,
+      daySun,
+      celebrate,
+      notice: notices[noticeIndex] || null,
+      noticeCount: notices.length,
+      areaSuns,
       showHomeBlock,
       homeBlockOrder,
     },

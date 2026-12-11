@@ -23,7 +23,11 @@ function homeLayoutSettings(s) {
   const activeMode = s.prefs.homeMode;
   const modeDefaults = defaultHomeModes()[activeMode];
   const layout = s.prefs.homeLayout;
-  const ordered = layout.order.map((id) => HOME_BLOCKS.find(([blockId]) => blockId === id)).filter(Boolean);
+  // O campo rápido saiu do Início (o "+" flutuante faz esse papel), então não aparece mais na lista de blocos.
+  const ordered = layout.order
+    .filter((id) => id !== 'quick')
+    .map((id) => HOME_BLOCKS.find(([blockId]) => blockId === id))
+    .filter(Boolean);
   const isDefault = sameJsonValue(layout, modeDefaults.layout);
   const currentMessage = s.prefs.homeMessage || '';
   return h`<section class="home-layout-settings" aria-labelledby="home-layout-title">
