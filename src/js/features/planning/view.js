@@ -54,18 +54,11 @@ export function renderPlanningView({
             'plus',
             16,
           )}Nova conquista</button>`
-        : h`<div class="split-btn"><button type="button" class="btn primary"
-    data-action="task-new">${icon('plus', 16)}Nova tarefa</button><details class="task-menu split-btn-menu">
-      <summary class="btn primary" aria-label="Outras formas de adicionar" title="Outras formas de adicionar">${icon(
-        'chevDown',
-        16,
-      )}</summary>
-      <div class="task-menu-panel" role="group" aria-label="Outras formas de adicionar">
-        <button type="button" class="task-menu-item" data-action="task-bulk">${icon('list', 15)}<span>Várias de uma vez</span></button>
-      </div>
-    </details></div>`;
+        : h`<button type="button" class="btn screen-pill plan-new-pill" data-action="task-new"
+            aria-label="Nova tarefa">${icon('plus', 16)}Nova</button>`;
+  const isTasks = planView === 'lista';
   return h`${areaPageTitle('planejar', 'Planejar', headerCta)}
-    <section class="surface-open plain" aria-labelledby="mt"><h2 id="mt" class="sr">${activeView[1]}</h2>
+    <section class="surface-open plain${isTasks ? ' is-tasks' : ''}" aria-labelledby="mt"><h2 id="mt" class="sr">${activeView[1]}</h2>
       <div class="plan-view-tabs">
       <div class="tabs plan-view-segments" role="tablist"
         aria-label="Visualizações do Planejar">${views.map(
@@ -109,7 +102,13 @@ export function renderPlanningView({
         ].map(
           ([key, label]) => h`<option value="${key}" ${filters.sort === key ? raw('selected') : ''}>${label}</option>`,
         )}</select></label></div></div>
-      <div id="task-results" aria-live="polite" tabindex="-1">${taskListHtml()}</div>`
+      <div id="task-results" aria-live="polite" tabindex="-1">${taskListHtml()}</div>
+      <div class="plan-more">${views
+        .filter(([value]) => value !== 'lista')
+        .map(
+          ([value, label, ic]) => h`<button type="button" class="screen-pill" data-action="plan-view"
+          data-v="${value}">${icon(ic, 15)}${label}</button>`,
+        )}<button type="button" class="screen-pill" data-action="task-bulk">${icon('list', 15)}Várias de uma vez</button></div>`
       }</div></section>`;
 }
 // No celular os filtros e a busca ficam recolhidos atrás deste botão.

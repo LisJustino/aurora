@@ -547,10 +547,10 @@
   .home-head .home-account-menu {
     display: none;
   }
-  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"]) {
+  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"], [data-route="planejar"]) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"]) > :not(.dlg) {
+  .main:is([data-route="inicio"], [data-route="habitos"], [data-route="financas"], [data-route="ciclo"], [data-route="planejar"]) > :not(.dlg) {
     grid-column: 1 / -1;
     justify-self: center;
     width: 100%;
@@ -1242,5 +1242,94 @@
   margin-top: 12px;
 }
 .cycle-content.is-month > .cycle-workspace {
+  margin-top: 22px;
+}
+
+/* ---------- Planejar ---------- */
+.plan-new-pill .ic {
+  color: var(--area-plan, var(--screen-cacau));
+}
+.main[data-route="planejar"] .is-tasks .plan-view-tabs {
+  display: none;
+}
+.main[data-route="planejar"] .plan-week {
+  margin: 0 0 4px;
+  padding: 12px 10px 10px;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.main[data-route="planejar"] .plan-week-range {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.main[data-route="planejar"] .plan-week-day[aria-pressed="true"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--screen-cacau) 10%, var(--surface));
+}
+.main[data-route="planejar"] .plan-week-name {
+  font-size: 0.75rem;
+}
+.main[data-route="planejar"] .plan-filter-toggle {
+  margin-top: 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  border-color: transparent;
+}
+.main[data-route="planejar"] .task-results-groups {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.main[data-route="planejar"] .task-results-groups > .plan-grp {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.main[data-route="planejar"] .task-results-groups > .plan-grp + .plan-grp {
+  border-top: 0;
+}
+.main[data-route="planejar"] .plan-grp-head {
+  margin-top: 22px;
+}
+.main[data-route="planejar"] .grp .plan-grp-head .gh {
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main[data-route="planejar"] .grp .plan-grp-head .gh.bad {
+  color: var(--screen-bad);
+}
+.main[data-route="planejar"] .plan-grp-card {
+  display: block;
+  padding: 4px 16px;
+}
+.main[data-route="planejar"] .plan-grp-card .overdue-bulk-bar {
+  padding: 12px 0 4px;
+}
+.main[data-route="planejar"] .plan-grp-card .list > li {
+  padding-block: 10px;
+}
+.main[data-route="planejar"] .plan-grp-card .list > li + li {
+  border-top: 1px solid var(--screen-hair);
+}
+.main[data-route="planejar"] .plan-grp-card .task .ttl {
+  font-size: 0.9375rem;
+}
+.main[data-route="planejar"] .plan-grp-card .meta-chip {
+  font-size: 0.8125rem;
+}
+.plan-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 22px;
 }

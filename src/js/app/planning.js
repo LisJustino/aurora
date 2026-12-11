@@ -170,13 +170,13 @@ export function taskListHtml() {
     const totalInGroup = all.filter(fn).length;
     const ev = l === 'Hoje' ? events : [];
     return it.length || ev.length
-      ? h`<section class="grp"><h2 class="gh ${c}">${l}<span
-        class="n">${totalInGroup + ev.length}</span></h2>${l === 'Atrasadas' ? overdueActionBar(totalInGroup, false) : ''}${ev.length ? calendarEventsList(ev) : ''}${
+      ? h`<section class="grp plan-grp"><div class="screen-sec plan-grp-head"><h2 class="gh ${c}">${l}</h2><span
+        class="screen-sec-note n">${totalInGroup + ev.length}</span></div><div class="card plan-grp-card">${l === 'Atrasadas' ? overdueActionBar(totalInGroup, false) : ''}${ev.length ? calendarEventsList(ev) : ''}${
           it.length
             ? h`<ul
         class="list">${it.map((task) => taskRow(task, false, false, { hideTodayBadge: l === 'Hoje' }))}</ul>`
             : ''
-        }</section>`
+        }</div></section>`
       : '';
   })}</div>${more}`;
 }
