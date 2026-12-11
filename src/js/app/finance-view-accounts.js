@@ -1,3 +1,5 @@
+import { teachingEmptyState } from '../utils/empty-state.js';
+import { FIRST_ACCOUNT_EMPTY } from '../features/finance/first-account.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { pk, shortDate, today } from '../utils/dates.js';
@@ -183,15 +185,7 @@ function finContas() {
               class="ibtn acc-edit-btn" data-action="acct-edit" data-id="${a.id}"
               aria-label="Editar conta ${name}" title="Editar conta">${icon('pencil', 16)}</button></li>`;
           })}</ul>`
-        : h`<div class="card">${areaEmpty(
-            'Nenhuma conta ainda.',
-            'Você pode cadastrar uma conta e acompanhar os movimentos por aqui.',
-            h`<button
-          type="button" class="btn primary"
-          data-action="acct-new">Criar primeira conta</button>`,
-            'wallet',
-            'h3',
-          )}</div>`
+        : h`<div class="card">${teachingEmptyState(FIRST_ACCOUNT_EMPTY)}</div>`
     }`;
 }
 function finCartoes() {

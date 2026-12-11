@@ -7,7 +7,6 @@ import { emptyState } from '../utils/empty-state.js';
 import { lockPageScroll } from '../utils/scroll-lock.js';
 import { routePathFor } from '../core/router.js';
 import { renderFeedbackPrompt } from '../features/feedback/prompt.js';
-import { AREA_GUIDES } from '../features/area-guides.js';
 import { renderLegalDialog } from '../features/footer/view.js';
 import { CONTACT_EMAIL } from '../features/footer/suggestions.js';
 import { normalizeProfileAppearance, timeBasedGreeting } from '../features/profile/model.js';
@@ -384,14 +383,7 @@ export function gate(area, name) {
     class="btn primary" data-action="enable-area" data-area="${area}">Ativar ${name}</button>`,
     )}</div>`;
 }
-export function areaGuideButton(route) {
-  if (!AREA_GUIDES[route]) return '';
-  return h`<button type="button" class="btn ghost area-guide-button" data-action="area-guide-open"
-    data-area-guide="${route}" title="Como usar?">${icon('help', 18)}<span class="area-guide-label">Como usar?</span></button>`;
-}
+// O botão "Como usar?" saiu: cada área se explica pela tela vazia e por Ajustes > Ajuda.
 export function areaPageTitle(route, title, action = '') {
-  return pageTitle(
-    title,
-    h`${action ? h`<div class="area-page-extra">${action}</div>` : ''}<div class="area-page-actions">${areaGuideButton(route)}</div>`,
-  );
+  return pageTitle(title, action ? h`<div class="area-page-extra">${action}</div>` : '');
 }

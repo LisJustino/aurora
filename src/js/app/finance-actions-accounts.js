@@ -60,6 +60,17 @@ export function registerFinanceAccountActions() {
     },
     'acct-new': () =>
       dlgOpen('account', { name: '', bank: '', type: 'checking', balance: '', limit: '', closing: '', due: '' }),
+    // Tela vazia de Finanças: o exemplo tocado já entra como nome da conta.
+    'acct-new-named': (el) =>
+      dlgOpen('account', {
+        name: String(el.dataset.v || '').slice(0, 60),
+        bank: '',
+        type: el.dataset.type === 'savings' ? 'savings' : 'checking',
+        balance: '',
+        limit: '',
+        closing: '',
+        due: '',
+      }),
     'acct-new-card': () =>
       dlgOpen('account', {
         name: '',

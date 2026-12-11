@@ -35,3 +35,20 @@ assert.deepEqual(filterSearchResults(results, 'finance').map(({ kind }) => kind)
 assert.deepEqual(filterSearchResults(results, 'habits').map(({ kind }) => kind), ['habit', 'water']);
 assert.equal(filterSearchResults(results, 'desconhecido').length, 7);
 console.log('capture: ok');
+
+// Telas vazias que ensinam: frase, três exemplos tocáveis e o botão de criar o primeiro item.
+{
+  const { teachingEmptyState } = await import('../src/js/utils/empty-state.js');
+  const { FIRST_ACCOUNT_EMPTY } = await import('../src/js/features/finance/first-account.js');
+  const html = teachingEmptyState(FIRST_ACCOUNT_EMPTY).s;
+  assert.match(html, /Comece pela conta onde seu dinheiro fica/);
+  assert.equal((html.match(/data-action="acct-new-named"/g) || []).length, 3);
+  assert.match(html, /data-v="Poupança" data-type="savings"/);
+  assert.match(html, /data-action="acct-new"/);
+  const escaped = teachingEmptyState({
+    title: 'T',
+    text: 'x',
+    examples: [{ label: '<b>', action: 'capture-open-with', data: { v: '"><script>' } }],
+  }).s;
+  assert.doesNotMatch(escaped, /<script>|<b>/);
+}

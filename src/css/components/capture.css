@@ -87,3 +87,9 @@
 }
 .release-strip > svg { color: var(--pd); flex: none; }
 .release-strip > span { flex: 1; min-width: 0; }
+
+/* Tela vazia que ensina: frase curta, exemplos tocáveis e o botão de criar o primeiro item. */
+.teaching-empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-4); text-align: center; }
+.teaching-empty .empty-state-title { margin: 0; font-size: var(--text-lg); }
+.teaching-empty .empty-state-description { margin: var(--space-1) 0 0; color: var(--muted); }
+.teaching-empty-examples { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }

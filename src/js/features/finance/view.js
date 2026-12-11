@@ -1,6 +1,7 @@
 import { h } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
-import { emptyState } from '../../utils/empty-state.js';
+import { teachingEmptyState } from '../../utils/empty-state.js';
+import { FIRST_ACCOUNT_EMPTY } from './first-account.js';
 
 export function financePrivacyNotice() {
   return h`<aside class="notice finance-privacy-note" role="note"><span>Sem conexão bancária. <a href="/privacy.html"
@@ -25,14 +26,7 @@ export function renderFinanceView({ S, ui, gate, areaPageTitle, financePrivacyNo
         16,
       )}Lançamento</button>`;
   const createAction = h`<span class="finance-page-actions">${visibilityAction}${primaryAction}</span>`;
-  const emptyAccounts = h`<section class="surface-open">${emptyState({
-    title: 'Nenhuma conta ainda.',
-    description: 'Crie uma conta e comece a registrar seus movimentos.',
-    action: h`<button type="button" class="btn primary"
-      data-action="acct-new">${icon('plus', 18)}Criar primeira conta</button>`,
-    iconName: 'wallet',
-    headingLevel: 'h3',
-  })}</section>`;
+  const emptyAccounts = h`<section class="surface-open">${teachingEmptyState(FIRST_ACCOUNT_EMPTY)}</section>`;
   return h`${areaPageTitle('financas', 'Finanças', createAction)}
     <div class="fin-section-content">${finSectionPicker()}<div id="fin-panel" role="tabpanel"
       aria-labelledby="fin-tab-${ui.finTab}">${noAccounts ? emptyAccounts : panel()}</div></div>`;

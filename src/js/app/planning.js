@@ -1,3 +1,4 @@
+import { teachingEmptyState } from '../utils/empty-state.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { isoDay, today } from '../utils/dates.js';
@@ -87,6 +88,20 @@ export function taskListHtml() {
           class="btn ghost" data-action="task-filters-clear">Limpar filtros</button>`
         : h`<button type="button" class="btn primary"
           data-action="task-new">${icon('plus', 16)}Criar a primeira tarefa</button>`;
+    // Sem nenhuma tarefa e sem filtro: a tela ensina com exemplos que abrem o "+" já preenchido.
+    if (!hasTasks && !hasFilters) {
+      return teachingEmptyState({
+        title: 'Anote o que precisa fazer',
+        text: 'Escreva do seu jeito. Dia e hora no texto já viram data.',
+        examples: ['dentista amanhã 14h', 'pagar boleto sexta', 'ligar para a mãe'].map((label) => ({
+          label,
+          action: 'capture-open-with',
+          data: { v: label },
+        })),
+        button: { label: 'Criar minha primeira tarefa', action: 'task-new' },
+        iconName: 'calendarCheck',
+      });
+    }
     return areaEmpty(
       hasTasks ? 'Nenhuma tarefa encontrada.' : 'Nada por aqui ainda.',
       hasTasks
