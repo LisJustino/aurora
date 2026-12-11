@@ -1024,4 +1024,17 @@ export const RELEASE_HISTORY = Object.freeze([
       ),
     ]),
   }),
+  Object.freeze({
+    id: 'novidades-f6bc2f0977ab',
+    at: '2026-12-11T19:25:00-03:00',
+    intro: 'Os sóis do Início ganharam a cor de cada área.',
+    items: Object.freeze([
+      item(
+        FIX,
+        'sun',
+        'Sóis do Início na cor da área',
+        'A parte que ainda falta no sol do dia e nos sóis pequenos de Hábitos, Água e Finanças deixou de ser cinza e agora tem um tom leve da cor de cada área.',
+      ),
+    ]),
+  }),
 ]);
