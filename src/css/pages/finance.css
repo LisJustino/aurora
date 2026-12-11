@@ -866,7 +866,7 @@
 }
 .finance-week-chart-grid.is-month .finance-week-chart-day {
   overflow: visible;
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 .finance-week-chart-column {
   display: grid;
@@ -1250,7 +1250,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .dlg.card-account-dialog .head h2 {
   margin: 0;
@@ -2642,7 +2642,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .fin-status-pending > .fin-status-heading {
   color: var(--ink);
@@ -2693,7 +2693,7 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0.05em;
   text-align: center;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .fin-cal-grid {
   display: grid;

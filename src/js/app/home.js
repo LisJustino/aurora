@@ -340,6 +340,8 @@ export function viewInicio() {
             .filter((item) => item.type === 'out' && item.date === todayKey)
             .reduce((sum, item) => sum + (Number.isFinite(item.cents) ? item.cents : 0), 0),
           perDayCents: budgetRoom?.hasLimits ? budgetRoom.perDayCents : 0,
+          monthLimitCents: budgetRoom?.hasLimits ? budgetRoom.limitCents : 0,
+          monthSpentCents: budgetRoom?.hasLimits ? budgetRoom.spentCents : 0,
           hidden: Boolean(S.settings.prefs.financeValuesHidden),
           format: brl,
         }

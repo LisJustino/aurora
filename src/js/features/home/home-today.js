@@ -232,7 +232,22 @@ export function homeAreaSuns({ habits = null, water = null, finance = null, cycl
       label: `Água: ${liters(water.total)} de ${liters(water.goal)} hoje.`,
     });
   }
-  if (finance) {
+  if (finance && count(finance.monthLimitCents)) {
+    // Com limites no mês, o sol mostra quanto do orçamento já foi usado (como na tela de exemplo).
+    const limit = count(finance.monthLimitCents);
+    const used = count(finance.monthSpentCents);
+    const pct = Math.round((used / limit) * 100);
+    suns.push({
+      id: 'finances',
+      href: '/financas',
+      name: 'Orçamento',
+      value: Math.min(used, limit),
+      total: limit,
+      big: finance.hidden ? '••' : `${pct}%`,
+      small: 'do mês',
+      label: finance.hidden ? 'Orçamento: valores ocultos.' : `Orçamento: ${pct}% dos limites do mês usados.`,
+    });
+  } else if (finance) {
     const spent = count(finance.spentTodayCents);
     const room = count(finance.perDayCents);
     const text = finance.hidden ? '••••' : finance.format(spent);

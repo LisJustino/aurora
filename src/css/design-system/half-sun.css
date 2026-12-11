@@ -33,7 +33,7 @@
 .half-sun--md { --half-sun-big: 1.15rem; }
 .half-sun--sm { --half-sun-big: .8rem; }
 .half-sun--sm .half-sun-center { inset: auto 0 6% 0; }
-.half-sun--sm .half-sun-center span { font-size: .65rem; }
+.half-sun--sm .half-sun-center span { font-size: .75rem; }
 
 /* Menos movimento: o sol esmaece até a nova posição em vez de deslizar pelo arco. */
 :root[data-motion="reduce"] .half-sun-fill,

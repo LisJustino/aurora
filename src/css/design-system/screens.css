@@ -132,7 +132,7 @@
   }
   .topbar .nav a {
     color: var(--muted);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
   }
   .topbar .nav a[aria-current="page"],
@@ -1332,4 +1332,95 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 22px;
+}
+
+/* Água subindo dentro do meio sol */
+.half-sun-water {
+  fill: color-mix(in srgb, var(--half-sun-color) 10%, transparent);
+  stroke: none;
+}
+.half-sun-water.is-full {
+  fill: color-mix(in srgb, var(--half-sun-color) 26%, transparent);
+}
+
+/* ---------- Peças antigas no visual novo (0.7) ----------
+   As partes de baixo de Hábitos, Finanças, Ciclo e Planejar ainda usam peças antigas
+   (surface-open, abas em caixa, rótulos em maiúsculas, ícones quadrados). Aqui elas ganham o
+   mesmo cartão, título, pílula e círculo de cor das telas de exemplo, sem mudar o HTML. */
+.main :is(.surface-open:not(.plain, .cycle-start-empty), .finance-goal-focus, .finance-card-alerts) {
+  padding: 18px;
+  border: 0;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.main :is(.surface-open, .card) > .head h2,
+.main :is(.surface-open, .card) > .head > div > h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main .gh,
+.main :is(.tx-group-head, .fin-group-head, .list-head) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main .gh {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.main .tabs {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.main .tabs > .tab {
+  min-height: 38px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.main .tabs > .tab[aria-selected="true"] {
+  background: var(--screen-cacau);
+  box-shadow: none;
+  color: #fff;
+}
+.main .tabs > .tab[aria-selected="true"] :is(.plan-tab-count, .tab-count, .badge) {
+  background: rgb(255 255 255 / 0.22);
+  color: #fff;
+}
+.main .ci {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+}
+.main .ci .ic {
+  width: 18px;
+  height: 18px;
+}
+.main .list > li + li {
+  border-top-color: var(--screen-hair);
+}
+.main :is(.chip, .dchip) {
+  border-radius: 999px;
+}
+.main .btn.ghost.sm {
+  color: var(--screen-cacau);
+  font-weight: 600;
+}
+.main .bar {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--screen-hair);
 }

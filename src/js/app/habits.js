@@ -227,15 +227,19 @@ function lastCupLabel() {
 }
 
 // Cartão da água como na tela de exemplo: meio sol azul, quanto já foi e três botões.
-export function habitWaterTracker(habit) {
-  if (!isWaterHabit(habit)) return '';
+// Sem hábito de água (só registros soltos), o cartão usa a meta dos ajustes.
+export function habitWaterTracker(habit = null) {
+  if (habit && !isWaterHabit(habit)) return '';
   const currentDay = today();
   const total = waterMlForDay(S.water, currentDay);
-  const target = waterGoalForHabit(habit, S.settings.prefs.waterGoalMl);
-  const active = habit.status === 'active';
+  const target = habit
+    ? waterGoalForHabit(habit, S.settings.prefs.waterGoalMl)
+    : Number(S.settings.prefs.waterGoalMl) || 2000;
+  const active = habit ? habit.status === 'active' : true;
   const hasUndo = active && Boolean(lastWaterEntryToday());
   return h`<section class="card water-card" aria-label="Água de hoje">
     <div class="water-card-top">${halfSun({
+      fill: true,
       value: total,
       total: target,
       size: 'lg',
@@ -250,17 +254,17 @@ export function habitWaterTracker(habit) {
       active
         ? h`<div class="water-card-cups" role="group" aria-label="Registrar água">${[250, 500].map(
             (ml) =>
-              h`<button type="button" data-action="water-quick" data-id="${habit.id}" data-ml="${ml}">+ ${ml} ml</button>`,
+              h`<button type="button" data-action="water-quick" data-id="${habit?.id || ''}" data-ml="${ml}">+ ${ml} ml</button>`,
           )}<button type="button" data-action="water-other" aria-expanded="${String(Boolean(ui.waterOther))}">Outro</button></div>${
             ui.waterOther
-              ? h`<form class="water-add-form water-card-other" data-form="water-add" data-id="${habit.id}">
-          <label class="sr" for="water-amount-${habit.id}">Quantidade em mL</label>
-          <input id="water-amount-${habit.id}" name="amount" type="number" min="1" max="10000" step="1" inputmode="numeric"
+              ? h`<form class="water-add-form water-card-other" data-form="water-add" data-id="${habit?.id || ''}">
+          <label class="sr" for="water-amount-${habit?.id || ''}">Quantidade em mL</label>
+          <input id="water-amount-${habit?.id || ''}" name="amount" type="number" min="1" max="10000" step="1" inputmode="numeric"
             placeholder="Quantos mL?" required data-keep><button type="submit" class="btn sm">Adicionar</button></form>`
               : ''
           }${
             hasUndo
-              ? h`<button type="button" class="water-card-undo" data-action="water-undo" data-id="${habit.id}">${icon(
+              ? h`<button type="button" class="water-card-undo" data-action="water-undo" data-id="${habit?.id || ''}">${icon(
                   'undo',
                   14,
                 )}Desfazer o último</button>`

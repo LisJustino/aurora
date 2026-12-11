@@ -447,7 +447,11 @@ export function renderHabitsView(dependencies) {
       <ul class="habit-manage-list" aria-label="Ordem dos hábitos">${live.map((habit) => habitManageRow(habit))}</ul>
     </section>`.s
     : '';
-  const waterTracker = waterHabit ? habitWaterTracker(waterHabit).s : parts['water-tracker'];
+  const waterTracker = waterHabit
+    ? habitWaterTracker(waterHabit).s
+    : parts['water-tracker']
+      ? habitWaterTracker(null).s
+      : '';
   // "Hoje" fora do cartão, com "2 de 4 feitos" à direita (como na tela de exemplo).
   const todaySection = h`<div class="screen-sec"><h2 id="habit-today-title">Hoje</h2><span
     class="screen-sec-note">${checkableToday.length ? `${listDone} de ${checkableToday.length} feitos` : raw(parts['today-summary'])}</span></div>

@@ -92,8 +92,9 @@ export const HABIT_ACTIONS = {
     if (ui.waterOther) requestAnimationFrame(() => document.querySelector('.water-card-other input')?.focus());
   },
   'water-quick': (el) => {
-    const habit = S.habits.find((item) => item.id === el.dataset.id);
-    if (!habit || !isWaterHabit(habit) || habit.status !== 'active') {
+    // Sem id: registro solto de água (quem não tem o hábito de água).
+    const habit = el.dataset.id ? S.habits.find((item) => item.id === el.dataset.id) : null;
+    if (el.dataset.id && (!habit || !isWaterHabit(habit) || habit.status !== 'active')) {
       return toast('Este hábito de água não está disponível para registro.', 'info');
     }
     const amount = parseWaterMl(el.dataset.ml);
@@ -101,8 +102,8 @@ export const HABIT_ACTIONS = {
     recordWaterEntry(amount, habit);
   },
   'water-undo': (el) => {
-    const habit = S.habits.find((item) => item.id === el.dataset.id);
-    if (!habit || !isWaterHabit(habit)) return;
+    const habit = el.dataset.id ? S.habits.find((item) => item.id === el.dataset.id) : null;
+    if (el.dataset.id && (!habit || !isWaterHabit(habit))) return;
     undoLastWaterEntry(habit);
   },
   'habit-idea': (el) => {

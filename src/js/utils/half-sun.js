@@ -23,6 +23,7 @@ export function halfSunPoint(progress, { cx = 110, cy = 112, r = 99 } = {}) {
 }
 
 const round = (number) => Math.round(number * 100) / 100;
+let fillCount = 0;
 
 /**
  * @param {object} options
@@ -35,6 +36,7 @@ const round = (number) => Math.round(number * 100) / 100;
  * @param {string} [options.small] Texto pequeno embaixo do grande.
  * @param {string} [options.unit] Complemento menor ao lado do número grande (ex.: " de 3").
  * @param {string} [options.className]
+ * @param {boolean} [options.fill] Enche o meio sol por dentro, de baixo para cima (usado na água).
  */
 export function halfSun({
   value,
@@ -46,6 +48,7 @@ export function halfSun({
   small = '',
   unit = '',
   className = '',
+  fill = false,
 }) {
   const { stroke } = SIZES[size] || SIZES.lg;
   const cx = 110;
@@ -60,6 +63,7 @@ export function halfSun({
     .join(' ');
   return h`<figure class="${classes}" role="img" aria-label="${label}" style="--half-sun-color:${color}">
     <svg class="half-sun-art" viewBox="0 0 220 130" aria-hidden="true" focusable="false">
+      ${fill ? raw(fillArt(arc, cx, cy, r, progress)) : ''}
       <path class="half-sun-track" d="${arc}" pathLength="100" stroke-width="${stroke}"/>
       ${percent > 0 ? raw(`<path class="half-sun-fill" d="${arc}" pathLength="100" stroke-width="${stroke}" stroke-dasharray="${percent} 100"/>`) : ''}
       <circle class="half-sun-halo" cx="${round(x)}" cy="${round(y)}" r="${stroke / 2 + 5}"/>
@@ -68,4 +72,14 @@ export function halfSun({
     </svg>
     ${big || small ? h`<figcaption class="half-sun-center" aria-hidden="true">${big ? h`<b>${big}${unit ? h`<small>${unit}</small>` : ''}</b>` : ''}${small ? h`<span>${small}</span>` : ''}</figcaption>` : ''}
   </figure>`;
+}
+
+// Água subindo dentro do meio sol: fundo bem claro e a parte cheia um pouco mais forte.
+function fillArt(arc, cx, cy, r, progress) {
+  fillCount += 1;
+  const id = `half-sun-fill-${fillCount}`;
+  const top = round(cy - r * progress);
+  return `<clipPath id="${id}"><rect x="0" y="${top}" width="220" height="${round(cy - top)}"/></clipPath><path class="half-sun-water" d="${arc} Z"/>${
+    progress > 0 ? `<path class="half-sun-water is-full" d="${arc} Z" clip-path="url(#${id})"/>` : ''
+  }`;
 }

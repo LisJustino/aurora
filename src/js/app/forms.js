@@ -174,8 +174,8 @@ export const FORMS = {
   },
   'account-delete': deleteAccountFromSettings,
   'water-add': (f, d) => {
-    const habit = S.habits.find((item) => item.id === f.dataset.id);
-    if (!habit || !isWaterHabit(habit) || habit.status !== 'active') {
+    const habit = f.dataset.id ? S.habits.find((item) => item.id === f.dataset.id) : null;
+    if (f.dataset.id && (!habit || !isWaterHabit(habit) || habit.status !== 'active')) {
       return toast('Este hábito de água não está disponível para registro.', 'info');
     }
     const amount = parseWaterMl(d.get('amount'));
