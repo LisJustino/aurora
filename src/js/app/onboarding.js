@@ -8,6 +8,7 @@ import {
   dlgActionConfirm,
   dlgCapture,
   dlgTomorrowPick,
+  dlgHomeArrange,
   dlgConfirmation,
   dlgCycleLog,
   dlgCyclePeriod,
@@ -203,7 +204,7 @@ function dlgOnboard() {
   } else {
     const tourAreas = onboardingTourAreas(d);
     body = h`${dots}<div class="wiz-h"><span class="eyebrow">Guia opcional</span><h2
-      id="dt">Quer conhecer o que dá para fazer?</h2><p>Escolha uma área para abrir o guia rápido ao concluir. Você também pode abrir quando quiser pelo ícone “?” no canto superior direito de cada tela.</p></div>
+      id="dt">Quer conhecer o que dá para fazer?</h2><p>Escolha uma área para abrir o guia rápido ao concluir. Depois, as explicações ficam em Ajustes, na Ajuda.</p></div>
       <div class="onboard-tour-cards" aria-label="Guias disponíveis">${tourAreas.map((area) => {
         const guide = AREA_GUIDES[area.id];
         return h`<button type="button" class="opt onboard-tour-card" data-action="ob-finish-guide"
@@ -433,6 +434,7 @@ export const DLG = {
   search: dlgSearch,
   capture: dlgCapture,
   'tomorrow-pick': dlgTomorrowPick,
+  'home-arrange': dlgHomeArrange,
   'action-confirm': dlgActionConfirm,
   confirmation: dlgConfirmation,
   'release-notes': dlgReleaseNotes,

@@ -10,7 +10,10 @@ import {
   homeAreaSuns,
   homeDaySun,
   homeNotices,
+  checkinState,
+  essentialTasks,
   isHomeNight,
+  repeatedFixedExpenses,
   shouldCelebrateDay,
   tomorrowPlan,
   usualDailyCompletions,
@@ -39,7 +42,7 @@ import { AREAS, plural } from './core.js';
 import { UPCOMING_WINDOW_DAYS, upcomingDueItems } from './finance-view.js';
 import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { taskRow } from './render.js';
-import { areaGuideButton, areaOn, cap, empty, profileAvatarMarkup, profileGreeting } from './shell.js';
+import { areaOn, cap, empty, profileAvatarMarkup, profileGreeting } from './shell.js';
 import { accountSession, plannedTasks, S, settingsView, ui } from './state.js';
 
 // Páginas: Início, Planejar, Foco
@@ -48,8 +51,8 @@ export const habitCompletedFor = (habit, day) => habitIsComplete(habit, day);
 const sampleBanner = () =>
   S.settings.prefs.sample && !ui.demo
     ? h`<div class="notice warn sample-banner" role="note">${icon('info', 18)}<div
-      class="grow">Dados de exemplo, não são seus.</div><button class="btn sm"
-      data-action="clear-sample">Limpar exemplos</button></div>`
+      class="grow">Alguns itens aqui são exemplos de quando você entrou.</div><button class="btn sm"
+      data-action="clear-sample">Apagar exemplos</button></div>`
     : '';
 
 function homeHabitCheckins(highlightNext = false, onlyNext = false) {
@@ -294,6 +297,9 @@ export function viewInicio() {
     billsUpcoming: financeUpcoming,
     backup: backupNotice,
     release: ui.releaseStrip,
+    repeatedFixed: showFinanceSummary
+      ? repeatedFixedExpenses({ recurring: S.finance.recurring, tx: S.finance.tx, month })
+      : [],
     fullDay: fullDayInfo(overdue.length + dueToday.length, usualDailyCompletions(S.tasks, todayKey)),
     dismissed: ui.homeNotices.dismissed,
   });
@@ -311,6 +317,17 @@ export function viewInicio() {
         startedBy: habitStartedOnOrBefore,
       })
     : null;
+
+  // Check-in da manhã: energia e tempo livre. Com pouco tempo, sugere as 3 essenciais.
+  const checkin =
+    ui.preview || S.settings.prefs.sample
+      ? { mode: null }
+      : checkinState({
+          hour: new Date().getHours(),
+          todayKey,
+          checkins: S.checkins,
+        });
+  const essentials = checkin.mode === 'tight' ? essentialTasks(plannedTasks(), todayKey) : [];
 
   // Sóis pequenos das áreas ligadas; tocar abre a área.
   const budgetRoom = showFinanceSummary ? dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, todayKey) : null;
@@ -363,6 +380,8 @@ export function viewInicio() {
       celebrate,
       night,
       tomorrow,
+      checkin,
+      essentials,
       notice: notices[noticeIndex] || null,
       noticeCount: notices.length,
       areaSuns,
@@ -370,7 +389,6 @@ export function viewInicio() {
       homeBlockOrder,
     },
     {
-      areaGuideButton,
       empty,
       homeFirstSteps,
       homeHabitCheckins,

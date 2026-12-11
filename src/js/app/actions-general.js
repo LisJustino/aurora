@@ -134,6 +134,21 @@ export const GENERAL_ACTIONS = {
       document.querySelector('.home-notice a, .home-notice button')?.focus({ preventScroll: true }),
     );
   },
+  'home-arrange-open': () => dlgOpen('home-arrange', {}),
+  // Check-in da manhã: cada resposta já fica salva no registro do dia (daily_checkins).
+  'checkin-answer': (el) => {
+    const field = el.dataset.field;
+    const value = el.dataset.v;
+    const allowed = { energy: ['low', 'medium', 'high'], time: ['30m', '2h', 'day'] };
+    if (!allowed[field]?.includes(value)) return;
+    saveCheckin((record) => {
+      record[field] = value;
+    });
+  },
+  'checkin-dismiss': () =>
+    saveCheckin((record) => {
+      record.dismissed = true;
+    }),
   'home-notice-next': () => {
     ui.homeNotices = { ...ui.homeNotices, index: ui.homeNotices.index + 1 };
     render();
@@ -181,6 +196,18 @@ export const GENERAL_ACTIONS = {
     ui.quickActionsOpen = false;
     dlgOpen('capture', {});
     startCapturePlaceholderRotation();
+  },
+  // Exemplo tocado numa tela vazia: abre o "+" já com o texto e a prévia, sem salvar.
+  'capture-open-with': (el) => {
+    const text = el.dataset.v || '';
+    ACTIONS['capture-open']();
+    requestAnimationFrame(() => {
+      const input = $('#capture-input');
+      if (!input) return;
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus({ preventScroll: true });
+    });
   },
   // Chip de exemplo: preenche o campo e mostra a prévia, sem salvar.
   'capture-example': (el) => {
@@ -441,4 +468,19 @@ function startCapturePlaceholderRotation() {
     index = (index + 1) % examples.length;
     input.placeholder = capturePlaceholder(examples[index]);
   }, 3000);
+}
+
+function saveCheckin(update) {
+  const day = today();
+  const snapshot = snapshotSlices(['checkins']);
+  const list = Array.isArray(S.checkins) ? [...S.checkins] : [];
+  const index = list.findIndex((item) => item.date === day);
+  const record =
+    index >= 0 ? { ...list[index] } : { date: day, energy: null, time: null, dismissed: false, deferred: [] };
+  update(record);
+  if (index >= 0) list[index] = record;
+  else list.push(record);
+  S.checkins = list;
+  if (!saveSlicesWithRollback(['checkins'], snapshot, true, 'o check-in de hoje')) return;
+  render();
 }

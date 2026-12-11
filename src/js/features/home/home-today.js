@@ -75,6 +75,7 @@ export function homeNotices({
   backup = null,
   release = false,
   fullDay = null,
+  repeatedFixed = [],
   dismissed = [],
 } = {}) {
   const list = [];
@@ -137,6 +138,21 @@ export function homeNotices({
           ? `${over[0]} passou do orçamento${month}.`
           : `${over.length} categorias passaram do orçamento${month}.`,
       actions: [{ label: 'Ver orçamento', href: '/financas' }],
+    });
+  }
+  const repeated = Array.isArray(repeatedFixed) ? repeatedFixed.filter(Boolean) : [];
+  if (repeated.length) {
+    const month = monthName ? ` em ${monthName}` : ' neste mês';
+    list.push({
+      id: 'fixed-repeated',
+      rank: NOTICE_RANK.money,
+      tone: 'warn',
+      icon: 'wallet',
+      text:
+        repeated.length === 1
+          ? `${repeated[0]} parece ter sido lançado duas vezes${month}.`
+          : `${repeated.length} gastos fixos parecem ter sido lançados duas vezes${month}.`,
+      actions: [{ label: 'Ver lançamentos', href: '/financas' }],
     });
   }
   const upcoming = count(billsUpcoming?.count) - dueToday - overdueBills;
@@ -327,4 +343,79 @@ export function firstStepsState({ hasAccount = true, hasWaterGoal = false, hasTa
   ];
   const done = steps.filter((step) => step.done).length;
   return { steps, done, total: steps.length, complete: done === steps.length };
+}
+
+const plainText = (value) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+/**
+ * Gastos fixos que parecem lançados duas vezes no mês: o fixo já gerou o lançamento do mês
+ * e existe outro, feito à mão, com o mesmo valor e a mesma descrição (ou a mesma categoria, quando não há descrição).
+ * @returns {string[]} Nome de cada gasto fixo repetido.
+ */
+export function repeatedFixedExpenses({ recurring = [], tx = [], month } = {}) {
+  const list = Array.isArray(tx) ? tx : [];
+  const names = [];
+  for (const fixed of Array.isArray(recurring) ? recurring : []) {
+    if (fixed?.type !== 'out' || fixed.paused) continue;
+    const generated = list.some((item) => item.recId === fixed.id && String(item.date || '').startsWith(month));
+    if (!generated) continue;
+    const fixedDesc = plainText(fixed.desc);
+    const manual = list.some(
+      (item) =>
+        item.type === 'out' &&
+        !item.recId &&
+        item.cents === fixed.cents &&
+        String(item.date || '').startsWith(month) &&
+        (fixedDesc ? plainText(item.desc) === fixedDesc : !plainText(item.desc) && item.category === fixed.category),
+    );
+    if (manual) names.push(String(fixed.desc || fixed.category || 'Gasto fixo').trim());
+  }
+  return names;
+}
+
+export const CHECKIN_ENERGY = Object.freeze([
+  ['low', 'Pouca'],
+  ['medium', 'Média'],
+  ['high', 'Muita'],
+]);
+export const CHECKIN_TIME = Object.freeze([
+  ['30m', 'Pouco'],
+  ['2h', 'Algum'],
+  ['day', 'Bastante'],
+]);
+
+/**
+ * Check-in da manhã (das 5h às 12h). Fica na tela até as duas perguntas terem resposta ou a pessoa pular.
+ * Com pouco tempo livre, vira "Dia apertado" com as 3 tarefas essenciais, até ser fechado.
+ * @returns {{mode:'ask'|'tight'|null, record:object|null}}
+ */
+export function checkinState({ hour, todayKey, checkins = [] } = {}) {
+  const record = (Array.isArray(checkins) ? checkins : []).find((item) => item?.date === todayKey) || null;
+  if (record?.dismissed) return { mode: null, record };
+  if (record?.energy && record?.time) return { mode: record.time === '30m' ? 'tight' : null, record };
+  if (!Number.isFinite(hour) || hour < 5 || hour >= 12) return { mode: null, record };
+  return { mode: 'ask', record };
+}
+
+const PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
+
+// As 3 essenciais do dia: atrasadas e prioridade alta primeiro, depois as com hora mais cedo.
+export function essentialTasks(tasks, todayKey, limit = 3) {
+  return (Array.isArray(tasks) ? tasks : [])
+    .filter((task) => !task.done && typeof task.dueDate === 'string' && task.dueDate <= todayKey)
+    .map((task, index) => ({ task, index }))
+    .sort(
+      (a, b) =>
+        (PRIORITY_RANK[a.task.priority] ?? 1) - (PRIORITY_RANK[b.task.priority] ?? 1) ||
+        Number(b.task.dueDate < todayKey) - Number(a.task.dueDate < todayKey) ||
+        (a.task.time || '99:99').localeCompare(b.task.time || '99:99') ||
+        a.index - b.index,
+    )
+    .slice(0, limit)
+    .map(({ task }) => task);
 }

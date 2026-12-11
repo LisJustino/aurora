@@ -5,7 +5,10 @@ import {
   homeAreaSuns,
   homeDaySun,
   homeNotices,
+  checkinState,
+  essentialTasks,
   isHomeNight,
+  repeatedFixedExpenses,
   shouldCelebrateDay,
   tomorrowPlan,
   usualDailyCompletions,
@@ -247,6 +250,137 @@ assert.deepEqual(
 assert.equal(
   firstStepsState({ hasWaterGoal: true, hasTask: true }).complete,
   true,
+);
+
+// Gasto fixo repetido: o fixo gerou o lançamento do mês e há outro, feito à mão, igual.
+const recurring = [
+  {
+    id: "r1",
+    type: "out",
+    cents: 150000,
+    desc: "Aluguel",
+    category: "Moradia",
+  },
+  { id: "r2", type: "out", cents: 9990, desc: "", category: "Internet" },
+  {
+    id: "r3",
+    type: "out",
+    cents: 5000,
+    desc: "Academia",
+    category: "Saúde",
+    paused: true,
+  },
+  { id: "r4", type: "in", cents: 500000, desc: "Salário", category: "Renda" },
+];
+const tx = [
+  {
+    id: "1",
+    type: "out",
+    recId: "r1",
+    cents: 150000,
+    date: "2026-12-05",
+    desc: "Aluguel",
+  },
+  { id: "2", type: "out", cents: 150000, date: "2026-12-06", desc: "aluguel " },
+  {
+    id: "3",
+    type: "out",
+    recId: "r2",
+    cents: 9990,
+    date: "2026-12-10",
+    category: "Internet",
+  },
+  {
+    id: "4",
+    type: "out",
+    cents: 9990,
+    date: "2026-11-10",
+    category: "Internet",
+  },
+  {
+    id: "5",
+    type: "out",
+    recId: "r3",
+    cents: 5000,
+    date: "2026-12-01",
+    desc: "Academia",
+  },
+  { id: "6", type: "out", cents: 5000, date: "2026-12-02", desc: "Academia" },
+];
+assert.deepEqual(repeatedFixedExpenses({ recurring, tx, month: "2026-12" }), [
+  "Aluguel",
+]);
+assert.deepEqual(
+  repeatedFixedExpenses({ recurring, tx, month: "2026-11" }),
+  [],
+);
+assert.equal(
+  homeNotices({ repeatedFixed: ["Aluguel"], monthName: "dezembro" })[0].text,
+  "Aluguel parece ter sido lançado duas vezes em dezembro.",
+);
+
+// Check-in da manhã: só das 5h às 12h, até responder as duas perguntas ou pular.
+const todayKey = "2026-12-10";
+assert.equal(checkinState({ hour: 8, todayKey, checkins: [] }).mode, "ask");
+assert.equal(checkinState({ hour: 4, todayKey, checkins: [] }).mode, null);
+assert.equal(checkinState({ hour: 12, todayKey, checkins: [] }).mode, null);
+assert.equal(
+  checkinState({
+    hour: 9,
+    todayKey,
+    checkins: [{ date: todayKey, energy: "low", time: null }],
+  }).mode,
+  "ask",
+);
+assert.equal(
+  checkinState({
+    hour: 9,
+    todayKey,
+    checkins: [{ date: todayKey, dismissed: true }],
+  }).mode,
+  null,
+);
+assert.equal(
+  checkinState({
+    hour: 9,
+    todayKey,
+    checkins: [{ date: todayKey, energy: "high", time: "day" }],
+  }).mode,
+  null,
+);
+// Com pouco tempo, "Dia apertado" segue depois do meio-dia até ser fechado.
+assert.equal(
+  checkinState({
+    hour: 15,
+    todayKey,
+    checkins: [{ date: todayKey, energy: "low", time: "30m" }],
+  }).mode,
+  "tight",
+);
+assert.equal(
+  checkinState({
+    hour: 9,
+    todayKey,
+    checkins: [{ date: "2026-12-09", energy: "low", time: "30m" }],
+  }).mode,
+  "ask",
+);
+
+// Essenciais: prioridade alta, depois atrasadas, depois hora mais cedo; no máximo 3.
+const essentials = essentialTasks(
+  [
+    { id: "a", dueDate: todayKey, time: "15:00" },
+    { id: "b", dueDate: todayKey, priority: "high" },
+    { id: "c", dueDate: "2026-12-08" },
+    { id: "d", dueDate: todayKey, time: "09:00" },
+    { id: "e", dueDate: todayKey, done: true, priority: "high" },
+    { id: "f", dueDate: "2026-12-11", priority: "high" },
+  ],
+  todayKey,
+);
+assert.deepEqual(
+  essentials.map((task) => task.id),
+  ["b", "c", "d"],
 );
 
 console.log("home-today: ok");

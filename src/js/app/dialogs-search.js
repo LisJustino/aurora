@@ -7,7 +7,8 @@ import { norm } from './core.js';
 import { CYC, cycLabel, isBleeding } from './cycle.js';
 import { relationalDataWipeScope } from './settings.js';
 import { areaEmpty, areaOn } from './shell.js';
-import { plannedTasks, S, ui } from './state.js';
+import { plannedTasks, S, settingsView, ui } from './state.js';
+import { homeArrangeList } from '../features/home/arrange.js';
 import { today } from '../utils/dates.js';
 import { dlgWrap, closeBtn } from './dialogs.js';
 
@@ -289,5 +290,16 @@ export function dlgTomorrowPick() {
     )}</ul>`,
     h`<button type="button" class="btn ghost" data-action="dlg-close">Deixar assim</button><button
       type="button" class="btn primary" data-action="tomorrow-pick-apply">Passar para amanhã</button>`,
+  );
+}
+
+// "Arrumar o Início": esconder, mostrar e mudar a ordem dos blocos. O sol fica sempre no topo.
+export function dlgHomeArrange() {
+  return dlgWrap(
+    h`<div class="head"><h2 id="dt">Arrumar o Início</h2>${closeBtn}</div>
+    <p class="home-arrange-help">O sol do dia fica sempre no topo. Os outros blocos você esconde ou muda de lugar.</p>
+    ${homeArrangeList(settingsView().prefs.homeLayout)}`,
+    h`<button type="button" class="btn ghost" data-action="home-layout-reset">Voltar ao padrão</button><button
+      type="button" class="btn primary" data-action="dlg-close">Pronto</button>`,
   );
 }

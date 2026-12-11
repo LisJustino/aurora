@@ -34,6 +34,7 @@ export {
   currentCaptureExamples,
   dlgCapture,
   dlgTomorrowPick,
+  dlgHomeArrange,
   globalSearchResults,
   dlgSearch,
   dlgWipe,
@@ -63,6 +64,7 @@ export function openProfileSetup() {
 export const NON_EDITABLE_DIALOGS = new Set([
   // Escolher o que fica para amanhã: marcar caixas não é um rascunho a proteger.
   'tomorrow-pick',
+  'home-arrange',
   'action-confirm',
   'account-delete',
   'acctdelete',

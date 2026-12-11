@@ -274,6 +274,13 @@ const isValidRecurring = (record) =>
   optional(record, 'desc', isText) &&
   optional(record, 'firstPaid', (value) => typeof value === 'boolean') &&
   optional(record, 'paused', (value) => typeof value === 'boolean');
+const isValidCheckin = (record) =>
+  isPlainObject(record) &&
+  isDay(record.date) &&
+  optional(record, 'energy', (value) => value === null || ['low', 'medium', 'high'].includes(value)) &&
+  optional(record, 'time', (value) => value === null || ['30m', '2h', 'day', 'unknown'].includes(value)) &&
+  optional(record, 'dismissed', (value) => typeof value === 'boolean') &&
+  optional(record, 'deferred', Array.isArray);
 export const isValidCycleLog = (record) =>
   isPlainObject(record) &&
   ['flow', 'energy', 'sleep', 'discharge', 'note'].every((key) => optional(record, key, isText)) &&
@@ -609,6 +616,7 @@ export function normalizeSlice(k, v) {
       water: isValidWaterEntry,
       cycle: isValidCycleEntry,
       weight: isValidWeight,
+      checkins: isValidCheckin,
     };
     const result = recordsOrEmpty(v, validators[k]);
     return { value: result.records, invalidCount: result.rejectedCount };

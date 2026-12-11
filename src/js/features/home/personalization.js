@@ -2,10 +2,14 @@ import { PALETTES } from '../appearance/palettes.js';
 
 export const HOME_BLOCKS = [
   ['quick', 'Adicionar tarefa', 'Campo rápido para registrar o próximo passo.'],
-  ['today', 'Plano de hoje', 'Tarefas pendentes, atrasadas e concluídas.'],
-  ['habits', 'Hábitos de hoje', 'Check-ins e acompanhamento da rotina.'],
-  ['summary', 'Resumo do dia', 'Tarefas de hoje, atrasadas, sem data e dados das áreas ativas.'],
+  ['notices', 'Avisos', 'Um aviso por vez: contas, atrasadas, orçamento e novidades.'],
+  ['areas', 'Sóis das áreas', 'Hábitos, água, finanças e ciclo de hoje.'],
+  ['today', 'Hoje', 'Tarefas atrasadas, de hoje e concluídas.'],
+  ['habits', 'Hábitos de hoje', 'Marcar os hábitos do dia.'],
+  ['summary', 'Resumo do dia', 'Aparece só quando Hoje está escondido.'],
 ];
+// Blocos que chegaram depois: entram logo abaixo do sol e visíveis em arranjos salvos antes deles.
+const LATER_BLOCKS = ['notices', 'areas'];
 
 export const HOME_SHORTCUTS = [
   {
@@ -83,16 +87,19 @@ export function defaultHomeLayout() {
 export function normalizeHomeLayout(value) {
   const layout = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   const order = Array.isArray(layout.order) ? layout.order.filter((id) => HOME_BLOCK_IDS.includes(id)) : [];
+  const known = [...new Set(order.filter((id) => id !== 'quick'))];
+  const missing = HOME_BLOCK_IDS.filter((id) => id !== 'quick' && !known.includes(id));
+  const arrivedLater = missing.filter((id) => LATER_BLOCKS.includes(id));
   const visible = Array.isArray(layout.visible)
-    ? layout.visible.filter((id) => HOME_BLOCK_IDS.includes(id))
+    ? [
+        ...layout.visible.filter((id) => HOME_BLOCK_IDS.includes(id)),
+        // Um arranjo salvo antes dos blocos novos não os esconde.
+        ...(order.length ? arrivedLater : []),
+      ]
     : HOME_BLOCK_IDS;
   return {
-    order: [
-      'quick',
-      ...new Set(order.filter((id) => id !== 'quick')),
-      ...HOME_BLOCK_IDS.filter((id) => !order.includes(id) && id !== 'quick'),
-    ],
-    visible: [...new Set(visible)],
+    order: ['quick', ...arrivedLater, ...known, ...missing.filter((id) => !LATER_BLOCKS.includes(id))],
+    visible: HOME_BLOCK_IDS.filter((id) => new Set(visible).has(id)),
   };
 }
 

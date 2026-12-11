@@ -2689,3 +2689,85 @@
     overflow: visible;
   }
 }
+
+/* Entrada de "Arrumar o Início" no fim da tela (o toque longo no sol também abre). */
+.home-arrange-entry {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  margin: var(--space-4) 0 var(--space-2);
+}
+.home-arrange-help {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.home-layout-item.is-hidden .home-layout-toggle b {
+  color: var(--muted);
+}
+
+/* Check-in da manhã: duas perguntas curtas, opcionais. */
+.home-checkin {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.home-checkin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.home-checkin-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.home-checkin-group {
+  display: grid;
+  gap: var(--space-2);
+}
+.home-checkin-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.home-checkin-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.home-checkin-option {
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.home-checkin-option:hover {
+  border-color: var(--border-hover);
+}
+.home-checkin-option[aria-pressed="true"] {
+  border-color: var(--btn);
+  background: var(--btn);
+  color: var(--on-btn);
+  font-weight: var(--weight-semibold);
+}
+.home-checkin-option:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.home-checkin.is-tight {
+  border-left: 4px solid var(--accent);
+}
+.home-checkin-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

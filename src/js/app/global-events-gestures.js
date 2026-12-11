@@ -201,6 +201,35 @@ export function registerGestureEvents() {
     { passive: true },
   );
   document.addEventListener('touchcancel', () => resetPullRefresh(true), { passive: true });
+  // Toque longo no topo do Início (o sol) abre "Arrumar o Início". Mexer o dedo ou soltar antes cancela.
+  let homeHoldTimer = null;
+  let homeHoldStart = null;
+  const cancelHomeHold = () => {
+    clearTimeout(homeHoldTimer);
+    homeHoldTimer = null;
+    homeHoldStart = null;
+  };
+  document.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || ui.dlg || !(event.target instanceof Element)) return;
+    if (!event.target.closest('.main[data-route="inicio"] > .home-head') || event.target.closest('a, button, input'))
+      return;
+    homeHoldStart = { x: event.clientX, y: event.clientY };
+    homeHoldTimer = setTimeout(() => {
+      cancelHomeHold();
+      vibrateFeedback('light');
+      ACTIONS['home-arrange-open']?.();
+    }, 600);
+  });
+  document.addEventListener('pointermove', (event) => {
+    if (homeHoldStart && Math.hypot(event.clientX - homeHoldStart.x, event.clientY - homeHoldStart.y) > 10)
+      cancelHomeHold();
+  });
+  ['pointerup', 'pointercancel', 'scroll'].forEach((type) =>
+    document.addEventListener(type, () => homeHoldStart && cancelHomeHold(), {
+      passive: true,
+      capture: type === 'scroll',
+    }),
+  );
   document.addEventListener('pointerdown', (event) => {
     if (suppressSwipeClickRow) {
       suppressSwipeClickUntil = 0;

@@ -101,6 +101,8 @@ export const defaults = () => ({
   cycle: [],
   cycleLog: {},
   weight: [],
+  // Check-in da manhã (tabela daily_checkins): energia e tempo livre de cada dia.
+  checkins: [],
 });
 export const SLICES = Object.keys(defaults());
 export let S = defaults();

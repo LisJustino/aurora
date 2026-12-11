@@ -1,11 +1,7 @@
+import { homeArrangeList } from '../features/home/arrange.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import {
-  defaultHomeModes,
-  HOME_BLOCKS,
-  HOME_MESSAGE_MAX_LENGTH,
-  HOME_MODES,
-} from '../features/home/personalization.js';
+import { defaultHomeModes, HOME_MESSAGE_MAX_LENGTH, HOME_MODES } from '../features/home/personalization.js';
 import {
   canMoveMenuItem,
   FIXED_MENU_IDS,
@@ -23,11 +19,6 @@ function homeLayoutSettings(s) {
   const activeMode = s.prefs.homeMode;
   const modeDefaults = defaultHomeModes()[activeMode];
   const layout = s.prefs.homeLayout;
-  // O campo rápido saiu do Início (o "+" flutuante faz esse papel), então não aparece mais na lista de blocos.
-  const ordered = layout.order
-    .filter((id) => id !== 'quick')
-    .map((id) => HOME_BLOCKS.find(([blockId]) => blockId === id))
-    .filter(Boolean);
   const isDefault = sameJsonValue(layout, modeDefaults.layout);
   const currentMessage = s.prefs.homeMessage || '';
   return h`<section class="home-layout-settings" aria-labelledby="home-layout-title">
@@ -81,21 +72,7 @@ function homeLayoutSettings(s) {
         <h3 id="home-blocks-group-title">Blocos exibidos</h3>
         <p>Ative, oculte ou reordene os cartões da tela inicial.</p>
       </div>
-      <ol class="home-layout-list" aria-label="Blocos da tela inicial">${ordered.map(
-        ([id, label, description], index) => h`<li class="home-layout-item">
-        <label class="home-layout-toggle"><input type="checkbox" class="settings-switch" data-change="home-block-visible" data-home-block="${id}"
-          aria-label="${layout.visible.includes(id) ? 'Ocultar' : 'Mostrar'} ${label} na tela inicial" ${layout.visible.includes(id) ? raw('checked') : ''}><span><b>${label}</b><small>${description}</small></span></label>
-        <span class="home-layout-controls"><span>${id === 'today' ? '1º · fixo' : `${index + 1}º`}</span>${
-          id === 'today'
-            ? ''
-            : h`<button
-          type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="-1"
-          aria-label="Mover ${label} para cima" ${index === 1 ? raw('disabled') : ''}>${icon('arrowUp', 16)}</button><button
-          type="button" class="ibtn" data-action="home-block-move" data-home-block="${id}" data-direction="1"
-          aria-label="Mover ${label} para baixo" ${index === ordered.length - 1 ? raw('disabled') : ''}>${icon('arrowDown', 16)}</button>`
-        }</span>
-      </li>`,
-      )}</ol>
+      ${homeArrangeList(layout)}
     </section>
   </section>`;
 }

@@ -3,6 +3,7 @@ import { icon } from '../../utils/icons.js';
 import { brl } from '../../utils/currency.js';
 import { clockLabel, skyArtSvg, skyForHour } from '../../utils/sky.js';
 import { halfSun } from '../../utils/half-sun.js';
+import { CHECKIN_ENERGY, CHECKIN_TIME } from './home-today.js';
 
 export function renderHomeView(model, renderers) {
   const {
@@ -35,17 +36,11 @@ export function renderHomeView(model, renderers) {
     areaSuns = [],
     night = false,
     tomorrow = null,
+    checkin = { mode: null },
+    essentials = [],
   } = model;
-  const {
-    areaGuideButton,
-    empty,
-    homeFirstSteps,
-    homeHabitCheckins,
-    profileAvatarMarkup,
-    sampleBanner,
-    calendarEventsList,
-    taskRow,
-  } = renderers;
+  const { empty, homeFirstSteps, homeHabitCheckins, profileAvatarMarkup, sampleBanner, calendarEventsList, taskRow } =
+    renderers;
   const nextTaskInJourney = daySummary.tasks.next;
   const journeyAction = nextTaskInJourney
     ? h`<button type="button" class="home-journey-action${overdue.some((task) => task.id === nextTaskInJourney.id) ? ' is-overdue' : ''}" data-action="edit-task"
@@ -108,6 +103,8 @@ export function renderHomeView(model, renderers) {
         : '',
     // O campo rápido saiu: o "+" flutuante é o lugar de adicionar.
     quick: '',
+    notices: showHomeBlock('notices') && notice ? homeNoticeCard(notice, noticeCount) : '',
+    areas: showHomeBlock('areas') && areaSuns.length ? homeAreaSunsStrip(areaSuns) : '',
     today: showHomeBlock('today')
       ? h`<div class="home-today-block">
           ${journey}
@@ -169,7 +166,7 @@ export function renderHomeView(model, renderers) {
       : '',
     habits: showHomeBlock('habits') ? h`<div class="home-habits-block">${homeHabitCheckins(false)}</div>` : '',
   };
-  const orderedBlocks = (homeBlockOrder || ['quick', 'today', 'habits', 'summary']).map(
+  const orderedBlocks = (homeBlockOrder || ['quick', 'notices', 'areas', 'today', 'habits', 'summary']).map(
     (id) => primaryBlocks[id] || '',
   );
 
@@ -183,7 +180,7 @@ export function renderHomeView(model, renderers) {
           ? h`, <span
       class="proper-name">${name}</span>`
           : ''
-      }<i>.</i></h1><div class="home-head-controls"><span class="date home-head-date">${dateLabel}</span>${areaGuideButton('inicio')}</div></div><div
+      }<i>.</i></h1><div class="home-head-controls"><span class="date home-head-date">${dateLabel}</span></div></div><div
       class="home-head-meta">${lead ? h`<p class="lead home-head-line">${lead}</p>` : ''}${
         // O dia aparece como o meio sol sobre o horizonte, a mesma forma da logo: tarefas e hábitos juntos.
         daySun
@@ -207,11 +204,10 @@ export function renderHomeView(model, renderers) {
       }</div></header>
     ${homeFirstSteps()}
     ${sampleBanner()}
-    ${notice ? homeNoticeCard(notice, noticeCount) : ''}
-    ${areaSuns.length && showHomeBlock('today') ? homeAreaSunsStrip(areaSuns) : ''}
     <div class="home-dashboard no-optional-areas">
-      <div class="home-primary">${orderedBlocks}</div>
+      <div class="home-primary">${homeCheckin(checkin, essentials, taskRow)}${orderedBlocks}</div>
     </div>
+    <p class="home-arrange-entry"><button type="button" class="btn ghost sm" data-action="home-arrange-open">${icon('list', 16)}Arrumar o Início</button></p>
     ${optionalAreas ? h`<section class="surface-open home-areas" aria-labelledby="ar">${optionalAreas}</section>` : ''}
     ${
       sundayReview
@@ -290,5 +286,34 @@ function homeTomorrow({ tasks, habits }) {
               h`<li class="is-habit"><span class="home-tomorrow-time">Hábito</span><span>${habit.name}</span></li>`,
           )}</ul>`
     }
+  </section>`;
+}
+
+// Check-in da manhã: duas perguntas opcionais. Com pouco tempo livre, vira "Dia apertado" com as 3 essenciais.
+function homeCheckin(checkin, essentials, taskRow) {
+  if (checkin.mode === 'tight') {
+    return h`<section class="home-checkin is-tight" aria-labelledby="home-checkin-title">
+      <div class="home-checkin-head"><h2 id="home-checkin-title">Dia apertado. Que tal focar nestas ${essentials.length || 3}?</h2>
+        <button type="button" class="ibtn" data-action="checkin-dismiss" aria-label="Fechar sugestão">${icon('close', 16)}</button></div>
+      ${
+        essentials.length
+          ? h`<ul class="list">${essentials.map((task) => taskRow(task, false))}</ul>`
+          : h`<p class="home-checkin-empty">Nada para hoje. Aproveite o tempo que tiver.</p>`
+      }
+    </section>`;
+  }
+  if (checkin.mode !== 'ask') return '';
+  const record = checkin.record || {};
+  const group = (field, title, options) =>
+    h`<div class="home-checkin-group" role="group" aria-label="${title}"><span class="home-checkin-label">${title}</span>
+      <div class="home-checkin-options">${options.map(
+        ([value, label]) => h`<button type="button" class="home-checkin-option" data-action="checkin-answer"
+          data-field="${field}" data-v="${value}" aria-pressed="${String(record[field] === value)}">${label}</button>`,
+      )}</div></div>`;
+  return h`<section class="home-checkin" aria-labelledby="home-checkin-title">
+    <div class="home-checkin-head"><h2 id="home-checkin-title">Como está seu dia?</h2>
+      <button type="button" class="btn ghost sm" data-action="checkin-dismiss">Pular</button></div>
+    ${group('energy', 'Energia', CHECKIN_ENERGY)}
+    ${group('time', 'Tempo livre', CHECKIN_TIME)}
   </section>`;
 }

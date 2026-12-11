@@ -2688,7 +2688,12 @@ test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () =>
 
 test('preferências do Início normalizam modos, layouts, atalhos, mensagem e cores', () => {
   equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'invalid'], visible: ['today', 'today', 'invalid'] })), JSON.stringify({
-    order: ['quick', 'today', 'habits', 'summary'],
+    order: ['quick', 'notices', 'areas', 'today', 'habits', 'summary'],
+    visible: ['notices', 'areas', 'today'],
+  }));
+  // Arranjo salvo depois dos blocos novos respeita o que a pessoa escondeu.
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['quick', 'today', 'notices', 'areas', 'habits', 'summary'],
     visible: ['today'],
   }));
   equal(JSON.stringify(normalizeHomeLayout(null)), JSON.stringify(defaultHomeLayout()));
@@ -2703,7 +2708,7 @@ test('preferências do Início normalizam modos, layouts, atalhos, mensagem e co
       shortcuts: ['habit', 'invalid', 'habit'],
     },
   }).focus), JSON.stringify({
-    layout: { order: ['quick', 'today', 'habits', 'summary'], visible: ['quick'] },
+    layout: { order: ['quick', 'notices', 'areas', 'today', 'habits', 'summary'], visible: ['quick', 'notices', 'areas'] },
     shortcuts: ['habit'],
   }));
   equal(normalizeHomeMessage(`  mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH)}  `), `mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH - 9)}`);
