@@ -412,6 +412,15 @@ export const PLANNING_ACTIONS = {
       saveSlicesWithRollback(['tasks'], current, true, 'a restauração da tarefa');
     });
   },
+  // Noite e "dia cheio": passa para amanhã tudo o que ficou aberto, ou só as tarefas escolhidas.
+  'tasks-move-open-tomorrow': () => moveTasksToTomorrow(openTodayTasks()),
+  'tomorrow-pick-open': () => dlgOpen('tomorrow-pick', {}),
+  'tomorrow-pick-apply': () => {
+    const ids = [...document.querySelectorAll('#tomorrow-pick-list input:checked')].map((input) => input.value);
+    dlgClose();
+    if (!ids.length) return;
+    moveTasksToTomorrow(openTodayTasks().filter((task) => ids.includes(task.id)));
+  },
   'tasks-reschedule-overdue': (el) => {
     const when = el.dataset.when === 'tomorrow' ? 'tomorrow' : 'today';
     const todayKey = today();
@@ -598,3 +607,38 @@ export const PLANNING_ACTIONS = {
     nav('planejar');
   },
 };
+
+// Tarefas abertas até hoje (atrasadas e de hoje), sem os compromissos que vêm da Agenda Google.
+export function openTodayTasks() {
+  const todayKey = today();
+  return S.tasks.filter(
+    (task) =>
+      !task.done &&
+      isDay(task.dueDate) &&
+      task.dueDate <= todayKey &&
+      !String(task.groupId || '').startsWith('google-calendar:'),
+  );
+}
+
+function moveTasksToTomorrow(tasks) {
+  if (!tasks.length) return;
+  const targetDate = addDays(today(), 1);
+  const previous = tasks.map((task) => ({ id: task.id, dueDate: task.dueDate }));
+  const snapshot = snapshotSlices(['tasks']);
+  tasks.forEach((task) => {
+    task.dueDate = targetDate;
+  });
+  if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'a mudança das tarefas para amanhã')) return;
+  vibrateFeedback('light');
+  toast(`${tasks.length} ${plural(tasks.length, 'tarefa passou', 'tarefas passaram')} para amanhã.`, 'action', () => {
+    const undoSnapshot = snapshotSlices(['tasks']);
+    let restored = 0;
+    previous.forEach(({ id, dueDate }) => {
+      const currentTask = findTask(id);
+      if (!currentTask || currentTask.dueDate !== targetDate) return;
+      currentTask.dueDate = dueDate;
+      restored++;
+    });
+    if (restored) saveSlicesWithRollback(['tasks'], undoSnapshot, true, 'a volta das tarefas para hoje');
+  });
+}

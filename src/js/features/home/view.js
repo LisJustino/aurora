@@ -33,6 +33,8 @@ export function renderHomeView(model, renderers) {
     notice = null,
     noticeCount = 0,
     areaSuns = [],
+    night = false,
+    tomorrow = null,
   } = model;
   const {
     areaGuideButton,
@@ -110,7 +112,11 @@ export function renderHomeView(model, renderers) {
       ? h`<div class="home-today-block">
           ${journey}
           <section class="home-today-card" aria-labelledby="th"><div class="head"><div><h2 id="th"
-            class="type-editorial-title">Hoje</h2></div></div>
+            class="type-editorial-title">${night && overdue.length + dueToday.length ? 'Ficou aberto' : 'Hoje'}</h2></div>${
+              night && overdue.length + dueToday.length
+                ? h`<button type="button" class="btn sm" data-action="tasks-move-open-tomorrow">${icon('chevRight', 16)}Passar para amanhã</button>`
+                : ''
+            }</div>
             ${
               tt.length || calendarEvents.length
                 ? h`<div class="home-task-groups">
@@ -158,6 +164,7 @@ export function renderHomeView(model, renderers) {
                   )
             }
           </section>
+          ${night && tomorrow ? homeTomorrow(tomorrow) : ''}
         </div>`
       : '',
     habits: showHomeBlock('habits') ? h`<div class="home-habits-block">${homeHabitCheckins(false)}</div>` : '',
@@ -227,7 +234,8 @@ function homeNoticeCard(notice, total) {
     <div class="home-notice-actions">${notice.actions.map((item, index) =>
       item.href
         ? h`<a class="btn sm${index === 0 ? ' primary' : ' ghost'}" href="${item.href}">${item.label}</a>`
-        : h`<button type="button" class="btn sm${index === 0 ? ' primary' : ' ghost'}" data-action="${item.action}">${item.label}</button>`,
+        : h`<button type="button" class="btn sm${index === 0 ? ' primary' : ' ghost'}" data-action="${item.action}"
+          data-id="${notice.id}">${item.label}</button>`,
     )}${
       rest > 0
         ? h`<button type="button" class="home-notice-more" data-action="home-notice-next"
@@ -264,4 +272,23 @@ function dayPetals() {
     return `<span style="--petal-x:${left}%;--petal-delay:${delay}s;--petal-turn:${turn}deg"></span>`;
   }).join('');
   return `<div class="day-petals" aria-hidden="true">${petals}</div>`;
+}
+
+// À noite: o que vem amanhã, tarefas com hora primeiro e os hábitos previstos.
+function homeTomorrow({ tasks, habits }) {
+  const empty = !tasks.length && !habits.length;
+  return h`<section class="home-tomorrow" aria-labelledby="home-tomorrow-title">
+    <h2 id="home-tomorrow-title" class="type-editorial-title">Amanhã</h2>
+    ${
+      empty
+        ? h`<p class="home-tomorrow-empty">Nada marcado ainda. Um dia em branco também é bom.</p>`
+        : h`<ul class="home-tomorrow-list">${tasks.map(
+            (task) => h`<li><span class="home-tomorrow-time">${task.time || 'Sem hora'}</span><button type="button"
+              class="home-tomorrow-task" data-action="edit-task" data-id="${task.id}">${task.title}</button></li>`,
+          )}${habits.map(
+            (habit) =>
+              h`<li class="is-habit"><span class="home-tomorrow-time">Hábito</span><span>${habit.name}</span></li>`,
+          )}</ul>`
+    }
+  </section>`;
 }

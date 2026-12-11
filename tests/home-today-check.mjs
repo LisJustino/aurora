@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import {
+  firstStepsState,
+  fullDayInfo,
   homeAreaSuns,
   homeDaySun,
   homeNotices,
+  isHomeNight,
   shouldCelebrateDay,
+  tomorrowPlan,
+  usualDailyCompletions,
 } from "../src/js/features/home/home-today.js";
 
 // Sol do dia: tarefas + hábitos juntos.
@@ -145,8 +150,103 @@ const hidden = homeAreaSuns({
 });
 assert.equal(hidden[0].big, "••••");
 assert.doesNotMatch(hidden[0].label, /105/);
-assert.equal(hidden[1].big, "—");
+assert.equal(hidden[1].big, "Registrar");
+assert.equal(
+  homeAreaSuns({ cycle: { day: null, discreet: true } })[0].big,
+  "••",
+);
 // Hábitos sem nada planejado hoje não ganham sol.
 assert.deepEqual(homeAreaSuns({ habits: { done: 0, total: 0 } }), []);
+
+// Média de tarefas concluídas: só com 7 dias ou mais de atividade nas últimas 4 semanas, sem contar hoje.
+const doneOn = (day, n) =>
+  Array.from({ length: n }, () => ({
+    done: true,
+    doneAt: `${day}T10:00:00.000Z`,
+  }));
+const history = [
+  ...doneOn("2026-12-01", 4),
+  ...doneOn("2026-12-02", 6),
+  ...doneOn("2026-12-03", 5),
+  ...doneOn("2026-12-04", 5),
+  ...doneOn("2026-12-05", 4),
+  ...doneOn("2026-12-06", 6),
+  ...doneOn("2026-12-07", 5),
+  ...doneOn("2026-12-10", 20),
+  ...doneOn("2026-10-01", 30),
+  { done: false, doneAt: "2026-12-08T10:00:00.000Z" },
+];
+assert.equal(usualDailyCompletions(history, "2026-12-10"), 5);
+assert.equal(
+  usualDailyCompletions(doneOn("2026-12-01", 9), "2026-12-10"),
+  null,
+);
+assert.equal(usualDailyCompletions([], "data ruim"), null);
+
+// Dia cheio: só com 3 ou mais tarefas acima da média.
+assert.equal(fullDayInfo(7, 5), null);
+assert.deepEqual(fullDayInfo(9, 5), { total: 9, usual: 5 });
+assert.equal(fullDayInfo(9, null), null);
+const fullNotice = homeNotices({
+  fullDay: { total: 9, usual: 5 },
+  tasksOverdue: 2,
+  budgetsOver: ["Lazer"],
+});
+assert.deepEqual(
+  fullNotice.map((notice) => notice.id),
+  ["tasks-overdue", "full-day", "budget-over"],
+);
+assert.equal(
+  fullNotice[1].text,
+  "Hoje tem 9 tarefas. Você costuma concluir 5. Quer escolher o que fica para amanhã?",
+);
+assert.deepEqual(
+  fullNotice[1].actions.map((action) => action.label),
+  ["Escolher", "Deixar assim"],
+);
+
+// Noite: a partir das 20h ou com tudo feito.
+assert.equal(isHomeNight(19, false), false);
+assert.equal(isHomeNight(20, false), true);
+assert.equal(isHomeNight(15, true), true);
+
+// Lista de amanhã: tarefas com hora primeiro e hábitos previstos para o dia da semana.
+const plan = tomorrowPlan({
+  tasks: [
+    { id: "a", title: "Sem hora", dueDate: "2026-12-11" },
+    { id: "b", title: "Dentista", dueDate: "2026-12-11", time: "14:00" },
+    { id: "c", title: "Café", dueDate: "2026-12-11", time: "08:30" },
+    { id: "d", title: "Feita", dueDate: "2026-12-11", done: true },
+    { id: "e", title: "Outro dia", dueDate: "2026-12-12" },
+  ],
+  habits: [
+    { id: "h1", name: "Ler", days: [5], status: "active" },
+    { id: "h2", name: "Correr", days: [1], status: "active" },
+    { id: "h3", name: "Pausado", days: [5], status: "paused" },
+  ],
+  tomorrowKey: "2026-12-11",
+  weekday: 5,
+});
+assert.deepEqual(
+  plan.tasks.map((task) => task.title),
+  ["Café", "Dentista", "Sem hora"],
+);
+assert.deepEqual(
+  plan.habits.map((habit) => habit.name),
+  ["Ler"],
+);
+
+// Três primeiros passos: a conta já conta como feita.
+const steps = firstStepsState({});
+assert.equal(steps.done, 1);
+assert.equal(steps.total, 3);
+assert.deepEqual(
+  steps.steps.map((step) => step.id),
+  ["account", "water", "task"],
+);
+assert.equal(
+  firstStepsState({ hasWaterGoal: true, hasTask: true }).complete,
+  true,
+);
 
 console.log("home-today: ok");

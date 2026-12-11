@@ -1,16 +1,27 @@
 import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { longDate, pk, today } from '../utils/dates.js';
+import { addDays, longDate, pk, today } from '../utils/dates.js';
 import { routePathFor } from '../core/router.js';
 import { dailyBudgetRoom, netAccountBalance } from '../features/finance/calculations.js';
 import { monthBudgetProgress } from '../features/planning/week-finance.js';
-import { homeAreaSuns, homeDaySun, homeNotices, shouldCelebrateDay } from '../features/home/home-today.js';
+import {
+  firstStepsState,
+  fullDayInfo,
+  homeAreaSuns,
+  homeDaySun,
+  homeNotices,
+  isHomeNight,
+  shouldCelebrateDay,
+  tomorrowPlan,
+  usualDailyCompletions,
+} from '../features/home/home-today.js';
+import { halfSun } from '../utils/half-sun.js';
+import { habitStartedOnOrBefore } from '../features/habits/dates.js';
 import { brl } from '../utils/currency.js';
 import { todayTasks as selectTodayTasks } from '../features/planning/task-selection.js';
 import { cycleDayNumber, cycleStats } from '../features/cycle/calculations.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { normalizeProfileAppearance } from '../features/profile/model.js';
-import { homeFirstStepsProgress } from '../features/home/personalization.js';
 import {
   habitColor,
   habitDayOverview,
@@ -119,62 +130,39 @@ function homeFirstSteps() {
   }
   homeFirstStepsRendered = true;
 
-  const complete = homeFirstStepsProgress({
-    theme: settings.theme,
-    tasks: S.tasks,
-    habits: S.habits,
+  const state = firstStepsState({
+    hasAccount: true,
+    hasWaterGoal: S.habits.some((habit) => isWaterHabit(habit) && (habit.status || 'active') === 'active'),
+    hasTask: S.tasks.length > 0,
   });
-  const completedCount = complete.filter(Boolean).length;
-  if (completedCount === 3) {
+  if (state.complete) {
     const snapshot = snapshotSlices(['settings']);
     prefs.firstStepsDismissed = true;
     if (saveSlicesWithRollback(['settings'], snapshot, false, 'a conclusão dos primeiros passos')) return '';
   }
-  const steps = [
-    {
-      label: 'Criar sua primeira tarefa',
-      actionLabel: 'Abrir diálogo de nova tarefa',
-      action: 'task-new',
-      icon: 'calendarCheck',
-    },
-    {
-      label: 'Marcar um hábito',
-      actionLabel: 'Abrir Hábitos',
-      href: '/habitos',
-      icon: 'leaf',
-    },
-    {
-      label: 'Escolher sua cor',
-      actionLabel: 'Abrir preferências de aparência',
-      href: routePathFor('config?section=personalization'),
-      icon: 'sun',
-    },
-  ];
-  return h`<section class="card home-first-steps" aria-labelledby="home-first-steps-title">
-    <div class="home-first-steps-heading">
-      <h2 id="home-first-steps-title">Comece em 3 passos</h2>
-      <span class="home-first-steps-progress" role="status" aria-live="polite">${completedCount} de 3 feitos</span>
+  const actions = {
+    water: { action: 'first-steps-water', hint: 'Escolher quanto beber por dia' },
+    task: { action: 'capture-open', hint: 'Toque para escrever' },
+  };
+  return h`<section class="home-first-steps" aria-labelledby="home-first-steps-title">
+    ${halfSun({
+      value: state.done,
+      total: state.total,
+      size: 'sm',
+      big: `${state.done} de ${state.total}`,
+      label: `Primeiros passos: ${state.done} de ${state.total} feitos.`,
+      className: 'home-first-steps-sun',
+    })}
+    <div class="home-first-steps-body">
+      <h2 id="home-first-steps-title">Três primeiros passos</h2>
+      <ol class="home-first-steps-list">${state.steps.map((step) =>
+        step.done
+          ? h`<li class="is-complete"><span class="home-first-steps-mark" aria-hidden="true">${icon('check', 14)}</span><span>${step.label}<span class="sr">: feito</span></span></li>`
+          : h`<li><button type="button" class="home-first-steps-action" data-action="${actions[step.id].action}"><span
+              class="home-first-steps-mark" aria-hidden="true"></span><span><b>${step.label}</b><small>${actions[step.id].hint}</small></span>${icon('chevRight', 16)}</button></li>`,
+      )}</ol>
+      <button type="button" class="btn ghost sm home-first-steps-dismiss" data-action="first-steps-dismiss">Dispensar</button>
     </div>
-    <div class="home-first-steps-progress-track" role="progressbar" aria-label="Progresso dos primeiros passos"
-      aria-valuemin="0" aria-valuemax="3" aria-valuenow="${completedCount}"
-      aria-valuetext="${completedCount} de 3 feitos">
-      <span class="home-first-steps-progress-fill" style="width: ${(completedCount / 3) * 100}%"></span>
-    </div>
-    <ol class="home-first-steps-list" aria-label="Passos do primeiro acesso">${steps.map((step, index) => {
-      const stepComplete = complete[index];
-      const content = h`<span class="home-first-steps-mark"
-        aria-hidden="true">${icon(stepComplete ? 'check' : step.icon, 18)}</span>
-        <span class="home-first-steps-copy"><b>${step.label}</b><small>${stepComplete ? 'Feito' : step.actionLabel}</small></span>`;
-      return h`<li class="${stepComplete ? 'is-complete' : ''}">${
-        stepComplete
-          ? h`<div class="home-first-steps-action" aria-label="${step.label}: feito">${content}</div>`
-          : step.href
-            ? h`<a class="home-first-steps-action" href="${step.href}">${content}</a>`
-            : h`<button type="button" class="home-first-steps-action" data-action="${step.action}">${content}</button>`
-      }</li>`;
-    })}</ol>
-    <button type="button" class="btn ghost sm home-first-steps-dismiss"
-      data-action="first-steps-dismiss">Dispensar</button>
   </section>`;
 }
 
@@ -306,9 +294,23 @@ export function viewInicio() {
     billsUpcoming: financeUpcoming,
     backup: backupNotice,
     release: ui.releaseStrip,
+    fullDay: fullDayInfo(overdue.length + dueToday.length, usualDailyCompletions(S.tasks, todayKey)),
     dismissed: ui.homeNotices.dismissed,
   });
   const noticeIndex = notices.length ? ui.homeNotices.index % notices.length : 0;
+
+  // Noite: a partir das 20h ou com tudo feito, o Início mostra o que ficou aberto e a lista de amanhã.
+  const night = isHomeNight(new Date().getHours(), Boolean(daySun?.complete));
+  const tomorrowKey = addDays(todayKey, 1);
+  const tomorrow = night
+    ? tomorrowPlan({
+        tasks: plannedTasks(),
+        habits: areaOn('habits') ? S.habits : [],
+        tomorrowKey,
+        weekday: pk(tomorrowKey).getDay(),
+        startedBy: habitStartedOnOrBefore,
+      })
+    : null;
 
   // Sóis pequenos das áreas ligadas; tocar abre a área.
   const budgetRoom = showFinanceSummary ? dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, todayKey) : null;
@@ -329,6 +331,7 @@ export function viewInicio() {
       ? {
           day: daySummary.cycle.day,
           length: cycleStats(S.cycleLog, S.cycle, todayKey).avg,
+          discreet: Boolean(S.settings.prefs.cycleDiscreet),
         }
       : null,
   });
@@ -358,6 +361,8 @@ export function viewInicio() {
       financeUpcoming,
       daySun,
       celebrate,
+      night,
+      tomorrow,
       notice: notices[noticeIndex] || null,
       noticeCount: notices.length,
       areaSuns,

@@ -74,6 +74,7 @@ export function homeNotices({
   billsUpcoming = null,
   backup = null,
   release = false,
+  fullDay = null,
   dismissed = [],
 } = {}) {
   const list = [];
@@ -108,6 +109,19 @@ export function homeNotices({
       icon: 'wallet',
       text: `${overdueBills === 1 ? 'Uma conta venceu' : `${overdueBills} contas venceram`} e ainda não ${overdueBills === 1 ? 'foi paga' : 'foram pagas'}.`,
       actions: [{ label: 'Ver contas', href: '/financas' }],
+    });
+  }
+  if (fullDay) {
+    list.push({
+      id: 'full-day',
+      rank: NOTICE_RANK.overdue,
+      tone: 'info',
+      icon: 'calendarCheck',
+      text: `Hoje tem ${fullDay.total} tarefas. Você costuma concluir ${fullDay.usual}. Quer escolher o que fica para amanhã?`,
+      actions: [
+        { label: 'Escolher', action: 'tomorrow-pick-open' },
+        { label: 'Deixar assim', action: 'home-notice-close' },
+      ],
     });
   }
   const over = Array.isArray(budgetsOver) ? budgetsOver.filter(Boolean) : [];
@@ -229,9 +243,88 @@ export function homeAreaSuns({ habits = null, water = null, finance = null, cycl
       name: 'Ciclo',
       value: day ? Math.min(day, length) : 0,
       total: length,
-      big: day ? `Dia ${day}` : '—',
-      label: day ? `Ciclo: dia ${day}.` : 'Ciclo: dia oculto.',
+      // Sem dia: no modo discreto o número fica escondido; sem registros, o sol convida a registrar.
+      big: day ? `Dia ${day}` : cycle.discreet ? '••' : 'Registrar',
+      small: !day && cycle.discreet ? 'discreto' : '',
+      label: day
+        ? `Ciclo: dia ${day}.`
+        : cycle.discreet
+          ? 'Ciclo: modo discreto.'
+          : 'Ciclo: nenhum registro ainda. Abrir para registrar.',
     });
   }
   return suns;
+}
+
+const DAY_MS = 86400000;
+const dayKeyOf = (value) => (typeof value === 'string' ? value.slice(0, 10) : '');
+
+/**
+ * Quantas tarefas a pessoa costuma concluir por dia, olhando as últimas 4 semanas.
+ * Conta só os dias em que ela concluiu alguma coisa; com menos de 7 dias assim, ainda não há média.
+ * @param {Array<{done?:boolean,doneAt?:string}>} tasks
+ * @param {string} todayKey AAAA-MM-DD
+ */
+export function usualDailyCompletions(tasks, todayKey, { days = 28, minDays = 7 } = {}) {
+  const end = Date.parse(`${todayKey}T00:00:00Z`);
+  if (!Number.isFinite(end)) return null;
+  const start = new Date(end - days * DAY_MS).toISOString().slice(0, 10);
+  const perDay = new Map();
+  for (const task of Array.isArray(tasks) ? tasks : []) {
+    if (!task?.done) continue;
+    const key = dayKeyOf(task.doneAt);
+    // Hoje fica de fora: o dia ainda não terminou.
+    if (!key || key < start || key >= todayKey) continue;
+    perDay.set(key, (perDay.get(key) || 0) + 1);
+  }
+  if (perDay.size < minDays) return null;
+  const total = [...perDay.values()].reduce((sum, value) => sum + value, 0);
+  return Math.max(1, Math.round(total / perDay.size));
+}
+
+// "Dia cheio" só aparece quando hoje passa bem da média da pessoa (ao menos 3 tarefas a mais).
+export function fullDayInfo(totalToday, usual) {
+  const total = count(totalToday);
+  if (!usual || total < usual + 3) return null;
+  return { total, usual };
+}
+
+// O Início entra no modo da noite a partir das 20h, ou antes disso quando tudo do dia já foi feito.
+export function isHomeNight(hour, dayComplete = false) {
+  return (Number.isFinite(hour) && hour >= 20) || Boolean(dayComplete);
+}
+
+/**
+ * Lista de amanhã: tarefas com data de amanhã (as com hora primeiro, em ordem) e hábitos previstos.
+ * @returns {{tasks:Array<{id:string,title:string,time:string}>, habits:Array<{id:string,name:string}>}}
+ */
+export function tomorrowPlan({ tasks = [], habits = [], tomorrowKey, weekday, startedBy = () => true } = {}) {
+  const dayTasks = (Array.isArray(tasks) ? tasks : [])
+    .filter((task) => !task.done && task.dueDate === tomorrowKey)
+    .map((task) => ({ id: task.id, title: task.title, time: typeof task.time === 'string' ? task.time : '' }))
+    .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+  const dayHabits = (Array.isArray(habits) ? habits : [])
+    .filter(
+      (habit) =>
+        (habit.status || 'active') === 'active' &&
+        Array.isArray(habit.days) &&
+        habit.days.includes(weekday) &&
+        startedBy(habit, tomorrowKey),
+    )
+    .map((habit) => ({ id: habit.id, name: habit.name }));
+  return { tasks: dayTasks, habits: dayHabits };
+}
+
+/**
+ * Três primeiros passos: conta criada, meta de água e primeira tarefa. O sol mostra "1 de 3" logo de início,
+ * porque a conta já existe quando a pessoa chega ao Início.
+ */
+export function firstStepsState({ hasAccount = true, hasWaterGoal = false, hasTask = false } = {}) {
+  const steps = [
+    { id: 'account', label: 'Criar sua conta', done: Boolean(hasAccount) },
+    { id: 'water', label: 'Definir sua meta de água', done: Boolean(hasWaterGoal) },
+    { id: 'task', label: 'Criar sua primeira tarefa', done: Boolean(hasTask) },
+  ];
+  const done = steps.filter((step) => step.done).length;
+  return { steps, done, total: steps.length, complete: done === steps.length };
 }

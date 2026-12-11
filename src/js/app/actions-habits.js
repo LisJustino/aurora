@@ -33,7 +33,7 @@ import {
   saveSlicesWithRollback,
   snapshotSlices,
 } from './persistence.js';
-import { render } from './render.js';
+import { nav, render } from './render.js';
 import { toast } from './samples-backup.js';
 import { areaOn, completionFeedback, vibrateFeedback } from './shell.js';
 import { S, ui } from './state.js';
@@ -62,6 +62,20 @@ export const HABIT_ACTIONS = {
     if (amount === null) return toast('Não foi possível registrar um copo de água.', 'error');
     recordWaterEntry(amount, habit);
     if (fromQuickMenu) focusQuickActionsTrigger();
+  },
+  // Primeiros passos: criar o hábito de água já com a meta; se ele existir, abre Hábitos.
+  'first-steps-water': () => {
+    if (S.habits.some(isWaterHabit)) return nav('/habitos');
+    dlgOpen('habit-edit', {
+      name: 'Beber água',
+      days: [0, 1, 2, 3, 4, 5, 6],
+      weeklyGoal: '',
+      icon: 'droplet',
+      color: HABIT_COLORS[S.habits.length % HABIT_COLORS.length],
+      tracking: 'water',
+      waterGoalMl: S.settings.prefs.waterGoalMl,
+      enableHabits: !areaOn('habits'),
+    });
   },
   'habit-bulk': () => dlgOpen('habitbulk', { step: 'edit', text: '', rows: [] }),
   'habitbulk-back': () => {

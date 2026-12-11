@@ -7,7 +7,8 @@ import { norm } from './core.js';
 import { CYC, cycLabel, isBleeding } from './cycle.js';
 import { relationalDataWipeScope } from './settings.js';
 import { areaEmpty, areaOn } from './shell.js';
-import { S, ui } from './state.js';
+import { plannedTasks, S, ui } from './state.js';
+import { today } from '../utils/dates.js';
 import { dlgWrap, closeBtn } from './dialogs.js';
 
 // Busca geral e apagar dados
@@ -262,5 +263,31 @@ export function dlgCapture() {
     </form>`,
     '',
     'capture-body',
+  );
+}
+
+// "Dia cheio": a pessoa escolhe o que passa para amanhã. Começa com nada marcado.
+export function dlgTomorrowPick() {
+  const todayKey = today();
+  const open = plannedTasks()
+    .filter(
+      (task) =>
+        !task.done &&
+        typeof task.dueDate === 'string' &&
+        task.dueDate <= todayKey &&
+        !String(task.groupId || '').startsWith('google-calendar:'),
+    )
+    .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+  return dlgWrap(
+    h`<div class="head"><h2 id="dt">O que fica para amanhã?</h2>${closeBtn}</div>
+    <p class="tomorrow-pick-help">Marque as tarefas que podem esperar. As outras continuam hoje.</p>
+    <ul id="tomorrow-pick-list" class="tomorrow-pick-list">${open.map(
+      (task) =>
+        h`<li><label><input type="checkbox" value="${task.id}"><span>${task.title}${
+          task.dueDate < todayKey ? h`<small>Atrasada</small>` : task.time ? h`<small>${task.time}</small>` : ''
+        }</span></label></li>`,
+    )}</ul>`,
+    h`<button type="button" class="btn ghost" data-action="dlg-close">Deixar assim</button><button
+      type="button" class="btn primary" data-action="tomorrow-pick-apply">Passar para amanhã</button>`,
   );
 }
