@@ -3,6 +3,7 @@ import { icon } from '../../utils/icons.js';
 import { brl } from '../../utils/currency.js';
 import { dayDiff, fullDayLabel, today } from '../../utils/dates.js';
 import { halfSun } from '../../utils/half-sun.js';
+import { clockLabel as skyClockLabel, skyArtSvg, skyForHour } from '../../utils/sky.js';
 import { CHECKIN_ENERGY, CHECKIN_TIME } from './home-today.js';
 import { DIARY_MOOD_ICONS, DIARY_MOODS, DIARY_TEXT_MAX } from './diary.js';
 
@@ -153,8 +154,10 @@ export function renderHomeView(model, renderers) {
   const hour = new Date().getHours();
   // O sol acompanha a hora: terracota de manhã, cacau à tarde e à noite.
   const sunColor = hour < 12 ? 'var(--home-sun-morning, #c96f58)' : 'var(--home-sun-day, #7e4c38)';
+  // O céu da hora: o mesmo desenho da landing e das telas de conta.
+  const sky = skyForHour(hour);
   return h`
-    <header class="screen-head home-head" aria-labelledby="hi"><div class="page-title-copy"><p
+    <header class="screen-head home-head is-day-sky" aria-labelledby="hi"><div class="home-sky" aria-hidden="true">${raw(skyArtSvg(sky, 'home'))}</div><div class="page-title-copy"><p class="home-head-clock">${skyClockLabel()}</p><p
       class="screen-kicker">${dateLabel}</p><h1 id="hi" class="screen-title">${greeting}${
         name
           ? h`, <span
