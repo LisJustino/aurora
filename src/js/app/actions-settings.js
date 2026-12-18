@@ -21,6 +21,7 @@ import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { openProfileSetup, requestActionConfirmation } from './dialogs.js';
 import { cycleThemeMode, render, setActiveRouteLocationKey, setThemeMode } from './render.js';
 import { toast } from './samples-backup.js';
+import { copyText } from '../utils/clipboard.js';
 import {
   adjustCurrentProfileAvatar,
   profileDraftFromSettings,
@@ -66,7 +67,25 @@ export const SETTINGS_ACTIONS = {
   'accessibility-contrast': (el) => updateAccessibilityLook({ contrast: !settingsView().look.contrast }, el.id),
   'accessibility-underline': (el) =>
     updateAccessibilityLook({ underlineLinks: !settingsView().look.underlineLinks }, el.id),
-  'aj-scroll-top': () => window.scrollTo({ top: 0, behavior: 'auto' }),
+  'aj-share': async () => {
+    const data = {
+      title: 'Aurora',
+      text: 'Uso o Aurora para organizar tarefas, hábitos, dinheiro e rotina num app só. É grátis e sem anúncios.',
+      url: 'https://aurora-rotinas.com.br/',
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(data);
+        return;
+      }
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+    }
+    toast(
+      (await copyText(`${data.text} ${data.url}`)) ? 'Convite copiado. É só colar na conversa.' : `Link: ${data.url}`,
+      'info',
+    );
+  },
   'aj-scroll': (el) => document.getElementById(el.dataset.t)?.scrollIntoView({ block: 'start' }),
   'onboarding-reopen': () => {
     S.settings.onboardingComplete = false;

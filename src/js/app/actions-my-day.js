@@ -2,6 +2,7 @@
 import { today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { downloadFile } from '../utils/download.js';
+import { shareCardBlob, shareCardModel } from '../features/planning/share-card.js';
 import { toMinutes } from '../features/planning/day-blocks.js';
 import { setSingleFocus } from '../features/planning/day-focus.js';
 import {
@@ -50,6 +51,29 @@ function routineDraft(routine) {
 }
 
 export const MY_DAY_ACTIONS = {
+  // Imagem do resumo do mês/ano: compartilha pelo celular ou baixa o arquivo.
+  'review-share': async (el) => {
+    let model;
+    try {
+      model = shareCardModel(JSON.parse(el.dataset.card || '{}'));
+    } catch {
+      return;
+    }
+    if (!model.rows.length) return;
+    const blob = await shareCardBlob(model);
+    if (!blob) return toast('Não deu para gerar a imagem agora.', 'info');
+    const file = new File([blob], 'resumo-aurora.png', { type: 'image/png' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Meu resumo no Aurora' });
+        return;
+      }
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+    }
+    downloadFile('resumo-aurora.png', blob, 'image/png');
+    toast('Imagem salva.');
+  },
   'review-kind': (el) => {
     if (!REVIEW_KINDS.some(([value]) => value === el.dataset.v)) return;
     ui.reviewKind = el.dataset.v;

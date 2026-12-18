@@ -348,6 +348,18 @@ export function createFinanceDialogViews(dependencies) {
           : ''
       }
       ${
+        edit && d.groupId
+          ? h`${formSection('Parcelamento')}${dlgField(
+              'Número desta parcela',
+              h`<input type="number" data-dlg="currentInstallment" name="currentInstallment" min="1" max="60" value="${d.currentInstallment || '1'}" inputmode="numeric">`,
+            )}${dlgField(
+              'Total de parcelas da compra',
+              h`<input type="number" data-dlg="times" name="times" min="2" max="60" value="${d.times}"
+          inputmode="numeric">`,
+            )}<p class="fine full finance-installment-help">O número desta parcela renumera a série em volta dela. Aumentar o total acrescenta parcelas no fim; diminuir tira as últimas, se ainda estiverem em aberto.</p>`
+          : ''
+      }
+      ${
         !edit && !tr
           ? h`${formSection('Repetição')}${dlgField(
               'Repetir',

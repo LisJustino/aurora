@@ -3226,9 +3226,6 @@ button.cycle-log-selected-pill:hover {
 }
 @media (width < 900px) {
   /* Termos, Política e Contato ficam no fim da página: o espaço do menu de baixo vai no rodapé, não no conteúdo. */
-  .app:has(> .app-footer-compact) > .main {
-    padding-bottom: var(--space-5);
-  }
   .app > .app-footer.app-footer-compact {
     align-self: end;
   }

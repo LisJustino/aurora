@@ -1220,4 +1220,72 @@ export const RELEASE_HISTORY = Object.freeze([
       ),
     ]),
   }),
+  Object.freeze({
+    id: 'novidades-20261218a1',
+    at: '2026-12-18T00:30:00-03:00',
+    intro: 'Telas mais arrumadas e mais controle nas suas rotinas.',
+    items: Object.freeze([
+      item(
+        BETTER,
+        'check',
+        'Pular o hábito em outro dia',
+        'Em Registrar outro dia, cada hábito tem o botão Pular para o dia escolhido.',
+      ),
+      item(
+        BETTER,
+        'sun',
+        'Dia concluído',
+        'Quando tudo do dia está feito, o Planejar mostra um cartão de dia concluído em vez de uma tela vazia.',
+      ),
+      item(
+        BETTER,
+        'wallet',
+        'Abas de Dinheiro no lugar',
+        'Saldos, MEI e Parcelas ficam sempre no mesmo lugar, e o filtro PF/PJ ocupa a largura toda.',
+      ),
+      item(
+        BETTER,
+        'heart',
+        'Cuidados mais limpo',
+        'Registros recentes, calendário e formulários ficaram alinhados, sem campos passando do cartão.',
+      ),
+      item(
+        BETTER,
+        'sliders',
+        'Ajustes e Ajuda sem repetição',
+        'O tema cabe em uma linha, as áreas usam os mesmos nomes do menu e a Ajuda não repete mais o que já está na página.',
+      ),
+    ]),
+  }),
+  Object.freeze({
+    id: 'novidades-20261218a2',
+    at: '2026-12-18T00:40:00-03:00',
+    intro: 'Parcelas mais fáceis de ajustar e guias para quem está começando.',
+    items: Object.freeze([
+      item(
+        NEW,
+        'wallet',
+        'Editar parcelas da compra',
+        'Na compra parcelada, o botão Editar compra permite mudar o número desta parcela e o total de parcelas.',
+      ),
+      item(
+        NEW,
+        'upload',
+        'Resumo para compartilhar',
+        'Na revisão do mês ou do ano, o botão Compartilhar imagem cria uma imagem do seu resumo, sem valores em dinheiro.',
+      ),
+      item(
+        NEW,
+        'upload',
+        'Convidar alguém',
+        'Na Ajuda, o botão Convidar alguém envia o link do Aurora para quem você quiser.',
+      ),
+      item(
+        NEW,
+        'book',
+        'Guias no site',
+        'Dois guias simples: controle financeiro para MEI e como organizar rotina, tarefas e hábitos.',
+      ),
+    ]),
+  }),
 ]);

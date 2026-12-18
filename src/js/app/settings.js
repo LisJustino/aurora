@@ -124,6 +124,13 @@ function ajudaRows() {
       class="row-body"><div class="aj-row-title">${title}</div><div class="row-sub">${sub}</div></div>${action}</div>`;
   return h`<section class="card settings-section-card" aria-label="Atalhos de ajuda">
     ${row(
+      'var(--terracota)',
+      'upload',
+      'Convidar alguém',
+      'Mande o Aurora para quem pode gostar',
+      h`<button type="button" class="pill-btn aj-row-btn" data-action="aj-share">Enviar</button>`,
+    )}
+    ${row(
       'var(--hab)',
       'sliders',
       'Personalizar o Aurora',

@@ -11,7 +11,7 @@ import {
   recentTransactionDefaults,
 } from './finance-dialogs.js';
 import { recList, genRecurring, guessCategory } from './finance-extras.js';
-import { isCredit, accById, accountDisplayName } from './finance-view.js';
+import { isCredit, isPaid, accById, accountDisplayName } from './finance-view.js';
 import { resolveNew } from './onboarding.js';
 import { commit } from './persistence.js';
 import { toast } from './samples-backup.js';
@@ -19,6 +19,7 @@ import { brl, fieldError, vibrateFeedback } from './shell.js';
 import { S, ui, catNames } from './state.js';
 import { finMonthOf } from './finance-period.js';
 import { backFromDialog } from '../features/finance/extras.js';
+import { renumberInstallments, resizeInstallments } from '../features/finance/installment-resize.js';
 
 export function saveQuickFinanceEntryText(
   rawText,
@@ -207,6 +208,17 @@ export const FINANCE_TRANSACTION_FORMS = {
       const t = S.finance.tx.find((x) => x.id === d.id);
       if (!t) return dlgClose();
       Object.assign(t, base, { cents, date: d.date, paid });
+      if (d.groupId && d.times) {
+        const resized = resizeInstallments(S.finance.tx, d.groupId, Number(d.times), {
+          isPaid,
+          isCredit: (item) => isCredit(accById(item.accountId)),
+          newId,
+        });
+        if (resized.error) return toast(resized.error, 'info');
+        S.finance.tx = resized.tx;
+        const renumbered = renumberInstallments(S.finance.tx, d.groupId, d.id, Number(d.currentInstallment));
+        if (renumbered.error) return toast(renumbered.error, 'info');
+      }
       if (!tr) delete t.toAccountId;
       if (base.type === 'out' && d.groupId && interestCents !== undefined) t.interestCents = interestCents;
       else delete t.interestCents;

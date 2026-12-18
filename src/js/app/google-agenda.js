@@ -171,7 +171,7 @@ export function googleCalendarSettingsPanel() {
           class="account-status-pill ${connected ? 'is-ok' : 'is-warn'}">${connected ? 'Conectada' : 'Acesso expirado · remova e adicione novamente'}</span></div>
           <div class="row"><button type="button" class="btn sm" data-action="google-calendar-refresh"
             data-account-id="${account.id}" ${!connected || account.status === 'loading-events' ? raw('disabled') : ''}>Atualizar</button><button
-            type="button" class="btn sm ghost" data-action="google-calendar-disconnect"
+            type="button" class="btn sm danger-outline" data-action="google-calendar-disconnect"
             data-account-id="${account.id}">Desconectar</button></div>
         </div>
         ${account.error ? h`<p class="small google-calendar-error" role="alert">${account.error}</p>` : ''}

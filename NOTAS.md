@@ -78,4 +78,13 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 
 - 17/12/2026 (sem commit ainda): preparo para as lojas — `capacitor.config.json` criado (appId `br.com.aurora.rotinas`), manifesto com categorias e orientação, Privacidade sem as menções a lembretes e Pomodoro que não existem mais (sem mudar a versão do texto). Ficha das lojas em `docs/lojas.md`. Testes: 81 passam.
 
-- 2026-12-17: ajustes visuais (Contas/Metas, Cuidados, Ajustes, Ajuda, lixeira), pular hábito em outro dia, estado "Dia concluído". Pendente: editar compra parcelada (não reproduzido).
+- 2026-12-17: ajustes visuais (Contas/Metas, Cuidados, Ajustes, Ajuda, lixeira), pular hábito em outro dia, estado "Dia concluído". 
+
+- 18/12/2026: regra nova — a cada commit que for subir, entra uma entrada nova no FIM de `src/js/features/release-history.js` (texto para quem usa o app, sem jargão) e o teste `release-notes-check.mjs` acompanha a data. Quem abre o app vê as novidades desde a última visita, da mais nova para a mais antiga, no máximo 10 itens (`MAX_PENDING_ITEMS`). Também: dá para mudar o total de parcelas de uma compra já criada (`resizeInstallments`, com teste), Agenda Google com botões e agendas em colunas iguais, e a lixeira/Ajuda/Ajustes sem repetição.
+
+## 18/12 (parte 2)
+
+- Edição da parcela: campos "Número desta parcela" (renumera a série) e "Total de parcelas da compra"; botão "Editar compra" no resumo.
+- Resumo do mês/ano em imagem (`share-card.js`, botão "Compartilhar imagem" na revisão). Nunca inclui valores em dinheiro.
+- Ajuda: "Convidar alguém". Guias de SEO: `guia-mei.html` e `guia-rotina.html`.
+- Textos das lojas em `docs/lojas.md` (arquivo local, fora do Git).

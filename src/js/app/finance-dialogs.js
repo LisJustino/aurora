@@ -566,8 +566,10 @@ function dlgInstallmentSummary() {
         ? 'No cartão, o valor inclui as parcelas deste mês e dos próximos. O pagamento da fatura é separado.'
         : 'O valor restante soma as parcelas que ainda não foram marcadas como pagas.'
     }</p>
+    <button type="button" class="btn sm full" data-action="edit-tx" data-id="${transaction.id}">${icon('pencil', 15)}Editar compra e total de parcelas</button>
     <section class="installment-summary-schedule" aria-label="Parcelas da série">
       <h3>Parcelas</h3>
+      <p class="fine">Toque em uma parcela para editá-la.</p>
       <ul class="list">${summary.installments.map(
         (installment, index) => h`<li>
         <button type="button" class="installment-summary-row" data-action="edit-tx" data-id="${installment.id}"

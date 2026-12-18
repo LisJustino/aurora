@@ -2060,3 +2060,37 @@
     flex: none;
   }
 }
+
+/* Agenda Google: botões do mesmo tamanho e agendas em colunas iguais. */
+.main[data-route="config"] .google-calendar-actions > .btn.primary {
+  width: 100%;
+  justify-content: center;
+}
+.main[data-route="config"] .google-calendar-account > .head {
+  display: grid;
+  gap: var(--space-3);
+}
+.main[data-route="config"] .google-calendar-account > .head > .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+.main[data-route="config"] .google-calendar-account > .head > .row > .btn {
+  justify-content: center;
+  width: 100%;
+}
+.main[data-route="config"] .google-calendar-sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.main[data-route="config"] .google-calendar-sources > .small {
+  grid-column: 1 / -1;
+}
+.main[data-route="config"] .google-calendar-source {
+  width: 100%;
+  min-height: var(--control-md);
+}
+.main[data-route="config"] .google-calendar-source[aria-pressed="false"] > .ic {
+  color: var(--muted);
+}
