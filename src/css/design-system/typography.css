@@ -1,0 +1,96 @@
+/*
+ * Hierarquia tipográfica do Aurora:
+ * - Figtree (--font-sans / --font) na interface, navegação, formulários e números.
+ * - Fraunces (--font-display / --font-editorial) nos títulos, igual à landing e às telas de conta.
+ * - Fraunces Wordmark (--font-brand) só no nome "aurora.", com arquivo reduzido às letras da marca.
+ */
+.type-editorial-display,
+.type-editorial-title {
+  font-family: var(--font-editorial);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+.section-kicker {
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+}
+/* Dentro do app o rótulo de seção é sempre texto normal e cinza, qualquer que seja a área. */
+.main .section-kicker {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+:is(
+  .public-site .public-hero h1.type-editorial-display,
+  .account-gate.is-public-account > .account-intro h2.type-editorial-display
+) {
+  color: var(--ink);
+  font-family: var(--font-editorial);
+  font-size: var(--text-editorial-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-editorial);
+}
+
+.main[data-route="inicio"] > .home-head h1.type-editorial-display {
+  color: var(--ink);
+  font-family: var(--font-editorial);
+  font-size: var(--text-page-title);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-editorial);
+}
+
+@media (width <= 700px) {
+  .main[data-route="inicio"] > .home-head h1.type-editorial-display {
+    font-size: var(--text-page-title-mobile);
+  }
+}
+
+:is(
+  .main[data-route="inicio"] .home-quick-copy h2.type-editorial-title,
+  .main[data-route="inicio"] .home-today-card > .head h2.type-editorial-title
+) {
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--leading-tight);
+}
+.account-gate > .account-card h1.type-editorial-title {
+  color: var(--ink);
+  font-family: var(--font-editorial);
+  font-size: var(--text-editorial-title);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
+}
+
+@media (width <= 700px) {
+  :root {
+    --text-editorial-display: clamp(2.3rem, 10vw, 3rem);
+  }
+}
+
+
+/* Unify the editorial hierarchy for section titles. */
+.main[data-route] h2,
+.main[data-route] .section-title {
+  font-family: var(--font);
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+}

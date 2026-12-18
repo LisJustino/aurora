@@ -1,0 +1,240 @@
+/*
+ * Seletores — abas, chips e controles segmentados
+ *
+ * .chip e .seg selecionam valores; .tab navega entre seções.
+ */
+.tab, .seg button, .chip {
+  min-height: var(--target-size);
+  border-radius: var(--r-control);
+  transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+    color: var(--ink);
+  }
+  .seg button:hover {
+    color: var(--ink);
+  }
+  .chip:hover {
+    border-color: var(--border-hover);
+    background: var(--soft);
+    color: var(--accent);
+  }
+}
+.tab:active, .seg button:active, .chip:active { transform: translateY(1px); }
+.seg button {
+  border: 1px solid transparent;
+}
+.seg button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--seg-thumb-border));
+  background: color-mix(in srgb, var(--p) 12%, var(--seg-thumb));
+  color: var(--accent);
+  box-shadow: var(--seg-thumb-shadow);
+  font-weight: var(--weight-semibold);
+}
+.chip[aria-pressed="true"],
+.chip.on {
+  background: var(--soft2);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+/* Segmentado compacto: as abas dividem a pista e cabem na tela, sem rolar para o lado. */
+.tabs {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r-group);
+  background: var(--seg-track);
+}
+@media (width <= 700px) {
+  .tabs {
+    display: flex;
+    width: 100%;
+  }
+}
+.tab {
+  display: inline-flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--control-sm);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+}
+/* O rótulo encolhe com reticências quando a pista aperta; o contador nunca encolhe. */
+.tabs > .tab > span:not(.plan-tab-count):not(.fin-tab-count) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab[aria-selected="true"] {
+  border-color: var(--seg-thumb-border);
+  background: var(--seg-thumb);
+  color: var(--accent);
+  box-shadow: var(--seg-thumb-shadow);
+  font-weight: var(--weight-semibold);
+}
+.tab:focus-visible { outline-offset: -3px; }
+@media (width <= 700px) {
+  .tabs > .tab {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  /* No segmentado compacto só o rótulo aparece, como na maquete: o ícone não cabe junto. */
+  .tabs > .tab svg { display: none; }
+}
+@media (width <= 480px) {
+  .tabs > .tab { min-height: var(--target-size); }
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip {
+  display: inline-flex;
+  min-height: var(--control-sm);
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-chip);
+  border-radius: var(--r-pill);
+  background: var(--surface-chip);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+}
+.chip[aria-pressed="true"], .chip.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) var(--surface-chip-active-tint), var(--surface-chip-active-base));
+  color: var(--accent);
+  box-shadow: var(--btn-surface-shadow);
+  font-weight: var(--weight-semibold);
+}
+
+:is(.main, .dlg-back):is([data-route="planejar"], [data-route="habitos"], [data-route="agua"], [data-route="financas"], [data-route="ciclo"]) .chip:not(.cycle-choice, .cycle-intimacy-choice):is([aria-pressed="true"], .on) {
+  border-color: var(--area, var(--accent));
+  background: color-mix(in srgb, var(--area, var(--accent)) var(--surface-chip-active-tint), var(--surface-chip-active-base));
+  color: var(--area, var(--accent));
+  box-shadow: var(--btn-surface-shadow);
+}
+
+:root[data-theme="dark"] :is(.main, .dlg-back) .chip:not(.cycle-choice, .cycle-intimacy-choice):is([aria-pressed="true"], .on) {
+  color: var(--ink);
+}
+
+.seg { min-width: 0; }
+.appearance-settings-option .seg button { min-width: 0; padding-inline: 8px; }
+.appearance-settings-option .appearance-segment-label { min-width: 0; text-align: center; }
+.appearance-font-sample { font-weight: var(--weight-bold); line-height: 1; }
+.appearance-font-sample-s { font-size: var(--text-meta); }
+.appearance-font-sample-m { font-size: var(--text-base); }
+.appearance-font-sample-l { font-size: var(--text-xl); }
+.appearance-settings .swatch[aria-pressed="true"],
+.appearance-settings .appearance-custom-color.is-selected {
+  border-color: var(--accent);
+  background: var(--soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.appearance-settings .appearance-custom-color:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (width < 900px) {
+  .appearance-settings-controls { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width <= 480px) {
+  .menu-visibility { gap: var(--space-1); padding-inline: 2px; }
+  .menu-always-visible { padding-inline: 4px; }
+  .areas-navigation-item { gap: var(--space-2); padding: var(--space-2); }
+  .areas-navigation-controls { grid-column: 1 / -1; justify-content: space-between; gap: var(--space-1); }
+  .areas-navigation-controls .menu-visibility { white-space: normal; }
+  .appearance-settings-controls { grid-template-columns: minmax(0, 1fr); }
+  .appearance-settings-heading { grid-template-columns: minmax(0, 1fr); }
+  .appearance-settings-group > .seg {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
+  .appearance-settings-option .seg {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  }
+  .appearance-settings-option .seg button {
+    min-width: 0;
+    padding-inline: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .appearance-settings-option .appearance-segment-label {
+    overflow-wrap: anywhere;
+  }
+  .appearance-settings .appearance-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .appearance-settings .appearance-swatches .swatch span {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+}
+
+.f > .lbl { color: var(--muted); font-size: var(--text-meta); font-weight: var(--weight-medium); }
+.seg {
+  display: flex;
+  gap: var(--space-1);
+  overflow: visible;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-group);
+  background: var(--seg-track);
+}
+.seg button {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex: 1;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.seg button:focus-visible { z-index: 1; }
+.seg.sm button { padding-inline: var(--space-3); font-size: var(--text-meta); }
+
+/* Utilitário de faixa horizontal com pista suave de rolagem no celular */
+.scroll-fade-x {
+  display: flex;
+  min-width: 0;
+  gap: var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.scroll-fade-x::-webkit-scrollbar { display: none; }
+@media (width < 700px) {
+  .scroll-fade-x {
+    padding-inline-end: var(--space-5);
+  }
+}

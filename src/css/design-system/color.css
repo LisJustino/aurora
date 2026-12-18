@@ -1,0 +1,85 @@
+/* Cor viva em toda a área logada: sol, ícones, círculos de marcar e ação principal. */
+:root {
+  --brand-sun: #f26a3d;
+  --brand-rays: #ffc97a;
+  --sun-knob: #ffb02e;
+}
+:root[data-theme="dark"] {
+  --brand-sun: #ff8a55;
+}
+.app .main .sun-meter .day-arc .day-arc-knob:not(#_) {
+  fill: var(--sun-knob);
+}
+.app .main .dot:not(#_),
+.app .main ul.hoje-rows > li.home-row .home-row-dot:not(#_) {
+  width: 36px;
+  height: 36px;
+}
+.app .main .dot .bi:not(#_) {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+.app .main .hoje-rows .check-circle:not(.is-done)::before,
+.app .main .task .chk.check-circle:not(.is-done)::before {
+  border: 2.5px solid var(--c, var(--brand-sun));
+}
+.app .main .hoje-rows .check-circle.is-done::before,
+.app .main .task .chk.check-circle.is-done::before {
+  border-color: var(--state-done);
+  background: var(--state-done);
+}
+.app .main .hoje-rows .hoje-water:not(#_) {
+  border: 2px solid #3f7fa0;
+  color: #2c6888;
+}
+:root[data-theme="dark"] .app .main .hoje-rows .hoje-water:not(#_) {
+  color: #8cc4e0;
+}
+/* Ícones das linhas grandes (o tamanho vem em style no HTML). */
+.app .main :is(.dot, .habit-line-icon) .bi {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 24px !important;
+}
+/* Cada área com sua cor no menu. */
+.app .nav-item[href$="inicio"] .bi { color: #f26a3d; }
+.app .nav-item[href$="planejar"] .bi { color: #3f7fa0; }
+.app .nav-item[href$="financas"] .bi { color: #3f8a55; }
+.app .nav-item[href$="habitos"] .bi { color: #c44d78; }
+/* Dinheiro: uma cor viva por categoria. */
+.app .main .fin-cat-bars li:nth-child(5n + 1) .bar-fill:not([style*="--bad"]) { background: #f26a3d !important; }
+.app .main .fin-cat-bars li:nth-child(5n + 2) .bar-fill:not([style*="--bad"]) { background: #ffb02e !important; }
+.app .main .fin-cat-bars li:nth-child(5n + 3) .bar-fill:not([style*="--bad"]) { background: #3f7fa0 !important; }
+.app .main .fin-cat-bars li:nth-child(5n + 4) .bar-fill:not([style*="--bad"]) { background: #3f8a55 !important; }
+.app .main .fin-cat-bars li:nth-child(5n) .bar-fill:not([style*="--bad"]) { background: #c44d78 !important; }
+/* Plano anual: uma ação discreta no lugar da segunda fileira de abas. */
+.app .main .annual-switch {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: 44px;
+}
+/* Trimestres em lista: uma linha cada enquanto estão vazios. */
+.app .main .annual-roadmap {
+  grid-template-columns: 1fr !important;
+}
+.app .main .annual-quarter:has(.annual-quarter-add):not(:has(.annual-goal-list)) {
+  display: flex !important;
+  flex-direction: row !important;
+  min-height: 0 !important;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  box-shadow: none;
+}
+.app .main .annual-quarter:has(.annual-quarter-add):not(:has(.annual-goal-list)) .annual-quarter-heading {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.app .main .annual-quarter-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
