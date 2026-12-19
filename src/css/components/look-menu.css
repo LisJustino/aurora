@@ -1,0 +1,177 @@
+/* Botão de tema do topo (sol, lua ou tela, conforme o tema escolhido): tema, tamanho do texto e acessibilidade num painel só. */
+.look-menu-control {
+  position: relative;
+  flex: none;
+}
+.look-menu-trigger {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.look-menu-trigger::-webkit-details-marker {
+  display: none;
+}
+.look-menu-control[open] > .look-menu-trigger {
+  color: var(--accent);
+}
+.look-menu-panel {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  top: calc(100% + var(--space-2));
+  right: 0;
+  display: grid;
+  width: min(300px, calc(100vw - 24px));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--elev-2);
+  color: var(--ink);
+}
+.look-menu-label {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.look-menu-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.look-menu-modes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+  font-size: var(--text-sm);
+}
+.look-menu-row,
+.look-menu-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--target-size);
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.look-menu-steps {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+.look-menu-steps .iconbtn {
+  width: 40px;
+  height: 36px;
+  border-radius: var(--r-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.look-menu-steps .iconbtn:disabled {
+  opacity: 0.4;
+}
+.look-menu-switch {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  flex: none;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 16%, var(--surface));
+  transition: background-color 0.15s ease;
+}
+.look-menu-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: transform 0.15s ease;
+}
+.look-menu-toggle[aria-checked="true"] .look-menu-switch {
+  background: var(--btn);
+}
+.look-menu-toggle[aria-checked="true"] .look-menu-switch::after {
+  transform: translateX(16px);
+}
+.look-menu-more {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+/* No celular o "Aa" fica no meio do topo: o painel ocupa a largura da tela, com margem. */
+@media (max-width: 720px) {
+  .look-menu-panel {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 64px);
+    right: var(--space-3);
+    left: var(--space-3);
+    width: auto;
+  }
+}
+
+/* Mesmo botão de ícone do resto do topo: sem círculo nem fundo próprio. */
+:root .app > .topbar > .header-actions .look-menu-control > .look-menu-trigger,
+:root .app > .topbar > .header-actions .look-menu-control[open] > .look-menu-trigger {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.header-news {
+  min-height: var(--target-size);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 var(--text-sm) / 1 var(--font-sans);
+  cursor: pointer;
+}
+
+/* Tema e acessibilidade: um botão só no celular; no computador, um para cada. */
+.header-theme, .look-trigger-desktop { display: none !important; }
+.look-trigger-mobile, .look-trigger-desktop { line-height: 0; }
+@media (min-width: 900px) {
+  .header-theme, .look-trigger-desktop { display: inline-flex !important; }
+  .look-trigger-mobile { display: none; }
+  .header-theme { align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: inherit; cursor: pointer; }
+}
+@media (min-width: 900px) { .look-menu-panel :is(#look-menu-theme, .look-menu-modes) { display: none !important; } }
+
+/* Painel legível sobre o fundo branco: borda e sombra marcadas, controles com contorno. */
+:root .look-menu-control .look-menu-panel {
+  border-color: var(--line-strong);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+}
+:root .look-menu-panel :is(.look-menu-row, .look-menu-toggle, .look-menu-more) {
+  font-size: var(--text-base);
+}
+:root .look-menu-panel .look-menu-steps .iconbtn {
+  width: 48px;
+  height: 40px;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--ink);
+  font-size: var(--text-base);
+}
+.look-menu-switch {
+  background: var(--line-strong);
+}
+/* No computador o tema fica fora do painel: a primeira linha não precisa de divisória. */
+@media (min-width: 900px) {
+  .look-menu-panel .look-menu-row { border-top: 0; }
+}

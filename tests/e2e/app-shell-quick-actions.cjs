@@ -1,0 +1,700 @@
+const { chromium } = require('playwright');
+
+const BASE = process.argv[2] || 'http://127.0.0.1:5173';
+const results = [];
+const check = (passed, name, detail = '') => {
+  results.push(passed);
+  console.log(`${passed ? 'OK   ' : 'FALHA'} — ${name}${detail ? ` (${detail})` : ''}`);
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 320, height: 700 } });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  await page.goto(`${BASE}/?preview#inicio`);
+  await page.locator('.preview-shell .main').waitFor();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const headerButtonOrder = await page.locator('.header-actions').evaluate((actions) =>
+    Array.from(actions.children)
+      .filter((child) => child.getClientRects().length && getComputedStyle(child).visibility !== 'hidden')
+      .map((child) => {
+        if (child.matches('.profile-menu-control')) {
+          const trigger = child.querySelector('.profile-menu-trigger');
+          return {
+            name: 'profile',
+            label: trigger.getAttribute('aria-label'),
+            title: trigger.title,
+            left: child.getBoundingClientRect().left,
+          };
+        }
+        if (child.matches('.nav-quick-control')) return { name: 'create', left: child.getBoundingClientRect().left };
+        if (child.matches('.theme-trigger')) return { name: 'theme', left: child.getBoundingClientRect().left };
+        return { name: 'other', left: child.getBoundingClientRect().left };
+      }),
+  );
+  await page.setViewportSize({ width: 320, height: 700 });
+  check(headerButtonOrder.map(({ name }) => name).join(',') === 'create,theme,profile'
+    && headerButtonOrder[2].label === 'Perfil e conta'
+    && headerButtonOrder[2].title === 'Perfil e conta'
+    && headerButtonOrder.every((item, index) => index === 0 || headerButtonOrder[index - 1].left < item.left),
+    'cabeçalho mantém Criar, Tema e Perfil nessa ordem',
+    headerButtonOrder.map(({ name }) => name).join(' → '));
+  check(await page.locator('.global-quick-actions, .global-quick-fab').count() === 0, 'não há botão flutuante de criação duplicado');
+  const mobileNavBackgrounds = await page.locator('.topbar .nav').evaluate((nav) => {
+    const root = document.documentElement;
+    const previousTheme = root.dataset.theme;
+    const backgrounds = ['light', 'dark'].map((theme) => {
+      root.dataset.theme = theme;
+      const color = getComputedStyle(nav).backgroundColor;
+      const alpha = color.startsWith('rgba(')
+        ? Number(color.slice(color.lastIndexOf(',') + 1).replace(')', '').trim())
+        : 1;
+      return { theme, alpha };
+    });
+    if (previousTheme) root.dataset.theme = previousTheme;
+    else delete root.dataset.theme;
+    return backgrounds;
+  });
+  check(mobileNavBackgrounds.every(({ alpha }) => Math.abs(alpha - 0.74) < 0.01),
+    'menu móvel do Início é pílula translúcida nos temas claro e escuro', JSON.stringify(mobileNavBackgrounds));
+  await page.goto(`${BASE}/?preview#planejar`);
+  await page.locator('.topbar .nav').waitFor();
+  const planejarNavBackgrounds = await page.locator('.topbar .nav').evaluate((nav) => {
+    const root = document.documentElement;
+    const previousTheme = root.dataset.theme;
+    const backgrounds = ['light', 'dark'].map((theme) => {
+      root.dataset.theme = theme;
+      const color = getComputedStyle(nav).backgroundColor;
+      const alpha = color.startsWith('rgba(')
+        ? Number(color.slice(color.lastIndexOf(',') + 1).replace(')', '').trim())
+        : 1;
+      return { theme, alpha };
+    });
+    if (previousTheme) root.dataset.theme = previousTheme;
+    else delete root.dataset.theme;
+    return backgrounds;
+  });
+  check(planejarNavBackgrounds.every(({ alpha }) => alpha === 1),
+    'menu móvel das outras telas tem fundo opaco nos temas claro e escuro', JSON.stringify(planejarNavBackgrounds));
+  await page.goto(`${BASE}/?preview#inicio`);
+  await page.locator('.preview-shell .main').waitFor();
+  const quickTrigger = () => page.locator('.nav-quick-trigger:visible').first();
+  const quickMenu = page.locator('#quick-actions-menu');
+  const openQuickActions = async () => {
+    if (await quickMenu.isVisible()) return;
+    await quickTrigger().click();
+    await quickMenu.waitFor({ state: 'visible' });
+  };
+  await openQuickActions();
+  check(await quickMenu.getByRole('button', { name: 'Beber água', exact: true }).count() === 1,
+    'atalho de água permanece no menu do header');
+  await page.keyboard.press('Escape');
+  const shortcutPage = await browser.newPage();
+  await shortcutPage.emulateMedia({ reducedMotion: 'reduce' });
+  const shortcutErrors = [];
+  shortcutPage.on('pageerror', (error) => shortcutErrors.push(error.message));
+  await shortcutPage.goto(`${BASE}/?preview#inicio`);
+  await shortcutPage.locator('.nav-quick-trigger:visible').first().click();
+  await shortcutPage.locator('#quick-actions-menu').waitFor({ state: 'visible' });
+  await shortcutPage.locator('#quick-actions-menu [data-action="quick-action-expense"], #quick-actions-menu [data-action="quick-action-transaction"]').first().click();
+  await shortcutPage.locator('#dlg').getByRole('heading', { name: 'Novo lançamento' }).waitFor();
+  check(shortcutErrors.length === 0, 'atalho financeiro do Início carrega o formulário sem abrir Finanças', shortcutErrors.join(' | '));
+  await shortcutPage.keyboard.press('Escape');
+  check(await shortcutPage.locator('.home-day-complete').count() === 0, 'dia não aparece concluído com tarefas pendentes');
+  const pendingToday = shortcutPage.locator('.home-today-card .home-task-group [data-action="toggle"][aria-checked="false"]');
+  while (await pendingToday.count()) {
+    const taskId = await pendingToday.first().getAttribute('data-id');
+    await pendingToday.first().click();
+    await shortcutPage.waitForFunction((id) => !document.querySelector(
+      `.home-today-card .home-task-group .task[data-k="${id}"]`,
+    ), taskId);
+  }
+  await shortcutPage.locator('.home-day-complete').waitFor({ state: 'visible' });
+  const reducedCompletion = await shortcutPage.locator('.home-head').evaluate((header) => ({
+    hasMotionClass: header.classList.contains('is-day-completion'),
+    animationName: getComputedStyle(header).animationName,
+    lead: header.querySelector('.lead').textContent,
+  }));
+  check(await shortcutPage.locator('.home-day-complete').isVisible()
+    && !reducedCompletion.hasMotionClass
+    && reducedCompletion.animationName === 'none'
+    && reducedCompletion.lead.includes('Tudo concluído por hoje.'),
+  'dia concluído atualiza a mensagem sem animação quando o movimento é reduzido');
+  await shortcutPage.locator('.home-completed > summary').click();
+  await shortcutPage.locator('.home-completed [data-action="toggle"]').first().click();
+  await shortcutPage.locator('.home-day-complete').waitFor({ state: 'detached' });
+  check(await shortcutPage.locator('.home-day-complete').count() === 0, 'reabrir uma tarefa remove a conclusão do dia');
+  await shortcutPage.close();
+  const motionPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await motionPage.emulateMedia({ reducedMotion: 'no-preference' });
+  await motionPage.goto(`${BASE}/?preview#inicio`);
+  await motionPage.locator('.home-today-card').waitFor();
+  const firstMotionTask = motionPage.locator('.home-today-card .home-task-group [data-action="toggle"][aria-checked="false"]').first();
+  const firstMotionTaskId = await firstMotionTask.getAttribute('data-id');
+  const taskMotion = await firstMotionTask.evaluate((button) => {
+    button.click();
+    return {
+      check: getComputedStyle(button.querySelector('span')).animationName,
+      title: getComputedStyle(button.closest('.task').querySelector('.ttl')).animationName,
+    };
+  });
+  check(taskMotion.check === 'task-check-pop' && taskMotion.title === 'task-title-complete',
+    'concluir uma tarefa anima o círculo e a cor do texto riscado');
+  await motionPage.waitForFunction((id) => !document.querySelector(
+    `.home-today-card .home-task-group .task[data-k="${id}"]`,
+  ), firstMotionTaskId);
+  const remainingMotionTasks = motionPage.locator('.home-today-card .home-task-group [data-action="toggle"][aria-checked="false"]');
+  while (await remainingMotionTasks.count()) {
+    const taskId = await remainingMotionTasks.first().getAttribute('data-id');
+    await remainingMotionTasks.first().click();
+    await motionPage.waitForFunction((id) => !document.querySelector(
+      `.home-today-card .home-task-group .task[data-k="${id}"]`,
+    ), taskId);
+  }
+  await motionPage.waitForFunction(() => document.querySelector('.home-head.is-day-completion'));
+  const completedDayMotion = await motionPage.locator('.home-head').evaluate((header) => ({
+    animationName: getComputedStyle(header).animationName,
+    duration: getComputedStyle(header).animationDuration,
+    lead: header.querySelector('.lead').textContent,
+  }));
+  check(completedDayMotion.animationName === 'home-completion-glow'
+    && completedDayMotion.duration === '1.2s'
+    && completedDayMotion.lead.includes('Tudo concluído por hoje.'),
+  'última tarefa destaca o cartão por 1,2 s e atualiza a mensagem');
+  const annualRingMotion = await motionPage.evaluate(async () => {
+    const { animateProgressRings, captureProgressRings } = await import('/src/js/utils/motion.js');
+    const container = document.createElement('div');
+    const ring = document.createElement('span');
+    ring.className = 'annual-plan-progress-ring';
+    ring.style.setProperty('--annual-progress', '25');
+    container.append(ring);
+    document.body.append(container);
+    const previous = captureProgressRings(container);
+    ring.style.setProperty('--annual-progress', '50');
+    animateProgressRings(container, previous);
+    const result = {
+      animationName: getComputedStyle(ring).animationName,
+      from: ring.style.getPropertyValue('--motion-progress-from'),
+      to: ring.style.getPropertyValue('--motion-progress-to'),
+    };
+    document.documentElement.setAttribute('data-reduce-motion', 'true');
+    const reducedRing = document.createElement('span');
+    reducedRing.className = 'annual-plan-progress-ring';
+    reducedRing.style.setProperty('--annual-progress', '20');
+    container.append(reducedRing);
+    const reducedPrevious = captureProgressRings(container);
+    reducedRing.style.setProperty('--annual-progress', '40');
+    animateProgressRings(container, reducedPrevious);
+    result.reducedMotion = !reducedRing.classList.contains('is-progress-animating')
+      && getComputedStyle(reducedRing).animationName === 'none';
+    document.documentElement.removeAttribute('data-reduce-motion');
+    container.remove();
+    return result;
+  });
+  check(annualRingMotion.animationName === 'annual-progress-fill'
+    && annualRingMotion.from === '25%'
+    && annualRingMotion.to === '50%'
+    && annualRingMotion.reducedMotion,
+  'anel de progresso anima do valor anterior ao novo e respeita movimento reduzido');
+  await motionPage.close();
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'shell não tem overflow horizontal em 320 px');
+  check(await page.evaluate(() => document.querySelector('#app > .app')?.getBoundingClientRect().top === 0),
+    'nada cria espaço acima do app');
+  const mobileNavLabels = [];
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 700 });
+    mobileNavLabels.push(await page.evaluate(() => ({
+      width: innerWidth,
+      brandVisible: getComputedStyle(document.querySelector('.topbar .wordmark')).display !== 'none',
+      collapseToggleHidden: !document.querySelector('.sidebar-toggle'),
+      floatingPill: (() => {
+        const nav = document.querySelector('.topbar .nav');
+        const bounds = nav.getBoundingClientRect();
+        const style = getComputedStyle(nav);
+        return style.position === 'fixed'
+          && bounds.left >= 11 && bounds.right <= innerWidth - 11
+          && bounds.bottom >= innerHeight - 13 && bounds.bottom < innerHeight
+          && style.borderRadius === '999px';
+      })(),
+      actionsInsideBackground: (() => {
+        const nav = document.querySelector('.topbar .nav');
+        const bounds = nav.getBoundingClientRect();
+        return [...nav.children]
+          .filter((child) => getComputedStyle(child).display !== 'none'
+            && !child.classList.contains('nav-more-menu')
+            && !child.classList.contains('nav-quick-control'))
+          .every((child) => {
+            const item = child.getBoundingClientRect();
+            return item.left >= bounds.left - 1 && item.right <= bounds.right + 1;
+          });
+      })(),
+      labelsFit: [...document.querySelectorAll('.topbar .nav > a:not(.nav-enable-areas) .tab-label-group')]
+        .every((label) => label.scrollWidth <= label.clientWidth + 1),
+      directNavigation: (() => {
+        const nav = document.querySelector('.topbar .nav');
+        const links = [...nav.querySelectorAll(':scope > a:not(.nav-enable-areas)')];
+        const items = [...nav.children].filter((child) => getComputedStyle(child).display !== 'none');
+        const profile = nav.querySelector('.profile-menu-control');
+        const shownLinks = links.filter((link) => getComputedStyle(link).display !== 'none');
+        const profileHidden = !profile || getComputedStyle(profile).display === 'none';
+        return links.length === 5 && shownLinks.length === 5 && items.length === 5 && !nav.querySelector('.mobile-nav-create-trigger')
+          && items.every((item) => item.matches('a.nav-item')) && profileHidden;
+      })(),
+      headerGap: parseFloat(getComputedStyle(document.querySelector('.app > .topbar .header-actions')).gap),
+    })));
+  }
+  check(mobileNavLabels.every(({ floatingPill }) => floatingPill),
+    'barra inferior do Início vira pílula flutuante entre 320 e 430 px', JSON.stringify(mobileNavLabels));
+  check(mobileNavLabels.every(({ actionsInsideBackground }) => actionsInsideBackground),
+    'atalhos do dock ficam dentro do fundo entre 320 e 430 px', JSON.stringify(mobileNavLabels));
+  check(mobileNavLabels.every(({ labelsFit }) => labelsFit), 'nomes do dock móvel não são cortados entre 320 e 430 px', JSON.stringify(mobileNavLabels));
+  check(mobileNavLabels.every(({ directNavigation }) => directNavigation),
+    'dock mostra as cinco áreas direto, sem o Mais', JSON.stringify(mobileNavLabels));
+  check(mobileNavLabels.every(({ brandVisible }) => brandVisible),
+    'nome da marca permanece visível no cabeçalho móvel', JSON.stringify(mobileNavLabels));
+  check(mobileNavLabels.every(({ collapseToggleHidden }) => collapseToggleHidden),
+    'controle da barra lateral não aparece no dock móvel', JSON.stringify(mobileNavLabels));
+  await page.goto(`${BASE}/?preview#planejar`);
+  await page.locator('.topbar .nav').waitFor();
+  const planejarDocked = await page.evaluate(() => {
+    const nav = document.querySelector('.topbar .nav');
+    const bounds = nav.getBoundingClientRect();
+    return getComputedStyle(nav).position === 'fixed'
+      && Math.abs(bounds.left) <= 1
+      && Math.abs(bounds.right - innerWidth) <= 1
+      && Math.abs(bounds.bottom - innerHeight) <= 1;
+  });
+  check(planejarDocked, 'barra inferior das outras telas fica ancorada na base em toda a largura');
+  await page.goto(`${BASE}/?preview#inicio`);
+  await page.locator('.preview-shell .main').waitFor();
+  await page.setViewportSize({ width: 320, height: 700 });
+  check(await page.locator('.home-extras').count() === 0
+    && await page.locator('.home-quick-card .home-quick-form').isVisible(), 'o próximo passo permanece visível sem blocos extras recolhíveis');
+  const homeOrder = await page.evaluate(() => ({
+    plan: document.querySelector('.home-today-card')?.getBoundingClientRect().top,
+    primaryBottom: document.querySelector('.home-primary')?.getBoundingClientRect().bottom,
+    areas: document.querySelector('.home-areas')?.getBoundingClientRect().top,
+    onboarding: document.querySelector('.home-first-steps')?.getBoundingClientRect().top,
+    summary: document.querySelector('.home-day-summary')?.getBoundingClientRect().top,
+    sampleNotice: [...document.querySelectorAll('.main > .notice')].find((item) => item.textContent.toLowerCase().includes('dados de exemplo'))?.getBoundingClientRect().top,
+  }));
+  check(homeOrder.onboarding === undefined, 'cartão de primeiro acesso não aparece na demonstração com tarefas fictícias');
+  check(homeOrder.summary === undefined || homeOrder.plan < homeOrder.summary, 'plano de hoje aparece antes dos resumos no layout padrão');
+  check(homeOrder.areas === undefined || homeOrder.areas >= homeOrder.primaryBottom, 'atalhos das áreas ficam depois do plano e dos resumos');
+  check(await page.locator('.home-head .home-action[href="/planejar"]').count() === 0, 'cabeçalho não repete o atalho de Planejar da navegação');
+  check(await page.locator('.home-quick-card .home-quick-form').isVisible(), 'formulário rápido permanece acessível fora dos blocos adicionais');
+  check(await page.locator('.home-tools [data-action="quick-action-task"]').count() === 0, 'atalho favorito de tarefa não duplica o formulário rápido');
+  check(await page.locator('.home-inbox-reminder').count() === 0
+    || await page.locator('.home-inbox-reminder a[data-action="filter-inbox"]').count() === 1,
+  'tarefas sem data têm uma ação direta para organizá-las');
+  const guideContrast = await page.locator('.home-head .area-guide-button').evaluate((button) => {
+    const rgb = (color) => {
+      const channels = color.match(/[\d.]+/g).slice(0, 3).map(Number);
+      return color.startsWith('color(srgb') ? channels.map((channel) => channel * 255) : channels;
+    };
+    const luminance = (color) => rgb(color).map((channel) => {
+      const value = channel / 255;
+      return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+    }).reduce((sum, channel, index) => sum + channel * [.2126, .7152, .0722][index], 0);
+    const style = getComputedStyle(button);
+    const header = button.closest('.home-head');
+    const headerBg = getComputedStyle(header).backgroundColor;
+    const background = style.backgroundColor.endsWith(', 0)')
+      ? (headerBg.endsWith(', 0)') ? getComputedStyle(document.body).backgroundColor : headerBg)
+      : style.backgroundColor;
+    const values = [luminance(style.color), luminance(background)].sort((a, b) => b - a);
+    return {
+      ratio: (values[0] + .05) / (values[1] + .05),
+      foreground: style.color,
+      background,
+      buttonBackground: style.backgroundColor,
+    };
+  });
+  check(guideContrast.ratio >= 4.5, 'botão Como usar? mantém contraste legível sobre a cor do cabeçalho', JSON.stringify(guideContrast));
+  const taskNextStep = page.locator('.home-today-card .home-next-task .home-next-step-label');
+  const habitNextStep = page.locator('.home-habit-checkins .home-habit-row.is-next .home-next-step-label');
+  const nextStepCount = await taskNextStep.count() + await habitNextStep.count();
+  check(nextStepCount <= 1, 'Início destaca no máximo um próximo passo');
+  const hasOpenTask = await page.locator('.home-today-card .home-task-group .task:not(.done)').count() > 0;
+  const hasOpenHabit = await page.locator('.home-habit-checkins [data-action="habit-check"]').count() > 0;
+  check(nextStepCount === Number(hasOpenTask || hasOpenHabit), 'próximo passo aparece na lista de tarefas ou hábitos sem criar um cartão repetido');
+  check(await page.locator('.home-next-action:not(.home-weekly-review)').count() === await page.locator('.home-bill-reminder').count(),
+    'lembretes financeiros permanecem secundários fora do plano do dia');
+  check(homeOrder.sampleNotice < homeOrder.plan, 'aviso de demonstração permanece antes das ações');
+  await page.locator('.nav a[href="/planejar"]').click();
+  const upcomingTasks = [
+    ['Agenda amanhã', 1],
+    ['Agenda em quatro dias', 4],
+    ['Agenda em cinco dias', 5],
+    ['Agenda em seis dias', 6],
+    ['Agenda fora do período', 8],
+  ];
+  for (const [title, days] of upcomingTasks) {
+    await page.locator('[data-action="task-new"]').first().click();
+    const dialog = page.locator('#dlg');
+    await dialog.waitFor({ state: 'visible' });
+    const dueDate = await page.evaluate((offset) => {
+      const date = new Date();
+      date.setHours(12, 0, 0, 0);
+      date.setDate(date.getDate() + offset);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }, days);
+    await dialog.locator('[data-dlg="title"]').fill(title);
+    await dialog.locator('[data-dlg="due"]').fill(dueDate);
+    await dialog.getByRole('button', { name: 'Adicionar tarefa', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+  }
+  await page.locator('.nav a[href="/inicio"]').click();
+  await page.locator('.nav a[href="/planejar"]').click();
+  // no celular os filtros ficam atrás do botão Filtrar
+  const filterToggle = page.locator('[data-action="plan-filters-toggle"]:visible');
+  if ((await filterToggle.count()) && (await filterToggle.getAttribute('aria-expanded')) !== 'true') await filterToggle.click();
+  await page.locator('[aria-label="Filtrar tarefas"] [data-f="todas"]').click();
+  await page.locator('.nav a[href="/inicio"]').click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const dockClearance = await page.evaluate(() => {
+    const nav = document.querySelector('.topbar .nav');
+    const finalAction = document.querySelector('.home-tools .home-tool:last-child')
+      || document.querySelector('.main > :last-child');
+    return Boolean(finalAction) && finalAction.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top;
+  });
+  check(dockClearance, 'última ação do Início pode ser alcançada acima do dock móvel');
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.locator('.profile-menu-trigger:visible').click();
+  const profileSettingsLink = page.locator('#profile-menu a[href="/ajustes"]');
+  const profileMenuClickable = await profileSettingsLink.evaluate((link) => {
+    const bounds = link.getBoundingClientRect();
+    const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+    return bounds.width > 0 && link.contains(hit);
+  });
+  check(profileMenuClickable, 'menu de perfil desktop fica acima do conteúdo e pode ser acionado');
+  await page.keyboard.press('Escape');
+  await openQuickActions();
+  check(await quickMenu.isVisible(), 'ações rápidas continuam disponíveis no tablet');
+  check(await quickMenu.getByRole('button', { name: 'Nova tarefa' }).count() === 1, 'ações rápidas oferecem criação de tarefa');
+  // O foco vai para o primeiro item no quadro seguinte à abertura; espera antes de conferir.
+  await page.waitForFunction(() => document.activeElement?.closest('#quick-actions-menu'), null, { timeout: 2000 })
+    .catch(() => {});
+  check(await quickMenu.getByRole('button', { name: 'Nova tarefa' }).evaluate((button) => button === document.activeElement), 'abrir ações rápidas posiciona o foco no primeiro item');
+  await page.keyboard.press('Escape');
+  check(await quickMenu.isHidden(), 'Esc fecha as ações rápidas');
+  check(await quickTrigger().evaluate((button) => button === document.activeElement), 'Esc devolve o foco ao acionador de ações rápidas');
+
+  await openQuickActions();
+  await page.locator('.main').click({ position: { x: 10, y: 10 } });
+  check(await quickMenu.isHidden(), 'clique fora fecha as ações rápidas');
+  await openQuickActions();
+  await quickMenu.getByRole('button', { name: 'Nova tarefa' }).click();
+  const taskDialog = page.locator('#dlg');
+  await taskDialog.waitFor({ state: 'visible' });
+  check(await taskDialog.getByRole('heading', { name: 'Nova tarefa' }).count() === 1, 'atalho abre o formulário existente de tarefa');
+  await taskDialog.locator('[data-dlg="title"]').fill('Tarefa para desfazer');
+  await taskDialog.locator('button[type="submit"][form="dlgform"]').click();
+  await taskDialog.waitFor({ state: 'detached' });
+  await page.locator('.nav a[href="/planejar"]').click();
+  const taskCheck = page.getByRole('checkbox', { name: 'Concluir: Tarefa para desfazer' });
+  await taskCheck.click();
+  check(await page.getByRole('status').filter({ hasText: 'Tarefa concluída.' }).count() === 1, 'conclusão de tarefa oferece desfazer');
+  await page.locator('#toast').getByRole('button', { name: 'Desfazer' }).click();
+  const reopenedTask = page.getByRole('checkbox', { name: 'Concluir: Tarefa para desfazer' });
+  check(await reopenedTask.count() === 1 && await reopenedTask.getAttribute('aria-checked') === 'false', 'desfazer reabre a tarefa e atualiza o estado acessível');
+
+  for (const [actionName, dialogTitle] of [
+    ['Novo hábito', 'Novo hábito'],
+    ['Lançamento', 'Novo lançamento'],
+  ]) {
+    await openQuickActions();
+    await quickMenu.getByRole('button', { name: actionName }).click();
+    await taskDialog.waitFor({ state: 'visible' });
+    check(await taskDialog.getByRole('heading', { name: dialogTitle }).count() === 1, `${actionName} abre o formulário existente`);
+    await page.keyboard.press('Escape');
+    await taskDialog.waitFor({ state: 'detached' });
+  }
+
+  const breakpoints = [];
+  for (const theme of ['light', 'dark']) {
+    for (const width of [360, 390, 768, 900, 1024, 1200, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      breakpoints.push(await page.evaluate(() => {
+        const nav = document.querySelector('.topbar .nav');
+        const links = [...nav.querySelectorAll(':scope > a.nav-item')];
+        // No celular as cinco áreas ficam direto na barra, sem o Mais.
+        const shown = links.filter((link) => link.getClientRects().length);
+        const active = nav.querySelector('[aria-current="page"]');
+        const areaBounds = {
+          left: shown[0].getBoundingClientRect().left,
+          right: shown[shown.length - 1].getBoundingClientRect().right,
+        };
+        const headerBounds = nav.closest('.topbar').getBoundingClientRect();
+        const navBackground = getComputedStyle(nav).backgroundColor;
+        const navAlpha = navBackground.startsWith('rgba(')
+          ? Number(navBackground.slice(navBackground.lastIndexOf(',') + 1).replace(')', '').trim())
+          : 1;
+        return {
+          width: innerWidth,
+          theme: document.documentElement.dataset.theme,
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          position: getComputedStyle(nav).position,
+          navOpaque: navAlpha === 1,
+          areaCenterDelta: Math.abs(
+            (areaBounds.left + areaBounds.right) / 2 - (headerBounds.left + headerBounds.right) / 2,
+          ),
+          labelsVisible: shown.length === 5 && shown.every((link) => {
+            const label = link.querySelector('.tab-label-group');
+            const rect = label.getBoundingClientRect();
+            return rect.width > 0 && label.scrollWidth <= label.clientWidth + 1;
+          }),
+          activeCircle: active && getComputedStyle(active.querySelector('.ni')).backgroundColor !== 'rgba(0, 0, 0, 0)',
+          noMore: !document.querySelector('.nav-more-trigger, .nav-more-menu, .sidebar-toggle'),
+          headerCreate: !document.querySelector('.mobile-nav-create-trigger')
+            && Boolean(document.querySelector('.header-actions .nav-quick-trigger')?.getClientRects().length),
+        };
+      }));
+    }
+  }
+  check(breakpoints.every(({ overflow }) => !overflow), 'sem overflow nos tamanhos e temas solicitados', JSON.stringify(breakpoints));
+  check(breakpoints.every(({ labelsVisible, activeCircle, noMore, headerCreate }) => labelsVisible && activeCircle && noMore && headerCreate),
+    'áreas, estado ativo e criação permanecem visíveis nos dois temas', JSON.stringify(breakpoints));
+  check(breakpoints.every(({ width, position }) => width < 900 ? position === 'fixed' : position === 'relative'),
+    'dock e barra superior usam os breakpoints previstos', JSON.stringify(breakpoints));
+  check(breakpoints.filter(({ width }) => width >= 900).every(({ areaCenterDelta }) => areaCenterDelta <= 40),
+    'áreas ficam centralizadas no header web', JSON.stringify(breakpoints));
+  check(breakpoints.filter(({ width }) => width < 900).every(({ navOpaque }) => navOpaque),
+    'menu móvel tem fundo opaco nos temas claro e escuro', JSON.stringify(breakpoints));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/?preview#config?section=areas-navigation`);
+  const cycleAreaToggle = page.locator('[data-change="area"][data-area="cycle"]');
+  const cycleMenuToggle = page.locator('#menu-visible-ciclo');
+  const financeAreaToggle = page.locator('[data-change="area"][data-area="finances"]');
+  const financeMenuToggle = page.locator('#menu-visible-financas');
+  const habitsAreaToggle = page.locator('[data-change="area"][data-area="habits"]');
+  const habitsMenuToggle = page.locator('#menu-visible-habitos');
+  const cycleWasEnabled = await cycleAreaToggle.isChecked();
+  const cycleWasVisible = await cycleMenuToggle.isChecked();
+  let menuSettingsChanged = false;
+  await cycleAreaToggle.check();
+  await cycleMenuToggle.check();
+  for (const toggle of [financeAreaToggle, financeMenuToggle, habitsAreaToggle, habitsMenuToggle]) {
+    if (!await toggle.isChecked()) {
+      await toggle.check();
+      menuSettingsChanged = true;
+    }
+  }
+  if (!cycleWasEnabled || !cycleWasVisible || menuSettingsChanged) {
+    await page.getByText('Salvo nesta demonstração.').waitFor({ state: 'visible' });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const cycleLink = page.locator('.app > .topbar .nav > a.nav-item[href="/ciclo"]');
+  await cycleLink.waitFor({ state: 'visible' });
+  check(await cycleLink.isVisible(), 'Ciclo ativo aparece como link direto na barra superior');
+  let orderChanged = false;
+  for (let moves = 0; moves < 5; moves++) {
+    const moveUp = page.locator('#menu-move-up-habitos');
+    if (!await moveUp.count()) break;
+    await moveUp.click();
+    orderChanged = true;
+  }
+  if (orderChanged) await page.getByText('Salvo nesta demonstração.').waitFor({ state: 'visible' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Espera a nova ordem ser renderizada antes de medir; em máquinas lentas o redesenho chega depois do aviso.
+  await page.waitForFunction((expected) => [...document.querySelectorAll('.topbar .nav > a:not(.nav-enable-areas)')]
+    .map((link) => link.getAttribute('href')).join(',') === expected, '/inicio,/planejar,/habitos,/financas,/ciclo', { timeout: 5000 })
+    .catch(() => {});
+  const mobilePrimaryLinks = await page.locator('.topbar .nav > a:not(.nav-enable-areas)').evaluateAll((links) => (
+    links.map((link) => link.getAttribute('href'))
+  ));
+  check(mobilePrimaryLinks.join(',') === '/inicio,/planejar,/habitos,/financas,/ciclo',
+    'dock móvel mantém todas as áreas na ordem escolhida');
+  const mobileShownLinks = await page.locator('.topbar .nav > a:not(.nav-enable-areas):visible').evaluateAll((links) => (
+    links.map((link) => link.getAttribute('href'))
+  ));
+  check(mobileShownLinks.join(',') === '/inicio,/planejar,/habitos,/financas,/ciclo',
+    'dock móvel mostra as cinco áreas na ordem escolhida');
+  check(!await page.locator('.topbar .nav .profile-menu-trigger').isVisible(),
+    'dock móvel não tem o botão Mais quando todas as áreas cabem');
+  const visibleAccountMenu = page.locator('.header-account-control').filter({ visible: true });
+  await visibleAccountMenu.locator('.header-account-trigger').click();
+  // No celular o menu da conta abre como folha que sobe de baixo, igual às outras janelas.
+  const profileMenu = page.locator('#dlg[data-dialog-type="app-menu"]');
+  await profileMenu.locator('a[href="/ajustes"]').waitFor({ state: 'visible' });
+  check(await profileMenu.locator('a[href="/ajustes"]').isVisible(),
+    'cabeçalho móvel mantém o acesso a Perfil e ajustes');
+  check(await profileMenu.locator('a[data-route]:not([href="/ajustes"])').count() === 0,
+    'menu da conta não lista áreas, porque todas estão no dock');
+  await page.keyboard.press('Escape');
+  await page.locator('#dlg').waitFor({ state: 'detached' });
+  check(await page.locator('#dlg').count() === 0,
+    'Escape fecha o menu da conta');
+  await cycleMenuToggle.uncheck();
+  await page.waitForFunction(() => document.querySelectorAll('.topbar .nav > a:not(.nav-enable-areas)').length === 4);
+  check(await page.locator('.topbar .nav > a:not(.nav-enable-areas):visible').count() === 4,
+    'dock mostra as quatro áreas restantes quando Ciclo não está no menu');
+  await cycleMenuToggle.check();
+  await page.waitForFunction(() => document.querySelectorAll('.topbar .nav > a:not(.nav-enable-areas)').length === 5);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  orderChanged = false;
+  for (let moves = 0; moves < 5; moves++) {
+    const moveDown = page.locator('#menu-move-down-habitos');
+    if (!await moveDown.count()) break;
+    await moveDown.click();
+    orderChanged = true;
+  }
+  if (orderChanged) await page.getByText('Salvo nesta demonstração.').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => (
+    [...document.querySelectorAll('.topbar .nav > a.nav-item')].map((link) => link.getAttribute('href')).join(',')
+      === '/inicio,/planejar,/financas,/ciclo,/habitos'
+  ));
+  const desktopOrder = await page.locator('.topbar .nav > a.nav-item').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  await page.setViewportSize({ width: 390, height: 844 });
+  const updatedMobileOrder = await page.locator('.topbar .nav > a.nav-item').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  check(desktopOrder.join(',') === updatedMobileOrder.join(','),
+    'barra superior preserva a ordem configurada no dock', desktopOrder.join(', '));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(300);
+  const headerAfterRouteChanges = [];
+  await page.evaluate(() => {
+    window.__appRootMutations = 0;
+    window.__appRootObserver = new MutationObserver((records) => {
+      window.__appRootMutations += records.filter((record) => record.target.id === 'app').length;
+    });
+    window.__appRootObserver.observe(document.querySelector('#app'), { childList: true });
+  });
+  const rendersBeforeRouteChange = await page.evaluate(() => window.__appRootMutations);
+  await page.locator('.app > .topbar .nav a[href="/inicio"]').click();
+  await page.locator('.main[data-route="inicio"]').waitFor();
+  await page.waitForTimeout(100);
+  const routeRenderCount = await page.evaluate((before) => window.__appRootMutations - before, rendersBeforeRouteChange);
+  check(routeRenderCount <= 1, 'trocar de tela não remonta o shell mais de uma vez', String(routeRenderCount));
+  await page.evaluate(() => window.__appRootObserver.disconnect());
+  for (const [path, route] of [['/inicio', 'inicio'], ['/planejar', 'planejar']]) {
+    await page.locator(`.topbar .nav a[href="${path}"]`).click();
+    await page.locator(`.main[data-route="${route}"]`).waitFor();
+    headerAfterRouteChanges.push(await page.locator('.app > .topbar').evaluate((header) => {
+      const bounds = header.getBoundingClientRect();
+      return {
+        position: getComputedStyle(header).position,
+        top: bounds.top,
+      };
+    }));
+  }
+  check(headerAfterRouteChanges.every(({ position, top }) => position === 'sticky' && Math.abs(top) <= 1),
+    'barra superior permanece no topo ao alternar entre telas', JSON.stringify(headerAfterRouteChanges));
+  await page.locator('#plan-tab-hoje').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.activeElement?.id === 'plan-tab-mes');
+  check(await page.locator('#plan-tab-mes').getAttribute('aria-selected') === 'true'
+    && await page.locator('#plan-panel').getAttribute('aria-labelledby') === 'plan-tab-mes',
+  'setas selecionam a aba do Planejar e mantêm o foco');
+  await page.locator('.nav a[href="/financas"]').click();
+  await page.locator('#fin-tab-resumo').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-lancamentos');
+  check(await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-lancamentos',
+    'setas selecionam a seção de Finanças e mantêm o foco');
+  const finFilterToggle = page.locator('[data-action="fin-filters-toggle"]:visible');
+  if (await finFilterToggle.count()) await finFilterToggle.click();
+  await page.locator('.fin-view-toggle [data-mode="calendario"]').click();
+  check(await page.locator('.fin-view-toggle [data-mode="calendario"]').getAttribute('aria-pressed') === 'true'
+    && await page.locator('.fin-view-toggle [data-mode="lista"]').getAttribute('aria-pressed') === 'false',
+  'alternador seleciona a visão de calendário em movimentações');
+  await page.locator('#fin-tab-lancamentos').focus();
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => document.activeElement?.id === 'fin-tab-planejamento');
+  check(await page.locator('#fin-tab-planejamento').getAttribute('aria-selected') === 'true'
+    && await page.locator('#fin-panel').getAttribute('aria-labelledby') === 'fin-tab-planejamento',
+  'tecla End seleciona a última seção de Finanças');
+  await page.locator('.profile-menu-trigger:visible').first().click();
+  await page.locator('#profile-menu a[href="/ajustes"]').click();
+  const settingsState = await page.locator('.settings-link[aria-current="page"]').evaluate((link) => ({
+    background: getComputedStyle(link).backgroundColor,
+    iconBackground: getComputedStyle(link.querySelector('.settings-link-icon')).backgroundColor,
+    color: getComputedStyle(link).color,
+    accent: getComputedStyle(link).getPropertyValue('--accent').trim(),
+  }));
+  check(settingsState.background !== 'rgba(0, 0, 0, 0)' && settingsState.iconBackground !== 'rgba(0, 0, 0, 0)',
+    'ajustes destaca item ativo e ícone selecionado', JSON.stringify(settingsState));
+  const searchTrigger = page.locator('.app > .topbar .global-search-trigger');
+  check(await searchTrigger.count() === 0, 'busca não aparece no cabeçalho');
+  await page.keyboard.press('Control+k');
+  await page.waitForFunction(() => document.activeElement?.matches('#dlg input[data-dlg="query"]'));
+  await page.locator('#dlg input[data-dlg="query"]').fill('termo sem correspondência 94735');
+  check((await page.locator('#global-search-results').textContent()).includes('Tente outra palavra')
+    && (await page.locator('#global-search-results').textContent()).includes('Áreas pesquisadas'),
+  'busca sem resultados oferece sugestões e informa as áreas');
+  await page.keyboard.press('Escape');
+  check(await page.locator('#dlg').count() === 0, 'Esc fecha a busca aberta pelo atalho de teclado');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('/');
+  await page.waitForFunction(() => document.activeElement?.matches('#dlg input[data-dlg="query"]'));
+  await page.keyboard.type('/');
+  check(await page.locator('#dlg input[data-dlg="query"]').inputValue() === '/',
+    'barra continua abrindo a busca fora dos campos');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  check(await page.locator('.app > .topbar .mobile-refresh-trigger').count() === 0,
+    'cabeçalho não mostra botão de recarga');
+  check(await page.locator('.app > .topbar .header-actions').evaluate((actions) => parseFloat(getComputedStyle(actions).gap) >= 8),
+    'ações do cabeçalho têm espaçamento confortável em desktop');
+  await page.setViewportSize({ width: 320, height: 720 });
+  check(await page.locator('.app > .topbar .mobile-refresh-trigger').count() === 0,
+    'celular usa o gesto de puxar para atualizar em vez de um botão');
+  check(await page.locator('.app > .topbar .global-search-trigger').count() === 0,
+    'busca não aparece no celular');
+  check(await page.locator('.app > .topbar .header-actions').evaluate((actions) => parseFloat(getComputedStyle(actions).gap) >= 4),
+    'ações do cabeçalho mantêm espaçamento entre botões no celular');
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'cabeçalho não causa overflow no celular');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const shortPull = await page.evaluate(() => {
+    const target = document.querySelector('#main');
+    const dispatch = (type, y, isTouching) => {
+      const touch = new Touch({ identifier: 1, target, clientX: 120, clientY: y });
+      target.dispatchEvent(new TouchEvent(type, {
+        touches: isTouching ? [touch] : [],
+        changedTouches: [touch],
+        bubbles: true,
+        cancelable: true,
+      }));
+    };
+    dispatch('touchstart', 100, true);
+    dispatch('touchmove', 145, true);
+    const label = document.querySelector('.pull-refresh-label').textContent;
+    dispatch('touchend', 145, false);
+    return {
+      label,
+      cleared: document.querySelector('.pull-refresh-indicator').getAttribute('aria-hidden') === 'true',
+    };
+  });
+  check(shortPull.label === 'Continue puxando para atualizar' && shortPull.cleared,
+    'puxão curto mostra a orientação e não dispara atualização');
+  const pullRefreshTime = await page.evaluate(() => performance.timeOrigin);
+  await page.evaluate(() => {
+    const target = document.querySelector('#main');
+    const touch = (clientY) => new Touch({ identifier: 1, target, clientX: 120, clientY });
+    const start = touch(100);
+    target.dispatchEvent(new TouchEvent('touchstart', { touches: [start], changedTouches: [start], bubbles: true, cancelable: true }));
+    const move = touch(220);
+    target.dispatchEvent(new TouchEvent('touchmove', { touches: [move], changedTouches: [move], bubbles: true, cancelable: true }));
+    target.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [move], bubbles: true, cancelable: true }));
+  });
+  await page.waitForFunction((previousTime) => performance.timeOrigin > previousTime, pullRefreshTime);
+  await page.locator('.app > .topbar').waitFor({ state: 'visible' });
+  check(await page.locator('.app > .topbar').count() === 1,
+    'puxar do topo recarrega o app');
+  check(errors.length === 0, 'sem erros no console', errors.slice(0, 3).join(' | '));
+
+  await browser.close();
+  process.exit(results.every(Boolean) ? 0 : 1);
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

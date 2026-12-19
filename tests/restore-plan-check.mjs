@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { planRestore, restoreAreasIn, mergeRestoreValue } from '../src/js/features/backup/restore-plan.js';
+const cur = { tasks:[{id:'a',title:'A'}], diary:[{date:'2026-12-10',text:'hoje'}], cycleLog:{'2026-12-01':{flow:'light'}}, finance:{tx:[{id:'t1'}],accounts:[{id:'c'}],budgets:{x:1}}, settings:{theme:'rose',lists:[{name:'Mercado'}],cats:{out:[{name:'Casa'}]}} };
+const inc = { tasks:[{id:'a',title:'A velho'},{id:'b',title:'B'}], diary:[{date:'2026-12-10',text:'velho'},{date:'2026-12-09',text:'antes'}], checkins:null, cycleLog:{'2026-12-01':{flow:'heavy'},'2026-11-01':{flow:'light'}}, finance:{tx:[{id:'t2'}],accounts:[{id:'c'}],budgets:{y:2}}, settings:{theme:'mar',lists:[{name:'mercado'},{name:'Farmácia'}],cats:{out:[{name:'Casa'},{name:'Pets'}]}} };
+const m = planRestore(cur, inc, {areas: restoreAreasIn(inc)});
+assert.deepEqual(m.tasks.map(t=>t.title), ['A','B']);
+assert.deepEqual(m.diary.map(t=>t.text), ['hoje','antes']);
+assert.equal(m.cycleLog['2026-12-01'].flow, 'light');
+assert.ok(m.cycleLog['2026-11-01']);
+assert.deepEqual(m.finance.tx.map(t=>t.id), ['t1','t2']);
+assert.deepEqual(m.finance.budgets, {x:1,y:2});
+assert.equal(m.settings.theme, 'rose');
+assert.deepEqual(m.settings.lists.map(l=>l.name), ['Mercado','Farmácia']);
+assert.ok(!('checkins' in m));
+const r = planRestore(cur, inc, {areas:['diary'], mode:'replace'});
+assert.deepEqual(Object.keys(r), ['diary']);
+assert.equal(r.diary[0].text, 'velho');
+console.log('restore-plan: ok');

@@ -1,0 +1,404 @@
+.profile-settings-heading {
+  gap: var(--space-2);
+}
+.profile-settings-heading > p {
+  margin: 0;
+}
+.profile-greeting-preview {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: none;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.profile-greeting-main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+.profile-avatar-upload-block {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+.profile-greeting-avatar {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(
+    in srgb,
+    var(--profile-avatar-color) 14%,
+    var(--surface)
+  );
+  color: var(--profile-avatar-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--profile-avatar-color) 18%, transparent);
+}
+.profile-greeting-avatar .ic {
+  width: 24px;
+  height: 24px;
+}
+.profile-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.profile-menu-avatar,
+.profile-menu-item-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.profile-menu-avatar {
+  width: 26px;
+  height: 26px;
+}
+.profile-menu-avatar .ic {
+  width: 20px;
+  height: 20px;
+}
+.profile-menu-item-avatar {
+  width: 24px;
+  height: 24px;
+}
+.profile-menu-item-avatar .ic {
+  width: 18px;
+  height: 18px;
+}
+.profile-avatar-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.profile-avatar-upload-help {
+  max-width: 58ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+.profile-avatar-upload-status {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.profile-appearance-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+.profile-appearance-heading > div {
+  display: grid;
+  gap: var(--space-1);
+}
+.profile-appearance-controls {
+  display: grid;
+  max-width: 760px;
+  gap: var(--space-4);
+}
+.profile-appearance-option {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.profile-avatar-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.profile-avatar-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.profile-avatar-option {
+  display: grid;
+  width: var(--target-size);
+  height: var(--target-size);
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.profile-avatar-color {
+  display: grid;
+  width: var(--target-size);
+  height: var(--target-size);
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .profile-avatar-option:hover {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+  .profile-avatar-color:hover {
+    transform: scale(1.08);
+  }
+}
+.profile-avatar-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+}
+.profile-avatar-option:focus-visible,
+.profile-avatar-color:focus-visible {
+  outline-offset: 2px;
+}
+.profile-avatar-color > span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--profile-avatar-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--surface-strong);
+}
+.profile-avatar-color[aria-pressed="true"] > span {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--accent);
+}
+.profile-symbol-disclosure {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.profile-symbol-disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  list-style: none;
+  cursor: pointer;
+}
+.profile-symbol-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.profile-symbol-disclosure[open] > summary > .ic {
+  transform: rotate(180deg);
+}
+.profile-symbol-disclosure-body {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+@media (width <= 480px) {
+  .profile-avatar-upload-block {
+    width: 100%;
+    justify-items: start;
+  }
+  .profile-avatar-options {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+  .profile-avatar-option {
+    width: 100%;
+  }
+  .profile-avatar-colors {
+    display: grid;
+    grid-template-columns: repeat(4, 38px);
+    gap: var(--space-2) var(--space-3);
+  }
+}
+.profile-appearance-option .seg {
+  width: 100%;
+  max-width: 420px;
+}
+.profile-greeting-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.danger-zone {
+  border-color: color-mix(in srgb, var(--bad) 26%, var(--line));
+  background: color-mix(in srgb, var(--bad-soft) 38%, var(--surface));
+}
+.profile-greeting-copy > span:first-child {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.profile-greeting-copy b {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-family: var(--font-editorial);
+  font-size: var(--text-section);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.profile-greeting-copy b > span {
+  color: inherit;
+}
+.profile-preview-dot {
+  color: var(--accent);
+  font-style: normal;
+}
+.profile-field-help {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.profile-settings-fields .f {
+  align-content: start;
+}
+
+@media (width <= 700px) {
+  .main[data-route="config"] .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+@media (width <= 480px) {
+  .profile-appearance-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-link,
+  .settings-link-icon {
+    transition: none;
+  }
+}
+
+/* Ajuste da foto de perfil: arrastar, aproximar e ver a prévia como aparece no app. */
+.avatar-cropper {
+  width: min(100%, 440px);
+}
+.avatar-cropper .head {
+  padding: var(--dialog-padding) var(--dialog-padding) 0;
+}
+.avatar-cropper .head h2 {
+  margin: 0;
+}
+.avatar-cropper .head p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.avatar-cropper-body {
+  align-items: center;
+}
+.avatar-cropper-stage {
+  position: relative;
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--soft);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.avatar-cropper-stage.is-dragging {
+  cursor: grabbing;
+}
+.avatar-cropper-stage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.avatar-cropper-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.avatar-cropper-zoom {
+  display: flex;
+  width: min(100%, 320px);
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.avatar-cropper-zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.avatar-cropper-previews {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+}
+.avatar-cropper-preview {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r-control);
+}
+.avatar-cropper-preview.is-lg {
+  width: 56px;
+  height: 56px;
+}
+.avatar-cropper-preview.is-sm {
+  width: 26px;
+  height: 26px;
+}
+.avatar-cropper-preview canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.avatar-cropper-error {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--text-sm);
+}
+.avatar-cropper .dlg-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.35fr);
+}
+.avatar-cropper .dlg-foot .btn {
+  width: 100%;
+  min-width: 0;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+.avatar-cropper .dlg-foot .btn.primary {
+  min-width: 0;
+}
+
+@media (width <= 380px) {
+  .avatar-cropper .dlg-foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .avatar-cropper .dlg-foot .btn.primary {
+    grid-column: 1 / -1;
+  }
+}

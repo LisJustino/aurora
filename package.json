@@ -1,0 +1,49 @@
+{
+  "name": "aurora",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/copy-static-assets.mjs && node scripts/prerender-landing.mjs",
+    "preview": "vite preview",
+    "hooks:install": "node scripts/install-git-hooks.mjs",
+    "lint": "eslint src/js",
+    "format": "prettier --write \"src/js/**/*.js\"",
+    "format:check": "prettier --check \"src/js/**/*.js\" package.json .prettierrc.json .github/workflows/tests.yml .github/dependabot.yml",
+    "tutorials:generate": "node scripts/generate-area-tutorial-videos.mjs",
+    "brand:generate": "node scripts/generate-brand-icons.mjs",
+    "visuals:generate": "node scripts/generate-visual-screenshots.mjs && node scripts/generate-social-image.mjs",
+    "test": "node --test \"tests/run.js\" \"tests/*-check.mjs\"",
+    "test:seo": "node tests/seo-audit.mjs",
+    "test:e2e": "node tests/e2e/run-all.cjs",
+    "test:e2e:ci": "node tests/e2e/ci-smoke.cjs",
+    "test:supabase:concurrency": "node tests/supabase-concurrency.mjs",
+    "test:e2e:google-calendar": "node tests/e2e/google-calendar.cjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.6.0",
+    "@capacitor/status-bar": "^8.0.4",
+    "@capawesome/capacitor-badge": "^8.0.4",
+    "@supabase/supabase-js": "2.57.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.0",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "playwright": "^1.64.1",
+    "prettier": "^3.10.0",
+    "vite": "^6.4.1"
+  },
+  "overrides": {
+    "tar": "^8.1.6"
+  }
+}

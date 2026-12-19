@@ -1,0 +1,3389 @@
+/* Telas do "sol que nasce" (docs/direcoes/telas.html): peças comuns e Início.
+   Carregado por último para valer sobre as camadas antigas. Medidas tiradas das telas de exemplo. */
+
+:root {
+  --screen-card-radius: 24px;
+  --screen-card-shadow:
+    0 1px 2px rgb(46 26 19 / 5%), 0 12px 30px -24px rgb(46 26 19 / 35%);
+  --screen-hair: color-mix(in srgb, var(--ink) 8%, transparent);
+  --screen-cacau: #7e4c38;
+  --screen-bad: #b03a3f;
+}
+:root[data-theme="dark"] {
+  --screen-card-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+  --screen-cacau: #e7b8a3;
+  --screen-bad: #ec8f8f;
+}
+
+/* ---------- Cartão único ---------- */
+.main .card {
+  border: 0;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+:root[data-contrast="high"] .main .card {
+  border: 1px solid var(--line);
+}
+
+/* ---------- Cabeçalho da tela ---------- */
+.main > .screen-head,
+.main .page-title.screen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-2) 0 20px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.screen-head .page-title-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.main .screen-title {
+  margin: 0;
+  color: var(--ink);
+  font: 650 var(--text-screen-title)/1.05 var(--font-display);
+  letter-spacing: -0.02em;
+}
+/* À direita do título só cabe um botão-pílula. */
+.screen-head .area-page-extra {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+.screen-head .btn,
+.screen-head .area-page-extra .btn {
+  min-height: var(--control-sm);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(46 26 19 / 8%);
+}
+.screen-head .btn .ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Título de seção fora do cartão ---------- */
+.screen-sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 28px var(--space-half) var(--space-3);
+}
+.main .screen-sec h2 {
+  margin: 0;
+  font: 650 1.125rem/1.2 var(--font);
+  letter-spacing: -0.01em;
+}
+.screen-sec-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ---------- Celular: sem barra do topo; a barra de baixo segue o exemplo ---------- */
+@media (width < 900px) {
+  .app > .topbar {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  /* Sem a linha fina no topo ao rolar (aparecia sobre as abas, mais no escuro); o resto do comportamento fica igual. */
+  :root .app > .topbar,
+  :root[data-scrolled="true"] .app > .topbar {
+    border-bottom: 0;
+    box-shadow: none;
+  }
+  .app > .topbar > .brand,
+  .app > .topbar > .wordmark,
+  .app > .topbar > a:first-child,
+  .app > .topbar > .header-actions {
+    display: none;
+  }
+  .app > .main {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+    padding-inline: max(20px, env(safe-area-inset-left, 0px))
+      max(20px, env(safe-area-inset-right, 0px));
+  }
+  /* Barra de baixo translúcida, como nos apps do iPhone: o conteúdo rola por baixo dela e o fundo do app vai até a
+     borda, sem linha de divisão nem bloco liso. Quem não tem desfoque recebe a barra sólida. */
+  .app > .topbar .nav {
+    border-top: 0;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(20px);
+    backdrop-filter: saturate(1.6) blur(20px);
+  }
+  @supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    .app > .topbar .nav {
+      background: var(--surface);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .app > .topbar .nav {
+      background: var(--surface);
+    }
+  }
+  :root[data-contrast="high"] .app > .topbar .nav {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Na troca de tela, a página vira uma imagem desenhada por cima do resto, e a barra translúcida deixava ver a tela
+     de trás passando por ela. Durante a troca a barra tem nome próprio (fica por cima, parada) e fica sólida. */
+  :root.is-route-changing .app > .topbar .nav {
+    view-transition-name: tab-bar;
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* O fim da página (Termos, Política, Contato) fica no mesmo fundo, sem faixa nem linha em cima. */
+  .app > .app-footer.app-footer-compact {
+    border-top: 0;
+    background: transparent;
+  }
+  .topbar .nav a {
+    color: var(--muted);
+    font-size: max(12px, 0.75rem);
+    font-weight: 600;
+  }
+  .topbar .nav a[aria-current="page"],
+  .topbar .nav a[aria-current="page"] .ni {
+    background: none;
+    color: var(--screen-cacau);
+  }
+  .topbar .nav .ni .ic {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* ---------- Início ---------- */
+.main[data-route="inicio"] > .home-head {
+  padding: var(--space-2) 0 20px;
+}
+.main[data-route="inicio"] > .home-head h1 {
+  font-size: var(--text-screen-title);
+  line-height: 1.05;
+}
+.screen-head .home-account-menu {
+  display: flex;
+  position: relative;
+  flex: none;
+}
+/* Com o avatar no canto, título, botões e avatar ficam a 8 px um do outro para caber nos 390 px do celular. */
+@media (width < 900px) {
+  .main .page-title.screen-head:has(.home-account-menu) {
+    gap: var(--space-2);
+  }
+}
+/* Botão de claro e escuro ao lado do avatar: 44 px de toque, o mesmo círculo do avatar. */
+.screen-head .home-account-menu {
+  align-items: center;
+  gap: var(--space-1);
+}
+.screen-head .home-account-menu > .header-account-control {
+  display: flex;
+}
+.screen-head .home-account-menu .header-account-trigger {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.screen-head .home-account-menu .header-account-panel {
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+.screen-dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--dot, var(--area-plan));
+  color: var(--on-solid);
+}
+.screen-dot .ic {
+  width: 18px;
+  height: 18px;
+}
+
+/* "Hoje" como lista simples. */
+.main .home-today-card {
+  display: block;
+  min-height: 0;
+  padding: var(--space-2) 20px;
+}
+.home-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) 0;
+}
+.home-row + .home-row {
+  border-top: 1px solid var(--screen-hair);
+}
+.home-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--tone, var(--area-plan));
+  border-radius: 50%;
+  background: none;
+  color: var(--surface);
+  cursor: pointer;
+}
+.home-row.is-bad {
+  --tone: var(--screen-bad);
+}
+.home-row.is-done {
+  --tone: var(--screen-cacau);
+}
+.home-row.is-done .home-check {
+  background: var(--tone);
+}
+.home-row-body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-half);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.home-row-title {
+  font-size: var(--text-md);
+  font-weight: 550;
+}
+.home-row.is-done .home-row-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.home-row-sub {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.home-row.is-bad .home-row-sub {
+  color: var(--screen-bad);
+}
+.home-check:focus-visible,
+.home-row-body:focus-visible,
+.screen-sec-link:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Aviso do Início e faixa de exemplos: frase curta em faixa clara, sem cartão pesado. */
+.main[data-route="inicio"] .home-notice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: 18px;
+  background: var(
+    --tint,
+    color-mix(in srgb, var(--screen-cacau) 10%, var(--surface))
+  );
+  box-shadow: none;
+  color: var(--tint-ink, var(--screen-cacau));
+}
+.main[data-route="inicio"] .home-notice::before {
+  display: none;
+}
+.main[data-route="inicio"] .home-notice.is-danger,
+.main[data-route="inicio"] .home-notice.is-warn {
+  --tint: color-mix(in srgb, var(--screen-bad) 9%, var(--surface));
+  --tint-ink: var(--screen-bad);
+}
+.main[data-route="inicio"] .home-notice-icon {
+  display: grid;
+  width: auto;
+  height: auto;
+  background: none;
+  color: inherit;
+}
+.main[data-route="inicio"] .home-notice-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: max(12px, 0.875rem);
+  line-height: 1.35;
+}
+.main[data-route="inicio"] .home-notice-actions {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.main[data-route="inicio"] .home-notice-actions .btn {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-pill);
+  font-size: max(12px, 0.8125rem);
+}
+.main[data-route="inicio"] .home-notice-close {
+  grid-column: 3;
+  grid-row: 1;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+.main[data-route="inicio"] .home-notice-more {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.main .sample-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--area-finances) 10%, var(--surface));
+  box-shadow: none;
+  color: var(--ink);
+  font-size: max(12px, 0.8125rem);
+}
+.main .sample-banner .btn {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 700;
+}
+
+/* Bloco de Hábitos no Início: título no mesmo tamanho das seções, sem cartão dentro de cartão. */
+.main[data-route="inicio"] .home-habit-checkins > .head .btn.ghost {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+}
+.main[data-route="inicio"] .home-habit-checkins .list > li + li {
+  border-top: 1px solid var(--screen-hair);
+}
+
+/* O título ocupa o que precisa; os botões à direita encolhem e quebram linha se faltar espaço. */
+.main > .page-title.screen-head .page-title-copy {
+  flex: 1 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  gap: var(--space-1);
+}
+.main > .page-title.screen-head h1 {
+  font-size: var(--text-screen-title);
+  line-height: 1.05;
+}
+
+/* No computador o avatar já está no menu lateral, e o Início vira uma coluna só, centralizada
+   (a mesma leitura do celular, sem metade da tela vazia). */
+@media (width >= 900px) {
+  .screen-head .home-account-menu {
+    display: none;
+  }
+  .main:is(
+    [data-route="inicio"],
+    [data-route="habitos"],
+    [data-route="financas"],
+    [data-route="ciclo"],
+    [data-route="planejar"]
+  ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main:is(
+      [data-route="inicio"],
+      [data-route="habitos"],
+      [data-route="financas"],
+      [data-route="ciclo"],
+      [data-route="planejar"]
+    )
+    > :not(.dlg) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+}
+
+/* ---------- Peças extras comuns ---------- */
+/* Frase que interpreta o dado: faixa clara na cor da área, ícone e o número em negrito. */
+.screen-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) var(--space-4);
+  border-radius: 18px;
+  background: color-mix(
+    in srgb,
+    var(--tint-ink, var(--screen-cacau)) 12%,
+    var(--surface)
+  );
+  color: var(--tint-ink, var(--screen-cacau));
+  font-size: 0.90625rem;
+  line-height: 1.4;
+}
+.screen-insight b {
+  font-weight: 700;
+}
+.screen-insight .ic {
+  flex: none;
+  margin-top: var(--space-quarter);
+}
+.screen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(46 26 19 / 8%);
+  cursor: pointer;
+}
+.screen-pill:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Atalhos da tela (Planejar, Hábitos, Finanças): logo abaixo do título, numa faixa só que rola para o lado,
+   para as opções da tela aparecerem sem descer até o fim. */
+/* No celular a faixa vai de borda a borda da tela, mas o primeiro atalho começa na mesma margem do título. A regra
+   geral de .main (largura 100% e margem automática) anulava a margem negativa e o recuo ficava em dobro. O espaço até a
+   próxima seção é só o espaço normal entre blocos da tela. */
+
+/* ---------- Hábitos ---------- */
+.main[data-route="habitos"] .habit-panel {
+  display: block;
+}
+
+/* Água: meio sol azul à esquerda, número grande à direita, três botões embaixo. */
+.main .water-card {
+  display: block;
+  padding: 20px;
+}
+.water-card-top {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+.water-card-sun {
+  width: 150px;
+  color: var(--ink);
+}
+.water-card .half-sun-track {
+  stroke: color-mix(in srgb, var(--area-water) 16%, var(--surface));
+}
+.water-card-copy p {
+  margin: 0;
+}
+.water-card-cap {
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.water-card-cap:first-child {
+  margin-bottom: var(--space-1);
+}
+.water-card-value {
+  margin-bottom: var(--space-1);
+  font: 650 2.125rem/1 var(--font-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.water-card-value small {
+  color: var(--muted);
+  font: 500 0.9375rem var(--font);
+  letter-spacing: 0;
+}
+.water-card-cups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.water-card-cups button {
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--area-water) 14%, var(--surface));
+  color: var(--area-water);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.water-card-cups button:first-child {
+  background: var(--area-water);
+  color: var(--surface);
+}
+.water-card-cups button:focus-visible,
+.water-card-undo:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+.water-card-other {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.water-card-other input {
+  flex: 1;
+  min-width: 0;
+}
+.water-card-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Lista de hoje: ícone cheio, nome com a semana em meio-sóis e o círculo de marcar. A linha inteira marca; o ícone abre a ficha. */
+.main .habit-today {
+  display: block;
+  padding: var(--space-1) var(--space-4);
+}
+.main .habit-today .habit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.main .habit-today .habit-line,
+.main[data-route="habitos"] .habit-today .habit-list > .habit-line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.main .habit-today .habit-line + .habit-line {
+  border-top: 1px solid var(--screen-hair);
+}
+.main .habit-today .habit-line:not(.is-off) {
+  cursor: pointer;
+}
+.habit-line-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hc);
+  color: var(--on-solid);
+}
+button.habit-line-icon {
+  font: inherit;
+  cursor: pointer;
+}
+.habit-line.is-off .habit-line-icon {
+  opacity: 0.55;
+}
+.habit-line .habit-main {
+  min-width: 0;
+}
+.habit-note-line {
+  display: flex !important;
+  gap: var(--space-1);
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.habit-note-line .ic {
+  flex: none;
+}
+.habit-line .habit-title {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.habit-line .habit-sub,
+.habit-line .habit-streak,
+.habit-line .habit-rest-note {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.habit-days {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.habit-days svg {
+  width: 18px;
+  height: 11px;
+}
+.habit-days .is-on {
+  fill: var(--hc);
+}
+.habit-days .is-off {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 25%, transparent);
+  stroke-width: 1.4;
+}
+.habit-days .is-today {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
+  stroke-width: 1.8;
+}
+/* Círculo de marcar no tamanho do círculo de tarefa: área de toque de 44px, desenho de 22px. */
+.habit-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hc);
+  cursor: pointer;
+}
+.habit-mark > span {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--hc) 55%, var(--line-strong));
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+.habit-mark:active > span {
+  transform: scale(0.88);
+}
+.habit-mark.is-done > span {
+  border-color: var(--hc);
+  background: var(--hc);
+  color: var(--on-solid);
+}
+.habit-mark:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.habit-mark:focus-visible,
+.habit-line-icon:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .habit-mark:hover:not(.is-done):not(:disabled) > span {
+    background: color-mix(in srgb, var(--hc) 14%, transparent);
+  }
+}
+.habit-line > .habit-inline-action,
+.habit-line > .habit-week {
+  grid-column: 2 / -1;
+}
+.main[data-route="habitos"] .habit-line .habit-streak,
+.main[data-route="habitos"] .habit-line .habit-sub {
+  display: block;
+  margin-top: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+}
+
+/* ---------- Finanças ---------- */
+/* Troca de mês do herói do Resumo: setas ao redor do título do mês (o saldo de cima é sempre o de hoje). */
+.fin-eye {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  padding: 0;
+  color: var(--muted);
+}
+.main .fin-sun-card {
+  display: block;
+  padding: 20px;
+}
+.fin-sun {
+  max-width: 22rem;
+  margin: 0 auto;
+  color: var(--ink);
+  --half-sun-big: 2.25rem;
+}
+.fin-sun .half-sun-track {
+  stroke: color-mix(in srgb, var(--area-finances) 16%, var(--surface));
+}
+.fin-sun .half-sun-center {
+  inset: auto 0 14% 0;
+}
+.fin-sun .half-sun-center b {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.fin-sun .half-sun-center span {
+  margin-top: var(--space-1);
+  opacity: 1;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.fin-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.fin-tile {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1) var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.fin-tile.is-spent {
+  background: color-mix(in srgb, var(--area-finances) 14%, var(--surface));
+}
+.fin-tile span {
+  color: var(--muted);
+  font-size: max(12px, 0.71875rem);
+  letter-spacing: normal;
+}
+.fin-tile b {
+  font-size: var(--text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fin-tile.is-in b {
+  color: var(--area-habits);
+}
+.fin-sun-hint {
+  display: block;
+  margin: var(--space-3) auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Resumo (protótipo "Dia em foco"): herói do saldo com o mês dentro do cartão, vencimento em destaque,
+   três atalhos de vidro, saldo previsto, próximos vencimentos (+ janeiro), lembrete e vários de uma vez. */
+.main[data-route="financas"] .fin-hero {
+  display: block;
+  padding: var(--space-5) 20px 20px;
+  border-radius: var(--r-hero);
+  box-shadow: 0 22px 44px -22px rgba(74, 42, 30, 0.55);
+}
+.fin-hero .fin-sun {
+  max-width: min(284px, 96%);
+  margin: var(--space-3) auto 0;
+  --half-sun-big: 2rem;
+}
+/* A legenda fica dentro das pontas do arco: com o progresso perto de 0% ou 100%, a bolinha do arco
+   (e o halo dela) encosta na primeira/última letra do texto pequeno; o recuo lateral limpa as pontas. */
+.fin-hero .fin-sun .half-sun-center {
+  inset-inline: 28px;
+}
+.fin-hero .fin-sun .half-sun-center span {
+  color: var(--ink);
+  font-size: max(12px, 0.84375rem);
+  font-weight: 600;
+}
+.fin-hero .fin-split {
+  margin-top: var(--space-4);
+}
+/* Próximo vencimento dentro do herói (protótipo "Dia em foco"): mesma caixa do saldo, só uma borda
+   separando; não é um cartão à parte. */
+.fin-hero .fin-due-hero {
+  margin-top: 20px;
+  padding: 20px var(--space-half) var(--space-half);
+  border: 0;
+  border-top: 1px solid var(--screen-hair);
+  background: none;
+  text-align: left;
+  box-shadow: none;
+}
+.fin-due-hero-kicker {
+  margin: 0 0 var(--space-2);
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.fin-hero .fin-due-hero h2 {
+  margin: 0;
+  font: 650 1.4375rem/1.25 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.fin-due-hero .small {
+  margin: var(--space-2) 0 0;
+}
+.fin-due-hero-actions {
+  margin-top: var(--space-4);
+}
+.fin-hero .fin-due-hero-actions .btn.primary {
+  flex: 1.4;
+}
+.fin-hero .fin-due-hero-actions .btn.ghost {
+  flex: 0.9;
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+}
+.main .fin-forecast {
+  display: block;
+  padding: 20px 20px;
+}
+.main .card.fin-forecast > .head h2 {
+  font: 650 1.15625rem/1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.fin-forecast-end {
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.84375rem);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fin-forecast-rows {
+  margin: 0;
+  padding: 0;
+}
+.fin-forecast-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.fin-forecast-rows > div + div {
+  border-top: 1px solid var(--screen-hair);
+}
+.fin-forecast-rows dt {
+  color: var(--muted);
+  font-size: max(12px, 0.90625rem);
+}
+.fin-forecast-rows dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fin-forecast-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--screen-hair);
+}
+.fin-forecast-total b {
+  font: 600 1.75rem/1.1 var(--font-display, var(--font));
+  font-variant-numeric: tabular-nums;
+}
+.fin-forecast-note {
+  margin: var(--space-3) 0 0;
+  font-size: max(12px, 0.84375rem);
+  font-weight: 600;
+}
+.fin-january {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--screen-hair);
+}
+.fin-january h3 {
+  margin: 0;
+  font-size: max(12px, 0.8125rem);
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.fin-january .small {
+  margin: var(--space-half) 0 var(--space-1);
+}
+.fin-lines-more {
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-1);
+  text-align: right;
+}
+.fin-bulk-toggle-row {
+  margin-top: -6px;
+}
+.main .fin-bulk-panel {
+  display: block;
+  padding: 20px;
+}
+.fin-bulk-panel textarea {
+  width: 100%;
+  min-height: 132px;
+  resize: vertical;
+}
+.fin-bulk-preview {
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.main .fin-lines {
+  display: block;
+  padding: var(--space-4) 20px var(--space-2);
+}
+.fin-lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fin-line {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-lg);
+  padding: var(--space-3) 0;
+}
+.fin-line + .fin-line {
+  border-top: 1px solid var(--screen-hair);
+}
+/* Selo de data do vencimento (protótipo "Dia em foco"): dia grande + mês curto, no lugar do ponto. */
+.fin-date-seal {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-content: center;
+  gap: 0;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--area-finances) 16%, var(--surface));
+  color: var(--ink);
+  text-align: center;
+}
+.fin-date-seal b {
+  font-size: var(--text-base);
+  line-height: 1.1;
+}
+.fin-date-seal small {
+  color: var(--muted);
+  font-size: max(12px, 0.59375rem);
+  font-weight: 700;
+  text-transform: lowercase;
+}
+.fin-line-main {
+  display: grid;
+  gap: var(--space-half);
+  min-width: 0;
+}
+.fin-line-title {
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fin-line-sub {
+  color: var(--muted);
+  font-size: max(12px, 0.84375rem);
+}
+.fin-line-value {
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fin-line-value small {
+  display: block;
+  color: var(--muted);
+  font-size: max(12px, 0.75rem);
+  font-weight: 500;
+}
+.fin-line .is-over {
+  color: var(--screen-bad);
+}
+.fin-lines-empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+
+/* Topo de Finanças: contas e cartões numa lista só, logo abaixo do saldo; os objetivos seguem na faixa. */
+.fin-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fin-wallet > li {
+  display: flex;
+  flex: none;
+}
+/* Contas e cartões em lista: um cartão só, com uma linha por conta, sem rolar para o lado. */
+/* Ícone redondo na cor da área; no cartão, o terracota cheio do protótipo. */
+@media (width < 900px) {
+  .fin-wallet:not(.fin-wallet-list) {
+    flex-wrap: nowrap;
+    margin-inline: -20px;
+    padding: var(--space-half) 20px var(--space-3);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 20px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .fin-wallet:not(.fin-wallet-list)::-webkit-scrollbar {
+    display: none;
+  }
+  .fin-wallet:not(.fin-wallet-list) > li {
+    scroll-snap-align: start;
+  }
+}
+.fin-wallet-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 148px;
+  min-height: 116px;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Cartão de crédito desenhado como um cartão de verdade (aba Cartões). */
+.fin-wallet-card {
+  position: relative;
+  width: 172px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  /* Cor do banco escolhido para o cartão (core.js, BANK_CARD_COLORS); sem banco, o tom cacau do Aurora. */
+  background: linear-gradient(
+    135deg,
+    var(--cc-from, #8a5440) 0%,
+    var(--cc-to, #5a3326) 100%
+  );
+  color: var(--cc-ink, #fff);
+}
+.fin-wallet-card::after {
+  position: absolute;
+  top: -38px;
+  right: -30px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 9%);
+  content: "";
+}
+.fin-wallet-card-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+.fin-wallet-card-bank {
+  overflow: hidden;
+  font-size: max(12px, 0.75rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Chip do cartão, desenhado em CSS. */
+.fin-wallet-card-chip {
+  flex: none;
+  width: 24px;
+  height: 18px;
+  border-radius: 4px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 45%,
+      rgb(0 0 0 / 18%) 45% 55%,
+      transparent 55%
+    ),
+    linear-gradient(
+      0deg,
+      transparent 45%,
+      rgb(0 0 0 / 18%) 45% 55%,
+      transparent 55%
+    ),
+    linear-gradient(135deg, #f3dc9b, #c9a24a);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+}
+.fin-wallet-card-foot {
+  color: color-mix(in srgb, currentColor 85%, transparent);
+  font-size: max(12px, 0.75rem);
+}
+/* Contas e cartões > Cartões: cada cartão abre com o cartãozinho maior, nas cores do banco. */
+.fin-wallet-card.cc-face {
+  width: 100%;
+  max-width: 340px;
+  min-height: 0;
+  aspect-ratio: 1.586;
+  padding: 20px;
+  border-radius: 18px;
+  box-shadow: var(--screen-card-shadow);
+  cursor: default;
+}
+.cc-face .fin-wallet-card-top {
+  padding-right: var(--space-7);
+}
+.cc-face .fin-wallet-card-bank {
+  font-size: max(12px, 0.875rem);
+}
+.cc-face .fin-wallet-card-chip {
+  width: 34px;
+  height: 26px;
+  border-radius: var(--r-xs);
+}
+.cc-face-name {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cc-face-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.cc-face-foot .badge {
+  background: rgb(0 0 0 / 28%);
+  color: var(--on-solid);
+}
+.cc-face-edit.ibtn {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  color: inherit;
+}
+
+/* ---------- Ciclo ---------- */
+:root {
+  --cyc-period: #b4475d;
+  --cyc-period-soft: #f8dfe3;
+  --cyc-folic: #eab8bf;
+  --cyc-fertile: #5d8fb0;
+  --cyc-luteal: #c99aa6;
+}
+[data-theme="dark"] {
+  --cyc-period: #d4697e;
+  --cyc-period-soft: color-mix(in srgb, #d4697e 22%, var(--surface));
+  --cyc-folic: #b9828b;
+  --cyc-fertile: #6f9fc0;
+  --cyc-luteal: #9a7680;
+}
+/* Cores do protótipo (etapa 12) só dentro do cartão do Ciclo — fora dele, os tokens --cyc-* do app. */
+.cycle-sun-card {
+  --cyc-period: #a3434e;
+  --cyc-folic: #e3b7bd;
+  --cyc-fertile: #7fa6ba;
+  --cyc-luteal: #c99aa1;
+}
+
+.main .cycle-sun-card {
+  display: block;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  text-align: center;
+}
+.cycle-sun {
+  max-width: 236px;
+  margin: 0 auto;
+}
+.cycle-sun-art {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.cycle-arc {
+  fill: none;
+  stroke-width: 11;
+}
+.cycle-arc.is-period {
+  stroke: var(--cyc-period);
+}
+.cycle-arc.is-follicular {
+  stroke: var(--cyc-folic);
+}
+.cycle-arc.is-fertile {
+  stroke: var(--cyc-fertile);
+}
+.cycle-arc.is-luteal {
+  stroke: var(--cyc-luteal);
+}
+.cycle-arc.is-tracking {
+  stroke: color-mix(in srgb, var(--cyc-period) 18%, var(--surface));
+}
+.cycle-sun-dot {
+  fill: var(--cyc-period);
+  stroke: var(--on-solid);
+  stroke-width: 2.5;
+}
+.cycle-sun-horizon {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cycle-sun-center {
+  display: grid;
+  justify-items: center;
+  margin: -66px 0 0;
+}
+.cycle-sun-center b {
+  color: var(--ink);
+  font: 650 var(--text-screen-title)/1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.cycle-sun-center span {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cycle-sun-legend {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+@media (width < 360px) {
+  .cycle-sun-legend {
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+  }
+}
+.cycle-sun-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--c, var(--cyc-period));
+}
+.cycle-sun-legend .is-follicular {
+  --c: var(--cyc-folic);
+}
+.cycle-sun-legend .is-fertile {
+  --c: var(--cyc-fertile);
+}
+.cycle-sun-legend .is-luteal {
+  --c: var(--cyc-luteal);
+}
+.cycle-sun-legend .is-tracking {
+  --c: color-mix(in srgb, var(--cyc-period) 18%, var(--surface));
+}
+.cycle-solid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-4);
+  margin-top: var(--space-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--cyc-period);
+  color: var(--on-solid);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cycle-sun-more {
+  display: block;
+  margin-top: var(--space-3);
+  color: var(--screen-cacau);
+  text-align: center;
+}
+.cycle-sun-more button {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--screen-cacau);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cycle-sun-forecast {
+  margin: var(--space-4) 0 0;
+  font: 650 1.1875rem/1.35 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.cycle-sun-forecast-sub {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+  line-height: 1.45;
+}
+.main .cycle-week-card {
+  display: block;
+  padding: var(--space-2);
+}
+.cycle-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+  text-align: center;
+}
+.cycle-week button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--muted);
+  font-size: max(12px, 0.75rem);
+  cursor: pointer;
+}
+.cycle-week button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.cycle-week b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+.cycle-week .per b {
+  background: var(--cyc-period);
+  color: var(--on-solid);
+}
+.cycle-week .pred b {
+  border: 2px dashed var(--cyc-period);
+  color: var(--cyc-period);
+}
+.cycle-week .today {
+  background: var(--cyc-period-soft);
+  color: var(--cyc-period);
+  font-weight: 700;
+}
+.cycle-feel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+.cycle-feel button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-1);
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--ink);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cycle-feel .screen-dot {
+  width: 32px;
+  height: 32px;
+}
+.cycle-feel button[aria-pressed="true"] {
+  background: var(--cyc-period);
+  color: var(--on-solid);
+}
+.cycle-feel button[aria-pressed="true"] .screen-dot {
+  background: rgb(255 255 255 / 0.22);
+}
+.cycle-feel button[aria-expanded="true"] {
+  outline: 2px solid var(--cyc-period);
+  outline-offset: 2px;
+}
+.cycle-feel-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* ---------- Planejar ---------- */
+.main[data-route="planejar"] .plan-week {
+  margin: 0 0 var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-3);
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.main[data-route="planejar"] .plan-week-day[aria-pressed="true"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--screen-cacau) 10%, var(--surface));
+}
+.main[data-route="planejar"] .plan-week-name {
+  font-size: max(12px, 0.75rem);
+}
+/* Dia escolhido na faixa da semana: o mesmo título fora do cartão e o mesmo cartão branco de "Hoje". */
+.main[data-route="planejar"] #task-results > .plan-day-list {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.main[data-route="planejar"] .plan-day-list .google-calendar-events > li {
+  padding: var(--space-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.main[data-route="planejar"] .plan-day-list .google-calendar-events > li + li {
+  border-top: 1px solid var(--screen-hair);
+}
+
+/* ---------- Peças antigas no visual novo (0.7) ----------
+   As partes de baixo de Hábitos, Finanças, Ciclo e Planejar ainda usam peças antigas
+   (surface-open, abas em caixa, rótulos em maiúsculas, ícones quadrados). Aqui elas ganham o
+   mesmo cartão, título, pílula e círculo de cor das telas de exemplo, sem mudar o HTML. */
+.main
+  :is(
+    .surface-open:not(.plain, .cycle-start-empty),
+    .finance-goal-focus,
+    .finance-card-alerts
+  ) {
+  padding: 20px;
+  border: 0;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.main :is(.surface-open, .card) > .head h2,
+.main :is(.surface-open, .card) > .head > div > h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main .gh,
+.main :is(.tx-group-head, .fin-group-head, .list-head) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main .gh {
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.main .tabs {
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* A área de toque de 44 px de cada botão passa 3 px para cima e para baixo da fileira. Sem esse respiro, a fileira
+   também rolava na vertical, e no iPhone, ao puxar, os botões desciam dentro dela e pareciam sumir. Agora ela só
+   desliza para o lado; a margem negativa mantém o mesmo espaço entre a fileira e o resto da tela. */
+.main .tabs {
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  padding-block: var(--space-1);
+  margin-block: -4px;
+}
+.main .tabs > .tab {
+  min-height: var(--control-sm);
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+}
+.main .tabs > .tab[aria-selected="true"] {
+  background: var(--screen-cacau);
+  box-shadow: none;
+  color: var(--on-solid);
+}
+.main
+  .tabs
+  > .tab[aria-selected="true"]
+  :is(.plan-tab-count, .tab-count, .badge) {
+  background: rgb(255 255 255 / 0.22);
+  color: var(--on-solid);
+}
+.main .ci {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on-solid);
+}
+.main .ci .ic {
+  width: 18px;
+  height: 18px;
+}
+.main .list > li + li {
+  border-top-color: var(--screen-hair);
+}
+.main :is(.chip, .dchip) {
+  border-radius: var(--r-pill);
+}
+.main .btn.ghost.sm {
+  color: var(--screen-cacau);
+  font-weight: 600;
+}
+.main .bar {
+  height: 6px;
+  border-radius: var(--r-xs);
+  background: var(--screen-hair);
+}
+
+/* ---------- Movimento (Etapa 1) ---------- */
+/* Troca de aba: a tela nova só esmaece (layout.css). Deslizar de lado fazia a tela inteira se mexer no celular. */
+
+/* Esboço da tela enquanto carrega: cartões no formato novo, pulsando devagar. */
+.main .skeleton-card {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: 20px;
+  border: 0;
+  border-radius: var(--screen-card-radius);
+  background: var(--surface);
+  box-shadow: var(--screen-card-shadow);
+}
+.skeleton {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+.skeleton::after {
+  display: none;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Abertura: um brilho caramelo corre pelo horizonte enquanto o app prepara o espaço. */
+.account-loading-indicator {
+  position: relative;
+  width: 120px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  animation: none;
+}
+.account-loading-indicator::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--brand-sun, #c8703a);
+  content: "";
+  animation: horizon-glow 1.3s ease-in-out infinite alternate;
+}
+@keyframes horizon-glow {
+  from {
+    transform: translateX(-10%);
+  }
+  to {
+    transform: translateX(160%);
+  }
+}
+.account-loading-brand .wordmark,
+.home-skeleton-brand .wordmark {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .account-loading-indicator::before {
+    animation: none;
+  }
+  .account-loading-indicator::before {
+    transform: translateX(75%);
+  }
+}
+:root[data-motion="reduce"] .skeleton,
+:root[data-motion="reduce"] .account-loading-indicator::before {
+  animation: none;
+}
+:root[data-motion="reduce"] .account-loading-indicator::before {
+  transform: translateX(75%);
+}
+
+/* Céu da hora: um tom suave no topo de todas as telas, que muda com a parte do dia. */
+:root {
+  --sky-tint: transparent;
+}
+:root[data-daypart="madrugada"] {
+  --sky-tint: color-mix(in srgb, #5b6a96 16%, transparent);
+}
+:root[data-daypart="manha"] {
+  --sky-tint: color-mix(in srgb, #e8a27c 20%, transparent);
+}
+:root[data-daypart="tarde"] {
+  --sky-tint: color-mix(in srgb, #e9c27a 18%, transparent);
+}
+:root[data-daypart="noite"] {
+  --sky-tint: color-mix(in srgb, #8a5a6e 18%, transparent);
+}
+/* O tom fica no fundo da página toda (html), que vai por baixo da barra de status e da área segura do iPhone, e a cor
+   da barra de status (theme-color) é a do topo desse tom: o fundo do app chega à borda sem faixa nem linha. */
+:root:has(.app > .main) {
+  background-image: linear-gradient(
+    to bottom,
+    var(--sky-tint),
+    transparent calc(260px + env(safe-area-inset-top, 0px))
+  );
+  background-repeat: no-repeat;
+}
+body:has(.app > .main) {
+  background: transparent;
+}
+@media (width < 900px) {
+  /* No celular o .main já soma a área segura de cima; sem isso a página descia duas vezes. */
+  :root:has(.app > .main) {
+    padding-top: 0;
+  }
+}
+:root[data-contrast="more"]:has(.app > .main) {
+  background-image: none;
+}
+
+/* ---------- Menu lateral no computador (Etapa 2) ---------- */
+@media (width >= 900px) {
+  .app {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 0;
+  }
+  :root .app > .topbar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--space-1);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    margin: 0;
+    padding: 28px var(--space-4) 20px;
+    border: 0;
+    border-right: 1px solid var(--screen-hair);
+    background: var(--surface);
+  }
+  .app > .main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .app > .app-footer {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  :root .app > .topbar > .brand {
+    order: 0;
+    padding: 0 var(--space-3);
+  }
+  /* O "+ Adicionar" fica fixo no menu, logo abaixo do logo. */
+  .capture-fab {
+    top: 88px;
+    right: auto;
+    bottom: auto;
+    left: 16px;
+    z-index: calc(var(--z-header, 50) + 1);
+    width: 208px;
+    justify-content: flex-start;
+    box-shadow: none;
+  }
+  :root .app > .topbar > .nav {
+    order: 1;
+    width: auto;
+    max-width: none;
+    overflow: visible;
+    mask-image: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    margin: var(--space-11) 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .app > .topbar .nav :is(.nav-item, a) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: var(--target-size);
+    padding: 0 var(--space-3);
+    border-radius: var(--r-md);
+    color: var(--muted);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  .app > .topbar .nav :is(.nav-item, a)[aria-current="page"] {
+    background: color-mix(in srgb, var(--screen-cacau) 12%, var(--surface));
+    color: var(--screen-cacau);
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    background: none;
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni .ic {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    stroke: none;
+  }
+  :root .app > .topbar > .header-actions {
+    order: 2;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    margin-top: auto;
+    padding: 0 var(--space-1);
+  }
+}
+
+/* Ponto dourado: item que mudou aqui e ainda não foi enviado para a nuvem. */
+.unsynced-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: var(--space-2);
+  border-radius: 50%;
+  background: #c99a3a;
+  vertical-align: middle;
+}
+
+/* Menu lateral: logo, "+ Adicionar", abas e ícones de baixo na mesma coluna (14 px da borda do item). */
+@media (width >= 900px) {
+  :root .app > .topbar {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+  :root .app > .topbar > .brand {
+    min-height: 48px;
+    padding: 0 var(--space-4);
+  }
+  .capture-fab {
+    top: 84px;
+    left: 14px;
+    width: 212px;
+    height: 48px;
+    padding: 0 var(--space-4);
+    gap: var(--space-4);
+    border-radius: var(--r-md);
+    font-size: var(--text-md);
+  }
+  .capture-fab .ic {
+    width: 22px;
+    height: 22px;
+  }
+  :root .app > .topbar > .nav {
+    margin-top: 76px;
+    gap: var(--space-half);
+  }
+  .app > .topbar .nav :is(.nav-item, a) {
+    gap: var(--space-4);
+    min-height: var(--target-size);
+    padding: 0 var(--space-4);
+  }
+  .app > .topbar .nav :is(.nav-item, a) .ni,
+  .app > .topbar .nav :is(.nav-item, a) .ni .ic {
+    width: 22px;
+    height: 22px;
+  }
+  .app > .topbar .nav :is(.tab-label-group, .tab-label) {
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  :root .app > .topbar > .header-actions {
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-2) 0;
+    border-top: 1px solid var(--screen-hair);
+  }
+  :root .app > .topbar > .header-actions .iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Hábitos: momento do dia, botão "+1" da quantidade e tipo no formulário (Etapa 5). */
+.habit-moment-title {
+  margin: 20px var(--space-1) var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text);
+}
+.habit-moment-title:first-child {
+  margin-top: var(--space-1);
+}
+.habit-mark.habit-count-add {
+  font: 700 max(12px, 0.875rem)/1 var(--font-body, inherit);
+  color: var(--hc, var(--accent));
+  border: 2px solid currentColor;
+  background: transparent;
+}
+.habit-kind .seg {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.habit-kind-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.habit-kind-option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-sm);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--screen-hair, var(--border));
+  cursor: pointer;
+}
+.habit-kind-option input:checked + span {
+  background: var(--screen-cacau);
+  border-color: transparent;
+  color: var(--on-solid);
+}
+.habit-kind-option input:focus-visible + span {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+.habit-target-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+/* Tela do hábito (folha). */
+.hd-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.hd-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--hc);
+  color: var(--on-solid);
+  flex: none;
+}
+.hd-icon .ic {
+  fill: currentColor;
+}
+.hd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-3);
+}
+.hd-stat {
+  display: grid;
+  gap: var(--space-half);
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  text-align: center;
+}
+.hd-stat b {
+  font: 650 1.75rem/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.hd-stat span {
+  font-size: max(12px, 0.8125rem);
+  color: var(--muted);
+}
+.hd-today {
+  margin: 0 0 var(--space-3);
+  font-weight: 600;
+}
+.hd-month {
+  padding: var(--space-4) var(--space-3);
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--screen-hair);
+}
+.hd-week,
+.hd-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+  text-align: center;
+}
+.hd-week span {
+  font-size: max(12px, 0.75rem);
+  color: var(--muted);
+}
+.hd-cell {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-quarter);
+  padding: var(--space-1) 0;
+}
+.hd-cell svg {
+  width: 26px;
+  height: 15px;
+}
+.hd-cell path {
+  fill: var(--screen-hair);
+}
+.hd-cell.is-on path {
+  fill: var(--hc);
+}
+.hd-cell.is-off path {
+  fill: none;
+  stroke: var(--hc);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.hd-cell.is-open path {
+  fill: none;
+  stroke: var(--hc);
+  stroke-width: 1.5;
+}
+.hd-cell.is-skip path,
+.hd-cell.is-none path,
+.hd-cell.is-future path {
+  opacity: 0.45;
+}
+.hd-cell small {
+  font-size: max(12px, 0.75rem);
+  color: var(--muted);
+}
+.hd-cell .hd-amount {
+  font-size: max(12px, 0.75rem);
+  line-height: 1.15;
+  color: var(--muted);
+  font-weight: 600;
+}
+.hd-cell.is-today small {
+  color: var(--text);
+  font-weight: 700;
+}
+.hd-discovery {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  font-size: max(12px, 0.875rem);
+}
+
+/* Ficha do hábito: dias tocáveis, desafio, anotação. */
+button.hd-cell {
+  position: relative;
+  min-height: var(--target-size);
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button.hd-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+span.hd-cell {
+  position: relative;
+}
+.hd-cell.is-slip path {
+  fill: none;
+  stroke: var(--danger, #c4564a);
+  stroke-width: 1.5;
+}
+.hd-note-dot {
+  position: absolute;
+  top: 2px;
+  right: 18%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.hd-week span {
+  text-transform: lowercase;
+}
+.hd-hint {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}
+.hd-challenge {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.hd-challenge p {
+  margin: 0;
+}
+.hd-challenge-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--accent) var(--p),
+    var(--screen-hair) var(--p)
+  );
+}
+.hd-challenge-actions,
+.hd-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.hd-quick {
+  margin-top: var(--space-3);
+}
+.hd-note-form {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.hd-note-form textarea {
+  resize: vertical;
+}
+.hd-note-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.hd-notes {
+  margin-top: var(--space-4);
+}
+.hd-notes h3 {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+.hd-notes ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hd-notes li {
+  display: flex;
+  gap: var(--space-2);
+  font-size: max(12px, 0.875rem);
+}
+.hd-notes li b {
+  flex: none;
+  font-weight: 600;
+}
+
+/* Bloco Corpo (Hábitos). */
+.habit-body {
+  display: grid;
+  gap: var(--space-3);
+}
+.habit-body-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.habit-body-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--screen-cacau);
+  color: var(--on-solid);
+  flex: none;
+}
+.habit-body-value {
+  margin: 0;
+  font: 650 1.75rem/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.habit-body-value small {
+  font: 500 0.875rem var(--font-body, inherit);
+  color: var(--muted);
+}
+.habit-body-goal {
+  margin: 0;
+  font-size: max(12px, 0.875rem);
+}
+.habit-body .screen-pill {
+  justify-self: start;
+}
+
+/* Arrumar o Início: alça de arrastar os blocos. */
+.home-drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+.home-layout-item.is-dragging {
+  position: relative;
+  z-index: 2;
+  box-shadow: var(--screen-card-shadow);
+  background: var(--surface, #fff);
+  cursor: grabbing;
+}
+.home-layout-item.is-drop-before {
+  box-shadow: 0 -3px 0 var(--screen-cacau);
+}
+.home-layout-item.is-drop-after {
+  box-shadow: 0 3px 0 var(--screen-cacau);
+}
+
+/* Ajustes no celular: dentro de um item, o título grande já é o nome dele; o mesmo título no primeiro cartão some
+   (continua para leitores de tela). Ícones da lista em círculos suaves, como nas outras telas. */
+@media (width < 900px) {
+  .main[data-route="config"]
+    .settings-layout.has-section
+    .settings-content
+    > .settings-section-card:first-of-type
+    > .settings-section-heading
+    h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+.main[data-route="config"] .settings-menu .settings-link .ic,
+.main[data-route="config"] .settings-menu .settings-link > svg:first-child {
+  box-sizing: content-box;
+  padding: var(--space-2);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--screen-cacau) 12%, transparent);
+  color: var(--screen-cacau);
+}
+
+/* Estado vazio dentro de um cartão (ex.: Lixeira vazia): sem caixa dentro da caixa, botão do tamanho do texto. */
+.card .empty-state.settings-trash-empty,
+.settings-section-card .empty-state {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.settings-section-card .empty-state .btn {
+  width: auto;
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* Listas compartilhadas (Etapa 4). */
+.shared-lists {
+  display: grid;
+  gap: var(--space-4);
+}
+.shared-lists-empty {
+  display: grid;
+  gap: var(--space-2);
+}
+.shared-lists-empty h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.shared-lists-empty p {
+  margin: 0;
+  color: var(--muted);
+}
+.shared-list {
+  display: grid;
+  gap: var(--space-3);
+  border-top: 4px solid var(--list-c, var(--screen-cacau));
+}
+.shared-list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.shared-list-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.shared-list-head p {
+  margin: var(--space-half) 0 0;
+}
+.shared-list-items {
+  display: grid;
+  gap: var(--space-half);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shared-list-items li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target-size);
+  border-bottom: 1px solid var(--screen-hair);
+}
+.shared-list-items li:last-child {
+  border-bottom: 0;
+}
+.shared-item-check {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--list-c, var(--screen-cacau));
+  background: transparent;
+  color: var(--on-solid);
+}
+.shared-list-items li.is-done .shared-item-check {
+  background: var(--list-c, var(--screen-cacau));
+}
+.shared-list-items li.is-done .shared-item-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.shared-item-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.btn.is-danger {
+  color: var(--screen-bad, var(--bad));
+}
+.list-shared-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: max(12px, 0.8125rem);
+  color: var(--muted);
+}
+.share-role .seg {
+  display: flex;
+  gap: var(--space-2);
+}
+.share-link {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+.share-link input {
+  width: 100%;
+  font-size: max(12px, 0.8125rem);
+}
+.share-members {
+  margin-top: var(--space-3);
+}
+.share-members h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.share-members ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--target-size);
+}
+.share-members li span {
+  display: grid;
+}
+.share-members li small {
+  color: var(--muted);
+}
+.shared-list-add input {
+  min-width: 0;
+  min-height: var(--control-sm);
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+}
+.shared-list-add input:focus,
+.shared-list-add input:focus-visible {
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+.share-role {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+.share-role legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+}
+
+/* Finanças em Mês e Planos (Etapa 6). */
+.finance-installment-suns {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finance-installment-suns .finance-installment-plan {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+.finance-installment-sun {
+  width: 84px;
+  flex: none;
+  margin: 0;
+}
+.finance-installment-plan .grow {
+  display: grid;
+  gap: var(--space-half);
+  min-width: 0;
+}
+.finance-installment-plan small {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.finance-month-budget-form {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.finance-month-budget-form .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.finance-month-budget-form input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+/* No celular, Salvar e Tirar descem para baixo do campo, à esquerda, longe do "+" que flutua no canto. */
+@media (width <= 700px) {
+  .finance-month-budget-form input {
+    flex-basis: 100%;
+  }
+}
+.finance-budget-passed .screen-sec-link {
+  margin-inline-start: auto;
+}
+
+/* Ajustes: 14 px entre os cartões, como nas outras telas. A lista da Ajuda não tinha display e os cartões
+   ficavam colados; no celular o cartão usa os mesmos 18 px de respiro das outras telas. */
+.main[data-route="config"] .settings-content,
+.main[data-route="config"] .profile-settings-container,
+.main[data-route="config"] .settings-account-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+@media (width < 900px) {
+  .main[data-route="config"] {
+    --settings-card-padding: 18px;
+  }
+}
+
+/* Perguntas comuns na Ajuda: alinhadas à borda do cartão, uma linha por pergunta, como em Como funciona. */
+.main[data-route="config"]
+  .help-settings
+  .account-resources-card
+  .footer-faq-content {
+  gap: 0;
+  padding: 0;
+}
+.main[data-route="config"]
+  .help-settings
+  .account-resources-card
+  .footer-faq-content
+  > details {
+  padding-top: 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.main[data-route="config"]
+  .help-settings
+  .account-resources-card
+  .footer-faq-content
+  > details
+  > summary {
+  min-height: 48px;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+.main[data-route="config"]
+  .help-settings
+  .account-resources-card
+  .footer-faq-content
+  p {
+  margin: 0;
+  padding: 0 0 var(--space-3);
+}
+
+.finance-month-start {
+  display: grid;
+  gap: var(--space-3);
+}
+.finance-month-start p {
+  margin: 0;
+}
+.finance-month-start-select {
+  max-width: 16rem;
+}
+
+/* Objetivo do Ciclo: escolha, cartões de cada objetivo e cartela da pílula. */
+.cycle-goal-body {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.cycle-goal-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+.cycle-goal-option {
+  display: grid;
+  align-content: start;
+  gap: var(--space-half);
+  min-height: 48px;
+  padding: var(--space-3) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cycle-goal-option small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cycle-goal-option[aria-pressed="true"] {
+  border-color: var(--cyc-period);
+  box-shadow: inset 0 0 0 1px var(--cyc-period);
+}
+.cycle-goal-sub {
+  display: grid;
+  gap: var(--space-2);
+}
+.cycle-goal-sub h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.cycle-goal-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.cycle-goal-form .field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 140px;
+  margin: 0;
+}
+.cycle-goal-form .field.is-wide {
+  flex-basis: 100%;
+}
+.cycle-goal-form .field span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cycle-goal-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cycle-goal-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.cycle-goal-list li span {
+  display: grid;
+  gap: var(--space-half);
+}
+.cycle-goal-list li small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cycle-goal-list li.is-past {
+  opacity: 0.65;
+}
+.cycle-goal-main {
+  display: grid;
+  gap: var(--space-3);
+}
+.cycle-goal-main h2 {
+  margin: 0;
+}
+.cycle-goal-main p {
+  margin: 0;
+}
+.cycle-goal-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--line);
+}
+.cycle-goal-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cyc-period);
+}
+.cycle-goal-next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cycle-goal-day {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.cycle-goal-tests {
+  display: grid;
+  gap: var(--space-2);
+}
+.cycle-goal-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cycle-goal-times .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.cycle-goal-x {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.cycle-goal-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.cycle-goal-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cycle-pill-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cycle-pill-card h2 {
+  margin: 0 0 var(--space-half);
+  font-size: var(--text-md);
+}
+.cycle-pill-card p {
+  margin: 0;
+  color: var(--muted);
+}
+.cycle-positive-note {
+  flex-wrap: wrap;
+}
+.cycle-positive-note .row {
+  flex-basis: 100%;
+  gap: var(--space-2);
+}
+
+/* Finanças: código do boleto, "Vai voltar" e saldo do investimento por mês */
+.fin-line .fin-copy-code {
+  margin-left: var(--space-2);
+  min-width: 36px;
+  min-height: var(--control-sm);
+  padding: 0 var(--space-2);
+}
+.fin-line .btn.sm.ghost[data-action="fin-back-done"] {
+  margin-left: var(--space-2);
+  min-height: var(--control-sm);
+}
+.investment-history {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.investment-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.investment-history small {
+  font-size: var(--text-xs);
+  margin-left: var(--space-1);
+}
+.investment-history .is-pos {
+  color: var(--ok);
+}
+.investment-history .is-neg {
+  color: var(--bad);
+}
+
+/* ---------- Computador: menu lateral recolhível e telas que usam a largura ---------- */
+.nav-collapse-toggle {
+  display: none;
+}
+@media (width >= 900px) {
+  :root .app > .topbar > .nav-collapse-toggle {
+    display: grid;
+    position: absolute;
+    top: 30px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: var(--r-control);
+    color: var(--muted);
+  }
+  .app {
+    transition: grid-template-columns var(--duration-base, 200ms)
+      var(--ease-standard, ease);
+  }
+  /* Recolhido: só os ícones, com o nome de cada área ao passar o mouse; o "+" vira um botão redondo. */
+  .app.is-nav-collapsed {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  :root .app.is-nav-collapsed > .topbar {
+    align-items: center;
+    padding-inline: var(--space-3);
+  }
+  :root .app.is-nav-collapsed > .topbar > .brand .wordmark,
+  .app.is-nav-collapsed > .topbar .nav :is(.nav-item, a) .tab-label-group,
+  .app.is-nav-collapsed > .topbar .nav :is(.nav-item, a) > span:not(.ni),
+  .app.is-nav-collapsed .capture-fab .capture-fab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  :root .app.is-nav-collapsed > .topbar > .brand {
+    padding: 0;
+  }
+  :root .app.is-nav-collapsed > .topbar > .nav-collapse-toggle {
+    position: static;
+    margin-top: var(--space-3);
+  }
+  :root .app.is-nav-collapsed > .topbar > .nav {
+    margin-top: 76px;
+  }
+  .app.is-nav-collapsed > .topbar .nav :is(.nav-item, a) {
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+  }
+  .app.is-nav-collapsed .capture-fab {
+    left: 14px;
+    width: 48px;
+    justify-content: center;
+    padding: 0;
+  }
+  :root .app.is-nav-collapsed > .topbar > .header-actions {
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+  }
+}
+/* Telas largas: o conteúdo deixa de ser uma coluna estreita no meio e passa a usar a largura, com os cartões em duas
+   colunas no Início, em Finanças e em Hábitos. O Planejar fica um pouco mais estreito, para a lista não esticar. */
+@media (width >= 1200px) {
+  .main:is(
+      [data-route="inicio"],
+      [data-route="habitos"],
+      [data-route="financas"],
+      [data-route="ciclo"]
+    )
+    > :not(.dlg) {
+    max-width: 72rem;
+  }
+  .main[data-route="planejar"] > :not(.dlg) {
+    max-width: 56rem;
+  }
+  .main[data-route="habitos"] .habit-today .habit-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+  }
+  .main[data-route="habitos"] .habit-idea-grid,
+  .main[data-route="habitos"] .habit-idea-categories.is-preview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width >= 1600px) {
+  .main:is(
+      [data-route="inicio"],
+      [data-route="habitos"],
+      [data-route="financas"],
+      [data-route="ciclo"]
+    )
+    > :not(.dlg) {
+    max-width: 84rem;
+  }
+}
+.habit-challenge-line.is-ended {
+  color: var(--accent-ink, var(--accent));
+  font-weight: 600;
+}
+
+/* Menu lateral do protótipo: itens no meio da tela, item atual sem pílula, com o arco à esquerda. */
+:root .app > .topbar > .nav {
+  gap: var(--space-2);
+  margin: auto 0;
+}
+.app > .topbar .nav :is(.nav-item, a) {
+  min-height: 48px;
+  padding-inline: var(--space-4);
+}
+@media (width >= 900px) {
+  :root .app > .topbar > .nav .nav-item[aria-current="page"] {
+    position: relative;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  @media (hover: hover) {
+  :root .app > .topbar > .nav .nav-item[aria-current="page"]:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+}
+  :root .app > .topbar > .nav .nav-item[aria-current="page"] .ni {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+  }
+  :root .app > .topbar > .nav .nav-item[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: 50%;
+    width: 12px;
+    height: 32px;
+    transform: translateY(-50%);
+    border-left: 3px solid var(--ink);
+    border-radius: 50%;
+  }
+  /* Linha do topo do conteúdo (título da tela); as ações vão fixas para o canto direito dela. */
+  :root .app {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  :root .app > .topbar {
+    grid-row: 2 / span 2;
+    grid-column: 1;
+  }
+  :root .app > .content-head {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-items: center;
+    min-height: 64px;
+    padding: var(--space-4) 28px var(--space-3);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  :root .app > .main {
+    grid-row: 2;
+  }
+  :root .app > .app-footer {
+    grid-row: 3;
+  }
+  :root .app > .topbar > .header-actions {
+    position: fixed;
+    top: 11px;
+    right: 24px;
+    z-index: 60;
+    padding: 0;
+    border-top: 0;
+  }
+  :root .app > .topbar > .header-actions .iconbtn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: var(--elev-1);
+    color: var(--ink);
+  }
+  /* Marca abaixo da linha do topo, como no protótipo. */
+  :root .app > .topbar {
+    padding-top: 20px;
+  }
+  :root .app > .capture-fab {
+    display: none;
+  }
+  /* O título da linha do topo substitui o título grande e a fileira do relógio de cada tela. */
+  .app > .main .screen-head-toprow,
+  .app > .main .screen-head-title,
+  .app > .main .plan-title,
+  .app > .main .page-title-copy {
+    display: none;
+  }
+  /* Lateral no mesmo fundo do conteúdo, como no protótipo (sem faixa branca). */
+  :root .app > .topbar {
+    background: var(--bg);
+  }
+}
+.content-head {
+  display: none;
+  /* A faixa é só visual: sem ela os botões fixos do canto direito (dentro da lateral,
+     outro contexto de pilha) ficam inclicáveis sob a faixa. */
+  pointer-events: none;
+}
+.content-head-title {
+  font: 650 17px/1.2 var(--font-editorial);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+/* ---------- Protótipo unificado: casca (trilho web, barra superior do celular, FAB contextual) ----------
+   Camada final sobre as etapas anteriores: mesma peça nas duas escalas.
+   Web: trilho de 248px com botão "+ contextual", navegação ao centro e rodapé; barra do topo com
+   título à esquerda e ações à direita. Celular: barra superior fixa (marca só o símbolo + ações),
+   barra de baixo de 5 abas e pílula "+ contextual" acima dela. */
+.screen-head-toprow,
+.home-account-menu,
+.screen-head-icons,
+.screen-head-clock {
+  display: none !important;
+}
+.profile-menu-avatar {
+  font: 700 15px/1 var(--font-sans);
+}
+
+/* Celular (<900px): barra superior do protótipo */
+@media (width < 900px) {
+  .app {
+    --nav-h: 76px;
+  }
+  :root .app > .topbar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    align-items: center;
+    justify-content: space-between;
+    min-height: 62px;
+    padding: var(--space-3) 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root .app > .topbar > .brand {
+    display: inline-flex;
+    min-height: 0;
+  }
+  .app > .topbar > .brand svg {
+    width: 26px;
+    height: 26px;
+  }
+  .app > .topbar .wordmark {
+    display: none;
+  }
+  :root .app > .topbar > .header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  :root .app > .topbar > .header-actions .iconbtn,
+  :root .app > .topbar .header-account-trigger {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: var(--elev-1);
+    color: var(--ink);
+  }
+  :root .app > .topbar .header-actions > .profile-menu-control {
+    display: none;
+  }
+  .app > .topbar .header-account-control {
+    display: flex;
+    position: relative;
+  }
+  .header-account-trigger .profile-menu-avatar {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+  .header-account-panel {
+    right: 0;
+    border-radius: var(--r-md);
+    box-shadow: var(--elev-2);
+  }
+  .app > .main {
+    padding-top: var(--space-2);
+    padding-bottom: calc(
+      var(--nav-h) + 34px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  /* Barra de baixo: 76px translúcida; item atual em cacau com pontinho abaixo do rótulo. */
+  .app > .topbar .nav {
+    height: 76px;
+    padding: 6px 8px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  .topbar .nav a {
+    min-height: 48px;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+  .topbar .nav .tab-label-group {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .topbar .nav a[aria-current="page"] {
+    color: var(--cacau);
+    font-weight: 700;
+  }
+  .topbar .nav a[aria-current="page"] .ni {
+    background: transparent;
+    color: var(--cacau);
+  }
+  .topbar .nav a[aria-current="page"] .tab-label::after {
+    content: "";
+    display: block;
+    width: 5px;
+    height: 5px;
+    margin: var(--space-half) auto 0;
+    border-radius: 50%;
+    background: var(--cacau);
+  }
+}
+
+/* Web (>=900px): trilho de 248px */
+@media (width >= 900px) {
+  .app {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+  :root .app > .topbar {
+    padding: var(--space-6) 20px var(--space-5);
+    background: var(--bg);
+    border-right: 1px solid var(--line);
+  }
+  :root .app > .topbar > .brand {
+    min-height: 28px;
+    padding: 0 var(--space-3) var(--space-5);
+  }
+  .app > .topbar > .brand svg {
+    width: 28px;
+    height: 28px;
+  }
+  .app > .topbar .wordmark {
+    font: 800 24px/1 var(--font-brand);
+    letter-spacing: -0.03em;
+  }
+  /* Botão "+ contextual" no fluxo do trilho, logo abaixo da marca (some em Ajustes) */
+  :root .app > .topbar > .capture-fab {
+    display: inline-flex;
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    height: 44px;
+    margin: 0 0 20px;
+    padding: 0 20px;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border-radius: var(--r-pill);
+    background: var(--btn);
+    color: var(--on-btn);
+    font: 600 14px var(--font-sans);
+    box-shadow: none;
+  }
+  :root .app:has(> .main[data-route="config"]) .capture-fab {
+    display: none !important;
+  }
+  .app.is-nav-collapsed .capture-fab {
+    display: none;
+  }
+  .capture-fab .capture-fab-label {
+    display: inline;
+  }
+  :root .app > .topbar > .nav {
+    margin: 0 0 auto;
+    gap: var(--space-2);
+  }
+  .app > .topbar .nav :is(.nav-item, a) {
+    height: 48px;
+    min-height: 48px;
+    padding: 0 var(--space-4);
+    border-radius: var(--r-md);
+    color: var(--muted);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .app > .topbar .nav :is(.nav-item, a):hover {
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+  }
+  :root .app > .topbar > .nav .nav-item[aria-current="page"] {
+    background: transparent;
+    color: var(--ink);
+    font-weight: 700;
+    border-radius: 0 14px 14px 0;
+    box-shadow: inset 3px 0 0 var(--cacau);
+  }
+  :root .app > .topbar > .nav .nav-item[aria-current="page"]::before {
+    display: none;
+  }
+  :root .app > .content-head {
+    min-height: 62px;
+    padding: var(--space-3) 44px;
+  }
+  :root .app > .topbar > .header-actions {
+    top: 10px;
+    right: 44px;
+  }
+  .app > .main {
+    padding: var(--space-6) 44px var(--space-8);
+  }
+  .app > .main > :not(.dlg) {
+    max-width: 880px;
+    margin-inline: 0 auto;
+  }
+}
+
+/* FAB do celular: pílula contextual acima da barra (some em Ajustes; no Início também aparece) */
+@media (width < 900px) {
+  :root .app .capture-fab {
+    display: inline-flex;
+    position: fixed;
+    right: 18px;
+    bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    min-height: var(--target-size);
+    height: 46px;
+    padding: 0 20px;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border-radius: var(--r-pill);
+    background: var(--btn);
+    color: var(--on-btn);
+    font: 600 14px var(--font-sans);
+    box-shadow: var(--elev-2);
+  }
+  :root[data-route="inicio"] .capture-fab {
+    display: inline-flex;
+  }
+  :root .app:has(> .main[data-route="config"]) .capture-fab {
+    display: none !important;
+  }
+  .capture-fab .capture-fab-label {
+    display: inline;
+  }
+  .capture-fab:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Computador: a marca sobe para a faixa do topo (canto esquerdo), na mesma linha das ações e do título.
+   A lateral começa direto no botão de capturar; sem faixa vazia acima dela. */
+@media (width >= 900px) {
+  :root .app > .topbar > .brand {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    width: 240px;
+    height: 62px;
+    padding: 0 var(--space-5);
+  }
+  :root .app.is-nav-collapsed > .topbar > .brand {
+    width: 76px;
+    justify-content: center;
+    padding: 0;
+  }
+  :root .app > .topbar > .nav-collapse-toggle {
+    position: fixed;
+    top: 15px;
+    left: 196px;
+    right: auto;
+    z-index: 60;
+  }
+  :root .app.is-nav-collapsed > .topbar > .nav-collapse-toggle {
+    position: static;
+    margin-top: 0;
+  }
+  :root .app.is-nav-collapsed > .topbar > .nav {
+    margin-top: var(--space-5);
+  }
+  /* A lateral gruda logo abaixo da faixa do topo (62px), para o botão não passar por baixo do logo ao rolar. */
+  :root .app > .topbar {
+    top: 62px;
+    height: calc(100vh - 62px);
+    height: calc(100dvh - 62px);
+  }
+  /* Título da tela alinhado com o conteúdo, não por cima da lateral. */
+  :root .app > .content-head {
+    padding-left: calc(240px + 44px);
+  }
+  :root .app.is-nav-collapsed > .content-head {
+    padding-left: calc(76px + 44px);
+  }
+}
+
+/* Botão de adicionar no menu lateral (computador): mais leve e menor.
+   Fundo suave, texto cacau e o "+" dentro de um círculo pequeno. No celular continua o "+" redondo da barra. */
+@media (width >= 900px) {
+  :root .app > .topbar > .capture-fab {
+    height: 40px;
+    padding: 0 var(--space-4);
+    justify-content: center;
+    gap: var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--btn) 18%, var(--line));
+    background: var(--soft);
+    color: var(--ink);
+    font: 650 14px var(--font-sans);
+  }
+  :root .app > .topbar > .capture-fab .capture-fab-ic {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--btn);
+    color: var(--on-btn);
+  }
+  /* A fonte de ícones tinha largura fixa de 22px e deixava o "+" torto dentro do círculo. */
+  :root .app .capture-fab .capture-fab-ic .ic {
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0;
+    font-size: var(--text-md);
+    line-height: 1;
+  }
+}
+@media (width >= 900px) and (hover: hover) and (pointer: fine) {
+  :root .app > .topbar > .capture-fab:hover {
+    background: var(--soft2);
+  }
+}
+@media (width < 900px) {
+  .capture-fab .capture-fab-ic {
+    display: grid;
+    place-items: center;
+  }
+}
+
+/* Computador: menos espaço vazio embaixo (margem do conteúdo e rodapé), para não aparecer rolagem
+   em telas que já cabem na janela. */
+@media (width >= 900px) {
+  :root .app > .main {
+    padding-bottom: var(--space-5);
+  }
+  :root .app > .app-footer.app-footer-compact {
+    padding-block: 0 var(--space-2);
+  }
+  :root .app > .app-footer.app-footer-compact .app-footer-links {
+    padding-top: var(--space-1);
+  }
+}
+
+/* Padrão único das telas do app no computador: um tamanho de título de tela, um de título de seção,
+   cartões com o mesmo canto e sem sombra, e campos com o mesmo canto e a mesma altura. */
+@media (width >= 900px) {
+  :root .app > .main[data-route] :is(h1, h1.type-editorial-display):not(.sr) {
+    font-size: var(--text-screen-title);
+    font-weight: var(--weight-title);
+    line-height: 1.15;
+  }
+  :root .app > .main[data-route] :is(h2:not(.sr), h3:not([class]), .hoje-group-title) {
+    font-size: var(--text-section-title);
+    font-weight: var(--weight-title);
+    line-height: 1.3;
+  }
+  :root .app .main[data-route="config"] .settings-section-card {
+    box-shadow: none;
+  }
+}
+:root .app
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]),
+    select
+  ) {
+  min-height: var(--control-field);
+  border-radius: var(--r-field);
+}
+:root .app textarea {
+  border-radius: var(--r-field);
+}
+
+:root .app .ds-select__trigger {
+  min-height: var(--control-field);
+  border-radius: var(--r-field);
+}
