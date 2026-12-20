@@ -1,0 +1,527 @@
+.profile-menu-control {
+  display: flex;
+  flex: none;
+}
+.profile-menu-control {
+  position: relative;
+}
+/* Perfil no cabeçalho: só aparece no celular, onde o menu de baixo fica ocupado pelas áreas. */
+.header-account-control {
+  position: relative;
+  display: none;
+  flex: none;
+}
+.header-account-trigger {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.header-account-trigger::-webkit-details-marker {
+  display: none;
+}
+.header-account-control[open] > .header-account-trigger {
+  background: var(--soft);
+  color: var(--accent);
+}
+.nav-quick-trigger[aria-expanded="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.quick-actions-menu,
+.profile-menu-panel,
+.header-account-panel {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  top: calc(100% + var(--space-2));
+  right: var(--space-3);
+  display: grid;
+  width: min(320px, calc(100vw - 24px));
+  max-height: min(60dvh, 420px);
+  gap: var(--space-2);
+  overflow: auto;
+  padding: var(--space-3);
+}
+.quick-actions-menu[hidden] {
+  display: none;
+}
+.topbar > .profile-menu-panel {
+  display: none;
+}
+.topbar:has(.profile-menu-control[open]) > .profile-menu-panel {
+  display: grid;
+}
+.quick-actions-menu > button,
+.profile-menu-item {
+  display: flex;
+  min-width: 0;
+  min-height: var(--control-field);
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+.quick-actions-menu .ni {
+  display: grid;
+  width: var(--icon-box-sm);
+  height: var(--icon-box-sm);
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-control);
+  background: var(--soft2);
+  color: var(--accent);
+}
+.profile-menu-control > .profile-menu-trigger {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.profile-menu-control > .profile-menu-trigger::-webkit-details-marker {
+  display: none;
+}
+.profile-menu-control[open] > .profile-menu-trigger {
+  background: var(--soft);
+  color: var(--accent);
+}
+.profile-menu-trigger > .profile-menu-avatar,
+.header-account-trigger > .profile-menu-avatar {
+  background: color-mix(
+    in srgb,
+    var(--profile-avatar-color) 14%,
+    var(--surface)
+  );
+  color: var(--profile-avatar-ink);
+}
+.profile-menu-item > .profile-menu-item-avatar {
+  background: color-mix(
+    in srgb,
+    var(--profile-avatar-color) 14%,
+    var(--surface)
+  );
+  color: var(--profile-avatar-ink);
+}
+.profile-menu-panel,
+.header-account-panel {
+  right: 0;
+  width: min(240px, calc(100vw - 24px));
+}
+.nav-overflow-group,
+.profile-menu-trigger .ni-more {
+  display: none;
+}
+.nav-overflow-item[aria-current="page"] {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+.profile-menu-signout {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top-color: var(--line);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+@media (width < 900px) {
+  .app {
+    --topbar-height: 56px;
+    --nav-h: 64px;
+  }
+  .app > .main {
+    padding-top: var(--space-4);
+    padding-bottom: calc(
+      var(--nav-h) + 28px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .app:not(.preview-shell) > .main {
+    padding-bottom: calc(
+      var(--nav-h) + 32px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .app > .topbar {
+    min-height: var(--space-9);
+    padding-block: var(--space-1);
+    padding-inline: var(--gut-l) var(--gut-r);
+    border-bottom: 1px solid var(--line);
+  }
+  /* No celular o cabeçalho fica opaco e limpo. */
+  .topbar,
+  :root[data-scrolled="true"] .topbar {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* No celular o cabeçalho mostra só o símbolo; o nome fica no rótulo para leitores de tela. */
+  .topbar .brand .wordmark {
+    display: none;
+  }
+  .topbar .header-actions {
+    gap: var(--space-1);
+  }
+  .topbar .header-actions .iconbtn {
+    width: var(--target-size);
+    height: var(--target-size);
+  }
+  .topbar .header-actions .header-account-control {
+    display: flex;
+  }
+  .header-account-panel {
+    top: calc(100% + var(--space-2));
+    right: 0;
+  }
+  .topbar .nav {
+    display: grid;
+    grid-template-columns: none;
+    grid-template-rows: var(--control-lg);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    gap: var(--space-half);
+    margin: 0;
+    padding-block: var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom, 0));
+    padding-inline: max(var(--space-2), env(safe-area-inset-left, 0)) max(var(--space-2), env(safe-area-inset-right, 0));
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--surface-strong);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .topbar .nav::before {
+    display: none;
+  }
+  .topbar .nav a {
+    min-width: 0;
+    min-height: var(--control-lg);
+    flex: none;
+    gap: var(--space-half);
+    padding: var(--space-1) var(--space-half);
+    border: 0;
+    border-radius: var(--r-control);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: 1.1;
+  }
+  .topbar .nav .ni {
+    display: grid;
+    width: 36px;
+    height: 26px;
+    flex: none;
+    place-items: center;
+    border-radius: var(--r-pill);
+  }
+  .topbar .nav .tab-label-group {
+    max-width: 100%;
+  }
+  .topbar .nav .mobile-nav-label {
+    font-size: inherit;
+    line-height: inherit;
+    white-space: nowrap;
+  }
+  .topbar .nav .profile-menu-control {
+    min-width: 0;
+    flex: none;
+    justify-content: center;
+  }
+  .topbar .nav .profile-menu-trigger {
+    box-sizing: border-box;
+    display: flex;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    min-height: 54px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-half);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.01em;
+    padding: var(--space-1) var(--space-quarter);
+    border: 1px solid transparent;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    line-height: 1.15;
+  }
+  /* Só com mouse: no toque o :hover fica grudado no último item tocado e parece que ele está selecionado. */
+  @media (hover: hover) {
+    .topbar .nav .profile-menu-trigger:hover,
+    .topbar .nav a:hover {
+      background: var(--surface-soft);
+    }
+  }
+  .topbar .nav .profile-menu-control[open] > .profile-menu-trigger {
+    background: var(--soft);
+    color: var(--accent);
+  }
+  .topbar .profile-menu-panel {
+    position: fixed;
+    top: auto;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px));
+  }
+  .topbar:has(.mobile-profile-menu[open]) > .profile-menu-panel {
+    top: calc(
+      var(--topbar-height) + env(safe-area-inset-top, 0px) + var(--space-2)
+    );
+    bottom: auto;
+  }
+  .topbar:has(.mobile-profile-menu[open])
+    > .profile-menu-panel
+    .nav-overflow-group {
+    display: none;
+  }
+  .topbar:has(.nav .profile-menu-control[open])
+    > .profile-menu-panel
+    .profile-menu-account-item {
+    display: none;
+  }
+  .topbar .nav .profile-menu-control:not(:has(.ni-more)) {
+    display: none;
+  }
+  .topbar .header-actions > .profile-menu-control {
+    display: none;
+  }
+  /* O "+" de criar fica no topo; o menu abre logo abaixo do cabeçalho. */
+  .topbar .quick-actions-menu {
+    position: fixed;
+    top: calc(
+      var(--topbar-height) + env(safe-area-inset-top, 0px) + var(--space-2)
+    );
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: auto;
+  }
+  .topbar .nav .nav-item[aria-current="page"] {
+    border-color: transparent;
+    background: transparent;
+    color: var(--accent);
+    box-shadow: none;
+    font-weight: var(--weight-bold);
+  }
+  .topbar .nav .nav-item[aria-current="page"] .ni {
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+    color: var(--accent);
+  }
+  /* Áreas além das cinco primeiras (se houver) ficam dentro do Mais. */
+  .topbar .nav .nav-item[data-overflow] {
+    display: none;
+  }
+  .topbar .nav .profile-menu-trigger .ni-account {
+    display: none;
+  }
+  .topbar .nav .profile-menu-trigger .ni-more {
+    display: grid;
+  }
+  .topbar .nav .profile-menu-trigger:not(:has(.ni-more)) .ni-account {
+    display: grid;
+  }
+  .topbar .nav .profile-menu-trigger.is-current {
+    border-color: color-mix(in srgb, var(--accent) 18%, transparent);
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+    color: var(--accent);
+  }
+  .nav-overflow-group {
+    display: grid;
+    gap: var(--space-1);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--line);
+  }
+  /* Itens do painel não herdam o estilo vertical dos botões da barra: ícone e texto em linha, à esquerda. */
+  .topbar .profile-menu-panel .profile-menu-item {
+    min-height: var(--control-field);
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
+    border-radius: var(--r-control);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    letter-spacing: 0;
+    line-height: 1.3;
+    text-align: left;
+  }
+  @media (hover: hover) {
+  .topbar .profile-menu-panel .profile-menu-item:hover {
+    background: var(--surface-soft);
+  }
+}
+  .topbar .profile-menu-panel .nav-overflow-item[aria-current="page"] {
+    color: var(--accent);
+  }
+}
+
+@media (width >= 900px) {
+  .topbar .nav > .profile-menu-control {
+    display: none;
+  }
+  :root .app > .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+  }
+  :root .app > .topbar > .brand {
+    grid-column: 1;
+    justify-self: start;
+  }
+  :root .app > .topbar > .nav {
+    grid-column: 2;
+    justify-self: center;
+    margin: 0;
+  }
+  :root .app > .topbar > .header-actions {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .topbar .nav {
+    position: relative;
+    display: inline-flex;
+    width: auto;
+    min-width: 0;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    overflow-x: auto;
+    margin: 0 auto;
+    padding: var(--space-1);
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface-soft);
+    box-shadow: none;
+  }
+  .topbar .nav a {
+    min-height: var(--control-sm);
+    flex: none;
+    flex-direction: row;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--r-pill);
+    font-size: var(--text-meta);
+    font-weight: var(--weight-semibold);
+  }
+  @media (hover: hover) {
+  .topbar .nav a:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
+}
+  @media (hover: hover) {
+  .topbar .nav .nav-item[aria-current="page"]:hover {
+    background: var(--seg-thumb);
+    color: var(--accent);
+  }
+}
+  .topbar .nav a .ni {
+    width: var(--icon-box-sm);
+    height: var(--icon-box-sm);
+  }
+  .topbar .nav .nav-enable-areas {
+    display: none;
+  }
+  .topbar .nav .profile-menu-trigger .ni-more {
+    display: none;
+  }
+  .topbar .header-actions .iconbtn {
+    width: 40px;
+    height: 40px;
+  }
+  .topbar .nav .profile-menu-control {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    margin-left: 0;
+    transform: translateY(-50%);
+  }
+  .topbar .nav .profile-menu-trigger {
+    width: 40px;
+    height: 40px;
+    min-height: var(--control-sm);
+  }
+  .topbar .nav .profile-menu-trigger .mobile-nav-label {
+    display: none;
+  }
+  .topbar .profile-menu-panel {
+    position: fixed;
+    top: calc(
+      var(--topbar-height) + env(safe-area-inset-top, 0px) + var(--space-2)
+    );
+    right: max(12px, env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (width >= 900px) and (width < 1200px) {
+  .topbar .nav {
+    gap: var(--space-half);
+  }
+  .topbar .nav a {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+}
+
+@media (width <= 480px) {
+  .topbar .nav {
+    gap: 0;
+    padding-inline: var(--space-1);
+  }
+  .topbar .nav a {
+    padding-inline: 0;
+  }
+}
+
+@media (width <= 380px) {
+  .topbar .nav {
+    gap: 0;
+  }
+  .topbar .nav a,
+  .topbar .nav .profile-menu-trigger {
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-none);
+  }
+}
+
+@media (width >= 900px) and (width < 1200px) {
+  .topbar .nav {
+    gap: var(--space-half);
+  }
+  .topbar .nav a {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+}
+
+/* Barra inferior reta em todas as telas (como a do protótipo); o item atual
+   perde o fundo de pílula e fica só com o ícone cheio e o texto em destaque. */
+@media (width < 900px) {
+  .topbar .nav .nav-item[aria-current="page"] {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  .topbar .nav .nav-item[aria-current="page"] .ni {
+    background: transparent;
+  }
+}

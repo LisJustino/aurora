@@ -1,0 +1,532 @@
+/* ==========================================================================
+   Autenticação limpa e centralizada: foco total no formulário, sem enfeites
+   ========================================================================== */
+
+.account-page:has(.account-gate.is-public-account) {
+  background: var(--bg);
+}
+
+/* Cabeçalho silencioso: apenas marca à esquerda e ação oposta + tema à direita */
+.account-site-header {
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  box-shadow: none;
+}
+.account-site-header .public-header-nav {
+  display: none;
+}
+.account-site-header .public-account-action {
+  min-height: var(--control-sm);
+  gap: 0;
+  padding-inline: var(--space-3);
+  border-radius: var(--button-radius);
+  font-size: var(--text-sm);
+}
+.account-site-header .public-account-action.is-current {
+  display: none;
+}
+.account-site-header .public-account-action.primary {
+  background: var(--btn);
+  color: var(--on-btn);
+  box-shadow: none;
+}
+.account-site-header .public-header-tools .theme-trigger {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Layout de coluna única centralizada (web e mobile), sem coluna decorativa à esquerda */
+.account-page > .account-site-header + .account-gate.is-public-account {
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 428px);
+  justify-items: stretch;
+  align-content: stretch;
+  column-gap: clamp(var(--space-6), 5vw, var(--space-10));
+  margin-block-start: var(--space-5);
+  padding-inline: var(--space-4);
+  padding-block: var(--space-3) var(--space-9);
+}
+
+/* Painel editorial do Aurora: a mesma coluna de marca da landing, sem duplicar o cabecalho. */
+.account-page .account-gate.is-public-account > .account-intro {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  justify-items: start;
+  border-radius: var(--r-hero);
+  box-shadow: none;
+}
+.account-page .account-gate.is-public-account > .account-intro h2 {
+  font-size: var(--text-editorial-display);
+  line-height: var(--leading-editorial);
+  letter-spacing: var(--tracking-editorial);
+}
+.account-page .account-gate.is-public-account .account-intro-description {
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+}
+
+@media (width <= 900px) {
+  .account-page > .account-site-header + .account-gate.is-public-account {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-inline: var(--space-4);
+  }
+  .account-page .account-gate.is-public-account > .account-intro {
+    display: none;
+  }
+}
+/* Cabecalho do auth: mesma coluna e mesmo respiro do header da landing. */
+.account-page > .account-site-header {
+  margin-inline: 0;
+  padding-inline: max(
+    clamp(20px, 4vw, 52px),
+    calc((100% - var(--content-width)) / 2 + var(--space-4))
+  );
+}
+@media (width <= 900px) {
+  .account-page > .account-site-header {
+    padding-inline: var(--space-4);
+  }
+}
+/* Entrada do auth: um unico momento orquestrado, do painel ao formulario. */
+.account-gate.is-public-account > .account-intro h2,
+.account-gate.is-public-account .account-intro-description,
+.account-gate.is-public-account .account-intro-art,
+.account-gate.is-public-account > .account-card > h1,
+.account-gate.is-public-account > .account-card > .account-description,
+.account-gate.is-public-account .account-form > * {
+  animation: account-enter var(--duration-slow) var(--ease-decelerate) both;
+}
+.account-gate.is-public-account .account-intro-description {
+  animation-delay: 60ms;
+}
+.account-gate.is-public-account .account-intro-art {
+  animation-delay: 120ms;
+}
+.account-gate.is-public-account > .account-card > .account-description {
+  animation-delay: 60ms;
+}
+.account-gate.is-public-account .account-form > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.account-gate.is-public-account .account-form > :nth-child(3) {
+  animation-delay: 130ms;
+}
+.account-gate.is-public-account .account-form > :nth-child(n + 4) {
+  animation-delay: 180ms;
+}
+@keyframes account-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-gate.is-public-account > .account-intro h2,
+  .account-gate.is-public-account .account-intro-description,
+  .account-gate.is-public-account .account-intro-art,
+  .account-gate.is-public-account > .account-card > h1,
+  .account-gate.is-public-account > .account-card > .account-description,
+  .account-gate.is-public-account .account-form > * {
+    animation: none;
+  }
+}
+:root[data-motion="reduce"] .account-gate.is-public-account > .account-intro h2,
+:root[data-motion="reduce"]
+  .account-gate.is-public-account
+  .account-intro-description,
+:root[data-motion="reduce"] .account-gate.is-public-account .account-intro-art,
+:root[data-motion="reduce"]
+  .account-gate.is-public-account
+  > .account-card
+  > h1,
+:root[data-motion="reduce"]
+  .account-gate.is-public-account
+  > .account-card
+  > .account-description,
+:root[data-motion="reduce"] .account-gate.is-public-account .account-form > * {
+  animation: none;
+}
+
+/* Foco visivel do auth com a mesma geometria do app. */
+.account-gate.is-public-account .account-field input:focus-visible {
+  outline: var(--focus-ring-width) solid
+    color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.account-gate.is-public-account
+  .account-field
+  input[aria-invalid="true"]:focus-visible {
+  outline-color: var(--bad);
+}
+
+@media (width <= 900px) {
+  .account-page .account-gate.is-public-account > .account-card {
+    grid-column: 1;
+    justify-self: center;
+    width: min(100%, 428px);
+  }
+}
+/* Campos do auth com a mesma pele do app: borda, foco e erro do design system. */
+.account-gate.is-public-account .account-field input {
+  border-color: color-mix(in srgb, var(--line-strong) 40%, var(--line));
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .account-gate.is-public-account
+  .account-field
+  input:hover:not(:disabled):not(:focus) {
+  border-color: color-mix(in srgb, var(--line-strong) 65%, var(--line));
+}
+}
+.account-gate.is-public-account .account-field input:focus {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.account-gate.is-public-account .account-field input:focus-visible {
+  outline: var(--focus-ring-width) solid
+    color-mix(in srgb, var(--accent) 42%, transparent);
+  outline-offset: 0;
+}
+.account-gate.is-public-account
+  .account-field
+  input[aria-invalid="true"]:not(:disabled) {
+  border-color: var(--bad);
+}
+.account-gate.is-public-account
+  .account-field
+  input[aria-invalid="true"]:not(:disabled):focus {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 16%, transparent);
+}
+
+.account-page .account-gate.is-public-account > .account-card {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: stretch;
+  align-self: center;
+  width: auto;
+  min-width: 360px;
+  max-width: 428px;
+  gap: var(--space-3);
+}
+@media (width <= 900px) {
+  .account-page .account-gate.is-public-account > .account-card {
+    grid-column: 1;
+    justify-self: center;
+    min-width: 0;
+    width: min(100%, 428px);
+  }
+}
+
+/* Etapas do cadastro discretas acima do título */
+.account-page
+  .account-gate.is-public-account
+  > .account-card:has(> .account-steps) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.account-page
+  .account-gate.is-public-account
+  > .account-card:has(> .account-steps)
+  > .account-steps {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: var(--space-1);
+}
+.account-page
+  .account-gate.is-public-account
+  > .account-card:has(> .account-steps)
+  > h1 {
+  grid-column: 1;
+  grid-row: auto;
+}
+.account-gate.is-public-account .account-steps {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.account-gate.is-public-account .account-step-label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: capitalize;
+}
+.account-page .account-gate.is-public-account .account-step-number {
+  width: var(--space-5);
+  height: var(--space-5);
+  font-size: var(--text-xs);
+}
+
+.account-page .account-gate.is-public-account > .account-card h1 {
+  color: var(--ink);
+  font-family: var(--font-editorial);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.account-gate.is-public-account .account-description.account-security-note {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+/* Campos, linha lembrar/esqueci e botões com a geometria exata do Aurora */
+.account-gate.is-public-account .account-field input {
+  border-color: color-mix(in srgb, var(--line-strong) 42%, var(--line));
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.account-gate.is-public-account .account-field input:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface-strong);
+  box-shadow: var(--focus-ring-shadow);
+}
+.account-gate.is-public-account .account-login-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+.account-gate.is-public-account .account-login-row .account-remember-session {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.account-gate.is-public-account .account-login-row .account-remember-session > span {
+  min-width: 0;
+}
+.account-gate.is-public-account .account-forgot-link {
+  width: auto;
+  flex: none;
+  margin-left: auto;
+  padding-inline: var(--space-1);
+  font-size: var(--text-sm);
+}
+.account-gate.is-public-account .account-actions .btn.primary {
+  border-radius: var(--button-radius);
+  background: var(--btn);
+  color: var(--on-btn);
+  box-shadow: var(--btn-highlight), var(--btn-surface-shadow);
+}
+.account-gate.is-public-account .account-actions .btn.primary:disabled {
+  opacity: 0.72;
+  background: color-mix(in srgb, var(--btn) 74%, var(--surface-soft));
+  color: var(--on-btn);
+}
+.account-gate.is-public-account .account-oauth-button {
+  border-color: color-mix(in srgb, var(--line-strong) 34%, var(--line));
+  border-radius: var(--button-radius);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--btn-surface-shadow);
+}
+
+/* Rodapé do cartão limpo e centralizado */
+.account-gate.is-public-account .account-links {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.account-gate.is-public-account .account-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.account-gate.is-public-account .account-switch-prompt {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.account-gate.is-public-account .account-switch .account-link-switch {
+  width: auto;
+  min-height: var(--control-sm);
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--button-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+.account-gate.is-public-account .account-link-return {
+  min-height: var(--control-sm);
+  margin-inline: auto;
+  justify-self: center;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--button-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-site-header .public-account-action:not(.primary):hover,
+  .account-site-header .public-header-tools .theme-trigger:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    border-color: transparent;
+  }
+  .account-gate.is-public-account .account-oauth-button:not(:disabled):hover {
+    border-color: var(--border-hover);
+    background: var(--surface-hover);
+  }
+  .account-gate.is-public-account .account-switch .account-link-switch:hover {
+    background: var(--soft);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .account-gate.is-public-account .account-link-return:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+}
+
+:root[data-theme="dark"]
+  .account-page
+  > .account-site-header
+  + .account-gate.is-public-account {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html.has-storage-notice
+  .account-page
+  > .account-site-header
+  + .account-gate.is-public-account {
+  padding-block-end: calc(
+    var(--space-12) + var(--space-5) + env(safe-area-inset-bottom, 0)
+  );
+}
+
+.account-page .account-gate.is-public-account > .account-card {
+  border-color: var(--border-card);
+}
+
+@media (width <= 700px) {
+  .account-page > .account-site-header + .account-gate.is-public-account {
+    margin-block-start: var(--space-5);
+    padding-inline: var(--space-4);
+    padding-block: 0 var(--space-6);
+  }
+  html.has-storage-notice
+    .account-page
+    > .account-site-header
+    + .account-gate.is-public-account {
+    padding-block-end: calc(
+      var(--space-12) + var(--space-12) + var(--space-2) +
+        env(safe-area-inset-bottom, 0)
+    );
+  }
+  .account-page .account-gate.is-public-account > .account-card {
+    width: 100%;
+    padding: var(--space-5);
+    border-color: var(--border-card);
+    border-radius: var(--r-card);
+    box-shadow: var(--card-shadow);
+  }
+  .account-page .account-gate.is-public-account .account-links {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+  }
+}
+
+:root[data-theme="dark"] .account-gate.is-public-account .account-field input {
+  background: var(--surface-soft);
+}
+:root[data-theme="dark"] .account-gate.is-public-account .account-oauth-button {
+  background: var(--surface-soft);
+}
+
+/* Painel do céu: o lado do formulário mostra o céu da hora em que a pessoa chegou,
+   no mesmo traço e na mesma tipografia da landing. */
+.account-page .account-gate.is-public-account > .account-intro {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  align-content: stretch;
+  gap: var(--space-3);
+  border: 0;
+  color: var(--sky-ink);
+}
+.account-page .account-gate.is-public-account > .account-intro::before,
+.account-page .account-gate.is-public-account > .account-intro::after {
+  display: none;
+}
+.account-page .account-gate.is-public-account .account-intro-clock {
+  margin: 0;
+  color: var(--sky-muted);
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-size: var(--text-base);
+  font-style: italic;
+}
+.account-page
+  .account-gate.is-public-account
+  > .account-intro
+  .account-intro-title {
+  max-width: 11ch;
+  margin: 0;
+  color: var(--sky-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-account-sky-title);
+  font-weight: 650;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.account-page .account-gate.is-public-account .account-intro-title em {
+  font-style: italic;
+  font-weight: var(--weight-regular);
+}
+.account-page .account-gate.is-public-account .account-intro-description {
+  max-width: 34ch;
+}
+.account-page .account-gate.is-public-account .account-intro-art {
+  align-self: end;
+  width: calc(100% + 2 * clamp(var(--space-5), 3.4vw, var(--space-8)));
+  margin: var(--space-4) calc(-1 * clamp(var(--space-5), 3.4vw, var(--space-8)))
+    0;
+}
+/* O título do formulário usa a mesma fonte dos títulos da landing. */
+.account-page .account-gate.is-public-account > .account-card > h1 {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+/* No celular o painel some; o céu da hora vira um leve tom no topo da página. */
+@media (width <= 900px) {
+  .account-page[data-sky] {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--sky-wash, var(--sky-top)) 70%, var(--bg)) 0,
+      var(--bg) 420px
+    );
+  }
+}
+
+/* Telas estreitas com os dois botões no topo (ex.: nova senha): fica só o ícone da marca. */
+@media (width < 480px) {
+  .account-site-header:not(:has(.public-account-action.is-current)) .wordmark {
+    display: none;
+  }
+}

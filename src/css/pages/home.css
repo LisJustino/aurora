@@ -1,0 +1,2251 @@
+/* Início: cabeçalho editorial — definição única do .home-head.
+   A definição viva estava espalhada em camadas históricas (cartão de
+   herói, anel .ringw, ações .home-action): nenhuma delas tem elemento
+   correspondente no markup e todas foram removidas. As regras de baixa
+   especificidade abaixo alimentam o cabeçalho da demonstração, que não
+   é filho direto de .main. A variante de alto contraste do cabeçalho
+   plano foi preservada. */
+/* Início: hierarquia editorial compartilhada com a landing, sem painéis empilhados. */
+.main[data-route="inicio"] > .home-head {
+  position: relative;
+  min-height: 0;
+  align-items: flex-start;
+  overflow: visible;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-contrast="high"] .main[data-route="inicio"] > .home-head {
+  border-bottom-color: var(--line-strong);
+}
+.main[data-route="inicio"] > .home-head::after {
+  display: none;
+}
+.main[data-route="inicio"] > .home-head::before {
+  display: none;
+}
+.main[data-route="inicio"] > .home-head > div:first-child {
+  width: 100%;
+  max-width: none;
+}
+.main[data-route="inicio"] > .home-head .date {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
+}
+.main[data-route="inicio"] > .home-head h1 {
+  max-width: none;
+  font-size: var(--text-page-title);
+  line-height: var(--leading-editorial);
+}
+.main[data-route="inicio"] > .home-head h1 i {
+  color: var(--accent);
+}
+.main[data-route="inicio"] > .home-head .lead {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.home-head {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  justify-content: space-between;
+  gap: var(--space-5);
+  overflow: hidden;
+}
+
+.home-head > div {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  flex: 1;
+}
+
+.home-head .date {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.home-head h1 {
+  max-width: 18ch;
+  font-size: var(--text-hero);
+  line-height: 1.05;
+}
+
+.home-head .lead {
+  color: var(--muted);
+}
+
+/* O lead da demonstração é mais estreito (48ch): a regra viva do Início
+   (54ch) não alcança a demo, que não é filha direta de .main. */
+.home-head .lead {
+  max-width: 48ch;
+  margin-top: var(--space-4);
+  font-size: var(--text-lg);
+}
+
+.home-head > div:first-child {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.feedback-prompt {
+  align-items: center;
+  justify-content: space-between;
+}
+.feedback-prompt-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.feedback-prompt-copy p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.feedback-prompt-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.main[data-route="inicio"] .tile.off .v {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.home-today-block {
+  display: grid;
+  min-width: 0;
+  gap: var(--section-gap);
+}
+/* Pulso de hoje: uma faixa só, dividida por linhas finas, em vez de um cartão por área. */
+/* Água acompanha a paleta, como em Hábitos. */
+@media (width <= 700px) {
+  /* No celular os resumos ficam em grade 2×2, sem nada cortado na lateral. */
+  /* Com número ímpar de áreas, a última ocupa a linha toda e não sobra buraco. */
+  /* Saldo grande não cabe numa coluna: encolhe e quebra depois do R$. */
+}
+@media (width >= 900px) {
+  .main[data-route="inicio"] .home-day-summary {
+    grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
+    align-items: center;
+  }
+  .main[data-route="inicio"] .home-day-summary h2 {
+    grid-column: 1 / -1;
+  }
+  .main[data-route="inicio"] .home-day-next-task {
+    grid-column: 1;
+  }
+  .main[data-route="inicio"] .home-day-upcoming {
+    grid-column: 1 / -1;
+  }
+}
+.home-habits-block:empty {
+  display: none;
+}
+.home-today-card > .head {
+  align-items: flex-end;
+}
+.section-kicker {
+  margin: 0 0 var(--space-1);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+}
+.home-task-group {
+  display: grid;
+}
+.home-task-group h3,
+.home-completed summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+}
+.home-task-group h3 span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+.home-task-group.is-overdue h3 {
+  color: var(--bad);
+}
+.home-calendar-loading {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-calendar-loading {
+    animation: home-calendar-loading 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes home-calendar-loading {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+.home-completed {
+  padding-top: var(--space-2);
+}
+.home-completed summary {
+  cursor: pointer;
+  list-style: none;
+}
+.home-completed summary::-webkit-details-marker {
+  display: none;
+}
+.home-completed .list {
+  opacity: 0.72;
+}
+.home-habit-checkins .head {
+  margin-bottom: var(--space-2);
+}
+.home-habit-row {
+  align-items: center;
+  gap: var(--space-3);
+}
+.home-habit-checkins .home-habit-row {
+  padding-inline: var(--space-3);
+}
+.home-habit-row > .grow {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.home-habit-row > .grow > b,
+.home-habit-row > .grow > span {
+  overflow-wrap: anywhere;
+}
+.home-next-task .task-title-line {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.home-next-task .home-next-step-label {
+  order: -1;
+}
+.home-next-step-label {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+}
+.home-task-group {
+  gap: var(--space-2);
+}
+.home-task-group h3,
+.home-completed summary {
+  padding: var(--space-1) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.home-task-group.is-overdue h3 {
+  border-color: transparent;
+  background: transparent;
+}
+.home-first-steps {
+  display: grid;
+  gap: var(--space-3);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+}
+.home-first-steps-heading {
+  flex-wrap: wrap;
+}
+.home-first-steps-heading h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.home-first-steps-list {
+  display: grid;
+}
+.home-first-steps-action {
+  min-width: 0;
+  text-decoration: none;
+}
+.home-first-steps-action:is(a, button) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .home-first-steps-action:is(a, button):hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+}
+.home-first-steps-action:is(a, button):focus-visible {
+  outline-offset: var(--space-half);
+}
+.home-first-steps-list .is-complete .home-first-steps-action {
+  border-color: color-mix(in srgb, var(--ok) 24%, var(--line));
+  background: color-mix(in srgb, var(--ok) 8%, var(--surface));
+}
+
+@media (width >= 1200px) {
+  .main[data-route="inicio"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(280px, 0.88fr);
+    align-content: start;
+    column-gap: var(--space-5);
+    row-gap: var(--space-5);
+  }
+  .main[data-route="inicio"] .home-first-steps {
+    grid-column: 1 / -1;
+  }
+  .home-first-steps-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .main[data-route="inicio"] > .topbar,
+  .main[data-route="inicio"] > .home-head,
+  .main[data-route="inicio"] .home-day-summary,
+  .main[data-route="inicio"] > .notice,
+  .main[data-route="inicio"] > .card[aria-labelledby="brh"] {
+    grid-column: 1 / -1;
+  }
+}
+@media (width <= 700px) {
+  .home-first-steps-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-today-block {
+    gap: var(--section-gap);
+  }
+  .home-today-card > .empty {
+    flex-direction: column;
+  }
+  .home-today-card > .empty .eic {
+    flex: none;
+  }
+  .home-today-card > .empty .empty-copy {
+    width: 100%;
+    min-width: 0;
+  }
+  .home-today-card > .empty .empty-action {
+    width: 100%;
+  }
+  .home-habit-row {
+    align-items: flex-start;
+  }
+  .home-habit-checkins .home-habit-row {
+    flex-wrap: wrap;
+  }
+  .home-habit-row > .btn {
+    flex: none;
+  }
+  .home-habit-checkins .home-habit-row > .btn {
+    margin-left: auto;
+  }
+  .home-today-card > .head {
+    align-items: flex-start;
+  }
+}
+
+/* Áreas opcionais: o último cartão ímpar ocupa a linha inteira, sem buraco ao lado */
+
+@media (width >= 1200px) {
+  .main[data-route="inicio"] {
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    column-gap: clamp(var(--space-5), 3vw, var(--space-6));
+    row-gap: var(--space-5);
+  }
+  .main[data-route="inicio"] > .home-head {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+  .main[data-route="inicio"] .home-day-summary {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width <= 700px) {
+  .home-head .lead {
+    max-width: 34ch;
+    font-size: var(--text-md);
+  }
+  .home-head .lead {
+    display: -webkit-box;
+    max-width: 42ch;
+    margin-top: var(--space-2);
+    overflow: hidden;
+    font-size: var(--text-meta);
+    line-height: var(--leading-body);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (width <= 480px) {
+  .feedback-prompt {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .feedback-prompt-actions {
+    margin-left: 0;
+  }
+  .feedback-prompt-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (width <= 480px) {
+  .main[data-route="inicio"] .sample-banner {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+  .main[data-route="inicio"] .sample-banner > .btn {
+    flex: none;
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+  }
+}
+
+.home-completed summary {
+  min-height: var(--control-md);
+  padding-inline: var(--space-2);
+  border-radius: var(--r-group);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.home-completed summary > .ic {
+  color: var(--ok);
+}
+@media (hover: hover) {
+  .home-completed summary:hover {
+  background: var(--surface-soft);
+}
+}
+.home-completed .list {
+  margin-top: var(--space-2);
+}
+
+.main[data-route="inicio"] {
+  gap: clamp(var(--space-4), 2vw, var(--space-6));
+}
+
+.home-today-card {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+}
+.home-today-card > .head .btn {
+  min-height: var(--control-md);
+}
+.home-today-card .list {
+  gap: 0;
+}
+.home-today-card .list > .task,
+.home-today-card .list > .task:first-child {
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.home-today-card .list > .task.home-next-task {
+  background: transparent;
+}
+
+.main[data-route="inicio"] > .home-head h1 {
+  color: var(--accent);
+}
+.main[data-route="inicio"] .home-today-card > .head {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.main[data-route="inicio"] .home-today-card > .head h2 {
+  font-size: var(--text-section);
+  letter-spacing: 0;
+}
+/* O próximo passo recebe destaque tonal suave sem barra lateral. */
+.main[data-route="inicio"] .home-today-card .list > .task.home-next-task {
+  margin-block: var(--space-1);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  border-radius: var(--r-group);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  box-shadow: none;
+  padding-inline: var(--space-3);
+}
+
+.home-day-summary {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.home-day-summary h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-title);
+}
+.home-day-next-task {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface-soft);
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-day-next-task > .ic {
+  flex: none;
+  color: var(--accent);
+}
+.home-day-next-task > span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-half);
+}
+.home-day-next-task small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.home-day-next-task b {
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.home-day-next-task.is-empty {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.home-day-upcoming {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--area-finances) 22%, var(--line));
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--area-finances) 5%, var(--surface));
+  color: inherit;
+  text-decoration: none;
+}
+.home-day-upcoming > .ic {
+  flex: none;
+  color: var(--area-finances);
+}
+.home-day-upcoming > span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-half);
+}
+.home-day-upcoming small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.home-day-upcoming b {
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.home-day-upcoming.has-overdue {
+  border-color: color-mix(in srgb, var(--bad) 28%, var(--line));
+  background: color-mix(in srgb, var(--bad) 6%, var(--surface));
+}
+.home-day-upcoming:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.home-day-next-task:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.main[data-route="inicio"] .home-day-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--card-padding);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r-card);
+  background: var(--surface-strong);
+  box-shadow: var(--elev-1), var(--surface-highlight);
+}
+.main[data-route="inicio"] .home-day-summary h2 {
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.main[data-route="inicio"] .home-day-upcoming {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.main[data-route="inicio"] .home-day-next-task {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.main[data-route="inicio"] .home-day-next-task > .ic {
+  color: var(--accent);
+}
+.main[data-route="inicio"] .home-day-next-task b {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+@media (width < 900px) {
+  .main[data-route="inicio"] .home-day-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .main[data-route="inicio"] .home-day-summary h2 {
+    margin-bottom: var(--space-1);
+  }
+}
+
+@media (width <= 700px) {
+  .main[data-route="inicio"] > .home-head {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+  .main[data-route="inicio"] > .home-head .date {
+    margin: 0;
+  }
+  .main[data-route="inicio"] > .home-head h1 {
+    font-size: var(--text-screen-title);
+    line-height: var(--leading-editorial);
+    /* No celular o balance quebra a saudação no meio ("Bom" / "dia, Elisa."): pretty quebra depois de "dia,". */
+    text-wrap: pretty;
+  }
+  .main[data-route="inicio"] > .home-head .lead {
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+}
+
+/* Resumo do dia: no desktop os indicadores dividem a linha em vez de deixar um sozinho embaixo. */
+
+.main[data-route="inicio"] .home-day-next-task {
+  min-height: 56px;
+  padding-inline: var(--space-3);
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .main[data-route="inicio"] .home-day-next-task:hover {
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main[data-route="inicio"] .home-day-next-task {
+    transition: none;
+  }
+}
+
+@media (width <= 380px) {
+  .main[data-route="inicio"] > .home-head h1 {
+    font-size: var(--text-screen-title);
+    line-height: var(--leading-editorial);
+  }
+  .main[data-route="inicio"] > .home-head .date {
+    margin: 0;
+  }
+}
+
+/* Foto, saudação e ações alinhados na mesma altura das demais abas. */
+
+@media (width <= 380px) {
+  .main[data-route="inicio"] > .home-head {
+    padding-block: var(--space-2);
+  }
+}
+
+/* Data alinhada ao lado da saudação no topo do Início, com respiro. */
+@media (width <= 480px) {
+  /* A data desce uma linha para a saudação não quebrar no meio. */
+}
+
+/* Cartão de hábitos sem nada programado para hoje */
+
+/* Seu dia em movimento: uma linha aberta com o passo seguinte, sem mais um cartão. */
+
+/* Um aviso por vez, logo abaixo do sol. */
+.home-notice {
+  grid-template-columns: auto 1fr auto;
+  margin: var(--space-3) 0 0;
+}
+.home-notice.is-warn {
+  --notice-tone: var(--warn);
+}
+.home-notice.is-danger {
+  --notice-tone: var(--bad);
+}
+.home-notice.is-info {
+  --notice-tone: var(--accent);
+}
+
+.home-notice-text {
+  margin: 0;
+}
+.home-notice-close {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+}
+.home-notice-actions {
+  grid-column: 2 / 4;
+  flex-wrap: wrap;
+}
+.home-notice-more {
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .home-notice-more:hover {
+  color: var(--ink);
+}
+}
+.home-notice-more:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* No computador, aviso, herói, linhas das áreas, fechamento e primeiros passos ocupam a largura toda. */
+.main[data-route="inicio"]
+  > :is(.home-notice, .home-hero, .home-area-rows, .home-close, .home-first-steps) {
+  grid-column: 1 / -1;
+}
+
+/* Três primeiros passos: o sol pequeno mostra "1 de 3" e cada passo que falta é um toque. */
+.main[data-route="inicio"] .home-first-steps {
+  display: grid;
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--r-card);
+}
+.home-first-steps-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.home-first-steps-body h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.main[data-route="inicio"] .home-first-steps-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+.home-first-steps-list li.is-complete {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+.home-first-steps-list .home-first-steps-action {
+  width: 100%;
+  min-height: 3rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.home-first-steps-list .home-first-steps-action > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-half);
+}
+.home-first-steps-list .home-first-steps-action small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.home-first-steps-list .home-first-steps-mark {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: transparent;
+}
+.home-first-steps-list .is-complete .home-first-steps-mark {
+  color: var(--surface);
+}
+.main[data-route="inicio"] .home-first-steps-dismiss {
+  justify-self: start;
+}
+@media (width <= 420px) {
+  .main[data-route="inicio"] .home-first-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* À noite: o que vem amanhã. */
+.home-tomorrow {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--r-card);
+  background: var(--surface-soft);
+}
+.home-tomorrow h2 {
+  margin: 0;
+}
+.home-tomorrow-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.home-tomorrow-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-tomorrow-list li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  font-size: var(--text-sm);
+}
+.home-tomorrow-time {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.home-tomorrow-list li.is-habit .home-tomorrow-time {
+  color: var(--area-habits);
+}
+.home-tomorrow-task {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .home-tomorrow-task:hover {
+  text-decoration: underline;
+}
+}
+
+/* Diálogo "O que fica para amanhã?" */
+.tomorrow-pick-help {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.tomorrow-pick-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tomorrow-pick-list label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  cursor: pointer;
+}
+.tomorrow-pick-list label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.tomorrow-pick-list input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+}
+.tomorrow-pick-list span {
+  display: grid;
+  gap: var(--space-half);
+}
+.tomorrow-pick-list small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* Entrada de "Arrumar o Início" no fim da tela (o toque longo no sol também abre). */
+.home-arrange-help {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.home-layout-item.is-hidden .home-layout-toggle b {
+  color: var(--muted);
+}
+/* No diálogo, cada bloco fica numa linha só: nome e descrição à esquerda, setas à direita. Empilhados (como em
+   Ajustes no celular) a lista passava da altura da tela, a folha abria no limite e mudava de tamanho logo depois. */
+#dlg .home-layout-list {
+  gap: var(--space-2);
+}
+#dlg .home-layout-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+}
+#dlg .home-layout-controls {
+  justify-content: flex-end;
+  gap: 0;
+}
+
+/* Check-in da manhã: duas perguntas curtas, opcionais. */
+
+/* ---------- Diário de hoje: página em branco no fim do Início ----------
+   Mesmas peças das outras seções do Início: título fora do cartão ("Dias anteriores" à direita),
+   cartão branco único com 18 px por dentro e texto de corpo em 15 px. */
+.main[data-route="inicio"] > .home-diary-block {
+  grid-column: 1 / -1;
+}
+/* Cor suave de cada humor (ícone e fundo do escolhido); no escuro, tons mais claros. */
+:root {
+  --mood-1: #5f7a96;
+  --mood-2: #7f6fa0;
+  --mood-3: #8f7455;
+  --mood-4: #b8633a;
+  --mood-5: #a8740f;
+}
+:root[data-theme="dark"] {
+  --mood-1: #9db4cc;
+  --mood-2: #b9abd6;
+  --mood-3: #d4b896;
+  --mood-4: #eba37e;
+  --mood-5: #efc16a;
+}
+[data-mood="1"] { --mood: var(--mood-1); }
+[data-mood="2"] { --mood: var(--mood-2); }
+[data-mood="3"] { --mood: var(--mood-3); }
+[data-mood="4"] { --mood: var(--mood-4); }
+[data-mood="5"] { --mood: var(--mood-5); }
+/* O cartão ganha um tom quente da cor de destaque (ou do humor do dia) no alto e um meio sol de fundo. */
+.main .home-diary {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  overflow: hidden;
+  padding: 20px;
+  background: var(--surface);
+}
+.home-diary > :not(.home-diary-sun) { position: relative; }
+.home-diary:focus-within {
+  box-shadow:
+    var(--screen-card-shadow),
+    0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent);
+}
+.home-diary-prompt {
+  margin: 0;
+  color: var(--ink);
+  font: 600 var(--text-lg) / 1.3 var(--font-brand, var(--font));
+}
+/* Humor em 5 ícones do mesmo traço, cada um com o nome embaixo e a sua cor suave. */
+.home-diary-mood {
+  display: flex;
+  min-width: 0;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-half);
+  padding: var(--space-2) var(--space-half);
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--mood, var(--ink)) 7%, var(--surface));
+  color: var(--muted);
+  cursor: pointer;
+}
+.home-mood-symbol {
+  display: grid;
+  place-items: center;
+  color: var(--mood, currentColor);
+  line-height: 1;
+}
+.home-mood-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .home-diary-mood:hover {
+  color: var(--ink);
+}
+}
+.home-diary-mood:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.home-diary-mood[aria-pressed="true"] {
+  border-color: var(--mood, var(--accent));
+  background: color-mix(in srgb, var(--mood, var(--accent)) 18%, var(--surface));
+  color: var(--ink);
+}
+.home-diary-mood[aria-pressed="true"] .home-mood-name {
+  font-weight: var(--weight-semibold);
+}
+
+/* Folha do humor (Início → Registrar com um toque): os 5 humores em botões
+   grandes, lado a lado, com o nome embaixo — os mesmos botões do diário, só
+   maiores (o corpo da folha é .dlg-body.home-mood-sheet). */
+.dlg-body.home-mood-sheet .home-mood-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.dlg-body.home-mood-sheet .home-diary-mood {
+  min-height: 76px;
+  padding: var(--space-3) var(--space-half);
+}
+.dlg-body.home-mood-sheet .home-mood-symbol svg {
+  width: 30px;
+  height: 30px;
+}
+.dlg-body.home-mood-sheet .home-mood-name {
+  font-size: var(--text-meta);
+}
+.home-diary-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.home-diary-status .ic { display: none; }
+.home-diary-status.is-saved { color: var(--muted); }
+.home-diary-status.is-saved .ic { display: block; color: var(--mood-3); }
+
+.diary-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.diary-list-item {
+  display: grid;
+  gap: var(--space-half);
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .diary-list-item:hover {
+  background: var(--surface-2, var(--surface));
+}
+}
+.diary-list-date {
+  font: 650 var(--text-md) / 1.3 var(--font-display); letter-spacing: -0.02em;
+}
+.diary-list-preview {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.diary-day-title {
+  margin: 0;
+  font: 650 var(--text-lg) / 1.25 var(--font-display); letter-spacing: -0.02em;
+}
+.diary-day-mood {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+}
+.diary-day-mood .ic,
+.diary-list-mood .ic {
+  color: var(--mood, currentColor);
+  vertical-align: -3px;
+}
+.diary-day-text p {
+  margin: 0 0 var(--space-3);
+  font: 650 var(--text-md) / 1.65 var(--font-display); letter-spacing: -0.02em;
+  white-space: pre-line;
+}
+
+/* Precisa de você hoje: uma lista só, do mais urgente ao menos urgente. */
+
+.home-needs-list {
+  display: grid;
+}
+.home-need {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  --need-tone: var(--accent);
+}
+
+.home-need.is-danger {
+  --need-tone: var(--bad);
+}
+.home-need.is-warn {
+  --need-tone: var(--warn);
+}
+.home-need.is-cycle {
+  --need-tone: var(--area-cycle);
+}
+
+.home-need-copy {
+  display: grid;
+  gap: var(--space-half);
+}
+.home-need-copy b {
+  color: var(--ink);
+  line-height: 1.35;
+}
+.home-need-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-need-cta {
+  white-space: nowrap;
+}
+
+/* Sequência de dias seguidos de cada hábito. */
+.home-habit-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-half);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.home-habit-streak > svg {
+  color: var(--warn);
+}
+.home-habit-streak.is-at-risk {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* ===== Parte A, opção 2 ("Dia em foco", direção C, tom Café com leite): céu em tela inteira e arco compacto ===== */
+
+/* Tokens só do Início — as outras telas continuam nos tokens globais de tokens.css. */
+.main[data-route="inicio"] {
+  --home-tone: #bd9773;
+  --home-tone-deep: #8a6242;
+  --home-tone-soft: #e2c9a8;
+  --home-sun: #c7a075;
+  --home-check: #7d8c5c;
+  --home-ink: #4a2a1e;
+  --home-muted: #7a5a44;
+  --home-glass: rgba(255, 250, 241, 0.6);
+  --home-glass-border: rgba(255, 250, 241, 0.68);
+  /* Divisor das linhas de vidro (parte B): definido por extensão — o protótipo só diz "divisor". */
+  --home-glass-line: rgba(74, 42, 30, 0.16);
+  color: var(--home-ink);
+  /* O céu é o fundo da página inteira, fixo atrás do conteúdo enquanto rola. As camadas
+     são os morros ao fundo e o degradê do dia. background-attachment: fixed não quebra
+     com a troca de rota: a animação do .main mexe só em opacidade (layout.css,
+     route-enter) e a transição de vista também (route-page-in/out). No computador o
+     fundo pinta só a área de conteúdo (.main): a barra superior mantém sua superfície. */
+  background: var(--bg);
+}
+:root[data-day-sky="night"] .main[data-route="inicio"] {
+  --home-ink: #f6e9da;
+  --home-muted: #dcc3a8;
+  --home-glass: rgba(246, 233, 218, 0.13);
+  /* Borda do vidro à noite: definida por extensão — o protótipo só dá o vidro. */
+  --home-glass-border: rgba(246, 233, 218, 0.25);
+  --home-glass-line: rgba(246, 233, 218, 0.16);
+  /* Estrelas só à noite: as 8 posições de STARS em utils/sky.js, no mesmo espaço
+     420x260, mais 2 para fechar as 10 do protótipo — definido por extensão. */
+  background: var(--bg);
+}
+
+/* Rodapé no fim do Início: o céu vive no .main e o rodapé fica fora dele, por
+   isso aparecia um bloco claro solto no fim da tela. O céu continua atrás do
+   rodapé com o mesmo fundo fixo (mesmas camadas do céu do Início, acima), e os
+   links viram uma pílula de vidro compacta no mesmo padrão dos cartões da tela.
+   A folga de baixo no celular (footer.css) fica: é o que deixa os links acima
+   da navegação flutuante e do botão "+". */
+.app:has(> .main[data-route="inicio"]) > .app-footer-compact {
+  background: var(--bg);
+}
+:root[data-day-sky="night"] .app:has(> .main[data-route="inicio"]) > .app-footer-compact {
+  background: var(--bg);
+}
+.app:has(> .main[data-route="inicio"]) > .app-footer-compact .app-footer-links {
+  width: fit-content;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid rgba(255, 250, 241, 0.68);
+  border-radius: var(--r-pill);
+  background: rgba(255, 250, 241, 0.6);
+  color: #4a2a1e;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+:root[data-day-sky="night"] .app:has(> .main[data-route="inicio"]) > .app-footer-compact .app-footer-links {
+  border-color: rgba(246, 233, 218, 0.25);
+  background: rgba(246, 233, 218, 0.13);
+  color: #f6e9da;
+}
+
+/* ---------- Topo: relógio e perfil, data e Adicionar, saudação ---------- */
+.app > .main[data-route="inicio"] > .home-head {
+  flex-direction: column;
+  align-items: stretch;
+  padding: var(--space-2) 0 var(--space-5);
+}
+.app > .main[data-route="inicio"] > .home-head > div {
+  flex: none;
+  width: 100%;
+}
+.home-date {
+  margin: 0;
+  color: var(--home-muted);
+  font-size: var(--text-meta);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.app > .main[data-route="inicio"] > .home-head h1 {
+  max-width: none;
+  margin: var(--space-4) 0 0;
+  color: var(--home-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-screen-title);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.app > .main[data-route="inicio"] > .home-head h1 .proper-name {
+  color: var(--home-tone-deep);
+  font-style: italic;
+}
+:root[data-day-sky="night"] .app > .main[data-route="inicio"] > .home-head h1 .proper-name {
+  color: var(--home-tone-soft);
+}
+
+/* ---------- Arco compacto do dia ---------- */
+.day-arc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--home-ink);
+}
+.day-arc-art {
+  max-width: 100%;
+}
+
+.day-arc-horizon {
+  fill: none;
+  opacity: 0.4;
+}
+.day-arc-ray {
+  fill: none;
+  stroke: var(--home-sun);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+/* O sol (ou a lua) nasce na ponta esquerda do arco e desliza até a hora do dia. */
+@keyframes day-arc-in {
+  from {
+    transform: translate(24px, 186px);
+  }
+  to {
+    transform: translate(var(--arc-x), var(--arc-y));
+  }
+}
+.day-arc-count {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-4) var(--space-2);
+  border: 1px solid var(--home-glass-border);
+  border-radius: var(--r-pill);
+  background: var(--home-glass);
+  color: var(--home-ink);
+  font-size: 21px;
+  line-height: 1.2;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.day-arc-count b {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.day-arc-count small {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+/* ---------- Texto sobre o céu: o que fica fora dos cartões usa as cores da Home ---------- */
+.app > .main[data-route="inicio"] .screen-sec-link {
+  color: var(--home-muted);
+}
+
+/* ===== Parte B, opção 2 ("Dia em foco", direção C, tom Café com leite): herói do próximo passo,
+   áreas em linhas de vidro, "Seu dia em horas" em lista e fechamento do dia ===== */
+
+/* ---------- Herói do próximo passo ---------- */
+.home-hero {
+  flex-direction: column;
+  margin: var(--space-3) 0 0;
+  padding: 20px;
+  border: 1px solid var(--home-glass-border);
+  border-radius: var(--r-card);
+  background: var(--home-glass);
+  color: var(--home-ink);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.home-close-kicker {
+  margin: 0;
+  color: var(--home-tone-deep);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+:root[data-day-sky="night"] .home-close-kicker {
+  color: var(--home-tone-soft);
+}
+.home-hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.home-hero-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--control-lg);
+  padding: var(--space-3) 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.home-hero-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Áreas em linhas de vidro ---------- */
+
+/* ---------- Fechamento do dia ---------- */
+.home-close {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4) 20px 20px;
+  border: 1px solid var(--home-glass-border);
+  border-radius: var(--r-card);
+  background: var(--home-glass);
+  color: var(--home-ink);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.home-close-kicker {
+  margin-bottom: var(--space-2);
+}
+.home-close-title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.home-close-text {
+  margin: 0;
+  color: var(--home-muted);
+  font-size: var(--text-meta);
+  line-height: 1.5;
+}
+
+/* ---------- Registrar com um toque (parte C) ---------- */
+.home-log-title {
+  margin: 0 0 var(--space-3);
+  color: var(--home-tone-deep);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+:root[data-day-sky="night"] .home-log-title {
+  color: var(--home-tone-soft);
+}
+/* ---------- "Seu dia em horas" em lista ---------- */
+.home-hours {
+  padding: var(--space-4) 20px var(--space-4);
+  border: 1px solid var(--home-glass-border);
+  border-radius: var(--r-card);
+  background: var(--home-glass);
+  color: var(--home-ink);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.home-hours-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.home-hours-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.home-hours-open {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--home-tone-deep);
+  font-family: var(--font);
+  font-size: var(--text-meta);
+  font-weight: 750;
+  cursor: pointer;
+}
+:root[data-day-sky="night"] .home-hours-open {
+  color: var(--home-tone-soft);
+}
+.home-hours-open:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.home-hours-list {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-hours-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.home-hours-row + .home-hours-row {
+  border-top: 1px solid var(--home-glass-line);
+}
+.home-hours-time {
+  color: var(--home-muted);
+  font-size: var(--text-meta);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.home-hours-title {
+  overflow: hidden;
+  color: var(--home-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-hours-row.is-done .home-hours-title {
+  opacity: 0.55;
+}
+.home-hours-check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.6px solid var(--home-muted);
+  border-radius: 50%;
+  background: none;
+  color: #fff7ee;
+  cursor: pointer;
+}
+.home-hours-row.is-done .home-hours-check {
+  border-color: #7d8c5c;
+  background: #7d8c5c;
+}
+.home-hours-check:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.home-hours-event {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--home-muted);
+}
+.home-hours-empty {
+  margin: var(--space-2) 0 0;
+  color: var(--home-muted);
+  font-size: var(--text-meta);
+}
+
+/* ---------- Composição do protótipo: fundo liso do tema e cartões empilhados ---------- */
+:root[data-day-sky]:has(.main[data-route="inicio"]) {
+  --home-day-area: var(--card);
+  --home-glass: var(--card);
+  --home-glass-border: var(--line);
+  --home-glass-line: var(--line);
+  --home-ink: var(--ink);
+  --home-muted: var(--muted);
+  --home-sun: #e8a33d;
+  --home-tone-deep: var(--ink);
+  --home-tone-soft: var(--muted);
+}
+.main[data-route="inicio"],
+:root[data-day-sky] .main[data-route="inicio"] {
+  --home-day-area: var(--card);
+  --home-glass: var(--card);
+  --home-glass-border: var(--line);
+  --home-glass-line: var(--line);
+  --home-ink: var(--ink);
+  --home-muted: var(--muted);
+  --home-sun: #e8a33d;
+  --home-tone-deep: var(--ink);
+  --home-tone-soft: var(--muted);
+  background-color: var(--bg);
+  background-image: none;
+}
+/* Rodapé do Início sobre o fundo liso, sem o bloco do céu */
+:root[data-day-sky] .app:has(> .main[data-route="inicio"]) > .app-footer-compact {
+  background-color: transparent;
+  background-image: none;
+}
+:root[data-day-sky] .app:has(> .main[data-route="inicio"]) > .app-footer-compact .app-footer-links {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+.main[data-route="inicio"]::before,
+.main[data-route="inicio"]::after,
+.home-head::before,
+.home-head::after {
+  display: none;
+}
+.home-head h1,
+.home-head h1 .proper-name {
+  font-style: normal;
+}
+.app > .main[data-route="inicio"] > .home-head h1 .proper-name,
+:root[data-day-sky="night"] .app > .main[data-route="inicio"] > .home-head h1 .proper-name {
+  color: inherit;
+  font-style: normal;
+}
+/* Aviso em faixa rosa, como o banner dos Termos do protótipo (só o aviso com título) */
+.main[data-route="inicio"] .home-notice {
+  position: relative;
+}
+.app > .main[data-route="inicio"] .home-notice.is-banner {
+  border: 0;
+  background: #f3d3da;
+}
+:root[data-theme="dark"] .app > .main[data-route="inicio"] .home-notice.is-banner {
+  background: #3d242c;
+}
+.app > .main[data-route="inicio"] .home-notice.is-banner .home-notice-text {
+  display: grid;
+  gap: var(--space-half);
+  color: var(--ink);
+}
+.app > .main[data-route="inicio"] .home-notice.is-banner .home-notice-text b {
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+.app > .main[data-route="inicio"] .home-notice.is-banner .home-notice-text span {
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+@media (width >= 700px) {
+  .app > .main[data-route="inicio"] .home-notice-actions {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+  }
+  .main[data-route="inicio"] .home-notice-close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
+}
+/* Na Home não há botão de adicionar próprio: a captura fica nas telas de cada área. */
+.app > .main[data-route="inicio"] .home-notice.is-banner .home-notice-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+}
+/* Primeiros passos: linhas com pílula à direita, como no protótipo */
+.main[data-route="inicio"] .home-first-steps {
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.home-first-steps-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.home-first-steps-action {
+  min-height: 0;
+  border-radius: 0;
+}
+@media (hover: hover) {
+  .home-first-steps-action:is(a, button):hover {
+  border-color: transparent;
+  background: transparent;
+}
+}
+.home-first-steps-mark {
+  background: transparent;
+}
+.home-first-steps-cta {
+  color: var(--ink);
+}
+.home-first-steps-dismiss {
+  justify-self: start;
+}
+/* Cartão do sol: arco grosso em terracota + próximo passo em linha */
+.home-sun-card {
+  margin-top: var(--space-4);
+}
+.home-sun-card .day-arc-art {
+  margin-inline: auto;
+}
+
+:root[data-theme="dark"] .home-sun-card .day-arc-fill {
+  stroke: #dd8a6d;
+}
+.home-sun-card .day-arc-horizon {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  opacity: 1;
+}
+.home-sun-card .day-arc-count {
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  color: var(--ink);
+  font-size: 26px;
+}
+.home-sun-card .day-arc-count::after {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.home-sun-card .home-hero {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  color: var(--ink);
+}
+.main[data-route="inicio"] .home-sun-card .home-hero-title {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Estado vazio do Hoje: texto à esquerda e botão dentro do cartão também na coluna estreita. */
+.home-today-card .empty {
+  flex-wrap: wrap;
+  text-align: left;
+}
+.home-today-card .empty-copy {
+  min-width: 0;
+}
+.home-sun-card .home-hero-title::before {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #c9735d;
+  color: var(--on-solid);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.home-sun-card .home-hero-btn {
+  grid-column: 2;
+  grid-row: 1;
+  border-radius: var(--r-pill);
+  background: var(--btn);
+  color: var(--on-btn);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* Seu dia: quatro blocos lado a lado */
+@media (width >= 1200px) {
+  /* Duas colunas do protótipo Web: alimentação à esquerda, Hoje/Diário à direita. */
+  .app > .main[data-route="inicio"] {
+    grid-template-columns: minmax(0, 1.32fr) minmax(280px, 0.88fr);
+    row-gap: 20px;
+    grid-template-areas:
+      "head head"
+      "notice ."
+      "first today"
+      "sun today"
+      "seud diary"
+      "checkin needs"
+      "log log"
+      "dash dash"
+      "close close";
+  }
+  .app > .main[data-route="inicio"] > .home-head { grid-area: head; }
+  .app > .main[data-route="inicio"] > .home-notice { grid-area: notice; }
+  .app > .main[data-route="inicio"] .home-first-steps { grid-area: first; }
+  .app > .main[data-route="inicio"] > .home-sun-card { grid-area: sun; }
+  .app > .main[data-route="inicio"] > .home-today-block { grid-area: today; align-self: start; }
+  .app > .main[data-route="inicio"] > .home-diary-block { grid-area: diary; }
+  .app > .main[data-route="inicio"] > .home-needs-block { grid-area: needs; }
+  .app > .main[data-route="inicio"] > .home-close { grid-area: close; }
+  .app > .main[data-route="inicio"] > .notice,
+  .app > .main[data-route="inicio"] > .home-weekly-review {
+    grid-column: 1 / -1;
+  }
+  .app > .main[data-route="inicio"] > .home-head {
+    padding-bottom: var(--space-2);
+  }
+  .app > .main[data-route="inicio"] > .home-sun-card {
+    margin-top: 0;
+  }
+}
+/* Linha do topo do conteúdo (desktop): título da página e ações redondas, como no protótipo. */
+.home-page-title {
+  display: none;
+}
+@media (width >= 900px) {
+  .home-page-title {
+    display: block;
+    margin: 0;
+    font: 650 var(--text-title) var(--font-editorial); letter-spacing: -0.02em;
+  }
+}
+
+/* ---------- Protótipo unificado: Início ----------
+   Saudação → aviso → primeiros passos → grade (sol + Seu dia | Hoje, insight, check-in,
+   Diário, Para fechar o dia). No celular tudo empilha na mesma ordem. */
+.main[data-route="inicio"] > .home-head {
+  padding: var(--space-2) 0 20px;
+}
+.main[data-route="inicio"] > .home-head .home-date {
+  margin-bottom: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+.main[data-route="inicio"] > .home-head h1 {
+  font: 650 30px/1.05 var(--font-editorial);
+  letter-spacing: -0.02em;
+}
+.main[data-route="inicio"] .screen-sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--space-5) var(--space-half) var(--space-3);
+}
+.main[data-route="inicio"] .screen-sec h2 {
+  font: 650 17px var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.main[data-route="inicio"] .screen-sec-link {
+  color: var(--cacau);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .main[data-route="inicio"] .screen-sec-link:hover {
+    text-decoration: underline;
+  }
+}
+/* Cartão-herói: o Meio-Sol */
+.home-sun-card {
+  padding: 20px;
+}
+.day-arc {
+  position: relative;
+  margin: 0;
+}
+.day-arc-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.day-arc-track {
+  fill: none;
+  stroke: var(--border-card);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.day-arc-fill {
+  fill: none;
+  stroke: var(--terracota);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.day-arc-knob {
+  fill: var(--surface);
+  stroke: var(--terracota);
+  stroke-width: 4;
+}
+.day-arc-horizon {
+  stroke: var(--border-card);
+  stroke-width: 1.5;
+}
+.day-arc-count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6%;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.day-arc-count .big-num {
+  font: 650 42px/1 var(--font-editorial);
+  letter-spacing: -0.02em;
+}
+.day-arc-count .big-num small {
+  font: 650 19px var(--font-editorial); letter-spacing: -0.02em;
+  color: var(--muted);
+}
+.day-arc-count .sun-cap {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+/* Próximo passo dentro do cartão do sol */
+.home-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.home-hero-title {
+  font-size: var(--text-md);
+}
+.home-hero-btn {
+  flex: none;
+  white-space: nowrap;
+}
+/* Mini-sóis: quatro cartões com arco no topo */
+/* Hoje: linhas limpas com bolinha da área e círculo de concluir */
+.home-today-card {
+  padding: 20px;
+}
+.home-today-card .home-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) 0;
+}
+.home-row + .home-row {
+  border-top: 1px solid var(--line);
+}
+.home-row-body {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.home-check {
+  --c: var(--terracota);
+}
+.home-row.is-bad .home-check {
+  --c: var(--bad);
+}
+.home-row.is-done .home-check {
+  --c: var(--hab);
+}
+/* Aviso: faixa rosé como a dos Termos no protótipo */
+.home-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4);
+  border: 0;
+  border-radius: var(--r-20);
+  background: var(--rosa-soft);
+  color: var(--ink);
+  box-shadow: none;
+}
+.home-notice-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--rosa);
+  color: var(--on-solid);
+}
+.home-notice-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.home-notice-text b {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.home-notice-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.home-notice-actions .btn.primary {
+  border-radius: var(--r-pill);
+  background: var(--cacau);
+  color: var(--on-btn);
+}
+.home-notice-close {
+  flex: none;
+  color: var(--muted);
+}
+/* Primeiros passos: linhas do protótipo */
+.home-first-steps {
+  padding: 20px;
+}
+.home-first-steps-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.home-first-steps-heading h2 {
+  font: 650 18px var(--font-editorial);
+  letter-spacing: -0.02em;
+}
+.home-first-steps-progress {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.home-first-steps-sub {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.home-first-steps-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-first-steps-list li + li {
+  border-top: 1px solid var(--line);
+}
+.home-first-steps-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.home-first-steps-list .is-complete {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  color: var(--muted);
+}
+.home-first-steps-mark {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--cacau);
+  border-radius: 50%;
+  color: var(--on-solid);
+}
+.home-first-steps-list .is-complete .home-first-steps-mark {
+  background: var(--cacau);
+  border-color: var(--cacau);
+}
+.home-first-steps-action b {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.home-first-steps-action small {
+  display: block;
+  margin-top: var(--space-quarter);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.home-first-steps-cta {
+  margin-left: auto;
+  flex: none;
+  padding: 0 var(--space-4);
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.home-first-steps-dismiss {
+  margin-top: var(--space-3);
+  padding: 0;
+  color: var(--cacau);
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+/* Check-in da manhã: cartão do protótipo */
+/* Cartão-atalho do Diário */
+.home-diary-prompt-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 20px;
+}
+.home-diary-prompt-q {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.home-diary-prompt-sub {
+  margin-top: var(--space-half);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.home-diary-write {
+  flex: none;
+  border-radius: var(--r-pill);
+  background: var(--cacau);
+  color: var(--on-btn);
+}
+/* Para fechar o dia: linhas do protótipo */
+.home-needs {
+  padding: 20px;
+}
+.home-needs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-need {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.home-need + .home-need {
+  border-top: 1px solid var(--line);
+}
+.home-need-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--cacau-soft);
+  color: var(--cacau);
+}
+.home-need-copy {
+  flex: 1;
+  min-width: 0;
+}
+.home-need-copy b {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.home-need-copy small {
+  display: block;
+  margin-top: var(--space-quarter);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.home-need-cta {
+  flex: none;
+  border-radius: var(--r-pill);
+}
+
+/* Ajustes finos sobre as camadas anteriores do Início */
+:root .app > .main[data-route="inicio"] {
+  display: flex;
+}
+.home-sun-card .day-arc-count::after {
+  content: none;
+}
+.home-sun-card .home-hero-title::before {
+  content: none;
+}
+.home-sun-card .day-arc-track {
+  stroke: var(--border-card);
+  stroke-width: 14;
+}
+.home-sun-card .day-arc-fill {
+  stroke: var(--terracota);
+  stroke-width: 14;
+}
+.home-sun-card .home-hero {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) 0 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.home-sun-card .home-hero-copy {
+  text-align: left;
+}
+.main[data-route="inicio"] .home-notice {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.main[data-route="inicio"] .home-notice .home-notice-icon {
+  display: grid !important;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: transparent !important;
+  border-radius: 50% !important;
+  color: var(--accent) !important;
+}
+.home-sun-card .home-hero-btn {
+  position: static;
+  width: auto;
+  min-height: var(--control-sm);
+  height: 36px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-meta);
+}
+.main[data-route="inicio"] .home-notice {
+  background: var(--rosa-soft);
+}
+.main[data-route="inicio"] .home-notice.is-warn,
+.main[data-route="inicio"] .home-notice.is-danger,
+.main[data-route="inicio"] .home-notice.is-info {
+  background: var(--rosa-soft);
+}
+.home-diary-prompt-card {
+  flex-direction: row;
+}
+

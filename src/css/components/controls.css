@@ -1,0 +1,33 @@
+.scroll-x {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  margin-inline: calc(var(--gut-l) * -1) calc(var(--gut-r) * -1);
+  padding-inline: var(--gut-l) var(--gut-r);
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+.scroll-x::-webkit-scrollbar { height: 4px; }
+.scroll-x::-webkit-scrollbar-thumb { border-radius: var(--r-pill); background: var(--line-strong); }
+@media (width < 700px) {
+  .scroll-x {
+    scrollbar-width: none;
+  }
+  .scroll-x::-webkit-scrollbar { display: none; }
+}
+
+/* Faixas com rolagem lateral (abas, filtros): esmaece a borda que ainda tem conteúdo escondido.
+   O atributo é atualizado em render.js conforme a rolagem. */
+[data-scroll-edge] { --scroll-fade: 44px; }
+[data-scroll-edge="end"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--scroll-fade)), transparent);
+}
+[data-scroll-edge="start"] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--scroll-fade)), transparent);
+}
+[data-scroll-edge="both"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--scroll-fade), #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--scroll-fade), #000 calc(100% - var(--scroll-fade)), transparent);
+}

@@ -1,0 +1,571 @@
+/* Autenticação: microinterações e estados */
+
+.account-gate.is-public-account > .account-intro h2,
+.account-gate.is-public-account .account-intro-description,
+.account-gate.is-public-account > .account-card > h1,
+.account-gate.is-public-account > .account-card > .account-description,
+.account-gate.is-public-account .account-form > * {
+  animation: account-art-rise 0.55s var(--ease-standard) both;
+}
+
+.account-gate.is-public-account .account-form > :nth-child(4) {
+  animation-delay: 0.18s;
+}
+.account-gate.is-public-account .account-form > :nth-child(n + 5) {
+  animation-delay: 0.24s;
+}
+
+.account-gate.is-public-account .account-field input {
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard);
+}
+@media (hover: hover) {
+  .account-gate.is-public-account .account-field input:hover {
+  border-color: var(--accent);
+}
+}
+
+.account-gate.is-public-account .account-field input[aria-invalid="true"] {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 14%, transparent);
+}
+
+/* Linha lembrar / esqueci */
+
+.account-gate.is-public-account .account-login-row .account-remember-session {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.account-gate.is-public-account .account-forgot-link {
+  min-height: var(--target-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .account-gate.is-public-account .account-forgot-link:hover {
+  color: var(--accent);
+}
+}
+
+.account-gate.is-public-account .account-actions .btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard);
+}
+@media (hover: hover) {
+  .account-gate.is-public-account .account-actions .btn:not(:disabled):hover {
+  box-shadow: none;
+  filter: none;
+}
+}
+.account-gate.is-public-account .account-actions .btn:disabled {
+  opacity: 0.55;
+}
+.account-gate.is-public-account .account-actions .btn[aria-busy="true"]::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgb(255 255 255 / 30%) 50%,
+    transparent 80%
+  );
+  content: "";
+  animation: account-shimmer 1.2s linear infinite;
+}
+
+/* Divisor "ou continue com" */
+.account-gate.is-public-account .account-oauth {
+  border: 0;
+  padding-top: var(--space-1);
+}
+.account-gate.is-public-account .account-oauth legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: calc(100vw - var(--space-4) * 4 - var(--space-half));
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.account-gate.is-public-account .account-oauth legend::before,
+.account-gate.is-public-account .account-oauth legend::after {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+.account-gate.is-public-account .account-oauth-button {
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
+}
+@media (hover: hover) {
+  .account-gate.is-public-account .account-oauth-button:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: var(--surface-soft);
+}
+}
+
+/* Força da senha e checklist */
+.account-gate.is-public-account .account-password-strength {
+  display: grid;
+  gap: var(--space-1);
+}
+.account-gate.is-public-account .account-password-checklist {
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface-soft);
+}
+
+/* Aviso de sucesso e de erro */
+.account-gate.is-public-account .account-message:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+  border-radius: var(--r-control);
+  background: var(--bad-soft);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  animation: account-art-rise 0.4s var(--ease-standard) both;
+}
+.account-gate.is-public-account
+  .account-message[data-tone="success"]:not(:empty) {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.account-gate.is-public-account
+  .account-message[data-tone="success"]:not(:empty)::before {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ok)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+  content: "";
+  animation: account-pop 0.5s var(--ease-standard);
+}
+
+.account-gate.is-public-account .account-step.is-current .account-step-number {
+  background: var(--btn);
+  border-color: transparent;
+  color: var(--on-btn);
+  box-shadow: var(--focus-ring-shadow);
+}
+.account-gate.is-public-account .account-step.is-complete .account-step-number {
+  background: var(--ok);
+  border-color: transparent;
+  color: var(--on-solid);
+}
+
+@media (hover: hover) {
+  :root[data-theme="dark"]
+  .account-gate.is-public-account
+  .account-field
+  input:hover {
+  border-color: var(--accent);
+}
+}
+:root[data-theme="dark"]
+  .account-gate.is-public-account
+  .account-field
+  input:focus-visible {
+  border-color: var(--focus);
+  box-shadow: var(--focus-ring-shadow);
+}
+:root[data-theme="dark"] .account-gate.is-public-account .account-forgot-link {
+  color: var(--accent);
+}
+:root[data-theme="dark"] .account-gate.is-public-account .account-oauth legend {
+  color: var(--muted);
+}
+:root[data-theme="dark"]
+  .account-gate.is-public-account
+  .account-oauth
+  legend::before,
+:root[data-theme="dark"]
+  .account-gate.is-public-account
+  .account-oauth
+  legend::after {
+  background: var(--line);
+}
+:root[data-theme="dark"]
+  .account-gate.is-public-account
+  .account-password-checklist {
+  border-color: var(--line);
+  background: var(--surface);
+}
+:root[data-theme="dark"]
+  .account-gate.is-public-account
+  .account-message:not(:empty) {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+:root[data-theme="dark"]
+  .account-gate.is-public-account
+  .account-message[data-tone="success"]:not(:empty) {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+:root[data-theme="dark"]
+  .account-gate.is-public-account
+  .account-switch
+  .account-link-switch {
+  color: var(--accent);
+}
+
+@keyframes account-art-beat {
+  50% {
+    transform: scale(1.14);
+  }
+}
+@keyframes account-art-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes account-bar-grow {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes account-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes account-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (width <= 700px) {
+  .account-gate.is-public-account .account-password-checklist {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Autenticação: o cabeçalho compartilha a navegação pública da landing. */
+.account-site-header {
+  box-sizing: border-box;
+  position: sticky;
+  z-index: var(--z-header);
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--topbar-height);
+  margin: 0;
+  padding: var(--space-1) var(--gut-l) var(--space-1) var(--gut-r);
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.account-site-header .public-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.account-site-header .public-brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-group);
+}
+.account-site-header .wordmark {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
+}
+.account-site-header .wordmark span {
+  color: var(--accent);
+}
+
+.account-site-header .account-auth-header-actions,
+.account-site-header .public-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.account-site-header .public-account-action {
+  box-shadow: none;
+}
+
+.account-site-header .public-account-action:not(.primary) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+
+.account-site-header .public-account-action.primary {
+  border-color: transparent;
+}
+
+.account-site-header .public-header-tools {
+  display: flex;
+  gap: var(--space-1);
+}
+.account-site-header .public-header-nav a {
+  font-weight: var(--weight-medium);
+}
+@media (hover: hover) {
+  .account-site-header .public-header-nav a:hover {
+  color: var(--ink);
+}
+}
+
+.account-page > .account-site-header + .account-gate {
+  flex: 1;
+  margin-block-start: var(--space-6);
+}
+
+:root[data-theme="dark"] .account-site-header .public-brand-link,
+:root[data-theme="dark"] .account-site-header .wordmark,
+:root[data-theme="dark"]
+  .account-site-header
+  .public-account-action:not(.primary) {
+  color: var(--ink);
+}
+
+@media (width <= 700px) {
+  .account-site-header {
+    min-height: 72px;
+    padding-inline: var(--gut-l) var(--gut-r);
+  }
+  .account-gate.is-public-account > .account-card > .account-brand {
+    display: none;
+  }
+  .account-gate.is-public-account > .account-card {
+    margin-block: var(--space-2) var(--space-4);
+    padding-top: var(--space-5);
+  }
+}
+
+@media (width >= 900px) {
+  .account-site-header {
+    padding-inline: var(--header-gutter);
+  }
+}
+
+@media (width <= 900px) {
+  .account-site-header .wordmark {
+    font-size: var(--text-lg);
+  }
+}
+
+@media (width <= 640px) {
+  .account-site-header .landing-header-free {
+    display: none;
+  }
+}
+
+.account-page:has(.account-gate.is-public-account):has(.account-site-header) {
+  padding: 0;
+}
+
+/* Autenticação: estado de sucesso dedicado */
+.account-success-hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  animation: account-art-rise 0.45s var(--ease-standard) both;
+}
+.account-success-hero[hidden] {
+  display: none;
+}
+.account-success-svg {
+  width: 132px;
+  height: auto;
+  overflow: visible;
+}
+.account-success-svg .ok-halo {
+  fill: color-mix(in srgb, var(--art-ok, var(--ok)) 16%, transparent);
+  animation: account-art-beat 3s ease-in-out infinite;
+  transform-origin: 60px 50px;
+}
+.account-success-svg .ok-disc {
+  fill: var(--art-ok, var(--ok));
+}
+.account-success-svg .ok-check {
+  fill: none;
+  stroke: var(--on-solid);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 60;
+  stroke-dashoffset: 0;
+  animation: account-check-draw 0.6s 0.15s ease-out both;
+}
+.account-success-hero strong {
+  color: var(--art-ink, var(--ink));
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+@keyframes account-check-draw {
+  from {
+    stroke-dashoffset: 60;
+  }
+}
+/* Autenticação: refinos de tema escuro e etapas */
+:root[data-theme="dark"] .account-gate.is-public-account .account-links {
+  border-top-color: var(--line);
+}
+:root[data-theme="dark"] .account-gate.is-public-account .account-link-return {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+}
+:root[data-theme="dark"] .account-success-hero strong {
+  color: var(--ink);
+}
+
+.account-gate.is-public-account .account-steps {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+.account-gate.is-public-account .account-step {
+  flex: 0 0 auto;
+  gap: var(--space-2);
+}
+.account-gate.is-public-account .account-step-separator {
+  margin-left: var(--space-1);
+}
+
+/* Autenticação com visual de aplicativo */
+.account-gate.is-public-account {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+}
+
+.account-gate.is-public-account > .account-intro::before {
+  display: none;
+}
+
+.account-gate.is-public-account > .account-intro::after {
+  display: none;
+}
+
+.account-gate.is-public-account > .account-intro h2 {
+  background: none;
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+  animation: account-art-rise 0.55s var(--ease-standard) both;
+}
+
+.account-gate.is-public-account .account-actions .btn {
+  border-radius: var(--button-radius);
+}
+.account-gate.is-public-account .account-field input {
+  padding-inline: var(--space-4);
+}
+.account-gate.is-public-account .account-actions .btn.primary {
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
+}
+@media (hover: hover) {
+  .account-gate.is-public-account
+  .account-actions
+  .btn.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--btn) 92%, var(--ink));
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-gate.is-public-account > .account-intro::before,
+  .account-gate.is-public-account > .account-intro::after,
+  .account-gate.is-public-account > .account-intro h2 {
+    animation: none;
+  }
+}
+/* Menos rolagem na autenticação */
+.account-gate.is-public-account > .account-intro {
+  min-height: 0;
+  padding-block: clamp(72px, 7vw, 96px)
+    clamp(var(--space-5), 4vw, var(--space-7));
+}
+.account-gate.is-public-account > .account-card {
+  padding-block: clamp(var(--space-5), 3.5vw, var(--space-8));
+  gap: var(--space-2);
+}
+.account-gate.is-public-account .account-form {
+  gap: var(--space-2);
+}
+.account-gate.is-public-account .account-oauth,
+.account-gate.is-public-account .account-links {
+  padding-top: var(--space-2);
+}
+.account-page:has(.account-gate.is-public-account) {
+  padding-block: 0;
+  min-height: 100dvh;
+}
+.account-gate.is-public-account .account-password-strength {
+  margin-top: var(--space-1);
+}
+.account-gate.is-public-account .account-password-checklist {
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  gap: var(--space-1) var(--space-3);
+}
+.account-gate.is-public-account .account-terms-group {
+  padding-block: var(--space-1);
+}
+
+@media (width > 700px) {
+  .account-gate.is-public-account .account-links {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .account-gate.is-public-account .account-links .account-switch {
+    flex-basis: auto;
+  }
+}
+.account-gate.is-public-account #account-confirmEmail-help {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.account-gate.is-public-account .account-field {
+  position: relative;
+}

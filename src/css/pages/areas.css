@@ -1,0 +1,3181 @@
+/* Page-specific hierarchy layered on shared components */
+.main[data-route="ciclo"] .notice {
+  line-height: 1.55;
+}
+.main[data-route="ciclo"] .card:has(> .cal) > .head {
+  width: min(100%, 420px);
+  margin-inline: auto;
+}
+.cycle-consent-card {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 760px;
+  margin-inline: auto;
+}
+.cycle-consent-card h2,
+.cycle-consent-card p {
+  margin: 0;
+}
+.cycle-consent-card .section-kicker {
+  color: var(--area-cycle);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cycle-consent-card p {
+  color: var(--muted);
+  line-height: var(--leading-relaxed);
+}
+.cycle-consent-card a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.cycle-consent-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.cycle-consent-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+.cycle-consent-check input {
+  width: var(--control-sm);
+  height: var(--control-sm);
+  flex: none;
+  margin: 0;
+  accent-color: var(--area-cycle);
+}
+.cycle-consent-actions {
+  flex-wrap: wrap;
+}
+
+.cycle-overview {
+  display: grid;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--card-padding);
+  border: 1px solid
+    color-mix(in srgb, var(--area-cycle) 26%, var(--border-card));
+  border-radius: var(--r-card);
+  background: var(--surface-strong);
+}
+.cycle-overview-body {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+.cycle-overview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+.cycle-overview-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.cycle-overview-kicker-row,
+.cycle-day-meta-row,
+.cycle-log-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cycle-overview-kicker,
+.cycle-day-kicker {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.cycle-phase-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--r-pill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+.cycle-phase-pill.is-period {
+  background: color-mix(in srgb, var(--area-cycle) 14%, var(--surface));
+  color: var(--ciclo-ink);
+}
+.cycle-phase-pill.is-follicular {
+  background: color-mix(in srgb, var(--area-cycle) 9%, var(--surface-soft));
+  color: var(--ink);
+}
+.cycle-phase-pill.is-fertile {
+  background: color-mix(in srgb, var(--area-water) 15%, var(--surface));
+  color: var(--water-ink);
+}
+.cycle-phase-pill.is-ovulation {
+  background: color-mix(in srgb, var(--warn) 16%, var(--surface));
+  color: var(--warn);
+}
+.cycle-phase-pill.is-luteal {
+  background: color-mix(in srgb, var(--p) 15%, var(--surface));
+  color: var(--p);
+}
+.cycle-phase-pill.is-estimate {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+.cycle-overview-copy h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-section);
+  line-height: 1.15;
+  letter-spacing: var(--tracking-editorial);
+}
+.cycle-overview-copy p {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.cycle-overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cycle-phase-timeline {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+.cycle-phase-bar {
+  position: relative;
+  display: flex;
+  gap: var(--space-half);
+  height: 10px;
+  border-radius: var(--r-pill);
+}
+.cycle-seg {
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--r-pill);
+}
+.cycle-seg.is-period {
+  background: color-mix(in srgb, var(--area-cycle) 75%, var(--surface));
+}
+.cycle-seg.is-follicular {
+  background: color-mix(in srgb, var(--area-cycle) 24%, var(--surface-soft));
+}
+.cycle-seg.is-fertile {
+  background: color-mix(in srgb, var(--area-water) 55%, var(--surface-soft));
+}
+.cycle-seg.is-luteal {
+  background: color-mix(in srgb, var(--p) 30%, var(--surface-soft));
+}
+.cycle-seg.is-tracking {
+  background: color-mix(in srgb, var(--area-cycle) 18%, var(--surface-soft));
+}
+.cycle-phase-pin {
+  position: absolute;
+  top: 50%;
+  left: var(--cycle-pin, 5%);
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--surface-strong);
+  border-radius: var(--r-pill);
+  background: var(--area-cycle);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--area-cycle) 45%, transparent);
+  transform: translate(-50%, -50%);
+}
+.cycle-phase-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.cycle-phase-legend-item {
+  display: inline-flex;
+  min-width: fit-content;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.cycle-phase-legend-item > i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--area-cycle) 24%, var(--surface-soft));
+}
+.cycle-phase-legend-item.is-period > i {
+  background: color-mix(in srgb, var(--area-cycle) 75%, var(--surface));
+}
+.cycle-phase-legend-item.is-fertile > i {
+  background: color-mix(in srgb, var(--area-water) 55%, var(--surface-soft));
+}
+.cycle-phase-legend-item.is-luteal > i {
+  background: color-mix(in srgb, var(--p) 42%, var(--surface-soft));
+}
+.cycle-overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+/* Métricas soltas dentro do cartão do ciclo, separadas por uma linha fina em vez de caixas aninhadas. */
+.cycle-metric {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.cycle-metric + .cycle-metric {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--line);
+}
+.cycle-metric-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.cycle-metric-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+.cycle-metric-value {
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.cycle-metric-sub {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.cycle-day-ring {
+  position: relative;
+  display: grid;
+  width: 138px;
+  height: 138px;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--area-cycle) 12%, var(--line));
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  box-shadow: 0 4px 16px -6px
+    color-mix(in srgb, var(--area-cycle) 22%, transparent);
+}
+.cycle-day-ring.is-unestimated {
+  background: color-mix(
+    in srgb,
+    var(--area, var(--area-cycle)) 8%,
+    var(--surface-strong)
+  );
+}
+.cycle-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cycle-ring-bg {
+  fill: var(--surface-strong);
+}
+.cycle-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--area-cycle) 12%, var(--line));
+  stroke-width: 7;
+}
+.cycle-wheel-seg {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--duration-base) var(--ease-standard);
+}
+.cycle-wheel-seg.is-period {
+  stroke: var(--area-cycle);
+}
+.cycle-wheel-seg.is-follicular {
+  stroke: color-mix(in srgb, var(--area-cycle) 30%, var(--line));
+}
+.cycle-wheel-seg.is-fertile {
+  stroke: var(--area-water);
+}
+.cycle-wheel-seg.is-luteal {
+  stroke: color-mix(in srgb, var(--p) 52%, var(--line));
+}
+.cycle-wheel-seg.is-tracking {
+  stroke: color-mix(in srgb, var(--area-cycle) 24%, var(--line));
+}
+.cycle-wheel-ovulation {
+  fill: var(--warn);
+  stroke: var(--surface-strong);
+  stroke-width: 1.8;
+}
+.cycle-wheel-pin {
+  fill: var(--area-cycle);
+  stroke: var(--surface-strong);
+  stroke-width: 2.6;
+}
+.cycle-ring-center {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  text-align: center;
+}
+.cycle-ring-kicker {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.2;
+}
+.cycle-day-ring b {
+  color: var(--area-cycle);
+  font-family: var(--font);
+  font-size: var(--text-4xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.cycle-day-ring small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.cycle-phase-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.cycle-phase-insight.is-fertile,
+.cycle-phase-insight.is-ovulation,
+.cycle-phase-insight.is-luteal {
+  border-color: var(--line);
+  background: transparent;
+}
+.cycle-phase-insight-icon {
+  display: grid;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--area-cycle) 12%, var(--surface-strong));
+  color: var(--area-cycle);
+}
+.cycle-phase-insight.is-fertile .cycle-phase-insight-icon {
+  background: color-mix(in srgb, var(--area-water) 14%, var(--surface-strong));
+  color: var(--area-water);
+}
+.cycle-phase-insight.is-ovulation .cycle-phase-insight-icon {
+  background: color-mix(in srgb, var(--warn) 16%, var(--surface-strong));
+  color: var(--warn);
+}
+.cycle-phase-insight.is-luteal .cycle-phase-insight-icon {
+  background: color-mix(in srgb, var(--p) 14%, var(--surface-strong));
+  color: var(--p);
+}
+.cycle-phase-insight-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-half);
+}
+.cycle-phase-insight-copy strong {
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.cycle-phase-insight-copy p {
+  max-width: 66ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+.cycle-next-step {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--area-cycle) 16%, var(--line));
+  border-radius: var(--r-group);
+  background: color-mix(in srgb, var(--surface) 82%, var(--surface-soft));
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* Workspace principal: calendário + painel do dia lado a lado com mesma altura */
+.cycle-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  align-items: stretch;
+  gap: var(--space-5);
+}
+
+/* Calendário orgânico do Ciclo */
+.cycle-calendar-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-sm);
+}
+.cycle-calendar-card > .head {
+  display: block;
+  padding-bottom: 0;
+  border-bottom: 0;
+  text-align: center;
+}
+.cycle-calendar-card > .head > div {
+  min-width: 0;
+}
+.cycle-cal-heading {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-half);
+  text-align: center;
+}
+.cycle-cal-month-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+.cycle-cal-heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+
+.cycle-cal-nav {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.cycle-today-jump {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--area-cycle) 30%, var(--line));
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--area-cycle) 10%, var(--surface));
+  color: var(--ciclo-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .cycle-today-jump:hover {
+  background: color-mix(in srgb, var(--area-cycle) 18%, var(--surface));
+}
+}
+.cycle-calendar-help {
+  /* 10px do protótipo: o cartão já dá gap de 16px entre os filhos; o resto vem da margem. */
+  margin: calc(10px - var(--space-4)) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  text-align: center;
+}
+.cycle-calendar-card .cal {
+  width: 100%;
+  max-width: 440px;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  place-items: center;
+}
+.cycle-calendar-card .cal b {
+  display: grid;
+  min-height: 30px;
+  place-items: center;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cycle-calendar-card .cal > span,
+.cycle-calendar-card .cal button {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+}
+.cycle-calendar-card .cal button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+.cycle-calendar-card .cal button > span {
+  line-height: 1;
+}
+@media (hover: hover) {
+  .cycle-calendar-card .cal button:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--area-cycle) 36%, var(--line));
+  background: color-mix(in srgb, var(--area-cycle) 8%, var(--surface));
+  transform: scale(1.04);
+}
+}
+.cycle-calendar-card .cal button:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--area-cycle);
+  outline-offset: 2px;
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.phase-menstruation {
+  background: #f6e3e6;
+  border-color: transparent;
+  color: #a3434e;
+  box-shadow: none;
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.phase-fertile,
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.phase-ovulation {
+  background: #e3edf2;
+  border-color: transparent;
+  color: var(--day-water);
+  box-shadow: none;
+}
+
+.main[data-route="ciclo"]
+  .cycle-calendar-card
+  .cal
+  button[disabled].phase-menstruation,
+.main[data-route="ciclo"]
+  .cycle-calendar-card
+  .cal
+  button[disabled].phase-fertile,
+.main[data-route="ciclo"]
+  .cycle-calendar-card
+  .cal
+  button[disabled].phase-ovulation {
+  opacity: 0.88;
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.m {
+  border-color: transparent;
+  background: #f6e3e6;
+  color: #a3434e;
+  font-weight: var(--weight-semibold);
+  box-shadow: none;
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.p {
+  border: 1.5px dashed color-mix(in srgb, var(--area-cycle) 68%, transparent);
+  background: color-mix(in srgb, var(--area-cycle) 7%, var(--surface));
+  color: var(--area-cycle);
+  font-weight: var(--weight-semibold);
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.p.p-start {
+  border-color: var(--area-cycle);
+  background: color-mix(in srgb, var(--area-cycle) 14%, var(--surface));
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button[disabled].p {
+  opacity: 0.92;
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.t {
+  background: #a3434e;
+  border-color: transparent;
+  color: var(--on-solid);
+  font-weight: var(--weight-bold);
+  box-shadow: none;
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.s,
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.t.s {
+  outline: none;
+  border-color: transparent;
+  box-shadow: inset 0 0 0 2px var(--area-cycle);
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.s:focus-visible,
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.t.s:focus-visible {
+  outline: 2px solid var(--area-cycle);
+  outline-offset: 1px;
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.l > span {
+  transform: translateY(-4px);
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.l::after {
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  background: var(--area-cycle);
+}
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.m.l::after {
+  background: #a3434e;
+}
+
+.main[data-route="ciclo"] .cycle-calendar-card .cal button.t.l::after {
+  background: var(--fixed-white);
+}
+
+.cycle-forecast-strip {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-forecast-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.cycle-forecast-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-half);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--r-group);
+  text-align: center;
+}
+.cycle-forecast-chip > span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.cycle-forecast-chip > b {
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cycle-forecast-chip[aria-pressed="true"] > span,
+.cycle-forecast-chip[aria-pressed="true"] > b {
+  color: var(--area-cycle);
+}
+
+/* Legenda minimalista do calendário */
+.cycle-calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-calendar-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.cycle-calendar-legend .lg {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  margin: 0;
+  border-radius: var(--r-pill);
+}
+.cycle-calendar-legend .lg.m {
+  background: var(--area-cycle);
+}
+.cycle-calendar-legend .lg.fertile {
+  background: #e3edf2;
+  border: 1px solid var(--day-water);
+}
+
+.cycle-calendar-legend .lg.ovulation {
+  background: #e3edf2;
+  border: 1px solid var(--day-water);
+}
+.cycle-calendar-legend .lg.p {
+  border: 1.5px dashed var(--area-cycle);
+  background: transparent;
+}
+.cycle-calendar-legend .lg.l {
+  width: 5px;
+  height: 5px;
+  background: var(--area-cycle);
+}
+.cycle-calendar-disclaimer {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: center;
+}
+.cycle-estimate-notice {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  line-height: 1.55;
+}
+.cycle-estimate-notice > summary {
+  display: flex;
+  min-height: var(--control-sm);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  list-style: none;
+}
+.cycle-estimate-notice > summary::-webkit-details-marker {
+  display: none;
+}
+.cycle-estimate-notice > summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cycle-estimate-notice > summary > .ic {
+  flex: none;
+  color: var(--area-cycle);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.cycle-estimate-notice[open] > summary > .ic {
+  transform: rotate(180deg);
+}
+.cycle-estimate-notice > p {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+.cycle-day-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--card-padding);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-sm);
+}
+.cycle-day-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cycle-day-title-wrap {
+  display: grid;
+  gap: var(--space-1);
+}
+.cycle-day-title-wrap h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+}
+.cycle-day-clear {
+  flex: none;
+  color: var(--muted);
+}
+/* Sem registro, o resumo do dia é só texto; a caixa aparece quando há algo registrado. */
+.cycle-day-summary-box.has-log {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--area-cycle) 20%, var(--line));
+  border-radius: var(--r-group);
+  background: color-mix(in srgb, var(--area-cycle) 5%, var(--surface));
+}
+.cycle-day-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+.cycle-day-summary.has-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cycle-log-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+}
+.cycle-log-tag > .ic {
+  flex: none;
+  color: var(--area-cycle);
+}
+.cycle-log-tag.is-flow {
+  border-color: color-mix(in srgb, var(--area-cycle) 32%, transparent);
+  background: color-mix(in srgb, var(--area-cycle) 12%, var(--surface-strong));
+  color: var(--area-cycle);
+  font-weight: var(--weight-semibold);
+}
+.cycle-log-tag.is-symptom > .ic {
+  color: var(--bad);
+}
+.cycle-log-tag.is-intimacy > .ic {
+  color: var(--area-cycle);
+}
+.cycle-log-tag.is-note > .ic {
+  color: var(--muted);
+}
+
+/* Fluxo rápido em 1 toque no painel do dia */
+.cycle-quick-flow {
+  display: grid;
+  gap: var(--space-2);
+}
+.cycle-quick-flow-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.cycle-quick-flow-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--row-height-compact);
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-group);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .cycle-quick-flow-btn:hover {
+  border-color: color-mix(in srgb, var(--area-cycle) 34%, var(--line));
+  background: color-mix(in srgb, var(--area-cycle) 5%, var(--surface));
+}
+}
+.cycle-quick-flow-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--area-cycle);
+}
+.cycle-quick-flow-btn[data-v="spot"] .cycle-quick-flow-icon {
+  color: var(--muted);
+}
+.cycle-quick-flow-btn[data-v="medium"] .cycle-quick-flow-icon,
+.cycle-quick-flow-btn[data-v="heavy"] .cycle-quick-flow-icon {
+  color: var(--bad);
+}
+.cycle-quick-flow-btn[aria-pressed="true"] {
+  border-color: var(--area-cycle);
+  background: color-mix(in srgb, var(--area-cycle) 12%, var(--surface-strong));
+  color: var(--area-cycle);
+  font-weight: var(--weight-semibold);
+}
+.cycle-quick-flow-btn[aria-pressed="true"] .cycle-quick-flow-icon {
+  background: var(--area-cycle);
+  color: var(--surface-strong);
+}
+.cycle-quick-energy {
+  display: grid;
+  gap: var(--space-2);
+}
+.cycle-quick-energy-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cycle-quick-energy-row > .chip {
+  flex: 0 0 auto;
+  min-width: 0;
+  justify-content: center;
+}
+
+.cycle-day-tools {
+  display: grid;
+  gap: var(--space-2);
+}
+.cycle-day-tools > .btn {
+  width: 100%;
+  justify-content: center;
+}
+.cycle-period-tools {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--area-cycle) 22%, var(--line));
+  border-radius: var(--r-group);
+  background: color-mix(in srgb, var(--area-cycle) 6%, var(--surface));
+}
+.cycle-period-tools p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.cycle-period-tools p b {
+  color: var(--ink);
+}
+.cycle-period-tools > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cycle-quick-label,
+.cycle-strip-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.cycle-quick-label {
+  flex-basis: 100%;
+}
+.cycle-strip-section {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.cycle-day-entry .dchip {
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  border-radius: var(--r-group);
+}
+.cycle-day-entry .dchip.per {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--area-cycle) 28%, transparent);
+  background: color-mix(in srgb, var(--area-cycle) 11%, var(--surface));
+}
+.cycle-day-entry .dchip.per span,
+.cycle-day-entry .dchip.per b {
+  color: var(--ciclo-ink);
+}
+.cycle-day-entry .dchip.fert {
+  border-color: color-mix(in srgb, var(--area-water) 34%, transparent);
+  background: color-mix(in srgb, var(--area-water) 10%, var(--surface));
+}
+.cycle-day-entry .dchip.fert b {
+  color: var(--area-water);
+}
+.cycle-day-entry .dchip.on {
+  border-color: var(--area-cycle);
+  background: var(--area-cycle);
+  color: var(--on-area-cycle);
+}
+.cycle-day-entry .dchip.on span,
+.cycle-day-entry .dchip.on b {
+  color: var(--on-area-cycle);
+}
+.cycle-day-entry .dchip i.on {
+  background: var(--area-cycle);
+}
+.cycle-day-entry .dchip.on i.on {
+  background: var(--surface-strong);
+}
+
+.cycle-start-empty .empty-state {
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+.cycle-start-empty .empty-state .empty-action {
+  grid-column: 2;
+  width: auto;
+  justify-content: flex-start;
+  margin-block-start: var(--space-2);
+}
+@media (width <= 480px) {
+  .cycle-start-empty .empty-state {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-start-empty .empty-state .empty-action {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-block-start: 0;
+  }
+}
+.cycle-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+.cycle-empty-actions > .btn {
+  min-width: 0;
+}
+.cycle-edit-button {
+  align-self: flex-start;
+}
+
+/* Painéis de histórico, padrões, cuidado e privacidade com cabeçalho unificado */
+.cycle-insights-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+.cycle-insights-grid.is-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cycle-accordion {
+  padding: var(--space-4) var(--card-padding);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-sm);
+}
+.cycle-accordion-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  list-style: none;
+}
+.cycle-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+.cycle-accordion-icon {
+  display: grid;
+  width: var(--icon-box-sm);
+  height: var(--icon-box-sm);
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--area-cycle) 11%, var(--surface));
+  color: var(--area-cycle);
+}
+.cycle-accordion-icon.is-muted {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+.cycle-accordion-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-half);
+}
+.cycle-accordion-copy strong {
+  color: var(--ink);
+  font: var(--weight-semibold) var(--text-base)/1.3 var(--font-h);
+}
+.cycle-accordion-copy small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+.cycle-accordion-summary > .ic {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+.cycle-accordion[open] > .cycle-accordion-summary > .ic {
+  color: var(--area-cycle);
+  transform: rotate(180deg);
+}
+.cycle-accordion-body,
+.cycle-health-content {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.cycle-accordion-body > .btn {
+  justify-self: start;
+}
+
+.cycle-health-eyebrow {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.cycle-health-topic {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-group);
+  background: var(--surface-soft);
+}
+.cycle-health-topic h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-base);
+}
+.cycle-health-topic h3 .ic {
+  flex: none;
+  color: var(--area-cycle);
+}
+.cycle-health-topic p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.cycle-health-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cycle-health-sources a {
+  display: inline-flex;
+  min-height: var(--target-size);
+  align-items: center;
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+  text-underline-offset: 0.18em;
+}
+.cycle-health-sources a:focus-visible {
+  border-radius: var(--r);
+}
+
+.cycle-consent-management {
+  background: color-mix(in srgb, var(--surface-soft) 72%, var(--surface));
+  box-shadow: none;
+}
+.cycle-consent-management-content {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+.cycle-consent-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Modal de registro diário e período */
+.cycle-log-dialog {
+  width: min(100%, 760px);
+}
+.cycle-log-dialog .dlg-body {
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--surface-strong);
+}
+.dlg.cycle-period-dialog {
+  width: min(100%, 580px);
+}
+.cycle-period-dialog .dlg-body {
+  gap: var(--space-4);
+}
+.cycle-period-form {
+  display: grid;
+  gap: var(--space-4);
+}
+.cycle-period-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.cycle-log-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.dlg:not(.intro-dialog) .dlg-body .cycle-log-heading {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  padding: var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.cycle-log-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.cycle-log-heading-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.cycle-log-date-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.cycle-log-day-nav {
+  flex: none;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  min-width: var(--control-sm);
+  min-height: var(--control-sm);
+}
+.dlg:not(.intro-dialog) .dlg-body .cycle-log-heading h2 {
+  font-family: var(--font-h);
+  font-size: var(--text-section);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-editorial);
+  line-height: 1.15;
+}
+.cycle-log-heading p {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.cycle-log-eyebrow {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.cycle-log-count {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--area-cycle) 14%, var(--surface));
+  color: var(--area-cycle);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+.cycle-log-selected-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.cycle-log-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-half) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--area-cycle) 22%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--area-cycle) 9%, var(--surface-strong));
+  color: var(--area-cycle);
+  font-family: var(--font);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+}
+button.cycle-log-selected-pill {
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  button.cycle-log-selected-pill:hover {
+  border-color: var(--area-cycle);
+  background: color-mix(in srgb, var(--area-cycle) 16%, var(--surface-strong));
+}
+}
+.cycle-log-selected-pill.is-more {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+.cycle-log-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-field);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+.cycle-log-search-wrap:focus-within {
+  border-color: var(--area-cycle);
+  background: var(--surface-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--area-cycle) 14%, transparent);
+}
+.cycle-log-search-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+.cycle-log-dialog .cycle-log-search {
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.cycle-log-search-clear {
+  flex: none;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  min-width: var(--control-sm);
+  min-height: var(--control-sm);
+}
+.cycle-log-search-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-group);
+  background: var(--surface-soft);
+}
+.cycle-log-search-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.cycle-section-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.cycle-section-divider > span {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cycle-section-divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.cycle-intimacy-grid,
+.cycle-daily-tracking-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.cycle-daily-tracking-grid > :last-child {
+  grid-column: 1 / -1;
+}
+.cycle-tracking-content {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-tracking-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.cycle-tracking-part {
+  display: grid;
+  gap: var(--space-2);
+}
+.cycle-tracking-part h4 {
+  margin: 0;
+  color: var(--ink);
+  font: var(--weight-semibold) var(--text-sm)/1.35 var(--font-h);
+}
+.cycle-weight-input {
+  display: flex;
+  min-height: var(--control-field);
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface-soft);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+.cycle-weight-input:focus-within {
+  border-color: var(--area-cycle);
+  background: var(--surface-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--area-cycle) 15%, transparent);
+}
+.cycle-log-dialog .cycle-weight-input input {
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+.cycle-weight-input > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.cycle-intimacy-content {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-intimacy-intro,
+.cycle-intimacy-methods p,
+.cycle-intimacy-help,
+.cycle-intimacy-privacy {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.cycle-intimacy-part {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.cycle-intimacy-part h4 {
+  margin: 0;
+  color: var(--ink);
+  font: var(--weight-semibold) var(--text-sm)/1.35 var(--font-h);
+}
+.cycle-intimacy-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cycle-log-dialog .cycle-intimacy-choice {
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control-md);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+.cycle-log-dialog .cycle-intimacy-choice > .ic {
+  flex: none;
+  color: var(--muted);
+}
+.cycle-log-dialog .cycle-intimacy-choice[aria-pressed="true"] > .ic {
+  color: var(--area-cycle);
+}
+@media (hover: hover) {
+  .cycle-log-dialog .cycle-intimacy-choice:hover {
+  border-color: color-mix(in srgb, var(--area-cycle) 28%, var(--line));
+}
+}
+.cycle-log-dialog .cycle-intimacy-choice[aria-pressed="true"] {
+  border-color: var(--area, var(--area-cycle));
+  background: color-mix(
+    in srgb,
+    var(--area, var(--area-cycle)) 14%,
+    var(--surface-strong)
+  );
+  color: var(--area-cycle);
+  font-weight: var(--weight-semibold);
+  box-shadow: none;
+}
+.cycle-intimacy-methods {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-contraception-groups {
+  display: grid;
+  gap: var(--space-3);
+}
+.cycle-contraception-group {
+  display: grid;
+  gap: var(--space-1);
+}
+.cycle-log-dialog .cycle-intimacy-group .cycle-contraception-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.cycle-log-dialog .cycle-intimacy-group .cycle-contraception-options .chip {
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
+  min-height: var(--control-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-pill);
+}
+.cycle-intimacy-privacy {
+  padding-top: var(--space-half);
+}
+.cycle-log-dialog .dlg-foot {
+  justify-content: flex-end;
+}
+.cycle-log-dialog .dlg-foot .btn {
+  flex: 0 1 auto;
+  min-width: 152px;
+}
+
+.cycle-log-dialog {
+  --cycle-choice-flow: var(--area-cycle);
+  --cycle-choice-pain: var(--bad);
+  --cycle-choice-mood: var(--area-cycle);
+  --cycle-choice-energy: var(--warn);
+  --cycle-choice-digestion: var(--area-water);
+  --cycle-choice-sleep: color-mix(
+    in srgb,
+    var(--area-water) 58%,
+    var(--area-cycle)
+  );
+  --cycle-choice-skin: var(--ok);
+  --cycle-choice-discharge: color-mix(
+    in srgb,
+    var(--area-cycle) 45%,
+    var(--warn)
+  );
+}
+.cycle-log-dialog [data-category="flow"] {
+  --cycle-choice-accent: var(--cycle-choice-flow);
+}
+.cycle-log-dialog [data-category="pain"] {
+  --cycle-choice-accent: var(--cycle-choice-pain);
+}
+.cycle-log-dialog [data-category="mood"] {
+  --cycle-choice-accent: var(--cycle-choice-mood);
+}
+.cycle-log-dialog [data-category="energy"] {
+  --cycle-choice-accent: var(--cycle-choice-energy);
+}
+.cycle-log-dialog [data-category="digestion"] {
+  --cycle-choice-accent: var(--cycle-choice-digestion);
+}
+.cycle-log-dialog [data-category="sleep"] {
+  --cycle-choice-accent: var(--cycle-choice-sleep);
+}
+.cycle-log-dialog [data-category="skin"] {
+  --cycle-choice-accent: var(--cycle-choice-skin);
+}
+.cycle-log-dialog [data-category="discharge"] {
+  --cycle-choice-accent: var(--cycle-choice-discharge);
+}
+.cycle-log-dialog .sym {
+  min-width: 0;
+  gap: 0;
+}
+.cycle-group-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cycle-group-heading > div {
+  min-width: 0;
+}
+.cycle-group-heading h3 {
+  display: flex;
+  min-height: var(--control-sm);
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink);
+  font: var(--weight-semibold) var(--text-sm) var(--font-h);
+}
+.cycle-group-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: color-mix(
+    in srgb,
+    var(--cycle-choice-accent, var(--area-cycle)) 12%,
+    var(--surface-strong)
+  );
+  color: var(--cycle-choice-accent, var(--area-cycle));
+}
+.cycle-group-meta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.cycle-group-heading p {
+  max-width: 56ch;
+  margin: var(--space-half) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+.cycle-group-mode {
+  flex: none;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.cycle-group-mode.is-active {
+  background: color-mix(
+    in srgb,
+    var(--cycle-choice-accent, var(--area-cycle)) 14%,
+    var(--surface-strong)
+  );
+  color: var(--cycle-choice-accent, var(--area-cycle));
+}
+
+/* Seletor segmentado de fluxo menstrual (sem bolinhas de rádio) */
+.cycle-flow-group {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.cycle-flow-heading {
+  align-items: flex-start;
+}
+.cycle-flow-heading h3 {
+  font-size: var(--text-base);
+}
+.cycle-flow-group .chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--r-card);
+  background: var(--surface-soft);
+}
+.cycle-flow-group .chip.cycle-flow-choice {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: var(--row-height-standard);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-group);
+  background: transparent;
+  text-align: center;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .cycle-flow-group .chip.cycle-flow-choice:hover {
+  background: color-mix(in srgb, var(--surface-strong) 65%, transparent);
+}
+}
+.cycle-flow-choice .cycle-choice-symbol {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--cycle-choice-accent);
+}
+.cycle-flow-choice .cycle-choice-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+.cycle-flow-choice .cycle-choice-mark {
+  display: none;
+}
+.cycle-flow-group .chip.cycle-flow-choice[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--cycle-choice-accent) 30%, var(--line));
+  background: var(--surface-strong);
+  box-shadow: var(--seg-thumb-shadow);
+}
+.cycle-flow-group
+  .chip.cycle-flow-choice[aria-pressed="true"]
+  .cycle-choice-symbol {
+  background: color-mix(
+    in srgb,
+    var(--cycle-choice-accent) 14%,
+    var(--surface-strong)
+  );
+}
+.cycle-flow-group
+  .chip.cycle-flow-choice[aria-pressed="true"]
+  .cycle-choice-label {
+  color: var(--ink);
+}
+.cycle-flow-choice[data-v="spot"] {
+  --cycle-choice-accent: var(--muted);
+}
+.cycle-flow-choice[data-v="light"] {
+  --cycle-choice-accent: var(--area-cycle);
+}
+.cycle-flow-choice[data-v="medium"] {
+  --cycle-choice-accent: var(--bad);
+}
+.cycle-flow-choice[data-v="heavy"] {
+  --cycle-choice-accent: color-mix(in srgb, var(--bad) 76%, var(--ink));
+}
+.cycle-flow-choice[data-v="medium"] .cycle-choice-symbol .ic,
+.cycle-flow-choice[data-v="heavy"] .cycle-choice-symbol .ic {
+  fill: color-mix(in srgb, var(--cycle-choice-accent) 18%, transparent);
+}
+
+.cycle-symptoms-heading {
+  margin-top: var(--space-1);
+}
+.cycle-symptoms-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font: var(--weight-semibold) var(--text-base) var(--font-h);
+}
+.cycle-symptoms-heading p {
+  margin: var(--space-half) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/* Cartões foscos que florescem ao abrir (sem 13 bordas brigando e sem buraco vazio ao lado) */
+.cycle-symptom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  align-items: start;
+  gap: var(--space-2);
+}
+.cycle-symptom-grid > :last-child:nth-child(odd),
+.cycle-symptom-grid > .cycle-symptom-group[open] {
+  grid-column: 1 / -1;
+}
+.cycle-log-dialog .cycle-symptom-group {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-card);
+  background: var(--surface-soft);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .cycle-log-dialog .cycle-symptom-group:hover {
+  border-color: var(--line);
+}
+}
+.cycle-log-dialog .cycle-symptom-group[open],
+.cycle-log-dialog .cycle-symptom-group.has-selection {
+  border-color: color-mix(
+    in srgb,
+    var(--cycle-choice-accent, var(--area-cycle)) 24%,
+    var(--line)
+  );
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-sm);
+}
+.cycle-symptom-group > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.cycle-symptom-group > summary::-webkit-details-marker {
+  display: none;
+}
+.cycle-disclosure-indicator {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+.cycle-symptom-group[open] .cycle-disclosure-indicator {
+  color: var(--cycle-choice-accent, var(--area-cycle));
+  transform: rotate(180deg);
+}
+
+.cycle-subcats {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-subcat {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.cycle-subcat-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cycle-subcat > .chips {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.cycle-discharge-tip {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.cycle-discharge-tip.is-alert {
+  color: var(--warn);
+  font-weight: var(--weight-medium);
+}
+
+/* Pílulas limpas de sintomas (ícone direto + texto + check quando ativo) */
+.cycle-symptom-group .chips {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-symptom-group .cycle-choice {
+  box-sizing: border-box;
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control-md);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  white-space: normal;
+  text-align: left;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .cycle-symptom-group .cycle-choice:hover {
+  border-color: color-mix(in srgb, var(--cycle-choice-accent) 32%, var(--line));
+  background: color-mix(
+    in srgb,
+    var(--cycle-choice-accent) 6%,
+    var(--surface-strong)
+  );
+}
+}
+.cycle-choice-symbol {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--cycle-choice-accent);
+}
+.cycle-log-dialog .cycle-symptom-group .cycle-choice,
+.cycle-log-dialog .cycle-symptom-group .cycle-choice-label {
+  white-space: normal;
+}
+.cycle-choice-label {
+  min-width: 0;
+  overflow-wrap: break-word;
+  color: var(--ink);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  text-align: left;
+}
+.cycle-choice-mark {
+  display: none;
+  flex: none;
+  color: var(--cycle-choice-accent);
+}
+.cycle-choice-mark .ic {
+  width: 13px;
+  height: 13px;
+}
+.cycle-symptom-group .cycle-choice[aria-pressed="true"] {
+  border-color: var(--cycle-choice-accent);
+  background: color-mix(
+    in srgb,
+    var(--cycle-choice-accent) 13%,
+    var(--surface-strong)
+  );
+  color: var(--ink);
+  box-shadow: none;
+}
+.cycle-symptom-group .cycle-choice[aria-pressed="true"] .cycle-choice-label {
+  font-weight: var(--weight-semibold);
+}
+.cycle-symptom-group .cycle-choice[aria-pressed="true"] .cycle-choice-mark {
+  display: inline-flex;
+}
+.cycle-choice:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.cycle-note-block {
+  margin-top: var(--space-1);
+}
+.cycle-note-block textarea {
+  border-color: transparent;
+  border-radius: var(--r-card);
+  background: var(--surface-soft);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+.cycle-note-block textarea:focus {
+  border-color: var(--area-cycle);
+  background: var(--surface-strong);
+}
+.cycle-note {
+  margin-top: var(--space-half);
+}
+
+@media (width < 900px) {
+  .cycle-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .cycle-insights-grid.is-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-symptom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-daily-tracking-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 700px) {
+  .cycle-overview {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+  .cycle-overview-body {
+    width: 100%;
+  }
+  .cycle-overview-head {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .cycle-overview-copy {
+    justify-items: center;
+  }
+  .cycle-overview-kicker-row {
+    justify-content: center;
+  }
+  .cycle-overview-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .cycle-overview-actions > .btn {
+    width: 100%;
+    justify-content: center;
+    padding-inline: var(--space-2);
+    font-size: var(--text-meta);
+  }
+  .cycle-overview-actions > .btn.primary {
+    grid-column: 1 / -1;
+    font-size: var(--text-sm);
+  }
+  .cycle-overview-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .cycle-overview-metrics > .cycle-metric:nth-child(3) {
+    grid-column: 1 / -1;
+    padding-inline-start: 0;
+    padding-top: var(--space-3);
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+  .cycle-analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-forecast-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cycle-calendar-card,
+  .cycle-day-entry {
+    padding: var(--space-4);
+  }
+  .cycle-accordion {
+    padding: var(--space-4);
+  }
+  .cycle-consent-management-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-consent-management-actions > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .cycle-empty-actions {
+    width: auto;
+    flex-direction: column;
+  }
+  .cycle-empty-actions > .btn {
+    width: 100%;
+  }
+  .cycle-period-tools > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cycle-period-tools .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .cycle-period-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-log-dialog .dlg-body {
+    padding: var(--space-4);
+  }
+  .dlg:not(.intro-dialog) .dlg-body .cycle-log-heading {
+    margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+    padding: var(--space-4);
+  }
+  .cycle-daily-tracking-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cycle-intimacy-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-flow-group .chip {
+    min-width: 0;
+  }
+  .cycle-symptom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 375px) {
+  .cycle-daily-tracking-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-daily-tracking-grid > :last-child {
+    grid-column: auto;
+  }
+  .cycle-overview-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-metric + .cycle-metric {
+    padding-inline-start: 0;
+    padding-top: var(--space-3);
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+  .cycle-quick-flow-grid,
+  .cycle-flow-group .chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cycle-forecast-chips {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 480px) {
+  .cycle-log-dialog .dlg-body {
+    padding: var(--space-4);
+  }
+  .cycle-log-dialog .cycle-symptom-group {
+    padding: var(--space-3);
+  }
+  .cycle-calendar-card .cal > span,
+  .cycle-calendar-card .cal button {
+    width: var(--control-field);
+    height: var(--control-field);
+    min-height: var(--control-field);
+  }
+}
+
+.main[data-route="financas"] [role="tabpanel"] {
+  min-width: 0;
+}
+
+.finance-privacy-note {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 0;
+  align-self: flex-start;
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+.finance-privacy-note > span {
+  display: block;
+}
+.finance-privacy-note strong {
+  color: var(--ink);
+}
+.finance-privacy-note > span > span {
+  color: var(--muted);
+}
+
+.page-title {
+  padding-top: var(--space-1);
+}
+.page-title h1 {
+  font-size: var(--text-page-title);
+  letter-spacing: var(--tracking-editorial);
+}
+.main[data-route="agua"] .card,
+.main[data-route="ciclo"] .card {
+  border-radius: var(--r-card);
+}
+
+@media (width <= 480px) {
+  .page-title h1 {
+    font-size: var(--text-page-title);
+  }
+}
+.main[data-route="agua"] > .lead,
+.main[data-route="ciclo"] > .lead {
+  max-width: 68ch;
+  margin-top: -18px;
+  padding: 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-base);
+}
+
+.main[data-route="agua"] .card > .head:first-child,
+.main[data-route="ciclo"] .card > .head:first-child {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+}
+.main[data-route="agua"] .card > .head:first-child h2,
+.main[data-route="ciclo"] .card > .head:first-child h2 {
+  font-size: var(--text-xl);
+}
+
+@media (width <= 700px) {
+  .main[data-route="agua"] > .lead,
+  .main[data-route="ciclo"] > .lead {
+    margin-top: -12px;
+    padding-inline: var(--space-1);
+    font-size: var(--text-md);
+  }
+}
+
+/* Ciclo: modo discreto, avisos, registro rápido, histórico e resumo */
+.cycle-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.cycle-content.is-discreet {
+  filter: blur(10px);
+  opacity: 0.55;
+  user-select: none;
+  pointer-events: none;
+}
+.cycle-discreet-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* Etapa 12: o aviso de início próximo é uma frase normal em tinta, sem caixa rosa. */
+.cycle-soon-note {
+  margin: 0;
+  color: var(--ink);
+  font-size: max(12px, 0.875rem);
+  line-height: 1.5;
+}
+.cycle-discreet-note > .ic {
+  flex: none;
+  margin-top: var(--space-half);
+  color: var(--area-cycle);
+}
+.cycle-med-reminder,
+.cycle-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cycle-quick > .small {
+  flex-basis: 100%;
+}
+@media (width < 700px) {
+  .cycle-content {
+    gap: var(--space-4);
+  }
+  .cycle-med-reminder > .small {
+    flex-basis: 100%;
+  }
+}
+.cycle-history-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cycle-history-list li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.cycle-history-list li > b {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.cycle-history-list li > small {
+  grid-column: 2 / -1;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cycle-history-date {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.cycle-analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.cycle-analysis-item {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-group);
+  background: var(--surface-soft);
+}
+.cycle-analysis-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.cycle-analysis-item > strong {
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.cycle-analysis-status {
+  display: inline-flex;
+  width: fit-content;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--r-pill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+.cycle-analysis-status.is-ok {
+  background: color-mix(in srgb, var(--ok) 14%, var(--surface-strong));
+  color: var(--ok);
+}
+.cycle-analysis-status.is-note {
+  background: color-mix(in srgb, var(--warn) 15%, var(--surface-strong));
+  color: var(--warn);
+}
+.cycle-analysis-note {
+  max-width: 66ch;
+  margin: 0;
+}
+.cycle-content p {
+  max-width: 68ch;
+}
+.cycle-history-bar {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.cycle-history-span {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--area-cycle) 22%, var(--surface-soft));
+}
+.cycle-history-span.is-ongoing {
+  background: color-mix(in srgb, var(--p) 22%, var(--surface-soft));
+}
+.cycle-history-period {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--area-cycle);
+}
+.cycle-report-body .cycle-report {
+  display: grid;
+  gap: var(--space-2);
+}
+.cycle-report-body .cycle-report h2 {
+  margin: 0;
+}
+.cycle-report-body .cycle-report h3 {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+}
+.cycle-report-body .cycle-report :is(ul, ol) {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.cycle-report-body .cycle-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.cycle-report-body .cycle-report :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.cycle-report-body .cycle-report-note {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cycle-report-body .cycle-report-facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.cycle-report-body .cycle-report-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cycle-report-body .cycle-report-facts dd {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  text-align: right;
+}
+.cycle-report-questions {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.cycle-report-questions h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.cycle-report-questions > .fine {
+  margin: 0;
+}
+.cycle-question-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: var(--text-sm);
+}
+.cycle-question-list > li > span {
+  display: inline;
+}
+.cycle-question-list > li {
+  line-height: 1.45;
+}
+.cycle-question-list .ibtn {
+  vertical-align: middle;
+  margin-left: var(--space-1);
+}
+.cycle-question-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.cycle-question-form > .field {
+  flex: 1;
+  min-width: 0;
+}
+.cycle-question-form > .btn {
+  min-height: var(--target-size);
+}
+.cycle-report-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.cycle-symptom-dates {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cycle-symptom-dates-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cycle-calendar-card .cal button.is-symptom-match {
+  box-shadow: inset 0 0 0 2px var(--area-cycle);
+  font-weight: var(--weight-bold);
+}
+
+.cycle-quick-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-sm);
+  cursor: pointer;
+}
+.cycle-quick-details[open] {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Ciclo (Etapa 7): previsão em faixa e padrões em frases. */
+.cycle-forecast {
+  display: grid;
+  gap: var(--space-2);
+}
+.main .cycle-forecast .cycle-forecast-title {
+  margin: 0;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+}
+.cycle-forecast-range {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.cycle-forecast-likely {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.cycle-forecast-band {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-half);
+}
+.cycle-forecast-track {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--cyc-period) 28%, transparent);
+}
+.cycle-forecast-track i {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--card, var(--fixed-white));
+  border-radius: 50%;
+  background: var(--cyc-period);
+  transform: translate(-50%, -50%);
+}
+.cycle-forecast-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: max(12px, 0.75rem);
+}
+.cycle-forecast-note {
+  margin: var(--space-1) 0 0;
+}
+.cycle-patterns {
+  display: grid;
+  gap: var(--space-3);
+}
+.cycle-patterns .cycle-patterns-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.cycle-pattern-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cycle-pattern-list li {
+  display: grid;
+  gap: var(--space-half);
+}
+.cycle-pattern-list small {
+  color: var(--muted);
+}
+
+/* Ciclo: avisos com fonte e o que esperar nos próximos dias */
+.cycle-alerts,
+.cycle-ahead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cycle-alerts h2,
+.cycle-ahead h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+}
+.cycle-alerts h2 > .ic {
+  flex: none;
+  color: var(--area-cycle);
+}
+.cycle-alerts.is-doctor h2 > .ic {
+  color: var(--warn);
+}
+.cycle-alert-list,
+.cycle-ahead-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cycle-alert-list > li,
+.cycle-ahead-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 12px);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.cycle-alert-list > li.is-doctor {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+}
+.cycle-alert-list > li.is-note,
+.cycle-ahead-list > li {
+  border-color: color-mix(in srgb, var(--area-cycle) 38%, var(--line));
+}
+.cycle-alert-doctor {
+  font-weight: 600;
+}
+.cycle-ahead-list small {
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.cycle-alerts-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.cycle-alerts-foot > .btn {
+  min-height: var(--target-size);
+}
+.cycle-alerts-foot > .fine,
+.cycle-ahead > .fine {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+/* Fase do ciclo nos dias da semana do Planejar (fica aqui para o Planejar não mudar de arquivo) */
+
+/* Hábitos: ideias para a fase do ciclo de hoje */
+.habit-phase-ideas {
+  display: grid;
+  gap: var(--space-2);
+}
+.habit-phase-ideas h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.habit-phase-ideas > p {
+  margin: 0;
+}
+.habit-phase-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.habit-phase-list > .chip {
+  min-height: var(--target-size);
+  gap: var(--space-2);
+}
+
+/* ---------- Protótipo unificado: Bem-estar (Diário + Ciclo) ---------- */
+.main[data-route="ciclo"] {
+  background: var(--bg) !important;
+  background-image: none !important;
+}
+.bem-head {
+  padding: var(--space-2) 0 20px;
+  text-align: left;
+}
+.bem-kicker {
+  margin-bottom: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+.bem-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.bem-head-row .cycle-discreet-toggle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  color: var(--cacau);
+  cursor: pointer;
+}
+.main[data-route="ciclo"] .bem-head h1 {
+  font: 650 30px/1.05 var(--font-editorial);
+  letter-spacing: -0.02em;
+}
+.bem-seg {
+  border-radius: var(--r-pill);
+  margin-bottom: var(--space-4);
+}
+.bem-seg button {
+  border-radius: var(--r-pill);
+}
+.main[data-route="ciclo"] .seg button.is-active {
+  color: var(--ink);
+}
+.main[data-route="ciclo"] .screen-sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--space-5) var(--space-half) var(--space-3);
+}
+.main[data-route="ciclo"] .screen-sec h2 {
+  font: 650 17px var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.main[data-route="ciclo"] .screen-sec-link {
+  color: var(--cacau);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .main[data-route="ciclo"] .screen-sec-link:hover {
+    text-decoration: underline;
+  }
+}
+/* Diário: compositor e páginas */
+.bem-diary-grid {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (width >= 900px) {
+  .bem-diary-grid {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: var(--space-4);
+  }
+}
+.bem-diary-composer {
+  padding: 20px;
+}
+.bem-mood-chips {
+  margin-bottom: var(--space-4);
+}
+.bem-mood-chips .chip.is-active {
+  background: var(--cacau);
+  color: var(--on-btn);
+}
+.bem-diary-input {
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4) 20px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px var(--font-sans);
+  outline: none;
+  resize: none;
+}
+.bem-diary-input:focus {
+  border-color: var(--cacau);
+}
+.bem-diary-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.bem-diary-locked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+}
+.bem-diary-list,
+.bem-diary-history {
+  padding: var(--space-2) 20px;
+}
+.bem-diary-history {
+  padding: 20px;
+}
+.bem-diary-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bem-diary-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) 0;
+}
+.bem-diary-row + .bem-diary-row {
+  border-top: 1px solid var(--line);
+}
+.bem-diary-row-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.rec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.bem-diary-empty {
+  padding: var(--space-3) 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.bem-diary-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.bem-diary-history-head h2 {
+  font: 650 18px var(--font-editorial);
+  letter-spacing: -0.02em;
+}
+/* Ciclo: grade do Resumo e cartões laterais */
+.bem-resumo-grid {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (width >= 900px) {
+  .bem-resumo-grid {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: var(--space-4);
+  }
+  .bem-resumo-grid > * {
+    align-self: start;
+  }
+}
+.bem-ciclo-insight {
+  margin-bottom: var(--space-4);
+}
+.bem-padrao-card {
+  padding: 20px;
+  margin-bottom: var(--space-4);
+}
+.aj-subhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-half) 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.aj-subhead .bi {
+  color: var(--cacau);
+  font-size: var(--text-base);
+}
+.aj-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.aj-row + .aj-row {
+  border-top: 1px solid var(--line);
+}
+.aj-row-title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.bem-padrao-export {
+  margin-top: var(--space-3);
+  background: var(--surface-soft);
+  box-shadow: none;
+}
+.bem-records-card {
+  padding: var(--space-1) var(--space-4);
+}
+.bem-records-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bem-record-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) 0;
+}
+.bem-record-row + .bem-record-row {
+  border-top: 1px solid var(--line);
+}
+.bem-record-btn {
+  display: grid;
+  gap: var(--space-half);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bem-record-btn .row-title {
+  font-weight: 600;
+}
+.bem-record-detail {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.bem-record-btn .row-sub {
+  font-size: var(--text-meta);
+}
+.bem-records-empty {
+  padding: var(--space-3) 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.cycle-sun-card {
+  padding: 20px;
+}
+.cycle-solid {
+  height: 46px;
+}
+/* Cuidados: respiro abaixo das abas, títulos dentro dos cartões e o mesmo espaço entre blocos. */
+.main[data-route="ciclo"] :is(.bem-resumo-grid, .bem-diary-grid) {
+  margin-top: var(--space-4);
+}
+.main[data-route="ciclo"] :is(.bem-resumo-main, .bem-resumo-side) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.main[data-route="ciclo"] :is(.bem-resumo-main, .bem-resumo-side) > * {
+  margin: 0;
+}
+.main[data-route="ciclo"] :is(.bem-box, .bem-diary-list) > .screen-sec {
+  margin: 0 0 var(--space-3);
+}
+.main[data-route="ciclo"] .bem-records .card {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.main[data-route="ciclo"] .cycle-feel button {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.main[data-route="ciclo"] .cycle-feel button[aria-pressed="true"] {
+  border-color: var(--cyc-period);
+  background: var(--surface);
+  color: var(--ink);
+}
+.main[data-route="ciclo"] .cycle-feel button[aria-pressed="true"] .screen-dot {
+  background: var(--dot);
+}
+/* O número do dia fica no centro do círculo. */
+.main[data-route="ciclo"] .cycle-calendar-card .cal button > span {
+  width: auto;
+  height: auto;
+  min-height: 0;
+}
+
+@media (width >= 900px) {
+  :root .app > .content-head {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-content-head);
+  }
+}
+@media (width >= 900px) {
+  :root .app > .topbar {
+    z-index: var(--z-topbar);
+  }
+}
+.main[data-route="ciclo"] .cycle-ahead {
+  min-height: 0;
+  height: auto;
+  align-self: start;
+}
+.main[data-route="ciclo"] .cycle-calendar-card {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.main[data-route="ciclo"] .cycle-ahead > .fine {
+  height: auto;
+  min-height: 0;
+  padding-block: 0;
+  flex: none;
+}
+/* Consultas e cartela à vista, lado a lado no computador. */
+.cycle-care-grid {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (width >= 900px) {
+  .cycle-care-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.main[data-route="ciclo"] .cycle-care-grid h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+/* Dentro do cartão "Registros recentes" da Visão geral, a lista não vira outro cartão. */
+.main[data-route="ciclo"] .bem-records > .bem-records-card {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Cuidados: campos e botões nunca passam da largura do cartão. */
+.main[data-route="ciclo"] :is(.btn, input, select, textarea) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.main[data-route="ciclo"] :is(.cycle-goal-form, .cycle-goal-form .field) {
+  min-width: 0;
+}
+.main[data-route="ciclo"] .cycle-goal-form .field > :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+/* Seletor do mês: mais respiro entre mês, setas e "Hoje". */
+.cycle-cal-month-row {
+  gap: var(--space-3);
+}
+.cycle-cal-nav {
+  min-width: 36px;
+  min-height: var(--control-sm);
+  padding: var(--space-2) var(--space-3);
+  font-size: 18px;
+  line-height: 1;
+}
+.cycle-today-jump {
+  min-height: 32px;
+  margin-left: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+}
+
+/* Tema: Automático, Claro e Escuro dividem a linha, sem quebrar em duas. */
+.main .seg.appearance-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+.main .seg.appearance-mode-seg > button {
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+@media (width < 900px) {
+  /* Termos, Política e Contato ficam no fim da página: o espaço do menu de baixo vai no rodapé, não no conteúdo. */
+  .app > .app-footer.app-footer-compact {
+    align-self: end;
+  }
+  .app-footer-compact .app-footer-links {
+    padding-top: var(--space-4);
+    column-gap: var(--space-3);
+  }
+}
+/* Menu da conta: itens alinhados e com a mesma altura. */
+.profile-menu-panel .profile-menu-account-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  text-align: left;
+}
+.profile-menu-panel .profile-menu-account-item > span {
+  line-height: 1.2;
+}
+
+.detail-label--flush {
+  margin-top: 0;
+}

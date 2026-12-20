@@ -1,0 +1,76 @@
+/* Menus internos das áreas: todos iguais. Pista redonda com borda; a opção ativa ganha contorno na cor de destaque.
+   Nível 1 (Resumo/Extrato/Contas, Dia/Listas/Ano…): largura toda e alvo de 44 px.
+   Demais (subabas, Tudo/PF/PJ, 3/6/12 meses…): mesma pista, mais baixa. Vence os sublinhados e o cinza antigos. */
+:root .app .main :is(.seg, .tabs) {
+  display: flex;
+  gap: var(--space-1);
+  min-height: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:root .app .main :is(.seg, .tabs)::-webkit-scrollbar {
+  display: none;
+}
+:root .app .main :is(.seg > button, .tabs > .tab) {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: var(--control-sm);
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+:root .app .main :is(.seg > button:is([aria-pressed="true"], .is-active), .tabs > .tab[aria-selected="true"]) {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+:root .app .main :is(
+    .seg:is(.fin-main-seg, .voce-seg, .habit-main-seg),
+    .plan-segs > .seg:not(.plan-subseg),
+    .tabs:is(.finance-sub-tabs, .finance-account-tabs, .habit-tabs)
+  ) {
+  width: 100%;
+}
+:root .app .main :is(
+    .seg:is(.fin-main-seg, .voce-seg, .habit-main-seg),
+    .plan-segs > .seg:not(.plan-subseg)
+  ) > button,
+:root .app .main .tabs:is(.finance-sub-tabs, .finance-account-tabs, .habit-tabs) > .tab {
+  flex: 1 1 auto;
+  min-height: var(--target-size);
+  padding: 0 var(--space-2);
+  overflow: visible;
+}
+@media (width <= 480px) {
+  :root .app .main :is(.seg > button, .tabs > .tab) {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+  }
+}
+@media (width <= 360px) {
+  :root .app .main :is(
+      .seg:is(.fin-main-seg, .voce-seg, .habit-main-seg),
+      .plan-segs > .seg:not(.plan-subseg)
+    ) > button,
+  :root .app .main .tabs:is(.finance-sub-tabs, .finance-account-tabs, .habit-tabs) > .tab {
+    padding-inline: var(--space-1);
+  }
+}
+.app .main .tabs:is(.finance-sub-tabs, .finance-account-tabs) {
+  margin-bottom: var(--space-4);
+}
