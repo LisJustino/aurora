@@ -70,7 +70,7 @@ import {
 // Planejar e Cuidados: uma fileira de abas por área; cada página lida do estado volta a ser ela mesma.
 assert.deepEqual(
   AREA_PAGES.planejar.filter(({ tab }) => !tab).map(({ title }) => title),
-  ["Semana", "Mês", "Listas", "Ano"],
+  ["Semana", "Mês", "Ano", "Listas"],
 );
 for (const [route, pages] of Object.entries(AREA_PAGES)) {
   for (const { id, tab } of pages) {

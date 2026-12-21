@@ -3,8 +3,8 @@
 export const FINANCE_TABS = [
   ['resumo', 'Resumo'],
   ['extrato', 'Extrato'],
-  ['contas', 'Contas'],
   ['orcamento', 'Orçamento'],
+  ['contas', 'Contas'],
 ];
 
 // Página de detalhe: título e a aba de onde ela sai.

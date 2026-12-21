@@ -1640,7 +1640,7 @@
         "tone": "improvement",
         "icon": "check",
         "title": "As mesmas abas em todas as áreas",
-        "description": "Planejar tem Semana, Mês, Listas e Ano. Finanças tem Resumo, Extrato, Contas e Orçamento. Cuidados tem Hábitos, Diário e Ciclo."
+        "description": "Planejar tem Semana, Mês, Ano e Listas. Finanças tem Resumo, Extrato, Orçamento e Contas. Cuidados tem Hábitos, Diário e Ciclo."
       },
       {
         "badge": "Melhoria",
@@ -1662,6 +1662,20 @@
         "icon": "check",
         "title": "Logo em celulares menores",
         "description": "O sol da logo não aparece mais espremido em telas estreitas."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a5",
+    "at": "2026-12-21T20:15:00-03:00",
+    "intro": "Abas em uma ordem mais natural.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Nova ordem das abas",
+        "description": "Em Finanças, Contas agora é a última aba. Em Planejar, Semana, Mês e Ano ficam juntos, e Listas vem no fim."
       }
     ]
   }

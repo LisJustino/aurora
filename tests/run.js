@@ -386,7 +386,7 @@ test('Movimentações financeiras oferece apenas a lista de lançamentos', () =>
   }
 });
 
-test('Planejar tem uma fileira de abas (Semana, Mês, Listas, Ano) e o resto abre em página própria', () => {
+test('Planejar tem uma fileira de abas (Semana, Mês, Ano, Listas) e o resto abre em página própria', () => {
   const renderPlan = (planView) => renderPlanningView({
     S: { tasks: [], settings: { lists: [{ name: 'Livros', color: '#8e7bb8' }], prefs: { annualPlans: {} } } },
     ui: { planView, annualYear: '2026', filters: { f: 'todas', q: '', sort: 'prazo' } },
@@ -399,12 +399,12 @@ test('Planejar tem uma fileira de abas (Semana, Mês, Listas, Ano) e o resto abr
   }).s;
   const tabsOf = (html) => [...html.matchAll(/data-area-tab="([^"]+)"/g)].map((match) => match[1]).join();
   const html = renderPlan('hoje');
-  if (tabsOf(html) !== 'semana,mes,listas,ano'
+  if (tabsOf(html) !== 'semana,mes,ano,listas'
     || !html.includes('<h1>Planejar</h1>')
     || !html.includes('<ul></ul>')
     || html.includes('<select')
     || !['um-dia', 'rotinas', 'revisao'].every((id) => html.includes(`href="/planejar?tela=${id}"`))) {
-    throw new Error('Planejar deve ter Semana, Mês, Listas e Ano, com Um dia, Rotinas e Revisão em links no fim da Semana.');
+    throw new Error('Planejar deve ter Semana, Mês, Ano e Listas, com Um dia, Rotinas e Revisão em links no fim da Semana.');
   }
   // Página de detalhe: título próprio, voltar para a aba de origem e nenhuma fileira de abas.
   const review = renderPlan('historico');

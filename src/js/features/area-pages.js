@@ -6,8 +6,8 @@ const ROUTES = {
   planejar: [
     page('semana', 'Semana', '', { planView: 'hoje' }),
     page('mes', 'Mês', '', { planView: 'mes' }),
-    page('listas', 'Listas', '', { planView: 'listas', listsTab: 'minhas' }),
     page('ano', 'Ano', '', { planView: 'anual' }),
+    page('listas', 'Listas', '', { planView: 'listas', listsTab: 'minhas' }),
     page('um-dia', 'Um dia', 'semana', { planView: 'algum-dia' }),
     page('rotinas', 'Rotinas', 'semana', { planView: 'rotinas' }),
     page('revisao', 'Revisão', 'semana', { planView: 'historico' }),

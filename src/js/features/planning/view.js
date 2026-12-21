@@ -18,7 +18,7 @@ import {
 const pendingLabel = (count) => (count === 0 ? 'Nada pendente' : `${count} ${count === 1 ? 'pendente' : 'pendentes'}`);
 
 // "Um dia" é a lista de coisas sem data; as páginas e abas estão em features/area-pages.js.
-const PLAN_TAB_IDS = ['semana', 'mes', 'listas', 'ano'];
+const PLAN_TAB_IDS = ['semana', 'mes', 'ano', 'listas'];
 const PLAN_VIEW_ALIASES = {
   lista: 'listas',
   dia: 'hoje',

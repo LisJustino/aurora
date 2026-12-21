@@ -96,7 +96,7 @@ for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) 
     const top = async () => Math.round((await page.locator('.area-tabs').boundingBox()).y);
     assert.equal(await page.locator('.area-tab').count(), 4);
     const firstTop = await top();
-    for (const id of ['extrato', 'contas', 'orcamento', 'resumo']) {
+    for (const id of ['extrato', 'orcamento', 'contas', 'resumo']) {
       await tab(id).click();
       await current(id);
       await check(id);
@@ -130,7 +130,7 @@ for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) 
 // Planejar e Cuidados: mesma fileira de abas no mesmo lugar, e cada link do fim da aba abre e volta.
 for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) {
   for (const [route, label, tabs] of [
-    ['planejar', 'Planejar', ['semana', 'mes', 'listas', 'ano']],
+    ['planejar', 'Planejar', ['semana', 'mes', 'ano', 'listas']],
     ['habitos', 'Cuidados', ['habitos', 'diario', 'ciclo']],
   ]) {
     add(`abas e páginas de ${label} abrem e voltam (${device})`, viewport, async (page) => {

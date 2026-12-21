@@ -125,7 +125,7 @@ const {
 } = await import("../src/js/features/finance/pages.js");
 assert.deepEqual(
   FINANCE_TABS.map(([, name]) => name),
-  ["Resumo", "Extrato", "Contas", "Orçamento"],
+  ["Resumo", "Extrato", "Orçamento", "Contas"],
 );
 for (const [id] of FINANCE_TABS) {
   const tabs = financeTabs(id).s;
