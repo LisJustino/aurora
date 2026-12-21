@@ -27,7 +27,7 @@ const PLAN_VIEW_ALIASES = {
   semana: 'mes',
   revisao: 'historico',
 };
-const PLAN_VIEWS = new Set(['hoje', 'mes', 'algum-dia', 'rotinas', 'historico', 'anual', 'listas']);
+const PLAN_VIEWS = new Set(['hoje', 'mes', 'algum-dia', 'rotinas', 'historico', 'anual', 'listas', 'preparar']);
 const normalizePlanView = (value) => PLAN_VIEW_ALIASES[value] || (PLAN_VIEWS.has(value) ? value : 'hoje');
 
 export function renderPlanningView({
@@ -37,6 +37,7 @@ export function renderPlanningView({
   today,
   taskCalendar,
   weeklyReviewView,
+  weekPrepView = null,
   // Os painéis chegam prontos de app/planning.js (dados do dia, listas, anual).
   todayData = null,
   todayPanel = '',
@@ -49,6 +50,8 @@ export function renderPlanningView({
   const todayKey = today();
   const day = ui.planDay || todayKey;
   const planView = normalizePlanView(ui.planView);
+  // Os passos de Preparar a semana ocupam a tela inteira, sem título de área nem abas.
+  if (planView === 'preparar' && weekPrepView) return h`<div id="plan-panel">${weekPrepView()}</div>`;
   const page = areaPageOf('planejar', { ...ui, planView, listsTab: ui.listsTab || 'minhas' });
   const run = (panel) => (typeof panel === 'function' ? panel() : panel);
   const panel =
@@ -252,13 +255,13 @@ export function renderAnnualPlanView({ S, ui, plural, today }) {
             (option) => h`<option
           value="${option}" ${option === year ? raw('selected') : ''}>${option}</option>`,
           )}</select></label></div>
-    <button type="button" class="screen-sec-link annual-switch" data-action="annual-seg"
-      data-v="${annualSeg === 'metas' ? 'exemplos' : 'metas'}">${annualSeg === 'metas' ? 'Ver exemplos' : 'Voltar às metas'}</button>
-    <p class="annual-year-progress row-sub">${
+    <div class="annual-status"><p class="annual-year-progress row-sub">${
       goals.length
         ? h`${goals.length} ${plural(goals.length, 'conquista', 'conquistas')} · ${Math.round((completed / goals.length) * 100)}% do plano`
         : 'Nenhuma conquista ainda. Comece por uma.'
     }</p>
+    <button type="button" class="screen-sec-link annual-switch" data-action="annual-seg"
+      data-v="${annualSeg === 'metas' ? 'exemplos' : 'metas'}">${annualSeg === 'metas' ? 'Ver exemplos' : 'Voltar às metas'}</button></div>
     ${
       annualSeg === 'metas' && goals.length
         ? h`<section class="annual-balance${balance.ended ? ' is-final' : ''}" aria-labelledby="annual-balance-title">

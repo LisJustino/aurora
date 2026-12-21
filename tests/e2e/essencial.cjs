@@ -106,24 +106,57 @@ for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) 
     const details = [
       ['resumo', '[href*="tela=relatorios"]', 'Relatórios e previsão'],
       ['resumo', '[data-action="fin-go"][data-t="gastos"]', 'Gastos do mês'],
-      ['contas', '[data-action="fin-go"][data-t="cartoes"]', 'Cartões'],
+      ['resumo', '[data-action="fin-go"][data-t="cartoes"]', 'Cartões'],
+      ['contas', '[href*="tela=cartoes"]', 'Cartões', 'resumo'],
       ['orcamento', '[href*="tela=limites"]', 'Orçamento e limites'],
       ['orcamento', '[href*="tela=fixos"]', 'Fixos e parcelas'],
       ['orcamento', '[href*="tela=objetivos"]', 'Objetivos'],
     ];
-    for (const [index, [from, link, name]] of details.entries()) {
+    for (const [index, [from, link, name, parent = from]] of details.entries()) {
       await tab(from).click();
       await current(from);
       await page.locator(`.area-page ${link}`).first().click();
       await title(name);
       await check(name);
-      if (index % 2) await page.goBack();
+      const byDevice = index % 2;
+      if (byDevice) await page.goBack();
       else await page.locator('.area-back').click();
-      await current(from);
+      await current(byDevice ? from : parent);
     }
     await tab('resumo').click();
     await page.getByRole('button', { name: 'Definir orçamento' }).click();
     await title('Orçamento e limites');
+  });
+}
+
+// Preparar a semana: o convite só aparece no domingo, nada muda até fechar, e o mais importante vai para Hoje.
+for (const [size, viewport] of [['no celular', PHONE], ['a 320 px', NARROW], ['no computador', DESKTOP]]) {
+  add(`preparar a semana ${size}`, viewport, async (page) => {
+    await page.clock.install({ time: new Date('2026-12-27T10:00:00-03:00') });
+    await openPreview(page, 'inicio');
+    await page.locator('[data-action="week-prep-start"]').click();
+    const step = (n) => page.locator(`.week-prep [data-step="${n}"], .week-prep[data-step="${n}"]`).first().waitFor();
+    const next = () => page.locator('.week-prep-foot .btn').first().click();
+    const fits = async (n) =>
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `passo ${n} rola para o lado`);
+    for (const n of [1, 2, 3]) {
+      await step(n);
+      await fits(n);
+      await next();
+    }
+    await step(4);
+    await fits(4);
+    await page.locator('.week-prep-pick').filter({ hasText: 'Escrever outra' }).click();
+    await next();
+    await page.getByText('Escreva o que mais importa.').first().waitFor();
+    await page.locator('.week-prep-other').fill('Terminar o relatório');
+    await next();
+    await page.locator('.week-prep.is-done').waitFor();
+    await page.locator('[data-action="week-prep-week"]').click();
+    await page.locator('.area-tab[data-area-tab="semana"][aria-current="page"]').waitFor();
+    await goTo(page, 'inicio');
+    await page.getByText('Terminar o relatório').first().waitFor();
+    assert.equal(await page.locator('.week-invite').count(), 0, 'o convite deve sumir depois de fechar a semana');
   });
 }
 
@@ -327,6 +360,12 @@ add('entrar na conta', PHONE, async (page, { allowError }) => {
   await page.locator('#account-password').fill('senha-de-teste');
   await page.locator('.account-form button[type="submit"]').click();
   await page.locator('.main[data-route="inicio"]').getByText('Tarefa da conta').first().waitFor();
+});
+
+add('tarefa em aberto continua no Início à noite', PHONE, async (page) => {
+  await page.clock.install({ time: new Date('2026-12-22T21:00:00-03:00') });
+  await openPreview(page, 'inicio');
+  await page.locator('.main .hoje-main').getByText('Revisar orçamento mensal').first().waitFor();
 });
 
 async function runCase(browser, { name, viewport, run }) {

@@ -97,6 +97,7 @@ export const defaults = () => ({
       sample: false,
       weeklyReviewReminder: false,
       weeklyReflection: null,
+      weekPlan: null,
       trash: [],
     },
   },
@@ -138,6 +139,9 @@ export const ui = {
   // O que entrou agora pela folha do "+" (até 3 frases), para anotar várias coisas seguidas.
   captureAdded: [],
   planView: 'hoje',
+  // Preparar a semana: passo aberto e rascunho das escolhas (só vira mudança ao fechar a semana).
+  prepStep: 1,
+  weekPrep: null,
   planSearchOpen: false,
   reviewKind: 'semana',
   reviewKey: '',

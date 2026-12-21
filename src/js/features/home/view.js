@@ -32,6 +32,8 @@ export function renderHomeView(model, renderers) {
     hours = null,
     dayHabits = [],
     dayDues = [],
+    weekInvite = '',
+    weekFocus = null,
   } = model;
   const { empty, homeFirstSteps, homeHabitCheckins, sampleBanner, calendarEventsList } = renderers;
   const nextTaskInJourney = daySummary.tasks.next;
@@ -150,18 +152,30 @@ export function renderHomeView(model, renderers) {
       ${hero}
     </section>`
       : '';
+  // Quando o mais importante da semana já é o próximo passo, ele não se repete.
+  const showFocus = Boolean(weekFocus) && !(hero && !night && weekFocus.id === nextTaskId);
+  // À noite o cartão do alto fala de amanhã, então a próxima tarefa de hoje fica na lista.
   // Direção A: saudação → um aviso → primeiros passos → arco com o próximo passo → a linha do dia.
   return h`
     <header class="screen-head home-head" aria-labelledby="hi">
       <p class="home-date">${dateLabel}</p>
       <h1 id="hi">${greeting}${name ? h`, <span class="proper-name">${name}</span>` : ''}</h1>
     </header>
+    ${weekInvite}
+    ${
+      showFocus
+        ? h`<section class="hoje-group" aria-labelledby="hoje-foco"><h2 class="hoje-group-title" id="hoje-foco">O mais importante da semana</h2><ul
+      class="card home-rows hoje-rows">${homeTaskRow(weekFocus, overdueIds.has(weekFocus.id), focusDay(weekFocus))}</ul></section>`
+        : ''
+    }
     <div class="hoje-cols"><div class="hoje-side">${sunCard}
     ${primaryBlocks.notices}
     ${sampleBanner()}
     ${homeFirstSteps()}</div>
     <div class="hoje-main">${homeDayLine({
-      tasks: [...overdue, ...dueToday, ...completed].filter((task) => task.id !== nextTaskId),
+      tasks: [...overdue, ...dueToday, ...completed].filter(
+        (task) => (night || task.id !== nextTaskId) && !(showFocus && task.id === weekFocus.id),
+      ),
       overdueIds,
       events: calendarEvents,
       habits: dayHabits,
@@ -329,7 +343,7 @@ function homeHeroNight(tomorrow, daySun) {
     return h`<section class="home-hero" aria-label="Amanhã">
       <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('sun', 16)}</span>
       <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">Nada marcado para amanhã</h3>
-      <p class="home-hero-sub row-sub">Amanhã, primeira coisa, Um dia em branco também é bom.</p></div>
+      <p class="home-hero-sub row-sub">Um dia em branco também é bom.</p></div>
       <a class="home-hero-btn pill-btn primary" href="/planejar">Ver amanhã</a>
     </section>`;
   }
@@ -433,8 +447,11 @@ function homeTaskTime(time) {
 
 // Linha simples do "Hoje" (protótipo): bolinha da área com o ícone da tarefa, título,
 // apoio e o círculo de marcar à direita. Hora entra no apoio, antes do atraso/prioridade.
-function homeTaskRow(task, isOverdue) {
-  const sub = homeTaskSub(task, isOverdue);
+// O mais importante da semana diz o dia, porque aparece em Hoje antes dele.
+const focusDay = (task) =>
+  task.dueDate > today() ? fullDayLabel(task.dueDate, today()).split(', ')[0] || '' : task.dueDate ? '' : 'Sem data';
+function homeTaskRow(task, isOverdue, note = '') {
+  const sub = note || homeTaskSub(task, isOverdue);
   const time = task.done ? '' : homeTaskTime(task.time);
   const support = [time, sub].filter(Boolean).join(', ');
   const tone = task.done ? 'done' : isOverdue || task.priority === 'high' ? 'bad' : 'plan';

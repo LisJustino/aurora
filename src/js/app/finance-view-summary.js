@@ -10,7 +10,7 @@ import { agendaForMonth as buildAgendaForMonth } from '../features/planning/agen
 import { plural } from './core.js';
 import { recList } from './finance-extras.js';
 import { areaEmpty, areaOn, brl, expenseTitle, money } from './shell.js';
-import { accountSession, S, ui } from './state.js';
+import { accountSession, financePanelViews, S, ui } from './state.js';
 import { finMonthRange, finStartDay, thisFinMonth } from './finance-period.js';
 import { financeMonthDays } from '../features/finance/period.js';
 import {
@@ -151,6 +151,7 @@ function finResumoGeral(ym, isCurrent) {
           </div>
         </section>
     </div>
+    ${financePanelViews?.cardsSummary?.() || ''}${financePanelViews?.meiEntry?.() || ''}
     <div class="fin-grid-2">
       <div class="fin-col-main">
         ${finBulkInline()}
@@ -332,7 +333,7 @@ const monthName = (ym) => MESES_L[Number(ym.slice(5, 7)) - 1] || '';
 const dayMonth = (key) => `${Number(key.slice(8, 10))} de ${monthName(key)}`;
 
 // O que o sol de Finanças mostra num mês: o quanto está livre, o gasto e quanto dá por dia.
-function finSunData(month = thisFinMonth()) {
+export function finSunData(month = thisFinMonth()) {
   const now = today();
   const current = thisFinMonth();
   const isCurrent = month === current;
@@ -392,11 +393,8 @@ function finMonthArc(share, over) {
     label: over ? 'Limites do mês ultrapassados' : `${percent}% do mês já usado`,
   })}<span class="fin-month-arc-cap" aria-hidden="true">${over ? 'acima' : `${percent}% usado`}</span></div>`;
 }
-// Fim do Resumo: relatórios e, para quem tem conta do MEI, a página dele.
-const summaryLinks = () =>
-  h`${finPageLink('relatorios', 'Ver relatórios e previsão')}${
-    S.finance.accounts.some((account) => Array.isArray(account.mei)) ? finPageLink('mei', 'Ver MEI') : ''
-  }`;
+// Fim do Resumo: relatórios. Cartões e MEI ficam logo abaixo do mês.
+const summaryLinks = () => finPageLink('relatorios', 'Ver relatórios e previsão');
 // Para onde foi: categorias do mês com a barra do limite (ou da maior categoria, sem limite).
 export function finCategoriesCard(month = thisFinMonth(), links = '') {
   const now = today();

@@ -25,7 +25,7 @@ for (const name of [
 const { S, ui, setFinancePanelViews } = await import("../src/js/app/state.js");
 const { finResumo } = await import("../src/js/app/finance-view-summary.js");
 const { finLanc } = await import("../src/js/app/finance-view-transactions.js");
-const { finCartoes, finContasCartoes } =
+const { finCartoes, finContas, finMeiEntry, finCardsSummary } =
   await import("../src/js/app/finance-view-accounts.js");
 const { finOrcamento, finLimites, finObjetivos, finFixos } =
   await import("../src/js/app/finance-view-planning.js");
@@ -76,8 +76,10 @@ S.finance.tx = [
   },
 ];
 setFinancePanelViews({
-  contas: finContasCartoes,
+  contas: finContas,
   cartoes: finCartoes,
+  cardsSummary: finCardsSummary,
+  meiEntry: finMeiEntry,
   orcamento: finOrcamento,
   limites: finLimites,
   objetivos: finObjetivos,
@@ -152,10 +154,19 @@ for (const mode of ["lista", "calendario"]) {
   ui.finAcc = "b";
   renders(finLanc);
 }
-renders(finContasCartoes);
+renders(finContas);
 renders(finCartoes);
-// Contas mostra os dois grupos de uma vez, cada um com seu total.
-assert.match(finContasCartoes().s, /Saldo em contas[\s\S]*Em aberto nos cartões/);
+// Cartões e MEI aparecem no Resumo e em Contas; a tela completa de Cartões abre a partir deles.
+assert.match(finCardsSummary().s, /data-t="cartoes"[\s\S]*Roxinho/);
+assert.match(monthlySummary, /fin-cards-title/);
+assert.match(finContas().s, /tela=cartoes/);
+assert.match(finContas().s, /Saldo em contas/);
+assert.match(finCartoes().s, /Em aberto nos cartões/);
+assert.equal(finMeiEntry([{ id: "x" }]), "");
+assert.match(finMeiEntry([{ id: "x", pj: true, name: "PJ" }]).s, /Acompanhar o MEI/);
+assert.match(finMeiEntry([{ id: "x", pj: true, mei: [] }]).s, /tela=mei/);
+assert.deepEqual(financeParent("mei"), ["resumo", "Resumo"]);
+assert.deepEqual(financeParent("cartoes"), ["resumo", "Resumo"]);
 assert.match(
   finCartoes().s,
   /cc-face fin-wallet-card" style="--cc-from:/,

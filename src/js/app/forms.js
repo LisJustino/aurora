@@ -1,3 +1,4 @@
+import { finishWeekPrep } from './week-prep.js';
 import { today } from '../utils/dates.js';
 import { ACCOUNT_DELETE_WORD, accountDeletionReason, isAccountDeleteWord } from '../constants/account-deletion.js';
 import { newId } from '../utils/ids.js';
@@ -130,6 +131,14 @@ export const FORMS = {
   'dlg-taskbulk': () => reviewBulkTasks(),
   'dlg-habitbulk': () => reviewBulkHabits(),
   'dlg-txbulk': () => reviewBulkEntry(),
+  'week-prep-finish': (form, data) => {
+    const other = String(data.get('other') || '')
+      .trim()
+      .slice(0, 200);
+    const focus = String(data.get('focus') || '');
+    if (focus === 'outra' && !other) return fieldError('Escreva o que mais importa.', '.week-prep-other');
+    finishWeekPrep(focus, other);
+  },
   'weekly-reflection-custom': (form, data) => {
     const text = String(data.get('text') || '')
       .trim()

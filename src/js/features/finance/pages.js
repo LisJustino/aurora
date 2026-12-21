@@ -11,8 +11,8 @@ export const FINANCE_TABS = [
 const DETAILS = new Map([
   ['gastos', ['Gastos do mês', 'resumo']],
   ['relatorios', ['Relatórios e previsão', 'resumo']],
+  ['cartoes', ['Cartões', 'resumo']],
   ['mei', ['MEI', 'resumo']],
-  ['cartoes', ['Cartões', 'contas']],
   ['limites', ['Orçamento e limites', 'orcamento']],
   ['fixos', ['Fixos e parcelas', 'orcamento']],
   ['objetivos', ['Objetivos', 'orcamento']],

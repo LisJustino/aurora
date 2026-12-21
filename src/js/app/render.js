@@ -604,8 +604,10 @@ function loadFinanceModules() {
           setFinancePrivacyNotice(view.financePrivacyNotice);
           setRenderFinanceView(view.renderFinanceView);
           setFinancePanelViews({
-            contas: accounts.finContasCartoes,
+            contas: accounts.finContas,
             cartoes: accounts.finCartoes,
+            cardsSummary: accounts.finCardsSummary,
+            meiEntry: accounts.finMeiEntry,
             orcamento: planning.finOrcamento,
             limites: planning.finLimites,
             objetivos: planning.finObjetivos,

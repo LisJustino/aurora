@@ -16,10 +16,13 @@ import {
   accBalance,
   netBalance,
   cardInfo,
-  cardDueLabel,
   cardStatements,
+  cardDueLabel,
 } from './finance-view-base.js';
 import { accountChip, finRow } from './finance-view-parts.js';
+import { areaLinks } from '../utils/area-tabs.js';
+import { routePathFor } from '../core/router.js';
+import { financePagePath } from '../features/finance/pages.js';
 import { cardBestDay, cardLimitByMonth } from './finance-tools.js';
 
 // Finanças: aba Contas e cartões
@@ -168,35 +171,64 @@ function cardRow({ card, info }) {
   // Primeira fatura ainda em aberto; o ciclo atual do cartão pode já ser o do mês seguinte.
   const due = cardStatements(card).payable[0]?.dueDate || info.due;
   const dues = due ? `${due < today() ? 'Venceu' : 'Vence'} em ${shortDate(due)}` : 'Cartão de crédito';
+  const used = card.limitCents ? Math.max(0, Math.min(100, Math.round((info.used / card.limitCents) * 100))) : 0;
   return h`<li class="area-sum-line"><button type="button" class="area-sum-row" data-action="fin-go" data-t="cartoes"
-    data-id="${card.id}">${accountChip(card)}<span class="grow">${accountDisplayName(card)}<small>${dues}</small></span><b>${money(info.used)}</b>${icon('chevRight', 16)}</button></li>`;
+    data-id="${card.id}">${accountChip(card)}<span class="grow">${accountDisplayName(card)}<small>${dues}</small>${
+      card.limitCents
+        ? h`<span class="bar" role="img" aria-label="${used}% do limite usado"><span style="width:${used}%"></span></span>`
+        : ''
+    }</span><b>${money(info.used)}</b>${icon('chevRight', 16)}</button></li>`;
 }
-// Aba Contas: contas e cartões juntos, cada grupo com o seu total. A fatura completa abre em Cartões.
-export function finContasCartoes() {
-  const accounts = S.finance.accounts.filter((account) => !isCredit(account));
+// Resumo: os cartões logo abaixo do mês, cada um com o que está em aberto. Tocar abre a tela Cartões.
+export function finCardsSummary() {
   const cards = S.finance.accounts.filter(isCredit).map((card) => ({ card, info: cardInfo(card) }));
-  const balance = netBalance();
+  if (!cards.length) return '';
   const outstanding = cards.reduce((sum, { info }) => sum + info.used, 0);
-  const future = cards.reduce((sum, { info }) => sum + info.futureCommittedCents, 0);
-  return h`<div class="area-sums"><section class="card area-sum" aria-labelledby="fin-accounts-title">
+  return h`<section class="card area-sum fin-cards-sum" aria-labelledby="fin-cards-title">
+      <div class="fin-cards-sum-head"><h2 id="fin-cards-title">Cartões</h2><span class="small muted">${money(outstanding)} em aberto</span></div>
+      <ul>${cards.map(cardRow)}</ul>
+    </section>`;
+}
+// Aba Contas: o saldo de cada conta e o caminho para Cartões.
+export function finContas() {
+  const accounts = S.finance.accounts.filter((account) => !isCredit(account));
+  const balance = netBalance();
+  return h`<section class="card area-sum" aria-labelledby="fin-accounts-title">
       <h2 class="is-label" id="fin-accounts-title">Saldo em contas</h2>
       <b class="area-sum-total ${balance < 0 ? 'neg' : ''}">${money(balance)}</b>
       ${accounts.length ? h`<ul>${accounts.map(accountRow)}</ul>` : ''}
       <button type="button" class="area-sum-action" data-action="acct-new"><span>Nova conta</span>${icon('plus', 16)}</button>
-    </section>
-    <section class="card area-sum" aria-labelledby="fin-cards-title">
-      <h2 class="is-label" id="fin-cards-title">Em aberto nos cartões</h2>
-      <b class="area-sum-total">${money(outstanding)}</b>
-      ${future > 0 ? h`<p class="small muted">Inclui ${money(future)} em parcelas futuras.</p>` : ''}
-      ${cards.length ? h`<ul>${cards.map(cardRow)}</ul>` : ''}
-      <button type="button" class="area-sum-action" data-action="acct-new-card"><span>Novo cartão</span>${icon('plus', 16)}</button>
-    </section></div>`;
+    </section>${areaLinks('Cartões e empresa', [
+      { text: 'Cartões', note: 'Faturas, limites e pagamentos', href: routePathFor(financePagePath('cartoes')) },
+      ...(hasMei(allAccounts()) ? [meiLink()] : []),
+    ])}${hasMei(allAccounts()) ? '' : finMeiEntry()}`;
+}
+// O MEI olha todas as contas, sem o filtro PF/PJ, para nunca sumir.
+const allAccounts = () => S.finance.everyAccount || S.finance.accounts;
+const hasMei = (accounts) => accounts.some((account) => Array.isArray(account.mei));
+const meiLink = () => ({
+  text: 'MEI',
+  note: 'Faturamento, DAS e declaração anual',
+  href: routePathFor(financePagePath('mei')),
+});
+// Atalho do MEI. Quem só marcou a conta como da empresa pode ligar o MEI por aqui.
+export function finMeiEntry(accounts = allAccounts()) {
+  if (hasMei(accounts)) return areaLinks('Empresa', [meiLink()]);
+  const business = accounts.find((account) => account.pj === true);
+  if (!business) return '';
+  return h`<section class="card area-sum area-links" aria-label="Empresa"><button type="button" class="area-sum-row"
+    data-action="acct-edit" data-id="${business.id}"><span class="grow">Acompanhar o MEI<small>Marque “MEI” na conta ${accountDisplayName(business)}</small></span>${icon('chevRight', 16)}</button></section>`;
 }
 export function finCartoes() {
   const cards = S.finance.accounts.filter(isCredit);
   const paymentAccounts = S.finance.accounts.filter((account) => !isCredit(account));
-  return h`<div class="head"><div><h2 class="sr">Cartões de crédito</h2><p
-      class="small muted">Faturas, limites e pagamentos registrados manualmente.</p></div>${
+  const infos = cards.map((card) => cardInfo(card));
+  const outstanding = infos.reduce((sum, info) => sum + info.used, 0);
+  const future = infos.reduce((sum, info) => sum + info.futureCommittedCents, 0);
+  return h`<div class="head fin-cards-head"><div><h2 class="is-label">Em aberto nos cartões</h2><b
+      class="area-sum-total">${money(outstanding)}</b>${
+        future > 0 ? h`<p class="small muted">Inclui ${money(future)} em parcelas futuras.</p>` : ''
+      }</div>${
         cards.length
           ? h`<button
       class="btn sm" data-action="acct-new-card">${icon('plus', 16)}Novo cartão</button>`

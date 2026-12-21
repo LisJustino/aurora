@@ -30,6 +30,7 @@ import { cap } from './shell.js';
 import { plannedTasks, planningViewBundle, S, ui, weekStartDay } from './state.js';
 import { dayModel } from './my-day.js';
 import { reviewView } from './review-period.js';
+import { weekPrepView } from './week-prep.js';
 import { DEFAULT_DURATION, durationLabel, fitSlot, toTime } from '../features/planning/day-blocks.js';
 import {
   CAPTURE_SOMEDAY,
@@ -563,15 +564,22 @@ function listDetail(lists, activeName) {
         <h3 class="list-detail-title"><input class="list-title-input" type="text" value="${activeName}"
           maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Nome da lista"
           data-list-title-input data-name="${activeName}" data-keep-focused></h3>
-        ${list.folder ? h`<span class="list-folder-tag">${icon('folder', 12)}<span>${list.folder}</span></span>` : ''}
+        ${
+          list.folder || items.length
+            ? h`<p class="list-detail-meta">${list.folder ? h`<span class="list-folder-tag">${list.folder}</span>` : ''}${
+                items.length
+                  ? h`<span class="list-progress-count">${doneItems.length} de ${items.length} ${
+                      items.length === 1 ? 'marcado' : 'marcados'
+                    }</span>`
+                  : ''
+              }</p>`
+            : ''
+        }
         ${sharedListsAvailable() ? ownedShareLine(activeName) : ''}
       </div>
       ${
         items.length
-          ? h`<span class="list-progress-count" aria-label="${doneItems.length} de ${items.length} marcados">${
-              doneItems.length
-            }/${items.length}</span>
-            <button type="button" class="btn ghost sm list-copy-btn" data-action="planning-list-copy"
+          ? h`<button type="button" class="btn ghost sm list-copy-btn" data-action="planning-list-copy"
               data-name="${activeName}" aria-label="Copiar lista ${activeName}" title="Copiar para WhatsApp">${icon(
                 'copy',
                 15,
@@ -744,6 +752,7 @@ export function viewPlanejar() {
         calendarEventTaskKey,
       }),
     weeklyReviewView: reviewView,
+    weekPrepView,
     todayData,
     todayPanel: () => planTodayPanelHtml(todayData),
     somedayPanel: () => planSomedayHtml(),

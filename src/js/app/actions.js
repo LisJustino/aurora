@@ -13,6 +13,7 @@ import { HABIT_ACTIONS } from './actions-habits.js';
 import { PLANNING_ACTIONS } from './actions-planning.js';
 import { PLANNING_LIST_ACTIONS } from './actions-planning-lists.js';
 import { MY_DAY_ACTIONS } from './actions-my-day.js';
+import { WEEK_PREP_ACTIONS } from './week-prep.js';
 import { SHARED_LIST_ACTIONS } from './shared-lists.js';
 import { SETTINGS_ACTIONS } from './actions-settings.js';
 import { DATA_ACTIONS } from './actions-data.js';
@@ -101,6 +102,7 @@ export function registerActions() {
     PLANNING_ACTIONS,
     PLANNING_LIST_ACTIONS,
     MY_DAY_ACTIONS,
+    WEEK_PREP_ACTIONS,
     SHARED_LIST_ACTIONS,
     SETTINGS_ACTIONS,
     DATA_ACTIONS,

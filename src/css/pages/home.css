@@ -1613,9 +1613,6 @@
   border: 0;
   background: #f3d3da;
 }
-:root[data-theme="dark"] .app > .main[data-route="inicio"] .home-notice.is-banner {
-  background: #3d242c;
-}
 .app > .main[data-route="inicio"] .home-notice.is-banner .home-notice-text {
   display: grid;
   gap: var(--space-half);

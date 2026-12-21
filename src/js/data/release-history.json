@@ -1678,5 +1678,40 @@
         "description": "Em Finanças, Contas agora é a última aba. Em Planejar, Semana, Mês e Ano ficam juntos, e Listas vem no fim."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221a6",
+    "at": "2026-12-21T20:20:00-03:00",
+    "intro": "Um jeito leve de preparar a semana, e cartões e MEI de volta à vista.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sparkles",
+        "title": "Preparar a semana",
+        "description": "No domingo, o Início convida você a rever a semana, dar destino ao que ficou para trás e escolher o que mais importa. Nada muda até você fechar a semana."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Cartões e MEI no Resumo",
+        "description": "Em Finanças, os cartões aparecem logo abaixo do mês, com o que está em aberto em cada um. O MEI fica em seguida, e os dois também estão em Contas."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Listas, Ano e avisos alinhados",
+        "description": "O nome da lista e os botões ficam na mesma linha, o plano do ano começa na mesma margem e o aviso do Início ficou mais compacto."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Tarefa que sumia à noite",
+        "description": "À noite, a próxima tarefa do dia não aparecia na lista do Início. Agora ela continua lá até você concluir."
+      }
+    ]
   }
 ]

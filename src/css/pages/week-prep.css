@@ -1,0 +1,274 @@
+/* Preparar a semana: convite em Hoje, quatro passos e o fim. Um fundo só, cartões simples e um botão no pé. */
+.app .main .week-invite {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 800px;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--terracota-soft);
+}
+.app .main .week-invite h2 {
+  margin: 0;
+  font: 600 var(--text-xl) / 1.25 var(--font-sans);
+}
+.app .main .week-invite p {
+  margin: 0 0 var(--space-2);
+}
+.app .main[data-route="planejar"] > #plan-panel:has(.week-prep) {
+  max-width: 560px;
+  margin-inline: auto;
+}
+.app .main .week-prep {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 150px);
+}
+.app .main .week-prep-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--target-size);
+}
+.app .main .week-prep-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-size);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 var(--text-md) / 1 var(--font-sans);
+}
+.app .main .week-prep-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+.app .main .week-prep-count .half-sun {
+  width: 40px;
+  min-width: 0;
+  margin: 0;
+}
+.app
+  .main
+  .week-prep
+  :is(.week-prep-count, .week-prep-sun)
+  :is(.half-sun-halo, .half-sun-dot) {
+  display: none;
+}
+.app .main .week-prep-count .half-sun-horizon {
+  display: none;
+}
+.app .main .week-prep h1 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  outline: none;
+}
+.app .main .week-prep-sub {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+.app .main .week-prep .card {
+  margin: 0;
+  padding: var(--space-1) 18px;
+}
+.app .main .week-prep .card.week-prep-card {
+  display: block;
+}
+.app .main .week-prep-suns ul {
+  padding: 0;
+}
+.app .main .week-prep .card + .card {
+  margin-top: var(--space-3);
+}
+.app .main .week-prep .week-prep-suns {
+  padding-block: var(--space-4) var(--space-3);
+}
+.app .main .week-prep ul {
+  gap: 0;
+  margin: 0;
+  list-style: none;
+}
+.app .main .week-prep-line {
+  padding: 15px 0;
+}
+.app
+  .main
+  .week-prep
+  :is(.week-prep-line, .week-prep-day, .week-prep-pick)
+  + * {
+  border-top: 1px solid var(--line);
+}
+.app .main .week-prep :is(.week-prep-line, .week-prep-pick) b {
+  display: block;
+  font-weight: 600;
+}
+.app .main .week-prep :is(.week-prep-line, .week-prep-pick) small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.app .main .week-prep-chips,
+.app .main .week-prep-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: 11px;
+}
+.app .main .week-prep-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--target-size);
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 34%, var(--line));
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 var(--text-md) / 1 var(--font-sans);
+}
+.app .main .week-prep-chip:is([aria-pressed="true"], .is-yes) {
+  border-color: var(--accent);
+  background: var(--terracota-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.app .main .week-prep-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.app .main .week-prep-days .week-prep-chip {
+  padding: 0;
+  font-size: var(--text-sm);
+}
+.app .main .week-prep-note {
+  margin: var(--space-3) 2px 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.app .main .week-prep-hint {
+  margin-bottom: var(--space-3);
+  padding: 15px 18px;
+  border-radius: 22px;
+  background: var(--terracota-soft);
+}
+.app .main .week-prep-hint p {
+  margin: 0;
+}
+.app .main .week-prep-day {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: 11px 0;
+  font-size: var(--text-md);
+}
+.app .main .week-prep-day > b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app .main .week-prep-day > b small,
+.app .main .week-prep-day .is-free {
+  color: var(--muted);
+  font-weight: 400;
+}
+.app .main .week-prep-day p {
+  position: relative;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.app .main .week-prep-day p:not(.is-free) {
+  padding-left: var(--space-4);
+}
+.app .main .week-prep-day p:not(.is-free)::before {
+  position: absolute;
+  top: 0.45em;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--area-plan);
+  content: "";
+}
+.app .main .week-prep-day p.is-money::before {
+  background: var(--area-finances);
+}
+.app .main .week-prep-day p.is-cycle::before {
+  background: var(--area-cycle);
+}
+.app .main .week-prep fieldset {
+  min-width: 0;
+}
+.app .main .week-prep-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target-size);
+  padding: 13px 0;
+  cursor: pointer;
+}
+.app .main .week-prep-pick input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border-color: var(--area-plan);
+  accent-color: var(--btn);
+}
+.app .main .week-prep .week-prep-pick input[type="radio"]:checked {
+  border-color: var(--btn);
+  background: radial-gradient(circle, var(--btn) 0 45%, transparent 50%);
+}
+.app .main .week-prep .week-prep-other {
+  display: none;
+  width: 100%;
+  margin: 0 0 var(--space-4);
+}
+.app .main .week-prep fieldset:has([value="outra"]:checked) .week-prep-other {
+  display: block;
+}
+.app .main .week-prep-foot {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-block: var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.app .main .week-prep.is-done {
+  text-align: center;
+}
+.app .main .week-prep.is-done .card {
+  text-align: left;
+}
+.app .main .week-prep-sun {
+  padding-top: var(--space-9);
+}
+.app .main .week-prep-sun .half-sun {
+  width: 210px;
+  margin: 0 auto;
+}
+.app .main .week-prep-open {
+  margin-bottom: var(--space-3);
+}
+/* Durante os passos a barra de baixo e o "+" saem: só existe um caminho, e o Fechar está no alto. */
+@media (width < 900px) {
+  :root .app:has(.week-prep) > .topbar > :is(.nav, .capture-fab) {
+    display: none;
+  }
+  :root .app > .main[data-route="planejar"]:has(.week-prep) {
+    padding-bottom: 0;
+  }
+  :root .app > .main:has(.week-prep)::after {
+    display: none;
+  }
+  .app .main .week-prep {
+    min-height: calc(100dvh - 80px);
+  }
+}

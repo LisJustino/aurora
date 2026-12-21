@@ -27,7 +27,7 @@ export {
   scheduledInvoicePrincipal,
 } from './finance-view-base.js';
 export { catChip, finRow, FIN_REPORT_TABS } from './finance-view-parts.js';
-export { UPCOMING_WINDOW_DAYS, calendarAgenda, upcomingDueItems } from './finance-view-summary.js';
+export { UPCOMING_WINDOW_DAYS, calendarAgenda, finSunData, upcomingDueItems } from './finance-view-summary.js';
 export { filteredTx, txListHtml } from './finance-view-transactions.js';
 
 // Filtro Tudo / PF / PJ: Resumo, Extrato e Contas desenham com uma cópia filtrada das finanças.
@@ -44,6 +44,7 @@ function scoped(render) {
     S.finance = {
       ...full,
       accounts,
+      everyAccount: full.accounts,
       // Orçamento é pessoal: não entra na visão da empresa.
       budgets: scope === 'pj' ? {} : full.budgets,
       tx: full.tx.filter((tx) => ids.has(tx.accountId) || ids.has(tx.toAccountId)),
@@ -83,10 +84,7 @@ export function viewFinancas() {
       resumo: scoped(finResumo),
       gastos: finGastosPanel,
       extrato: scoped(finLanc),
-      contas: scoped(
-        () => h`<section class="finance-accounts-section"
-        aria-label="Contas e cartões">${financePanelViews?.contas()}</section>`,
-      ),
+      contas: scoped(() => financePanelViews.contas()),
       cartoes: scoped(() => financePanelViews.cartoes()),
       orcamento: () => financePanelViews.orcamento(),
       limites: () => financePanelViews.limites(),

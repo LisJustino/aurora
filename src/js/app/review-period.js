@@ -128,5 +128,9 @@ export function reviewView() {
   return h`<div class="review-kinds" role="group" aria-label="Período da revisão">${REVIEW_KINDS.map(
     ([value, label]) => h`<button type="button" class="chip" data-action="review-kind" data-v="${value}"
       aria-pressed="${String(kind === value)}">${label}</button>`,
-  )}</div>${kind === 'semana' ? weeklyReviewView() : periodView(kind, key)}`;
+  )}</div>${
+    kind === 'semana'
+      ? h`<button type="button" class="btn primary week-prep-open" data-action="week-prep-start">Preparar a semana</button>${weeklyReviewView()}`
+      : periodView(kind, key)
+  }`;
 }

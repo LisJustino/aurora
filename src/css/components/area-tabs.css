@@ -238,3 +238,107 @@
 .app .main .tcal .tc.s u:is(.has-tasks, .dn, .google-event-dot) {
   background: var(--accent);
 }
+/* Cartões: o total em aberto abre a aba, no mesmo estilo do saldo em Contas. */
+.app .main .fin-cards-head h2.is-label {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font: 500 var(--text-sm) / 1.4 var(--font-sans);
+}
+/* Resumo: cartões e MEI entre o mês e os próximos dias. */
+.app .main .fin-cards-sum {
+  margin-top: var(--space-3);
+}
+.fin-cards-sum-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Listas: título, copiar e opções na mesma linha; pasta e contagem logo abaixo, tudo na margem do cartão. */
+.app .main .list-detail .list-detail-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+}
+.app .main .list-detail .list-detail-heading {
+  flex: 1 1 0;
+}
+.app .main .list-detail .list-title-input {
+  padding-inline: 0;
+}
+.app .main .list-detail .list-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.app .main .list-detail :is(.list-folder-tag, .list-progress-count) {
+  display: inline;
+  height: auto;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
+}
+.app .main .list-folder-tag + .list-progress-count::before {
+  content: "·";
+  margin-inline: var(--space-1);
+}
+.app .main .list-detail :is(.list-add, .list-search-field input) {
+  border-radius: var(--r-control, 14px);
+}
+.app .main .list-tile .list-tile-icon,
+.app .main .list-tile .list-tile-count {
+  width: auto;
+  min-width: 0;
+  background: none;
+}
+
+/* Ano: tudo começa na mesma margem, e o cartão tem o canto dos outros. */
+.app .main .annual-planner .annual-sec-head {
+  margin: 0;
+  padding-inline: 0;
+}
+.app .main .annual-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.app .main .annual-status .annual-year-progress {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.app .main .annual-status .annual-switch {
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+}
+.app .main[data-route="planejar"] .annual-planner .annual-intention-form {
+  padding: var(--space-4);
+  border-radius: var(--r-card);
+}
+.app .main .list-detail .list-detail-icon {
+  display: none;
+}
+.app .main .list-detail .list-add textarea::placeholder {
+  white-space: nowrap;
+}
+@media (width < 360px) {
+  .app .main .list-detail .list-detail-meta {
+    display: block;
+  }
+}
+
+/* Em 320 px o meio sol do mês encostava no valor; o percentual continua na barra do Orçamento. */
+@media (width < 360px) {
+  .app .main .fin-sun-card .fin-month-arc {
+    display: none;
+  }
+}

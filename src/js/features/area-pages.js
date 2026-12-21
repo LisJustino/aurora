@@ -11,6 +11,12 @@ const ROUTES = {
     page('um-dia', 'Um dia', 'semana', { planView: 'algum-dia' }),
     page('rotinas', 'Rotinas', 'semana', { planView: 'rotinas' }),
     page('revisao', 'Revisão', 'semana', { planView: 'historico' }),
+    // Preparar a semana: um endereço por passo, para o Voltar do celular ir de passo em passo.
+    page('preparar', 'Preparar a semana', 'semana', { planView: 'preparar', prepStep: 1 }),
+    page('preparar-2', 'Preparar a semana', 'semana', { planView: 'preparar', prepStep: 2 }),
+    page('preparar-3', 'Preparar a semana', 'semana', { planView: 'preparar', prepStep: 3 }),
+    page('preparar-4', 'Preparar a semana', 'semana', { planView: 'preparar', prepStep: 4 }),
+    page('semana-pronta', 'Semana pronta', 'semana', { planView: 'preparar', prepStep: 5 }),
     page('modelos', 'Modelos prontos', 'listas', { planView: 'listas', listsTab: 'modelos' }),
     page('compartilhadas', 'Listas compartilhadas', 'listas', { planView: 'listas', listsTab: 'compartilhadas' }),
   ],
