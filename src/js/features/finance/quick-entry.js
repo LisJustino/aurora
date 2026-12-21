@@ -1,4 +1,5 @@
 import { addDays, pad } from '../../utils/dates.js';
+import { amountWordsToDigits } from './amount-words.js';
 
 const TAG_TOKEN_RE = /(?:^|\s)#([a-zA-ZÀ-ÿ0-9_-]{1,24})(?=\s|$|[.,;!?])/g;
 const STRIP_TAG_RE = /(?:^|\s)#[a-zA-ZÀ-ÿ0-9_-]{1,24}(?=\s|$|[.,;!?])/g;
@@ -134,8 +135,18 @@ function isKnownWholeNumberExpense(raw, knownWords) {
   return knownWords.has(foldWord(words[0]));
 }
 
+const AMOUNT = '\\d[\\d.]*(?:,\\d{1,2})?';
+const REAIS_RE = new RegExp(`(?:^|\\s)${AMOUNT}\\s+(?:reais|real|contos?|pilas?)(?=[\\s.,;!?]|$)`, 'i');
+const TOTAL_IN_PARCELS_RE = new RegExp(`(?:^|\\s)${AMOUNT}\\s+(?:reais\\s+)?em\\s+\\d{1,2}x(?=\\s|$)`, 'i');
+const PARCELS_RE = new RegExp(
+  `(?:^|\\s)(?:em\\s+)?(\\d{1,2})x(?:\\s+de\\s+(?:r\\$\\s*)?(${AMOUNT})(?=\\s|$))?(?:\\s+sem\\s+juros)?(?=\\s|$)`,
+  'i',
+);
+// "juntar 500 reais", "cobrar 50 reais da Ana": ainda vai acontecer, continua tarefa.
+const MONEY_TODO_RE = /^(?:juntar|guardar|pedir|cobrar|sacar|levar|devolver|economizar|pagar|depositar|transferir)\s/i;
+
 export function isLikelyQuickFinanceCapture(input, { knownWords } = {}) {
-  const raw = String(input || '').trim();
+  const raw = amountWordsToDigits(input).trim();
   if (!raw || /(?:^|\s)#compromisso\b/i.test(raw)) return false;
   // 1) Marcador explícito de moeda ("R$ 42", "R$42,50")
   if (/(?:^|\s)r\$\s*\d/i.test(raw)) return true;
@@ -143,7 +154,9 @@ export function isLikelyQuickFinanceCapture(input, { knownWords } = {}) {
   if (/^(?:\+|(?:receita|recebi|entrada|ganhei|despesa|gastei|paguei)\b)/i.test(raw) && /\d/.test(raw)) return true;
   // 3) Valor decimal brasileiro com centavos ("mercado 85,50", "café 12,00"), evitando horários ou datas soltas
   if (/(?:^|\s)\d{1,3}(?:\.\d{3})*,\d{2}(?=\s|$)/.test(raw)) return true;
-  // 4) Número inteiro depois de uma palavra que já foi gasto antes ("uber 25", "mercado 120")
+  // 4) Valor com "reais" ou total parcelado ("almoço 30 reais", "tênis 300 em 3x")
+  if (!MONEY_TODO_RE.test(raw) && (REAIS_RE.test(raw) || TOTAL_IN_PARCELS_RE.test(raw))) return true;
+  // 5) Número inteiro depois de uma palavra que já foi gasto antes ("uber 25", "mercado 120")
   return isKnownWholeNumberExpense(raw, knownWords);
 }
 
@@ -159,7 +172,7 @@ export function parseQuickFinanceEntry(
     defaultInAccountId = '',
   } = {},
 ) {
-  const raw = String(input || '').trim();
+  const raw = amountWordsToDigits(input).trim();
   if (!raw) return { valid: false, empty: true };
 
   const tags = extractFinanceTags(raw);
@@ -168,6 +181,8 @@ export function parseQuickFinanceEntry(
   let paid = null;
   let date = todayIso;
   let installments = 1;
+  let parcelCents = 0;
+  let hadVerb = false;
 
   if (/^\+/.test(text)) {
     kind = 'in';
@@ -175,16 +190,20 @@ export function parseQuickFinanceEntry(
   } else if (/^(?:receita|recebi|entrada|ganhei)\b/i.test(text)) {
     kind = 'in';
     text = text.replace(/^(?:receita|recebi|entrada|ganhei)\b\s*/i, '').trim();
+    hadVerb = true;
   } else if (/^(?:despesa|gastei|paguei|comprei)\b/i.test(text)) {
     kind = 'out';
     text = text.replace(/^(?:despesa|gastei|paguei|comprei)\b\s*/i, '').trim();
+    hadVerb = true;
   }
 
-  const parcelMatch = text.match(/(?:^|\s)(\d{1,2})x(?=\s|$)/i);
+  const parcelMatch = text.match(PARCELS_RE);
   if (parcelMatch) {
     const n = Number(parcelMatch[1]);
     if (n >= 2 && n <= 60) {
       installments = n;
+      // "3x de 100": o valor é de cada parcela.
+      parcelCents = parcelMatch[2] ? parseAmountToken(parcelMatch[2]) || 0 : 0;
       text = text.replace(parcelMatch[0], ' ').replace(/\s+/g, ' ').trim();
     }
   }
@@ -269,7 +288,8 @@ export function parseQuickFinanceEntry(
       break;
     }
   }
-  if (amountIndex < 0) {
+  if (amountIndex < 0 && parcelCents) cents = parcelCents * installments;
+  if (!cents) {
     return {
       valid: false,
       empty: false,
@@ -278,10 +298,16 @@ export function parseQuickFinanceEntry(
   }
   const descTokens = tokens.filter((_, index) => {
     if (index === amountIndex) return false;
+    if (amountIndex >= 0 && index === amountIndex + 1 && /^(?:reais|real|contos?|pilas?)$/i.test(tokens[index]))
+      return false;
     if (index === amountIndex - 1 && /^r\$$/i.test(tokens[index])) return false;
     return true;
   });
-  const cleanDesc = descTokens.join(' ').trim();
+  // "gastei 30 na padaria" fica "padaria".
+  const cleanDesc = descTokens
+    .join(' ')
+    .replace(hadVerb ? /^(?:de|do|da|dos|das|no|na|nos|nas|em|com|ao|pro|pra|para)\s+/i : /^$/, '')
+    .trim();
 
   // Infer income automatically for salary-like words if user didn't force despesa
   if (

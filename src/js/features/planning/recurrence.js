@@ -42,14 +42,17 @@ const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sext
 const B = '(?<![\\p{L}\\p{N}])';
 const E = '(?![\\p{L}\\p{N}])';
 const TIME = '(?:\\s+(?:às?\\s+)?(\\d{1,2})(?:h(\\d{1,2})?|:(\\d{2}))(?![\\p{L}\\p{N}]))?';
+const DAY = '(?:segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)s?(?:-feiras?)?';
+const DAYS_PLURAL = '(?:segundas|terças|tercas|quartas|quintas|sextas|sábados|sabados|domingos)(?:-feiras)?';
+// "toda terça e quinta", "toda segunda, quarta e sexta"
+const MORE = `(?:(?:\\s*,\\s*(?:e\\s+)?|\\s+e\\s+)(?:(?:toda|todo|às|as|aos)\\s+)?${DAY}${E})`;
 const RULES = [
   ['month-day', `${B}todo\\s+dia\\s+(\\d{1,2})${E}`],
   ['day', `${B}(?:todos\\s+os\\s+dias|todo\\s+dia)${E}`],
   ['weekday', `${B}(?:dias\\s+[úu]teis|de\\s+segunda\\s+a\\s+sexta)${E}`],
-  [
-    'week-on',
-    `${B}(?:toda|todo|todas\\s+as|todos\\s+os)\\s+(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)s?(?:-feiras?)?${E}`,
-  ],
+  ['week-on', `${B}(?:toda|todo|todas\\s+as|todos\\s+os)\\s+(${DAY}${E}${MORE}*)`],
+  ['week-on', `${B}(?:(?:às|aos)\\s+(${DAYS_PLURAL}${E}${MORE}*))`],
+  ['week-on', `${B}(${DAYS_PLURAL}${E}${MORE}+)`],
   ['week', `${B}toda\\s+semana${E}`],
   ['month', `${B}todo\\s+m[êe]s${E}`],
   ['year', `${B}todo\\s+ano${E}`],
@@ -79,7 +82,7 @@ function nextWeekday(today, weekday) {
 
 /**
  * Repetir escrevendo: "todo dia 5", "toda segunda", "dias úteis", "todo dia 8h"...
- * Devolve o título sem a expressão, a repetição, o primeiro dia e a hora; ou null quando não há repetição.
+ * Devolve o título sem a expressão, a repetição, o primeiro dia e a hora (e a regra, com vários dias); ou null quando não há repetição.
  */
 export function parseQuickRepeat(input, today) {
   const text = String(input);
@@ -92,15 +95,19 @@ export function parseQuickRepeat(input, today) {
     if (hour !== null && (hour > 23 || minute > 59)) return null;
     let repeat = kind;
     let date = today;
+    let repeatRule = null;
     if (kind === 'month-day') {
       const n = Number(match[1]);
       if (n < 1 || n > 31) return null;
       repeat = 'month';
       date = nextMonthDay(today, n);
     } else if (kind === 'week-on') {
-      const word = match[1].toLocaleLowerCase('pt-BR');
+      const said = match[1].toLocaleLowerCase('pt-BR');
+      const days = [...new Set(WEEKDAY_WORDS.filter(([name]) => said.includes(name)).map(([, day]) => day))];
       repeat = 'week';
-      date = nextWeekday(today, WEEKDAY_WORDS.find(([name]) => name === word)[1]);
+      date = days.map((day) => nextWeekday(today, day)).sort()[0];
+      // Mais de um dia: vira a repetição personalizada que o formulário da tarefa já usa.
+      if (days.length > 1) repeatRule = normalizeRepeatRule({ kind: 'weeks', every: 1, days });
     } else if (kind === 'weekday') {
       const day = pk(today).getDay();
       date = day === 6 ? nextWeekday(today, 1) : day === 0 ? nextWeekday(today, 1) : today;
@@ -110,6 +117,7 @@ export function parseQuickRepeat(input, today) {
       repeat,
       date,
       time: hour === null ? '' : `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+      ...(repeatRule ? { repeatRule } : {}),
     };
   }
   return null;

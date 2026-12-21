@@ -212,8 +212,22 @@ const { financeMonthOf } = await import("../src/js/features/finance/period.js");
 assert.equal(ui.finMonth, financeMonthOf(day, 5));
 ui.finTab = "resumo";
 ui.finResumoTab = "geral";
+// Sem limites e com mais saída do que entrada, o Resumo diz quanto falta; com a entrada, quanto está livre.
+const shortMonth = finResumo().s;
+assert.match(shortMonth, /Faltam para fechar o mês/);
+assert.doesNotMatch(shortMonth, /ivres até/);
+S.finance.tx.push({
+  id: "salary",
+  type: "in",
+  accountId: "b",
+  category: "Salário",
+  cents: 500000,
+  date: day,
+  paid: true,
+});
 const salaryMonth = finResumo().s;
-assert.match(salaryMonth, /ivres até/);
+assert.match(salaryMonth, /Livres até 4 de /);
+assert.doesNotMatch(salaryMonth, /Faltam para fechar o mês/);
 ui.finPlanTab = "limites";
 assert.match(finPlanejamento().s, /Quando o seu mês começa/);
 for (const tab of ["resumo", "projecao", "categorias", "comparar"]) {

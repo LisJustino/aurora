@@ -266,10 +266,11 @@ const flushDirty = () => {
 };
 
 export function registerForms() {
-  registerHomeQuickWater((amount) =>
+  registerHomeQuickWater((amount, options) =>
     recordWaterEntry(
       amount,
       S.habits.find((habit) => isWaterHabit(habit) && habit.status === 'active'),
+      options,
     ),
   );
   document.addEventListener('click', () => setTimeout(flushDirty, 0));

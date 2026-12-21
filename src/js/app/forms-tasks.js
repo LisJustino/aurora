@@ -14,20 +14,16 @@ import {
   parseSimpleListItems,
   simpleListNameKey,
 } from '../features/planning/simple-lists.js';
-import { isLikelyQuickFinanceCapture } from '../features/finance/quick-entry.js';
-import { captureKnownWords } from './capture-words.js';
-import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
-import { parseQuickDate } from '../features/planning/quick-date.js';
-import { parseQuickRepeat, repeatLabel } from '../features/planning/recurrence.js';
+import { mergeCycleLogSymptoms } from '../features/cycle/period.js';
+import { readCapture } from './capture-read.js';
 import { isTime, norm, parseTags } from './core.js';
 import { dlgClose } from './dialogs.js';
 import { homeFirstTaskSlices } from './home.js';
 import { commit, saveSlices, saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { render } from './render.js';
 import { findTask, mkTask, toast } from './samples-backup.js';
-import { areaOn, fieldError } from './shell.js';
+import { fieldError } from './shell.js';
 import { S, ui } from './state.js';
-import { parseQuickPriority } from './forms-parse.js';
 
 let homeQuickFinanceHandler = null;
 export function registerHomeQuickFinance(handler) {
@@ -36,6 +32,81 @@ export function registerHomeQuickFinance(handler) {
 let homeQuickWaterHandler = null;
 export function registerHomeQuickWater(handler) {
   homeQuickWaterHandler = handler;
+}
+
+// Salva um item lido por readCapture e devolve a frase do que entrou; '' quando nada foi salvo.
+// Com onSaved, quem chama recebe o desfazer e mostra um aviso só para tudo.
+function saveCaptureItem(item, { onSaved = null, focusSelector = '' } = {}) {
+  if (item.kind === 'water')
+    return homeQuickWaterHandler?.(item.ml, { onSaved })
+      ? `Água: ${item.ml.toLocaleString('pt-BR')} mL registrados.`
+      : '';
+  // Parecia gasto e não validou: o motivo aparece no aviso, não vira tarefa.
+  if (item.kind === 'finance') return homeQuickFinanceHandler?.(item.text, { focusSelector, onSaved }) || '';
+  const notify = (message, undo) => (onSaved ? onSaved(undo) : toast(message, 'success', undo));
+  if (item.kind === 'cycle') return saveCaptureSymptoms(item, notify);
+  return saveCaptureTask(item, notify);
+}
+
+function saveCaptureSymptoms({ day, selections, note, labels, dateLabel }, notify) {
+  const previous = S.cycleLog[day] ? structuredClone(S.cycleLog[day]) : null;
+  const snapshot = snapshotSlices(['cycleLog']);
+  const log = mergeCycleLogSymptoms(S.cycleLog[day], selections);
+  if (note) log.note = [log.note, note].filter(Boolean).join('\n').slice(0, 500);
+  S.cycleLog[day] = log;
+  if (!saveSlicesWithRollback(['cycleLog'], snapshot, false, 'o registro do Ciclo')) return '';
+  const message = `Ciclo de ${dateLabel}: ${labels.join(', ')}.`;
+  notify(message, () => {
+    if (previous) S.cycleLog[day] = previous;
+    else delete S.cycleLog[day];
+    if (saveSlices('cycleLog')) render();
+  });
+  return message;
+}
+
+function saveCaptureTask(item, notify) {
+  const refuse = (message) => {
+    toast(message, 'info');
+    return '';
+  };
+  if (item.error) return refuse(item.error);
+  if (!item.title) return refuse('Escreva o título da tarefa além da data.');
+  // Compromisso é a etiqueta #compromisso; a prioridade vem do texto: “!” ou “!alta”, “!baixa”.
+  const appointment = item.taskKind === 'appointment';
+  if (appointment && (!item.recognized || !item.time))
+    return refuse('Para registrar um compromisso, informe o dia e a hora, como “amanhã 14h”.');
+  const parsed = parseTags(item.title);
+  const tags = appointment
+    ? ['Compromisso', ...parsed.tags.filter((tag) => norm(tag) !== norm('Compromisso')).slice(0, 11)]
+    : parsed.tags;
+  const slices = homeFirstTaskSlices();
+  const newTask = mkTask({
+    title: parsed.title,
+    // Sem data reconhecida, vai para a caixa de entrada, igual ao lote.
+    dueDate: item.recognized ? item.date : null,
+    priority: item.priority,
+    ...(item.time ? { time: item.time } : {}),
+    ...(tags.length ? { tags } : {}),
+    ...(item.repeatInfo ? { repeat: item.repeatInfo.repeat } : {}),
+    ...(item.repeatInfo?.repeatRule ? { repeatRule: item.repeatInfo.repeatRule } : {}),
+  });
+  S.tasks.push(newTask);
+  if (!saveSlices(...slices)) {
+    render();
+    return '';
+  }
+  let message = 'Tarefa adicionada em Algum dia.';
+  if (item.repeat) message = `Tarefa adicionada: ↻ ${item.repeat}.`;
+  else if (item.recognized) {
+    const deadline = item.date === today() ? 'hoje' : shortDate(item.date);
+    message = `${appointment ? 'Compromisso registrado' : 'Tarefa adicionada'} para ${deadline}${item.time ? ` às ${item.time}` : ''}.`;
+  }
+  // Desfazer tira a tarefa que acabou de entrar.
+  notify(message, () => {
+    S.tasks = S.tasks.filter((task) => task.id !== newTask.id);
+    if (saveSlices('tasks')) render();
+  });
+  return `${message.replace(/\.$/, '')}: ${parsed.title}.`;
 }
 
 export const TASK_FORMS = {
@@ -122,85 +193,34 @@ export const TASK_FORMS = {
       return true;
     };
     const rawTitle = String(d.get('title') || '').trim();
-    // “tarefa:” no começo força uma tarefa, mesmo que o texto pareça gasto ou água.
-    const forceTask = /^tarefa:\s*/i.test(rawTitle);
-    const title = forceTask ? rawTitle.replace(/^tarefa:\s*/i, '') : rawTitle;
-    if (!title) return toast('Escreva uma tarefa.', 'info');
-    const waterMl = !forceTask && areaOn('habits') ? parseQuickWaterCapture(title) : null;
-    if (waterMl && homeQuickWaterHandler?.(waterMl)) {
-      if (!keepCapture(`Água: ${waterMl.toLocaleString('pt-BR')} mL registrados.`))
-        requestAnimationFrame(() => $(inputSelector)?.focus({ preventScroll: true }));
-      return;
-    }
-    if (
-      !forceTask &&
-      areaOn('finances') &&
-      S.finance.accounts.length > 0 &&
-      isLikelyQuickFinanceCapture(title, { knownWords: captureKnownWords() })
-    ) {
-      const savedFinance = homeQuickFinanceHandler?.(title, { focusSelector: inCapture ? '' : inputSelector });
-      if (savedFinance) {
-        keepCapture(savedFinance);
+    const items = readCapture(rawTitle);
+    if (!items.length || (items.length === 1 && items[0].kind === 'task' && !items[0].text))
+      return toast('Escreva uma tarefa.', 'info');
+    if (items.length > 1) {
+      const undos = [];
+      const summaries = [];
+      for (const item of items) {
+        const summary = saveCaptureItem(item, { onSaved: (undo) => undos.unshift(undo) });
+        if (!summary) break;
+        summaries.push(summary);
+      }
+      if (!summaries.length) return;
+      const undoAll = () => undos.forEach((undo) => undo());
+      if (summaries.length < items.length) {
+        // Parou no meio: o texto fica no campo e o aviso diz o que entrou, com desfazer.
+        toast(`Só entrou uma parte: ${summaries.join(' ')} O resto não foi salvo.`, 'info', undoAll);
         return;
       }
-      // Parecia gasto e não validou: o motivo já apareceu no aviso, não vira tarefa.
-      if (homeQuickFinanceHandler) return;
-    }
-    // Prioridade vem do texto: “!” ou “!alta”, “!baixa”. Compromisso é a etiqueta #compromisso.
-    const quick = parseQuickPriority(title);
-    const priority = quick.priority;
-    const kind = /(^|\s)#compromisso\b/i.test(quick.title) ? 'appointment' : 'task';
-    // Repetir escrevendo ("todo dia 5", "toda segunda"): a expressão sai do título e marca o primeiro dia.
-    const repeatInfo = kind === 'task' ? parseQuickRepeat(quick.title, today()) : null;
-    const parsedDate = parseQuickDate(repeatInfo ? repeatInfo.title : quick.title, today());
-    const date =
-      repeatInfo && !parsedDate.recognized && !parsedDate.error
-        ? { ...parsedDate, date: repeatInfo.date, time: repeatInfo.time, recognized: true }
-        : parsedDate;
-    if (date.error) return toast(date.error, 'info');
-    if (!date.title) return toast('Escreva o título da tarefa além da data.', 'info');
-    if (kind === 'appointment' && (!date.recognized || !date.time)) {
-      return toast('Para registrar um compromisso, informe o dia e a hora, como “amanhã 14h”.', 'info');
-    }
-    const parsed = parseTags(date.title);
-    const tags =
-      kind === 'appointment'
-        ? ['Compromisso', ...parsed.tags.filter((tag) => norm(tag) !== norm('Compromisso')).slice(0, 11)]
-        : parsed.tags;
-    const slices = homeFirstTaskSlices();
-    const newTask = mkTask({
-      title: parsed.title,
-      // Sem data reconhecida, vai para a caixa de entrada, igual ao lote.
-      dueDate: date.recognized ? date.date : null,
-      priority,
-      ...(date.time ? { time: date.time } : {}),
-      ...(tags.length ? { tags } : {}),
-      ...(repeatInfo ? { repeat: repeatInfo.repeat } : {}),
-    });
-    S.tasks.push(newTask);
-    const saved = saveSlices(...slices);
-    if (!saved) {
-      render();
+      toast(`${summaries.length} coisas adicionadas.`, 'success', undoAll);
+      if (!keepCapture(summaries.join(' '))) render();
       return;
     }
-    let message;
-    if (repeatInfo) {
-      message = `Tarefa adicionada: ↻ ${repeatLabel(repeatInfo.repeat, date.date)}.`;
-    } else if (!date.recognized) {
-      message = 'Tarefa adicionada em Algum dia.';
-    } else {
-      const deadline = date.date === today() ? 'hoje' : shortDate(date.date);
-      message = `${kind === 'appointment' ? 'Compromisso registrado' : 'Tarefa adicionada'} para ${deadline}${date.time ? ` às ${date.time}` : ''}.`;
-    }
-    // Desfazer tira a tarefa que acabou de entrar.
-    toast(message, 'success', () => {
-      S.tasks = S.tasks.filter((task) => task.id !== newTask.id);
-      if (saveSlices('tasks')) render();
-    });
-    if (!keepCapture(`${message.replace(/\.$/, '')}: ${parsed.title}`)) {
-      render();
-      requestAnimationFrame(() => $(inputSelector)?.focus());
-    }
+    const [item] = items;
+    const summary = saveCaptureItem(item, { focusSelector: inCapture ? '' : inputSelector });
+    if (!summary) return;
+    if (keepCapture(summary) || item.kind === 'finance') return;
+    render();
+    requestAnimationFrame(() => $(inputSelector)?.focus({ preventScroll: true }));
   },
   // Captura "Adicionar num toque" do Hoje: cria a tarefa no dia escolhido, com hora e duração,
   // e mantém o campo pronto para a próxima, com desfazer no aviso.

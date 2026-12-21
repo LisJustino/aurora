@@ -75,6 +75,8 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 
 - 19/12/2026 (sem commit ainda): auditoria do Design System de cores concluída em 5 etapas, todas aprovadas por ela. (1) fundo creme `#fbf8f6`, borda de cartão mais visível, contador de Planejar com contraste. (2) aliases `--terracota`, `--fin`, `--agua`, `--hab` apontando para `--area-*`, sem mudança visual. (3) menu de baixo por área (sol, terracota, dourado, rosa), água `#3f7595`, barras de Dinheiro em `--cat-1..5` com `--bad` vindo do JS. (4) erros todos em `--bad`, letra do avatar legível nas 11 paletas, botão principal com hover e desativado, `--on-fill`, correções de contraste no Ciclo. (5) `--shadow-ink`, bloco de reserva do escuro espelhado e protegido por teste, `--sun-ui`, documentação em "Sistema de cores". Validação final: 85 testes passam, lint, format e build ok; varredura de texto sem falhas em 5 telas, claro e escuro, 390 e 1366 px; Ciclo com 32 telas sem falhas. Continuam abertas (em PENDENCIAS.md): conferir no iPhone, `#a3434e` literal em areas.css, `--on-btn` do alto contraste escuro, `--rosa` × `--area-cycle`, `.unsynced-dot`, banner rosa e cores próprias de landing/conta/carregamento.
 
+- 21/12/2026: o "+" lê a frase com um leitor só (`readCapture`, em app/capture-read.js), usado na prévia e no salvamento. Entende duas coisas na mesma frase, parcelas, valor por extenso, vários dias da semana e sintomas do Ciclo (só com o Ciclo ligado e autorizado). Na dúvida, não separa. O lint barra nomes soltos do navegador, como `focus`. Falta ela conferir no iPhone.
+
 ## Como conferir visual sem login
 
 `npx vite` e abrir `/?preview#inicio` (dados de exemplo).

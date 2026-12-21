@@ -1573,5 +1573,40 @@
         "description": "Tocar no + em Hoje volta a abrir a janela para anotar tarefa, gasto, água ou o Diário."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221a2",
+    "at": "2026-12-21T18:28:00-03:00",
+    "intro": "O + entende melhor o que você escreve.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Duas coisas de uma vez",
+        "description": "Escreva \"mercado 84,50 e dentista quinta 14h\" no + e entram o gasto e a tarefa. A prévia mostra tudo antes de salvar."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Parcelas e valor por extenso",
+        "description": "O + entende \"tênis 300 em 3x\", \"3x de 100\" e \"gastei trinta reais na padaria\"."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Repetir em vários dias",
+        "description": "\"Correr toda terça e quinta\" agora repete nos dois dias."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "check",
+        "title": "Sintomas pelo +",
+        "description": "Com o Ciclo ligado, \"cólica forte hoje\" vai direto para o registro do dia."
+      }
+    ]
   }
 ]
