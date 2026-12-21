@@ -1559,5 +1559,19 @@
         "description": "Os itens ganharam mais espaço, a quantidade não cobre mais o nome e o nome da lista aparece em uma linha própria."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221a1",
+    "at": "2026-12-21T18:17:00-03:00",
+    "intro": "O botão + voltou a abrir na tela Hoje.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Botão + na tela Hoje",
+        "description": "Tocar no + em Hoje volta a abrir a janela para anotar tarefa, gasto, água ou o Diário."
+      }
+    ]
   }
 ]

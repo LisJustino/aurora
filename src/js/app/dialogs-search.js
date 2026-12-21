@@ -330,7 +330,6 @@ function captureScreenActions(route = ui.route) {
     ...(finances ? [expense] : []),
     ...(habits ? [water] : []),
     { label: 'Diário de hoje', icon: 'note', action: 'capture-diary' },
-    focus,
   ];
 }
 
