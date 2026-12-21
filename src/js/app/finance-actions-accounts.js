@@ -1,4 +1,5 @@
 import { accountFormBalance } from '../features/finance/accounts.js';
+import { MEI_CONTROLS } from '../features/finance/insights.js';
 import { ACCOUNT_DELETE_STEPS, accountDeleteDraft, accountDeleteStep } from '../constants/account-deletion.js';
 import { ACTIONS } from './actions.js';
 import { LIST_COLORS } from './core.js';
@@ -22,6 +23,10 @@ export function registerFinanceAccountActions() {
     'account-delete-open': () => {
       if (!accountSession) return toast('Entre na conta que deseja apagar.', 'info');
       dlgOpen('account-delete', accountDeleteDraft());
+    },
+    'account-email-open': () => {
+      if (!accountSession) return toast('Entre na conta para trocar o e-mail.', 'info');
+      dlgOpen('acctemail', {});
     },
     'account-delete-next': () => {
       if (ui.dlg?.type !== 'account-delete' || ui.dlg.d.pending) return;
@@ -114,6 +119,8 @@ export function registerFinanceAccountActions() {
           closing: a.closingDay ? String(a.closingDay) : '',
           due: a.dueDay ? String(a.dueDay) : '',
           pj: a.pj === true,
+          mei: Array.isArray(a.mei),
+          ...Object.fromEntries(MEI_CONTROLS.map(([key]) => [`mei_${key}`, !a.mei || a.mei.includes(key)])),
         });
     },
     'acct-del': () => {

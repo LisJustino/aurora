@@ -16,7 +16,8 @@ import { confirmInDialog } from './dialogs.js';
 import { Persist } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
-import { areaAvailable, areaEmpty } from './shell.js';
+import { areaAvailable, areaEmpty, expenseTitle } from './shell.js';
+import { categoryEntries } from './state-categories.js';
 import {
   accountSession,
   defaults,
@@ -463,4 +464,50 @@ export function relationalDataWipeScope() {
     <li>Registros do Ciclo, pesagens e itens da lixeira.</li>
     <li>Perfil, preferências e configuração de notificações.</li>
   </ul>`;
+}
+
+// Suas categorias (protótipo): as categorias de Finanças e de Tarefas, com o editor de categoria.
+export function categoriesSettings() {
+  const finRows = [
+    ...categoryEntries('out').map((cat) => ({ ...cat, kind: 'out', kindLabel: 'Saída' })),
+    ...categoryEntries('in').map((cat) => ({ ...cat, kind: 'in', kindLabel: 'Entrada' })),
+  ];
+  const groupCounts = new Map();
+  S.tasks.forEach((task) => {
+    if (!task.groupTitle) return;
+    groupCounts.set(task.groupTitle, (groupCounts.get(task.groupTitle) || 0) + 1);
+  });
+  const taskGroups = [...groupCounts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  return h`<section class="card settings-section-card" aria-labelledby="settings-cats-title">
+    <h3 id="settings-cats-title" class="aj-subhead">${icon('menuCashCoin', 16)} Finanças</h3>
+    <ul class="ajustes-cat-list">
+      ${finRows.map(
+        (cat) =>
+          h`<li class="ajustes-cat-row"><span class="dot sm" style="--bg:${cat.color}" aria-hidden="true">${icon(
+            cat.icon || 'tag',
+            14,
+          )}</span><span class="ajustes-cat-name">${cat.kind === 'out' ? expenseTitle(cat.name) : cat.name}</span><span
+            class="ajustes-cat-sub">${cat.kindLabel}${cat.subcategories?.length ? ` · ${cat.subcategories.length} subcategorias` : ''}</span><button
+            type="button" class="ibtn ajustes-cat-edit" data-action="category-edit" data-kind="${cat.kind}"
+            data-name="${cat.name}" aria-label="Personalizar categoria ${cat.name}">${icon('pencil', 15)}</button></li>`,
+      )}
+    </ul>
+    <h3 class="aj-subhead aj-subhead--spaced">${icon('menuListCheck', 16)} Tarefas</h3>
+    <ul class="ajustes-cat-list">
+      ${
+        taskGroups.length
+          ? taskGroups.map(
+              (group) =>
+                h`<li class="ajustes-cat-row"><span class="dot sm" style="--bg:var(--terracota)" aria-hidden="true">${icon(
+                  'list',
+                  14,
+                )}</span><span class="ajustes-cat-name">${group.name}</span><span class="ajustes-cat-sub">${group.count} ${plural(group.count, 'tarefa', 'tarefas')}</span></li>`,
+            )
+          : h`<li class="ajustes-cat-row"><span class="ajustes-cat-sub">Nenhum grupo de tarefas ainda. Grupos aparecem aqui quando você organiza tarefas.</span></li>`
+      }
+    </ul>
+    <p class="aj-note">O Aurora não impõe categorias: esta é a sua lista. Para criar outra, use o “+ Nova” na folha de lançamento ou de tarefa; para ajustar nome, cor ou ícone, toque no lápis.</p>
+  </section>`;
 }

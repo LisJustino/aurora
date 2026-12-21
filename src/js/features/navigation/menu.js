@@ -1,9 +1,9 @@
 export const MENU_ITEMS = [
   { id: 'inicio', label: 'Início', icon: 'fillHome', area: null },
-  { id: 'planejar', label: 'Planejar', icon: 'fillCalendar', area: null },
-  { id: 'financas', label: 'Finanças', icon: 'fillWallet', area: 'finances' },
-  { id: 'habitos', label: 'Hábitos', icon: 'fillLeaf', area: 'habits' },
-  { id: 'ciclo', label: 'Ciclo', icon: 'fillFlower', area: 'cycle' },
+  { id: 'planejar', label: 'Planejar', icon: 'menuListCheck', area: null },
+  { id: 'financas', label: 'Finanças', icon: 'menuCashCoin', area: 'finances' },
+  { id: 'habitos', label: 'Hábitos', icon: 'menuCheckCircle', area: 'habits' },
+  { id: 'ciclo', label: 'Bem-estar', icon: 'menuFlower', area: 'cycle' },
   { id: 'agua', label: 'Água', icon: 'fillDrop', area: 'water' },
 ];
 
@@ -25,7 +25,7 @@ const normalizeMenuId = (value) => {
 export const HIDDEN_MENU_IDS = ['agua'];
 export const FIXED_MENU_IDS = ['inicio', 'planejar'];
 export const DEFAULT_MENU_ORDER = MENU_ITEMS.map(({ id }) => id);
-export const OPTIONAL_MENU_IDS = MENU_ITEMS.filter(({ area }) => area).map(({ id }) => id);
+const OPTIONAL_MENU_IDS = MENU_ITEMS.filter(({ area }) => area).map(({ id }) => id);
 export const DEFAULT_VISIBLE_MENU_ITEMS = [...OPTIONAL_MENU_IDS];
 
 export function defaultMenuPreferences() {
@@ -75,7 +75,8 @@ export function isValidMenuOrder(value) {
   if (!Array.isArray(value) || new Set(value).size !== value.length || !value.every((id) => typeof id === 'string'))
     return false;
   const recognizedIds = new Set(value.map((id) => normalizeMenuId(id)).filter((id) => menuIds.has(id)));
-  return recognizedIds.size === MENU_ITEMS.length && DEFAULT_MENU_ORDER.every((id) => recognizedIds.has(id));
+  // Ordens guardadas antes de um item novo existir seguem válidas: a normalização o acrescenta no fim.
+  return recognizedIds.size >= FIXED_MENU_IDS.length && FIXED_MENU_IDS.every((id) => recognizedIds.has(id));
 }
 
 export function normalizeVisibleMenuItems(value) {

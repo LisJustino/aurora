@@ -48,3 +48,5 @@ docs/
 *.mdx
 !README.md
 !SECURITY.md
+!NOTAS.md
+!PENDENCIAS.md

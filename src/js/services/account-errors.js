@@ -55,14 +55,6 @@ export function authCallbackErrorMessage(locationLike) {
   return 'Não foi possível concluir o link de acesso. Ele pode ter expirado ou já ter sido usado. Volte para entrar ou solicite novas instruções.';
 }
 
-export class AccountConflictError extends Error {
-  constructor(slice) {
-    super(`A fatia ${slice} foi atualizada em outro dispositivo.`);
-    this.name = 'AccountConflictError';
-    this.slice = slice;
-  }
-}
-
 export function genericAuthError() {
   return 'Não foi possível concluir a solicitação. Confira os dados e tente novamente.';
 }

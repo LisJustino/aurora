@@ -1,0 +1,85 @@
+/* Cor viva em toda a área logada: sol, ícones, círculos de marcar e ação principal. */
+:root {
+  --brand-sun: #f26a3d;
+  --brand-rays: #ffc97a;
+  --sun-knob: #ffb02e;
+}
+:root[data-theme="dark"] {
+  --brand-sun: #ff8a55;
+}
+.app .main .sun-meter .day-arc .day-arc-knob {
+  fill: var(--sun-knob);
+}
+.app .main .dot,
+.app .main ul.hoje-rows > li.home-row .home-row-dot {
+  width: 36px;
+  height: 36px;
+}
+.app .main .dot .bi {
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-2xl);
+}
+.app .main .hoje-rows .check-circle:not(.is-done)::before,
+.app .main .task .chk.check-circle:not(.is-done)::before {
+  border: 2.5px solid var(--c, var(--brand-sun));
+}
+.app .main .hoje-rows .check-circle.is-done::before,
+.app .main .task .chk.check-circle.is-done::before {
+  border-color: var(--state-done);
+  background: var(--state-done);
+}
+.app .main .hoje-rows .hoje-water {
+  border: 2px solid var(--area-water);
+  color: var(--water-ink);
+}
+:root[data-theme="dark"] .app .main .hoje-rows .hoje-water {
+  color: var(--water-ink);
+}
+/* Ícones das linhas grandes (o tamanho vem em style no HTML). */
+.app .main :is(.dot, .habit-line-icon) .bi {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: var(--text-2xl) !important;
+}
+/* Cada área com sua cor no menu. */
+.app .nav-item[href$="inicio"] .bi { color: var(--sun-ui); }
+.app .nav-item[href$="planejar"] .bi { color: var(--area-plan); }
+.app .nav-item[href$="financas"] .bi { color: var(--area-finances); }
+.app .nav-item[href$="habitos"] .bi { color: var(--area-cycle); }
+/* Dinheiro: uma cor por categoria (--cat-*). Acima do limite a barra leva --bad em style inline. */
+.app .main .fin-cat-bars li:nth-child(5n + 1) .bar-fill { background: var(--cat-1); }
+.app .main .fin-cat-bars li:nth-child(5n + 2) .bar-fill { background: var(--cat-2); }
+.app .main .fin-cat-bars li:nth-child(5n + 3) .bar-fill { background: var(--cat-3); }
+.app .main .fin-cat-bars li:nth-child(5n + 4) .bar-fill { background: var(--cat-4); }
+.app .main .fin-cat-bars li:nth-child(5n) .bar-fill { background: var(--cat-5); }
+/* Plano anual: uma ação discreta no lugar da segunda fileira de abas. */
+.app .main .annual-switch {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: var(--target-size);
+}
+/* Trimestres em lista: uma linha cada enquanto estão vazios. */
+.app .main .annual-roadmap {
+  grid-template-columns: 1fr !important;
+}
+.app .main .annual-quarter:has(.annual-quarter-add):not(:has(.annual-goal-list)) {
+  display: flex !important;
+  flex-direction: row !important;
+  min-height: 0 !important;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  box-shadow: none;
+}
+.app .main .annual-quarter:has(.annual-quarter-add):not(:has(.annual-goal-list)) .annual-quarter-heading {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.app .main .annual-quarter-add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+}

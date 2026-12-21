@@ -1,9 +1,10 @@
-// Ações do "Meu dia" (as 3 do dia, dia em blocos, rotinas) e dos botões de agenda do formulário da tarefa.
-import { addDays, today } from '../utils/dates.js';
+// Ações do "Meu dia" (foco único do Hoje + timer, rotinas) e dos botões de agenda do formulário da tarefa.
+import { today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { downloadFile } from '../utils/download.js';
-import { DEFAULT_DURATION, fitSlot, normalizeDuration, toMinutes, toTime } from '../features/planning/day-blocks.js';
-import { normalizeDayFocus, toggleFocus } from '../features/planning/day-focus.js';
+import { shareCardBlob, shareCardModel } from '../features/planning/share-card.js';
+import { toMinutes } from '../features/planning/day-blocks.js';
+import { setSingleFocus } from '../features/planning/day-focus.js';
 import {
   normalizeRoutineLog,
   normalizeRoutines,
@@ -12,20 +13,20 @@ import {
   ROUTINE_TEMPLATES,
   toggleRoutineStep,
 } from '../features/planning/routines.js';
-import { googleCalendarTemplateUrl, outsideAppUrl, taskIcs } from '../features/planning/calendar-link.js';
-import { pushEnvironment } from '../services/task-reminders.js';
+import {
+  deviceEnvironment,
+  googleCalendarTemplateUrl,
+  outsideAppUrl,
+  taskIcs,
+} from '../features/planning/calendar-link.js';
 import { shiftPeriod } from '../features/planning/period-review.js';
 import { defaultReviewKey, REVIEW_KINDS } from './review-period.js';
 import { dlgClose, dlgOpen, requestActionConfirmation } from './dialogs.js';
-import { dayModel } from './my-day.js';
 import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { render } from './render.js';
 import { findTask, toast } from './samples-backup.js';
 import { vibrateFeedback } from './shell.js';
 import { S, ui } from './state.js';
-import { moveTasksToTomorrow } from './actions-planning.js';
-import { rescheduleTask } from './task-reschedule.js';
-import { disableTaskPush } from './task-reminders.js';
 
 const prefs = () => S.settings.prefs;
 function savePrefs(change, label) {
@@ -36,31 +37,6 @@ function savePrefs(change, label) {
     return false;
   }
   render();
-  return true;
-}
-
-// Coloca a tarefa num horário de hoje, com "Desfazer".
-export function placeTask(id, minutes) {
-  const task = findTask(id);
-  if (!task || task.done) return false;
-  const previous = { dueDate: task.dueDate, time: task.time };
-  const day = today();
-  const snapshot = snapshotSlices(['tasks']);
-  task.dueDate = day;
-  task.time = toTime(minutes);
-  ui.blockPick = '';
-  if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'o horário da tarefa')) return false;
-  vibrateFeedback('light');
-  toast(`“${task.title}” ficou para as ${task.time}.`, 'action', () => {
-    const current = findTask(id);
-    if (!current || current.time !== toTime(minutes)) return;
-    const undo = snapshotSlices(['tasks']);
-    if (previous.dueDate) current.dueDate = previous.dueDate;
-    else delete current.dueDate;
-    if (previous.time) current.time = previous.time;
-    else delete current.time;
-    saveSlicesWithRollback(['tasks'], undo, true, 'a volta do horário da tarefa');
-  });
   return true;
 }
 
@@ -75,6 +51,29 @@ function routineDraft(routine) {
 }
 
 export const MY_DAY_ACTIONS = {
+  // Imagem do resumo do mês/ano: compartilha pelo celular ou baixa o arquivo.
+  'review-share': async (el) => {
+    let model;
+    try {
+      model = shareCardModel(JSON.parse(el.dataset.card || '{}'));
+    } catch {
+      return;
+    }
+    if (!model.rows.length) return;
+    const blob = await shareCardBlob(model);
+    if (!blob) return toast('Não deu para gerar a imagem agora.', 'info');
+    const file = new File([blob], 'resumo-aurora.png', { type: 'image/png' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Meu resumo no Aurora' });
+        return;
+      }
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+    }
+    downloadFile('resumo-aurora.png', blob, 'image/png');
+    toast('Imagem salva.');
+  },
   'review-kind': (el) => {
     if (!REVIEW_KINDS.some(([value]) => value === el.dataset.v)) return;
     ui.reviewKind = el.dataset.v;
@@ -89,100 +88,23 @@ export const MY_DAY_ACTIONS = {
     ui.reviewKey = next;
     render();
   },
-  'day-focus-toggle': (el) => {
-    const day = today();
-    const { focus, full } = toggleFocus(prefs().dayFocus, day, el.dataset.id);
-    if (full) {
-      toast('Já tem 3 escolhidas. Desmarque uma para trocar.', 'info');
-      return;
-    }
-    savePrefs((p) => {
-      p.dayFocus = focus;
-    }, 'as 3 do dia');
-  },
-  'day-focus-done': () => {
-    ui.focusPicking = false;
+  // Foco único do dia: abre o seletor com os candidatos do dia.
+  'plan-focus-pick': () => {
+    ui.planFocusPicking = !ui.planFocusPicking;
     render();
+    if (ui.planFocusPicking)
+      requestAnimationFrame(() => document.querySelector('.plan-focus-pick')?.focus({ preventScroll: true }));
   },
-  'day-focus-edit': () => {
-    ui.focusPicking = true;
-    render();
-  },
-  'day-focus-close': () => {
-    const day = today();
-    savePrefs((p) => {
-      const all = normalizeDayFocus(p.dayFocus);
-      all[day] = { ...(all[day] || { ids: [] }), closed: true };
-      p.dayFocus = all;
-    }, 'o fechamento do dia');
-    vibrateFeedback('success');
-    toast('Dia fechado. Bom descanso.', 'success');
-  },
-  'day-focus-reopen': () => {
-    const day = today();
-    savePrefs((p) => {
-      const all = normalizeDayFocus(p.dayFocus);
-      if (all[day]) delete all[day].closed;
-      p.dayFocus = all;
-    }, 'a reabertura do dia');
-  },
-  'day-focus-defer': (el) => {
-    rescheduleTask(el.dataset.id, addDays(today(), 1), 'Tarefa passada para amanhã.');
-    render();
-  },
-  'day-focus-defer-all': () => {
-    const day = today();
-    moveTasksToTomorrow(
-      S.tasks.filter(
-        (task) =>
-          !task.done &&
-          task.dueDate &&
-          task.dueDate <= day &&
-          !String(task.groupId || '').startsWith('google-calendar:') &&
-          !(typeof task.list === 'string' && task.list.trim()),
-      ),
-    );
-    render();
-  },
-  'day-block-pick': (el) => {
-    ui.blockPick = ui.blockPick === el.dataset.id ? '' : el.dataset.id;
-    render();
-  },
-  'day-block-place': (el) => {
-    const task = findTask(ui.blockPick);
-    if (!task) return;
-    const start = Number(el.dataset.start);
-    const end = Number(el.dataset.end);
-    const need = normalizeDuration(task.duration) || DEFAULT_DURATION;
-    const begin = Math.ceil(start / 5) * 5;
-    if (placeTask(task.id, begin) && end - begin < need)
-      toast('A tarefa passa do horário livre. Confira o que vem depois.', 'info');
-  },
-  'day-block-fit': (el) => {
+  // Grava o foco único do dia. Trocar o foco zera o timer livre (era do foco antigo).
+  'plan-focus-set': (el) => {
+    const day = ui.planDay || today();
     const task = findTask(el.dataset.id);
     if (!task) return;
-    const begin = fitSlot(dayModel().slots, task.duration);
-    if (begin === null) {
-      toast('Não sobrou um horário livre que caiba essa tarefa hoje.', 'info');
-      return;
-    }
-    placeTask(task.id, begin);
-  },
-  'day-block-unplace': (el) => {
-    const task = findTask(el.dataset.id);
-    if (!task?.time) return;
-    const previous = task.time;
-    const snapshot = snapshotSlices(['tasks']);
-    delete task.time;
-    delete task.remind;
-    if (!saveSlicesWithRollback(['tasks'], snapshot, true, 'o horário da tarefa')) return;
-    toast(`“${task.title}” saiu do horário.`, 'action', () => {
-      const current = findTask(task.id);
-      if (!current || current.time) return;
-      const undo = snapshotSlices(['tasks']);
-      current.time = previous;
-      saveSlicesWithRollback(['tasks'], undo, true, 'a volta do horário da tarefa');
-    });
+    ui.planFocusPicking = false;
+    savePrefs((p) => {
+      p.dayFocus = setSingleFocus(p.dayFocus, day, task.id).focus;
+    }, 'o foco de hoje');
+    toast(`Foco de hoje: “${task.title}”.`, 'success');
   },
   'routine-step': (el) => {
     const routine = normalizeRoutines(prefs().routines).find((item) => item.id === el.dataset.routine);
@@ -244,7 +166,6 @@ export const MY_DAY_ACTIONS = {
     const url = googleCalendarTemplateUrl(task, Intl.DateTimeFormat().resolvedOptions().timeZone);
     openOutsideApp(url);
   },
-  'task-push-off': () => disableTaskPush(),
   'task-ics': () => {
     const d = ui.dlg?.d;
     const task = d?.id ? findTask(d.id) : null;
@@ -262,7 +183,7 @@ export const MY_DAY_ACTIONS = {
 // Abre um link fora do Aurora. No app instalado no iPhone vai para o Safari (ver outsideAppUrl); se o iPhone não
 // souber abrir assim (iOS antigo), o Aurora continua na tela e, depois de um instante, abre do jeito de sempre.
 function openOutsideApp(url) {
-  const target = outsideAppUrl(url, pushEnvironment());
+  const target = outsideAppUrl(url, deviceEnvironment());
   if (target === url) {
     window.open(url, '_blank', 'noopener,noreferrer');
     return;

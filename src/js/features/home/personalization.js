@@ -1,23 +1,23 @@
 import { PALETTES } from '../appearance/palettes.js';
 
 export const HOME_BLOCKS = [
-  ['quick', 'Adicionar tarefa', 'Campo rápido para registrar o próximo passo.'],
   ['needs', 'Precisa de você hoje', 'Contas, fatura, pílula, consulta e atrasadas, do mais urgente ao menos.'],
   ['notices', 'Avisos', 'Um aviso por vez: orçamento, cópia dos dados e novidades.'],
   ['areas', 'Sóis das áreas', 'Hábitos, água, finanças e ciclo de hoje.'],
   ['timeline', 'Seu dia em horas', 'Compromissos e tarefas com hora e os horários livres.'],
-  ['log', 'Registrar com um toque', 'Água, humor, sintoma e gasto sem abrir cada área.'],
+  ['log', 'Registrar com um toque', 'Sintoma, gasto e humor sem abrir cada área.'],
   ['today', 'Hoje', 'Tarefas atrasadas, de hoje e concluídas.'],
   ['habits', 'Hábitos de hoje', 'Marcar os hábitos do dia.'],
   ['summary', 'Resumo do dia', 'Aparece só quando Hoje está escondido.'],
   ['diary', 'Diário de hoje', 'Uma página para escrever sobre o dia.'],
 ];
 // Blocos que chegaram depois: visíveis em arranjos salvos antes deles. O que precisa de você, avisos,
-// sóis, o dia em horas e o registro rápido entram logo abaixo do sol; o diário entra no fim.
+// o dia em horas e o registro rápido entram logo abaixo do sol; o diário entra no fim. Os sóis das
+// áreas ficam fixos logo abaixo do próximo passo e não entram na ordem do painel.
 const LATER_BLOCKS = ['needs', 'notices', 'areas', 'timeline', 'log'];
 const LATER_END_BLOCKS = ['diary'];
 
-export const HOME_SHORTCUTS = [
+const HOME_SHORTCUTS = [
   {
     id: 'task',
     label: 'Nova tarefa',
@@ -53,13 +53,13 @@ export const HOME_MODES = Object.freeze({
   focus: Object.freeze({
     label: 'Essencial',
     description: 'Tarefa rápida e plano do dia.',
-    layout: Object.freeze({ order: ['quick', 'today', 'summary', 'habits'], visible: ['quick', 'today'] }),
+    layout: Object.freeze({ order: ['today', 'summary', 'habits'], visible: ['today'] }),
     shortcuts: ['task'],
   }),
   routine: Object.freeze({
     label: 'Rotina',
     description: 'Hábitos e plano do dia.',
-    layout: Object.freeze({ order: ['habits', 'today', 'summary', 'quick'], visible: ['habits', 'today', 'summary'] }),
+    layout: Object.freeze({ order: ['habits', 'today', 'summary'], visible: ['habits', 'today', 'summary'] }),
     shortcuts: ['task', 'habit', 'finance'],
   }),
 });
@@ -74,8 +74,8 @@ export const HOME_AREA_COLORS = Object.freeze([
 
 export const HOME_MESSAGE_MAX_LENGTH = 120;
 export const HOME_BLOCK_IDS = HOME_BLOCKS.map(([id]) => id);
-export const HOME_SHORTCUT_IDS = HOME_SHORTCUTS.map(({ id }) => id);
-export const HOME_AREA_COLOR_IDS = HOME_AREA_COLORS.map(({ id }) => id);
+const HOME_SHORTCUT_IDS = HOME_SHORTCUTS.map(({ id }) => id);
+const HOME_AREA_COLOR_IDS = HOME_AREA_COLORS.map(({ id }) => id);
 
 export function homeFirstStepsProgress(value = {}) {
   const { theme, tasks, habits } = value && typeof value === 'object' ? value : {};
@@ -93,8 +93,8 @@ export function defaultHomeLayout() {
 export function normalizeHomeLayout(value) {
   const layout = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   const order = Array.isArray(layout.order) ? layout.order.filter((id) => HOME_BLOCK_IDS.includes(id)) : [];
-  const known = [...new Set(order.filter((id) => id !== 'quick'))];
-  const missing = HOME_BLOCK_IDS.filter((id) => id !== 'quick' && !known.includes(id));
+  const known = [...new Set(order)];
+  const missing = HOME_BLOCK_IDS.filter((id) => !known.includes(id));
   const arrivedLater = missing.filter((id) => LATER_BLOCKS.includes(id));
   const arrivedAtEnd = missing.filter((id) => LATER_END_BLOCKS.includes(id));
   const visible = Array.isArray(layout.visible)
@@ -106,7 +106,6 @@ export function normalizeHomeLayout(value) {
     : HOME_BLOCK_IDS;
   return {
     order: [
-      'quick',
       ...arrivedLater,
       ...known,
       ...missing.filter((id) => !LATER_BLOCKS.includes(id) && !LATER_END_BLOCKS.includes(id)),

@@ -41,7 +41,7 @@ for (const [from, to] of Object.entries(redirectTargets)) {
   assert.ok(rules.some(([ruleFrom, ruleTo, status]) => ruleFrom === from && ruleTo === to && status === '301'),
     `${from}: rota legada deve redirecionar 301 para ${to}.`);
 }
-for (const route of ['/privacy', '/terms']) {
+for (const route of ['/privacy', '/terms', '/guia-mei', '/guia-rotina']) {
   assert.ok(!rules.some(([from]) => from === route),
     `${route}: a rota limpa de documento não deve redirecionar para o arquivo .html.`);
   assert.ok(rules.some(([from, to, status]) => from === `${route}/` && to === route && status === '301'),

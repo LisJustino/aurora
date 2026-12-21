@@ -1,9 +1,14 @@
+import { dk } from '../../utils/dates.js';
 import { say } from '../../utils/voice.js';
 // Regras do topo do Início: o sol do dia, a fila de avisos e os sóis pequenos das áreas.
 // Funções puras: recebem números já calculados e devolvem textos e listas, sem tocar no estado.
 
 const plural = (count, one, many) => (count === 1 ? one : many);
 const count = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+
+// Versão do cartão Primeiros passos: a dispensa vale só para esta leva de passos.
+// Se a lista mudar (versão nova), o cartão volta a aparecer uma vez.
+export const FIRST_STEPS_VERSION = 3;
 
 /**
  * O sol grande soma tarefas e hábitos de hoje. Água e Finanças ficam nos sóis pequenos.
@@ -42,14 +47,6 @@ export function homeDaySun({ tasks = {}, habits = null } = {}) {
       ? `Hoje: ${total} de ${total} feitos. Dia completo.`
       : `Hoje: ${done} de ${total} feitos (${parts.join(' e ')}). ${left === 1 ? 'Falta 1' : `Faltam ${left}`}.`,
   };
-}
-
-// As pétalas caem só quando o último item do dia é fechado com o Início aberto,
-// não a cada nova renderização nem ao abrir um dia que já estava completo.
-export function shouldCelebrateDay(previous, current) {
-  return Boolean(
-    current?.complete && previous && previous.day === current.day && previous.complete === false && current.total > 0,
-  );
 }
 
 // Ordem da fila: vence hoje > atrasadas > dinheiro > resto; novidades sempre por último.
@@ -192,6 +189,8 @@ export function homeNotices({
       rank: NOTICE_RANK.release,
       tone: 'info',
       icon: 'sparkles',
+      banner: true,
+      title: 'Novidades no Aurora',
       text:
         releaseCount > 1
           ? `O Aurora tem ${releaseCount} novidades desde a sua última visita.`
@@ -207,96 +206,110 @@ export function homeNotices({
     .map(({ order, ...notice }) => notice);
 }
 
-const liters = (ml) =>
-  `${(Math.round((count(ml) / 1000) * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`;
-
 /**
- * Sóis pequenos das áreas ligadas, na ordem Hábitos, Água, Finanças, Ciclo.
- * Cada um traz a fração do arco, o texto do centro e a frase para leitor de tela.
+ * Mini-sóis das áreas, na ordem do protótipo: Planejar, Hábitos, Finanças, Bem-estar.
+ * Cada cartão traz a fração do mini-arco, o valor grande e a frase para leitor de tela.
+ * A água não aparece (o protótipo não a tem); ela continua no Hábitos.
  */
-export function homeAreaSuns({ habits = null, water = null, finance = null, cycle = null } = {}) {
-  const suns = [];
+export function homeAreaSuns({ tasks = null, habits = null, finance = null, cycle = null } = {}) {
+  const rows = [];
+  if (tasks && count(tasks.total)) {
+    const done = Math.min(count(tasks.done), count(tasks.total));
+    rows.push({
+      id: 'plan',
+      href: '/planejar',
+      name: 'Planejar',
+      sub: 'feitas hoje',
+      value: done,
+      total: count(tasks.total),
+      big: `${done} de ${count(tasks.total)}`,
+      color: '#c9735d',
+      track: 'rgba(201,115,93,.3)',
+      label: `Planejar: ${done} de ${count(tasks.total)} tarefas feitas hoje.`,
+    });
+  }
   if (habits && count(habits.total)) {
     const done = Math.min(count(habits.done), count(habits.total));
-    suns.push({
+    rows.push({
       id: 'habits',
       href: '/habitos',
       name: 'Hábitos',
+      sub: 'feitos hoje',
       value: done,
       total: count(habits.total),
       big: `${done} de ${count(habits.total)}`,
+      color: '#627d4a',
+      track: 'rgba(98,125,74,.35)',
       label: `Hábitos: ${done} de ${count(habits.total)} feitos hoje.`,
     });
   }
-  if (water && count(water.goal)) {
-    suns.push({
-      id: 'water',
-      href: '/habitos',
-      name: 'Água',
-      value: count(water.total),
-      total: count(water.goal),
-      big: liters(water.total),
-      small: `de ${liters(water.goal)}`,
-      label: `Água: ${liters(water.total)} de ${liters(water.goal)} hoje.`,
-    });
-  }
-  if (finance && count(finance.monthLimitCents)) {
-    // Com limites no mês, o sol mostra quanto do orçamento já foi usado (como na tela de exemplo).
+  if (finance) {
     const limit = count(finance.monthLimitCents);
-    const used = count(finance.monthSpentCents);
-    const pct = Math.round((used / limit) * 100);
-    suns.push({
-      id: 'finances',
-      href: '/financas',
-      name: 'Orçamento',
-      value: Math.min(used, limit),
-      total: limit,
-      big: finance.hidden ? '••' : `${pct}%`,
-      small: 'do mês',
-      label: finance.hidden ? 'Orçamento: valores ocultos.' : `Orçamento: ${pct}% dos limites do mês usados.`,
-    });
-  } else if (finance) {
-    const spent = count(finance.spentTodayCents);
-    const room = count(finance.perDayCents);
-    const text = finance.hidden ? '••••' : finance.format(spent);
-    suns.push({
-      id: 'finances',
-      href: '/financas',
-      name: 'Finanças',
-      // Com orçamento, o arco mostra quanto do valor do dia já foi usado; sem orçamento, fica vazio.
-      value: room ? Math.min(spent, room) : 0,
-      total: room || 1,
-      big: text,
-      small: 'hoje',
-      label: finance.hidden
-        ? 'Finanças: valores ocultos.'
-        : `Finanças: ${finance.format(spent)} gastos hoje${room ? ` de ${finance.format(room)} por dia` : ''}.`,
-    });
+    if (limit) {
+      // Com limites no mês, o cartão mostra quanto ainda está livre no mês.
+      const used = Math.min(count(finance.monthSpentCents), limit);
+      const free = limit - used;
+      rows.push({
+        id: 'finances',
+        href: '/financas',
+        name: 'Finanças',
+        sub: 'livres no mês',
+        value: used,
+        total: limit,
+        big: finance.hidden ? '••••' : finance.format(free),
+        color: '#b9832a',
+        track: 'rgba(185,131,42,.35)',
+        label: finance.hidden ? 'Finanças: valores ocultos.' : `Finanças: ${finance.format(free)} livres no mês.`,
+      });
+    } else {
+      const spent = count(finance.spentTodayCents);
+      rows.push({
+        id: 'finances',
+        href: '/financas',
+        name: 'Finanças',
+        sub: 'gastos hoje',
+        // Sem limites, o arco fica vazio (0).
+        value: 0,
+        total: 1,
+        big: finance.hidden ? '••••' : finance.format(spent),
+        color: '#b9832a',
+        track: 'rgba(185,131,42,.35)',
+        label: finance.hidden ? 'Finanças: valores ocultos.' : `Finanças: ${finance.format(spent)} gastos hoje.`,
+      });
+    }
   }
   if (cycle) {
     const day = Number.isFinite(cycle.day) && cycle.day > 0 ? cycle.day : null;
     const length = count(cycle.length) || 28;
-    suns.push({
+    rows.push({
       id: 'cycle',
       href: '/ciclo',
-      name: 'Ciclo',
+      name: 'Bem-estar',
+      sub: cycle.phase ? `fase ${cycle.phase}` : 'dia do ciclo',
       value: day ? Math.min(day, length) : 0,
       total: length,
-      // Sem dia: no modo discreto o número fica escondido; sem registros, o sol convida a registrar.
+      // Sem dia: no modo discreto o número fica escondido; sem registros, o cartão convida a registrar.
       big: day ? `Dia ${day}` : cycle.discreet ? '••' : 'Registrar',
-      small: !day && cycle.discreet ? 'discreto' : '',
+      color: '#d87b89',
+      track: 'rgba(216,123,137,.3)',
       label: day
-        ? `Ciclo: dia ${day}.`
+        ? `Bem-estar: dia ${day} do ciclo.`
         : cycle.discreet
-          ? 'Ciclo: modo discreto.'
-          : 'Ciclo: nenhum registro ainda. Abrir para registrar.',
+          ? 'Bem-estar: modo discreto.'
+          : 'Bem-estar: nenhum registro ainda. Abrir para registrar.',
     });
   }
-  return suns;
+  return rows;
 }
 
 const DAY_MS = 86400000;
-const dayKeyOf = (value) => (typeof value === 'string' ? value.slice(0, 10) : '');
+// Horário salvo em UTC vira o dia local; uma data sem hora já é o dia.
+const dayKeyOf = (value) => {
+  if (typeof value !== 'string') return '';
+  if (!value.includes('T')) return value.slice(0, 10);
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : dk(date);
+};
 
 /**
  * Quantas tarefas a pessoa costuma concluir por dia, olhando as últimas 4 semanas.
@@ -355,14 +368,22 @@ export function tomorrowPlan({ tasks = [], habits = [], tomorrowKey, weekday, st
 }
 
 /**
- * Três primeiros passos: conta criada, meta de água e primeira tarefa. O sol mostra "1 de 3" logo de início,
- * porque a conta já existe quando a pessoa chega ao Início.
+ * Primeiros passos: os cinco do protótipo — tarefa, gasto, água, cor e perfil.
+ * (A conta já existe quando o Início aparece, então não é um passo.)
  */
-export function firstStepsState({ hasAccount = true, hasWaterGoal = false, hasTask = false } = {}) {
+export function firstStepsState({
+  hasTask = false,
+  hasExpense = false,
+  hasWaterGoal = false,
+  hasAccent = false,
+  hasProfile = false,
+} = {}) {
   const steps = [
-    { id: 'account', label: 'Criar sua conta', done: Boolean(hasAccount) },
-    { id: 'water', label: 'Definir sua meta de água', done: Boolean(hasWaterGoal) },
-    { id: 'task', label: 'Criar sua primeira tarefa', done: Boolean(hasTask) },
+    { id: 'task', label: 'Crie sua primeira tarefa', done: Boolean(hasTask) },
+    { id: 'expense', label: 'Registre um gasto', done: Boolean(hasExpense) },
+    { id: 'water', label: 'Beba um copo de água', done: Boolean(hasWaterGoal) },
+    { id: 'accent', label: 'Escolha sua cor de destaque', done: Boolean(hasAccent) },
+    { id: 'profile', label: 'Complete seu perfil', done: Boolean(hasProfile) },
   ];
   const done = steps.filter((step) => step.done).length;
   return { steps, done, total: steps.length, complete: done === steps.length };
@@ -400,17 +421,6 @@ export function repeatedFixedExpenses({ recurring = [], tx = [], month } = {}) {
   }
   return names;
 }
-
-export const CHECKIN_ENERGY = Object.freeze([
-  ['low', 'Pouca'],
-  ['medium', 'Média'],
-  ['high', 'Muita'],
-]);
-export const CHECKIN_TIME = Object.freeze([
-  ['30m', 'Pouco'],
-  ['2h', 'Algum'],
-  ['day', 'Bastante'],
-]);
 
 /**
  * Check-in da manhã (das 5h às 12h). Fica na tela até as duas perguntas terem resposta ou a pessoa pular.

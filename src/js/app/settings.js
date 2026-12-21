@@ -14,10 +14,9 @@ import {
   profileSettings,
 } from './settings-profile.js';
 import { h } from '../utils/dom.js';
-import { dataSettings } from './settings-data.js';
+import { icon } from '../utils/icons.js';
+import { categoriesSettings, dataSettings } from './settings-data.js';
 import { supportSettings } from './settings-support.js';
-import { pixKey } from '../constants/support.js';
-import { notificationsSettings } from './settings-notifications.js';
 
 // Ajustes: abas, rotas e montagem da tela. Cada aba fica no seu arquivo settings-*.js.
 
@@ -38,100 +37,118 @@ export {
 } from './settings-data.js';
 
 const LEGACY_SETTINGS_TABS = {
-  appearance: 'personalization',
-  preferences: 'routine',
-  calendar: 'personalization',
-  areas: 'home',
-  navigation: 'home',
-  'areas-navigation': 'home',
+  appearance: 'personalizacao',
+  personalization: 'personalizacao',
+  preferences: 'preferencias',
+  calendar: 'dados',
+  areas: 'preferencias',
+  navigation: 'preferencias',
+  'areas-navigation': 'preferencias',
   account: 'profile',
+  routine: 'preferencias',
+  home: 'preferencias',
+  calendars: 'dados',
+  data: 'dados',
+  support: 'ajuda',
+  'mental-health': 'ajuda',
+  help: 'ajuda',
 };
 export const settingsTabId = (id) => LEGACY_SETTINGS_TABS[id] || id;
-// Lista curta dos Ajustes: [id, nome, ícone, descrição, palavras que a busca também encontra].
+// As seis seções do protótipo: [id, nome, ícone, descrição, palavras que a busca também encontra].
 export const SETTINGS_SECTIONS = [
-  ['profile', 'Perfil e conta', 'user', 'Nome, foto e sua conta', 'nome foto avatar e-mail email sair sessão conta'],
   [
-    'personalization',
-    'Aparência e leitura',
-    'sun',
+    'profile',
+    'Perfil e Conta',
+    'user',
+    'Nome, foto e sua conta',
+    'nome foto avatar e-mail email sair sessão conta corpo peso altura',
+  ],
+  [
+    'personalizacao',
+    'Personalização',
+    'palette',
     'Tema, cor, tamanho do texto',
-    'tema escuro claro cor fonte letra texto contraste movimento acessibilidade',
+    'tema escuro claro cor fonte letra texto contraste movimento acessibilidade sublinhar links',
   ],
   [
-    'routine',
-    'Rotina e preferências',
-    'repeat',
-    'Semana, água, vibração, valores',
-    'semana segunda domingo água meta vibração tátil revisão ocultar valores discreto ciclo tom mensagens',
+    'preferencias',
+    'Preferências',
+    'sliders',
+    'Semana, menus, avisos e tela inicial',
+    'semana segunda domingo sábado água meta vibração tátil revisão ocultar valores discreto ciclo tom mensagens menus áreas ordem início blocos notificações avisos',
   ],
   [
-    'notifications',
-    'Avisos',
-    'bell',
-    'Ligar e testar neste aparelho',
-    'avisos notificações lembretes push celular teste',
+    'categorias',
+    'Suas categorias',
+    'tags',
+    'Categorias de finanças e tarefas',
+    'categorias finanças tarefas etiquetas editar',
   ],
   [
-    'home',
-    'Áreas e tela inicial',
-    'grid',
-    'Ligar áreas e montar o Início',
-    'áreas menu abas finanças hábitos ciclo início blocos mensagem ordem',
+    'dados',
+    'Dados e Lixeira',
+    'database',
+    'Lixeira, baixar dados, agendas e sessões',
+    'lixeira restaurar apagar exportar baixar backup cópia excluir conta privacidade agenda google sessões',
   ],
-  ['calendars', 'Agendas', 'calendar', 'Google Agenda e calendários', 'google agenda calendário compromissos conectar'],
   [
-    'data',
-    'Privacidade e dados',
-    'archive',
-    'Lixeira, baixar dados, excluir conta',
-    'lixeira restaurar apagar exportar baixar backup cópia excluir conta privacidade',
-  ],
-  // Só entra na lista quando há chave Pix (constants/support.js).
-  ...(pixKey()
-    ? [
-        [
-          'support',
-          'Apoiar o Aurora',
-          'coffee',
-          'Uma ajuda opcional, de qualquer valor',
-          'apoiar apoio doar doação contribuir ajudar colaborar pix',
-        ],
-      ]
-    : []),
-  [
+    'ajuda',
+    'Ajuda e Sobre',
     'help',
-    'Ajuda',
-    'info',
-    'Como funciona, perguntas e novidades',
-    'como funciona dúvidas perguntas faq novidades contato falar sugestão termos política',
-  ],
-  [
-    'mental-health',
-    'Apoio psicológico',
-    'heart',
-    'Onde buscar acolhimento',
-    'cvv apoio ajuda emocional psicólogo saúde mental',
+    'Como funciona, apoio, novidades e versão',
+    'como funciona dúvidas perguntas faq novidades contato falar sugestão termos política apoiar apoio doar pix psicológico cvv versão',
   ],
 ];
 // Busca nos Ajustes também acha opções: [seção, nome, palavras, id do controle].
-export const SETTINGS_OPTIONS = [
-  ['personalization', 'Tema claro ou escuro', 'escuro claro automático modo noturno', 'personalization-mode-auto'],
-  ['personalization', 'Tamanho do texto', 'letra fonte maior menor ler', 'settings-text-scale'],
-  ['personalization', 'Alto contraste', 'contraste acessibilidade', 'settings-accessibility-contrast'],
-  ['personalization', 'Reduzir movimento', 'animação movimento', 'settings-accessibility-motion'],
-  ['routine', 'Primeiro dia da semana', 'segunda domingo calendário', 'routine-week-start'],
-  ['routine', 'Meta diária de água', 'água litros hidratação', 'routine-water-goal'],
-  ['routine', 'Retorno tátil', 'vibração vibrar', 'settings-accessibility-vibration'],
-  ['routine', 'Revisão semanal', 'domingo revisar semana', 'settings-pref-weekly-review'],
-  ['routine', 'Ocultar valores financeiros', 'esconder saldo dinheiro', 'settings-pref-finance-hidden'],
-  ['routine', 'Modo discreto no Ciclo', 'menstruação esconder', 'settings-pref-cycle-discreet'],
-  ['notifications', 'Ligar os avisos', 'notificação push lembrete celular', 'notifications-title'],
+const SETTINGS_OPTIONS = [
+  ['personalizacao', 'Tema claro ou escuro', 'escuro claro automático modo noturno', 'personalization-mode-auto'],
+  ['personalizacao', 'Tamanho do texto', 'letra fonte maior menor ler', 'settings-text-scale'],
+  ['personalizacao', 'Alto contraste', 'contraste acessibilidade', 'settings-accessibility-contrast'],
+  ['personalizacao', 'Reduzir movimento', 'animação movimento', 'settings-accessibility-motion'],
+  ['preferencias', 'Primeiro dia da semana', 'segunda domingo calendário', 'routine-week-start'],
+  ['preferencias', 'Meta diária de água', 'água litros hidratação', 'routine-water-goal'],
+  ['preferencias', 'Retorno tátil', 'vibração vibrar', 'settings-accessibility-vibration'],
+  ['preferencias', 'Revisão semanal', 'domingo revisar semana', 'settings-pref-weekly-review'],
+  ['preferencias', 'Ocultar valores financeiros', 'esconder saldo dinheiro', 'settings-pref-finance-hidden'],
+  ['preferencias', 'Modo discreto no Ciclo', 'menstruação esconder', 'settings-pref-cycle-discreet'],
   ['profile', 'Sair da conta', 'logout sessão desconectar', 'account-session-title'],
   ['profile', 'Sair de todos os aparelhos', 'logout sessão celular perdido', 'account-session-title'],
-  ['data', 'Lixeira', 'restaurar apagado', 'trash-title'],
-  ['data', 'Baixar meus dados', 'exportar backup cópia', 'data-export-title'],
-  ['data', 'Excluir conta', 'apagar conta encerrar', 'account-delete-title'],
+  ['dados', 'Lixeira', 'restaurar apagado', 'trash-title'],
+  ['dados', 'Baixar meus dados', 'exportar backup cópia', 'data-export-title'],
+  ['dados', 'Excluir conta', 'apagar conta encerrar', 'account-delete-title'],
 ];
+function ajudaRows() {
+  const meta = typeof __AURORA_RELEASE_METADATA__ !== 'undefined' ? __AURORA_RELEASE_METADATA__ : null;
+  const row = (bg, ic, title, sub, action) =>
+    h`<div class="aj-row"><span class="dot sm" style="--bg:${bg}" aria-hidden="true">${icon(ic, 14)}</span><div
+      class="row-body"><div class="aj-row-title">${title}</div><div class="row-sub">${sub}</div></div>${action}</div>`;
+  return h`<section class="card settings-section-card" aria-label="Atalhos de ajuda">
+    ${row(
+      'var(--terracota)',
+      'upload',
+      'Convidar alguém',
+      'Mande o Aurora para quem pode gostar',
+      h`<button type="button" class="pill-btn aj-row-btn" data-action="aj-share">Enviar</button>`,
+    )}
+    ${row(
+      'var(--hab)',
+      'sliders',
+      'Personalizar o Aurora',
+      'Refazer as escolhas do primeiro acesso',
+      h`<button type="button" class="pill-btn aj-row-btn" data-action="onboarding-reopen">Abrir</button>`,
+    )}
+    ${row(
+      'var(--rosa)',
+      'sparkles',
+      'Novidades',
+      'O que saiu desde sua última visita',
+      h`<button type="button" class="pill-btn aj-row-btn" data-action="release-notes-open">Ver</button>`,
+    )}
+    <div class="aj-row"><span class="dot sm" style="--bg:var(--cacau)" aria-hidden="true">${icon('info', 14)}</span><div
+      class="row-body"><div class="aj-row-title">Versão</div><div class="row-sub">Aurora web</div></div><span
+      class="row-right num">${meta?.dateLabel || 'Web'}</span></div>
+  </section>`;
+}
 function viewConfig() {
   if (!settingsViewBundle) return '';
   return settingsViewBundle.renderSettingsView({
@@ -144,14 +161,16 @@ function viewConfig() {
     pageTitle,
     renderers: {
       appearance: settingsViewBundle.aparencia,
-      routine: settingsViewBundle.rotina,
-      notifications: notificationsSettings,
-      home: (s) => h`${settingsViewBundle.homeSettings(s)}${settingsViewBundle.areasNavigationSettings(s)}`,
-      data: (p) => h`${dataSettings(p)}${dataExportCard()}${accountDeleteCard()}`,
-      calendars: googleCalendarSettingsPanel,
-      help: helpSettings,
-      support: supportSettings,
-      profile: (s) => h`${profileSettings(s)}${accountSessionCard(s)}`,
+      preferencias: (s) =>
+        h`${settingsViewBundle.rotina(s)}${settingsViewBundle.homeSettings(s)}${settingsViewBundle.areasNavigationSettings(s)}`,
+      categories: categoriesSettings,
+      data: (p) =>
+        h`${dataSettings(p)}${dataExportCard()}${accountSessionCard(S.settings)}${googleCalendarSettingsPanel()}`,
+      help: (s) =>
+        h`${ajudaRows()}${helpSettings(s)}<div id="aj-support">${supportSettings()}</div>${
+          settingsViewBundle.mentalHealthSection ? settingsViewBundle.mentalHealthSection() : ''
+        }`,
+      profile: (s) => h`${profileSettings(s)}${accountDeleteCard()}`,
     },
   });
 }

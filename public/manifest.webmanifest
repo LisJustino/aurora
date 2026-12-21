@@ -7,8 +7,10 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fbf5f1",
-  "theme_color": "#fbf5f1",
+  "orientation": "portrait",
+  "categories": ["productivity", "finance", "lifestyle"],
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "./icons/aurora-192.png",

@@ -15,6 +15,7 @@ import {
 import { setSubmitPending } from './account-form-fields.js';
 import { MINIMUM_ACCOUNT_AGE, createLegalConsentMetadata, getOAuthRedirectUrl } from './account-consent.js';
 import { hasCurrentCycleDataConsent } from './cycle-consent.js';
+import { PROFILE_SEX } from '../features/profile/model.js';
 import { signOutLocal } from './account-client.js';
 import { showAuthPage } from './auth-page.js';
 import { recordCurrentLegalConsentAudit, requireCurrentLegalConsent } from './auth-gates.js';
@@ -92,6 +93,7 @@ export async function runCredentialFlow(
     // O que a pessoa escolheu acompanhar no cadastro. Fica só na memória até a conta abrir
     // e depois vai para as configurações da conta, no Supabase (nada fica guardado no aparelho).
     let signupTracking = null;
+    let signupSex = null;
     const result = await showAuthPage(ctx, mode, email, message, profileDraft, messageTone);
     if (result.nextMode) {
       if (result.nextMode === 'landing' && allowPublicReturn) {
@@ -200,15 +202,27 @@ export async function runCredentialFlow(
         message = `Preencha seus dados e confirme que você tem pelo menos ${MINIMUM_ACCOUNT_AGE} anos para criar uma conta.`;
         continue;
       }
+      if (
+        !PROFILE_SEX[result.signupProfile.sex] ||
+        !['sim', 'nao', 'prefiro'].includes(result.signupProfile.menstrua)
+      ) {
+        message = 'Escolha sua identidade de gênero e informe se você menstrua para continuar.';
+        continue;
+      }
       profileDraft = result.signupProfile;
       mode = 'signup-access';
       message = '';
-      continue;
+      if (!result.email) continue;
     }
     if (mode === 'signup-access') {
+      if (result.signupProfile) profileDraft = result.signupProfile;
       if (!profileDraft || !profileDraft.ageConfirmed) {
         mode = 'signup-profile';
         message = 'Confirme seus dados e a idade mínima para continuar o cadastro.';
+        continue;
+      }
+      if (!PROFILE_SEX[profileDraft.sex] || !['sim', 'nao', 'prefiro'].includes(profileDraft.menstrua)) {
+        message = 'Escolha sua identidade de gênero e informe se você menstrua para continuar.';
         continue;
       }
       if (!result.termsAccepted) {
@@ -258,6 +272,8 @@ export async function runCredentialFlow(
       }
       authenticatedUser = data.user;
       signupTracking = profileDraft.tracking || null;
+      if (profileDraft.menstrua === 'sim') signupTracking = [...new Set([...(signupTracking || []), 'cycle'])];
+      signupSex = profileDraft.sex || null;
       await recordCurrentLegalConsentAudit(client);
     } else if (mode === 'code-verify') {
       setSubmitPending(result.submit, true);
@@ -275,6 +291,8 @@ export async function runCredentialFlow(
       authenticatedUser = data.user;
       if (codeType === 'signup') {
         signupTracking = profileDraft?.tracking || null;
+        if (profileDraft?.menstrua === 'sim') signupTracking = [...new Set([...(signupTracking || []), 'cycle'])];
+        signupSex = profileDraft?.sex || null;
         await recordCurrentLegalConsentAudit(client);
       }
     } else {
@@ -323,6 +341,7 @@ export async function runCredentialFlow(
       user: currentUser,
       ...(prefetchedAccountLoad ? { prefetchedAccountLoad } : {}),
       ...(signupTracking ? { signupTracking } : {}),
+      ...(signupSex ? { signupSex } : {}),
     };
   }
 }

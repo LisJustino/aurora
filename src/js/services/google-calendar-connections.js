@@ -1,6 +1,6 @@
 // Conexões do Google Agenda guardadas no servidor (função "google-calendar" do Supabase).
 // O navegador recebe apenas tokens de acesso de curta duração; o token de renovação nunca sai do servidor.
-export class GoogleConnectionError extends Error {
+class GoogleConnectionError extends Error {
   constructor(code, message) {
     super(message);
     this.code = code;

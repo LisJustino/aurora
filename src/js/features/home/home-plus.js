@@ -1,7 +1,6 @@
-// Regras das partes novas do Início: o que precisa de você hoje, a frase do dia pela hora,
-// e a linha do tempo de hoje. Funções puras: recebem dados prontos e devolvem textos e listas.
+// Regras das partes novas do Início: o que precisa de você hoje e a lista de horas de hoje.
+// Funções puras: recebem dados prontos e devolvem textos e listas.
 
-const plural = (count, one, many) => (count === 1 ? one : many);
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const isTime = (value) => typeof value === 'string' && /^\d{2}:\d{2}$/.test(value);
@@ -12,7 +11,6 @@ export function hourLabel(time) {
   const [hours, minutes] = time.split(':');
   return minutes === '00' ? `${Number(hours)}h` : `${Number(hours)}h${minutes}`;
 }
-const minutesOf = (time) => (isTime(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : null);
 const dayMonth = (key) => (isDay(key) ? `${Number(key.slice(8, 10))} de ${MESES[Number(key.slice(5, 7)) - 1]}` : '');
 
 // Quantos dias faltam até o próximo fechamento do cartão (0 = fecha hoje). Dia 31 cai no último dia do mês.
@@ -176,7 +174,7 @@ export function needsYouItems({
     .map(({ item }) => item);
 }
 
-// Fase do dia para a frase de cima: manhã (das 5h às 12h), tarde (até 18h) e noite.
+// Fase do dia: manhã (das 5h às 12h), tarde (até 18h) e noite. Usada pela tela do Ciclo.
 export function dayPhase(hour) {
   if (!Number.isFinite(hour)) return 'day';
   if (hour >= 5 && hour < 12) return 'morning';
@@ -184,106 +182,23 @@ export function dayPhase(hour) {
   return 'evening';
 }
 
-const joinNames = (names) =>
-  names.length <= 1 ? names[0] || '' : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
-
 /**
- * A frase do dia logo abaixo da saudação. Manhã: o plano. Tarde: o que vem agora. Noite: o que foi feito
- * e o que passa para amanhã.
- * @param {object} input
- * @param {number} input.hour Hora local.
- * @param {string} [input.now] "HH:MM", para achar o próximo compromisso.
- * @param {Array<{title:string,time:string,allDay?:boolean}>} [input.events] Agenda de hoje.
- * @param {Array<{title:string,time?:string,done?:boolean}>} [input.tasks] Tarefas de hoje e atrasadas.
- * @param {{done:number,total:number}|null} [input.habits]
- * @param {string[]} [input.focus] Títulos das 3 do dia.
- * @returns {{phase:string,text:string,action?:{label:string,action:string}}|null}
- */
-export function dayPlanLine({ hour, now = '', events = [], tasks = [], habits = null, focus = [] } = {}) {
-  const phase = dayPhase(hour);
-  const open = tasks.filter((task) => !task.done);
-  const done = tasks.filter((task) => task.done);
-  const timedEvents = events.filter((event) => !event.allDay && isTime(event.time));
-  const timed = [
-    ...timedEvents.map((event) => ({ title: event.title, time: event.time })),
-    ...open.filter((task) => isTime(task.time)).map((task) => ({ title: task.title, time: task.time })),
-  ].sort((a, b) => a.time.localeCompare(b.time));
-  const habitsLeft = habits ? Math.max(0, habits.total - habits.done) : 0;
-
-  if (phase === 'morning') {
-    const parts = [];
-    if (events.length) parts.push(`${events.length} ${plural(events.length, 'compromisso', 'compromissos')}`);
-    if (open.length) parts.push(`${open.length} ${plural(open.length, 'tarefa', 'tarefas')}`);
-    if (habitsLeft) parts.push(`${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')}`);
-    if (!parts.length) return { phase, text: 'Seu dia está livre. Nada marcado para hoje.' };
-    const first = timed[0];
-    const lead = `Hoje tem ${joinNames(parts)}.`;
-    const firstLine = first ? ` O primeiro é às ${hourLabel(first.time)}: ${first.title}.` : '';
-    if (focus.length) return { phase, text: `${lead}${firstLine} As 3 do dia: ${joinNames(focus)}.` };
-    return {
-      phase,
-      text: `${lead}${firstLine}`,
-      ...(open.length > 1 ? { action: { label: 'Escolher as 3 do dia', action: 'home-open-my-day' } } : {}),
-    };
-  }
-
-  if (phase === 'afternoon') {
-    const nowMin = minutesOf(now);
-    const next = nowMin === null ? timed[0] : timed.find((item) => minutesOf(item.time) >= nowMin);
-    const left = [];
-    if (open.length) left.push(`${open.length} ${plural(open.length, 'tarefa', 'tarefas')}`);
-    if (habitsLeft) left.push(`${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')}`);
-    if (!left.length && !next) return { phase, text: 'Tudo do dia já foi feito. Aproveite a tarde.' };
-    const nextLine = next ? `Próximo: ${next.title}, às ${hourLabel(next.time)}.` : '';
-    const leftLine = left.length
-      ? `Ainda ${plural(open.length + habitsLeft, 'falta', 'faltam')} ${joinNames(left)}.`
-      : '';
-    return { phase, text: [nextLine, leftLine].filter(Boolean).join(' ') };
-  }
-
-  const madeParts = [];
-  if (done.length) madeParts.push(`${done.length} ${plural(done.length, 'tarefa', 'tarefas')}`);
-  if (habits?.done) madeParts.push(`${habits.done} ${plural(habits.done, 'hábito', 'hábitos')}`);
-  const made = madeParts.length ? `Hoje você fez ${joinNames(madeParts)}.` : '';
-  if (!open.length) return { phase, text: made ? `${made} Nada ficou aberto.` : 'Hoje foi um dia mais calmo.' };
-  const openLine = open.length === 1 ? '1 tarefa ficou aberta' : `${open.length} tarefas ficaram abertas`;
-  return {
-    phase,
-    text: made ? `${made} ${openLine}.` : `${openLine} hoje.`,
-    action: { label: 'Passar para amanhã', action: 'tasks-move-open-tomorrow' },
-  };
-}
-
-/**
- * Linha do tempo do Início: o que ainda vem hoje (compromissos e tarefas com hora) e os horários livres
- * entre eles (só quando há algo com hora; o último, sem prazo, vem com open: true). Recebe os blocos e os horários livres já calculados pelo "Meu dia" do Planejar.
+ * "Seu dia em horas" em lista (opção 2, parte B): tarefas e eventos com hora, em ordem,
+ * incluindo as tarefas já concluídas. Linhas livres e eventos de dia inteiro não entram:
+ * os livres não aparecem na lista, e o dia inteiro fica no bloco Hoje.
+ * Recebe os blocos já calculados pelo "Meu dia" do Planejar.
  * @param {Array<{kind:string,title:string,start:number,end:number,done?:boolean,id?:string}>} blocks
- * @param {Array<{start:number,end:number}>} slots
- * @param {number} nowMinute Minuto do dia agora.
- * @returns {{rows:Array<object>, past:number}}
+ * @returns {Array<{kind:string,id:string,title:string,start:number,done:boolean}>}
  */
-// Horário livre só faz sentido entre compromissos: sem nada com hora no dia, não aparece nenhum; depois do último
-// compromisso, o livre não tem prazo ("Livre pelo resto do dia" em vez de "Livre até 22h").
-function freeRows(live, slots) {
-  if (!live.length) return [];
-  const lastEnd = Math.max(...live.map((block) => block.end));
-  return slots
-    .filter((slot) => slot.end - slot.start >= 30)
-    .map((slot) => ({ kind: 'free', ...slot, open: slot.start >= lastEnd }));
-}
-export function timelineRows(blocks = [], slots = [], nowMinute = 0) {
-  const live = blocks.filter((block) => block.end > nowMinute && !(block.kind === 'task' && block.done));
-  const past = blocks.length - live.length;
-  const rows = [
-    ...live.map((block) => ({
+export function hoursRows(blocks = []) {
+  return (Array.isArray(blocks) ? blocks : [])
+    .filter((block) => block && (block.kind === 'task' || block.kind === 'event') && Number.isFinite(block.start))
+    .map((block) => ({
       kind: block.kind,
-      id: block.id || '',
+      id: block.kind === 'task' ? block.id || '' : '',
       title: block.title,
       start: block.start,
-      end: block.end,
-      now: block.start <= nowMinute && block.end > nowMinute,
-    })),
-    ...freeRows(live, slots),
-  ].sort((a, b) => a.start - b.start || (a.kind === 'free' ? 1 : -1));
-  return { rows, past };
+      done: block.kind === 'task' && block.done === true,
+    }))
+    .sort((a, b) => a.start - b.start);
 }

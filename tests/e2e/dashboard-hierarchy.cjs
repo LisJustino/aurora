@@ -141,7 +141,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
       assert.equal(roadmapColumns, width < 480 ? 1 : width >= 1050 ? 4 : 2);
     }
     await page.goto(`${base}/?preview#financas`);
-    await page.locator('.fin-section-option[data-t="planejamento"]').click();
+    await page.locator('.fin-section-option[data-t="gastos"]').click();
     await page.locator('#fin-plan-tab-objetivos').click();
     const goal = page.locator('.goal-item').first();
     await goal.waitFor();
@@ -179,14 +179,14 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
     await page.locator('#dlg [data-dlg="target"]').fill('10000');
     await page.locator('#dlg button[form="dlgform"][type="submit"]').click();
     assert.equal(await page.locator('.goal-item').filter({ hasText: 'Novo objetivo de teste' }).count(), 1);
-    await page.locator('[data-t="planejamento"].fin-section-option').click();
+    await page.locator('[data-t="gastos"].fin-section-option').click();
     await page.locator('#fin-plan-tab-compromissos').click();
     await page.locator('[data-action="rec-list"]').first().click();
     const recurringEmpty = page.locator('#dlg .empty[role="status"]').filter({ hasText: 'Nenhum lançamento fixo ainda' });
     await recurringEmpty.getByRole('button', { name: 'Criar lançamento fixo' }).click();
     assert.equal(await page.locator('#dlg [data-form="dlg-tx"]').count(), 1);
     await page.locator('#dlg [data-action="dlg-close"]').first().click();
-    await page.locator('[data-t="planejamento"].fin-section-option').click();
+    await page.locator('[data-t="gastos"].fin-section-option').click();
     await page.locator('#fin-plan-tab-objetivos').click();
     for (const theme of ['light', 'dark']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);

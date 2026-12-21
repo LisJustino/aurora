@@ -5,14 +5,11 @@ import { raw } from "../src/js/utils/dom.js";
 
 const ids = [
   "profile",
-  "personalization",
-  "routine",
-  "notifications",
-  "home",
-  "calendars",
-  "data",
-  "support",
-  "help",
+  "personalizacao",
+  "preferencias",
+  "categorias",
+  "dados",
+  "ajuda",
 ];
 const sections = [...ids, "mental-health"].map((id) => [
   id,
@@ -23,14 +20,11 @@ const sections = [...ids, "mental-health"].map((id) => [
 ]);
 const mark = (id) => () => raw(`<i data-r="${id}"></i>`);
 const renderers = {
-  appearance: mark("personalization"),
-  routine: mark("routine"),
-  notifications: mark("notifications"),
-  home: mark("home"),
-  calendars: mark("calendars"),
-  data: mark("data"),
-  support: mark("support"),
-  help: mark("help"),
+  appearance: mark("personalizacao"),
+  preferencias: mark("preferencias"),
+  categories: mark("categorias"),
+  data: mark("dados"),
+  help: mark("ajuda"),
   profile: mark("profile"),
 };
 const html = (value) => (typeof value === "string" ? value : value?.s || "");

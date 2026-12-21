@@ -20,7 +20,7 @@ import {
   cardInfo,
   cardDueLabel,
 } from './finance-view-base.js';
-import { accountChip, finRow, finAccountPicker } from './finance-view-parts.js';
+import { accountChip, finRow } from './finance-view-parts.js';
 import { cardBestDay, cardLimitByMonth } from './finance-tools.js';
 
 // Finanças: aba Contas e cartões
@@ -162,7 +162,7 @@ function creditCardCard(card, paymentAccounts) {
 function finContas() {
   const F = S.finance,
     accs = F.accounts.filter((a) => !isCredit(a));
-  return h`<div class="head"><div><h2>Contas</h2><p class="small muted">Toque em uma conta para ver o extrato filtrado.</p></div><button class="btn sm"
+  return h`<div class="head"><div><h2 class="sr">Contas</h2><p class="small muted">Toque em uma conta para ver o extrato filtrado.</p></div><button class="btn sm"
       data-action="acct-new">${icon('plus', 16)}Nova conta</button></div>
     ${
       accs.length
@@ -239,6 +239,5 @@ export function finContasCartoes() {
         <small class="muted">${cards.length} ${plural(cards.length, 'cartão', 'cartões')}${futureOutstanding > 0 ? h` · inclui ${money(futureOutstanding)} em parcelas futuras` : ' · fora do saldo em contas'}</small>
       </button>
     </div>
-    ${finAccountPicker()}<div id="fin-account-panel" role="tabpanel"
-    aria-labelledby="fin-account-tab-${active}">${active === 'cartoes' ? finCartoes() : finContas()}</div>`;
+    <div id="fin-account-panel">${active === 'cartoes' ? finCartoes() : finContas()}</div>`;
 }

@@ -5,7 +5,8 @@ import { S, settingsView } from './state.js';
 // Leituras do estado: semana, tarefas planejadas, etiquetas e categorias
 export const weekStartDay = () => {
   try {
-    return settingsView().look.weekStart === 0 ? 0 : 1;
+    const start = Number(settingsView().look.weekStart);
+    return [0, 1, 5].includes(start) ? start : 1;
   } catch (e) {
     return 1;
   }
@@ -51,7 +52,7 @@ export const catNames = (k) =>
   });
 export const catInfo = (k, n) => {
   const match = categoryMatch(k, n);
-  if (!match) return { c: '#8b8b95', i: 'tag' };
+  if (!match) return { c: '#8e8079', i: 'tag' };
   const source = match.subcategory || match.category;
-  return { c: source.color || '#8b8b95', i: source.icon || 'tag' };
+  return { c: source.color || '#8e8079', i: source.icon || 'tag' };
 };

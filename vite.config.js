@@ -6,7 +6,7 @@ import { readReleaseMetadata } from './scripts/release-metadata.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const releaseMetadata = readReleaseMetadata(root);
-const pageEntries = ['privacy.html', 'terms.html'];
+const pageEntries = ['privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html'];
 
 // Expõe o chunk de autenticação para aquecer o formulário sem baixar o app.
 function accountChunkHint() {

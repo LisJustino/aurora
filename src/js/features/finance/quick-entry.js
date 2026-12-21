@@ -11,7 +11,7 @@ function normalizeText(value) {
     .trim();
 }
 
-export function normalizeFinanceTag(tag) {
+function normalizeFinanceTag(tag) {
   const clean = String(tag || '')
     .trim()
     .replace(/^#+/, '')
@@ -73,7 +73,9 @@ function parseAmountToken(token) {
   const cleaned = token.replace(/^r\$\s*/i, '').replace(/^[+-]/, '');
   if (!/^\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?$|^\d+(?:[.,]\d{1,2})?$/.test(cleaned)) return null;
   let normalized = cleaned;
-  if (cleaned.includes(',') && cleaned.includes('.')) {
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(cleaned)) {
+    normalized = cleaned.replace(/\./g, ''); // ponto de milhar: 1.500 são mil e quinhentos
+  } else if (cleaned.includes(',') && cleaned.includes('.')) {
     normalized = cleaned.replace(/\./g, '').replace(',', '.');
   } else if (cleaned.includes(',')) {
     normalized = cleaned.replace(',', '.');
@@ -167,7 +169,6 @@ export function parseQuickFinanceEntry(
   let date = todayIso;
   let installments = 1;
 
-  // Detect leading + or income keywords
   if (/^\+/.test(text)) {
     kind = 'in';
     text = text.slice(1).trim();
@@ -179,7 +180,6 @@ export function parseQuickFinanceEntry(
     text = text.replace(/^(?:despesa|gastei|paguei|comprei)\b\s*/i, '').trim();
   }
 
-  // Detect installments e.g. "3x"
   const parcelMatch = text.match(/(?:^|\s)(\d{1,2})x(?=\s|$)/i);
   if (parcelMatch) {
     const n = Number(parcelMatch[1]);
@@ -189,7 +189,6 @@ export function parseQuickFinanceEntry(
     }
   }
 
-  // Detect paid / pending keywords
   if (/(?:^|\s)(?:pendente|a pagar|a receber)(?=\s|$)/i.test(text)) {
     paid = false;
     text = text
@@ -198,7 +197,7 @@ export function parseQuickFinanceEntry(
       .trim();
   }
 
-  // Detect natural dates: hoje, ontem, amanha, DD/MM
+  // Datas naturais: hoje, ontem, amanha, DD/MM
   if (/(?:^|\s)ontem(?=\s|$)/i.test(text)) {
     date = addDays(todayIso, -1);
     text = text
@@ -228,7 +227,6 @@ export function parseQuickFinanceEntry(
     }
   }
 
-  // Detect credit card / account hint
   let matchedAccount = null;
   const normalizedWords = text.split(/\s+/).filter(Boolean);
   if (kind === 'out') {

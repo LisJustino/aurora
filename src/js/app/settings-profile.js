@@ -2,7 +2,6 @@ import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { renderFaqList, renderSuggestionForm } from '../features/footer/view.js';
 import { CONTACT_EMAIL } from '../features/footer/suggestions.js';
-import { getReleaseNotes } from '../features/release-notes.js';
 import { HOW_IT_WORKS } from '../features/settings/how-it-works.js';
 import { lastBackupLabel } from '../features/backup/reminder.js';
 import {
@@ -178,7 +177,7 @@ export function accountSessionCard(s) {
             : 'Você está navegando no modo demonstração. Suas alterações ficam apenas nesta sessão.'
         }</p></div></div>
       <div class="account-status-row">
-        <span class="account-status-pill is-${syncTone}">${icon(syncTone === 'ok' ? 'check' : syncTone === 'warn' ? 'cloud' : 'sparkles', 14)}<span>${syncLabel}</span></span>
+        <span class="account-status-pill is-${syncTone}">${icon(syncTone === 'ok' ? 'check' : syncTone === 'warn' ? 'cloud' : 'info', 14)}<span>${syncLabel}</span></span>
         <span class="account-status-pill is-neutral">${icon('grid', 14)}<span>${activeAreas} ${plural(activeAreas, 'área opcional ativa', 'áreas opcionais ativas')}</span></span>
         ${
           !ui.preview && Persist.pendingSnapshot && !isOffline
@@ -188,7 +187,8 @@ export function accountSessionCard(s) {
       </div>
       ${
         accountSession?.user && !ui.preview
-          ? h`<div class="account-session-actions"><button type="button" class="btn account-session-signout"
+          ? h`<div class="account-session-actions"><button type="button" class="btn sm"
+        data-action="account-email-open">${icon('pencil', 15)}Alterar e-mail</button><button type="button" class="btn account-session-signout"
         data-account-signout>${icon('logout', 16)}Sair da conta</button><button type="button"
         class="btn ghost account-session-signout-all" data-account-signout="all">${icon('logout', 16)}Sair de todos os
         aparelhos</button></div><p class="small muted account-session-all-help">Use se você entrou num aparelho que não
@@ -217,7 +217,6 @@ export function accountDeleteCard() {
 
 // Ajuda: como funciona cada área, perguntas comuns, novidades, falar com o Aurora e documentos.
 export function helpSettings() {
-  const notes = getReleaseNotes();
   const howItWorks = HOW_IT_WORKS.filter(({ area }) => !area || areaOn(area));
   return h`<div class="settings-account-list help-settings">
     <section class="card settings-section-card help-how-card" aria-labelledby="help-how-title">
@@ -231,17 +230,6 @@ export function helpSettings() {
       <div class="settings-section-heading"><div><h2 id="help-faq-title">Perguntas comuns</h2></div></div>
       ${raw(renderFaqList({ includeSuggestion: false }))}
     </section>
-    ${
-      notes
-        ? h`<section class="card settings-section-card help-news-card" aria-labelledby="help-news-title">
-      <div class="settings-section-heading"><div><h2 id="help-news-title">Novidades</h2><p>${notes.dateLabel}. ${notes.intro}</p></div></div>
-      <ul class="help-news-list">${notes.items.map(
-        (item) =>
-          h`<li class="help-news-item"><span class="help-news-badge" data-tone="${item.tone}">${item.badge}</span><b>${item.title}</b><p>${item.description}</p></li>`,
-      )}</ul>
-    </section>`
-        : ''
-    }
     ${
       !ui.preview
         ? h`<section class="card settings-section-card account-feedback-card" aria-labelledby="account-feedback-title">

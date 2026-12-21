@@ -21,7 +21,6 @@ const parseDay = (key) => {
 };
 const daysBetween = (later, earlier) => Math.round((parseDay(later) - parseDay(earlier)) / 864e5);
 
-// ---------- Limite do cartão mês a mês ----------
 // Para cada fatura, do mês aberto em diante: quanto já está nela e quanto do limite fica livre depois de pagá-la.
 export function futureLimitByMonth(finance, card, currentDate, { shiftMonth, parseDate }, count = 6) {
   if (!isCreditAccount(card)) return [];
@@ -53,7 +52,6 @@ export function futureLimitByMonth(finance, card, currentDate, { shiftMonth, par
   return rows;
 }
 
-// ---------- Melhor dia de compra ----------
 // O dia seguinte ao fechamento: a compra entra na fatura do mês seguinte e dá o maior prazo para pagar.
 export function bestPurchaseDay(card, currentDate, { shiftMonth, parseDate }) {
   if (!isCreditAccount(card) || !card.closingDay) return null;
@@ -72,8 +70,7 @@ export function bestPurchaseDay(card, currentDate, { shiftMonth, parseDate }) {
   };
 }
 
-// ---------- Assinaturas ----------
-export const isSubscriptionCategory = (category) => fold(category).startsWith('assinatura');
+const isSubscriptionCategory = (category) => fold(category).startsWith('assinatura');
 
 function lastTwoCharges(transactions, recurrenceId, todayIso) {
   const charges = transactions
@@ -109,7 +106,6 @@ export function subscriptionSummary(recurring, transactions, todayIso) {
   };
 }
 
-// ---------- Reserva de emergência ----------
 // Base: a média do que saiu nos últimos 3 meses fechados. Sem histórico, as despesas fixas.
 export function emergencyFund(
   { transactions, accounts, recurring, currentMonth, accountForId, startDay = 1, shiftMonth },
@@ -143,7 +139,7 @@ export function emergencyFund(
   };
 }
 
-// ---------- Ano: imposto de renda ----------
+// Ano: imposto de renda
 const DEDUCTIBLE = [
   {
     key: 'saude',
@@ -194,9 +190,18 @@ export function yearSummary(transactions, accounts, year) {
   };
 }
 
-// ---------- MEI ----------
+// O que a pessoa pode escolher acompanhar na conta MEI (fica em `account.mei`).
+export const MEI_CONTROLS = [
+  ['revenue', 'Teto de faturamento'],
+  ['das', 'DAS mensal'],
+  ['dasn', 'Declaração anual'],
+  ['draws', 'Quanto tirei para mim'],
+  ['expenses', 'Despesas da empresa'],
+];
 // Teto de faturamento do MEI em 2026: R$ 81 mil por ano (R$ 6.750 por mês no ano em que o CNPJ foi aberto).
-export const MEI_YEAR_CAP_CENTS = 8100000;
+const MEI_YEAR_CAP_CENTS = 8100000;
+// LC 238/2026: R$ 110 mil em 2027 e R$ 140 mil a partir de 2028.
+const meiCapCents = (year) => (year >= 2028 ? 14000000 : year === 2027 ? 11000000 : MEI_YEAR_CAP_CENTS);
 export const isDasCharge = (tx) => /(^|\W)das(\W|$)/.test(fold(`${tx.desc || ''} ${tx.category || ''}`));
 
 export function meiSummary(transactions, accounts, year, todayIso) {
@@ -226,7 +231,8 @@ export function meiSummary(transactions, accounts, year, todayIso) {
   }
   const currentYear = String(todayIso).slice(0, 4) === String(year);
   const monthsLeft = currentYear ? 12 - Number(todayIso.slice(5, 7)) + 1 : 0;
-  const roomCents = Math.max(0, MEI_YEAR_CAP_CENTS - revenueCents);
+  const cap = meiCapCents(Number(year));
+  const roomCents = Math.max(0, cap - revenueCents);
   const month = String(todayIso).slice(0, 7);
   const dasThisMonth = (transactions || []).filter(
     (tx) => tx.type === 'out' && String(tx.date || '').startsWith(month) && isDasCharge(tx),
@@ -238,13 +244,13 @@ export function meiSummary(transactions, accounts, year, todayIso) {
     businessAccounts: business,
     revenueCents,
     revenueByMonth: [...revenueByMonth.entries()].sort(),
-    capCents: MEI_YEAR_CAP_CENTS,
-    percent: Math.round((revenueCents / MEI_YEAR_CAP_CENTS) * 100),
+    capCents: cap,
+    percent: Math.round((revenueCents / cap) * 100),
     roomCents,
     perMonthRoomCents: monthsLeft ? Math.floor(roomCents / monthsLeft) : null,
-    overCap: revenueCents > MEI_YEAR_CAP_CENTS,
+    overCap: revenueCents > cap,
     // Até 20% acima do teto, o MEI paga a diferença e vira microempresa no ano seguinte.
-    overTolerance: revenueCents > MEI_YEAR_CAP_CENTS * 1.2,
+    overTolerance: revenueCents > cap * 1.2,
     withdrawalsCents,
     businessExpensesCents,
     das: currentYear

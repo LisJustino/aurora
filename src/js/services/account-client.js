@@ -1,6 +1,5 @@
 import { hasSupabaseConfig, getSupabaseClient } from '../data/supabase-client.js';
 import { isAccountDeletionConfirmed } from './account-errors.js';
-import { disablePushOnThisDevice } from './task-reminders.js';
 
 let clientPromise;
 
@@ -25,11 +24,6 @@ export async function getAccountClient() {
 // scope 'global' encerra a sessão em todos os aparelhos da conta; o padrão encerra só neste.
 export async function signOutLocal(client, scope = 'local') {
   if (!client?.auth?.signOut) return new Error('O cliente de contas não está disponível.');
-  // Quem sai da conta não recebe mais os avisos de tarefa neste aparelho (no máximo 3 s de espera).
-  await Promise.race([
-    disablePushOnThisDevice(client).catch(() => false),
-    new Promise((resolve) => setTimeout(resolve, 3000)),
-  ]);
   try {
     const { error } = await client.auth.signOut({ scope: scope === 'global' ? 'global' : 'local' });
     return error || null;
@@ -70,4 +64,14 @@ export async function exportAccountSnapshotJson(client, { includeCycle = false }
     includeCycle: Boolean(includeCycle),
     account: data,
   };
+}
+
+// Troca de e-mail: o provedor envia confirmação para o e-mail novo (e para o atual);
+// a troca só vale depois que a pessoa confirma pelo link. Retorna { data, error } sem lançar.
+export async function requestEmailChange(client, email) {
+  if (!client?.auth?.updateUser) {
+    return { data: null, error: new Error('O cliente de contas não está disponível.') };
+  }
+  const { data, error } = await client.auth.updateUser({ email });
+  return { data, error };
 }

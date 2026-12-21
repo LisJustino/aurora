@@ -4,7 +4,7 @@ import { RELEASE_HISTORY } from './release-history.js';
 
 const TITLE = 'O que há de novo no Aurora';
 // Quem ficou muito tempo fora vê as mudanças mais novas primeiro, até este tanto de itens.
-export const MAX_PENDING_ITEMS = 12;
+export const MAX_PENDING_ITEMS = 10;
 
 const MONTHS = [
   'janeiro',

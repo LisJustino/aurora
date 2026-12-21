@@ -1,4 +1,5 @@
 import { today } from '../utils/dates.js';
+import { adaptSimpleBulkLines } from '../features/finance/bulk-entry.js';
 import { installmentSummary as summarizeInstallments } from '../features/finance/calculations.js';
 import { extractFinanceTags, parseTagsInput, stripFinanceTags } from '../features/finance/quick-entry.js';
 import { ACTIONS } from './actions.js';
@@ -7,11 +8,12 @@ import {
   newTxDlg,
   recentTransactionDefaults,
   applyBulkEntry,
+  resolveBulkRows,
   moneyIn,
   anticipationCandidates,
 } from './finance-dialogs.js';
 import { accById, isCredit, isPaid } from './finance-view.js';
-import { commit, moveFinanceTransactionsToTrash } from './persistence.js';
+import { commit, moveFinanceTransactionsToTrash, saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
 import { completionFeedback } from './shell.js';
@@ -42,6 +44,10 @@ export function registerFinanceTransactionActions() {
         accById(recentTransactionDefaults('out').accountId) ||
         accounts.find((account) => !isCredit(account)) ||
         accounts[0];
+      // Troca deliberada para o lote: um lançamento novo e vazio não tem nada a perder.
+      if (ui.dlg?.type === 'tx' && !ui.dlg.d.id && !ui.dlg.d.amount && !ui.dlg.d.desc && !ui.dlg.d.tags) {
+        ui.dlg.dirty = false;
+      }
       dlgOpen('txbulk', { step: 'edit', text: '', accountId: preferred.id, rows: [] });
     },
     'txbulk-back': () => {
@@ -51,6 +57,34 @@ export function registerFinanceTransactionActions() {
       }
     },
     'txbulk-apply': () => applyBulkEntry(),
+    // Resumo: esconder o herói do vencimento até amanhã (só o destaque some; o vencimento continua lá).
+    'fin-due-remind': () => {
+      const snapshot = snapshotSlices(['settings']);
+      S.settings.prefs.financeDueDismissedDay = today();
+      if (!saveSlicesWithRollback(['settings'], snapshot, true, 'o lembrete de vencimento')) return;
+      render();
+      toast('Ok — escondo este vencimento até amanhã.', 'info');
+    },
+    // Resumo: abrir/fechar o painel inline "Vários de uma vez".
+    'fin-bulk-toggle': () => {
+      ui.finBulkOpen = !ui.finBulkOpen;
+      render();
+      if (ui.finBulkOpen) requestAnimationFrame(() => document.getElementById('fin-bulk-text')?.focus());
+    },
+    // Resumo: lançar o texto do painel inline (mesmo lote do diálogo tx-bulk, com Desfazer no aviso).
+    'fin-bulk-apply': () => {
+      const accounts = S.finance.accounts;
+      if (!accounts.length) return toast('Cadastre uma conta antes de lançar despesas.', 'info');
+      const preferred =
+        accById(recentTransactionDefaults('out').accountId) ||
+        accounts.find((account) => !isCredit(account)) ||
+        accounts[0];
+      const rows = resolveBulkRows(adaptSimpleBulkLines(ui.finBulkText || '', today()), preferred.id);
+      if (!rows.some((row) => !row.error && row.on)) return toast('Nenhuma linha válida para lançar.', 'info');
+      ui.finBulkOpen = false;
+      ui.finBulkText = '';
+      applyBulkEntry(rows);
+    },
     'tx-save-and-another': () => {
       const dialog = ui.dlg;
       if (dialog?.type === 'tx' && !dialog.d.id && ['out', 'in', 'tr'].includes(dialog.d.kind)) {
@@ -99,7 +133,8 @@ export function registerFinanceTransactionActions() {
           settledDate: t.settledDate || t.date,
           paid: isPaid(t),
           repeat: 'none',
-          times: '2',
+          times: String(/\((\d+)\/(\d+)\)\s*$/.exec(t.desc || '')?.[2] || '2'),
+          currentInstallment: String(/\((\d+)\/(\d+)\)\s*$/.exec(t.desc || '')?.[1] || '1'),
           groupId: t.groupId || '',
           recId: t.recId || '',
           backMode: t.back ? (t.back.people ? 'split' : 'back') : '',

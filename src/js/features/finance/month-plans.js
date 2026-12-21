@@ -10,8 +10,6 @@ const normDesc = (value) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-export const fixedKey = normDesc;
-
 const shiftMonth = (ym, offset) => {
   const [year, month] = ym.split('-').map(Number);
   const date = new Date(year, month - 1 + offset, 1);
@@ -39,12 +37,12 @@ export function totalBudgetStatus(spentCents, budgetCents) {
   };
 }
 
-export const MAX_FINANCE_BUDGET_CENTS = 100_000_000_00;
+const MAX_FINANCE_BUDGET_CENTS = 100_000_000_00;
 export function normalizeMonthBudgetCents(value) {
   return Number.isSafeInteger(value) && value > 0 && value <= MAX_FINANCE_BUDGET_CENTS ? value : null;
 }
 
-export const MAX_NOT_FIXED = 200;
+const MAX_NOT_FIXED = 200;
 export function normalizeNotFixedKeys(value) {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((key) => typeof key === 'string' && key.length > 0 && key.length <= 120))].slice(

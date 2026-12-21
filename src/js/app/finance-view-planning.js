@@ -12,7 +12,6 @@ import {
   catChip,
   financeInstallmentPlans,
   finInstallments,
-  monthNav,
   FIN_PLAN_TABS,
   finPlanPicker,
 } from './finance-view-parts.js';
@@ -172,7 +171,8 @@ export function finPlanejamento() {
               : active === 'compromissos'
                 ? h`${finInstallments()}${finSubscriptions()}${finFixas()}`
                 : h`${finMonthBudgetCard(ym)}${finPlanLimites(ym)}${finMonthStartCard()}`;
-  return h`${active === 'limites' ? monthNav() : ''}${finPlanPicker({
+  // O mês já se escolhe no alto de Dinheiro; não repetir o seletor aqui.
+  return h`${finPlanPicker({
     limites: limitCount,
     objetivos: goalCount,
     compromissos: commitmentCount,

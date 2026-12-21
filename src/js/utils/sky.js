@@ -17,7 +17,7 @@ export function skyForHour(hour) {
   return 'night';
 }
 
-export const SKY_LABELS = {
+const SKY_LABELS = {
   dawn: 'amanhecendo',
   morning: 'manhã',
   noon: 'meio do dia',

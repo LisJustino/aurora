@@ -187,7 +187,9 @@ assert.deepEqual(table("habit-log").rows, [
 assert.equal(table("finance-transactions").rows[0][6], "-19,99");
 assert.equal(table("finance-accounts").rows[0][1], "Cartão de crédito");
 assert.deepEqual(table("finance-budgets").rows, [["Mercado", "500,00"]]);
-assert.equal(table("cycle-days").rows[0][10], "Negativo");
+assert.equal(table("cycle-days").rows[0][2], "");
+assert.equal(table("cycle-days").rows[0][3], "");
+assert.equal(table("cycle-days").rows[0][12], "Negativo");
 assert.deepEqual(table("water").rows, [["2026-12-11", "09:05", "250"]]);
 assert.deepEqual(table("weight").rows, [["2026-12-11", "61,5"]]);
 assert.equal(table("diary").rows[0][1], "Ótimo");

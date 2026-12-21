@@ -7,6 +7,17 @@ import { bulkRowCount, bulkRowInstallmentCents, MAX_BULK_LINES } from './bulk-en
 import { extractFinanceTags, parseTagsInput } from './quick-entry.js';
 import { splitBack } from './extras.js';
 
+// Categorias em ordem alfabética; "Outros" fica sempre por último.
+const isOthersName = (name) => /^outros?$/i.test(String(name).trim());
+function sortCategoryNames(items, nameOf = (item) => item) {
+  return [...items].sort((a, b) => {
+    const aLast = isOthersName(nameOf(a));
+    const bLast = isOthersName(nameOf(b));
+    if (aLast !== bLast) return aLast ? 1 : -1;
+    return String(nameOf(a)).localeCompare(String(nameOf(b)), 'pt-BR', { sensitivity: 'base' });
+  });
+}
+
 // Texto de "Dividir": quanto cada pessoa paga e quanto volta para quem pagou.
 export function renderSplitPreview(d, money) {
   const total = parseMoney(d.amount),
@@ -117,14 +128,15 @@ export function createFinanceDialogViews(dependencies) {
     const categorySelection = categoryMatch(categoryKind, d.category);
     const categoryParent = categorySelection?.category.name || d.category || topCategoryNames(categoryKind)[0] || '';
     const categoryParents = topCategoryNames(categoryKind);
-    const parentOptions = categoryParents.includes(categoryParent)
-      ? categoryParents
-      : [categoryParent, ...categoryParents];
+    const parentOptions = sortCategoryNames(
+      categoryParents.includes(categoryParent) ? categoryParents : [categoryParent, ...categoryParents],
+    );
     const selectedParent = categoryMatch(categoryKind, categoryParent)?.category;
-    const subcategories = selectedParent?.subcategories || [];
+    const subcategories = sortCategoryNames(selectedParent?.subcategories || [], (item) => item.name);
     const selectedSubcategory = categorySelection?.subcategory?.name || '';
     const originalDate = S.finance.tx.find((item) => item.id === d.id)?.date;
     const canAnticipate = !!d.groupId && anticipationCandidates(d.groupId, originalDate).length > 0;
+    const seriesSize = d.groupId ? S.finance.tx.filter((item) => item.groupId === d.groupId).length : 0;
     const hasInstallmentInterest = d.kind === 'out' && (edit ? !!d.groupId : d.repeat === 'parcel');
     const amountLabel =
       d.repeat === 'parcel'
@@ -345,6 +357,18 @@ export function createFinanceDialogViews(dependencies) {
           ? h`<div class="notice full"><span
         class="small grow">Você pode marcar as parcelas futuras desta série como antecipadas.</span><button
         type="button" class="btn sm" data-action="tx-anticipate-open">Antecipar parcelas</button></div>`
+          : ''
+      }
+      ${
+        edit && d.groupId
+          ? h`${formSection('Parcelamento')}${dlgField(
+              'Número desta parcela',
+              h`<input type="number" data-dlg="currentInstallment" name="currentInstallment" min="1" max="60" value="${d.currentInstallment || '1'}" inputmode="numeric">`,
+            )}${dlgField(
+              'Total de parcelas da compra',
+              h`<input type="number" data-dlg="times" name="times" min="2" max="60" value="${d.times}"
+          inputmode="numeric">`,
+            )}<p class="fine full finance-installment-help">Esta série tem ${seriesSize} ${seriesSize === 1 ? 'parcela lançada' : 'parcelas lançadas'}. Mudar o número desta parcela renumera todas em volta dela, e a última não pode passar do total. Aumentar o total acrescenta parcelas no fim; diminuir tira as últimas, se ainda estiverem em aberto.</p>`
           : ''
       }
       ${

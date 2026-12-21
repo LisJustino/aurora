@@ -1,4 +1,4 @@
-// Planejar: repetição personalizada, lembrete, dia em blocos, as 3 do dia, rotinas, revisão do mês e do ano,
+// Planejar: repetição personalizada, lembrete, dia em blocos, foco único, rotinas, revisão do mês e do ano,
 // evento na agenda e os campos extras que vão para as preferências da conta.
 import assert from "node:assert/strict";
 import {
@@ -11,9 +11,6 @@ import {
 } from "../src/js/features/planning/recurrence.js";
 import {
   normalizeRemind,
-  pushSupportState,
-  remindAt,
-  remindLabel,
 } from "../src/js/features/planning/reminders.js";
 import {
   busyBlocks,
@@ -27,9 +24,23 @@ import {
   eveningLeftovers,
   focusCandidates,
   focusPhase,
+  focusTask,
   normalizeDayFocus,
+  setSingleFocus,
+  singleFocusId,
   toggleFocus,
 } from "../src/js/features/planning/day-focus.js";
+import {
+  CAPTURE_SOMEDAY,
+  compactDurationLabel,
+  dayItemCounts,
+  dayItems,
+  dayLoad,
+  normalizePlanCapture,
+  weekDayDots,
+  weekDayStats,
+} from "../src/js/features/planning/day-items.js";
+import { dayWeather } from "../src/js/features/planning/day-weather.js";
 import {
   normalizeRoutineLog,
   normalizeRoutines,
@@ -52,6 +63,21 @@ import {
   collectTaskExtras,
   taskExtrasFor,
 } from "../src/js/features/planning/task-extras.js";
+import { PLAN_MAIN_TABS, PLAN_TABS } from "../src/js/features/planning/view.js";
+
+// Abas do Planejar do protótipo: Hoje/Plano anual/Listas; dentro de Hoje: Foco, Mês, Um dia e Rotinas.
+assert.deepEqual(
+  PLAN_MAIN_TABS.map(([id]) => id),
+  ["hoje", "listas", "anual"],
+);
+assert.deepEqual(
+  PLAN_TABS.map(([id]) => id),
+  ["hoje", "mes", "algum-dia", "rotinas"],
+);
+assert.deepEqual(
+  PLAN_TABS.map(([, label]) => label),
+  ["Semana", "Mês", "Um dia", "Rotinas"],
+);
 
 // Repetição personalizada
 const biweekly = { kind: "weeks", every: 2, days: [3, 1, 1, 9] };
@@ -96,35 +122,6 @@ assert.equal(
 assert.equal(normalizeRemind("30"), 30);
 assert.equal(normalizeRemind("15"), null);
 assert.equal(normalizeRemind(""), null);
-assert.equal(remindLabel(1440), "1 dia antes");
-assert.deepEqual(remindAt("2026-12-12", "00:15", 30), {
-  day: "2026-12-11",
-  time: "23:45",
-});
-assert.equal(
-  pushSupportState({
-    hasPush: true,
-    isIos: true,
-    standalone: false,
-    permission: "default",
-  }),
-  "install",
-);
-assert.equal(
-  pushSupportState({
-    hasPush: true,
-    isIos: true,
-    standalone: true,
-    permission: "granted",
-    subscribed: true,
-  }),
-  "on",
-);
-assert.equal(
-  pushSupportState({ hasPush: true, isIos: false, permission: "denied" }),
-  "denied",
-);
-assert.equal(pushSupportState({ hasPush: false, isIos: false }), "unsupported");
 
 // Dia em blocos
 const blocks = busyBlocks({
@@ -197,6 +194,96 @@ assert.deepEqual(
   eveningLeftovers(dayTasks, "2026-12-11", ["a"]).map((task) => task.id),
   ["a"],
 );
+
+// Foco único do dia (Parte 2): o primeiro id guardado é o foco; trocar grava um só.
+assert.equal(singleFocusId({ "2026-12-11": { ids: ["a", "b"] } }, "2026-12-11"), "a");
+assert.equal(singleFocusId({}, "2026-12-11"), "");
+assert.deepEqual(setSingleFocus({ "2026-12-11": { ids: ["a", "b"] } }, "2026-12-11", "c").focus, {
+  "2026-12-11": { ids: ["c"] },
+});
+assert.equal(focusTask(dayTasks, { "2026-12-11": { ids: ["b", "a"] } }, "2026-12-11").id, "b");
+
+// Itens do dia: um só conjunto alimenta lista e contadores (tarefas + eventos da Agenda).
+// A tarefa-espelho do evento nunca conta separada; o feito dela vira o feito do evento.
+const bugDay = dayItems({
+  tasks: [
+    { id: "m1", title: "Daily - QA Azul", dueDate: "2026-12-15", time: "10:15", groupId: "google-calendar:e1" },
+    { id: "t1", title: "Escrever", dueDate: "2026-12-15", time: "09:00", duration: 30 },
+    { id: "t2", title: "Ler", dueDate: "2026-12-15", duration: 45, done: true },
+  ],
+  events: [
+    { title: "Daily - QA Azul", day: "2026-12-15", time: "10:15", calendarName: "Trabalho", accountLabel: "elisa.justino@wefit.com.br" },
+    { title: "Status B2C", day: "2026-12-15", time: "10:30", calendarName: "Trabalho", accountLabel: "elisa.justino@wefit.com.br" },
+  ],
+  day: "2026-12-15",
+});
+assert.deepEqual(
+  bugDay.map((item) => [item.kind, item.title]),
+  [
+    ["task", "Escrever"],
+    ["event", "Daily - QA Azul"],
+    ["event", "Status B2C"],
+    ["task", "Ler"],
+  ],
+);
+assert.deepEqual(dayItemCounts(bugDay), { total: 4, done: 1, open: 3 });
+// O cenário do bug ao vivo (só 2 eventos, nenhuma tarefa) conta 2, não 0.
+assert.deepEqual(
+  dayItemCounts(
+    dayItems({
+      tasks: [],
+      events: [
+        { title: "Daily - QA Azul", day: "2026-12-15", time: "10:15" },
+        { title: "Status B2C", day: "2026-12-15", time: "10:30" },
+      ],
+      day: "2026-12-15",
+    }),
+  ),
+  { total: 2, done: 0, open: 2 },
+);
+assert.equal(dayLoad(bugDay), 195);
+assert.equal(compactDurationLabel(210), "3h30");
+assert.equal(compactDurationLabel(60), "1h");
+assert.equal(compactDurationLabel(30), "30 min");
+// Semana: os pontos são verdes por feita, depois vermelhos por prioridade alta em aberto (até 3).
+assert.deepEqual(weekDayDots({ done: 2, high: 2 }), ["done", "done", "high"]);
+assert.deepEqual(weekDayDots({ done: 0, high: 0 }), []);
+const monday = weekDayStats({
+  tasks: [{ id: "t1", title: "A", dueDate: "2026-12-14", duration: 60, priority: "high" }],
+  events: [{ title: "Daily", day: "2026-12-14", time: "09:00" }],
+  day: "2026-12-14",
+});
+assert.equal(monday.total, 2);
+assert.equal(monday.high, 1);
+// A tarefa (60 min) + o evento sem fim (60 min por padrão).
+assert.equal(monday.load, 120);
+assert.equal(monday.weekend, false);
+
+// Tempo do dia: texto de exemplo do protótipo por dia da semana (sem fonte real no app).
+assert.equal(dayWeather("2026-12-14").headline, "Sol de manhã, chuva no fim da tarde");
+assert.equal(dayWeather("2026-12-14").max, 24);
+assert.equal(dayWeather("2026-12-15").headline, "Sol o dia todo");
+assert.equal(dayWeather("2026-12-17").detail.includes("guarda-chuva"), true);
+
+// Captura "Adicionar num toque": normalização e destinos.
+assert.deepEqual(normalizePlanCapture({}, "2026-12-14"), {
+  title: "",
+  day: "2026-12-14",
+  withTime: false,
+  time: "",
+  timeTouched: false,
+  duration: 30,
+});
+assert.deepEqual(normalizePlanCapture({ day: "algum-dia", withTime: true, time: "13:30", duration: 200 }, "2026-12-14"), {
+  title: "",
+  day: CAPTURE_SOMEDAY,
+  withTime: true,
+  time: "13:30",
+  timeTouched: false,
+  duration: 30,
+});
+assert.equal(normalizePlanCapture({ time: "9:5" }, "2026-12-14").time, "");
+assert.equal(normalizePlanCapture({ withTime: true, time: "13:30" }, "2026-12-14").time, "13:30");
 
 // Rotinas
 assert.deepEqual(parseRoutineSteps("- Água\n\n2. Cama\n• Café"), [

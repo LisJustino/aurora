@@ -2,7 +2,7 @@
 // da conta (preferences.financeExtras), por id, e voltam para o lançamento, o fixo ou a conta ao carregar.
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-export const MAX_PAY_CODE = 600;
+const MAX_PAY_CODE = 600;
 const MAX_BALANCE_MONTHS = 120;
 
 // Código do boleto ou Pix copia e cola: texto livre, sem quebras de linha.
@@ -90,7 +90,11 @@ const EXTRA_FIELDS = {
   },
   accounts: (record) => {
     const balances = record.type === 'investment' ? normalizeBalances(record.balances) : null;
-    const extra = { ...(balances ? { balances } : {}), ...(record.pj === true ? { pj: true } : {}) };
+    const extra = {
+      ...(balances ? { balances } : {}),
+      ...(record.pj === true ? { pj: true } : {}),
+      ...(Array.isArray(record.mei) ? { mei: record.mei.filter((key) => typeof key === 'string') } : {}),
+    };
     return Object.keys(extra).length ? extra : null;
   },
 };

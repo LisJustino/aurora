@@ -59,7 +59,6 @@ export const openTaskDialog = (due = '') => dlgOpen('task', taskDraft(due));
 export const toast = showToast;
 export { downloadFile };
 
-// Exemplos
 export function loadSample() {
   // Exemplos são uma demonstração única: recarregá-los atualiza o conjunto, nunca duplica dados.
   if (S.settings.prefs.sample) removeSampleData();
@@ -238,7 +237,6 @@ export function clearSample() {
   toast('Exemplos removidos.', 'success');
 }
 
-// Backup
 export function buildBackup() {
   const s = S.settings;
   const backupPreferences = { ...s.prefs };

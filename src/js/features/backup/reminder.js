@@ -1,8 +1,8 @@
 // Lembrete de backup: aparece quando a última cópia é antiga ou quando já há
 // bastante coisa registrada e nunca houve uma cópia.
-export const BACKUP_REMINDER_DAYS = 30;
-export const BACKUP_SNOOZE_DAYS = 7;
-export const BACKUP_MIN_RECORDS = 20;
+const BACKUP_REMINDER_DAYS = 30;
+const BACKUP_SNOOZE_DAYS = 7;
+const BACKUP_MIN_RECORDS = 20;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const validTime = (value) => (typeof value === 'string' ? Date.parse(value) : NaN);

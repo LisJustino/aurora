@@ -23,8 +23,7 @@ const EXAMPLE_KINDS = Object.freeze({
   [WATER_EXAMPLES[0]]: { order: 4, label: 'Água', icon: 'droplet' },
 });
 
-export const captureExampleKind = (example) =>
-  EXAMPLE_KINDS[example] || { order: 9, label: 'Exemplo', icon: 'sparkles' };
+const captureExampleKind = (example) => EXAMPLE_KINDS[example] || { order: 9, label: 'Exemplo', icon: 'sparkles' };
 
 export const captureExampleCards = (examples) =>
   [...examples].map((example) => ({ example, ...captureExampleKind(example) })).sort((a, b) => a.order - b.order);

@@ -45,17 +45,19 @@ export function emptyState({
 /**
  * Tela vazia que ensina: uma frase curta, três exemplos tocáveis e o botão de criar o primeiro item.
  * Some sozinha quando o primeiro item existe (quem chama só a mostra quando a área está vazia).
+ * Com `illustration` (SVG em texto) o desenho substitui o ícone.
  * @param {{title:string, text:string, examples:Array<{label:string, action:string, data?:Record<string,string>}>, button:{label:string, action:string}, iconName?:string}} options
  */
-export function teachingEmptyState({ title, text, examples = [], button, iconName = 'sparkles' }) {
+export function teachingEmptyState({ title, text, examples = [], button, iconName = 'lightbulb', illustration = '' }) {
   const dataAttrs = (data = {}) =>
     raw(
       Object.entries(data)
         .map(([key, value]) => `data-${key}="${h`${value}`.s}"`)
         .join(' '),
     );
+  const art = illustration ? h`<span class="empty-illustration" aria-hidden="true">${raw(illustration)}</span>` : '';
   return h`<section class="empty teaching-empty" aria-label="${title}">
-    <span class="eic empty-state-icon" aria-hidden="true">${icon(iconName, 24)}</span>
+    ${art || h`<span class="eic empty-state-icon" aria-hidden="true">${icon(iconName, 24)}</span>`}
     <div class="empty-copy"><h3 class="empty-state-title">${title}</h3><p class="empty-state-description">${text}</p></div>
     ${
       examples.length

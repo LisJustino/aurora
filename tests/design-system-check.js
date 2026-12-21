@@ -51,7 +51,7 @@ const legacyWidths = {
   'pages/home.css': [380],
   'components/navigation-responsive.css': [380],
   'pages/habits.css': [1000],
-  'pages/account-auth.css': [640],
+  'pages/account-auth/states.css': [640],
   'pages/account-profile.css': [380],
   'pages/landing.css': [1440, 360, 640, 440, 899, 901],
 };

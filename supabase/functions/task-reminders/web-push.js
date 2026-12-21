@@ -2,13 +2,13 @@
 // só com a WebCrypto. O serviço de avisos (Apple, Google ou Mozilla) recebe o aviso cifrado e não lê o texto.
 const encoder = new TextEncoder();
 
-export function base64UrlEncode(bytes) {
+function base64UrlEncode(bytes) {
   let binary = '';
   for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export function base64UrlDecode(value) {
+function base64UrlDecode(value) {
   const text = String(value || '');
   if (!/^[A-Za-z0-9_-]*$/.test(text)) throw new Error('invalid-base64url');
   const padded = `${text}${'='.repeat((4 - (text.length % 4)) % 4)}`.replace(/-/g, '+').replace(/_/g, '/');
@@ -47,7 +47,7 @@ export async function importVapidKeys({ publicKey, privateKey }, subtle = crypto
   return { publicKey: base64UrlEncode(pub), signingKey: key };
 }
 
-export async function vapidAuthorization(endpoint, keys, { subject, now = Date.now(), subtle = crypto.subtle }) {
+async function vapidAuthorization(endpoint, keys, { subject, now = Date.now(), subtle = crypto.subtle }) {
   const audience = new URL(endpoint).origin;
   const header = base64UrlEncode(encoder.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
   const claims = base64UrlEncode(
@@ -59,7 +59,7 @@ export async function vapidAuthorization(endpoint, keys, { subject, now = Date.n
 }
 
 // Cifra o texto do aviso para a inscrição { p256dh, auth } (um único registro aes128gcm).
-export async function encryptPayload(payload, { p256dh, auth }, { subtle = crypto.subtle, salt = null } = {}) {
+async function encryptPayload(payload, { p256dh, auth }, { subtle = crypto.subtle, salt = null } = {}) {
   const uaPublic = base64UrlDecode(p256dh);
   const authSecret = base64UrlDecode(auth);
   if (uaPublic.length !== 65 || authSecret.length !== 16) throw new Error('invalid-subscription-keys');

@@ -1,51 +1,73 @@
 import { h } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
+import { today, ymLabel } from '../../utils/dates.js';
+import { financeMonthOf } from './period.js';
 import { teachingEmptyState } from '../../utils/empty-state.js';
 import { FIRST_ACCOUNT_EMPTY } from './first-account.js';
+
+const cap = (t) =>
+  String(t || '')
+    .charAt(0)
+    .toUpperCase() + String(t || '').slice(1);
 
 export function financePrivacyNotice() {
   return h`<aside class="notice finance-privacy-note" role="note"><span>Sem conexão bancária. <a href="/privacy.html"
     data-legal-document="privacy" target="_blank" rel="noopener noreferrer">Saiba mais</a></span></aside>`;
 }
 
-export function renderFinanceView({
-  S,
-  ui,
-  gate,
-  areaPageTitle,
-  financePrivacyNotice,
-  finSectionPicker,
-  panels,
-  finMonthHead = null,
-}) {
+const FIN_MAIN_TABS = [
+  ['resumo', 'Resumo'],
+  ['extrato', 'Extrato'],
+  ['contas', 'Contas'],
+  ['metas', 'Metas'],
+];
+
+export function renderFinanceView({ S, ui, gate, financePrivacyNotice, finSectionPicker, panels }) {
   const accessNotice = gate('finances', 'Finanças');
+  const finMonthLabel = () => {
+    const ym = String(ui.finMonth || '');
+    const [year, month] = ym.split('-');
+    return month ? `${cap(ymLabel(ym).replace(/ de \d{4}$/, ''))} ${year}` : 'Mês atual';
+  };
+  // O mês atual pode começar no dia do salário, por isso vem das preferências.
+  const isCurrentMonth = ui.finMonth === financeMonthOf(today(), S.settings?.prefs?.financeMonthStartDay);
+  const head = h`<header class="screen-head fin-head">
+    <h1>Finanças</h1>
+    ${
+      isCurrentMonth
+        ? ''
+        : h`<button type="button" class="fin-month-back" data-action="fin-month" data-n="0"
+          aria-label="Voltar ao mês atual">${icon('calendarCheck', 15)}<span>Mês atual</span></button>`
+    }
+    <div class="fin-month-nav" role="group" aria-label="Mês">
+      <button type="button" data-action="fin-month" data-n="-1" aria-label="Mês anterior">${icon('chevLeft', 16)}</button>
+      <span aria-live="polite">${finMonthLabel()}</span>
+      <button type="button" data-action="fin-month" data-n="1" aria-label="Próximo mês">${icon('chevRight', 16)}</button>
+    </div>
+  </header>`;
   if (accessNotice) {
-    return h`${areaPageTitle('financas', 'Finanças')}${financePrivacyNotice()}${accessNotice}`;
+    return h`${head}${financePrivacyNotice()}${accessNotice}`;
   }
-  const panel = panels[ui.finTab] || panels.resumo;
+  // Normaliza os nomes antigos de aba que ainda possam chegar aqui.
+  const rawTab = ui.finTab || 'resumo';
+  const tab =
+    rawTab === 'metas'
+      ? 'resumo'
+      : rawTab === 'lancamentos'
+        ? 'extrato'
+        : rawTab === 'extrato'
+          ? 'extrato'
+          : rawTab === 'contas'
+            ? 'contas'
+            : rawTab === 'gastos' || rawTab === 'planejamento'
+              ? 'gastos'
+              : 'resumo';
+  const panel = panels[tab] || panels.resumo;
   const noAccounts = !S.finance.accounts.length;
-  const visibilityAction = h`<button type="button" class="ibtn finance-visibility-toggle"
-    data-action="finance-values-toggle" aria-pressed="${String(ui.financeValuesHidden)}"
-    aria-label="${ui.financeValuesHidden ? 'Mostrar valores financeiros' : 'Ocultar valores financeiros'}"
-    title="${ui.financeValuesHidden ? 'Mostrar valores' : 'Ocultar valores'}">${icon(ui.financeValuesHidden ? 'eyeOff' : 'eye', 18)}</button>`;
-  const primaryAction = noAccounts
-    ? h`<button type="button" class="btn sm primary" data-action="acct-new">${icon('plus', 16)}Nova conta</button>`
-    : h`<button type="button" class="btn sm primary" data-action="tx-new" data-kind="out">${icon(
-        'plus',
-        16,
-      )}Lançamento</button>`;
-  const createAction = h`<span class="finance-page-actions">${visibilityAction}${primaryAction}</span>`;
   const emptyAccounts = h`<section class="surface-open">${teachingEmptyState(FIRST_ACCOUNT_EMPTY)}</section>`;
-  // "Mês" fica como na tela de exemplo: saldo grande no topo, sem abas; todos os lançamentos e Planos
-  // abrem pelos atalhos logo abaixo do saldo (e lá as abas Mês e Planos aparecem para voltar).
-  if (finMonthHead && !noAccounts && (ui.finTab || 'resumo') === 'resumo') {
-    return h`${finMonthHead()}<nav class="screen-shortcuts fin-more" aria-label="Mais em Finanças"><button type="button"
-      class="screen-pill" data-action="fin-tab" data-t="lancamentos">${icon('list', 15)}Todos os lançamentos</button><button
-      type="button" class="screen-pill" data-action="fin-tab" data-t="planejamento">${icon('target', 15)}Planos</button><button
-      type="button" class="screen-pill" data-action="tx-bulk">${icon('note', 15)}Lançar vários</button></nav><div
-      class="fin-section-content"><div id="fin-panel" role="region" aria-label="O mês">${panel()}</div></div>`;
-  }
-  return h`${areaPageTitle('financas', 'Finanças', createAction)}
-    <div class="fin-section-content">${finSectionPicker()}<div id="fin-panel" role="tabpanel"
-      aria-labelledby="fin-tab-${ui.finTab === 'lancamentos' || ui.finTab === 'contas' ? 'resumo' : ui.finTab}">${noAccounts ? emptyAccounts : panel()}</div></div>`;
+  return h`${head}
+    <div class="fin-segs">${finSectionPicker()}</div>
+    <div id="fin-panel">${noAccounts ? emptyAccounts : panel()}</div>`;
 }
+
+export { FIN_MAIN_TABS };

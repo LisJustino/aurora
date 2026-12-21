@@ -238,18 +238,6 @@ export function registerGestureEvents() {
   };
   document.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || ui.dlg || !(event.target instanceof Element)) return;
-    // Toque longo no nome de uma tarefa abre o Pomodoro com ela.
-    const taskButton = event.target.closest('.task:not(.done) .tt[data-id]');
-    if (taskButton) {
-      homeHoldStart = { x: event.clientX, y: event.clientY };
-      homeHoldTimer = setTimeout(() => {
-        cancelHomeHold();
-        vibrateFeedback('light');
-        suppressHoldClickUntil = Date.now() + 600;
-        ACTIONS['pomodoro-open']?.(taskButton);
-      }, 600);
-      return;
-    }
     if (!event.target.closest('.main[data-route="inicio"] > .home-head') || event.target.closest('a, button, input'))
       return;
     homeHoldStart = { x: event.clientX, y: event.clientY };

@@ -1,5 +1,6 @@
 /* Breakpoints principais: 480px, 700px, 900px e 1200px. Os ajustes locais de 375px e 1050px permanecem para preservar o layout existente. */
 @import url("./design-system/tokens.css");
+@import url("./design-system/bootstrap-icons.css");
 @import url("./design-system/sky.css");
 @import url("./design-system/half-sun.css");
 @import url("./base.css");
@@ -47,3 +48,11 @@
 @import url("./design-system/header.css");
 @import url("./design-system/brand-app.css");
 @import url("./design-system/screens.css");
+@import url("./components/look-menu.css");
+@import url("./design-system/base-neutral.css");
+@import url("./design-system/sun-system.css");
+@import url("./components/view-picker.css");
+@import url("./design-system/color.css");
+@import url("./design-system/inner-menus.css");
+@import url("./design-system/glass.css");
+@import url("./design-system/micro.css");

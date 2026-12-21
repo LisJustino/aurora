@@ -25,7 +25,7 @@ const storageNoticeSource = readFileSync(
   'utf8',
 );
 const cycleViewSource = readFileSync(new URL('../src/js/features/cycle/view.js', import.meta.url), 'utf8');
-const financeViewSource = readFileSync(new URL('../src/js/features/finance/view.js', import.meta.url), 'utf8');
+const financeViewSource = readFileSync(new URL('../src/js/app/finance-view-accounts.js', import.meta.url), 'utf8');
 const legalDialogSource = readFileSync(new URL('../src/js/features/footer/legal-dialog.js', import.meta.url), 'utf8');
 const shellSource = readFileSync(new URL('../src/js/app/shell.js', import.meta.url), 'utf8');
 

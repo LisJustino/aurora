@@ -21,7 +21,7 @@ import {
   subscriptionSummary,
   yearSummary,
 } from '../features/finance/insights.js';
-import { linkedGoalProgressCents } from '../features/finance/calculations.js';
+import { accountBalanceOn, linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { norm, plural } from './core.js';
 import { closeBtn, dlgField, dlgOpen, dlgWrap } from './dialogs.js';
 import { recList } from './finance-extras.js';
@@ -38,7 +38,6 @@ import { FORMS } from './forms.js';
 const helpers = { shiftMonth, parseDate: pk };
 const pct = (rate) => formatPercent(rate, rate != null && rate < 0.1 ? 2 : 1);
 
-// ---------- Simulações ----------
 const SIMS = {
   fatura: {
     title: 'Parcelar a fatura ou rotativo',
@@ -193,7 +192,7 @@ function cashResult(d) {
     ${savings == null ? h`<p class="fine">Informe quanto seu dinheiro rende ao mês para contar o que ele ganharia enquanto você paga as parcelas.</p>` : ''}`;
 }
 
-export function simulationResult(d) {
+function simulationResult(d) {
   if (d.kind === 'antecipar') return anticipateResult(d);
   if (d.kind === 'avista') return cashResult(d);
   return invoiceResult(d);
@@ -254,7 +253,7 @@ export function finSimulations() {
   </section>`;
 }
 
-// ---------- Cartão: melhor dia de compra e limite mês a mês ----------
+// Cartão: melhor dia de compra e limite mês a mês
 export function cardBestDay(card) {
   const best = bestPurchaseDay(card, today(), helpers);
   if (!best) return '';
@@ -284,7 +283,6 @@ export function cardLimitByMonth(card) {
   </details>`;
 }
 
-// ---------- Assinaturas ----------
 export function finSubscriptions() {
   const summary = subscriptionSummary(recList(), S.finance.tx, today());
   if (!summary.fixedCount) return '';
@@ -320,7 +318,6 @@ export function finSubscriptions() {
   </section>`;
 }
 
-// ---------- Reserva de emergência ----------
 const RESERVE_NAME = /reserva/;
 const reserveGoal = () => (S.finance.goals || []).find((goal) => RESERVE_NAME.test(norm(goal.name)));
 const reserveMonths = () => ([3, 6, 12].includes(ui.finReserveMonths) ? ui.finReserveMonths : 6);
@@ -369,8 +366,8 @@ export function finEmergencyFund() {
               ? h`No objetivo ${goal.name}: ${money(saved)}`
               : data.hasSavingsAccount
                 ? h`Em poupança e investimentos: ${money(saved)}`
-                : 'Ainda não há conta de poupança ou investimento cadastrada.'
-          }${covered != null && saved > 0 ? h`, o que cobre ${String(covered).replace('.', ',')} ${plural(covered, 'mês', 'meses')}.` : '.'}</p>
+                : 'Ainda não há conta de poupança ou investimento cadastrada'
+          }${covered != null && saved > 0 && covered >= 0.1 ? h`, o que cobre ${String(covered).replace('.', ',')} ${plural(covered, 'mês', 'meses')}.` : '.'}</p>
           <div class="row"><button type="button" class="btn sm primary" data-action="fin-reserve-goal">${icon('target', 15)}${
             goal ? h`Atualizar objetivo para ${brl(data.targetCents)}` : h`Criar objetivo de ${brl(data.targetCents)}`
           }</button></div>`
@@ -378,21 +375,28 @@ export function finEmergencyFund() {
   </section>`;
 }
 
-// ---------- Ano: imposto de renda e MEI ----------
+// Ano: imposto de renda e MEI
 const currentYear = () => Number(today().slice(0, 4));
 const reportYear = () => (Number.isInteger(ui.finYear) ? ui.finYear : currentYear());
 
-function finMeiCard(year) {
-  const mei = meiSummary(S.finance.tx, S.finance.accounts, year, today());
-  if (!mei.hasBusinessAccount)
-    return h`<section class="card finance-mei" aria-labelledby="fin-mei-title"><h2 id="fin-mei-title">MEI</h2>
-      <p class="small">Se você é MEI, abra a conta da empresa em Contas e cartões e marque <b>Conta da empresa (PJ)</b>. Assim o Aurora acompanha o teto de faturamento, o DAS e o que você tira da empresa para você.</p></section>`;
+export function finMeiCard(year) {
+  // Só aparece para quem marcou a conta como MEI no cadastro.
+  const accounts = S.finance.accounts.map((account) => ({ ...account, pj: Array.isArray(account.mei) }));
+  const mei = meiSummary(S.finance.tx, accounts, year, today());
+  if (!mei.hasBusinessAccount) return '';
+  const show = (key) => mei.businessAccounts.some((account) => account.mei.includes(key));
   const percent = Math.min(100, mei.percent);
   const das = mei.das;
   const firstPj = mei.businessAccounts[0];
   return h`<section class="card finance-mei" aria-labelledby="fin-mei-title">
-    <div class="head"><div><h2 id="fin-mei-title">MEI em ${year}</h2><p class="small muted">Conta da empresa: ${mei.businessAccounts.map((account) => accountDisplayName(account)).join(', ')}</p></div></div>
-    <div class="fin-reserve-numbers"><span class="small muted">Faturamento no ano</span><b class="fh-v">${money(mei.revenueCents)}</b></div>
+    <div class="head"><div><h2 id="fin-mei-title">MEI em ${year}</h2></div></div>
+    <ul class="fin-year-list">${mei.businessAccounts.map(
+      (account) =>
+        h`<li><span>Saldo em ${accountDisplayName(account)}</span><b>${money(accountBalanceOn(account, S.finance.tx, today()))}</b></li>`,
+    )}</ul>
+    ${
+      show('revenue')
+        ? h`<div class="fin-reserve-numbers"><span class="small muted">Faturamento no ano</span><b class="fh-v">${money(mei.revenueCents)}</b></div>
     <div class="bar ${mei.percent >= 100 ? 'over' : mei.percent >= 80 ? 'near' : ''}" role="progressbar" aria-valuenow="${percent}"
       aria-valuemin="0" aria-valuemax="100" aria-label="Teto do MEI: ${mei.percent}% usado"><span style="width:${percent}%"></span></div>
     <p class="small">${
@@ -403,9 +407,11 @@ function finMeiCard(year) {
           : h`${mei.percent}% do teto de ${brl(mei.capCents)}. Ainda cabem ${money(mei.roomCents)}${
               mei.perMonthRoomCents ? h`, cerca de ${money(mei.perMonthRoomCents)} por mês até dezembro` : ''
             }.`
-    }</p>
+    }</p>`
+        : ''
+    }
     ${
-      das
+      das && show('das')
         ? h`<div class="fin-mei-das ${das.paid ? 'is-ok' : das.late ? 'is-late' : ''}">${icon(das.paid ? 'check' : 'calendar', 16)}<span>${
             das.paid
               ? 'O DAS deste mês está pago.'
@@ -422,10 +428,11 @@ function finMeiCard(year) {
         : ''
     }
     <ul class="fin-year-list">
-      <li><span>Você tirou da empresa para você</span><b>${money(mei.withdrawalsCents)}</b></li>
-      <li><span>Despesas pagas pela empresa</span><b>${money(mei.businessExpensesCents)}</b></li>
+      ${show('draws') ? h`<li><span>Você tirou da empresa para você</span><b>${money(mei.withdrawalsCents)}</b></li>` : ''}
+      ${show('expenses') ? h`<li><span>Despesas pagas pela empresa</span><b>${money(mei.businessExpensesCents)}</b></li>` : ''}
+      ${show('dasn') ? h`<li><span>Declaração anual (DASN-SIMEI) de ${year}</span><b>até 31/05/${year + 1}</b></li>` : ''}
     </ul>
-    <p class="fine">Conta como faturamento o que entrou na conta da empresa, sem as transferências entre suas contas. O teto de ${brl(mei.capCents)} vale para 2026; no ano em que o CNPJ abriu, ele é proporcional aos meses. Separe as contas: gastos pessoais na conta da empresa confundem a declaração.</p>
+    ${show('revenue') ? h`<details class="fin-mei-how"><summary>Como calculamos</summary><p class="fine">Conta como faturamento o que entrou na conta da empresa, sem as transferências entre suas contas. O teto de ${brl(mei.capCents)} vale para ${year}; no ano em que o CNPJ abriu, ele é proporcional aos meses. Separe as contas: gastos pessoais na conta da empresa confundem a declaração.</p></details>` : ''}
   </section>`;
 }
 
@@ -465,8 +472,7 @@ export function finYearReport() {
     ${finMeiCard(year)}`;
 }
 
-// ---------- Ações ----------
-export const FINANCE_TOOL_ACTIONS = {
+const FINANCE_TOOL_ACTIONS = {
   'fin-sim': (el) => {
     const kind = Object.hasOwn(SIMS, el.dataset.k) ? el.dataset.k : 'fatura';
     const d = { kind };

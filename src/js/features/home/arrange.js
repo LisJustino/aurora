@@ -5,10 +5,7 @@ import { icon } from '../../utils/icons.js';
 import { HOME_BLOCKS } from './personalization.js';
 
 export function homeArrangeList(layout) {
-  const ordered = layout.order
-    .filter((id) => id !== 'quick')
-    .map((id) => HOME_BLOCKS.find(([blockId]) => blockId === id))
-    .filter(Boolean);
+  const ordered = layout.order.map((id) => HOME_BLOCKS.find(([blockId]) => blockId === id)).filter(Boolean);
   return h`<ol class="home-layout-list" aria-label="Blocos do Início, na ordem em que aparecem">${ordered.map(
     ([id, label, description], index) => {
       const shown = layout.visible.includes(id);

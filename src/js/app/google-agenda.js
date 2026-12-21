@@ -86,33 +86,36 @@ export function calendarEventTaskKey(event) {
     return '';
   return `google-calendar:${event.accountIdentity}:${event.calendarId}:${event.id}`;
 }
-const calendarEventSourceLabel = (event) =>
-  event.calendarName === event.accountLabel
-    ? event.calendarName || 'Google Calendar'
-    : event.calendarName && event.accountLabel
-      ? `${event.calendarName} · ${event.accountLabel}`
-      : event.calendarName || event.accountLabel || 'Google Calendar';
+// Etapa 23: o e-mail da conta Google nunca aparece nas linhas de evento — só o nome
+// do calendário. O rótulo da conta continua guardado no evento (para criar o espelho),
+// mas não é exibido.
+// A agenda principal do Google tem o próprio e-mail como nome; nesse caso mostra só "Agenda".
+const calendarEventSourceLabel = (event) => {
+  const name = String(event.calendarName || '').trim();
+  return !name || name.includes('@') ? 'Agenda' : name;
+};
+export const calendarEventRow = (event) => {
+  const key = calendarEventTaskKey(event);
+  const task = key ? S.tasks.find((item) => item.groupId === key) : null;
+  const done = task?.done === true;
+  return h`<li class="calendar-event-row${done ? ' is-done' : ''}"><time>${event.time}</time><button type="button" class="chk google-calendar-event-check" role="checkbox"
+    aria-checked="${String(done)}"
+    aria-label="${done ? 'Reabrir tarefa criada do evento' : 'Marcar evento como concluído'}: ${event.title}"
+    data-action="google-calendar-event-toggle" data-event-key="${key}" data-event-title="${event.title}"
+    data-event-day="${event.day}" data-event-time="${event.allDay ? '' : event.time}"
+    data-calendar-name="${event.calendarName}"
+    data-account-label="${event.accountLabel}"><span>${icon('check', 15)}</span></button><span class="grow"><b
+    class="user-value">${event.title}</b><small
+    title="${calendarEventSourceLabel(event)}">${calendarEventSourceLabel(event)}</small></span></li>`;
+};
 export const calendarEventsList = (events) =>
-  h`<ul class="google-calendar-events">${events.map((event) => {
-    const key = calendarEventTaskKey(event);
-    const task = key ? S.tasks.find((item) => item.groupId === key) : null;
-    const done = task?.done === true;
-    return h`<li><time>${event.time}</time><button type="button" class="chk google-calendar-event-check" role="checkbox"
-      aria-checked="${String(done)}"
-      aria-label="${done ? 'Reabrir tarefa criada do evento' : 'Marcar evento como concluído'}: ${event.title}"
-      data-action="google-calendar-event-toggle" data-event-key="${key}" data-event-title="${event.title}"
-      data-event-day="${event.day}" data-event-time="${event.allDay ? '' : event.time}"
-      data-calendar-name="${event.calendarName}"
-      data-account-label="${event.accountLabel}"><span>${icon('check', 15)}</span></button><span class="grow"><b
-      class="user-value">${event.title}</b><small
-      title="${calendarEventSourceLabel(event)}">${calendarEventSourceLabel(event)}</small></span></li>`;
-  })}</ul>`;
+  h`<ul class="google-calendar-events">${events.map((event) => calendarEventRow(event))}</ul>`;
 export function googleCalendarSettingsPanel() {
   const state = ui.googleCalendar;
   const configured = googleCalendar.isConfigured();
   const prepared = googleCalendar.isPrepared();
   const busy = ['loading-sdk', 'authorizing', 'loading-calendars'].includes(state.status);
-  const restoring = Boolean(state.restoring);
+  const restoring = googleCalendarRestoring(state);
   const statusText =
     {
       'loading-sdk': 'Preparando a autorização segura do Google…',
@@ -168,7 +171,7 @@ export function googleCalendarSettingsPanel() {
           class="account-status-pill ${connected ? 'is-ok' : 'is-warn'}">${connected ? 'Conectada' : 'Acesso expirado · remova e adicione novamente'}</span></div>
           <div class="row"><button type="button" class="btn sm" data-action="google-calendar-refresh"
             data-account-id="${account.id}" ${!connected || account.status === 'loading-events' ? raw('disabled') : ''}>Atualizar</button><button
-            type="button" class="btn sm ghost" data-action="google-calendar-disconnect"
+            type="button" class="btn sm danger-outline" data-action="google-calendar-disconnect"
             data-account-id="${account.id}">Desconectar</button></div>
         </div>
         ${account.error ? h`<p class="small google-calendar-error" role="alert">${account.error}</p>` : ''}
@@ -210,6 +213,8 @@ function googleCalendarRange(month) {
 }
 export function resetGoogleCalendarState() {
   googleCalendar.clear();
+  clearTimeout(autoRetryTimer);
+  autoRetries = 0;
   ui.googleCalendar.requestId += 1;
   ui.googleCalendar = {
     status: 'disconnected',
@@ -224,7 +229,7 @@ export function resetGoogleCalendarState() {
 export function googleCalendarLoading() {
   const state = ui.googleCalendar;
   return (
-    state.restoring ||
+    googleCalendarRestoring(state) ||
     state.status === 'loading-calendars' ||
     state.accounts.some((account) => account.status === 'loading-events' && !account.loadedMonth)
   );
@@ -499,10 +504,10 @@ export async function restoreGoogleCalendarAccounts(prefetched = null) {
     state.restoreFailed = failed;
     if (lostAccount)
       state.error = `O Google encerrou o acesso de ${lostAccount}. Para ver essa agenda de novo, adicione a conta outra vez.`;
-    else if (failed)
-      state.error =
-        'Não foi possível trazer suas agendas do Google agora. Elas continuam conectadas: toque em Tentar de novo.';
+    else if (failed) scheduleRestoreRetry(state);
+    else autoRetries = 0;
     render();
+    // Os eventos vêm depois: um problema aqui fica no próprio calendário e não conta como agenda desconectada.
     await Promise.all([
       ...prefetchedEvents.map(async ({ account, item }) => {
         const events = await item.events.catch(() => null);
@@ -513,19 +518,59 @@ export async function restoreGoogleCalendarAccounts(prefetched = null) {
         } else await loadGoogleCalendarEvents([account.id]);
       }),
       needEvents.length ? loadGoogleCalendarEvents(needEvents) : null,
-    ]);
+    ]).catch((error) => console.error('Aurora: não foi possível carregar os eventos do Google Agenda.', error));
   } catch (error) {
     if (ui.googleCalendar !== state) return;
     console.error('Aurora: não foi possível restaurar o Google Agenda.', error);
-    state.restoreFailed = true;
-    state.error =
-      'Não foi possível trazer suas agendas do Google agora. Elas continuam conectadas: toque em Tentar de novo.';
+    scheduleRestoreRetry(state);
   } finally {
     if (ui.googleCalendar === state && state.restoring) {
       state.restoring = false;
       render();
     }
   }
+}
+// As agendas ficam guardadas no servidor; quando uma não volta na abertura (rede do iPhone ainda acordando,
+// Google lento), o app tenta de novo sozinho, em silêncio, e também ao voltar para o app ou à internet.
+// O aviso "Tentar de novo" só aparece se as tentativas automáticas também falharem.
+// Os testes trocam os intervalos por outros bem curtos (globalThis.__agendaRetryDelays).
+const autoRetryDelays = () => globalThis.__agendaRetryDelays || [3000, 10000, 30000];
+let autoRetries = 0;
+let autoRetryTimer = 0;
+function scheduleRestoreRetry(state) {
+  clearTimeout(autoRetryTimer);
+  if (autoRetries >= autoRetryDelays().length) {
+    state.restoreFailed = true;
+    state.error =
+      'Não foi possível trazer suas agendas do Google agora. Elas continuam conectadas: toque em Tentar de novo.';
+    return;
+  }
+  // Enquanto tenta de novo, o app mostra "Carregando suas agendas…", não um erro.
+  state.restoreFailed = false;
+  state.error = '';
+  const delay = autoRetryDelays()[autoRetries];
+  autoRetries += 1;
+  state.retryPending = true;
+  autoRetryTimer = setTimeout(() => {
+    state.retryPending = false;
+    if (ui.googleCalendar !== state || state.restoring) return;
+    void restoreGoogleCalendarAccounts();
+  }, delay);
+}
+// Carregando: buscando agora ou esperando a próxima tentativa automática.
+export const googleCalendarRestoring = (state = ui.googleCalendar) => Boolean(state.restoring || state.retryPending);
+let resumeRetryReady = false;
+function retryWhenBack() {
+  const state = ui.googleCalendar;
+  if (document.visibilityState !== 'visible' || state.restoring || !state.restoreFailed) return;
+  autoRetries = 0;
+  retryGoogleCalendarRestore();
+}
+export function watchGoogleCalendarResume() {
+  if (resumeRetryReady) return;
+  resumeRetryReady = true;
+  document.addEventListener('visibilitychange', retryWhenBack);
+  window.addEventListener('online', retryWhenBack);
 }
 // "Tentar de novo" depois de uma falha passageira: busca outra vez só as contas que ainda não voltaram.
 export function retryGoogleCalendarRestore() {

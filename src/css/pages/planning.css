@@ -1,19 +1,5 @@
 /* Submenu de Planejar herda 100% do componente unificado .tabs em selectors.css */
-.plan-view-tabs { min-width: 0; }
-.plan-view-scroll-cue { display: none; }
 @media (width < 700px) {
-  .plan-view-tabs:has(.plan-view-segments[data-scroll-edge]) .plan-view-scroll-cue {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    /* Os botões não têm mais a moldura com respiro embaixo, então a dica fica abaixo deles, sem encostar. */
-    margin-top: var(--space-2);
-    padding-inline: var(--space-2);
-    color: var(--muted);
-    font-size: var(--text-xs);
-    line-height: var(--leading-snug);
-  }
-  .plan-view-segments[data-scroll-edge] { --scroll-fade: 28px; }
   .main[data-route="planejar"] .chips {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -25,55 +11,6 @@
 }
 
 /* Nova tarefa com menu para "Várias de uma vez" */
-.split-btn { display: inline-flex; align-items: stretch; }
-.split-btn > .btn {
-  min-height: var(--control-md);
-  height: var(--control-md);
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-.split-btn-menu { display: flex; align-items: stretch; }
-.split-btn-menu > summary.btn {
-  box-sizing: border-box;
-  min-height: var(--control-md);
-  height: var(--control-md);
-  min-width: var(--control-md);
-  padding-inline: var(--space-2);
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-  border-left: 1px solid color-mix(in srgb, var(--on-accent, #fff) 28%, transparent);
-  list-style: none;
-}
-.split-btn-menu > summary::-webkit-details-marker { display: none; }
-.split-btn-menu .task-menu-panel { right: 0; left: auto; min-width: 210px; }
-
-/* Filtros e busca recolhidos no celular */
-.btn.plan-filter-toggle { display: none; align-self: flex-start; }
-.plan-filter-toggle.is-active { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent); }
-.plan-filter-toggle > .ic:last-child { transition: transform var(--duration-fast) var(--ease-standard); }
-.plan-filter-toggle[aria-expanded="true"] > .ic:last-child { transform: rotate(180deg); }
-.plan-filter-current { font-weight: var(--weight-regular); }
-.plan-filters { display: flex; min-width: 0; flex-direction: column; gap: var(--card-content-gap); }
-.main[data-route="planejar"] .plan-filters > .row { gap: var(--space-3); }
-@media (width < 700px) {
-  .btn.plan-filter-toggle { display: inline-flex; }
-  .plan-filters:not(.is-open) { display: none; }
-}
-
-.overdue-bulk-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  padding: 0 calc(var(--space-1) / 2);
-}
-.overdue-bulk-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
 .annual-goal-links {
   display: flex;
   flex-wrap: wrap;
@@ -106,16 +43,16 @@
 }
 .annual-plan-hero-copy > p:not(.section-kicker) {
   max-width: 50ch;
-  margin: 8px 0 16px;
+  margin: var(--space-2) 0 var(--space-4);
   color: var(--muted);
 }
 .annual-plan-hero .section-kicker,
 .annual-roadmap-heading .section-kicker {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
   color: var(--accent);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: .1em;
+  letter-spacing: 0;
   text-transform: none;
 }
 
@@ -448,7 +385,7 @@
 }
 .annual-goal-content { min-width: 0; align-self: center; }
 .annual-goal-content h4 {
-  margin: 1px 0 0;
+  margin: var(--space-quarter) 0 0;
   overflow-wrap: anywhere;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -456,7 +393,7 @@
 .annual-goal-first-step {
   display: grid;
   gap: var(--space-1);
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   overflow-wrap: anywhere;
   color: var(--muted);
   font-size: var(--text-xs);
@@ -491,9 +428,11 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
 }
-.annual-add-goal:hover {
+@media (hover: hover) {
+  .annual-add-goal:hover {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
 }
 .annual-add-goal:focus-visible { outline-offset: 2px; }
 .annual-goal-form {
@@ -559,7 +498,7 @@
   .annual-ideas-categories {
     flex-wrap: nowrap;
     margin-inline: calc(-1 * var(--space-3));
-    padding: 2px var(--space-3) 6px;
+    padding: var(--space-half) var(--space-3) var(--space-2);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-padding-inline: var(--space-3);
@@ -570,69 +509,12 @@
   .annual-ideas-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.plan-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.plan-lists-shortcut {
-  color: var(--muted);
-}
-.plan-lists-shortcut:hover { color: var(--ink); }
-.plan-lists-shortcut .n {
-  display: inline-grid;
-  min-width: 20px;
-  height: 20px;
-  place-items: center;
-  padding-inline: var(--space-1);
-  border-radius: var(--r-pill);
-  background: var(--soft);
-  color: var(--accent);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.plan-tab-count {
-  display: inline-grid;
-  min-width: 20px;
-  height: 20px;
-  place-items: center;
-  padding-inline: var(--space-1);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--accent) 11%, var(--surface-soft));
-  color: var(--accent);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-.lists-subnav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 /* Listas: padrão unificado Aurora — abas compactas, lateral limpa estilo Ajustes no desktop, faixa de 1 toque no celular. */
 .lists-page-section {
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-}
-.lists-tab-count {
-  display: inline-grid;
-  min-width: 20px;
-  height: 20px;
-  place-items: center;
-  padding-inline: var(--space-1);
-  border-radius: var(--r-pill);
-  background: var(--soft);
-  color: var(--accent);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 .lists-view {
   --list-c: var(--accent);
@@ -664,16 +546,6 @@
   align-items: center;
   gap: var(--space-4);
 }
-.lists-empty-icon {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  flex: none;
-  place-items: center;
-  border-radius: var(--r-control);
-  background: var(--soft);
-  color: var(--accent);
-}
 .lists-empty-copy {
   display: grid;
   min-width: 0;
@@ -697,7 +569,6 @@
   align-items: center;
   gap: var(--space-2);
 }
-.lists-featured-section,
 .lists-templates-view {
   display: grid;
   min-width: 0;
@@ -706,19 +577,6 @@
   gap: var(--space-4);
 }
 .lists-templates-bar { min-width: 0; }
-.lists-featured-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.lists-featured-head h3 {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-}
 .list-template-cards {
   display: grid;
   /* Grade compacta: duas colunas no celular, mais no computador; o cartão aberto ocupa a linha toda. */
@@ -770,7 +628,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
+  gap: var(--space-half);
 }
 .list-template-name {
   display: -webkit-box;
@@ -856,7 +714,9 @@
   font: inherit;
   font-weight: var(--weight-semibold);
 }
-.list-create-foot .link-btn:hover { text-decoration: underline; }
+@media (hover: hover) {
+  .list-create-foot .link-btn:hover { text-decoration: underline; }
+}
 
 /* Barra lateral limpa estilo Ajustes (sem caixa externa pesada) */
 .lists-index {
@@ -983,7 +843,7 @@
 .list-tile-preview > span:not(.muted-line):not(:first-child)::before {
   content: "·";
   display: inline;
-  margin: 0 5px;
+  margin: 0 var(--space-1);
 }
 .list-tile-preview .more {
   color: color-mix(in srgb, var(--list-c) 76%, var(--muted));
@@ -1077,29 +937,6 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
 }
-.list-templates-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.list-templates-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.list-templates-label {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-}
-.list-templates-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
 .list-template-pill {
   display: inline-flex;
   min-height: var(--control-sm);
@@ -1185,7 +1022,6 @@
   display: block;
   height: 100%;
   background: var(--list-c);
-  transition: width var(--duration-base) var(--ease-standard);
 }
 .list-detail-icon {
   display: grid;
@@ -1281,7 +1117,9 @@
   flex: none;
   color: var(--muted);
 }
-.list-copy-btn:hover { color: var(--ink); }
+@media (hover: hover) {
+  .list-copy-btn:hover { color: var(--ink); }
+}
 .list-detail-menu { flex: none; }
 .list-color-picker {
   display: flex;
@@ -1669,22 +1507,6 @@
 }
 .task-menu-panel .list-swatch { width: 26px; min-width: 0; height: 26px; min-height: 0; padding: 0; }
 
-/* ---------- Faixa da semana: um meio sol por dia ---------- */
-.plan-week {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-.plan-week-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.plan-week-range {
-  color: var(--muted);
-  font: 500 var(--text-sm) / 1.2 var(--font-display);
-}
 .plan-week-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1693,17 +1515,19 @@
 .plan-week-day {
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
-  padding: var(--space-2) 2px;
+  padding: var(--space-2) var(--space-half);
   border: 1px solid transparent;
   border-radius: var(--r-card);
   background: transparent;
   color: var(--ink);
   cursor: pointer;
 }
-.plan-week-day:hover {
+@media (hover: hover) {
+  .plan-week-day:hover {
   background: var(--surface);
+}
 }
 .plan-week-day[aria-pressed="true"] {
   border-color: var(--btn);
@@ -1718,9 +1542,6 @@
   max-width: 3rem;
   margin: 0;
 }
-.plan-week-day.is-empty .plan-week-sun {
-  opacity: 0.45;
-}
 .plan-week-num {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold, 600);
@@ -1730,17 +1551,11 @@
   place-items: center;
   min-width: 1.6rem;
   height: 1.6rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--btn);
   color: var(--on-btn);
 }
-.plan-day-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.plan-week-day.is-drop {
+.plan-week-seal.is-drop {
   border-color: var(--btn);
   border-style: dashed;
   background: var(--surface);
@@ -1758,7 +1573,7 @@
 .annual-sun {
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: var(--space-half);
   height: 100%;
   padding: var(--space-3) var(--space-2);
   border: 1px solid var(--line);
@@ -1768,8 +1583,10 @@
   text-align: center;
   text-decoration: none;
 }
-.annual-sun:hover {
+@media (hover: hover) {
+  .annual-sun:hover {
   border-color: var(--btn);
+}
 }
 .annual-sun-art {
   width: 100%;
@@ -1786,8 +1603,8 @@
   -webkit-line-clamp: 2;
 }
 .annual-sun-seal {
-  padding: 1px var(--space-2);
-  border-radius: 999px;
+  padding: var(--space-quarter) var(--space-2);
+  border-radius: var(--r-pill);
   background: var(--surface-2, var(--line));
   color: var(--muted);
   font-size: var(--text-xs);
@@ -1800,3 +1617,179 @@
 .annual-sun.is-missed .annual-sun-seal {
   color: var(--bad);
 }
+
+/* ===== Parte 1, opção 1 ("Dia em foco"): céu em tela inteira, cabeçalho e 5 abas ===== */
+
+/* Céu em tela inteira, igual ao do Início (pages/home.css, Parte A): os mesmos morros,
+   o mesmo degradê do dia e as mesmas estrelas à noite. background-attachment: fixed
+   tem o mesmo porém do Início no Safari do iPhone (ainda sem verificação visual). */
+.main[data-route="planejar"] {
+  --plan-sun: #c7a075;
+  --plan-ink: #4a2a1e;
+  --plan-muted: #7a5a44;
+  --plan-glass: rgba(255, 250, 241, 0.6);
+  --plan-glass-border: rgba(255, 250, 241, 0.68);
+  /* O arco do dia (.day-arc, de utils/day-arc.js) lê os tokens --home-*: */
+  --home-sun: var(--plan-sun);
+  --home-ink: var(--plan-ink);
+  --home-glass: var(--plan-glass);
+  --home-glass-border: var(--plan-glass-border);
+  color: var(--plan-ink);
+  background: var(--bg);
+}
+:root[data-day-sky="night"] .main[data-route="planejar"] {
+  --plan-ink: #f6e9da;
+  --plan-muted: #dcc3a8;
+  --plan-glass: rgba(246, 233, 218, 0.13);
+  --plan-glass-border: rgba(246, 233, 218, 0.25);
+  background: var(--bg);
+}
+
+/* ---------- Topo: relógio e lupa, data e Adicionar, título, frase e arco ---------- */
+.plan-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: var(--space-2) 0 var(--space-5);
+}
+.plan-head .plan-title {
+  margin: var(--space-4) 0 0;
+  color: var(--plan-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-screen-title);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+
+
+
+.plan-capture { margin-bottom: var(--space-4); }
+.plan-capture .gh { margin-bottom: var(--space-2); }
+.plan-capture-day {
+  min-height: var(--control-sm);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.plan-capture-day.is-selected { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+.plan-capture-duration {
+  min-height: var(--control-sm);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.plan-capture-duration.is-selected { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+
+.plan-focus { margin-bottom: var(--space-4); }
+.plan-focus .gh { margin-bottom: var(--space-1); }
+.plan-focus-pick {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--target-size);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.plan-focus-pick small { color: var(--muted); }
+
+.plan-day-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); margin-bottom: var(--space-2); }
+
+.plan-day-list { margin-bottom: var(--space-3); }
+.plan-day-list-head { display: flex; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-1); }
+.plan-day-list-head h3 { margin: 0; font: 650 var(--text-md) / 1.3 var(--font-display); letter-spacing: -0.02em; }
+.plan-day-list-count {
+  min-width: 22px;
+  padding: var(--space-quarter) var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--line) 35%, transparent);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: center;
+}
+.plan-day-list-empty { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
+
+/* Evento da agenda dentro da lista do dia: mesma linha das tarefas (hora, círculo, título e a agenda
+   embaixo do título), sem caixa própria dentro do cartão. */
+.list > .calendar-event-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.list > .calendar-event-row time {
+  min-width: 3.2em;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.list > .calendar-event-row .grow { display: grid; gap: var(--space-half); min-width: 0; }
+.list > .calendar-event-row b { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.list > .calendar-event-row small { color: var(--muted); font-size: var(--text-sm); }
+.list > .calendar-event-row.is-done b { color: var(--muted); text-decoration: line-through; }
+/* Trimestres: dois por linha e texto de vazio corrido, sem caixa dentro do cartão. */
+@media (width >= 900px) {
+  .main[data-route="planejar"] .annual-roadmap:not(#_) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.main[data-route="planejar"] .annual-quarter .empty-state:not(#_) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.main[data-route="planejar"] .annual-quarter .empty-state :is(.empty-state-icon, .empty-state-description):not(#_) {
+  display: none;
+}
+.main[data-route="planejar"] .annual-quarter .empty-state :is(.empty-action, .btn):not(#_) {
+  width: auto;
+}
+
+/* Conquista: linha limpa, sem cartão dentro do cartão; editar e excluir juntos no alto. */
+.main[data-route="planejar"] .annual-goal-list > li.annual-goal:not(#_) {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 44px; gap: 0 var(--space-2);
+  align-items: start; padding: var(--space-3) 0; margin: 0; min-height: 0;
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+}
+.main[data-route="planejar"] .annual-goal-list > li.annual-goal + li.annual-goal:not(#_) { border-top: 1px solid var(--line); }
+.main[data-route="planejar"] .annual-goal > :not(#_) { grid-row: 1; margin: 0; }
+.main[data-route="planejar"] .annual-goal > .annual-goal-check:not(#_) {
+  grid-column: 1; width: 26px; height: 26px; min-width: 0; min-height: 0; justify-self: center; margin-top: var(--space-2);
+  border: 2px solid var(--muted); border-radius: 50%;
+}
+.main[data-route="planejar"] .annual-goal > .annual-goal-check[aria-pressed="true"]:not(#_) { border-color: var(--accent); }
+.main[data-route="planejar"] .annual-goal > .annual-goal-content:not(#_) { grid-column: 2; align-self: start; padding-top: var(--space-2); }
+.main[data-route="planejar"] .annual-goal > [data-action="annual-goal-edit"]:not(#_) { grid-column: 3; }
+.main[data-route="planejar"] .annual-goal > [data-action="annual-goal-delete"]:not(#_) { grid-column: 4; }
+.main[data-route="planejar"] .annual-goal .annual-goal-first-step:not(#_) { margin-top: var(--space-3); }
+.main[data-route="planejar"] .annual-goal .annual-goal-first-step b { display: block; }
+.main[data-route="planejar"] .annual-goal .annual-goal-links .btn:not(#_) {
+  min-height: var(--target-size); padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--text-sm);
+}
+.main[data-route="planejar"] .annual-goal .annual-goal-links .btn:not(#_) { width: auto; flex: 0 0 auto; justify-content: flex-start; text-align: left; }
+.main[data-route="planejar"] .annual-goal .annual-goal-links:not(#_) { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 var(--space-4); }

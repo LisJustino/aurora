@@ -29,6 +29,12 @@
   justify-items: end;
   gap: var(--space-1);
 }
+/* Letra do avatar: a cor escolhida misturada com o texto, para passar 4,5:1 em qualquer paleta, claro e escuro. */
+.profile-greeting-avatar,
+.profile-menu-avatar,
+.profile-menu-item-avatar {
+  --profile-avatar-ink: color-mix(in srgb, var(--profile-avatar-color) 55%, var(--ink));
+}
 .profile-greeting-avatar {
   display: grid;
   width: 52px;
@@ -41,7 +47,7 @@
     var(--profile-avatar-color) 14%,
     var(--surface)
   );
-  color: var(--profile-avatar-color);
+  color: var(--profile-avatar-ink);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--profile-avatar-color) 18%, transparent);
 }
 .profile-greeting-avatar .ic {
@@ -255,8 +261,8 @@
   color: var(--ink);
   font-family: var(--font-editorial);
   font-size: var(--text-section);
-  font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-editorial);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 .profile-greeting-copy b > span {
@@ -279,13 +285,6 @@
   .main[data-route="config"] .settings-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-  }
-  .main[data-route="config"] .profile-settings-actions {
-    padding-block: var(--space-3);
-  }
-  .main[data-route="config"] .profile-settings-actions > .btn {
-    flex: 1 1 auto;
-    min-height: var(--control-field);
   }
 }
 

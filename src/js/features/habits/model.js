@@ -6,6 +6,7 @@ import { isPlainObject } from '../../core/data-integrity.js';
 import { estimateWaterGoal, isValidWaterGoalMl, normalizeWaterHabit } from './water-goal.js';
 import { habitStartedOnOrBefore, isValidHabitCreatedAt } from './dates.js';
 import { isValidHabitChallenge, isValidHabitNotes, isValidHabitSlips } from './extras.js';
+import { isHabitProofPhoto } from './proof-image.js';
 
 export const HABIT_ICONS = Object.freeze([
   ['droplet', 'Água'],
@@ -331,6 +332,23 @@ export function isValidHabit(habit) {
           ([day, value]) => isDay(day) && Number.isInteger(value) && value >= 0 && value <= 99999,
         ))) &&
     (habit.createdAt === undefined || isValidHabitCreatedAt(habit.createdAt)) &&
+    (habit.reminders === undefined ||
+      (Array.isArray(habit.reminders) &&
+        habit.reminders.length <= 12 &&
+        habit.reminders.every(
+          (item) =>
+            isPlainObject(item) &&
+            isHabitReminderTime(item.time) &&
+            (item.smart === undefined || typeof item.smart === 'boolean'),
+        ))) &&
+    (habit.stackAfter === undefined ||
+      (typeof habit.stackAfter === 'string' && habit.stackAfter.length > 0 && habit.stackAfter.length <= 60)) &&
+    optionalWeekdays(habit, 'restDays') &&
+    (habit.proofs === undefined ||
+      (Array.isArray(habit.proofs) &&
+        habit.proofs.length <= 1000 &&
+        habit.proofs.every((item) => isPlainObject(item) && isDay(item.day) && isHabitProofPhoto(item.photo)) &&
+        new Set(habit.proofs.map((item) => item.day)).size === habit.proofs.length)) &&
     isValidHabitNotes(habit.notes) &&
     isValidHabitChallenge(habit.challenge) &&
     isValidHabitSlips(habit.slips)
@@ -362,12 +380,75 @@ export function habitIsSkipped(habit, day, today = day) {
   if (!isDay(day) || !isDay(today)) return false;
   return (
     (Array.isArray(habit.skipped) && habit.skipped.includes(day)) ||
+    // Descanso programado: o dia está na rotina, mas não conta como falta.
+    (Array.isArray(habit.restDays) &&
+      habit.days.includes(pk(day).getDay()) &&
+      habit.restDays.includes(pk(day).getDay())) ||
     (habit.status === 'paused' &&
       isDay(habit.pausedFrom) &&
       day >= habit.pausedFrom &&
       day <= today &&
       (!Array.isArray(habit.pausedDays) || habit.pausedDays.includes(pk(day).getDay())))
   );
+}
+
+// Dia de descanso programado (lua no círculo): programado, mas sem culpa e sem quebrar a sequência.
+export function habitIsRestDay(habit, day) {
+  if (!isDay(day)) return false;
+  const weekday = pk(day).getDay();
+  return habit.days.includes(weekday) && (habit.restDays || []).includes(weekday);
+}
+
+export function isHabitReminderTime(value) {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+const reminderTimeLabel = (time) => {
+  const [hour, minute] = time.split(':');
+  return minute === '00' ? `${Number(hour)}h` : `${Number(hour)}h${minute}`;
+};
+
+// "07h30", "08h 14h 20h · esperto 20h" — vazio quando não há lembrete.
+export function habitReminderLabel(habit) {
+  const reminders = (habit.reminders || []).filter((item) => isPlainObject(item) && isHabitReminderTime(item.time));
+  if (!reminders.length) return '';
+  const smart = reminders.find((item) => item.smart);
+  const times = reminders.map((item) => reminderTimeLabel(item.time)).join(' ');
+  return smart ? `${times} · esperto ${reminderTimeLabel(smart.time)}` : times;
+}
+
+// Quantidade por toque no círculo: 5 minutos quando a unidade é minuto, 1 nas demais.
+export function habitCountStep(habit) {
+  return habit.unit === 'min' ? 5 : 1;
+}
+
+// Quantidade somada num hábito de contar ao longo dos dias dados.
+export function habitWeekQuantity(habit, days) {
+  if (habitKind(habit) !== 'count') return 0;
+  return (Array.isArray(days) ? days : []).reduce((sum, day) => sum + habitAmountFor(habit, day), 0);
+}
+
+// Empilhar hábitos: o primeiro hábito empilhado depois de outro já feito hoje,
+// programado para hoje, ainda não feito e sem pulo. Só vale hábito-depois-de-hábito.
+export function habitStackSuggestion(habits, day, completedFor, skippedFor) {
+  const list = (Array.isArray(habits) ? habits : []).filter((habit) => (habit.status || 'active') === 'active');
+  for (const next of list) {
+    if (!next.stackAfter || !list.some((item) => item.id === next.stackAfter)) continue;
+    if (habitKind(next) === 'avoid' || isWeightHabit(next)) continue;
+    if (!next.days.includes(pk(day).getDay())) continue;
+    if (!habitStartedOnOrBefore(next, day)) continue;
+    if (completedFor(next, day) || skippedFor(next, day)) continue;
+    const after = list.find((item) => item.id === next.stackAfter);
+    if (!completedFor(after, day)) continue;
+    return { after, next };
+  }
+  return null;
+}
+
+// Os 7 dias da semana mostrada na grade (offset −3 a +1 em relação à semana atual).
+export function habitGridWeekDays(todayIso, weekStartDay, offset = 0) {
+  const safe = Number.isInteger(offset) ? Math.min(HABIT_GRID_WEEK_MAX, Math.max(HABIT_GRID_WEEK_MIN, offset)) : 0;
+  return weekDays(addDays(todayIso, safe * 7), weekStartDay);
 }
 
 export function habitDayOverview(
@@ -669,9 +750,26 @@ export function resumeAllPausedHabits(habits, day) {
 
 export const HABIT_TABS = [
   ['hoje', 'Hoje', 'check'],
-  ['historico', 'Histórico', 'calendarCheck'],
-  ['gerenciar', 'Gerenciar', 'sliders'],
+  ['semana', 'Semana', 'grid'],
+  ['constancia', 'Constância', 'calendarCheck'],
+  ['conquistas', 'Conquistas', 'flag'],
+  ['pausados', 'Pausados', 'pause'],
+  ['explorar', 'Sugestões', 'sparkles'],
 ];
+
+// Semana no céu: limites da navegação de semanas (−3 a +1).
+export const HABIT_GRID_WEEK_MIN = -3;
+export const HABIT_GRID_WEEK_MAX = 1;
+
+// Âncoras para empilhar hábitos ("depois de..."): rotinas que não são hábitos do app.
+export const HABIT_STACK_ANCHORS = Object.freeze([
+  ['acordar', 'Acordar'],
+  ['escovar-os-dentes', 'Escovar os dentes'],
+  ['cafe-da-manha', 'Café da manhã'],
+  ['sentar-para-almocar', 'Sentar para almoçar'],
+  ['chegar-em-casa', 'Chegar em casa'],
+  ['deitar', 'Deitar'],
+]);
 
 // Marcos da sequência em forma de frase (sem pontos nem selos).
 export function habitMilestone(streak) {

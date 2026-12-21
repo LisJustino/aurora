@@ -9,7 +9,6 @@ import {
   essentialTasks,
   isHomeNight,
   repeatedFixedExpenses,
-  shouldCelebrateDay,
   tomorrowPlan,
   usualDailyCompletions,
 } from "../src/js/features/home/home-today.js";
@@ -41,34 +40,6 @@ assert.equal(full.complete, true);
 assert.equal(full.detail, "Dia completo. Bom descanso.");
 // Mais feitos do que o total (dado inconsistente) não passa de 100%.
 assert.equal(homeDaySun({ tasks: { done: 4, total: 2 } }).big, "2 de 2");
-
-// Pétalas: só quando o dia passa de incompleto para completo no mesmo dia.
-const day = "2026-12-10";
-assert.equal(
-  shouldCelebrateDay(null, { day, complete: true, total: 3 }),
-  false,
-);
-assert.equal(
-  shouldCelebrateDay(
-    { day, complete: false },
-    { day, complete: true, total: 3 },
-  ),
-  true,
-);
-assert.equal(
-  shouldCelebrateDay(
-    { day, complete: true },
-    { day, complete: true, total: 3 },
-  ),
-  false,
-);
-assert.equal(
-  shouldCelebrateDay(
-    { day: "2026-12-09", complete: false },
-    { day, complete: true, total: 3 },
-  ),
-  false,
-);
 
 // Avisos: vence hoje > atrasadas > dinheiro > resto; novidades sempre por último.
 const notices = homeNotices({
@@ -114,7 +85,8 @@ assert.equal(
   "Uma conta vence hoje.",
 );
 
-// Sóis pequenos das áreas.
+// Mini-sóis das áreas: Hábitos, Finanças, Ciclo (Bem-estar), nessa ordem sem tarefas.
+// A água não aparece nos cartões; ela continua no Hábitos.
 const brl = (cents) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 const suns = homeAreaSuns({
   habits: { done: 3, total: 5 },
@@ -129,18 +101,20 @@ const suns = homeAreaSuns({
 });
 assert.deepEqual(
   suns.map((sun) => sun.id),
-  ["habits", "water", "finances", "cycle"],
+  ["habits", "finances", "cycle"],
 );
 assert.equal(suns[0].big, "3 de 5");
-assert.equal(suns[1].big, "1,2 L");
-assert.equal(suns[1].small, "de 2 L");
-assert.equal(suns[2].big, "R$ 105,00");
+assert.equal(suns[0].sub, "feitos hoje");
+assert.equal(suns[1].big, "R$ 105,00");
+assert.equal(suns[1].sub, "gastos hoje");
+assert.equal(suns[1].value, 0, "sem limites, o arco de Finanças fica vazio");
+assert.equal(suns[2].big, "Dia 3");
+assert.equal(suns[2].sub, "dia do ciclo");
+// Fase do ciclo no subtítulo, em minúsculo.
 assert.equal(
-  suns[2].value,
-  5000,
-  "o arco de Finanças não passa do valor do dia",
+  homeAreaSuns({ cycle: { day: 3, length: 28, phase: "fértil" } })[0].sub,
+  "fase fértil",
 );
-assert.equal(suns[3].big, "Dia 3");
 // Valores ocultos e Ciclo discreto não aparecem.
 const hidden = homeAreaSuns({
   finance: {
@@ -158,14 +132,22 @@ assert.equal(
   homeAreaSuns({ cycle: { day: null, discreet: true } })[0].big,
   "••",
 );
-// Com limites no mês, o sol vira "Orçamento" com a porcentagem usada.
+// Com limites no mês, a linha mostra quanto ainda está livre no mês.
 const budgetSun = homeAreaSuns({
-  finance: { spentTodayCents: 0, monthLimitCents: 100000, monthSpentCents: 62000, hidden: false, format: brl },
+  finance: {
+    spentTodayCents: 0,
+    monthLimitCents: 100000,
+    monthSpentCents: 62000,
+    hidden: false,
+    format: brl,
+  },
 })[0];
-assert.equal(budgetSun.name, "Orçamento");
-assert.equal(budgetSun.big, "62%");
-assert.equal(budgetSun.small, "do mês");
-// Hábitos sem nada planejado hoje não ganham sol.
+assert.equal(budgetSun.name, "Finanças");
+assert.equal(budgetSun.big, "R$ 380,00");
+assert.equal(budgetSun.sub, "livres no mês");
+assert.equal(budgetSun.value, 62000);
+assert.equal(budgetSun.total, 100000);
+// Hábitos sem nada planejado hoje não ganham linha.
 assert.deepEqual(homeAreaSuns({ habits: { done: 0, total: 0 } }), []);
 
 // Média de tarefas concluídas: só com 7 dias ou mais de atividade nas últimas 4 semanas, sem contar hoje.
@@ -246,16 +228,22 @@ assert.deepEqual(
   ["Ler"],
 );
 
-// Três primeiros passos: a conta já conta como feita.
+// Primeiros passos: os cinco do protótipo — tarefa, gasto, água, cor e perfil.
 const steps = firstStepsState({});
-assert.equal(steps.done, 1);
-assert.equal(steps.total, 3);
+assert.equal(steps.done, 0);
+assert.equal(steps.total, 5);
 assert.deepEqual(
   steps.steps.map((step) => step.id),
-  ["account", "water", "task"],
+  ["task", "expense", "water", "accent", "profile"],
 );
 assert.equal(
-  firstStepsState({ hasWaterGoal: true, hasTask: true }).complete,
+  firstStepsState({
+    hasTask: true,
+    hasExpense: true,
+    hasWaterGoal: true,
+    hasAccent: true,
+    hasProfile: true,
+  }).complete,
   true,
 );
 
@@ -391,3 +379,19 @@ assert.deepEqual(
 );
 
 console.log("home-today: ok");
+
+// Feita às 23h de São Paulo (UTC no dia seguinte) conta no dia local.
+process.env.TZ = "America/Sao_Paulo";
+assert.equal(
+  usualDailyCompletions(
+    [1, 2, 3, 4, 5].map((n) => ({
+      done: true,
+      doneAt: `2026-12-0${n + 1}T02:00:00.000Z`,
+    })),
+    "2026-12-06",
+  ),
+  usualDailyCompletions(
+    [1, 2, 3, 4, 5].map((n) => ({ done: true, doneAt: `2026-12-0${n}` })),
+    "2026-12-06",
+  ),
+);

@@ -1,4 +1,5 @@
 import { h } from '../utils/dom.js';
+import { MEI_CONTROLS } from '../features/finance/insights.js';
 import { parseMoney } from '../utils/currency.js';
 import { isDay, today, addMonths } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
@@ -74,7 +75,10 @@ export const FINANCE_ACCOUNT_FORMS = {
       if (balances) account.balances = balances;
     } else delete account.balances;
     // Conta da empresa (MEI): fica nas preferências da conta no servidor, como o saldo do investimento.
-    if (d.pj === true) account.pj = true;
+    // Conta MEI é sempre da empresa; `mei` guarda o que a pessoa escolheu acompanhar.
+    if (d.mei === true) account.mei = MEI_CONTROLS.map(([key]) => key).filter((key) => d[`mei_${key}`] !== false);
+    else delete account.mei;
+    if (d.pj === true || d.mei === true) account.pj = true;
     else delete account.pj;
     ui.dlg = null;
     commit('finance');

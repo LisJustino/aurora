@@ -8,7 +8,7 @@ import {
   PROFILE_GREETING_STYLES,
 } from '../features/profile/model.js';
 import { defaultHomeModes, HOME_BLOCK_IDS, HOME_MODES } from '../features/home/personalization.js';
-import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
+import { APP_ICONS, LOOK_DEFAULT, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from '../features/appearance/palettes.js';
 import {
   defaultMenuPreferences,
   isDefaultMenuPreferences,
@@ -18,10 +18,10 @@ import {
 import { isWaterHabit } from '../features/habits/model.js';
 import { saveActiveHomeMode } from './core.js';
 import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
-import { disablePushFromSettings, enablePushFromSettings, testPushFromSettings } from './task-reminders.js';
-import { requestActionConfirmation } from './dialogs.js';
+import { openProfileSetup, requestActionConfirmation } from './dialogs.js';
 import { cycleThemeMode, render, setActiveRouteLocationKey, setThemeMode } from './render.js';
 import { toast } from './samples-backup.js';
+import { copyText } from '../utils/clipboard.js';
 import {
   adjustCurrentProfileAvatar,
   profileDraftFromSettings,
@@ -65,8 +65,50 @@ export const SETTINGS_ACTIONS = {
     document.getElementById(el.id)?.focus({ preventScroll: true });
   },
   'accessibility-contrast': (el) => updateAccessibilityLook({ contrast: !settingsView().look.contrast }, el.id),
+  'accessibility-underline': (el) =>
+    updateAccessibilityLook({ underlineLinks: !settingsView().look.underlineLinks }, el.id),
+  'aj-share': async () => {
+    const data = {
+      title: 'Aurora',
+      text: 'Uso o Aurora para organizar tarefas, hábitos, dinheiro e rotina num app só. É grátis e sem anúncios.',
+      url: 'https://aurora-rotinas.com.br/',
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(data);
+        return;
+      }
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+    }
+    toast(
+      (await copyText(`${data.text} ${data.url}`)) ? 'Convite copiado. É só colar na conversa.' : `Link: ${data.url}`,
+      'info',
+    );
+  },
+  'aj-scroll': (el) => document.getElementById(el.dataset.t)?.scrollIntoView({ block: 'start' }),
+  'onboarding-reopen': () => {
+    S.settings.onboardingComplete = false;
+    openProfileSetup();
+  },
   'text-scale-device': () => updateAccessibilityLook({ textScale: 1 }, 'settings-text-scale'),
+  'look-text-step': (el) => {
+    const current = settingsView().look.textScale || 1;
+    const next =
+      Math.round(Math.min(TEXT_SCALE_MAX, Math.max(TEXT_SCALE_MIN, current + Number(el.dataset.n) * 0.1)) * 100) / 100;
+    if (next !== current) updateAccessibilityLook({ textScale: next });
+  },
+  'look-menu-close': () => {
+    ui.lookMenuOpen = false;
+  },
   'accessibility-motion': (el) => updateAccessibilityLook({ reduceMotion: !settingsView().look.reduceMotion }, el.id),
+  'preferences-confirm-delete': (el) => {
+    const next = settingsView().prefs.confirmDelete === false;
+    updateSettingsDraft((settings) => {
+      settings.prefs.confirmDelete = next;
+    });
+    if (el.id) document.getElementById(el.id)?.focus({ preventScroll: true });
+  },
   'accessibility-vibration': (el) => {
     const next = settingsView().prefs.vibrationEnabled === false;
     updateSettingsDraft((settings) => {
@@ -164,10 +206,14 @@ export const SETTINGS_ACTIONS = {
     document.querySelector('[data-settings-tab="areas-navigation"]')?.focus();
     toast('Padrão dos menus selecionado. Será salvo automaticamente.', 'info');
   },
+  'home-reorder': () => {
+    ui.homeReorder = !ui.homeReorder;
+    render();
+  },
   'home-block-move': (el) => {
     const id = el.dataset.homeBlock,
       direction = Number(el.dataset.direction);
-    if (!HOME_BLOCK_IDS.includes(id) || id === 'quick' || ![-1, 1].includes(direction)) return;
+    if (!HOME_BLOCK_IDS.includes(id) || ![-1, 1].includes(direction)) return;
     const current = settingsView().prefs.homeLayout.order;
     const index = current.indexOf(id),
       target = index + direction;
@@ -198,6 +244,22 @@ export const SETTINGS_ACTIONS = {
       saveActiveHomeMode(settings);
     });
     toast('Modo inicial restaurado. Será salvo automaticamente.', 'success');
+  },
+  'set-app-icon': (el) => {
+    if (!APP_ICONS.some(([id]) => id === el.dataset.v)) return;
+    updateSettingsDraft((settings) => {
+      settings.look.appIcon = el.dataset.v;
+      settings.look.appIconChosen = true;
+    });
+    // O iPhone guarda o ícone na hora em que o app vai para a tela de início e não deixa um site trocá-lo
+    // depois. Quem está no app instalado precisa saber disso na hora, senão parece que não funcionou.
+    const ios =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    if (ios)
+      toast(
+        'Cor salva. No iPhone o ícone só muda ao adicionar de novo: apague o aurora da tela de início, abra o site no Safari já com a conta e toque em Compartilhar › Adicionar à Tela de Início.',
+        'info',
+      );
   },
   'set-theme': (el) =>
     updateSettingsDraft((settings) => {
@@ -238,7 +300,7 @@ export const SETTINGS_ACTIONS = {
   },
   'preferences-week-start': (el) => {
     const weekStart = Number(el.dataset.v);
-    if (![0, 1].includes(weekStart)) return;
+    if (![0, 1, 5].includes(weekStart)) return;
     updateSettingsDraft((settings) => {
       settings.look.weekStart = weekStart;
     });
@@ -265,9 +327,6 @@ export const SETTINGS_ACTIONS = {
     });
     vibrateFeedback('light');
   },
-  'settings-push-on': () => enablePushFromSettings(),
-  'settings-push-off': () => disablePushFromSettings(),
-  'settings-push-test': () => testPushFromSettings(),
   'preferences-weekly-review': (el) => {
     const next = settingsView().prefs.weeklyReviewReminder !== true;
     updateSettingsDraft((settings) => {
@@ -307,7 +366,7 @@ export const SETTINGS_ACTIONS = {
         'appearance-reset',
         {},
         'Restaurar aparência padrão?',
-        'A cor de destaque, o tamanho do texto e as opções de acessibilidade voltarão ao padrão. O tema claro ou escuro será mantido.',
+        'A cor de destaque, o ícone do app, o tamanho do texto e as opções de acessibilidade voltarão ao padrão. O tema claro ou escuro será mantido.',
         'Restaurar padrão',
       );
     updateSettingsDraft((settings) => {
@@ -317,6 +376,8 @@ export const SETTINGS_ACTIONS = {
         textScale: LOOK_DEFAULT.textScale,
         contrast: LOOK_DEFAULT.contrast,
         reduceMotion: LOOK_DEFAULT.reduceMotion,
+        appIcon: LOOK_DEFAULT.appIcon,
+        appIconChosen: false,
       };
     });
     toast('Padrão visual selecionado. Será salvo automaticamente.', 'info');

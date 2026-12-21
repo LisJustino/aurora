@@ -23,8 +23,8 @@ export function registerStateHooks(hooks) {
 export function requestRender() {
   stateHooks.render();
 }
-export function showToast(msg, tone, undo) {
-  toastController.show(voiced(msg), tone, undo);
+export function showToast(msg, tone, undo, minDuration) {
+  toastController.show(voiced(msg), tone, undo, minDuration);
 }
 
 // Estado do app. Validação dos dados em state-validation.js e categorias em state-categories.js.
@@ -52,7 +52,6 @@ export {
   catInfo,
 } from './state-categories.js';
 
-// Estado
 export const defaults = () => ({
   tasks: [],
   habits: [],
@@ -69,13 +68,17 @@ export const defaults = () => ({
     prefs: {
       waterGoalMl: 2000,
       vibrationEnabled: true,
+      confirmDelete: true,
       financeValuesHidden: false,
+      financeDueReminderDays: 2,
+      financeDueDismissedDay: null,
       cycleDiscreet: false,
       backupReminderSnoozedUntil: null,
       birthday: null,
       birthdayCorrectionUsed: false,
       areaTutorialsSeen: [],
       firstStepsDismissed: false,
+      firstStepsDismissedVersion: 0,
       firstStepsStarted: false,
       menuOrder: [...DEFAULT_MENU_ORDER],
       visibleMenuItems: [...DEFAULT_VISIBLE_MENU_ITEMS],
@@ -131,12 +134,11 @@ export const ui = {
   feedbackPromptScheduleAttempted: false,
   dragId: null,
   quickActionsOpen: false,
+  lookMenuOpen: false,
   // O que entrou agora pela folha do "+" (até 3 frases), para anotar várias coisas seguidas.
   captureAdded: [],
-  planView: 'lista',
-  focusPicking: false,
-  blockPick: '',
-  blockDragId: null,
+  planView: 'hoje',
+  planSearchOpen: false,
   reviewKind: 'semana',
   reviewKey: '',
   taskListName: '',
@@ -149,11 +151,13 @@ export const ui = {
   listsTab: 'minhas',
   listTemplateCategory: 'all',
   listTemplateOpen: '',
-  annualYear: String(Math.max(2026, Number(today().slice(0, 4)))),
+  // Em dezembro o plano já abre no ano seguinte; o ano que está acabando continua no seletor.
+  annualYear: String(Math.max(2026, Number(today().slice(0, 4)) + (today().slice(5, 7) === '12' ? 1 : 0))),
   annualEditingGoalId: '',
   annualGoalFormOpen: false,
   annualGoalQuarter: '',
   annualGoalDraft: null,
+  annualSeg: 'metas',
   annualIdeaCategory: 'all',
   annualIdeaQuery: '',
   taskCal: dk().slice(0, 7),
@@ -168,12 +172,18 @@ export const ui = {
   },
   habitMonth: today().slice(0, 7),
   habitTab: 'hoje',
-  habitReordering: false,
+  // Semana no céu: semana mostrada na grade (−3 a +1) e modo de toque (mark/skip/correct).
+  habitWeekOffset: 0,
+  habitGridMode: 'mark',
+  // Empilhar hábitos: sugestões dispensadas hoje (só nesta sessão).
+  habitStackDismissed: {},
   habitHistoryId: '',
   habitWeekOpen: {},
   waterOther: false,
-  cycMonth: false,
   cycFeel: '',
+  bemTab: 'diario',
+  bemDiarioSub: 'escrever',
+  bemCicloSub: 'resumo',
   habitSuggestions: null,
   habitIdeaCategory: 'all',
   habitIdeaTag: 'all',
@@ -203,16 +213,18 @@ export const ui = {
   settingsQuery: '',
   releaseStrip: false,
   releaseNotes: null,
-  // Início: avisos fechados hoje (chave do dia + ids), qual aviso está à mostra e o último estado do sol do dia.
+  // Início: avisos fechados hoje (chave do dia + ids) e qual aviso está à mostra.
   homeNotices: { day: '', dismissed: [], index: 0 },
-  homeSunLast: null,
   // Diário: texto mostrado nesta sessão (chave do dia) e a pergunta pedida.
   diaryRevealed: '',
-  // Planejar: dia escolhido na faixa da semana e um dia da semana mostrada.
+  // Planejar: dia escolhido nos selos da semana.
   planDay: '',
-  // Pomodoro aberto (só na memória; some ao fechar).
-  pomodoro: null,
-  planWeek: '',
+  // Hoje: captura "Adicionar num toque", filtro das listas, escolha do foco,
+  // modo do timer e o timer livre (só na memória; some ao fechar).
+  planCapture: { title: '', day: '', withTime: false, time: '', timeTouched: false, duration: 30 },
+  planDayFilter: '',
+  planFocusPicking: false,
+  homeReorder: false,
   diaryPrompt: null,
   trashFilter: 'all',
   trashQuery: '',
@@ -220,7 +232,6 @@ export const ui = {
   pwaUpdateDismissed: false,
   exploreNoticeDismissed: false,
   filters: { f: 'todas', q: '', sort: 'prazo' },
-  planFiltersOpen: false,
   // Mês das Finanças: sem escolha, segue o mês atual (que pode começar no dia do salário).
   finMonthChosen: '',
   get finMonth() {
@@ -230,6 +241,9 @@ export const ui = {
     this.finMonthChosen = value || '';
   },
   finTab: 'resumo',
+  finResumoTab: 'geral',
+  finGastosTab: 'lista',
+  finContasTab: 'geral',
   finPlanTab: 'limites',
   finReportTab: 'resumo',
   finViewMode: 'lista',
@@ -238,6 +252,14 @@ export const ui = {
   finFlowRange: '6m',
   finForecastDays: 30,
   finForecastExpanded: false,
+  finNextMonthAll: false,
+  finScope: (() => {
+    try {
+      return localStorage.getItem('aurora-fin-scope') || 'all';
+    } catch {
+      return 'all';
+    }
+  })(),
   finBudgetQ: '',
   finInvoiceShift: {},
   finYear: null,

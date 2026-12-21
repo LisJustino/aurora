@@ -23,7 +23,8 @@ import {
 import { donut, finRow, monthNav, FIN_REPORT_TABS, finReportPicker } from './finance-view-parts.js';
 import { finRitmo, monthlyFlowChart } from './finance-view-summary.js';
 import { finMonthRange, finStartDay, thisFinMonth } from './finance-period.js';
-import { finYearReport } from './finance-tools.js';
+import { finMeiCard, finYearReport } from './finance-tools.js';
+export { finMeiCard };
 
 // Finanças: aba Relatórios
 function finMonthClose(ym) {
@@ -51,9 +52,9 @@ function finMonthClose(ym) {
             'wallet',
           )
     }
-      <div class="row"><button type="button" class="btn ghost sm" data-action="fin-go" data-t="lancamentos"
+      <div class="row"><button type="button" class="btn ghost sm" data-action="fin-go" data-t="extrato"
         data-f="pendentes" data-clear-fin-filters>Conferir pendências</button><button type="button" class="btn ghost sm"
-        data-action="fin-go" data-t="relatorios" data-sub="comparar">Comparar meses</button></div>
+        data-action="fin-go" data-t="gastos">Comparar meses</button></div>
     </div>
   </details>`;
 }
@@ -273,8 +274,7 @@ export function finCashflowForecast() {
         : areaEmpty(
             'Sem movimentações futuras no período.',
             'Cadastre lançamentos fixos, parcelas ou contas pendentes para acompanhar sua projeção de caixa aqui.',
-            h`<button type="button" class="btn primary" data-action="fin-go" data-t="planejamento"
-              data-sub="compromissos">Gerenciar fixos e parcelas</button>`,
+            h`<button type="button" class="btn primary" data-action="fin-go" data-t="gastos">Gerenciar fixos e parcelas</button>`,
             'trendUp',
             'h4',
           )

@@ -1,5 +1,6 @@
 /* Mantém a ordem de main.css; a demonstração e o app carregam a folha completa. */
 @import url("./design-system/tokens.css");
+@import url("./design-system/bootstrap-icons.css");
 @import url("./base.css");
 @import url("./layout.css");
 @import url("./design-system/cards.css");

@@ -25,7 +25,13 @@ import {
 } from '../features/home/personalization.js';
 import { isValidHabit, normalizeHabits } from '../features/habits/model.js';
 import { isValidWaterGoalMl } from '../features/habits/water-goal.js';
-import { hexOk, LOOK_DEFAULT, normalizeTextScale, normalizeThemeId } from '../features/appearance/palettes.js';
+import {
+  appIconOk,
+  hexOk,
+  LOOK_DEFAULT,
+  normalizeTextScale,
+  normalizeThemeId,
+} from '../features/appearance/palettes.js';
 import {
   isValidMenuOrder,
   isValidVisibleMenuItems,
@@ -100,6 +106,7 @@ export function normalizeSettings(s) {
   o.prefs.birthday = isValidBirthdayReference(prefs.birthday) ? { ...prefs.birthday } : null;
   o.prefs.birthdayCorrectionUsed = prefs.birthdayCorrectionUsed === true;
   o.prefs.vibrationEnabled = typeof prefs.vibrationEnabled === 'boolean' ? prefs.vibrationEnabled : true;
+  o.prefs.confirmDelete = typeof prefs.confirmDelete === 'boolean' ? prefs.confirmDelete : true;
   o.prefs.financeValuesHidden = prefs.financeValuesHidden === true;
   o.prefs.cycleDiscreet = prefs.cycleDiscreet === true;
   o.prefs.backupReminderSnoozedUntil =
@@ -108,6 +115,10 @@ export function normalizeSettings(s) {
       ? prefs.backupReminderSnoozedUntil
       : null;
   o.prefs.firstStepsDismissed = prefs.firstStepsDismissed === true;
+  o.prefs.firstStepsDismissedVersion =
+    Number.isInteger(prefs.firstStepsDismissedVersion) && prefs.firstStepsDismissedVersion >= 0
+      ? prefs.firstStepsDismissedVersion
+      : 0;
   // Meta de peso do bloco Corpo (Hábitos), em kg.
   o.prefs.weightGoalKg =
     Number.isFinite(prefs.weightGoalKg) && prefs.weightGoalKg >= 20 && prefs.weightGoalKg <= 400
@@ -153,10 +164,16 @@ export function normalizeSettings(s) {
     textScale: normalizeTextScale(sourceLook.textScale, sourceLook.font),
     contrast: typeof sourceLook.contrast === 'boolean' ? sourceLook.contrast : LOOK_DEFAULT.contrast,
     reduceMotion: typeof sourceLook.reduceMotion === 'boolean' ? sourceLook.reduceMotion : LOOK_DEFAULT.reduceMotion,
-    weekStart: Number(sourceLook.weekStart) === 0 ? 0 : 1,
+    underlineLinks:
+      typeof sourceLook.underlineLinks === 'boolean' ? sourceLook.underlineLinks : LOOK_DEFAULT.underlineLinks,
+    weekStart: [0, 1, 5].includes(Number(sourceLook.weekStart)) ? Number(sourceLook.weekStart) : 1,
     voice: sourceLook.voice === 'animado' ? 'animado' : 'calmo',
     start: 'inicio',
+    appIcon: appIconOk(sourceLook.appIcon) ? sourceLook.appIcon : LOOK_DEFAULT.appIcon,
   };
+  // Até 17/12/2026 o padrão era o ícone escuro (cacau). Quem nunca escolheu uma cor passa para o claro.
+  if (sourceLook.appIconChosen === true) L.appIconChosen = true;
+  else if (L.appIcon === 'cacau') L.appIcon = LOOK_DEFAULT.appIcon;
   // A cor personalizada só é guardada quando é uma cor válida.
   if (hexOk(sourceLook.custom)) L.custom = sourceLook.custom.toLowerCase();
   o.look = L;
@@ -166,7 +183,7 @@ export function normalizeSettings(s) {
       .slice(0, 60)
       .map((x) => ({
         name: x.name.trim().slice(0, 30),
-        color: hexOk(x.color) ? x.color : '#8b8b95',
+        color: hexOk(x.color) ? x.color : '#8e8079',
         ...(withIcon
           ? { icon: CAT_ICONS.includes(x.icon) ? x.icon : 'tag' }
           : typeof x.folder === 'string' && x.folder.trim()
@@ -327,7 +344,7 @@ const isValidDiaryEntry = (record) =>
   optional(record, 'photo', isText);
 export const isValidCycleLog = (record) =>
   isPlainObject(record) &&
-  ['flow', 'energy', 'sleep', 'discharge', 'note'].every((key) => optional(record, key, isText)) &&
+  ['flow', 'energy', 'sleep', 'discharge', 'color', 'clots', 'note'].every((key) => optional(record, key, isText)) &&
   ['pain', 'mood', 'digestion', 'skin'].every((key) =>
     optional(record, key, (value) => Array.isArray(value) && value.every(isText)),
   ) &&
@@ -451,6 +468,11 @@ function settingsIssueCount(value) {
     )
       issues++;
     if (Object.hasOwn(prefs, 'firstStepsDismissed') && typeof prefs.firstStepsDismissed !== 'boolean') issues++;
+    if (
+      Object.hasOwn(prefs, 'firstStepsDismissedVersion') &&
+      (!Number.isInteger(prefs.firstStepsDismissedVersion) || prefs.firstStepsDismissedVersion < 0)
+    )
+      issues++;
     if (Object.hasOwn(prefs, 'firstStepsStarted') && typeof prefs.firstStepsStarted !== 'boolean') issues++;
     if (Object.hasOwn(prefs, 'menuOrder') && prefs.menuOrder !== undefined && !isValidMenuOrder(prefs.menuOrder))
       issues++;
@@ -479,6 +501,12 @@ function settingsIssueCount(value) {
       Object.hasOwn(prefs, 'vibrationEnabled') &&
       prefs.vibrationEnabled !== undefined &&
       typeof prefs.vibrationEnabled !== 'boolean'
+    )
+      issues++;
+    if (
+      Object.hasOwn(prefs, 'confirmDelete') &&
+      prefs.confirmDelete !== undefined &&
+      typeof prefs.confirmDelete !== 'boolean'
     )
       issues++;
     if (
@@ -530,7 +558,18 @@ function settingsIssueCount(value) {
       typeof look.reduceMotion !== 'boolean'
     )
       issues++;
-    if (Object.hasOwn(look, 'weekStart') && look.weekStart !== undefined && ![0, 1, '0', '1'].includes(look.weekStart))
+    if (Object.hasOwn(look, 'appIcon') && look.appIcon !== undefined && !appIconOk(look.appIcon)) issues++;
+    if (
+      Object.hasOwn(look, 'underlineLinks') &&
+      look.underlineLinks !== undefined &&
+      typeof look.underlineLinks !== 'boolean'
+    )
+      issues++;
+    if (
+      Object.hasOwn(look, 'weekStart') &&
+      look.weekStart !== undefined &&
+      ![0, 1, 5, '0', '1', '5'].includes(look.weekStart)
+    )
       issues++;
     if (Object.hasOwn(look, 'start') && look.start !== undefined && typeof look.start !== 'string') issues++;
     if (Object.hasOwn(look, 'custom') && look.custom !== undefined && !hexOk(look.custom)) issues++;

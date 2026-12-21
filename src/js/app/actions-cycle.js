@@ -10,7 +10,6 @@ import {
 import { recordLegalConsentEvents } from '../services/account-consent.js';
 import { CYCLE_CONTRACEPTION_METHODS, CYCLE_TEST_RESULTS } from '../features/cycle/log.js';
 import {
-  applyCycleGoal,
   cycleGoalKind,
   pendingPositiveTest,
   withHotFlash,
@@ -37,7 +36,8 @@ import {
   saveSlicesWithRollback,
   snapshotSlices,
 } from './persistence.js';
-import { render } from './render.js';
+import { nav, render } from './render.js';
+import { cycleGoal, persistCycleGoal } from './cycle-goal.js';
 import { toast } from './samples-backup.js';
 import { fieldError, vibrateFeedback } from './shell.js';
 import { accountSession, isValidCycleLog, S, ui } from './state.js';
@@ -133,11 +133,6 @@ export const CYCLE_ACTIONS = {
       ui.cycleConsentBusy = false;
       render();
     }
-  },
-  'cyc-month-toggle': () => {
-    ui.cycMonth = !ui.cycMonth;
-    render();
-    if (ui.cycMonth) document.querySelector('.cycle-workspace')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   },
   'cyc-feel': (el) => {
     const key = el.dataset.k;
@@ -256,6 +251,33 @@ export const CYCLE_ACTIONS = {
       setTimeout(() => frame.remove(), 60000);
     };
     document.body.appendChild(frame);
+  },
+  'voce-tab': (el) => {
+    const tab = el.dataset.v;
+    if (tab === 'habitos') return nav('habitos');
+    ui.bemTab = tab === 'ciclo' ? 'ciclo' : 'diario';
+    if (ui.route === 'ciclo') render();
+    else nav('ciclo');
+  },
+  'bem-tab': (el) => {
+    ui.bemTab = el.dataset.v === 'ciclo' ? 'ciclo' : 'diario';
+    render();
+  },
+  'bem-diario-sub': (el) => {
+    ui.bemDiarioSub = el.dataset.v === 'historico' ? 'historico' : 'escrever';
+    render();
+  },
+  'bem-ciclo-sub': (el) => {
+    if (!['resumo', 'calendario', 'registros'].includes(el.dataset.v)) return;
+    ui.bemCicloSub = el.dataset.v;
+    render();
+  },
+  'bem-record-open': (el) => {
+    ui.cycDay = el.dataset.d;
+    ui.calMonth = el.dataset.d.slice(0, 7);
+    ui.bemTab = 'ciclo';
+    ui.bemCicloSub = 'calendario';
+    render();
   },
   'cyc-day': (el) => {
     ui.cycDay = el.dataset.d;
@@ -653,12 +675,8 @@ export const CYCLE_ACTIONS = {
   },
 };
 
-// Objetivo do Ciclo (escolha, ondas de calor, cartela, testes). Lógica pura em features/cycle/goal.js.
-const cycleGoal = () => S.settings?.prefs?.cycleGoal || { kind: 'track' };
 function saveCycleGoal(next, message = '', flashDay = '') {
-  const snapshot = snapshotSlices(['settings', 'cycleLog']);
-  const slices = applyCycleGoal(S, next, { flashDay });
-  if (!saveSlicesWithRollback(slices, snapshot, false, 'objetivo do Ciclo')) return false;
+  if (!persistCycleGoal(next, flashDay)) return false;
   render();
   if (message) toast(message, 'success');
   return true;

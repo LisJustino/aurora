@@ -4,6 +4,7 @@ import { icon } from '../utils/icons.js';
 import { today } from '../utils/dates.js';
 import { habitIsSkipped } from '../features/habits/model.js';
 import { periodReview, periodTitle } from '../features/planning/period-review.js';
+import { shareCardModel } from '../features/planning/share-card.js';
 import { normalizeRoutineLog, normalizeRoutines } from '../features/planning/routines.js';
 import { plural } from './core.js';
 import { habitCompletedFor } from './home.js';
@@ -65,6 +66,12 @@ function periodView(kind, key) {
       ([value, text]) => h`<div class="weekly-highlight"><b>${value}</b><span>${text}</span></div>`,
     )}</section>
     ${notes.length ? h`<p class="period-notes">${notes.join(' ')}</p>` : ''}
+    ${
+      highlights.length
+        ? h`<button type="button" class="btn sm" data-action="review-share"
+          data-card="${JSON.stringify(shareCardModel({ title: title.replace(/^./, (c) => c.toUpperCase()), highlights }))}">${icon('upload', 15)}Compartilhar imagem</button>`
+        : ''
+    }
     ${
       kind === 'year' && review.done.length
         ? h`<section class="card period-months" aria-labelledby="period-months-title"><div class="head"><h3

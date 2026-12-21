@@ -54,7 +54,7 @@ export function captureProgressRings(root) {
   return progressRingEntries(root).map(({ key, value }) => ({ key, value }));
 }
 
-export function animateProgressRing(element, fromValue, toValue) {
+function animateProgressRing(element, fromValue, toValue) {
   if (!element?.classList) return false;
   const annual = element.matches('.annual-plan-progress-ring');
   const from = Number(fromValue);
@@ -84,4 +84,112 @@ export function animateProgressRings(root, previousRings = []) {
 
 export function playMotion(element, className) {
   return runMotion(element, className);
+}
+
+const COUNTER_SELECTOR = '.hero-num .money[data-cents], .fin-stat .v .money[data-cents]';
+const COUNTER_MS = 380;
+const seenCounters = new Set();
+let counterFrame = 0;
+
+function counterKey(element, index) {
+  const area = element.closest('[aria-label]')?.getAttribute('aria-label') || '';
+  return `${area}|${index}`;
+}
+
+export function captureCounters(root) {
+  if (!root?.querySelectorAll) return [];
+  return [...root.querySelectorAll(COUNTER_SELECTOR)].map((element, index) => ({
+    key: counterKey(element, index),
+    value: Number(element.dataset.cents),
+  }));
+}
+
+// Os valores grandes de Dinheiro contam até o número novo; na primeira visita da tela contam desde o zero.
+export function animateCounters(root, previous, format, routeKey) {
+  cancelAnimationFrame(counterFrame);
+  if (!root?.querySelectorAll || prefersReducedMotion()) return;
+  const before = new Map(previous.map(({ key, value }) => [key, value]));
+  const jobs = [];
+  root.querySelectorAll(COUNTER_SELECTOR).forEach((element, index) => {
+    const to = Number(element.dataset.cents);
+    if (!Number.isFinite(to)) return;
+    const key = counterKey(element, index);
+    let from = before.get(key);
+    if (!Number.isFinite(from)) {
+      const visit = `${routeKey}|${key}`;
+      if (seenCounters.has(visit)) return;
+      seenCounters.add(visit);
+      from = 0;
+    }
+    if (from !== to) jobs.push({ element, from, to });
+  });
+  if (!jobs.length) return;
+  const start = performance.now();
+  const step = (now) => {
+    const progress = Math.min(1, (now - start) / COUNTER_MS);
+    const eased = 1 - (1 - progress) ** 3;
+    jobs.forEach(({ element, from, to }) => {
+      if (element.isConnected) element.textContent = format(Math.round(from + (to - from) * eased));
+    });
+    if (progress < 1) counterFrame = requestAnimationFrame(step);
+  };
+  counterFrame = requestAnimationFrame(step);
+}
+
+let pendingTabSlide = 0;
+
+export function rememberTabDirection(element) {
+  pendingTabSlide = 0;
+  const tab = element?.closest?.('[role="tab"]');
+  const list = tab?.closest('[role="tablist"]');
+  if (!tab || !list) return;
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const from = tabs.findIndex((item) => item.getAttribute('aria-selected') === 'true');
+  const to = tabs.indexOf(tab);
+  if (from >= 0 && to >= 0 && from !== to) pendingTabSlide = to > from ? 1 : -1;
+}
+
+// Ao trocar de aba, o que vem abaixo das abas entra deslizando do lado para onde a pessoa foi.
+export function slideTabContent(root) {
+  const direction = pendingTabSlide;
+  pendingTabSlide = 0;
+  if (!direction || !root?.querySelector || prefersReducedMotion()) return;
+  const main = root.querySelector('.main');
+  const list = main?.querySelector('[role="tablist"]');
+  if (!list) return;
+  let node = list;
+  while (node.parentElement && node.parentElement !== main && !node.nextElementSibling) node = node.parentElement;
+  for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
+    next.animate(
+      [
+        { opacity: 0, transform: `translateX(${direction * 16}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+    );
+  }
+}
+
+// Cartão tocado vira o modal: a folha abre a partir do retângulo do cartão, em vez de subir da base.
+export function expandDialogFromSource(dialog, sourceRect) {
+  const panel = dialog?.querySelector('.dlg');
+  if (!panel?.animate || !sourceRect?.width || prefersReducedMotion()) return false;
+  const box = panel.getBoundingClientRect();
+  if (!box.width || !box.height) return false;
+  const top = sourceRect.top - box.top;
+  const left = sourceRect.left - box.left;
+  const right = box.right - sourceRect.right;
+  const bottom = box.bottom - sourceRect.bottom;
+  dialog.classList.add('is-expanding');
+  const animation = panel.animate(
+    [
+      { clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 14px)`, opacity: 0.5 },
+      { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 },
+    ],
+    { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+  );
+  const done = () => dialog.classList.remove('is-expanding');
+  animation.addEventListener('finish', done);
+  animation.addEventListener('cancel', done);
+  return true;
 }

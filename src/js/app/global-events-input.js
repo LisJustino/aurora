@@ -5,6 +5,7 @@ import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { filterWeightInput } from '../features/profile/weight.js';
 import { HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
 import { isLikelyQuickFinanceCapture, parseQuickFinanceEntry } from '../features/finance/quick-entry.js';
+import { bulkApplyLabel, bulkPreviewSummary, bulkPreviewText } from '../features/finance/bulk-entry.js';
 import { captureKnownWords } from './capture-words.js';
 import { renderCreditCardLimitPreview, renderSplitPreview } from '../features/finance/dialogs.js';
 import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
@@ -30,8 +31,6 @@ import { render } from './render.js';
 import { firstName, profileDraftFromSettings, profileDraftHasChanges, trashResultsHtml } from './settings.js';
 import { areaOn, money, profileGreeting } from './shell.js';
 import { capturePreviewSentence } from '../features/capture/examples.js';
-import { settingsOptionMatches, settingsSectionMatches } from '../features/settings/view.js';
-import { SETTINGS_OPTIONS, SETTINGS_SECTIONS } from './settings.js';
 import { ui, S, scheduleProfileAutosave, categoryMatch } from './state.js';
 
 export function registerInputEvents() {
@@ -185,6 +184,12 @@ export function registerInputEvents() {
         return;
       }
       setPath(ui.dlg.d, el.dataset.dlg, el.type === 'checkbox' ? el.checked : el.value);
+      // Conta MEI é sempre da empresa: a caixa PJ acompanha na tela.
+      if (ui.dlg.type === 'account' && el.dataset.dlg === 'mei' && el.checked) {
+        ui.dlg.d.pj = true;
+        const pj = el.form?.querySelector('[data-dlg="pj"]');
+        if (pj) pj.checked = true;
+      }
       if (ui.dlg.type === 'account' && el.dataset.dlg === 'bank') {
         const bank = findBankByName(el.value, true);
         const logo = $('#dlg [data-bank-preview-logo]');
@@ -378,6 +383,19 @@ export function registerInputEvents() {
       const r = $('#tx-results');
       if (r) r.innerHTML = txListHtml().s;
     }
+    if (el.dataset.input === 'fin-bulk-text') {
+      // Prévia ao vivo do painel "Vários de uma vez": atualiza o texto e o botão sem redesenhar
+      // a tela, para o foco continuar no campo.
+      ui.finBulkText = el.value;
+      const summary = bulkPreviewSummary(el.value, today());
+      const preview = $('#fin-bulk-preview');
+      if (preview) preview.textContent = bulkPreviewText(summary);
+      const applyBtn = $('#fin-bulk-apply');
+      if (applyBtn) {
+        applyBtn.disabled = !summary.valid;
+        applyBtn.textContent = bulkApplyLabel(summary);
+      }
+    }
     if (el.dataset.input === 'budget-cat-search') {
       ui.finBudgetQ = el.value;
       const list = $('#budget-other-list');
@@ -401,6 +419,19 @@ export function registerInputEvents() {
       const r = $('#task-results');
       if (r) r.innerHTML = taskListHtml().s;
     }
+    if (el.dataset.input === 'plan-capture-title') {
+      // Guarda o título sem redesenhar, para o foco continuar no campo.
+      ui.planCapture = { ...ui.planCapture, title: el.value };
+    }
+    if (el.dataset.input === 'plan-capture-time') {
+      // A hora digitada é a da pessoa: a sugestão não volta por cima dela.
+      ui.planCapture = { ...ui.planCapture, time: el.value, timeTouched: true };
+      render();
+      requestAnimationFrame(() => {
+        const input = document.querySelector('[data-input="plan-capture-time"]');
+        input?.focus({ preventScroll: true });
+      });
+    }
     if (el.dataset.input === 'list-search') {
       ui.listQuery = el.value;
       const body = $('#list-items-body');
@@ -413,40 +444,6 @@ export function registerInputEvents() {
     if (el.dataset.input === 'annual-ideas-search') {
       ui.annualIdeaQuery = el.value;
       updateAnnualIdeaFilters();
-    }
-    if (el.dataset.input === 'settings-search') {
-      // Filtra a lista sem redesenhar a tela, para o foco continuar no campo.
-      ui.settingsQuery = el.value;
-      let shown = 0;
-      document.querySelectorAll('.settings-menu .settings-link').forEach((link) => {
-        const section = SETTINGS_SECTIONS.find(([id]) => id === link.dataset.settingsTab);
-        const match = Boolean(section) && settingsSectionMatches(section, el.value);
-        link.hidden = !match;
-        if (match) shown += 1;
-      });
-      let optionsShown = 0;
-      document.querySelectorAll('#settings-option-results .settings-option-link').forEach((link) => {
-        const option = SETTINGS_OPTIONS.find(
-          ([sectionId, label]) => sectionId === link.dataset.settingsTab && label === link.dataset.optionLabel,
-        );
-        const match = Boolean(option) && settingsOptionMatches(option, el.value);
-        link.hidden = !match;
-        if (match) optionsShown += 1;
-      });
-      const optionResults = $('#settings-option-results');
-      if (optionResults) optionResults.hidden = optionsShown === 0;
-      shown += optionsShown;
-      const menu = $('#settings-menu');
-      let empty = menu?.querySelector('.settings-search-empty');
-      if (menu && !shown && !empty) {
-        empty = document.createElement('p');
-        empty.className = 'settings-search-empty';
-        menu.append(empty);
-      }
-      if (empty) {
-        empty.hidden = shown > 0;
-        empty.textContent = `Nada com “${el.value.trim()}”. Tente outra palavra, como tema, lixeira ou agenda.`;
-      }
     }
     if (el.dataset.input === 'trash-search') {
       ui.trashQuery = el.value;

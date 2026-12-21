@@ -23,7 +23,7 @@ function renderAccountEntryLoading(root, message = 'Preparando seu espaço…') 
   status.setAttribute('aria-busy', 'true');
   status.innerHTML = `<div class="account-loading-content">
     <span class="account-loading-brand" aria-hidden="true"><img alt="" width="40" height="40"><span
-      class="wordmark">aurora.</span></span>
+      class="wordmark">aurora</span></span>
     <div class="account-loading-status">
       <span class="account-loading-indicator" aria-hidden="true"></span>
       <span class="account-loading-message"></span>

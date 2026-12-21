@@ -178,6 +178,13 @@ export function adjustProfileAvatar(bitmap, { title = 'Ajustar foto' } = {}) {
     document.body.append(dialog);
     releaseScroll = lockPageScroll();
     dialog.showModal();
+    // Telas de alta densidade (iPhone) pedem mais pixels que o tamanho em CSS, senão a foto fica borrada.
+    const density = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    const sizeFor = (element, fallback) => Math.round((element.clientWidth || fallback) * density);
+    canvas.width = canvas.height = sizeFor(stage, 320);
+    previews.forEach((target, index) => {
+      target.width = target.height = sizeFor(target.parentElement, index ? 26 : 56);
+    });
     draw();
     stage.focus({ preventScroll: true });
   });

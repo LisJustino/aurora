@@ -19,7 +19,6 @@ import { DATA_ACTIONS } from './actions-data.js';
 import { ONBOARDING_ACTIONS } from './actions-onboarding.js';
 import { GENERAL_ACTIONS } from './actions-general.js';
 
-// Ações por clique
 export function recordWaterEntry(amount, habit) {
   const day = today();
   const target = waterGoalForHabit(habit, S.settings.prefs.waterGoalMl);
@@ -52,6 +51,8 @@ export function recordWaterEntry(amount, habit) {
       if (completing) habit.completions = habit.completions.filter((item) => item !== day);
       if (saveSlicesWithRollback(slices, undoSnapshot, false, 'o registro de água')) render();
     },
+    // Registro rápido de água: o aviso sai logo para não ficar na frente a cada clique.
+    3500,
   );
   return true;
 }

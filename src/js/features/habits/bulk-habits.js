@@ -7,7 +7,7 @@
 import { isWaterHabit } from './model.js';
 
 export const MAX_BULK_HABITS = 30;
-export const MAX_HABIT_NAME = 60;
+const MAX_HABIT_NAME = 60;
 
 const LINE_PREFIX = /^\s*(?:[-–—•*]\s+(?:\[[ xX]?\]\s*)?|\d+[.)]\s+|\[[ xX]?\]\s*)/;
 const SEPARATOR = /\s[-–—]\s|\s*[:|]\s*/;

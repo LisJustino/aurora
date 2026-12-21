@@ -15,22 +15,17 @@ import { areaEmpty, areaOn } from './shell.js';
 import { plannedTasks, S, settingsView, ui } from './state.js';
 import { homeArrangeList } from '../features/home/arrange.js';
 import {
-  focusedTodayLabel,
-  formatClock,
-  POMODORO_CHOICES,
-  pomodoroEndedText,
-  pomodoroLeft,
-  pomodoroModes,
-  pomodoroRounds,
-  pomodoroTotal,
-} from '../features/pomodoro/timer.js';
-import { focusedMinutesToday, pomodoroSettings, taskFocusMinutes } from './pomodoro.js';
-import { DIARY_MOOD_ICONS, diaryDayLabel, diaryEntryFor, diaryHistory, diaryMood } from '../features/home/diary.js';
+  DIARY_MOOD_ICONS,
+  DIARY_MOODS,
+  diaryDayLabel,
+  diaryEntryFor,
+  diaryHistory,
+  diaryMood,
+} from '../features/home/diary.js';
 import { addDays, today } from '../utils/dates.js';
 import { HABIT_PAUSE_REASONS } from '../features/habits/model.js';
 import { dlgWrap, closeBtn } from './dialogs.js';
 
-// Busca geral e apagar dados
 function highlightSearchText(value, query) {
   const text = String(value || '');
   const needle = norm(query);
@@ -300,19 +295,17 @@ export function currentCaptureExamples() {
 }
 
 // O que o "+" oferece primeiro em cada tela: os registros mais comuns ali, num toque.
-export function captureScreenActions(route = ui.route) {
+function captureScreenActions(route = ui.route) {
   const finances = areaOn('finances');
   const habits = areaOn('habits');
   const water = { label: 'Água', icon: 'droplet', action: 'capture-water' };
   const task = { label: 'Tarefa', icon: 'check', action: 'task-new' };
   const expense = { label: 'Gasto', icon: 'arrowDown', action: 'quick-action-finance', kind: 'out' };
-  const focus = { label: 'Foco', icon: 'clock', action: 'pomodoro-open' };
   if (route === 'planejar') {
     const listOpen = ui.planView === 'listas' && ui.taskListOpen && ui.taskListName;
     return [
       task,
       ...(listOpen ? [{ label: `Item em ${ui.taskListName}`, icon: 'list', action: 'capture-list-item' }] : []),
-      focus,
     ];
   }
   if (route === 'financas' && finances) {
@@ -320,6 +313,7 @@ export function captureScreenActions(route = ui.route) {
       expense,
       { label: 'Entrada', icon: 'arrowUp', action: 'quick-action-finance', kind: 'in' },
       { label: 'Gasto no cartão', icon: 'card', action: 'quick-action-finance', kind: 'card' },
+      { label: 'Transferência', icon: 'transfer', action: 'quick-action-finance', kind: 'tr' },
     ];
   }
   if (route === 'habitos' && habits) {
@@ -347,7 +341,7 @@ export function dlgCapture() {
   const actions = captureScreenActions();
   const added = ui.captureAdded || [];
   return dlgWrap(
-    h`<div class="head capture-head"><h2 id="dt">O que você quer anotar?</h2>${closeBtn}</div>
+    h`<div class="head capture-head"><h2 id="dt">O que quer guardar?</h2><button type="button" class="pill-btn capture-close" data-action="dlg-close">Fechar</button></div>
     ${
       actions.length
         ? h`<div class="capture-actions" role="group" aria-label="Nesta tela">${actions.map(
@@ -372,7 +366,7 @@ export function dlgCapture() {
             aria-label="${label}: ${example}"><span class="capture-chip-kind">${icon(kindIcon, 14)}${label}</span><span
             class="capture-chip-text">${example}</span></button>`,
       )}</div>
-      <button class="btn primary capture-submit" type="submit" disabled>${icon('plus', 18)}Adicionar</button>
+      <button class="btn primary capture-submit" type="submit" disabled>Salvar no Aurora</button>
     </form>
     ${
       added.length
@@ -452,94 +446,6 @@ export function dlgDiaryList() {
   );
 }
 
-// Quanto da rodada já passou (0 a 1): enche o meio sol do Pomodoro.
-export function pomodoroProgress(state) {
-  const total = pomodoroTotal(state) || 1;
-  return Math.min(1, Math.max(0, 1 - pomodoroLeft(state) / total));
-}
-
-// Tempos do seu jeito: uma fileira de escolhas por tempo, mais o som do fim da rodada.
-function pomodoroSettingsPanel() {
-  const current = pomodoroSettings();
-  const row = (key, label, unit) =>
-    h`<div class="pomodoro-setting"><span class="pomodoro-setting-label">${label}</span><div class="pomodoro-setting-options"
-      role="group" aria-label="${label}">${POMODORO_CHOICES[key].map(
-        (value) => h`<button type="button" class="chip" data-action="pomodoro-setting" data-k="${key}" data-v="${value}"
-          aria-pressed="${String(current[key] === value)}">${value}${unit}</button>`,
-      )}</div></div>`;
-  return h`<section class="pomodoro-settings" aria-label="Tempos do Pomodoro">
-    ${row('focus', 'Foco', ' min')}
-    ${row('short', 'Pausa', ' min')}
-    ${row('long', 'Pausa longa', ' min')}
-    ${row('rounds', 'Rodadas até a pausa longa', '')}
-    <label class="pomodoro-sound"><input type="checkbox" data-action="pomodoro-setting" data-k="sound" ${
-      current.sound ? raw('checked') : ''
-    }><span>Tocar um som quando a rodada acabar</span></label>
-    <p class="small muted">Os tempos novos valem a partir da próxima rodada.</p>
-  </section>`;
-}
-
-// Pomodoro em tela cheia: modo, relógio grande dentro do meio sol, bolinhas das rodadas e o tempo focado no dia.
-export function dlgPomodoro() {
-  const state = ui.pomodoro;
-  if (!state) return dlgWrap(h`<div class="head"><h2 id="dt">Foco</h2>${closeBtn}</div>`, '');
-  const modes = pomodoroModes(state.settings);
-  const rounds = pomodoroRounds(state);
-  const mode = modes[state.mode];
-  const doneRounds = state.mode === 'focus' ? state.round - 1 : state.round;
-  const ended = pomodoroEndedText(state);
-  const showSettings = Boolean(ui.dlg?.d?.settings);
-  const mainLabel = ended
-    ? state.mode === 'focus'
-      ? 'Começar o foco'
-      : 'Começar a pausa'
-    : state.running
-      ? 'Pausar'
-      : 'Continuar';
-  return dlgWrap(
-    h`<div class="head pomodoro-head"><h2 id="dt" class="sr">Pomodoro</h2><button type="button" class="btn ghost sm"
-      data-action="pomodoro-minimize">${icon('chevDown', 16)}Minimizar</button><button type="button" class="btn ghost sm"
-      data-action="pomodoro-end">Encerrar</button></div>
-    <div class="pomodoro" data-mode="${state.mode}">
-      <div class="pomodoro-modes" role="group" aria-label="Escolher o tempo">${Object.entries(modes).map(
-        ([key, item]) => h`<button type="button" class="chip" data-action="pomodoro-mode" data-v="${key}"
-          aria-pressed="${String(state.mode === key)}">${item.label} ${item.minutes}</button>`,
-      )}</div>
-      ${ended ? h`<p class="pomodoro-ended" role="status">${icon('check', 16)}${ended}</p>` : ''}
-      <p class="pomodoro-label">${mode.label}${state.taskTitle ? h`<span>${state.taskTitle}</span>` : ''}</p>
-      <div class="pomodoro-sun">${raw(
-        `<svg viewBox="0 0 220 120" aria-hidden="true"><path class="pomodoro-sun-track" d="M14 112 A96 96 0 0 1 206 112"/><path id="pomodoro-arc" class="pomodoro-sun-arc" d="M14 112 A96 96 0 0 1 206 112" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(
-          100 -
-          pomodoroProgress(state) * 100
-        ).toFixed(2)}"/><line x1="6" y1="112" x2="214" y2="112" class="pomodoro-sun-line"/></svg>`,
-      )}<p id="pomodoro-clock" class="pomodoro-clock" role="timer" aria-live="off">${formatClock(pomodoroLeft(state))}</p></div>
-      <div class="pomodoro-rounds" role="img" aria-label="Rodada ${state.round} de ${rounds}">${Array.from(
-        { length: rounds },
-        (_, index) =>
-          h`<span class="${index < doneRounds ? 'is-done' : index === doneRounds && state.mode === 'focus' ? 'is-now' : ''}"></span>`,
-      )}</div>
-      <p class="pomodoro-round-text">Rodada ${state.round} de ${rounds}</p>
-      <div class="pomodoro-actions"><button type="button" class="btn primary" data-action="pomodoro-toggle">${mainLabel}</button>${
-        ended
-          ? ''
-          : h`<button type="button" class="btn ghost" data-action="pomodoro-skip">${
-              state.mode === 'focus' ? 'Ir para a pausa' : 'Voltar ao foco'
-            }</button>`
-      }</div>
-      <p class="pomodoro-today">${focusedTodayLabel(focusedMinutesToday())}${
-        state.taskId && taskFocusMinutes(state.taskId) >= 1
-          ? h`<span class="pomodoro-task-total">Nesta tarefa: ${taskFocusMinutes(state.taskId)} min no total</span>`
-          : ''
-      }</p>
-      <button type="button" class="btn ghost sm pomodoro-settings-toggle" data-action="pomodoro-settings-toggle"
-        aria-expanded="${String(showSettings)}">${icon('sliders', 16)}Tempos</button>
-      ${showSettings ? pomodoroSettingsPanel() : ''}
-    </div>`,
-    '',
-    'pomodoro-body',
-  );
-}
-
 // Pausar todos os hábitos: até quando e o motivo (opcional). Voltam sozinhos no dia seguinte.
 export function dlgHabitsPause() {
   const d = ui.dlg?.d || {};
@@ -562,6 +468,29 @@ export function dlgHabitsPause() {
     )}</div>`,
     h`<button type="button" class="btn ghost" data-action="dlg-close">Cancelar</button><button type="button"
       class="btn primary" data-action="habits-pause-confirm">Pausar todos</button>`,
+  );
+}
+
+// Humor de hoje (Início → Registrar com um toque): a pílula é o botão só do
+// protótipo ("Humor / bem, hoje"); tocar nela abre esta folha com os 5 humores em
+// botões grandes, um toque cada. São os mesmos botões do diário (data-action
+// "diary-mood"), então marcar aqui salva no registro do dia e a folha fecha.
+export function dlgHomeMood() {
+  const mood = diaryEntryFor(S.diary, today())?.mood ?? null;
+  return dlgWrap(
+    h`<div class="head"><h2 id="dt">Humor de hoje</h2>${closeBtn}</div>
+    <div class="home-mood-list" role="group" aria-label="Humor de hoje">${DIARY_MOODS.map(
+      ([
+        value,
+        ,
+        label,
+      ]) => h`<button type="button" class="home-diary-mood" data-mood="${value}" data-action="diary-mood"
+        data-v="${value}" aria-pressed="${String(mood === value)}" aria-label="${label}"><span class="home-mood-symbol"
+        aria-hidden="true">${icon(DIARY_MOOD_ICONS[value], 30)}</span><span class="home-mood-name">${label}</span></button>`,
+    )}</div>
+    <p class="small muted">Um toque marca o humor do dia. Toque de novo no mesmo para tirar.</p>`,
+    h`<button type="button" class="btn primary" data-action="dlg-close">Pronto</button>`,
+    'home-mood-sheet',
   );
 }
 

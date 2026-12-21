@@ -1,6 +1,6 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { longDate, pad, today } from '../utils/dates.js';
+import { addDays, dayDiff, longDate, pad, today } from '../utils/dates.js';
 import { accountBalanceOn, accountForecastOn } from '../features/finance/calculations.js';
 import { extractFinanceTags } from '../features/finance/quick-entry.js';
 import { bankFieldValue, norm, plural } from './core.js';
@@ -18,9 +18,11 @@ import {
   ymLabel,
   monthStats,
   cardStatements,
+  shiftMonth,
 } from './finance-view-base.js';
-import { finRow, monthNav } from './finance-view-parts.js';
-import { finQuickEntry } from './finance-view-summary.js';
+import { finRow } from './finance-view-parts.js';
+import { finMonthRange, thisFinMonth } from './finance-period.js';
+import { finMonthOverview } from './finance-view-summary.js';
 
 // Finanças: aba Lançamentos
 const FIN_FILTERS = [
@@ -230,8 +232,63 @@ function finCalendarHtml() {
     </div>
   </div>`;
 }
+// Gastos (protótipo): total do mês com comparação, filtro por categoria e a lista.
+// A sub-aba Categorias mostra o mesmo mês em barras (finMonthOverview).
+export function finGastosPanel() {
+  const ym = ui.finMonth || thisFinMonth();
+  const sub = ui.finGastosTab === 'categorias' ? 'categorias' : 'lista';
+  const seg = h`<div class="seg fin-subseg" role="group" aria-label="Dentro de Gastos">${[
+    ['lista', 'Lista'],
+    ['categorias', 'Categorias'],
+  ].map(
+    ([id, label]) =>
+      h`<button type="button" class="${id === sub ? 'is-active' : ''}" data-action="fin-gastos-tab" data-v="${id}" aria-pressed="${String(id === sub)}">${label}</button>`,
+  )}</div>`;
+  const stats = monthStats(ym);
+  const range = finMonthRange(ym);
+  const spentUntilDays = (month, days) => {
+    const r = finMonthRange(month);
+    const end = addDays(r.from, days - 1);
+    const stop = end < r.to ? end : r.to;
+    return S.finance.tx
+      .filter((t) => t.type === 'out' && t.date >= r.from && t.date <= stop)
+      .reduce((sum, t) => sum + t.cents, 0);
+  };
+  const current = thisFinMonth();
+  const isCurrent = ym === current;
+  const untilDay = isCurrent ? dayDiff(today(), range.from) + 1 : 31;
+  const previous = shiftMonth(ym, -1);
+  const spentNow = spentUntilDays(ym, untilDay);
+  const spentBefore = spentUntilDays(previous, untilDay);
+  let badge = '';
+  if (spentBefore > 0 && spentNow > 0) {
+    const diff = Math.round(((spentNow - spentBefore) / spentBefore) * 100);
+    const prevName = ymLabel(previous).split(' de ')[0];
+    badge = h`<span class="aj-badge fin-gastos-badge" style="margin-top:0;background:${
+      diff < 0 ? 'var(--hab-soft)' : 'var(--fin-soft)'
+    };color:${diff < 0 ? 'var(--hab-ink)' : 'var(--fin-ink)'}">${icon(diff < 0 ? 'graphDown' : 'graphUp', 13)} ${
+      diff === 0 ? `o mesmo que ${prevName}` : `${Math.abs(diff)}% ${diff < 0 ? 'menos' : 'mais'} que ${prevName}`
+    }</span>`;
+  }
+  const header = h`<section class="card fin-gastos-head">
+    <div class="fin-gastos-total-row">
+      <div><span class="fin-balance-label">Gasto no mês</span><span class="fin-gastos-val num">${money(stats.outAll)}</span></div>
+      ${badge}
+    </div>
+    <label class="fin-gastos-filter"><span class="detail-label" id="gastos-filter-label">Categoria</span><select
+      class="detail-select fin-gastos-cat" data-change="fin-cat" aria-labelledby="gastos-filter-label"><option
+      value="">Todas</option>${catNames().map(
+        (name) => h`<option value="${name}" ${ui.finCat === name ? raw('selected') : ''}>${name}</option>`,
+      )}</select></label>
+  </section>`;
+  if (sub === 'categorias') return h`${seg}${header}${finMonthOverview(ym)}`;
+  return h`${seg}${header}
+    <div class="screen-sec"><h2>Extrato do mês</h2></div>
+    <section class="card fin-gastos-list" aria-label="Extrato do mês">${txListHtml()}</section>`;
+}
+
 export function finLanc() {
-  return h`${monthNav()}${finQuickEntry()}<div id="fin-view-panel">${finLancList()}</div>`;
+  return h`<div id="fin-view-panel">${finLancList()}</div>`;
 }
 function finLancList() {
   const st = monthStats(ui.finMonth);

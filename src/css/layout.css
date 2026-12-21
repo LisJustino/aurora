@@ -17,7 +17,12 @@
 .app > .topbar { grid-row: 1; }
 .app > .main { grid-row: 2; }
 .app > .app-footer { grid-row: 3; }
-.app:has(> .app-footer-compact) > .main { padding-bottom: var(--space-6); }
+@media (width >= 900px) {
+  .app:has(> .app-footer-compact) > .main { padding-bottom: var(--space-6); }
+}
+@media (width < 900px) {
+  .app > .main { padding-bottom: calc(var(--nav-h) + 64px + env(safe-area-inset-bottom, 0px)); }
+}
 
 .app > .main {
   position: relative;
@@ -26,13 +31,6 @@
 .app > .app-footer {
   position: relative;
   z-index: 1;
-}
-
-#app > .app-definitions {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
 }
 
 .main {
@@ -115,7 +113,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--r-pill);
   background: var(--soft);
   color: var(--muted);

@@ -5,6 +5,7 @@ import { routePathFor } from '../core/router.js';
 import { dailyBudgetRoom, netAccountBalance } from '../features/finance/calculations.js';
 import { monthBudgetProgress } from '../features/planning/week-finance.js';
 import {
+  FIRST_STEPS_VERSION,
   firstStepsState,
   fullDayInfo,
   homeAreaSuns,
@@ -14,21 +15,19 @@ import {
   essentialTasks,
   isHomeNight,
   repeatedFixedExpenses,
-  shouldCelebrateDay,
   tomorrowPlan,
   usualDailyCompletions,
 } from '../features/home/home-today.js';
-import { halfSun } from '../utils/half-sun.js';
-import { dayPlanLine, needsYouItems, timelineRows } from '../features/home/home-plus.js';
+import { hoursRows, needsYouItems } from '../features/home/home-plus.js';
 import { habitInsights } from '../features/habits/insights.js';
 import { pillPackDay } from '../features/cycle/goal.js';
-import { focusIds } from '../features/planning/day-focus.js';
 import { dayModel } from './my-day.js';
 import { diaryEntryFor, diaryPromptFor } from '../features/home/diary.js';
 import { habitStartedOnOrBefore } from '../features/habits/dates.js';
 import { brl } from '../utils/currency.js';
 import { todayTasks as selectTodayTasks } from '../features/planning/task-selection.js';
 import { cycleDayNumber, cycleStats } from '../features/cycle/calculations.js';
+import { cyclePhaseDetails } from '../features/cycle/phases.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
 import { normalizeProfileAppearance } from '../features/profile/model.js';
 import {
@@ -49,7 +48,7 @@ import {
   googleCalendarLoading,
   todayCalendarEvents,
 } from './google-agenda.js';
-import { AREAS, plural } from './core.js';
+import { AREAS } from './core.js';
 import { UPCOMING_WINDOW_DAYS, upcomingDueItems } from './finance-view.js';
 import { saveSlicesWithRollback, snapshotSlices } from './persistence.js';
 import { taskRow } from './render.js';
@@ -148,48 +147,54 @@ function homeFirstSteps() {
   }
   const settings = settingsView();
   const prefs = settings.prefs;
-  if (ui.preview || prefs.sample || prefs.firstStepsDismissed) return '';
-  if (S.tasks.length && !prefs.firstStepsStarted && !homeFirstStepsRendered) return '';
-  if (!S.tasks.length && !prefs.firstStepsStarted && !homeFirstStepsRendered) {
-    homeFirstStepsRendered = true;
-    const snapshot = snapshotSlices(['settings']);
-    prefs.firstStepsStarted = true;
-    saveSlicesWithRollback(['settings'], snapshot, false, 'o início do cartão de primeiros passos');
-  }
-  homeFirstStepsRendered = true;
+  if (ui.preview || prefs.sample) return '';
 
   const state = firstStepsState({
-    hasAccount: true,
-    hasWaterGoal: S.habits.some((habit) => isWaterHabit(habit) && (habit.status || 'active') === 'active'),
     hasTask: S.tasks.length > 0,
+    hasExpense: S.finance.tx.length > 0,
+    hasWaterGoal: S.habits.some((habit) => isWaterHabit(habit) && (habit.status || 'active') === 'active'),
+    hasAccent: Boolean(settings.theme && settings.theme !== 'rose'),
+    hasProfile: Boolean(S.settings.profile.preferredName?.trim()),
   });
   if (state.complete) {
-    const snapshot = snapshotSlices(['settings']);
-    prefs.firstStepsDismissed = true;
-    if (saveSlicesWithRollback(['settings'], snapshot, false, 'a conclusão dos primeiros passos')) return '';
+    homeFirstStepsRendered = true;
+    if (!prefs.firstStepsDismissed || prefs.firstStepsDismissedVersion !== FIRST_STEPS_VERSION) {
+      const snapshot = snapshotSlices(['settings']);
+      prefs.firstStepsDismissed = true;
+      prefs.firstStepsDismissedVersion = FIRST_STEPS_VERSION;
+      saveSlicesWithRollback(['settings'], snapshot, false, 'a conclusão dos primeiros passos');
+    }
+    return '';
   }
+  if (prefs.firstStepsDismissed) {
+    if (prefs.firstStepsDismissedVersion === FIRST_STEPS_VERSION) return '';
+    // Passos novos desde a dispensa: reexibir uma vez, já registrando a versão atual.
+    const snapshot = snapshotSlices(['settings']);
+    prefs.firstStepsDismissed = false;
+    prefs.firstStepsDismissedVersion = FIRST_STEPS_VERSION;
+    saveSlicesWithRollback(['settings'], snapshot, false, 'a reexibição dos primeiros passos');
+  }
+  homeFirstStepsRendered = true;
   const actions = {
-    water: { action: 'first-steps-water', hint: 'Escolher quanto beber por dia' },
-    task: { action: 'capture-open', hint: 'Toque para escrever' },
+    task: { action: 'capture-open', hint: 'Anote algo do seu dia, do seu jeito', cta: 'Adicionar' },
+    expense: { action: 'first-steps-finance', hint: 'Categoria e cartão, se quiser', cta: 'Lançar' },
+    water: { action: 'first-steps-water', hint: 'E registre com um toque', cta: 'Beber água' },
+    accent: { action: 'first-steps-appearance', hint: 'Em Ajustes › Personalização', cta: 'Personalizar' },
+    profile: { action: 'first-steps-profile', hint: 'Foto e como quer ser chamada', cta: 'Completar' },
   };
-  return h`<section class="home-first-steps" aria-labelledby="home-first-steps-title">
-    ${halfSun({
-      value: state.done,
-      total: state.total,
-      size: 'sm',
-      big: `${state.done} de ${state.total}`,
-      label: `Primeiros passos: ${state.done} de ${state.total} feitos.`,
-      className: 'home-first-steps-sun',
-    })}
+  return h`<section class="home-first-steps card" aria-labelledby="home-first-steps-title">
     <div class="home-first-steps-body">
-      <h2 id="home-first-steps-title">Três primeiros passos</h2>
+      <div class="home-first-steps-heading"><h2 id="home-first-steps-title">Primeiros passos</h2><span
+        class="home-first-steps-progress">${state.done} de ${state.total}</span></div>
+      <p class="home-first-steps-sub">Coisinhas para o Aurora ir ficando com a sua cara:</p>
       <ol class="home-first-steps-list">${state.steps.map((step) =>
         step.done
           ? h`<li class="is-complete"><span class="home-first-steps-mark" aria-hidden="true">${icon('check', 14)}</span><span>${step.label}<span class="sr">: feito</span></span></li>`
           : h`<li><button type="button" class="home-first-steps-action" data-action="${actions[step.id].action}"><span
-              class="home-first-steps-mark" aria-hidden="true"></span><span><b>${step.label}</b><small>${actions[step.id].hint}</small></span>${icon('chevRight', 16)}</button></li>`,
+              class="home-first-steps-mark" aria-hidden="true"></span><span><b>${step.label}</b><small>${actions[step.id].hint}</small></span><span
+              class="home-first-steps-cta">${actions[step.id].cta}</span></button></li>`,
       )}</ol>
-      <button type="button" class="btn ghost sm home-first-steps-dismiss" data-action="first-steps-dismiss">Dispensar</button>
+      <button type="button" class="btn ghost sm home-first-steps-dismiss" data-action="first-steps-dismiss">Dispensar por enquanto</button>
     </div>
   </section>`;
 }
@@ -199,8 +204,6 @@ export function viewInicio() {
   const name = (S.settings.profile.preferredName || S.settings.profile.name).trim();
   const profileAppearance = normalizeProfileAppearance(settingsView().prefs.profileAppearance);
   const greeting = profileGreeting(profileAppearance.greeting);
-  const tt = todayTasks(),
-    pend = tt.filter((t) => !t.done);
   const calendarEvents = todayCalendarEvents({ respectFilters: false }).map((event) => {
     const key = calendarEventTaskKey(event);
     return {
@@ -208,6 +211,11 @@ export function viewInicio() {
       done: Boolean(key && S.tasks.find((task) => task.groupId === key)?.done),
     };
   });
+  // Marcar um evento como feito cria uma tarefa-espelho. Com o evento na lista, ela não aparece de novo
+  // nem conta duas vezes: quem conta é o próprio evento.
+  const eventKeys = new Set(calendarEvents.map(calendarEventTaskKey).filter(Boolean));
+  const tt = todayTasks().filter((task) => !eventKeys.has(task.groupId)),
+    pend = tt.filter((t) => !t.done);
   const pendingCalendarEvents = calendarEvents.filter((event) => !event.done);
   const calendarLoading = !calendarEvents.length && googleCalendarLoading();
   const overdue = pend.filter((t) => t.dueDate < todayKey);
@@ -216,43 +224,16 @@ export function viewInicio() {
   const optionalAreas = areaTiles();
   const homePrefs = settingsView().prefs;
   const homeLayout = homePrefs.homeLayout;
-  const homeMessage = homePrefs.homeMessage;
   const sundayReview = pk(todayKey).getDay() === 0;
   const showHomeBlock = (id) => homeLayout.visible.includes(id);
   const homeBlockOrder = homeLayout.order;
   const emptyWorkspace =
     !S.tasks.length && !S.habits.some((habit) => (habit.status || 'active') === 'active') && !S.finance.accounts.length;
-  const nextTask = showHomeBlock('today') ? overdue[0] || dueToday[0] : null;
+  // Etapa 3: cada coisa uma vez só — a próxima tarefa vive no Próximo passo e não volta em "Precisa de você hoje".
+  const nextTaskId = (overdue[0] || dueToday[0])?.id || null;
   const habitsOverview = habitDayOverview(areaOn('habits') ? S.habits : [], todayKey, habitCompletedFor, (habit, day) =>
     habitIsSkipped(habit, day, todayKey),
   );
-  const habitsToday = habitsOverview.scheduled;
-  const habitsLeft = habitsOverview.planned - habitsOverview.completed;
-  const hasOtherDayItems = tt.length > 0 || calendarEvents.length > 0;
-  const habitNote = habitsToday.length
-    ? habitsLeft && hasOtherDayItems
-      ? ` ${plural(habitsLeft, 'Falta', 'Faltam')} ${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')}.`
-      : habitsLeft
-        ? ''
-        : ' Hábitos de hoje em dia.'
-    : '';
-  const taskSummary = [
-    overdue.length ? `${overdue.length} ${plural(overdue.length, 'tarefa atrasada', 'tarefas atrasadas')}` : '',
-    dueToday.length ? `${dueToday.length} ${plural(dueToday.length, 'tarefa para hoje', 'tarefas para hoje')}` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const lead =
-    ((taskSummary && habitNote ? `${taskSummary}.` : taskSummary) ||
-      (pendingCalendarEvents.length
-        ? `${pendingCalendarEvents.length} ${plural(pendingCalendarEvents.length, 'evento pendente', 'eventos pendentes')} na agenda hoje.`
-        : habitsLeft
-          ? hasOtherDayItems
-            ? 'Tarefas e agenda em dia.'
-            : `Ainda há ${habitsLeft} ${plural(habitsLeft, 'hábito', 'hábitos')} para concluir hoje.`
-          : !hasOtherDayItems
-            ? 'Nada marcado para hoje.'
-            : 'Tudo concluído por hoje. Aproveite o resto do dia.')) + habitNote;
   const waterTotal = waterMlForDay(S.water, todayKey);
   const waterHabit =
     S.habits.find((habit) => (habit.status || 'active') === 'active' && isWaterHabit(habit)) ||
@@ -303,11 +284,15 @@ export function viewInicio() {
         })
       : null;
 
-  // Sol do dia: tarefas + hábitos juntos. As pétalas caem só quando o último item é fechado aqui.
-  const daySun = homeDaySun({ tasks: daySummary.tasks, habits: daySummary.habits });
-  const sunNow = { day: todayKey, complete: Boolean(daySun?.complete), total: daySun?.total || 0 };
-  const celebrate = shouldCelebrateDay(ui.homeSunLast, sunNow);
-  ui.homeSunLast = sunNow;
+  // Sol do dia: tarefas + hábitos juntos.
+  // Eventos da agenda contam como coisas do dia: com um compromisso ainda pela frente, o dia não está completo.
+  const daySun = homeDaySun({
+    tasks: {
+      total: daySummary.tasks.total + daySummary.calendarEvents.total,
+      done: daySummary.tasks.done + daySummary.calendarEvents.done,
+    },
+    habits: daySummary.habits,
+  });
 
   // Avisos: um por vez, na ordem de prioridade; o que foi fechado hoje não volta até amanhã.
   if (ui.homeNotices.day !== todayKey) ui.homeNotices = { day: todayKey, dismissed: [], index: 0 };
@@ -315,6 +300,8 @@ export function viewInicio() {
   const budget = showFinanceSummary
     ? monthBudgetProgress(S.finance.tx, S.finance.budgets, month, undefined, finStartDay())
     : null;
+  const usualCompletions = usualDailyCompletions(S.tasks, todayKey);
+  const openTodayCount = overdue.length + dueToday.length;
   const notices = homeNotices({
     billsDueToday: upcomingDue.filter((item) => item.date === todayKey).length,
     billsOverdue: financeUpcoming?.overdue || 0,
@@ -328,7 +315,7 @@ export function viewInicio() {
     repeatedFixed: showFinanceSummary
       ? repeatedFixedExpenses({ recurring: S.finance.recurring, tx: S.finance.tx, month: todayKey.slice(0, 7) })
       : [],
-    fullDay: fullDayInfo(overdue.length + dueToday.length, usualDailyCompletions(S.tasks, todayKey)),
+    fullDay: fullDayInfo(openTodayCount, usualCompletions),
     // Contas de hoje, vencidas e tarefas atrasadas ficam no bloco "Precisa de você hoje" quando ele aparece.
     dismissed: [
       ...ui.homeNotices.dismissed,
@@ -365,9 +352,28 @@ export function viewInicio() {
   const budgetRoom = showFinanceSummary
     ? dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, todayKey, finStartDay())
     : null;
+  // Fase do ciclo para a linha do Ciclo: a mesma fonte da tela do Ciclo (cyclePhaseDetails),
+  // em minúsculo; sem fase estimada, a linha usa "dia do ciclo".
+  const cyclePhaseWord = (() => {
+    if (!daySummary.cycle?.day) return null;
+    const details = cyclePhaseDetails({
+      day: todayKey,
+      cycleDay: daySummary.cycle.day,
+      stats: cycleStats(S.cycleLog, S.cycle, todayKey),
+    });
+    return (
+      {
+        menstruation: 'menstrual',
+        follicular: 'folicular',
+        fertile: 'fértil',
+        ovulation: 'ovulação',
+        luteal: 'lútea',
+      }[details?.key] || null
+    );
+  })();
   const areaSuns = homeAreaSuns({
+    tasks: daySummary.tasks,
     habits: daySummary.habits,
-    water: daySummary.water,
     finance: showFinanceSummary
       ? {
           spentTodayCents: S.finance.tx
@@ -385,6 +391,7 @@ export function viewInicio() {
           day: daySummary.cycle.day,
           length: cycleStats(S.cycleLog, S.cycle, todayKey).avg,
           discreet: Boolean(S.settings.prefs.cycleDiscreet),
+          phase: cyclePhaseWord,
         }
       : null,
   });
@@ -405,62 +412,66 @@ export function viewInicio() {
             ? pillToday
             : null,
         appointments: cycleGoal?.appointments || [],
-        overdueTasks: overdue.filter((task) => !String(task.groupId || '').startsWith('google-calendar:')),
+        overdueTasks: overdue.filter(
+          (task) => task.id !== nextTaskId && !String(task.groupId || '').startsWith('google-calendar:'),
+        ),
         hidden: Boolean(S.settings.prefs.financeValuesHidden),
         money: brl,
       })
     : [];
 
-  // A frase do dia pela hora: plano de manhã, o que vem à tarde e o balanço à noite.
-  const nowDate = new Date();
-  const nowTime = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}`;
-  const ownTasks = tt.filter((task) => !String(task.groupId || '').startsWith('google-calendar:'));
-  const taskById = new Map(plannedTasks().map((task) => [task.id, task]));
-  const dayPlan = dayPlanLine({
-    hour: nowDate.getHours(),
-    now: nowTime,
-    events: calendarEvents,
-    tasks: ownTasks,
-    habits: daySummary.habits,
-    focus: focusIds(homePrefs.dayFocus, todayKey)
-      .map((id) => taskById.get(id))
-      .filter((task) => task && !task.done)
-      .map((task) => task.title),
-  });
-
-  // Seu dia em horas: o que ainda vem hoje e os horários livres.
-  let timeline = null;
+  // Seu dia em horas: tarefas e eventos com hora, em lista, incluindo as concluídas.
+  let hours = null;
   if (showHomeBlock('timeline')) {
     const model = dayModel(todayKey);
-    const nowMinute = nowDate.getHours() * 60 + nowDate.getMinutes();
-    const { rows, past } = timelineRows(model.blocks, model.slots, nowMinute);
-    timeline = {
-      rows,
-      past,
-      allDay: model.allDay.map((event) => event.title),
-    };
+    hours = hoursRows(model.blocks);
   }
 
-  // Registro de um toque: água, humor, sintoma e gasto.
+  // Registro de um toque (parte C): humor, sintoma e gasto. Sem água aqui: a água
+  // continua no hábito de água, com +250 mL.
   const quickLog = showHomeBlock('log')
     ? {
-        water: areaOn('habits') && waterHabit && (waterHabit.status || 'active') === 'active' ? waterHabit.id : '',
-        waterLabel: waterGoal
-          ? `${(waterTotal / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} de ${(waterGoal / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`
-          : '',
         mood: diaryEntryFor(S.diary, todayKey)?.mood ?? null,
         symptom: Boolean(daySummary.cycle),
         expense: showFinanceSummary,
       }
     : null;
 
+  // Linha do dia (direção A): hábitos de hoje (com o momento) e contas de hoje ou atrasadas.
+  const dayHabits = areaOn('habits')
+    ? habitsOverview.scheduled.map((habit) => {
+        const water = isWaterHabit(habit);
+        return {
+          id: habit.id,
+          name: habit.name,
+          moment: habit.moment || '',
+          color: habitColor(habit),
+          iconKey: habitIconKey(habit),
+          done: habitCompletedFor(habit, todayKey),
+          skipped: habitIsSkipped(habit, todayKey, todayKey),
+          water,
+          waterLabel: water
+            ? `${(waterTotal / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} de ${(waterGoal / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`
+            : '',
+        };
+      })
+    : [];
+  const dayDues = upcomingDue
+    .filter((item) => item.date <= todayKey)
+    .map((item) => ({
+      id: item.id || item.cardId,
+      label: item.label,
+      late: item.date < todayKey,
+      value: S.settings.prefs.financeValuesHidden ? '••••' : brl(item.cents),
+    }));
+
   return renderHomeView(
     {
+      dayHabits,
+      dayDues,
       name,
       needs,
-      // À noite o bloco Hoje já tem "Passar para amanhã"; a frase de cima não repete o botão.
-      dayPlan: night && dayPlan?.action?.action === 'tasks-move-open-tomorrow' ? { ...dayPlan, action: null } : dayPlan,
-      timeline,
+      hours,
       quickLog,
       profileAppearance,
       greeting,
@@ -469,22 +480,17 @@ export function viewInicio() {
       calendarEvents,
       pendingCalendarEvents,
       calendarLoading,
-      homeMessage,
-      // Com o dia completo, o sol já diz "Dia completo. Bom descanso."; a frase de cima não repete.
-      lead: showHomeBlock('summary') && !daySun?.complete ? lead : '',
       tt,
       sundayReview,
       optionalAreas,
       overdue,
       dueToday,
       completed,
-      nextTask,
       emptyWorkspace,
       openCompleted: ui.openDetails['home-completed'],
       financeAccountsCount: S.finance.accounts.length,
       financeUpcoming,
       daySun,
-      celebrate,
       night,
       tomorrow,
       checkin,
@@ -498,6 +504,8 @@ export function viewInicio() {
       },
       notice: notices[noticeIndex] || null,
       noticeCount: notices.length,
+      usualCompletions,
+      fullDay: fullDayInfo(openTodayCount, usualCompletions),
       areaSuns,
       showHomeBlock,
       homeBlockOrder,

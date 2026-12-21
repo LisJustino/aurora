@@ -29,7 +29,7 @@ const norm = (value) =>
     .replace(/[̀-ͯ]/g, '');
 
 // Ordem em que as seções aparecem (a ordem de um mercado comum).
-export const LIST_SECTIONS = Object.freeze([
+const LIST_SECTIONS = Object.freeze([
   [
     'Hortifrúti',
     'alface banana batata cebola alho tomate cenoura limao laranja maca mamao uva morango abacate abobrinha brocolis couve pepino pimentao fruta verdura legume salsinha cebolinha manga melancia melao abacaxi mandioca beterraba repolho rucula espinafre gengibre',
@@ -58,7 +58,7 @@ export const LIST_SECTIONS = Object.freeze([
   ],
 ]);
 const SECTION_WORDS = LIST_SECTIONS.map(([section, words]) => [section, new Set(norm(words).split(/\s+/))]);
-export const OTHER_SECTION = 'Outros';
+const OTHER_SECTION = 'Outros';
 
 export function listItemSection(title) {
   const words = norm(splitListQuantity(title).name)

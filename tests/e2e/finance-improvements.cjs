@@ -60,7 +60,7 @@ const swipe = async (page, locator, direction) => {
     await page.locator('.finance-accounts-section').waitFor();
   };
   const goToReports = async () => {
-    await page.locator('.fin-section-option[data-t="planejamento"]').click();
+    await page.locator('.fin-section-option[data-t="gastos"]').click();
     await page.locator('#fin-plan-tab-relatorios').click();
   };
   const editInstallment = async (row, installmentLabel) => {
@@ -102,15 +102,15 @@ const swipe = async (page, locator, direction) => {
     && await page.locator('#fin-account-panel').getAttribute('aria-labelledby') === 'fin-account-tab-cartoes',
   'subseção de cartões mantém estado e associação acessíveis');
   await page.locator('.finance-account-option[data-t="contas"]').click();
-  await page.locator('.fin-section-option[data-t="planejamento"]').click();
+  await page.locator('.fin-section-option[data-t="gastos"]').click();
   await page.locator('#fin-plan-tab-compromissos').click();
   check(await page.locator('.finance-installments').count() === 1
     && await page.locator('.finance-fixas').count() === 1,
   'planejamento reúne parcelas e lançamentos fixos');
-  await page.locator('.fin-section-option[data-t="lancamentos"]').click();
+  await page.locator('.fin-section-option[data-t="extrato"]').click();
   check(await page.locator('.fin-tools-actions [data-action="rec-list"]').count() === 0,
     'lançamentos não duplica o acesso à gestão de fixas do planejamento');
-  await page.locator('.fin-section-option[data-t="planejamento"]').click();
+  await page.locator('.fin-section-option[data-t="gastos"]').click();
   await page.locator('#fin-plan-tab-limites').click();
   const budgetText = await page.locator('.budget-list').textContent();
   check(/R\$\s?[\d.,]+ de R\$\s?[\d.,]+/.test(budgetText) && /restam|acima em/.test(budgetText),
@@ -207,7 +207,7 @@ const swipe = async (page, locator, direction) => {
   await page.locator('.fin-section-option[data-t="resumo"]').click();
   await page.getByRole('button', { name: 'Ver receitas lançadas no mês' }).click();
   const revenueRows = await page.locator('#tx-results .fr').evaluateAll((rows) => rows.map((row) => row.querySelector('.amt')?.classList.contains('in') ?? false));
-  check(await page.locator('.fin-section-option[data-t="lancamentos"]').getAttribute('aria-selected') === 'true', 'indicador de receitas abre Lançamentos');
+  check(await page.locator('.fin-section-option[data-t="extrato"]').getAttribute('aria-selected') === 'true', 'indicador de receitas abre Lançamentos');
   check(revenueRows.length > 0 && revenueRows.every(Boolean), 'indicador de receitas filtra apenas receitas do mês');
   check(await page.locator('.mnav .mlabel').textContent() === selectedMonth, 'atalho de receitas preserva o mês selecionado');
   await page.locator('.fin-section-option[data-t="resumo"]').click();
@@ -240,7 +240,7 @@ const swipe = async (page, locator, direction) => {
   await goToReports();
   check(await page.locator('.finance-trend-empty').count() === 1,
     'compromissos futuros não viram evolução de despesas realizadas');
-  await page.locator('.fin-section-option[data-t="lancamentos"]').click();
+  await page.locator('.fin-section-option[data-t="extrato"]').click();
   await page.locator('input[data-change="fin-import"]').setInputFiles({
     name: 'revisao-duplicados.csv',
     mimeType: 'text/csv',
@@ -280,7 +280,7 @@ const swipe = async (page, locator, direction) => {
   await goToReports();
   await page.locator('.finance-week-chart').waitFor();
 
-  await page.locator('.fin-section-option[data-t="planejamento"]').click();
+  await page.locator('.fin-section-option[data-t="gastos"]').click();
   await page.locator('#fin-plan-tab-compromissos').click();
   await page.locator('.finance-installments-empty-state [data-action="tx-new-installment"]').click();
   check(await page.locator('#dlg [data-dlg="repeat"]').inputValue() === 'parcel'
@@ -335,7 +335,7 @@ const swipe = async (page, locator, direction) => {
     .then((text) => text.includes('Última parcela') && text.includes('Valor restante')),
   'atalho no resumo abre os detalhes das parcelas');
   await page.locator('#dlg .dlg-foot [data-action="dlg-close"]').click();
-  await page.locator('.fin-section-option[data-t="lancamentos"]').click();
+  await page.locator('.fin-section-option[data-t="extrato"]').click();
   await page.locator('.mnav [data-n="-1"]').click();
   await page.locator('.mnav [data-n="-1"]').click();
   const earlierInstallments = await page.locator('#tx-results .fr .ttl').allTextContents();
@@ -437,7 +437,7 @@ const swipe = async (page, locator, direction) => {
   await page.locator('#dlg [data-dlg="times"]').fill('3');
   await page.locator('#dlg [data-dlg="interest"]').fill('0,50');
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
-  await page.locator('.fin-section-option[data-t="lancamentos"]').click();
+  await page.locator('.fin-section-option[data-t="extrato"]').click();
   await page.locator('.scroll-x button[data-action="fin-filter"][data-f="todos"]').evaluate((button) => button.click());
   const cardInstallment = page.locator('#tx-results .fr').filter({ hasText: 'Série de cartão antecipável (1/3)' });
   const cardRowExists = await cardInstallment.count() === 1;
@@ -527,7 +527,7 @@ const swipe = async (page, locator, direction) => {
   const balanceAfterPlan = await accountBalanceText();
   check(balanceAfterPlan === balanceBeforeInvoicePlan, 'programar parcelas não reduz o saldo da conta de origem');
 
-  await page.locator('.fin-section-option[data-t="lancamentos"]').click();
+  await page.locator('.fin-section-option[data-t="extrato"]').click();
   await page.locator('.scroll-x button[data-action="fin-filter"][data-f="pendentes"]').evaluate((button) => button.click());
   const invoicePlanRow = page.locator('#tx-results .fr').filter({ hasText: 'Fatura parcelada (1/3)' });
   check(await invoicePlanRow.count() === 1
@@ -561,7 +561,7 @@ const swipe = async (page, locator, direction) => {
   await page.locator('#dlg [data-dlg="currentInstallment"]').fill('3');
   await page.locator('#dlg [data-dlg="times"]').fill('10');
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
-  await page.locator('.fin-section-option[data-t="lancamentos"]').click();
+  await page.locator('.fin-section-option[data-t="extrato"]').click();
   const enteredInstallment = page.locator('#tx-results .fr').filter({ hasText: 'Parcela com valor informado (3/10)' });
   check(await enteredInstallment.locator('.amt').textContent().then((amount) => amount.includes('25,50')), '3/10 usa o valor informado para cada parcela');
   await page.locator('.fin-section-option[data-t="resumo"]').click();
@@ -794,7 +794,7 @@ const swipe = async (page, locator, direction) => {
   check((await autoCategorized.locator('.meta2').textContent()).includes('Alimentação personalizada'),
     'nova despesa aplica a regra automática atualizada');
 
-  await page.locator('.fin-section-option[data-t="planejamento"]').click();
+  await page.locator('.fin-section-option[data-t="gastos"]').click();
   await page.locator('#fin-plan-tab-objetivos').click();
   await page.locator('[data-action="goal-new"]').first().click();
   await page.locator('#dlg [data-dlg="name"]').fill('Meta vinculada de teste');
@@ -849,8 +849,8 @@ const swipe = async (page, locator, direction) => {
   await page.getByRole('button', { name: 'Descartar alterações' }).click();
 
   await page.getByRole('tab', { name: 'Movimentações', exact: true }).click();
-  await page.waitForFunction(() => document.activeElement?.dataset?.t === 'lancamentos');
-  check(await page.evaluate(() => document.activeElement?.dataset?.t === 'lancamentos'), 'seção escolhida permanece focada');
+  await page.waitForFunction(() => document.activeElement?.dataset?.t === 'extrato');
+  check(await page.evaluate(() => document.activeElement?.dataset?.t === 'extrato'), 'seção escolhida permanece focada');
   await openFinanceQuickActions();
   await page.locator('#quick-actions-menu').getByRole('button', { name: 'Despesa', exact: true }).click();
   await page.waitForTimeout(600);
@@ -922,7 +922,7 @@ const swipe = async (page, locator, direction) => {
   await page.locator('#dlg [data-dlg="desc"]').fill('Teste de limite de orçamento');
   await page.locator('#dlg [data-dlg="category"]').selectOption({ label: 'Alimentação personalizada' });
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
-  await page.locator('.fin-section-option[data-t="planejamento"]').click();
+  await page.locator('.fin-section-option[data-t="gastos"]').click();
   await page.locator('#fin-plan-tab-limites').click();
   const budgetAlert = page.locator('.budget-list .budget-threshold-alert');
   check(await budgetAlert.count() === 1
@@ -960,7 +960,7 @@ const swipe = async (page, locator, direction) => {
     'rodapé com continuar e salvar cabe no diálogo em 320 px');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
-  await page.locator('.fin-section-option[data-t="lancamentos"]').click();
+  await page.locator('.fin-section-option[data-t="extrato"]').click();
   const continuedTransaction = page.locator('#tx-results .fr').filter({ hasText: 'Teste continuar e salvar' });
   check(await continuedTransaction.count() === 1, 'lançamento salvo ao continuar aparece em Movimentações');
   await continuedTransaction.locator('[data-action="edit-tx"]').click();

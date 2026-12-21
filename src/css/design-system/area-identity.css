@@ -1,7 +1,4 @@
 /* Identidade por área: cada página ganha a cor da sua área (--area) em poucos pontos, sem trocar a base neutra. */
-.main[data-route] > .page-title .page-title-eyebrow {
-  color: var(--area, var(--accent));
-}
 .main[data-route] > .page-title h1 i {
   color: var(--area, var(--accent));
 }
@@ -11,17 +8,13 @@
 .main[data-route="ciclo"] .cycle-overview,
 .main[data-route="ciclo"] .cycle-calendar-card,
 .main[data-route="ciclo"] .cycle-day-card,
-.main[data-route="inicio"] .card,
-.main[data-route="inicio"] .home-day-chip {
+.main[data-route="inicio"] .card {
   border-color: var(--border-card);
   background-color: var(--surface-raised);
   box-shadow: var(--elev-1);
 }
 
 /* Valores monetários nunca quebram no meio. */
-.home-day-chip-count,
-.finance-summary-stat > b,
-.finance-upcoming-item > b,
 .category-bars b,
 .home-day-upcoming b {
   white-space: nowrap;
@@ -66,9 +59,6 @@
 }
 
 /* O título do campo rápido pode quebrar em telas estreitas para nunca invadir o campo. */
-.main[data-route="inicio"] .home-quick-card #home-quick-title {
-  text-wrap: balance;
-}
 
 /* Títulos de cartão e de seção em fonte sem serifa; a serifada fica nos títulos de página. */
 .main[data-route] h2,
@@ -92,14 +82,6 @@
   }
 }
 /* Unify secondary surfaces across habits, planning, and lists. */
-.main[data-route="habitos"] .habits-overview,
-.main[data-route="habitos"] .habit-card,
-.main[data-route="planejar"] .planning-hero,
-.main[data-route="listas"] .lists-overview {
-  border-color: var(--border-card);
-  background-color: var(--surface-raised);
-  box-shadow: var(--elev-1);
-}
 
 /* Use each area's color for primary buttons and card outlines. */
 .main[data-route] .btn.primary {

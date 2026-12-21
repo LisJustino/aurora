@@ -5,7 +5,7 @@ import { taskIconKey } from '../features/planning/task-icons.js';
 import { baseRepeatOf, normalizeRepeatRule, REPEATS, simplifyRepeatRule } from '../features/planning/recurrence.js';
 import { normalizeRemind } from '../features/planning/reminders.js';
 import { normalizeDuration } from '../features/planning/day-blocks.js';
-import { ensureTaskPush } from './task-reminders.js';
+import { CAPTURE_SOMEDAY, normalizePlanCapture } from '../features/planning/day-items.js';
 import { saveRoutineDialog } from './actions-my-day.js';
 import {
   SIMPLE_LIST_COLORS,
@@ -202,6 +202,39 @@ export const TASK_FORMS = {
       requestAnimationFrame(() => $(inputSelector)?.focus());
     }
   },
+  // Captura "Adicionar num toque" do Hoje: cria a tarefa no dia escolhido, com hora e duração,
+  // e mantém o campo pronto para a próxima, com desfazer no aviso.
+  'plan-capture': (f, d) => {
+    const day = ui.planDay || today();
+    const capture = normalizePlanCapture({ ...ui.planCapture, title: String(d.get('title') || '').trim() }, day);
+    if (!capture.title) return toast('Escreva o que entra no dia.', 'info');
+    const newTask = mkTask({
+      title: capture.title,
+      dueDate: capture.day === CAPTURE_SOMEDAY ? null : capture.day,
+      // "Algum dia" não tem hora: a tarefa entra sem dia e sem hora.
+      ...(capture.withTime && capture.time && capture.day !== CAPTURE_SOMEDAY ? { time: capture.time } : {}),
+      duration: capture.duration,
+    });
+    S.tasks.push(newTask);
+    const saved = saveSlices(...homeFirstTaskSlices());
+    if (!saved) {
+      render();
+      return;
+    }
+    const where =
+      capture.day === CAPTURE_SOMEDAY
+        ? 'em Algum dia'
+        : `para ${capture.day === today() ? 'hoje' : shortDate(capture.day)}`;
+    const when = capture.withTime && capture.time ? ` às ${capture.time}` : '';
+    toast(`Tarefa adicionada ${where}${when}.`, 'success', () => {
+      S.tasks = S.tasks.filter((task) => task.id !== newTask.id);
+      if (saveSlices('tasks')) render();
+    });
+    // O campo esvazia e o foco volta, para criar várias em sequência.
+    ui.planCapture = { ...capture, title: '' };
+    render();
+    requestAnimationFrame(() => $('#plan-capture-title')?.focus({ preventScroll: true }));
+  },
   'tg-add': (f, d) => {
     const v = String(d.get('tg') || '')
       .trim()
@@ -275,7 +308,6 @@ export const TASK_FORMS = {
     const priority = ['high', 'normal', 'low'].includes(d.priority) ? d.priority : 'normal';
     const remind = time ? normalizeRemind(d.remind) : null;
     const duration = normalizeDuration(d.duration);
-    if (remind !== null) ensureTaskPush();
     if (d.create) {
       const tags = [...new Set([...(Array.isArray(d.tags) ? d.tags : []), ...parsed.tags])];
       const slices = homeFirstTaskSlices();

@@ -1,108 +1,97 @@
 import { h, raw } from '../../utils/dom.js';
+import { brandArcSvg } from '../../utils/brand-mark.js';
 import { icon } from '../../utils/icons.js';
 import { brl } from '../../utils/currency.js';
 import { dayDiff, fullDayLabel, today } from '../../utils/dates.js';
-import { halfSun } from '../../utils/half-sun.js';
-import { CHECKIN_ENERGY, CHECKIN_TIME } from './home-today.js';
-import { DIARY_MOOD_ICONS, DIARY_MOODS, DIARY_TEXT_MAX } from './diary.js';
+import { dayArc } from '../../utils/day-arc.js';
+import { taskIconKey } from '../planning/task-icons.js';
+import { diaryMood } from './diary.js';
 
 export function renderHomeView(model, renderers) {
   const {
     name,
-    profileAppearance,
     greeting,
     dateLabel,
     daySummary,
     calendarEvents = [],
     pendingCalendarEvents = [],
     calendarLoading = false,
-    homeMessage,
-    lead,
-    tt,
-    sundayReview,
     overdue,
     dueToday,
     completed,
     emptyWorkspace,
-    optionalAreas,
     showHomeBlock,
-    homeBlockOrder,
     financeUpcoming = null,
     daySun = null,
-    celebrate = false,
     notice = null,
     noticeCount = 0,
-    areaSuns = [],
     night = false,
     tomorrow = null,
-    checkin = { mode: null },
-    essentials = [],
     diary = null,
     needs = [],
-    dayPlan = null,
-    timeline = null,
-    quickLog = null,
+    hours = null,
+    dayHabits = [],
+    dayDues = [],
   } = model;
-  const {
-    empty,
-    homeFirstSteps,
-    homeHabitCheckins,
-    profileAvatarMarkup,
-    sampleBanner,
-    calendarEventsList,
-    taskRow,
-    accountMenu = '',
-  } = renderers;
+  const { empty, homeFirstSteps, homeHabitCheckins, sampleBanner, calendarEventsList } = renderers;
   const nextTaskInJourney = daySummary.tasks.next;
   const overdueIds = new Set(overdue.map((task) => task.id));
-  // A próxima tarefa fica dentro do cartão do sol, com o botão "Feito" (como na tela de exemplo).
-  const nextRow = nextTaskInJourney
-    ? homeNextRow(nextTaskInJourney, overdueIds.has(nextTaskInJourney.id))
-    : pendingCalendarEvents[0]
-      ? h`<a class="home-next" href="/planejar" aria-label="Próximo compromisso: ${pendingCalendarEvents[0].title}"><span
-        class="home-dot" style="--dot:var(--area-plan)">${icon('calendar', 18)}</span><span class="home-next-copy"><b>${pendingCalendarEvents[0].title}</b><small>Próximo compromisso</small></span></a>`
-      : '';
+  // Etapa 3: cada coisa uma vez só — a próxima tarefa vive no Próximo passo e não volta na lista de Hoje.
+  const nextTaskId = nextTaskInJourney?.id || null;
+  const todayOpen = [...overdue, ...dueToday].filter((task) => task.id !== nextTaskId);
+  // Parte B: à noite o herói mostra a primeira tarefa de amanhã, que então não volta na lista de Amanhã.
+  const nightHeroTaskId = night ? tomorrow?.tasks?.[0]?.id || null : null;
+  // Etapa 3: o cartão Resumo do dia só existe quando tem algo próprio para dizer; a próxima tarefa e o
+  // próximo compromisso já vivem no Próximo passo, e o resumo do dia vive sob a saudação.
+  const summaryHasContent = Boolean(
+    financeUpcoming ||
+    (daySummary.tasks.total > 0 && daySummary.tasks.done === daySummary.tasks.total) ||
+    (!nextTaskInJourney && !pendingCalendarEvents[0]),
+  );
+  // Herói do próximo passo (parte B): de dia, a próxima tarefa (ou o próximo compromisso);
+  // à noite, a primeira tarefa de amanhã. Sem próxima tarefa, sem compromisso pendente e sem
+  // ser noite, não há herói — o protótipo não cobre esse caso.
+  const hero = night
+    ? homeHeroNight(tomorrow, daySun)
+    : nextTaskInJourney
+      ? homeHeroTask(nextTaskInJourney, overdueIds.has(nextTaskInJourney.id))
+      : pendingCalendarEvents[0]
+        ? homeHeroEvent(pendingCalendarEvents[0])
+        : '';
+  // Fechamento do dia (parte B): de dia, o resumo só aparece à noite; à noite, o balanço do dia.
+  const moodLabel = diary?.entry?.mood ? diaryMood(diary.entry.mood)?.[2] || '' : '';
+  const dayClose = homeDayClose({ night, daySun, habits: daySummary.habits, moodLabel, tomorrow });
 
   const primaryBlocks = {
     summary:
       // O resumo só aparece quando o bloco de hoje está oculto; os números ficam só no bento.
-      showHomeBlock('summary') && !showHomeBlock('today')
+      showHomeBlock('summary') && !showHomeBlock('today') && summaryHasContent
         ? h`<section class="home-day-summary card"
               aria-labelledby="home-day-summary-title">
           <h2 id="home-day-summary-title">Resumo do dia</h2>
           ${
-            daySummary.tasks.next
-              ? h`<div class="home-day-next-task has-quick-action${overdue.some((task) => task.id === daySummary.tasks.next.id) ? ' is-overdue' : ''}"><button
-                type="button" class="chk p-${daySummary.tasks.next.priority || 'normal'}" role="checkbox"
-                aria-checked="false" aria-label="Concluir: ${daySummary.tasks.next.title}" data-action="toggle"
-                data-id="${daySummary.tasks.next.id}"><span>${icon('check', 15)}</span></button><button type="button"
-                class="home-day-next-task-body" data-action="edit-task" data-id="${daySummary.tasks.next.id}"
-                aria-label="Próxima tarefa: ${daySummary.tasks.next.title}"><span><small>${overdue.some((task) => task.id === daySummary.tasks.next.id) ? 'Atrasada' : 'Próxima tarefa'}</small><b>${daySummary.tasks.next.title}</b></span>${icon('chevRight', 16)}</button></div>`
-              : pendingCalendarEvents[0]
-                ? h`<a class="home-day-next-task" href="/planejar"
-                  aria-label="Próximo compromisso: ${pendingCalendarEvents[0].title}">${icon('calendar', 18)}<span><small>Agenda de hoje</small><b>${pendingCalendarEvents[0].title}</b></span>${icon('chevRight', 16)}</a>`
-                : daySummary.tasks.total > 0 && daySummary.tasks.done === daySummary.tasks.total
-                  ? h`<a class="home-day-next-task" href="/planejar"
-                    aria-label="Todas as tarefas de hoje concluídas">${icon('check', 18)}<span><small>Tudo feito</small><b>Tarefas de hoje concluídas</b></span>${icon('chevRight', 16)}</a>`
-                  : h`<p class="home-day-next-task is-empty">Nenhuma tarefa atrasada ou para hoje.</p>`
+            // Etapa 3: a próxima tarefa e o próximo compromisso não se repetem aqui — eles já vivem no
+            // Próximo passo. O cartão guarda só o que é só dele: tudo feito, dia aberto e vencimentos.
+            daySummary.tasks.total > 0 && daySummary.tasks.done === daySummary.tasks.total
+              ? h`<a class="home-day-next-task" href="/planejar"
+                aria-label="Todas as tarefas de hoje concluídas">${icon('check', 18)}<span><small>Tudo feito</small><b>Tarefas de hoje concluídas</b></span>${icon('chevRight', 16)}</a>`
+              : nextTaskInJourney || pendingCalendarEvents[0]
+                ? ''
+                : h`<p class="home-day-next-task is-empty">Nenhuma tarefa atrasada ou para hoje.</p>`
           }
           ${
             financeUpcoming
               ? h`<a class="home-day-upcoming${financeUpcoming.overdue ? ' has-overdue' : ''}" href="/financas"
                 aria-label="${financeUpcoming.hidden ? `A vencer em ${financeUpcoming.days} dias: ${financeUpcoming.count} ${financeUpcoming.count === 1 ? 'compromisso, valor oculto' : 'compromissos, valor oculto'}` : `A vencer em ${financeUpcoming.days} dias: ${financeUpcoming.count} ${financeUpcoming.count === 1 ? 'compromisso' : 'compromissos'}, ${brl(financeUpcoming.cents)}`}${financeUpcoming.overdue ? `, ${financeUpcoming.overdue} em atraso` : ''}">
-            ${icon('wallet', 16)}<span><small>A vencer em ${financeUpcoming.days} dias</small><b>${financeUpcoming.count} ${financeUpcoming.count === 1 ? 'compromisso' : 'compromissos'} · ${financeUpcoming.hidden ? '••••' : brl(financeUpcoming.cents)}${financeUpcoming.overdue ? ` · ${financeUpcoming.overdue} em atraso` : ''}</b></span>${icon('chevRight', 16)}
+            ${icon('wallet', 16)}<span><small>A vencer em ${financeUpcoming.days} dias</small><b>${financeUpcoming.count} ${financeUpcoming.count === 1 ? 'compromisso' : 'compromissos'}, ${financeUpcoming.hidden ? '••••' : brl(financeUpcoming.cents)}${financeUpcoming.overdue ? `, ${financeUpcoming.overdue} em atraso` : ''}</b></span>${icon('chevRight', 16)}
           </a>`
               : ''
           }
         </section>`
         : '',
-    // O campo rápido saiu: o "+" flutuante é o lugar de adicionar.
-    quick: '',
     needs: showHomeBlock('needs') && needs.length ? homeNeeds(needs) : '',
-    timeline: showHomeBlock('timeline') && timeline ? homeTimeline(timeline) : '',
-    log: showHomeBlock('log') && quickLog ? homeQuickLog(quickLog) : '',
+    timeline: showHomeBlock('timeline') ? homeHoursList(hours || []) : '',
     notices: showHomeBlock('notices') && notice ? homeNoticeCard(notice, noticeCount) : '',
-    areas: showHomeBlock('areas') && areaSuns.length ? homeAreaSunsStrip(areaSuns) : '',
     today: showHomeBlock('today')
       ? h`<div class="home-today-block">
           <div class="screen-sec"><h2 id="th">${night && overdue.length + dueToday.length ? 'Ficou aberto' : 'Hoje'}</h2>${
@@ -112,8 +101,8 @@ export function renderHomeView(model, renderers) {
           }</div>
           <section class="card home-today-card" aria-labelledby="th">
             ${
-              tt.length || calendarEvents.length || calendarLoading
-                ? h`<ul class="home-rows">${[...overdue, ...dueToday].map((task) =>
+              todayOpen.length || completed.length || calendarEvents.length || calendarLoading
+                ? h`<ul class="home-rows">${todayOpen.map((task) =>
                     homeTaskRow(task, overdueIds.has(task.id)),
                   )}${completed.map((task) => homeTaskRow(task, false))}</ul>${
                     calendarEvents.length
@@ -140,77 +129,161 @@ export function renderHomeView(model, renderers) {
                   )
             }
           </section>
-          ${night && tomorrow ? homeTomorrow(tomorrow) : ''}
+          ${night && tomorrow ? homeTomorrow(tomorrow, nightHeroTaskId) : ''}
         </div>`
       : '',
-    diary: showHomeBlock('diary') && diary ? homeDiary(diary) : '',
+    diary: showHomeBlock('diary') && diary ? homeDiaryPrompt(diary) : '',
     habits: showHomeBlock('habits') ? h`<div class="home-habits-block">${homeHabitCheckins(false)}</div>` : '',
   };
-  const orderedBlocks = (homeBlockOrder || ['quick', 'notices', 'areas', 'today', 'habits', 'summary']).map(
-    (id) => primaryBlocks[id] || '',
-  );
 
-  const hour = new Date().getHours();
-  // O sol acompanha a hora: terracota de manhã, cacau à tarde e à noite.
-  const sunColor = hour < 12 ? 'var(--home-sun-morning, #c96f58)' : 'var(--home-sun-day, #7e4c38)';
+  // Composição do protótipo: saudação → aviso → primeiros passos → sol com o próximo
+  // passo → Seu dia (áreas) → Hoje → check-in → Diário → Para fechar o dia (precisa
+  // de você). Hábitos, dia em horas e resumo seguem a ordem configurada, logo abaixo.
+  const rising = daySun ? sunJustRose(daySun) : false;
+  // O arco se desenha só na primeira vez que a tela aparece, não a cada item marcado.
+  const entering = !sunShown && Boolean(daySun);
+  if (entering) sunShown = true;
+  const sunCard =
+    daySun || hero
+      ? h`<section class="home-sun-card sun-meter card${rising ? ' is-rising' : ''}${entering ? ' is-entering' : ''}" aria-label="Progresso do dia">
+      ${daySun ? dayArc({ done: daySun.done, total: daySun.total, label: daySun.label, alive: true }) : ''}
+      ${hero}
+    </section>`
+      : '';
+  // Direção A: saudação → um aviso → primeiros passos → arco com o próximo passo → a linha do dia.
   return h`
-    <header class="screen-head home-head" aria-labelledby="hi"><div class="page-title-copy"><p
-      class="screen-kicker">${dateLabel}</p><h1 id="hi" class="screen-title">${greeting}${
-        name
-          ? h`, <span
-      class="proper-name">${name}</span>`
-          : ''
-      }.</h1>${dayPlan ? homePlanLine(dayPlan) : ''}</div>${accountMenu ? raw(accountMenu) : profileAvatarMarkup(profileAppearance, 'home-profile-avatar')}</header>
-    ${
-      // O dia aparece como o meio sol sobre o horizonte, a mesma forma da logo: tarefas e hábitos juntos.
-      daySun
-        ? h`<section class="card home-sun-card${daySun.complete ? ' is-complete' : ''}" aria-label="Seu dia"><div
-          class="home-day-sun">${halfSun({
-            value: daySun.done,
-            total: daySun.total,
-            size: 'lg',
-            big: String(daySun.done),
-            unit: ` de ${daySun.total}`,
-            small: daySun.detail,
-            label: daySun.label,
-            color: sunColor,
-            className: 'home-head-sun',
-          })}${celebrate ? raw(dayPetals()) : ''}</div>${nextRow}</section>`
-        : nextRow
-          ? h`<section class="card home-sun-card" aria-label="Seu dia">${nextRow}</section>`
-          : ''
-    }${lead && !daySun && !dayPlan ? h`<p class="home-head-line">${lead}</p>` : ''}${
-      homeMessage ? h`<p class="home-personal-message">${homeMessage}</p>` : ''
-    }
-    ${homeFirstSteps()}
+    <header class="screen-head home-head" aria-labelledby="hi">
+      <p class="home-date">${dateLabel}</p>
+      <h1 id="hi">${greeting}${name ? h`, <span class="proper-name">${name}</span>` : ''}</h1>
+    </header>
+    <div class="hoje-cols"><div class="hoje-side">${sunCard}
+    ${primaryBlocks.notices}
     ${sampleBanner()}
-    <div class="home-dashboard no-optional-areas">
-      <div class="home-primary">${homeCheckin(checkin, essentials, taskRow)}${orderedBlocks}</div>
-    </div>
-    <p class="home-arrange-entry"><button type="button" class="btn ghost sm" data-action="home-arrange-open">${icon('list', 16)}Arrumar o Início</button></p>
-    ${optionalAreas ? h`<section class="surface-open home-areas" aria-labelledby="ar">${optionalAreas}</section>` : ''}
-    ${
-      sundayReview
-        ? h`<section class="card home-next-action home-weekly-review"
-      aria-labelledby="home-weekly-review-title"><div class="home-next-mark">${icon('chart', 19)}</div><div
-      class="grow"><span class="section-kicker">Domingo · sua semana</span><h2
-      id="home-weekly-review-title">Um momento para olhar com carinho</h2><p>Veja um retrato simples de tarefas, água e hábitos.</p></div><button
-      type="button" class="btn primary" data-action="home-weekly-review">Ver minha semana</button></section>`
-        : ''
-    }
+    ${homeFirstSteps()}</div>
+    <div class="hoje-main">${homeDayLine({
+      tasks: [...overdue, ...dueToday, ...completed].filter((task) => task.id !== nextTaskId),
+      overdueIds,
+      events: calendarEvents,
+      habits: dayHabits,
+      dues: dayDues,
+      emptyWorkspace,
+      openCompleted: model.openCompleted,
+    })}
+    ${night ? dayClose : ''}
+    </div></div>
   `;
+}
+
+const DAY_PARTS = [
+  ['hoje', 'Para hoje'],
+  ['manha', 'Manhã'],
+  ['tarde', 'Tarde'],
+  ['noite', 'Noite'],
+];
+const partOfTime = (time) => {
+  const hour = Number(String(time || '').split(':')[0]);
+  if (!time || !Number.isFinite(hour)) return 'hoje';
+  return hour < 12 ? 'manha' : hour < 18 ? 'tarde' : 'noite';
+};
+
+const HOJE_EXAMPLES = ['Ligar para a médica às 15h', 'Ler 10 minutos à noite', 'Pagar a luz amanhã'];
+
+// A linha do dia: o que não tem hora em "Para hoje", e o resto em manhã, tarde e noite,
+// misturando tarefas, compromissos da agenda, hábitos (pelo momento escolhido) e contas.
+function homeDayLine({ tasks, overdueIds, events, habits, dues, emptyWorkspace, openCompleted }) {
+  const groups = new Map(DAY_PARTS.map(([id]) => [id, []]));
+  for (const task of tasks)
+    groups
+      .get(overdueIds.has(task.id) ? 'hoje' : partOfTime(task.time))
+      .push({ t: task.time || '', done: task.done, row: homeTaskRow(task, overdueIds.has(task.id)) });
+  for (const event of events)
+    groups
+      .get(event.allDay ? 'hoje' : partOfTime(event.time))
+      .push({ t: event.time || '', done: event.done, row: homeEventRow(event) });
+  for (const habit of habits)
+    groups
+      .get(['manha', 'tarde', 'noite'].includes(habit.moment) ? habit.moment : 'hoje')
+      .push({ t: '99', done: habit.done || habit.skipped, row: homeHabitRow(habit) });
+  for (const due of dues) groups.get('hoje').push({ t: '', row: homeDueRow(due) });
+  // O que já foi feito sai dos períodos e vai para o fim, recolhido.
+  const finished = [...groups.values()].flat().filter((item) => item.done);
+  for (const [id, items] of groups)
+    groups.set(
+      id,
+      items.filter((item) => !item.done),
+    );
+  const filled = DAY_PARTS.filter(([id]) => groups.get(id).length);
+  if (!filled.length && !finished.length)
+    return h`<section class="card hoje-empty" aria-labelledby="hoje-empty-title">
+      <span class="hoje-empty-sun" aria-hidden="true">${raw(brandArcSvg({ size: 72 }))}</span>
+      <h2 id="hoje-empty-title">${emptyWorkspace ? 'Seu dia começa aqui' : 'Seu dia está livre'}</h2>
+      <p>Toque no + e escreva do seu jeito, com dia e hora se quiser. Ou comece por um destes:</p>
+      <div class="hoje-empty-examples" role="group" aria-label="Exemplos para começar">${HOJE_EXAMPLES.map(
+        (text) =>
+          h`<button type="button" class="hoje-example" data-action="capture-open-with" data-v="${text}">${text}</button>`,
+      )}</div>
+    </section>`;
+  const allDone = !filled.length && finished.length > 0;
+  return h`${
+    allDone
+      ? h`<section class="card hoje-empty hoje-complete" aria-labelledby="hoje-complete-title">
+      <span class="hoje-empty-sun" aria-hidden="true">${raw(brandArcSvg({ size: 72 }))}</span>
+      <h2 id="hoje-complete-title">Dia concluído</h2>
+      <p>Tudo o que estava na lista foi feito. Toque no + para somar mais alguma coisa.</p>
+    </section>`
+      : ''
+  }${filled.map(([id, label]) => {
+    const rows = groups.get(id).sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    return h`<section class="hoje-group" aria-labelledby="hoje-${id}"><h2 class="hoje-group-title" id="hoje-${id}">${label}</h2><ul
+      class="card home-rows hoje-rows">${rows.map((item) => item.row)}</ul></section>`;
+  })}${
+    finished.length
+      ? h`<details class="hoje-group hoje-done" id="d-home-completed" ${openCompleted || allDone ? raw('open') : ''}><summary
+      class="hoje-group-title">Feitas (${finished.length})${icon('chevDown', 14)}</summary><ul
+      class="card home-rows hoje-rows">${finished.map((item) => item.row)}</ul></details>`
+      : ''
+  }`;
+}
+
+function homeEventRow(event) {
+  return h`<li class="home-row hoje-row${event.done ? ' done' : ''}"><span class="home-row-dot dot sm" style="--bg:var(--area-plan)"
+    aria-hidden="true">${icon('calendar', 14)}</span><span class="home-row-body row-body"><span class="home-row-title row-title">${event.title}</span><span
+    class="home-row-sub row-sub">${event.allDay ? 'Dia todo' : homeTaskTime(event.time)}, Agenda</span></span></li>`;
+}
+
+function homeHabitRow(habit) {
+  const done = habit.done || habit.skipped;
+  const action =
+    habit.water && !done
+      ? h`<button type="button" class="btn sm hoje-water" data-action="water-quick" data-id="${habit.id}" data-ml="250"
+      aria-label="Registrar 250 mL de água">+250 ml</button>`
+      : h`<button type="button" class="home-check check-circle${done ? ' is-done' : ''}" role="checkbox"
+      aria-checked="${String(Boolean(habit.done))}" aria-label="${habit.done ? 'Desmarcar' : 'Marcar'}: ${habit.name}"
+      data-action="${habit.skipped ? 'habit-skip' : 'habit-check'}" data-id="${habit.id}" style="--c:${habit.color}">${done ? icon('check', 14) : ''}</button>`;
+  return h`<li class="home-row hoje-row${done ? ' done' : ''}"><span class="home-row-dot dot sm" style="--bg:${habit.color}"
+    aria-hidden="true">${icon(habit.iconKey, 14)}</span><a class="home-row-body row-body" href="/habitos"><span
+    class="home-row-title row-title">${habit.name}</span><span class="home-row-sub row-sub">${
+      habit.skipped ? 'Dia pulado' : habit.water ? habit.waterLabel : habit.done ? 'Feito hoje' : 'Hábito'
+    }</span></a>${action}</li>`;
+}
+
+function homeDueRow(due) {
+  return h`<li class="home-row hoje-row"><span class="home-row-dot dot sm" style="--bg:var(--area-finances)"
+    aria-hidden="true">${icon('wallet', 14)}</span><span class="home-row-body row-body"><span class="home-row-title row-title">${due.label}</span><span
+    class="home-row-sub row-sub${due.late ? ' is-late' : ''}">${due.late ? 'Atrasada' : 'Vence hoje'}, ${due.value}</span></span><a
+    class="btn sm" href="/financas">Ver</a></li>`;
 }
 
 // Um aviso por vez, abaixo do sol. "+N avisos" mostra o seguinte; fechar tira este até amanhã.
 function homeNoticeCard(notice, total) {
   const rest = total - 1;
-  return h`<aside class="home-notice is-${notice.tone}" aria-label="Aviso" data-notice="${notice.id}">
+  return h`<aside class="home-notice is-${notice.tone}${notice.banner ? ' is-banner' : ''}" aria-label="Aviso" data-notice="${notice.id}">
     <span class="home-notice-icon" aria-hidden="true">${icon(notice.icon, 18)}</span>
-    <p class="home-notice-text">${notice.text}</p>
+    <p class="home-notice-text">${notice.title ? h`<b>${notice.title}</b><span>${notice.text}</span>` : notice.text}</p>
     <div class="home-notice-actions">${notice.actions.map((item, index) =>
       item.href
-        ? h`<a class="btn sm${index === 0 ? ' primary' : ' ghost'}" href="${item.href}">${item.label}</a>`
-        : h`<button type="button" class="btn sm${index === 0 ? ' primary' : ' ghost'}" data-action="${item.action}"
+        ? h`<a class="btn sm ghost" href="${item.href}">${item.label}</a>`
+        : h`<button type="button" class="btn sm ghost" data-action="${item.action}"
           data-id="${notice.id}">${item.label}</button>`,
     )}${
       rest > 0
@@ -223,42 +296,95 @@ function homeNoticeCard(notice, total) {
   </aside>`;
 }
 
-// Faixa de sóis pequenos das áreas ligadas. Cada sol é um link para a área.
-function homeAreaSunsStrip(suns) {
-  return h`<nav class="home-area-suns" aria-label="Suas áreas hoje">${suns.map(
-    (sun) =>
-      h`<a class="home-area-sun" href="${sun.href}" data-area="${sun.id}">${halfSun({
-        value: sun.value,
-        total: sun.total,
-        size: 'lg',
-        big: sun.big,
-        small: sun.small || '',
-        label: sun.label,
-        color: `var(--area-${sun.id}, var(--p))`,
-      })}<span class="home-area-sun-name">${sun.name}</span></a>`,
-  )}</nav>`;
+// Herói do próximo passo (parte B): cartão de vidro com rótulo, título, texto e o botão de concluir.
+// A hora do rótulo usa o formato do app ("9h", "9h30") — o protótipo mostra "09h00".
+// A linha de texto só diz "Prioridade alta" quando for o caso; a tarefa não tem descrição no modelo.
+function homeHeroTask(task, isOverdue) {
+  const when = isOverdue ? homeTaskSub(task, true) : task.time ? `Às ${homeTaskTime(task.time)}` : '';
+  const sub = [when, task.priority === 'high' ? 'Prioridade alta' : ''].filter(Boolean).join(', ') || 'Próximo passo';
+  return h`<section class="home-hero${isOverdue ? ' is-overdue' : ''}" aria-label="Próximo passo">
+    <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('check', 16)}</span>
+    <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">${task.title}</h3>
+    <p class="home-hero-sub row-sub">${sub}</p></div>
+    <button type="button" class="home-hero-btn pill-btn primary" data-action="toggle" data-id="${task.id}"
+      aria-label="Concluir: ${task.title}">Feito</button>
+  </section>`;
 }
 
-// Pétalas que caem uma vez quando o dia fica completo. Com "reduzir movimento", o CSS esconde.
-function dayPetals() {
-  const petals = Array.from({ length: 14 }, (_, index) => {
-    const left = (index * 37) % 100;
-    const delay = ((index * 0.17) % 1.4).toFixed(2);
-    const turn = (index % 2 ? 1 : -1) * (120 + ((index * 53) % 200));
-    return `<span style="--petal-x:${left}%;--petal-delay:${delay}s;--petal-turn:${turn}deg"></span>`;
-  }).join('');
-  return `<div class="day-petals" aria-hidden="true">${petals}</div>`;
+// Sem próxima tarefa, o herói usa o primeiro compromisso pendente da agenda.
+function homeHeroEvent(event) {
+  const label = event.time ? `Próximo compromisso, ${homeTaskTime(event.time)}` : 'Próximo compromisso';
+  return h`<section class="home-hero" aria-label="Próximo compromisso">
+    <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('calendar', 16)}</span>
+    <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">${event.title}</h3>
+    <p class="home-hero-sub row-sub">${label}, Agenda Google</p></div>
+    <a class="home-hero-btn pill-btn primary" href="/planejar">Abrir agenda</a>
+  </section>`;
+}
+
+// À noite, o herói mostra a primeira tarefa de amanhã (já ordenada por hora).
+function homeHeroNight(tomorrow, daySun) {
+  const first = tomorrow?.tasks?.[0] || null;
+  if (!first) {
+    return h`<section class="home-hero" aria-label="Amanhã">
+      <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('sun', 16)}</span>
+      <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">Nada marcado para amanhã</h3>
+      <p class="home-hero-sub row-sub">Amanhã, primeira coisa, Um dia em branco também é bom.</p></div>
+      <a class="home-hero-btn pill-btn primary" href="/planejar">Ver amanhã</a>
+    </section>`;
+  }
+  const label = first.time ? `Amanhã, primeira coisa, ${homeTaskTime(first.time)}` : 'Amanhã, primeira coisa';
+  const text = daySun
+    ? `Hoje fechou em ${daySun.done} de ${daySun.total}. Amanhã a gente recomeça, sem pressa.`
+    : 'Hoje fechou. Amanhã a gente recomeça, sem pressa.';
+  return h`<section class="home-hero" aria-label="Amanhã">
+    <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('sun', 16)}</span>
+    <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">${first.title}</h3>
+    <p class="home-hero-sub row-sub">${label}</p><p class="home-hero-sub row-sub">${text}</p></div>
+    <a class="home-hero-btn pill-btn primary" href="/planejar">Ver amanhã</a>
+  </section>`;
+}
+
+// Fechamento do dia (parte B), logo após as áreas. De dia, o resumo só aparece à noite;
+// à noite, o balanço com os números reais do dia. Não há fileira de estatísticas aqui.
+function homeDayClose({ night, daySun, habits, moodLabel, tomorrow }) {
+  if (!night) return '';
+  const done = daySun?.done ?? 0;
+  const total = daySun?.total ?? 0;
+  const title = !daySun
+    ? 'Dia completo, bom descanso.'
+    : daySun.complete
+      ? `${done} de ${total}. Dia completo, bom descanso.`
+      : `${done} de ${total}. Ainda falta ${total - done}.`;
+  const parts = [];
+  if (moodLabel) parts.push(`Humor ${moodLabel}`);
+  if (habits && habits.total > 0) parts.push(`hábitos ${habits.done} de ${habits.total}`);
+  const first = tomorrow?.tasks?.[0] || null;
+  if (first) {
+    parts.push(
+      first.time ? `amanhã começa às ${homeTaskTime(first.time)}, ${first.title}` : `amanhã começa com ${first.title}`,
+    );
+  } else {
+    parts.push('amanhã ainda em branco');
+  }
+  return h`<section class="home-close" aria-labelledby="home-close-title">
+    <p class="home-close-kicker">Fechamento do dia</p>
+    <h3 id="home-close-title" class="home-close-title">${title}</h3>
+    <p class="home-close-text">${parts.join(', ')}</p>
+  </section>`;
 }
 
 // À noite: o que vem amanhã, tarefas com hora primeiro e os hábitos previstos.
-function homeTomorrow({ tasks, habits }) {
-  const empty = !tasks.length && !habits.length;
+// A primeira tarefa some daqui quando o herói noturno já a mostra (mesmo padrão da etapa 3).
+function homeTomorrow({ tasks, habits }, heroTaskId = null) {
+  const shownTasks = heroTaskId ? tasks.filter((task) => task.id !== heroTaskId) : tasks;
+  const empty = !shownTasks.length && !habits.length;
   return h`<section class="home-tomorrow" aria-labelledby="home-tomorrow-title">
     <h2 id="home-tomorrow-title" class="type-editorial-title">Amanhã</h2>
     ${
       empty
         ? h`<p class="home-tomorrow-empty">Nada marcado ainda. Um dia em branco também é bom.</p>`
-        : h`<ul class="home-tomorrow-list">${tasks.map(
+        : h`<ul class="home-tomorrow-list">${shownTasks.map(
             (task) => h`<li><span class="home-tomorrow-time">${task.time || 'Sem hora'}</span><button type="button"
               class="home-tomorrow-task" data-action="edit-task" data-id="${task.id}">${task.title}</button></li>`,
           )}${habits.map(
@@ -269,76 +395,20 @@ function homeTomorrow({ tasks, habits }) {
   </section>`;
 }
 
-// Check-in da manhã: duas perguntas opcionais. Com pouco tempo livre, vira "Dia apertado" com as 3 essenciais.
-function homeCheckin(checkin, essentials, taskRow) {
-  if (checkin.mode === 'tight') {
-    return h`<section class="home-checkin is-tight" aria-labelledby="home-checkin-title">
-      <div class="home-checkin-head"><h2 id="home-checkin-title">Dia apertado. Que tal focar nestas ${essentials.length || 3}?</h2>
-        <button type="button" class="ibtn" data-action="checkin-dismiss" aria-label="Fechar sugestão">${icon('close', 16)}</button></div>
-      ${
-        essentials.length
-          ? h`<ul class="list">${essentials.map((task) => taskRow(task, false))}</ul>`
-          : h`<p class="home-checkin-empty">Nada para hoje. Aproveite o tempo que tiver.</p>`
-      }
-    </section>`;
-  }
-  if (checkin.mode !== 'ask') return '';
-  const record = checkin.record || {};
-  const group = (field, title, options) =>
-    h`<div class="home-checkin-group" role="group" aria-label="${title}"><span class="home-checkin-label">${title}</span>
-      <div class="home-checkin-options">${options.map(
-        ([value, label]) => h`<button type="button" class="home-checkin-option" data-action="checkin-answer"
-          data-field="${field}" data-v="${value}" aria-pressed="${String(record[field] === value)}">${label}</button>`,
-      )}</div></div>`;
-  return h`<section class="home-checkin" aria-labelledby="home-checkin-title">
-    <div class="home-checkin-head"><h2 id="home-checkin-title">Como está seu dia?</h2>
-      <button type="button" class="btn ghost sm" data-action="checkin-dismiss">Pular</button></div>
-    ${group('energy', 'Energia', CHECKIN_ENERGY)}
-    ${group('time', 'Tempo livre', CHECKIN_TIME)}
-  </section>`;
-}
-
-// Diário de hoje: página que salva sozinha, com a data, a pergunta do dia (muda a cada dia) e o humor em ícones do
-// mesmo traço, cada um com a sua cor suave. Com texto já escrito, o Início esconde o texto até a pessoa tocar em
-// "Mostrar" (no app instalado, o desbloqueio do celular entra aqui).
-function diaryMoodButtons(selected) {
-  return DIARY_MOODS.map(
-    ([value, , label]) => h`<button type="button" class="home-diary-mood" data-mood="${value}" data-action="diary-mood"
-      data-v="${value}" aria-pressed="${String(selected === value)}" aria-label="${label}"><span class="home-mood-symbol"
-      aria-hidden="true">${icon(DIARY_MOOD_ICONS[value], 22)}</span><span class="home-mood-name">${label}</span></button>`,
-  );
-}
-function homeDiary({ entry, revealed, prompt, hasHistory, day }) {
-  const text = entry?.text || '';
-  const hidden = Boolean(text.trim()) && !revealed;
-  const saved = Boolean(text.trim() || entry?.mood);
-  const dateLabel = day ? fullDayLabel(day, day) : '';
-  // Como "Hoje": título da seção fora do cartão, com "Dias anteriores" à direita, e um cartão só embaixo.
+// Atalho do Diário no Início (protótipo): pergunta do dia e um botão para escrever em Bem-estar.
+// A escrita em si mora em Bem-estar › Diário, com o mesmo salvamento automático.
+function homeDiaryPrompt({ entry, prompt }) {
+  const hasEntry = Boolean(entry?.text?.trim() || entry?.mood);
   return h`<div class="home-diary-block">
-    <div class="screen-sec"><h2 id="home-diary-title">Diário de hoje</h2>${
-      hasHistory
-        ? h`<button type="button" class="screen-sec-link" data-action="diary-list-open">Dias anteriores</button>`
-        : ''
-    }</div>
-    <section class="card home-diary"${entry?.mood ? raw(` data-mood="${Number(entry.mood)}"`) : ''} aria-labelledby="home-diary-title">
-    <span class="home-diary-sun" aria-hidden="true">${icon('moodOkay', 72)}</span>
-    ${
-      hidden
-        ? h`<div class="home-diary-locked"><p>Seu texto de hoje está guardado.</p><button type="button" class="btn sm"
-            data-action="diary-reveal">${icon('eye', 16)}Mostrar</button></div>`
-        : h`<div class="home-diary-head">${dateLabel ? h`<p class="home-diary-date">${dateLabel}</p>` : ''}<p
-            class="home-diary-prompt" id="home-diary-prompt">${prompt}</p><button type="button" class="home-diary-ask"
-            data-action="diary-prompt">${icon('refresh', 14)}<span>Outra pergunta</span></button></div><label class="sr"
-            for="diary-text">Diário de hoje</label><textarea id="diary-text" class="home-diary-text" data-keep
-            data-change="diary-text" maxlength="${DIARY_TEXT_MAX}" rows="3" aria-describedby="home-diary-prompt"
-            placeholder="Escreva à vontade, uma linha já vale.">${text}</textarea>
-          <div class="home-diary-foot">
-            <p class="home-diary-foot-label">Como foi o dia?</p>
-            <div class="home-diary-moods" role="group" aria-label="Como foi o dia (opcional)">${diaryMoodButtons(entry?.mood)}</div>
-            <p class="home-diary-status${saved ? ' is-saved' : ''}" aria-live="polite">${icon('check', 14)}<span
-              class="home-diary-status-text">${saved ? 'Salvo' : 'Salva sozinho enquanto você escreve'}</span></p>
-          </div>`
-    }
+    <div class="screen-sec"><h2 id="home-diary-title">Diário de hoje</h2><a class="screen-sec-link" href="/ciclo">Abrir Bem-estar</a></div>
+    <section class="card home-diary-prompt-card" aria-labelledby="home-diary-title">
+      <div class="home-diary-prompt-copy"><p class="home-diary-prompt-q">${prompt || 'Como você começa esta terça?'}</p>
+      <p class="home-diary-prompt-sub">${
+        hasEntry
+          ? 'Seu registro de hoje já está guardado — toque para ver ou editar.'
+          : 'Registre humor, nota rápida ou foto do dia'
+      }</p></div>
+      <a class="btn primary home-diary-write" href="/ciclo">Escrever</a>
     </section>
   </div>`;
 }
@@ -361,48 +431,57 @@ function homeTaskTime(time) {
   return minutes && minutes !== '00' ? `${Number(hours)}h${minutes}` : `${Number(hours)}h`;
 }
 
-// Linha simples do "Hoje": círculo de marcar, título, linha de apoio e hora à direita.
+// Linha simples do "Hoje" (protótipo): bolinha da área com o ícone da tarefa, título,
+// apoio e o círculo de marcar à direita. Hora entra no apoio, antes do atraso/prioridade.
 function homeTaskRow(task, isOverdue) {
   const sub = homeTaskSub(task, isOverdue);
+  const time = task.done ? '' : homeTaskTime(task.time);
+  const support = [time, sub].filter(Boolean).join(', ');
   const tone = task.done ? 'done' : isOverdue || task.priority === 'high' ? 'bad' : 'plan';
-  return h`<li class="task home-row is-${tone}${task.done ? ' done' : ''}" data-k="${task.id}"><button type="button"
-    class="home-check" role="checkbox" aria-checked="${String(Boolean(task.done))}"
+  const dotBg = task.done ? 'var(--hab)' : 'var(--terracota)';
+  return h`<li class="task home-row is-${tone}${task.done ? ' done' : ''}" data-k="${task.id}"><span
+    class="home-row-dot dot sm" style="--bg:${dotBg}" aria-hidden="true">${icon(taskIconKey(task.icon) || 'list', 14)}</span><button
+    type="button" class="home-row-body row-body" data-action="edit-task" data-id="${task.id}"><span
+    class="home-row-title row-title">${task.title}</span>${
+      support ? h`<span class="home-row-sub row-sub${isOverdue && !task.done ? ' is-late' : ''}">${support}</span>` : ''
+    }</button><button type="button"
+    class="home-check check-circle${task.done ? ' is-done' : ''}" role="checkbox" aria-checked="${String(Boolean(task.done))}"
     aria-label="${task.done ? 'Desmarcar' : 'Concluir'}: ${task.title}" data-action="toggle" data-id="${task.id}">${
       task.done ? icon('check', 14) : ''
-    }</button><button type="button" class="home-row-body" data-action="edit-task" data-id="${task.id}"><span
-    class="home-row-title">${task.title}</span>${sub ? h`<span class="home-row-sub">${sub}</span>` : ''}</button>${
-      task.time ? h`<span class="home-row-time">${homeTaskTime(task.time)}</span>` : ''
-    }</li>`;
+    }</button></li>`;
 }
 
-// Próxima tarefa dentro do cartão do sol: ícone na cor, título, quando é e o botão "Feito".
-function homeNextRow(task, isOverdue) {
-  const when = isOverdue
-    ? homeTaskSub(task, true)
-    : task.time
-      ? `Próxima, às ${homeTaskTime(task.time)}`
-      : 'Próxima tarefa';
-  return h`<div class="home-next${isOverdue ? ' is-overdue' : ''}"><span class="home-dot" aria-hidden="true">${icon(
-    'calendarCheck',
-    18,
-  )}</span><button type="button" class="home-next-copy" data-action="edit-task" data-id="${task.id}"
-    aria-label="Próxima tarefa: ${task.title}"><b>${task.title}</b><small>${when}</small></button><button type="button"
-    class="home-next-done" data-action="toggle" data-id="${task.id}" aria-label="Concluir: ${task.title}">Feito</button></div>`;
-}
-
-// Frase do dia, logo abaixo da saudação: muda de manhã, à tarde e à noite.
-function homePlanLine({ phase, text, action }) {
-  return h`<p class="home-plan-line is-${phase}">${text}${
-    action
-      ? h` <button type="button" class="home-plan-action" data-action="${action.action}">${action.label}</button>`
-      : ''
-  }</p>`;
+// Seu dia em horas em lista (parte B): hora, título e o check de concluir. Eventos de agenda
+// não têm check — mostram um íconezinho de calendário no lugar. Sem linhas, o estado vazio.
+function homeHoursList(rows) {
+  return h`<div class="home-hours-block">
+    <section class="home-hours" aria-labelledby="home-hours-title">
+      <div class="home-hours-head"><h3 id="home-hours-title">Seu dia em horas</h3><button type="button"
+        class="home-hours-open" data-action="home-open-my-day">Abrir Meu dia</button></div>
+      ${
+        rows.length
+          ? h`<ol class="home-hours-list">${rows.map((row) =>
+              row.kind === 'event'
+                ? h`<li class="home-hours-row is-event"><span class="home-hours-time">${clockLabel(row.start)}</span><span
+                    class="home-hours-title">${row.title}</span><span class="home-hours-event" aria-hidden="true">${icon('calendar', 14)}</span></li>`
+                : h`<li class="home-hours-row is-task${row.done ? ' is-done' : ''}"><span class="home-hours-time">${clockLabel(
+                    row.start,
+                  )}</span><span class="home-hours-title">${row.title}</span><button type="button"
+                    class="home-hours-check" role="checkbox" aria-checked="${String(Boolean(row.done))}"
+                    aria-label="${row.done ? 'Desmarcar' : 'Concluir'}: ${row.title}" data-action="toggle" data-id="${row.id}">${
+                      row.done ? icon('check', 13) : ''
+                    }</button></li>`,
+            )}</ol>`
+          : h`<p class="home-hours-empty">Nada com hora hoje. Dê uma hora às tarefas no Meu dia.</p>`
+      }
+    </section>
+  </div>`;
 }
 
 // Precisa de você hoje: um cartão só, do mais urgente ao menos urgente.
 function homeNeeds(items) {
   return h`<div class="home-needs-block">
-    <div class="screen-sec"><h2 id="home-needs-title">Precisa de você hoje</h2><span class="home-needs-count">${items.length}</span></div>
+    <div class="screen-sec"><h2 id="home-needs-title">Para fechar o dia</h2></div>
     <section class="card home-needs" aria-labelledby="home-needs-title"><ul class="home-needs-list">${items.map(
       (item) =>
         h`<li class="home-need is-${item.tone}"><span class="home-need-icon" aria-hidden="true">${icon(
@@ -426,53 +505,14 @@ const clockLabel = (minutes) => {
   return rest ? `${hours}h${String(rest).padStart(2, '0')}` : `${hours}h`;
 };
 
-// Seu dia em horas: o que ainda vem hoje, com os horários livres entre os compromissos.
-function homeTimeline({ rows, past, allDay }) {
-  return h`<div class="home-timeline-block">
-    <div class="screen-sec"><h2 id="home-timeline-title">Seu dia em horas</h2><button type="button"
-      class="screen-sec-link" data-action="home-open-my-day">Abrir Meu dia</button></div>
-    <section class="card home-timeline" aria-labelledby="home-timeline-title">
-      ${allDay.length ? h`<p class="home-timeline-allday">Dia inteiro: ${allDay.join(', ')}</p>` : ''}
-      ${
-        rows.length
-          ? h`<ol class="home-timeline-list">${rows.map((row) =>
-              row.kind === 'free'
-                ? h`<li class="home-slot is-free"><span class="home-slot-time">${clockLabel(row.start)}</span><span
-                    class="home-slot-body">${row.open ? 'Livre pelo resto do dia' : `Livre até ${clockLabel(row.end)}`}</span></li>`
-                : h`<li class="home-slot is-${row.kind}${row.now ? ' is-now' : ''}"><span class="home-slot-time">${clockLabel(
-                    row.start,
-                  )}</span><span class="home-slot-body"><b>${row.title}</b><small>${
-                    row.now ? 'Agora · ' : ''
-                  }${row.kind === 'event' ? 'Agenda' : 'Tarefa'} até ${clockLabel(row.end)}</small></span></li>`,
-            )}</ol>`
-          : h`<p class="home-timeline-empty">${
-              past ? 'Nada mais com hora hoje.' : 'Nada com hora hoje. Dê uma hora às tarefas no Meu dia.'
-            }</p>`
-      }
-    </section>
-  </div>`;
-}
-
-// Registrar com um toque: água, humor, sintoma e gasto rápido.
-function homeQuickLog({ water, waterLabel, mood, symptom, expense }) {
-  return h`<section class="card home-quick-log" aria-labelledby="home-quick-log-title">
-    <h2 id="home-quick-log-title" class="sr">Registrar com um toque</h2>
-    <div class="home-quick-log-row">${
-      water
-        ? h`<button type="button" class="home-log-btn is-water" data-action="water-quick" data-id="${water}" data-ml="250"
-            aria-label="Registrar 250 mL de água${waterLabel ? `. Hoje: ${waterLabel}` : ''}">${icon('water', 18)}<span>+250 mL</span>${
-              waterLabel ? h`<small>${waterLabel}</small>` : ''
-            }</button>`
-        : ''
-    }${
-      symptom
-        ? h`<button type="button" class="home-log-btn is-cycle" data-action="home-symptom">${icon('heart', 18)}<span>Sintoma</span></button>`
-        : ''
-    }${
-      expense
-        ? h`<button type="button" class="home-log-btn is-money" data-action="quick-action-transaction">${icon('wallet', 18)}<span>Gasto</span></button>`
-        : ''
-    }</div>
-    <div class="home-log-moods" role="group" aria-label="Humor de hoje"><span class="home-log-label">Humor</span>${diaryMoodButtons(mood)}</div>
-  </section>`;
+// O sol nasce uma vez só: quando o último item do dia é marcado com o Início aberto.
+// Abrir o app com o dia já completo não repete o movimento.
+let lastSun = { day: '', complete: false };
+let sunShown = false;
+function sunJustRose({ done, total }) {
+  const day = today();
+  const complete = total > 0 && done >= total;
+  const rose = complete && lastSun.day === day && !lastSun.complete;
+  lastSun = { day, complete };
+  return rose;
 }

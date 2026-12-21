@@ -1,8 +1,7 @@
 // @ts-check
 
 /**
- * Local calendar day in `YYYY-MM-DD` format. Always interpreted in the
- * device's local time zone, never as UTC.
+ * Dia do calendário local em `AAAA-MM-DD`, sempre no fuso do aparelho e nunca em UTC.
  * @typedef {string} DayKey
  */
 
@@ -13,14 +12,14 @@
 export const pad = (value) => String(value).padStart(2, '0');
 
 /**
- * Formats a `Date` as a local day key (uses local getters, never `toISOString`).
+ * Formata uma `Date` como dia local (usa os getters locais, nunca `toISOString`).
  * @param {Date} [date]
  * @returns {DayKey}
  */
 export const dk = (date = new Date()) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 /**
- * Parses a day key as local midnight (or the first valid instant of that local day).
+ * Lê um dia como meia-noite local (ou o primeiro instante válido desse dia).
  * @param {DayKey} key
  * @returns {Date}
  */
@@ -44,7 +43,7 @@ export const addDays = (key, amount) => {
 };
 
 /**
- * Adds calendar months, clamping the day to the last day of the target month.
+ * Soma meses; o dia é limitado ao último dia do mês de destino.
  * @param {DayKey} key
  * @param {number} amount
  * @returns {DayKey}
@@ -70,7 +69,7 @@ export const ymLabel = (ym) => {
 };
 
 /**
- * Whole calendar days between two keys (`a - b`). Rounded so DST shifts don't matter.
+ * Dias inteiros entre dois dias (`a - b`), arredondado para o horário de verão não interferir.
  * @param {DayKey} a
  * @param {DayKey} b
  * @returns {number}
@@ -79,7 +78,7 @@ export const dayDiff = (a, b) => Math.round((pk(a).getTime() - pk(b).getTime()) 
 
 /**
  * @param {DayKey} key
- * @param {number} [startDay] 0 = Sunday, 1 = Monday…
+ * @param {number} [startDay] 0 = domingo, 1 = segunda…
  * @returns {DayKey}
  */
 export const weekStart = (key, startDay = 1) => {
@@ -91,9 +90,9 @@ export const weekStart = (key, startDay = 1) => {
 const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Local day of a timestamp/`Date`. A bare `YYYY-MM-DD` string is already a local
- * day and is returned as-is (`new Date('YYYY-MM-DD')` would parse it as UTC and
- * shift it to the previous day west of Greenwich). Invalid input returns `''`.
+ * Dia local de um instante ou `Date`. Um `AAAA-MM-DD` puro já é dia local e volta igual
+ * (`new Date('AAAA-MM-DD')` lê como UTC e recua um dia a oeste de Greenwich).
+ * Entrada inválida devolve `''`.
  * @param {string | number | Date} iso
  * @returns {DayKey}
  */
@@ -151,7 +150,7 @@ export const clock = (seconds) => {
  * @returns {string}
  */
 /**
- * Accepts `YYYY-MM-DD` or loosely separated `YYYY/M/D` and returns a valid day key or `''`.
+ * Aceita `AAAA-MM-DD` ou `AAAA/M/D` e devolve um dia válido ou `''`.
  * @param {unknown} value
  * @returns {DayKey | ''}
  */

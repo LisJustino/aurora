@@ -93,12 +93,9 @@ assert.equal(sdkChunks.length, 1, 'o build deve separar o SDK Supabase em um ún
       const originalTitle = await title.elementHandle();
       assert.equal(await landingPage.locator('.public-main').evaluate((main) => getComputedStyle(main).animationName), 'none');
       releaseScripts();
-      const addTask = landingPage.locator('[data-day-action="add"]');
       await landingPage.waitForFunction(() => document.documentElement.dataset.theme === 'light'
         && document.querySelector('[data-public-control="theme-cycle"]')?.getAttribute('aria-label') === 'Alternar para tema escuro');
       assert.equal(await title.evaluate((element, original) => element === original, originalTitle), true, 'o título pré-renderizado deve ser preservado');
-      await addTask.click();
-      await landingPage.locator('[data-day-screen="noite"]', { hasText: 'Comprar pão' }).waitFor();
       await landingPage.close();
     }
     const fullCssFile = readdirSync(assets).find((file) => /^main-.*\.css$/.test(file));

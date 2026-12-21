@@ -16,26 +16,8 @@ export function renderSettingsSegment(look, key, label, options, action = 'look'
   )}</div>`;
 }
 
-function renderSettingsSectionContent(s, p, selectedTab, renderers) {
-  switch (selectedTab) {
-    case 'personalization':
-      return renderers.appearance(s);
-    case 'routine':
-      return renderers.routine(s);
-    case 'notifications':
-      return renderers.notifications(s);
-    case 'home':
-      return renderers.home(s);
-    case 'help':
-      return renderers.help(s);
-    case 'support':
-      return renderers.support();
-    case 'data':
-      return renderers.data(p);
-    case 'calendars':
-      return renderers.calendars();
-    case 'mental-health':
-      return h`<section class="surface-open settings-section-card mental-health-support" aria-labelledby="mental-health-title">
+export function mentalHealthSection() {
+  return h`<section class="surface-open settings-section-card mental-health-support" aria-labelledby="mental-health-title">
       <div class="settings-section-heading">
         <div>
           <h2 id="mental-health-title">Apoio psicológico</h2>
@@ -75,87 +57,73 @@ function renderSettingsSectionContent(s, p, selectedTab, renderers) {
       </article>
       <p class="mental-health-disclaimer">O Aurora não oferece atendimento psicológico. Estas informações são um caminho de apoio e não substituem acompanhamento profissional.</p>
     </section>`;
+}
+
+function renderSettingsSectionContent(s, p, selectedTab, renderers) {
+  switch (selectedTab) {
+    case 'personalizacao':
+      return renderers.appearance(s);
+    case 'preferencias':
+      return renderers.preferencias(s);
+    case 'categorias':
+      return renderers.categories();
+    case 'dados':
+      return renderers.data(p);
+    case 'ajuda':
+      return renderers.help(s);
+    case 'mental-health':
+      return mentalHealthSection();
     case 'profile':
       return renderers.profile(s);
     default:
+      // Ids legados e aliases já normalizados em settingsTabId; mantém o fallback.
       return renderers[selectedTab] ? renderers[selectedTab](s, p) : renderers.profile(s);
   }
 }
 
-// Ajustes: lista curta com busca; cada item abre a própria tela.
-// No celular, sem item escolhido aparece só a lista; com um item, só a tela dele, com "Ajustes" para voltar.
-// No computador, a lista fica sempre ao lado e, sem item escolhido, abre o primeiro.
-export function settingsSectionMatches(section, query) {
-  const needle = normalizeSearch(query);
-  if (!needle) return true;
-  const [, label, , description, keywords = ''] = section;
-  const haystack = normalizeSearch(`${label} ${description} ${keywords}`);
-  return needle.split(/\s+/).every((word) => haystack.includes(word));
-}
-// Uma opção aparece na busca só quando há texto e ele bate com o nome ou as palavras dela.
-export function settingsOptionMatches(option, query) {
-  const needle = normalizeSearch(query);
-  if (!needle) return false;
-  const [, label, keywords = ''] = option;
-  const haystack = normalizeSearch(`${label} ${keywords}`);
-  return needle.split(/\s+/).every((word) => haystack.includes(word));
-}
-function normalizeSearch(value) {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
+// Ajustes: menu de seis seções; cada item abre a própria tela.
+// No celular, sem item escolhido aparece só o menu; com um item, só a tela dele, com "Ajustes" para voltar.
+// No computador, o menu fica ao lado e, sem item escolhido, abre a primeira seção.
 
-export function renderSettingsView({ S, ui, sections, options = [], settingsTabId, tabLabel, pageTitle, renderers }) {
+export function renderSettingsView({ S, ui, sections, settingsTabId, tabLabel, renderers }) {
   const s = S.settings;
   const p = s.prefs;
   const requestedTab = settingsTabId(ui.settingsTab);
   const chosenSection = sections.find(([id]) => id === requestedTab);
-  const isRoot = !chosenSection;
+  // No computador o menu fica ao lado: sem escolha, já mostra a primeira seção em vez de um cartão vazio.
+  const wide = Boolean(globalThis.matchMedia?.('(width >= 900px)').matches);
+  const isRoot = !chosenSection && !wide;
   const selectedSection = chosenSection || sections[0];
   const selected = selectedSection[0];
-  const query = ui.settingsQuery || '';
   const content = renderSettingsSectionContent(s, p, selected, renderers);
-  const visible = sections.filter((section) => settingsSectionMatches(section, query));
-  const sectionNames = Object.fromEntries(sections.map(([id, label]) => [id, label]));
-  const optionLinks = options
-    .filter(([sectionId]) => sectionNames[sectionId])
-    .map((option) => {
-      const [sectionId, label, , target] = option;
-      return h`<a class="settings-option-link" href="${routePathFor(`config?section=${encodeURIComponent(sectionId)}`)}"
-        data-action="settings-option" data-settings-tab="${sectionId}" data-target="${target}"
-        data-option-label="${label}" ${settingsOptionMatches(option, query) ? '' : raw('hidden')}><b>${label}</b><small>${tabLabel(
-          sectionNames[sectionId],
-        )}</small></a>`;
-    });
-  const anyOption = options.some((option) => sectionNames[option[0]] && settingsOptionMatches(option, query));
-  const menuItems = visible.map(([key, label, ic, description]) => {
+  const menuItems = sections.map(([key, label, ic]) => {
     const current = !isRoot && selected === key;
     return h`<a class="settings-link" href="${routePathFor(`config?section=${encodeURIComponent(key)}`)}"
       data-action="settings-section" data-settings-tab="${key}"
       aria-controls="settings-content" ${current ? raw('aria-current="page"') : ''}><span
       class="settings-link-icon">${icon(ic, 18)}</span><span
-      class="settings-link-copy"><b>${tabLabel(label)}</b><small>${description}</small></span>${icon('chevRight', 16, 'settings-link-chevron')}</a>`;
+      class="settings-link-copy"><b>${tabLabel(label)}</b></span>${icon('chevRight', 14, 'settings-link-chevron')}</a>`;
   });
-  return h`${pageTitle('Ajustes')}
-    <div class="settings-layout${isRoot ? ' is-root' : ' has-section'}">
-      <div class="settings-nav-shell">
-        <label class="settings-search"><span class="sr">Buscar nos Ajustes</span>${icon('search', 16)}<input
-          id="settings-search" type="search" data-input="settings-search" value="${query}"
-          placeholder="Buscar nos Ajustes" autocomplete="off"></label>
-        <div class="settings-option-results" id="settings-option-results" ${anyOption ? '' : raw('hidden')}><p
-          class="settings-option-heading">Opções</p>${optionLinks}</div>
-        <nav class="settings-menu" id="settings-menu" aria-label="Opções de Ajustes">${
-          menuItems.length || anyOption
-            ? menuItems
-            : h`<p class="settings-search-empty">Nada com “${query}”. Tente outra palavra, como tema, lixeira ou agenda.</p>`
-        }</nav>
+  const placeholder = h`<section class="card aj-placeholder-card" aria-labelledby="aj-placeholder-title">
+      <span class="aj-placeholder-icon" aria-hidden="true">${icon('sliders', 34)}</span>
+      <h2 id="aj-placeholder-title">Escolha uma seção</h2>
+      <p>Perfil e Conta, Personalização, Preferências, Categorias, Dados ou Ajuda. Escolha uma opção no menu.</p>
+    </section>`;
+  return h`<header class="screen-head aj-head">
+      <div>
+        <p class="aj-kicker">Sua conta</p>
+        <h1>Ajustes</h1>
       </div>
-      <div class="settings-content" id="settings-content" role="region"
-        aria-label="Seção de ajustes: ${selectedSection[1]}"><a class="settings-back"
-        href="${routePathFor('config')}" data-action="settings-back">${icon('chevLeft', 18)}Ajustes</a><h1
-        class="settings-screen-title">${selectedSection[1]}</h1>${content}</div>
+      <a class="pill-btn aj-head-back" href="${routePathFor('inicio')}">${icon('arrowLeft', 14)} Voltar</a>
+    </header>
+    <div class="settings-layout aj-layout${isRoot ? ' is-root' : ' has-section'}" data-aj-mode="${isRoot ? 'list' : 'detail'}">
+      <div class="settings-nav-shell">
+        <nav class="settings-menu aj-menu" id="settings-menu" aria-label="Seções dos Ajustes">${menuItems}</nav>
+      </div>
+      <div class="settings-content aj-content" id="settings-content" role="region"
+        aria-label="Seção de ajustes: ${selectedSection[1]}"><a class="settings-back aj-back-btn"
+        href="${routePathFor('config')}" data-action="settings-back">${icon('arrowLeft', 14)} Voltar</a>${
+          isRoot ? placeholder : h`<h1 class="settings-screen-title">${selectedSection[1]}</h1>${content}`
+        }</div>
     </div>`;
 }

@@ -29,6 +29,29 @@ function setupKeyboardViewportSafety() {
     true,
   );
 
+  // No iPhone (app na tela de início), depois que o teclado fecha a barra de baixo às vezes fica parada
+  // onde o teclado terminava, no meio da tela, até a página rolar. Um passo mínimo de rolagem depois que o
+  // teclado sai faz o Safari recalcular a tela e a barra volta para o rodapé.
+  let settleTimer = 0;
+  document.addEventListener(
+    'focusout',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.matches('input, textarea, select, [contenteditable="true"]'))
+        return;
+      clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active.matches('input, textarea, [contenteditable="true"]')) return;
+        const y = window.scrollY;
+        window.scrollTo(window.scrollX, y + 1);
+        window.scrollTo(window.scrollX, y);
+        document.documentElement.style.setProperty('--keyboard-offset', '0px');
+      }, 350);
+    },
+    true,
+  );
+
   window.__auroraKeyboardViewportSafety = true;
 }
 

@@ -32,14 +32,10 @@ function confirmedByTap(key) {
 
 const FRESH_MS = 30000;
 const INVITE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-let api = null;
+const api = null;
 
 // A nuvem de verdade é o store da conta; os testes no navegador trocam por uma imitação.
 const sharedApi = () => api || Persist.store;
-export function setSharedListsApiForTest(fake) {
-  api = fake || null;
-  ui.sharedLists = null;
-}
 
 function state() {
   ui.sharedLists ??= { status: 'idle', memberOf: [], owned: new Map(), loadedAt: 0, error: '' };
@@ -48,7 +44,7 @@ function state() {
 
 export const sharedListsAvailable = () => Boolean(sharedApi()?.loadSharedLists);
 
-export async function refreshSharedLists({ force = false } = {}) {
+async function refreshSharedLists({ force = false } = {}) {
   const current = state();
   const cloud = sharedApi();
   if (!cloud?.loadSharedLists) return;
@@ -88,8 +84,6 @@ async function copyText(text) {
     return false;
   }
 }
-
-// --- Convite recebido -------------------------------------------------------------------------------------
 
 // Guarda o código do endereço (?convite=...) e limpa o endereço, para ele sobreviver ao login.
 export function captureListInvite() {
@@ -145,8 +139,6 @@ export function dlgListInvite() {
   );
 }
 
-// --- Compartilhar uma lista sua ----------------------------------------------------------------------------
-
 export function dlgListShare() {
   const d = ui.dlg?.d || {};
   const owned = state().owned.get(d.name);
@@ -197,8 +189,6 @@ export function ownedShareLine(name) {
     ? h`<p class="list-shared-line">${icon('user', 14)}<span>${sharedWithLabel(members)}</span></p>`
     : h``;
 }
-
-// --- Listas de outras pessoas -------------------------------------------------------------------------------
 
 export function sharedListsView() {
   const current = state();
@@ -256,8 +246,6 @@ function sharedListCard(list) {
     )}</ul>
   </section>`;
 }
-
-// --- Ações --------------------------------------------------------------------------------------------------
 
 export const SHARED_LIST_ACTIONS = {
   'shared-lists-refresh': () => refreshSharedLists({ force: true }),

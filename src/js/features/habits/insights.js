@@ -4,9 +4,9 @@ import { addDays, pk } from '../../utils/dates.js';
 import { habitIsSkipped } from './model.js';
 import { habitStartedOnOrBefore } from './dates.js';
 
-export const INSIGHT_WINDOW_DAYS = 28;
-export const MIN_SCHEDULED_FOR_RATE = 8;
-export const MIN_STREAK_AT_RISK = 3;
+const INSIGHT_WINDOW_DAYS = 28;
+const MIN_SCHEDULED_FOR_RATE = 8;
+const MIN_STREAK_AT_RISK = 3;
 const STRUGGLING_BELOW = 0.5;
 const SOLID_FROM = 0.8;
 

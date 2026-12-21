@@ -1,5 +1,5 @@
 // Listas compartilhadas por convite: regras puras (link, código e limpeza do que vem da nuvem).
-export const LIST_INVITE_PARAM = 'convite';
+const LIST_INVITE_PARAM = 'convite';
 export const LIST_INVITE_STORAGE_KEY = 'aurora-list-invite';
 const CODE = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

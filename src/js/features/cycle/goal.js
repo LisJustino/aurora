@@ -14,7 +14,7 @@ export const CYCLE_GOALS = Object.freeze([
 ]);
 
 const GOAL_IDS = new Set(CYCLE_GOALS.map(({ id }) => id));
-export const PREGNANCY_DAYS = 280;
+const PREGNANCY_DAYS = 280;
 export const PILL_ACTIVE_OPTIONS = Object.freeze([21, 22, 24, 28]);
 export const PILL_PAUSE_OPTIONS = Object.freeze([0, 4, 7]);
 const MAX_APPOINTMENTS = 60;
@@ -86,7 +86,7 @@ function normalizeHotFlashes(map) {
   return out;
 }
 
-export function normalizePill(pill) {
+function normalizePill(pill) {
   if (!isPlainObject(pill) || !isDay(pill.start)) return null;
   const active = PILL_ACTIVE_OPTIONS.includes(pill.active) ? pill.active : 21;
   const pause = active === 28 ? 0 : PILL_PAUSE_OPTIONS.includes(pill.pause) ? pill.pause : 7;

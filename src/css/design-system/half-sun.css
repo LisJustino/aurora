@@ -19,6 +19,8 @@
 }
 .half-sun-halo { fill: var(--half-sun-halo, var(--surface)); }
 .half-sun-dot { fill: var(--half-sun-color); transition: cx 600ms var(--ease-decelerate), cy 600ms var(--ease-decelerate); }
+/* Disco inteiro do meio sol (o sol cheio do protótipo de Finanças, opacidade do protótipo). */
+.half-sun-disc { opacity: .55; }
 /* Água subindo dentro do meio sol (fica aqui para a landing e a entrada, que não carregam as telas do app) */
 .half-sun-water { fill: color-mix(in srgb, var(--half-sun-color) 10%, transparent); stroke: none; }
 .half-sun-water.is-full { fill: color-mix(in srgb, var(--half-sun-color) 26%, transparent); }
@@ -28,7 +30,7 @@
   inset: auto 0 18% 0;
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: var(--space-half);
   text-align: center;
 }
 .half-sun-center b { font: 600 var(--half-sun-big, 1.5rem)/1 var(--font-display, var(--font)); letter-spacing: -.01em; }
@@ -46,4 +48,3 @@
 }
 
 /* No topo do Início o sol fica sobre o céu da hora. */
-.home-head-sun { width: min(100%, 15rem); margin-block: var(--space-2, .75rem) 0; }

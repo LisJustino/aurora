@@ -1,8 +1,7 @@
-/* Secondary task controls */
 .mi { display: inline-flex; align-items: center; gap: var(--space-1); }
-.subl .grow { padding: 8px 0; }
+.subl .grow { padding: var(--space-2) 0; }
 .st-done { color: var(--muted); text-decoration: line-through; }
-.tgchip { display: inline-flex; align-items: center; gap: var(--space-1); padding-right: 4px; }
+.tgchip { display: inline-flex; align-items: center; gap: var(--space-1); padding-right: var(--space-1); }
 .tgchip .ibtn { width: 44px; height: 44px; min-width: 44px; min-height: var(--control-md); }
 .task[draggable="true"] { cursor: grab; }
 .mvc { display: flex; flex: none; flex-direction: column; margin-left: -6px; }

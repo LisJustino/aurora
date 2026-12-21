@@ -30,7 +30,7 @@ const { finContasCartoes } =
 const { finPlanejamento } =
   await import("../src/js/app/finance-view-planning.js");
 const { finRel } = await import("../src/js/app/finance-view-reports.js");
-const { today } = await import("../src/js/utils/dates.js");
+const { today, MESES_L } = await import("../src/js/utils/dates.js");
 
 const day = today();
 S.finance.accounts = [
@@ -85,21 +85,50 @@ ui.finMonth = day.slice(0, 7);
 const renders = (view) => assert.ok(String(view().s).length > 100);
 renders(finResumo);
 const monthlySummary = finResumo().s;
-assert.match(monthlySummary, /Gasto no mês/);
+// Resumo da direção A: o valor livre do mês em destaque, próximos dias e Para onde foi.
+// O saldo nas contas mora em Contas; lançar fica no "+"; Metas tem aba própria.
+assert.doesNotMatch(monthlySummary, /Saldo nas contas/);
 assert.match(monthlySummary, /Para onde foi/);
-assert.match(monthlySummary, /A vencer/);
-assert.match(monthlySummary, /livres até/);
-// Contas, cartões e objetivos no topo do Mês, antes do mês, para não precisar descer a tela.
-assert.match(monthlySummary, /Contas e cartões/);
-assert.match(monthlySummary, /fin-wallet-card/);
-assert.match(monthlySummary, /Crie\s+um objetivo/);
-assert.ok(
-  monthlySummary.indexOf("fin-wallet") <
-    monthlySummary.indexOf("Para onde foi"),
+assert.match(monthlySummary, /Definir orçamento/);
+assert.match(monthlySummary, /Próximos dias/);
+// O app não manda notificações, então o Resumo não promete aviso de vencimento.
+assert.doesNotMatch(monthlySummary, /Lembrete de vencimento|Te aviso/);
+assert.doesNotMatch(monthlySummary, /Lançar num toque/);
+assert.match(monthlySummary, /Vários de uma vez/);
+// O atalho do Resumo para os gastos por categoria aponta para Gastos.
+assert.match(monthlySummary, /data-action="fin-go" data-t="gastos"/);
+assert.doesNotMatch(monthlySummary, /Contas e cartões/);
+assert.doesNotMatch(monthlySummary, /fin-wallet-list/);
+assert.doesNotMatch(monthlySummary, /Últimos lançamentos/);
+assert.doesNotMatch(monthlySummary, /Vai voltar/);
+assert.doesNotMatch(monthlySummary, /data-t="lancamentos"/);
+assert.doesNotMatch(monthlySummary, /data-t="planejamento"/);
+assert.doesNotMatch(monthlySummary, /data-t="relatorios"/);
+assert.doesNotMatch(monthlySummary, /data-t="orcamento"/);
+ui.finResumoTab = "proximos";
+const proximosSummary = finResumo().s;
+assert.match(proximosSummary, /Próximo vencimento/);
+assert.match(proximosSummary, /Saldo previsto/);
+ui.finResumoTab = "geral";
+// O seletor tem as 4 abas do protótipo (Resumo, Gastos, Contas, Extrato) e marca a ativa.
+const { FIN_TABS, FIN_VIEWS, finSectionPicker } = await import(
+  "../src/js/app/finance-view-parts.js"
 );
-// Cartão com banco escolhido ganha a cor do banco; sem banco, fica no tom do Aurora (sem estilo próprio).
-assert.match(monthlySummary, /data-id="n" style="--cc-from:/);
-assert.match(monthlySummary, /data-id="c" style=""/);
+assert.deepEqual(
+  FIN_TABS.map(([id]) => id),
+  ["resumo", "extrato", "contas", "metas"],
+);
+assert.deepEqual(
+  [...FIN_VIEWS].sort(),
+  ["contas", "extrato", "gastos", "metas", "resumo"],
+);
+for (const [id] of FIN_TABS) {
+  ui.finTab = id;
+  const picker = finSectionPicker().s;
+  assert.match(picker, new RegExp(`data-t="${id}"`));
+  assert.match(picker, new RegExp(`data-t="${id}"[^>]*aria-pressed="true"`));
+}
+ui.finTab = "resumo";
 assert.doesNotMatch(monthlySummary, /\[object Object\]/);
 for (const mode of ["lista", "calendario"]) {
   ui.finViewMode = mode;
@@ -134,6 +163,7 @@ S.finance.accounts.push({
   type: "checking",
   initialCents: 0,
   pj: true,
+  mei: ["revenue", "das"],
 });
 S.finance.recurring = [
   ...(S.finance.recurring || []),
@@ -181,9 +211,9 @@ ui.finMonth = "";
 const { financeMonthOf } = await import("../src/js/features/finance/period.js");
 assert.equal(ui.finMonth, financeMonthOf(day, 5));
 ui.finTab = "resumo";
+ui.finResumoTab = "geral";
 const salaryMonth = finResumo().s;
-assert.match(salaryMonth, /fin-month-range/);
-assert.match(salaryMonth, /livres até/);
+assert.match(salaryMonth, /ivres até/);
 ui.finPlanTab = "limites";
 assert.match(finPlanejamento().s, /Quando o seu mês começa/);
 for (const tab of ["resumo", "projecao", "categorias", "comparar"]) {
@@ -192,7 +222,8 @@ for (const tab of ["resumo", "projecao", "categorias", "comparar"]) {
   renders(finPlanejamento);
 }
 S.settings.prefs.financeMonthStartDay = 1;
-// Código do boleto na fixa, "Vai voltar" e "Dividir": aparecem no Mês, na linha e no formulário.
+// Código do boleto na fixa: aparece no Resumo, na linha do vencimento. "Vai voltar" saiu do
+// Resumo (vai para Gastos, Parte 5); o formulário continua com o modo dividir.
 S.finance.recurring = [
   {
     id: "rec-luz",
@@ -206,38 +237,31 @@ S.finance.recurring = [
     payCode: "8362 0000",
   },
 ];
-S.finance.tx.push(
-  {
-    id: "luz",
-    type: "out",
-    accountId: "b",
-    category: "Moradia",
-    cents: 12000,
-    date: day,
-    paid: false,
-    recId: "rec-luz",
-    desc: "Luz",
-  },
-  {
-    id: "jantar",
-    type: "out",
-    accountId: "b",
-    category: "Alimentação",
-    cents: 9000,
-    date: day,
-    paid: true,
-    desc: "Jantar",
-    back: { cents: 6000, from: "Amigos", people: 3 },
-  },
-);
+S.finance.tx.push({
+  id: "luz",
+  type: "out",
+  accountId: "b",
+  category: "Moradia",
+  cents: 12000,
+  date: day,
+  paid: false,
+  recId: "rec-luz",
+  desc: "Luz",
+});
 ui.finMonth = day.slice(0, 7);
 const withExtras = finResumo().s;
 assert.match(withExtras, /data-action="fin-copy-code"\s+data-id="rec-luz"/);
-assert.match(withExtras, /Vai voltar/);
-assert.match(withExtras, /data-action="fin-back-done" data-id="jantar"/);
-assert.match(withExtras, /Amigos/);
-S.finance.tx.find((t) => t.id === "jantar").back.done = true;
-assert.doesNotMatch(finResumo().s, /fin-back-done/);
+assert.doesNotMatch(withExtras, /Vai voltar/);
+assert.doesNotMatch(withExtras, /fin-back-done/);
+// "Vários de uma vez" inline: prévia ao vivo a partir do texto simples (nome + valor, data de hoje).
+ui.finBulkOpen = true;
+ui.finBulkText = "Padaria 28,50\nTransporte 18,00";
+const bulkSummary = finResumo().s;
+assert.match(bulkSummary, /2 gastos · R\$\s46,50/);
+assert.match(bulkSummary, /Lançar 2 itens/);
+assert.match(bulkSummary, /data-action="fin-bulk-apply"/);
+ui.finBulkOpen = false;
+ui.finBulkText = "";
 const { createFinanceDialogViews } =
   await import("../src/js/features/finance/dialogs.js");
 const { dlgWrap, dlgField, closeBtn } =
@@ -289,7 +313,7 @@ const splitForm = String(views.transaction().s);
 assert.match(splitForm, /Alguém vai te devolver\?/);
 assert.match(
   splitForm,
-  /Cada pessoa paga <span class="money">R\$\s30,00<\/span>\. Voltam <span class="money">R\$\s60,00<\/span> para você/u,
+  /Cada pessoa paga <span class="money"[^>]*>R\$\s30,00<\/span>\. Voltam <span class="money"[^>]*>R\$\s60,00<\/span> para você/u,
 );
 ui.dlg.d.repeat = "parcel";
 assert.doesNotMatch(String(views.transaction().s), /Alguém vai te devolver/);

@@ -36,7 +36,7 @@ const isTimeZone = (value) => {
   }
 };
 
-export function readSubscription(input) {
+function readSubscription(input) {
   const endpoint = typeof input?.endpoint === 'string' ? input.endpoint : '';
   const p256dh = typeof input?.keys?.p256dh === 'string' ? input.keys.p256dh : '';
   const auth = typeof input?.keys?.auth === 'string' ? input.keys.auth : '';
@@ -52,13 +52,13 @@ export function readSubscription(input) {
 }
 
 // Texto do aviso. remind 0 = na hora; senão diz a hora da tarefa.
-export function reminderMessage({ title, planned_time: time, remind_minutes: remind }) {
+function reminderMessage({ title, planned_time: time, remind_minutes: remind }) {
   const hour = String(time || '').slice(0, 5);
   const when = remind === 0 ? 'Agora' : remind === 1440 ? `Amanhã às ${hour}` : `Às ${hour}`;
   return { title: String(title || 'Tarefa').slice(0, 120), body: `${when} · Aurora` };
 }
 
-export async function sendToSubscriptions(rows, message, ctx) {
+async function sendToSubscriptions(rows, message, ctx) {
   let sent = 0;
   const gone = [];
   for (const row of rows) {
@@ -81,7 +81,7 @@ export async function sendToSubscriptions(rows, message, ctx) {
 }
 
 // Fim de uma rodada do Pomodoro: foco acabou (hora da pausa) ou pausa acabou (hora de voltar).
-export function pomodoroMessage(kind) {
+function pomodoroMessage(kind) {
   return kind === 'break'
     ? { title: 'Pausa terminou', body: 'Hora de voltar ao foco · Aurora', tag: 'aurora-pomodoro', url: '/inicio' }
     : { title: 'Foco terminou', body: 'Hora da pausa · Aurora', tag: 'aurora-pomodoro', url: '/inicio' };
@@ -90,7 +90,7 @@ export function pomodoroMessage(kind) {
 const POMODORO_MAX_AHEAD_MS = 4 * 60 * 60 * 1000;
 
 // Hora válida para o aviso: depois de agora (com 5 s de folga) e no máximo 4 horas à frente.
-export function readPomodoroAlert(body, now) {
+function readPomodoroAlert(body, now) {
   const kind = body?.kind === 'break' ? 'break' : body?.kind === 'focus' ? 'focus' : '';
   const at = typeof body?.fireAt === 'string' ? Date.parse(body.fireAt) : NaN;
   if (!kind || !Number.isFinite(at) || at < now - 5000 || at > now + POMODORO_MAX_AHEAD_MS) return null;

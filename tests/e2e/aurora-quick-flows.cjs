@@ -60,9 +60,9 @@ const BASE = process.argv[2] || 'http://localhost:5173';
     assert.equal(afterLabel, 'Reabrir');
     await page.keyboard.press('Escape');
 
-    // 2) Finanças -> Movimentações: pendentes acima do divisor e pagos/recebidos abaixo
+    // 2) Finanças -> Extrato: pendentes acima do divisor e pagos/recebidos abaixo
     await page.goto(`${BASE}/?preview#financas`, { waitUntil: 'networkidle' });
-    await page.locator('[data-action="fin-tab"][data-t="lancamentos"]').click();
+    await page.locator('[data-action="fin-tab"][data-t="extrato"]').click();
     await page.locator('.fin-status-pending').waitFor({ state: 'visible' });
     await page.locator('.fin-status-settled.has-divider').waitFor({ state: 'visible' });
 

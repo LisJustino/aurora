@@ -1,0 +1,42 @@
+/* Seletor ao lado do título (Planejar, Hábitos, Diário, Ciclo): o segundo nível de abas virou uma
+   escolha só, em texto com seta, sem caixa. */
+.app .main .screen-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.app .main :is(.screen-head-row, .voce-head-row) > h1 {
+  min-width: 0;
+}
+.view-picker {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  color: var(--ink);
+}
+.view-picker .ds-select {
+  width: auto;
+}
+.app .main .view-picker .ds-select__trigger {
+  min-height: var(--target-size);
+  padding: 0 28px 0 var(--space-2);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.app .main .view-picker .ds-select__trigger::after {
+  right: 8px;
+}
+.bem-head .view-picker {
+  margin-top: var(--space-2);
+}
+.app .main .plan-head > .screen-head-row {
+  align-self: stretch;
+  width: 100%;
+}

@@ -4,8 +4,8 @@
 export const PIX_KEY = '123910df-72a9-4aed-a07d-dc0fe2334af2';
 // Nome e cidade que o padrão do Pix exige no QR code. O banco de quem doa mostra o nome
 // do titular da chave antes de confirmar.
-export const PIX_RECEIVER_NAME = 'AURORA';
-export const PIX_RECEIVER_CITY = 'SAO PAULO';
+const PIX_RECEIVER_NAME = 'AURORA';
+const PIX_RECEIVER_CITY = 'SAO PAULO';
 
 // Só letras sem acento, números e espaço, como o padrão do QR code Pix pede.
 function pixText(value, max) {

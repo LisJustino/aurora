@@ -1,5 +1,10 @@
 import { iconSvg } from '../utils/icons.js';
-import { LEGACY_PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './password-policy.js';
+import {
+  LEGACY_PASSWORD_MIN_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_REQUIREMENTS,
+} from './password-policy.js';
 
 const EMAIL_DOMAINS = [
   'gmail.com',
@@ -178,9 +183,9 @@ export function createField(form, labelText, name, type, autocomplete, value = '
     input.minLength = LEGACY_PASSWORD_MIN_LENGTH;
     input.maxLength = PASSWORD_MAX_LENGTH;
   }
-  if (name === 'email') input.placeholder = 'voce@email.com';
-  if (name === 'password') input.placeholder = 'sua senha';
-  if (name === 'confirmPassword') input.placeholder = 'confirme sua senha';
+  if (name === 'email') input.placeholder = 'voce@exemplo.com';
+  if (name === 'password') input.placeholder = '••••••••';
+  if (name === 'confirmPassword') input.placeholder = 'Repita a senha';
   label.htmlFor = `account-${name}`;
   input.id = label.htmlFor;
   const control = create('div', type === 'password' ? 'account-password-control' : 'account-input-control');
@@ -239,7 +244,7 @@ export function bindPasswordRules(input, confirmInput) {
     list.append(item);
     items[key] = { item, icon, state, text };
   };
-  addItem('length');
+  PASSWORD_REQUIREMENTS.forEach(([key]) => addItem(key));
   addItem('match');
   const describedBy = (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
   input.setAttribute('aria-describedby', [...describedBy, list.id].join(' '));
@@ -255,12 +260,19 @@ export function bindPasswordRules(input, confirmInput) {
   const update = () => {
     const length = input.value.length;
     const missing = PASSWORD_MIN_LENGTH - length;
-    let lengthLabel = `Pelo menos ${PASSWORD_MIN_LENGTH} caracteres`;
-    if (length > 0 && missing > 0) {
-      lengthLabel += missing === 1 ? ' (falta 1)' : ` (faltam ${missing})`;
-    }
-    if (length > PASSWORD_MAX_LENGTH) lengthLabel = `No máximo ${PASSWORD_MAX_LENGTH} caracteres`;
-    setItem('length', missing <= 0 && length <= PASSWORD_MAX_LENGTH, lengthLabel);
+    const over = length > PASSWORD_MAX_LENGTH;
+    const lengthLabel = over
+      ? `No máximo ${PASSWORD_MAX_LENGTH} caracteres`
+      : missing > 0
+        ? `Pelo menos ${PASSWORD_MIN_LENGTH} caracteres${length > 0 ? ` (faltam ${missing})` : ''}`
+        : `Entre ${PASSWORD_MIN_LENGTH} e ${PASSWORD_MAX_LENGTH} caracteres`;
+    PASSWORD_REQUIREMENTS.forEach(([key, label, test]) => {
+      setItem(
+        key,
+        key === 'length' ? missing <= 0 && !over : test(input.value),
+        key === 'length' ? lengthLabel : label,
+      );
+    });
     setItem('match', Boolean(confirmInput?.value) && confirmInput.value === input.value, 'As duas senhas iguais');
   };
   input.addEventListener('input', update);

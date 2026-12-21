@@ -31,7 +31,6 @@ import { toast } from './samples-backup.js';
 import { areaEmpty, brl, expenseTitle, fieldError, money } from './shell.js';
 import { categoryEntries, catInfo, catNames, financeDialogViews, S, topCategoryNames, ui } from './state.js';
 
-// Diálogos de Finanças
 import { ACCOUNT_DIALOGS } from './finance-dialogs-accounts.js';
 import { finMonthOf } from './finance-period.js';
 
@@ -53,14 +52,25 @@ export function anticipationCandidates(groupId, fromDate = today()) {
 }
 export function reviewBulkEntry() {
   const d = ui.dlg.d,
-    accounts = S.finance.accounts,
     defaultAccount = accById(d.accountId);
   if (!defaultAccount) return toast('Escolha uma conta.', 'info');
   const parsed = parseBulkText(d.text, { today: today() });
   if (!parsed.length) return fieldError('Escreva ao menos um lançamento.', '[data-dlg="text"]');
+  d.rows = resolveBulkRows(d.text, d.accountId);
+  d.step = 'review';
+  render();
+}
+// Resolve as linhas de um texto em lote (conta, categoria, duplicata): o mesmo para o diálogo tx-bulk
+// e para o painel inline do Resumo; sem ele, `rows` traz só o erro de cada linha.
+export function resolveBulkRows(text, accountId) {
+  const accounts = S.finance.accounts,
+    defaultAccount = accById(accountId);
+  if (!defaultAccount) return [];
+  const parsed = parseBulkText(text, { today: today() });
+  if (!parsed.length) return [];
   const categories = { out: categoryEntries('out'), in: categoryEntries('in') };
   const seen = new Set();
-  d.rows = parsed.map((row) => {
+  return parsed.map((row) => {
     if (row.error) return row;
     const account = row.accountText ? findBulkAccount(accounts, row.accountText, accountDisplayName) : defaultAccount;
     const fail = (error) => ({ line: row.line, source: row.source, error });
@@ -105,12 +115,10 @@ export function reviewBulkEntry() {
       on: !dup,
     };
   });
-  d.step = 'review';
-  render();
 }
-export function applyBulkEntry() {
+export function applyBulkEntry(rows = null) {
   const d = ui.dlg?.type === 'txbulk' ? ui.dlg.d : null;
-  const chosen = (d?.rows || []).filter((row) => !row.error && row.on);
+  const chosen = ((rows ?? d?.rows) || []).filter((row) => !row.error && row.on);
   if (!chosen.length) return toast('Marque ao menos um lançamento.', 'info');
   const recIds = new Set(),
     txIds = new Set(),
@@ -172,6 +180,7 @@ export function newTxDlg(kind = 'out', preferCredit = false, repeat = 'none', ov
     accs[0];
   const second =
     accs.find((account) => account.id === defaults.toAccountId && account.id !== first?.id) ||
+    accs.find((account) => account.id !== first?.id && !isCredit(account)) ||
     accs.find((account) => account.id !== first?.id);
   const initialDate = overrides.date || today();
   dlgOpen('tx', {
@@ -369,11 +378,13 @@ function dlgCategoryNew() {
           aria-hidden="true">${icon(name, 19)}</span><i class="sr">${CATEGORY_ICON_LABELS[name]}</i></label>`,
         )}
       </div></fieldset>
-      ${dlgField(
-        'Cor',
-        h`<input class="category-color-input" type="color" data-dlg="color"
-        value="${d.color || LIST_COLORS[0]}" aria-label="Cor da categoria">`,
-      )}
+      <fieldset class="category-color-field full"><legend>Cor</legend><div class="category-color-picker">
+        ${(LIST_COLORS.includes(d.color) || !d.color ? LIST_COLORS : [...LIST_COLORS, d.color]).map(
+          (color) => h`<label><input type="radio" name="category-color" data-dlg="color"
+          value="${color}" aria-label="Cor ${color}" ${color === (d.color || LIST_COLORS[0]) ? raw('checked') : ''}><span
+          style="--swatch:${color}" aria-hidden="true">${icon('check', 16)}</span></label>`,
+        )}
+      </div></fieldset>
     </form>`,
     h`${
       d.fromTransaction
@@ -556,8 +567,10 @@ function dlgInstallmentSummary() {
         ? 'No cartão, o valor inclui as parcelas deste mês e dos próximos. O pagamento da fatura é separado.'
         : 'O valor restante soma as parcelas que ainda não foram marcadas como pagas.'
     }</p>
+    <button type="button" class="btn sm full" data-action="edit-tx" data-id="${transaction.id}">${icon('pencil', 15)}Editar compra e total de parcelas</button>
     <section class="installment-summary-schedule" aria-label="Parcelas da série">
       <h3>Parcelas</h3>
+      <p class="fine">Toque em uma parcela para editá-la.</p>
       <ul class="list">${summary.installments.map(
         (installment, index) => h`<li>
         <button type="button" class="installment-summary-row" data-action="edit-tx" data-id="${installment.id}"

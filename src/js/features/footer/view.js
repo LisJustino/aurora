@@ -134,7 +134,7 @@ export function renderFooterContent({
           : ''
       }
       <div class="footer-meta">
-        <span>© ${new Date().getFullYear()} aurora.</span>
+        <span>© ${new Date().getFullYear()} aurora</span>
         <button class="btn sm back footer-back-to-top" type="button"
           data-action="footer-scroll-top">Voltar ao topo</button>
       </div>

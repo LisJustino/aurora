@@ -32,23 +32,6 @@
   box-shadow: none;
 }
 
-.main[data-route="config"] .settings-menu-heading {
-  margin: 0;
-  padding: 0 var(--space-3) var(--space-1);
-  border-bottom: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: .04em;
-}
-
-.main[data-route="config"] .settings-menu-group { gap: var(--space-1); }
-.main[data-route="config"] .settings-menu-group + .settings-menu-group {
-  margin-top: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-
 .main[data-route="config"] .settings-link {
   min-height: var(--control-sm);
   grid-template-columns: 28px minmax(0, 1fr);
@@ -60,10 +43,12 @@
   color: var(--muted);
 }
 
-.main[data-route="config"] .settings-link:hover {
+@media (hover: hover) {
+  .main[data-route="config"] .settings-link:hover {
   border-color: transparent;
   background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
+}
 }
 
 .main[data-route="config"] .settings-link[aria-current="page"] {
@@ -248,7 +233,6 @@
 .main[data-route="config"] .appearance-settings-controls { gap: var(--space-4); }
 
 /* Cartões selecionáveis e linhas interativas unificados */
-.main[data-route="config"] .appearance-preset,
 .main[data-route="config"] .home-mode-option,
 .main[data-route="config"] .accessibility-option,
 .main[data-route="config"] .home-layout-item,
@@ -265,20 +249,19 @@
     opacity var(--duration-fast) var(--ease-standard);
 }
 
-.main[data-route="config"] .appearance-preset,
 .main[data-route="config"] .home-mode-option {
   min-height: var(--row-height-card);
   padding: var(--space-3) var(--space-4);
 }
-.main[data-route="config"] .appearance-preset:hover,
-.main[data-route="config"] .home-mode-option:hover,
-.main[data-route="config"] .accessibility-option:hover,
-.main[data-route="config"] .home-layout-item:hover,
-.main[data-route="config"] .areas-navigation-item:hover {
+@media (hover: hover) {
+  .main[data-route="config"] .home-mode-option:hover,
+  .main[data-route="config"] .accessibility-option:hover,
+  .main[data-route="config"] .home-layout-item:hover,
+  .main[data-route="config"] .areas-navigation-item:hover {
   border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
   background: var(--surface-hover);
 }
-.main[data-route="config"] .appearance-preset[aria-pressed="true"],
+}
 .main[data-route="config"] .home-mode-option[aria-pressed="true"],
 .main[data-route="config"] .accessibility-option[aria-pressed="true"] {
   border-color: var(--accent);
@@ -390,8 +373,10 @@
   transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
 }
 
-.main[data-route="config"] .areas-navigation-item:hover {
+@media (hover: hover) {
+  .main[data-route="config"] .areas-navigation-item:hover {
   border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+}
 }
 
 .main[data-route="config"] .areas-navigation-item.is-inactive {
@@ -525,9 +510,12 @@
   left: 2px;
   width: 18px;
   height: 18px;
+  border: 0;
   border-radius: 50%;
   background: var(--on-solid);
   box-shadow: var(--elev-1);
+  /* Sem isso a bolinha herda do checkbox comum (scale 0 e borda de "check") e some quando o botão está desligado. */
+  transform: translateX(0);
   transition: transform var(--duration-fast) var(--ease-standard);
 }
 
@@ -670,9 +658,11 @@
   color: var(--bad);
 }
 
-.main[data-route="config"] .btn.danger-outline:hover:not(:disabled) {
+@media (hover: hover) {
+  .main[data-route="config"] .btn.danger-outline:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--bad) 56%, var(--line));
   background: var(--bad-soft);
+}
 }
 
 .main[data-route="config"] .settings-trash-toolbar {
@@ -843,10 +833,12 @@
   color: var(--muted);
 }
 
-.main[data-route="config"] .settings-trash-delete:hover {
+@media (hover: hover) {
+  .main[data-route="config"] .settings-trash-delete:hover {
   border-color: color-mix(in srgb, var(--bad) 36%, var(--line));
   background: var(--bad-soft);
   color: var(--bad);
+}
 }
 
 .main[data-route="config"] .settings-data-care .settings-data-danger {
@@ -893,7 +885,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--target-size);
 }
 
 .main[data-route="config"] .account-status-pill {
@@ -1052,11 +1044,6 @@
   }
 }
 
-.main[data-route="config"] .settings-unsaved-bar {
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
-  border-inline-start: 4px solid var(--accent);
-}
-
 :root[data-density="compact"] .main[data-route="config"] {
   --settings-card-gap: var(--space-3);
   --settings-card-padding: var(--space-3);
@@ -1160,60 +1147,18 @@
     cursor: pointer;
     transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
   }
+  @media (hover: hover) {
   .main[data-route="config"] .settings-mobile-trigger:hover {
     border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
     background: var(--surface-soft);
   }
+}
   .main[data-route="config"] .settings-mobile-trigger:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
-  .main[data-route="config"] .settings-mobile-trigger-icon {
-    display: grid;
-    width: var(--icon-box-sm);
-    height: var(--icon-box-sm);
-    place-items: center;
-    border-radius: var(--r-pill);
-    background: var(--soft2);
-    color: var(--accent);
-  }
-  .main[data-route="config"] .settings-mobile-trigger-copy {
-    display: grid;
-    min-width: 0;
-    gap: var(--space-quarter);
-  }
-  .main[data-route="config"] .settings-mobile-trigger-copy small {
-    color: var(--muted);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
-    line-height: 1.2;
-  }
-  .main[data-route="config"] .settings-mobile-trigger-copy b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--ink);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-semibold);
-    line-height: 1.3;
-  }
-  .main[data-route="config"] .settings-mobile-trigger-action {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--accent);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    white-space: nowrap;
-  }
-  .main[data-route="config"] .settings-mobile-chevron {
-    transition: transform var(--duration-fast) var(--ease-standard);
-  }
   .main[data-route="config"] .settings-nav-shell.is-open .settings-mobile-trigger {
     border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
-  }
-  .main[data-route="config"] .settings-nav-shell.is-open .settings-mobile-chevron {
-    transform: rotate(180deg);
   }
   .main[data-route="config"] .settings-menu {
     display: none;
@@ -1238,29 +1183,6 @@
     content: none;
     display: none;
   }
-  .main[data-route="config"] .settings-menu-group {
-    display: grid;
-    gap: var(--space-1);
-  }
-  .main[data-route="config"] .settings-menu-group + .settings-menu-group {
-    margin-top: 0;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--line);
-  }
-  .main[data-route="config"] .settings-menu-heading {
-    position: static;
-    width: auto;
-    height: auto;
-    padding: 0 var(--space-2) var(--space-1);
-    margin: 0;
-    overflow: visible;
-    clip-path: none;
-    color: var(--muted);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: .04em;
-    white-space: normal;
-  }
   .main[data-route="config"] .settings-link {
     display: grid;
     width: 100%;
@@ -1281,11 +1203,13 @@
     text-align: left;
     white-space: normal;
   }
+  @media (hover: hover) {
   .main[data-route="config"] .settings-link:hover {
     border-color: transparent;
     background: color-mix(in srgb, var(--ink) 5%, transparent);
     color: var(--ink);
   }
+}
   .main[data-route="config"] .settings-link[aria-current="page"] {
     border-color: var(--seg-thumb-border);
     border-radius: var(--r-control);
@@ -1341,19 +1265,10 @@
   .main[data-route="config"] .appearance-settings-group + .appearance-settings-group { padding: var(--space-3) 0 0; }
   .main[data-route="config"] .settings-data-action { padding: var(--space-4); }
   .main[data-route="config"] .areas-navigation-controls { align-items: flex-start; }
-  .main[data-route="config"] .settings-save-actions > .btn { flex: 1 1 auto; }
-  .main[data-route="config"] .settings-unsaved-bar {
-    align-items: stretch;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .main[data-route="config"] .appearance-preset,
   .main[data-route="config"] .settings-mobile-trigger,
-  .main[data-route="config"] .settings-mobile-chevron,
   .main[data-route="config"] .areas-navigation-item,
   .main[data-route="config"] .menu-visibility,
   .main[data-route="config"] .settings-switch,
@@ -1364,49 +1279,10 @@
 
 /* Ajustes em lista curta com busca (fase 2). No computador: lista ao lado da tela do item.
    No celular: sem item escolhido, só a lista; com um item, só a tela dele e "Ajustes" para voltar. */
-.main[data-route="config"] .settings-layout .settings-nav-shell {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  min-width: 0;
+
+.main[data-route="config"] .settings-search:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--pd) 22%, transparent);
 }
-.main[data-route="config"] .settings-search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-control);
-  background: var(--surface);
-  color: var(--muted);
-}
-.main[data-route="config"] .settings-search:focus-within { border-color: var(--pd); outline: 3px solid color-mix(in srgb, var(--pd) 22%, transparent); }
-.main[data-route="config"] .settings-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  outline: none;
-}
-.main[data-route="config"] .settings-layout .settings-menu {
-  display: grid;
-  position: static;
-  gap: var(--space-1);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.main[data-route="config"] .settings-layout .settings-link {
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-}
-.main[data-route="config"] .settings-link[hidden] { display: none; }
-.main[data-route="config"] .settings-link-chevron { color: var(--muted); }
-.main[data-route="config"] .settings-search-empty { margin: var(--space-2) var(--space-3); color: var(--muted); font-size: var(--text-sm); }
-.main[data-route="config"] .settings-back { display: none; }
 
 @media (width >= 900px) {
   .main[data-route="config"] .settings-link-chevron { display: none; }
@@ -1433,7 +1309,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-height: 44px;
+    min-height: var(--target-size);
     margin-bottom: var(--space-2);
     color: var(--pd);
     font-weight: var(--weight-semibold);
@@ -1441,9 +1317,164 @@
   }
 }
 
-/* Ajuda */
-.help-how-list { display: grid; gap: var(--space-1); }
-.help-how-item { border-bottom: 1px solid var(--line); }
+@media (width < 900px) {
+  /* Na tela de um item, o título grande é o nome dele; "Ajustes" vira o link de voltar. */
+  .main[data-route="config"]:has(.settings-layout.has-section) > .page-title { display: none; }
+  .main[data-route="config"] .settings-layout.has-section .settings-screen-title {
+    display: block;
+    margin: 0 0 var(--space-4);
+    font: 650 clamp(1.75rem, 7vw, 2.25rem)/1.1 var(--font-display); letter-spacing: -0.02em;
+  }
+}
+
+/* Apoiar o Aurora: cartão curto, com o sol da marca, o QR code Pix e a chave com botão de copiar. */
+
+/* O QR fica sempre preto no branco, também no tema escuro, para o banco conseguir ler. */
+
+@media (max-width: 560px) {
+  .main[data-route="config"] .support-pix { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .main[data-route="config"] .support-pix-key { justify-items: stretch; width: 100%; }
+  .main[data-route="config"] .support-pix-key .btn { justify-content: center; }
+}
+.main[data-route="config"] .support-mark {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+/* Busca nos Ajustes: opções que levam direto ao controle. */
+
+/* Avisos neste aparelho. */
+
+/* Lista de seções em cartões separados, como no protótipo (sem caixa única ao redor). */
+
+.main[data-route="config"] .settings-layout .settings-link-chevron {
+  background: transparent !important;
+}
+@media (width < 900px) {
+  .main[data-route="config"] .settings-layout .settings-menu {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .main[data-route="config"] .page-title-copy::before {
+    content: "Sua conta";
+    display: block;
+    margin-bottom: var(--space-half);
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+}
+
+/* Ajustes em lista curta com busca (fase 2). No computador: lista ao lado da tela do item.
+   No celular: sem item escolhido, só a lista; com um item, só a tela dele e "Ajustes" para voltar. */
+.main[data-route="config"] .settings-layout .settings-nav-shell {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.main[data-route="config"] .settings-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--muted);
+}
+.main[data-route="config"] .settings-search:focus-within {
+  border-color: var(--pd);
+  outline: 3px solid color-mix(in srgb, var(--pd) 22%, transparent);
+}
+.main[data-route="config"] .settings-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+.main[data-route="config"] .settings-layout .settings-menu {
+  display: grid;
+  position: static;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.main[data-route="config"] .settings-layout .settings-link {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+.main[data-route="config"] .settings-link[hidden] {
+  display: none;
+}
+.main[data-route="config"] .settings-link-chevron {
+  color: var(--muted);
+}
+.main[data-route="config"] .settings-back {
+  display: none;
+}
+
+@media (width >= 900px) {
+  .main[data-route="config"] .settings-link-chevron {
+    display: none;
+  }
+  .main[data-route="config"] .settings-layout .settings-link {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+}
+
+@media (width < 900px) {
+  .main[data-route="config"] .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main[data-route="config"] .settings-layout.is-root .settings-content {
+    display: none;
+  }
+  .main[data-route="config"] .settings-layout.has-section .settings-nav-shell {
+    display: none;
+  }
+  .main[data-route="config"] .settings-layout .settings-menu {
+    padding: var(--space-1);
+    border: 1px solid var(--settings-edge);
+    border-radius: var(--r-card);
+    background: var(--surface-strong);
+  }
+  .main[data-route="config"] .settings-layout .settings-link {
+    min-height: 60px;
+    color: var(--ink);
+  }
+  .main[data-route="config"] .settings-layout .settings-link + .settings-link {
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .main[data-route="config"] .settings-layout .settings-link-copy small {
+    display: block;
+    color: var(--muted);
+  }
+  .main[data-route="config"] .settings-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--target-size);
+    margin-bottom: var(--space-2);
+    color: var(--pd);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+  }
+}
+
+.help-how-list {
+  display: grid;
+  gap: var(--space-1);
+}
+.help-how-item {
+  border-bottom: 1px solid var(--line);
+}
 .help-how-item summary {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
@@ -1453,29 +1484,51 @@
   cursor: pointer;
   list-style: none;
 }
-.help-how-item summary::-webkit-details-marker { display: none; }
-.help-how-icon { color: var(--pd); display: inline-flex; }
-.help-how-item[open] .help-how-chevron { transform: rotate(180deg); }
-.help-how-item p { margin: 0 0 var(--space-3) 36px; color: var(--muted); max-width: 64ch; }
-.help-news-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.help-news-item { display: grid; gap: var(--space-1); }
-.help-news-item p { margin: 0; color: var(--muted); }
-.help-news-badge { justify-self: start; padding: 2px 10px; border-radius: 999px; background: var(--soft2, color-mix(in srgb, var(--pd) 12%, transparent)); color: var(--pd); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
-.main[data-route="config"] .settings-screen-title { display: none; }
+.help-how-item summary::-webkit-details-marker {
+  display: none;
+}
+.help-how-icon {
+  color: var(--pd);
+  display: inline-flex;
+}
+.help-how-item[open] .help-how-chevron {
+  transform: rotate(180deg);
+}
+.help-how-item p {
+  margin: 0 0 var(--space-3) 36px;
+  color: var(--muted);
+  max-width: 64ch;
+}
+.main[data-route="config"] .settings-screen-title {
+  display: none;
+}
 @media (width < 900px) {
   /* Na tela de um item, o título grande é o nome dele; "Ajustes" vira o link de voltar. */
-  .main[data-route="config"]:has(.settings-layout.has-section) > .page-title { display: none; }
-  .main[data-route="config"] .settings-layout.has-section .settings-screen-title {
+  .main[data-route="config"]:has(.settings-layout.has-section) > .page-title {
+    display: none;
+  }
+  .main[data-route="config"]
+    .settings-layout.has-section
+    .settings-screen-title {
     display: block;
     margin: 0 0 var(--space-4);
-    font: 600 clamp(1.75rem, 7vw, 2.25rem)/1.1 var(--font-display);
+    font: 650 clamp(1.75rem, 7vw, 2.25rem)/1.1 var(--font-display);
+    letter-spacing: -0.02em;
   }
 }
 
 /* Apoiar o Aurora: cartão curto, com o sol da marca, o QR code Pix e a chave com botão de copiar. */
-.main[data-route="config"] .support-card { display: grid; justify-items: start; gap: var(--space-2); }
-.main[data-route="config"] .support-card h2 { margin: 0; }
-.main[data-route="config"] .support-card p { margin: 0; }
+.main[data-route="config"] .support-card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.main[data-route="config"] .support-card h2 {
+  margin: 0;
+}
+.main[data-route="config"] .support-card p {
+  margin: 0;
+}
 .main[data-route="config"] .support-pix {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1484,17 +1537,30 @@
   width: 100%;
   margin-block: var(--space-2);
 }
-.main[data-route="config"] .support-pix-qr { display: grid; justify-items: center; gap: var(--space-1); margin: 0; }
+.main[data-route="config"] .support-pix-qr {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
 /* O QR fica sempre preto no branco, também no tema escuro, para o banco conseguir ler. */
 .main[data-route="config"] .support-pix-qr svg {
   display: block;
   width: 168px;
   height: 168px;
   border-radius: var(--r-sm);
-  background: #fff;
+  background: var(--fixed-white);
 }
-.main[data-route="config"] .support-pix-qr figcaption { max-width: 168px; text-align: center; }
-.main[data-route="config"] .support-pix-key { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
+.main[data-route="config"] .support-pix-qr figcaption {
+  max-width: 168px;
+  text-align: center;
+}
+.main[data-route="config"] .support-pix-key {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
 .main[data-route="config"] .support-pix-key code {
   max-width: 100%;
   padding: var(--space-2) var(--space-3);
@@ -1506,9 +1572,17 @@
   user-select: all;
 }
 @media (max-width: 560px) {
-  .main[data-route="config"] .support-pix { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-  .main[data-route="config"] .support-pix-key { justify-items: stretch; width: 100%; }
-  .main[data-route="config"] .support-pix-key .btn { justify-content: center; }
+  .main[data-route="config"] .support-pix {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .main[data-route="config"] .support-pix-key {
+    justify-items: stretch;
+    width: 100%;
+  }
+  .main[data-route="config"] .support-pix-key .btn {
+    justify-content: center;
+  }
 }
 .main[data-route="config"] .support-mark {
   display: grid;
@@ -1521,39 +1595,6 @@
 }
 
 /* Busca nos Ajustes: opções que levam direto ao controle. */
-.settings-option-results {
-  display: grid;
-  gap: var(--space-1);
-  margin-bottom: var(--space-3);
-}
-.settings-option-heading {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-.settings-option-link {
-  display: grid;
-  gap: 2px;
-  min-height: var(--target-size);
-  align-content: center;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-md, 12px);
-  background: var(--surface);
-  color: inherit;
-  text-decoration: none;
-}
-.settings-option-link[hidden] {
-  display: none;
-}
-.settings-option-link small {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.settings-option-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 .settings-found {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
@@ -1562,21 +1603,165 @@
 }
 
 /* Avisos neste aparelho. */
-.notifications-state {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  margin: var(--space-3) 0;
-  padding: var(--space-3);
-  border-radius: var(--r-md, 12px);
-  background: var(--bg);
+
+/* Lista de seções em cartões separados, como no protótipo (sem caixa única ao redor). */
+.main[data-route="config"] .settings-layout .settings-menu {
+  gap: var(--space-3);
 }
-.notifications-state.is-on {
-  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+.main[data-route="config"] .settings-layout .settings-link {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(var(--shadow-ink) / 4%);
 }
-.notifications-actions {
-  display: flex;
-  flex-wrap: wrap;
+.main[data-route="config"] .settings-layout .settings-link-icon {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.main[data-route="config"] .settings-layout .settings-link-chevron {
+  background: transparent !important;
+}
+@media (width < 900px) {
+  .main[data-route="config"] .settings-layout .settings-menu {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .main[data-route="config"] .page-title-copy::before {
+    content: "Sua conta";
+    display: block;
+    margin-bottom: var(--space-half);
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+}
+
+/* Ajustes em lista: sem cartão dentro de cartão. */
+.main[data-route="config"] #routine-week-start .seg {
+  grid-auto-columns: auto;
+}
+.main[data-route="config"] #routine-week-start .seg button {
+  flex: 1 0 auto;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+.main[data-route="config"] .routine-settings-options {
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.main[data-route="config"] .routine-settings-options .accessibility-option,
+.main[data-route="config"]
+  .routine-settings-options
+  .accessibility-option[aria-pressed="true"],
+.main[data-route="config"] .home-blocks .home-layout-item {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.main[data-route="config"]
+  .home-blocks:not(.is-reordering)
+  .home-layout-controls {
+  display: none;
+}
+.main[data-route="config"] .home-reorder,
+.main[data-route="config"] .home-reset {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: var(--target-size);
+}
+.main[data-route="config"] .home-reset {
+  margin-top: var(--space-3);
+}
+@media (width < 900px) {
+  .main[data-route="config"]:has(.settings-layout.has-section) > .aj-head {
+    display: none;
+  }
+  .main[data-route="config"] .settings-layout .settings-back {
+    justify-self: start;
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+.main[data-route="config"] #routine-water-goal .seg { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); }
+.main[data-route="config"] #routine-water-goal .seg button { min-width: 0; padding-inline: var(--space-1); white-space: nowrap; }
+.main[data-route="config"] .appearance-settings[aria-labelledby="routine-settings-title"] > .settings-section-heading,
+.main[data-route="config"] .home-layout-settings > .settings-section-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.main[data-route="config"] .appearance-settings[aria-labelledby="routine-settings-title"] > .settings-section-heading + .settings-group,
+.main[data-route="config"] .home-layout-settings > .settings-section-heading + .settings-group { border-top: 0; margin-top: 0; padding-top: 0; }
+@media (width < 900px) {
+  .main.main[data-route="config"] .settings-layout.has-section .settings-screen-title { font-size: var(--text-4xl) !important; }
+}
+.main[data-route="config"] #routine-week-start .seg { grid-auto-flow: row; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); }
+
+/* Lixeira no celular: botões em colunas iguais e ações alinhadas à largura do cartão. */
+@media (width <= 700px) {
+  .main[data-route="config"] .settings-trash-bulk {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .main[data-route="config"] .settings-trash-bulk > .btn {
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+  }
+  .main[data-route="config"] .settings-trash-actions {
+    display: flex;
+    width: 100%;
+  }
+  .main[data-route="config"] .settings-trash-actions > .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .main[data-route="config"] .settings-trash-actions > .settings-trash-delete {
+    flex: none;
+  }
+}
+
+/* Agenda Google: botões do mesmo tamanho e agendas em colunas iguais. */
+.main[data-route="config"] .google-calendar-actions > .btn.primary {
+  width: 100%;
+  justify-content: center;
+}
+.main[data-route="config"] .google-calendar-account > .head {
+  display: grid;
+  gap: var(--space-3);
+}
+.main[data-route="config"] .google-calendar-account > .head > .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  width: 100%;
+}
+.main[data-route="config"] .google-calendar-account > .head > .row > .btn {
+  justify-content: center;
+  width: 100%;
+}
+.main[data-route="config"] .google-calendar-sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.main[data-route="config"] .google-calendar-sources > .small {
+  grid-column: 1 / -1;
+}
+.main[data-route="config"] .google-calendar-source {
+  width: 100%;
+  min-height: var(--control-md);
+}
+.main[data-route="config"] .google-calendar-source[aria-pressed="false"] > .ic {
+  color: var(--muted);
+}
+
+.aj-subhead--spaced {
+  margin-top: var(--space-4);
 }

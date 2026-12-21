@@ -10,15 +10,16 @@ const row = (task) =>
     ...task,
   }).s;
 
-// Só a prioridade alta aparece: "!" antes do nome e bolinha com anel mais grosso; sem bandeira.
+// Só a prioridade alta aparece, por escrito no apoio da linha; sem "!" nem bandeira.
 const high = row({ priority: "high" });
-assert.match(high, /class="task-prio" aria-hidden="true">!<\/span>/);
-assert.match(high, /chk p-high is-high/);
+assert.match(high, /Prioridade alta/);
+assert.doesNotMatch(high, /task-prio/);
+assert.match(high, /chk check-circle/);
 assert.doesNotMatch(high, />Alta</);
-assert.doesNotMatch(row({ priority: "low" }), /task-prio|Baixa/);
-assert.doesNotMatch(row({ priority: "high", done: true }), /task-prio/);
+assert.doesNotMatch(row({ priority: "low" }), /Prioridade|Baixa/);
+assert.doesNotMatch(row({ priority: "high", done: true }), /Prioridade/);
 
-// Etiquetas em texto discreto e subtarefas como "1 de 2" com barrinha.
+// Etiquetas e subtarefas entram no apoio em texto corrido da linha.
 const meta = row({
   tags: ["saúde"],
   subtasks: [
@@ -26,9 +27,8 @@ const meta = row({
     { id: "b", title: "b", done: false },
   ],
 });
-assert.match(meta, /meta-chip meta-tag">#saúde</);
-assert.match(meta, /1 de 2/);
-assert.match(meta, /--p:50%/);
+assert.match(meta, /#saúde/);
+assert.match(meta, /1 de 2 subtarefas/);
 
 // Tirar a data manda a tarefa para "Algum dia".
 assert.match(row({ dueDate: "2026-12-20" }), /<span>Algum dia<\/span>/);

@@ -1,8 +1,8 @@
 // "As 3 do dia": de manhã a pessoa escolhe as principais; à noite o app mostra o que ficou.
 // Guardado nas preferências da conta: { 'AAAA-MM-DD': { ids: [...], closed?: true } }, só os últimos 60 dias.
-export const DAY_FOCUS_LIMIT = 3;
+const DAY_FOCUS_LIMIT = 3;
 const KEEP_DAYS = 60;
-export const EVENING_HOUR = 18;
+const EVENING_HOUR = 18;
 
 export function normalizeDayFocus(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
@@ -24,6 +24,25 @@ export function normalizeDayFocus(value) {
 
 export function focusIds(dayFocus, day) {
   return normalizeDayFocus(dayFocus)[day]?.ids || [];
+}
+
+// Foco único do dia (protótipo "Dia em foco"): o primeiro id guardado é o foco. Os demais
+// ids antigos continuam guardados, sem uso na tela — nada é apagado.
+export function singleFocusId(dayFocus, day) {
+  return focusIds(dayFocus, day)[0] || '';
+}
+
+export function setSingleFocus(dayFocus, day, id) {
+  const all = normalizeDayFocus(dayFocus);
+  if (!id) delete all[day];
+  else all[day] = { ...(all[day] || {}), ids: [id] };
+  return { focus: normalizeDayFocus(all) };
+}
+
+export function focusTask(tasks, dayFocus, day) {
+  const id = singleFocusId(dayFocus, day);
+  if (!id) return null;
+  return (tasks || []).find((task) => task.id === id) || null;
 }
 
 // Liga ou desliga uma tarefa entre as 3 do dia. Devolve { focus, full } (full quando já há 3).

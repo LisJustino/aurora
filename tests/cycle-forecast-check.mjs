@@ -1,4 +1,4 @@
-// Ciclo (Etapa 7): previsão em faixa, padrões em frases e aviso sempre à vista.
+// Ciclo (etapa 12, refeita igual ao protótipo): previsão numa frase só, padrões em frases; o aviso sai do cartão e fica abaixo do calendário.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -54,11 +54,17 @@ test("padrões viram frases que dizem de quê", () => {
   assert.equal(patternSentence(null), "");
 });
 
-test("aviso de que não é método para evitar gravidez fica junto da previsão", () => {
+test("o cartão do ciclo não traz faixa nem aviso: previsão numa frase, aviso abaixo do calendário", () => {
   const view = readFileSync(
     new URL("../src/js/features/cycle/view.js", import.meta.url),
     "utf8",
   );
-  assert.match(view, /Não servem como método para evitar gravidez\./);
-  assert.match(view, /cycleForecastCard\(nextPeriodForecast\(st\)\)/);
+  assert.match(view, /cycleSunForecast/);
+  assert.doesNotMatch(view, /cycle-sun-forecast-note/);
+  assert.doesNotMatch(view, /CYCLE_FORECAST_NOTICE/);
+  assert.doesNotMatch(view, /Previsões são estimativas pelo seu histórico/);
+  assert.doesNotMatch(view, /Mais provável por volta do dia/);
+  assert.match(view, /cycle-calendar-disclaimer/);
+  assert.match(view, /não servem como método contraceptivo/);
+  assert.doesNotMatch(view, /cycleForecastCard/);
 });

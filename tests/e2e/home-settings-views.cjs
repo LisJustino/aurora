@@ -6,7 +6,6 @@ const blockSelectors = [
   ['today', '.home-today-block'],
   ['habits', '.home-habits-block'],
   ['summary', '.home-day-summary'],
-  ['quick', '.home-quick-card'],
 ];
 
 (async () => {
@@ -23,10 +22,10 @@ const blockSelectors = [
     await page.locator('.home-today-block').waitFor();
 
     for (const [mode, visible, expectedOrder] of [
-      ['focus', ['today', 'quick'], ['today', 'quick']],
+      ['focus', ['today'], ['today']],
       // O resumo repete os números de Hoje e só aparece quando Hoje está oculto.
       ['routine', ['today', 'habits'], ['today']],
-      ['overview', ['today', 'habits', 'quick'], ['today', 'quick']],
+      ['overview', ['today', 'habits'], ['today']],
     ]) {
       await page.locator('.header-account-trigger:visible').click();
       await page.locator('#dlg .app-menu-list a[href="/ajustes"]').click();

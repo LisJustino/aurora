@@ -20,7 +20,7 @@ export async function recordCurrentLegalConsentAudit(client) {
   ]);
 }
 
-export async function deleteAccountAfterRefusal(ctx, user) {
+async function deleteAccountAfterRefusal(ctx, user) {
   const { client, onAccountDeleted } = ctx;
   let message = '';
   for (;;) {
@@ -48,7 +48,7 @@ export async function deleteAccountAfterRefusal(ctx, user) {
   }
 }
 
-export async function requireCurrentProfile(ctx, user) {
+async function requireCurrentProfile(ctx, user) {
   const { client, allowPublicReturn, onPublicReturn } = ctx;
   if (!hasSocialIdentity(user) || hasCompleteProfile(user)) return user;
   const metadata = user.user_metadata || {};

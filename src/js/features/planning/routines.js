@@ -107,8 +107,6 @@ export function parseRoutineSteps(text) {
     .map((line) => line.slice(0, ROUTINE_LIMITS.step));
 }
 
-export const routinesForDay = (routines, weekday) => routines.filter((routine) => routine.days.includes(weekday));
-
 export function routineProgress(routine, log, day) {
   const done = new Set(log?.[day]?.[routine.id] || []);
   const count = routine.steps.filter((step) => done.has(step.id)).length;

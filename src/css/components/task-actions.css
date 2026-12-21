@@ -1,7 +1,6 @@
-/* Task entry and grouping */
 .task .ttl { font-size: var(--text-base); font-weight: var(--weight-semibold); line-height: 1.35; }
-.task .meta { margin-top: 2px; gap: var(--space-1) var(--space-3); }
-.task .tt { padding: 2px 0; }
+.task .meta { margin-top: var(--space-half); gap: var(--space-1) var(--space-3); }
+.task .tt { padding: var(--space-half) 0; }
 .grp {
   gap: var(--space-1);
   padding: var(--space-4);
@@ -19,7 +18,9 @@
   background: transparent;
 }
 .grp .list > li + li { border-top: 1px solid var(--line); }
-.grp .list > li:hover { background: var(--surface-soft); }
+@media (hover: hover) {
+  .grp .list > li:hover { background: var(--surface-soft); }
+}
 .grp .gh { margin-top: 0; }
 .card.plain > .list, .card.plain #task-results > .list {
   padding: var(--space-2) var(--space-4);
@@ -27,8 +28,6 @@
   border-radius: var(--r);
   background: var(--surface);
 }
-.task-results-groups { display: flex; flex-direction: column; gap: var(--space-4); }
-.task-sort-field { flex: 0 0 132px; }
 
 .task:has(.task-menu[open]) {
   position: relative;

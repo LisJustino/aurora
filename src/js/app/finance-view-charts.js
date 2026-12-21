@@ -1,15 +1,15 @@
 import { h } from '../utils/dom.js';
-import { icon } from '../utils/icons.js';
+
 import { brl as formatBRL } from '../utils/currency.js';
 import { addDays, dayDiff, longDate, MESES_L, pad, shortDate, today } from '../utils/dates.js';
 import { savingsRatePercent } from '../features/finance/calculations.js';
 import { brl, expenseTitle, money } from './shell.js';
 import { S, ui } from './state.js';
-import { catMeta, shiftMonth, monthStats, byCategory } from './finance-view-base.js';
+import { shiftMonth, monthStats, byCategory } from './finance-view-base.js';
 import { finMonthRange, finStartDay, thisFinMonth } from './finance-period.js';
 
 // Finanças: aba Resumo
-export function expenseTrendChart(ym, cur) {
+function expenseTrendChart(ym, cur) {
   if (ym > thisFinMonth()) {
     return h`<p class="fine finance-trend-empty">Este mês ainda é futuro; não há evolução diária real para mostrar.</p>`;
   }
@@ -116,50 +116,7 @@ export function finRitmo(ym, st, cur) {
         : ''
     }</p></section>`;
 }
-const CATEGORY_BAR_LIMIT = 5;
-export function categoryBars(items, total) {
-  const rest = items.slice(CATEGORY_BAR_LIMIT);
-  const restValue = rest.reduce((sum, [, value]) => sum + value, 0);
-  const rows = items.slice(0, CATEGORY_BAR_LIMIT).map(([name, value]) => {
-    const meta = catMeta({ type: 'out', category: name });
-    const percent = total ? Math.round((value / total) * 100) : 0;
-    return h`<li><span class="category-bar-icon" style="--category-tone:${meta.c}">${icon(meta.i, 15)}</span><span
-      class="category-bar-copy"><span class="expense-name">${expenseTitle(name)}</span><span
-      class="category-bar-track"><i
-      style="width:${percent}%;--category-tone:${meta.c}"></i></span></span><b>${money(value)}</b><small>${percent}%</small></li>`;
-  });
-  if (rest.length) {
-    const percent = total ? Math.round((restValue / total) * 100) : 0;
-    rows.push(
-      h`<li class="category-bar-others"><span class="category-bar-icon"
-        style="--category-tone:var(--muted)">${icon('pie', 15)}</span><span class="category-bar-copy"><span
-        class="expense-name">Outras categorias (${rest.length})</span><span class="category-bar-track"><i
-        style="width:${percent}%;--category-tone:var(--muted)"></i></span></span><b>${money(restValue)}</b><small>${percent}%</small></li>`,
-    );
-  }
-  return h`<ul class="category-bars">${rows}</ul>`;
-}
-export function categoryDonut(items, total) {
-  if (!total || !items.length) return '';
-  const top = items.slice(0, CATEGORY_BAR_LIMIT);
-  const restValue = items.slice(CATEGORY_BAR_LIMIT).reduce((sum, [, value]) => sum + value, 0);
-  const slices = [
-    ...top.map(([name, value]) => [value, catMeta({ type: 'out', category: name }).c]),
-    ...(restValue ? [[restValue, 'var(--muted)']] : []),
-  ];
-  let acc = 0;
-  const stops = slices.map(([value, tone]) => {
-    const start = (acc / total) * 100;
-    acc += value;
-    return `${tone} ${start.toFixed(2)}% ${((acc / total) * 100).toFixed(2)}%`;
-  });
-  const leader = top[0];
-  const leaderPercent = Math.round((leader[1] / total) * 100);
-  return h`<div class="category-donut" role="img"
-    aria-label="Maior categoria: ${expenseTitle(leader[0])}, ${leaderPercent}% das despesas do mês"><span
-    class="category-donut-ring" style="background:conic-gradient(${stops.join(',')})"></span><span
-    class="category-donut-center"><small>Despesas</small><b>${money(total)}</b></span></div>`;
-}
+
 const FLOW_CHART_MONTHS = 6;
 export function monthlyFlowChart(ym, avgOut = null) {
   const yearMode = ui.finFlowRange === 'year';

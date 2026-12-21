@@ -1,13 +1,13 @@
 // @ts-check
 
 /**
- * Integer amount of money in centavos (BRL cents). Must be a safe integer.
+ * Valor em centavos de real, sempre um inteiro seguro.
  * @typedef {number} Cents
  */
 
 /**
  * @param {Cents} cents
- * @returns {string} e.g. `R$ 1.234,56`
+ * @returns {string} por exemplo `R$ 1.234,56`
  */
 export const brl = (cents) =>
   (cents / 100).toLocaleString('pt-BR', {
@@ -16,7 +16,7 @@ export const brl = (cents) =>
   });
 
 /**
- * Masks free-form input as `1.234,56` (digits are read as cents).
+ * Aplica a máscara `1.234,56` a um texto livre (os dígitos são lidos como centavos).
  * @param {unknown} value
  * @returns {string}
  */
@@ -33,8 +33,8 @@ export function formatMoneyInput(value) {
 }
 
 /**
- * Parses `R$ 1.234,56`, `1234,5`, `1234.56`… into cents. Returns `NaN` when invalid
- * or outside the safe integer range.
+ * Converte `R$ 1.234,56`, `1234,5`, `1234.56`… em centavos. Devolve `NaN` se for inválido
+ * ou passar do inteiro seguro.
  * @param {unknown} value
  * @returns {Cents}
  */

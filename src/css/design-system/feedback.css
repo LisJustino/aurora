@@ -8,7 +8,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 3px 9px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--r-pill);
   background: var(--soft2);
@@ -124,8 +124,8 @@
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(var(--accent) var(--pull-refresh-progress, 0%), color-mix(in srgb, var(--accent) 14%, var(--surface)) 0);
-  color: var(--accent);
+  background: conic-gradient(var(--brand-sun) var(--pull-refresh-progress, 0%), var(--line) 0);
+  color: var(--ink);
   transition: transform var(--duration-fast) var(--ease-standard);
 }
 .pull-refresh-icon::before {
@@ -135,11 +135,11 @@
   background: var(--surface-strong);
   content: "";
 }
-.pull-refresh-icon svg {
+.pull-refresh-icon .ic {
   position: relative;
   z-index: 1;
-  width: 16px;
-  height: 16px;
+  font-size: var(--text-base) !important;
+  line-height: 1;
   transform: rotate(var(--pull-refresh-rotation, 0deg));
 }
 .app.is-pulling-to-refresh > .main,
@@ -159,14 +159,20 @@
   transform: translate(-50%, calc(-100% + var(--pull-refresh-offset, 0px))) scale(1);
 }
 .app.is-pull-refresh-ready .pull-refresh-indicator {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
-  background: var(--soft);
-  color: var(--accent);
+  border-color: var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+/* Um fundo só: ao puxar, o espaço que abre em cima tem a mesma cor da tela, sem faixa colorida. */
+html:has(.app.is-pulling-to-refresh, .app.is-refreshing, .app.is-pull-settling),
+html:has(.app.is-pulling-to-refresh, .app.is-refreshing, .app.is-pull-settling) body,
+.app:is(.is-pulling-to-refresh, .is-refreshing, .is-pull-settling) {
+  background: var(--bg);
 }
 .app.is-pull-refresh-ready .pull-refresh-icon {
   transform: scale(1.06);
 }
-.app.is-refreshing .pull-refresh-icon svg { animation: pull-refresh-spin .75s linear infinite; }
+.app.is-refreshing .pull-refresh-icon .ic { animation: pull-refresh-spin .75s linear infinite; }
 @keyframes pull-refresh-spin { to { transform: rotate(360deg); } }
 @media (width >= 900px) {
   .pull-refresh-indicator { display: none; }
@@ -175,12 +181,12 @@
   .pull-refresh-indicator,
   .app.is-pull-settling > .main,
   .app.is-pull-settling .pull-refresh-indicator { transition: none; }
-  .app.is-refreshing .pull-refresh-icon svg { animation: none; }
+  .app.is-refreshing .pull-refresh-icon .ic { animation: none; }
 }
 :root[data-motion="reduce"] .pull-refresh-indicator,
 :root[data-motion="reduce"] .app.is-pull-settling > .main,
 :root[data-motion="reduce"] .app.is-pull-settling .pull-refresh-indicator { transition: none; }
-:root[data-motion="reduce"] .app.is-refreshing .pull-refresh-icon svg { animation: none; }
+:root[data-motion="reduce"] .app.is-refreshing .pull-refresh-icon .ic { animation: none; }
 
 /* Estados vazios usam sempre a mesma orientação: ícone, contexto e uma única ação de continuidade. */
 .empty {
@@ -202,16 +208,16 @@
   width: 64px;
   height: 64px;
   place-items: center;
-  margin-bottom: 5px;
+  margin-bottom: var(--space-1);
   border-radius: var(--r-control);
   border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
-  background: linear-gradient(145deg, var(--soft2), color-mix(in srgb, var(--surface) 82%, var(--soft)));
+  background: var(--soft2);
   box-shadow: var(--elev-1);
 }
 .empty-copy { display: grid; justify-items: center; gap: var(--space-1); }
 .empty b { color: var(--ink); font-size: var(--text-lg); letter-spacing: -.02em; }
 .empty-copy > span { max-width: 42ch; font-size: var(--text-sm); line-height: 1.5; }
-.empty-action { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: 10px; }
+.empty-action { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 .empty-action > .btn { min-width: 188px; }
 @media (width <= 480px) {
   .empty { min-height: 160px; flex-direction: column; padding: var(--space-4); }
@@ -231,7 +237,6 @@
   border: 1px solid var(--border-card);
   border-radius: var(--r-card);
   background-color: var(--surface-strong);
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--area, var(--accent)) 4%, transparent), transparent 60%);
   box-shadow: var(--elev-1), var(--surface-highlight);
   color: var(--ink);
   text-align: left;
@@ -288,7 +293,6 @@
   border-radius: inherit;
   background: var(--progress-tone, var(--accent));
   box-shadow: inset -1px 0 0 color-mix(in srgb, white 34%, transparent);
-  transition: width var(--duration-base) var(--ease-standard);
 }
 .bar.near > span { background: var(--warn); }
 .bar.over > span { background: var(--bad); }
@@ -336,7 +340,7 @@
   max-width: calc(100vw - 32px);
   min-height: 0;
   margin: 0;
-  padding: 6px 12px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
   background: var(--surface-strong);
@@ -416,7 +420,7 @@ html.has-storage-notice { scroll-padding-bottom: calc(88px + env(safe-area-inset
   border: 1px solid color-mix(in srgb, var(--warn) 42%, var(--line));
   box-shadow: var(--shadow-sm);
 }
-.offline-banner > .ic { flex: none; margin-top: 2px; }
+.offline-banner > .ic { flex: none; margin-top: var(--space-half); }
 
 @media (width <= 700px) {
   .sync-status { align-items: flex-start; flex-wrap: wrap; }
@@ -435,3 +439,21 @@ html.has-storage-notice { scroll-padding-bottom: calc(88px + env(safe-area-inset
 @media (prefers-reduced-motion: reduce) {
   .completion-feedback { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 24%, transparent); }
 }
+
+/* Ilustração do estado vazio: as cores do desenho seguem a paleta do app, claro e escuro. */
+.empty-illustration {
+  --il-ghost: var(--surface-soft);
+  --il-panel: var(--surface);
+  --il-panel-top: var(--surface-strong);
+  --il-line: var(--line-strong, var(--line));
+  --il-surface: var(--surface-strong);
+  --il-fill: var(--soft2);
+  --il-stroke: var(--ink);
+  --il-stroke-soft: var(--muted);
+  --il-shadow-c: var(--ink);
+  --il-shadow-o: 0.12;
+  display: block;
+  width: min(200px, 64%);
+  margin-bottom: calc(-1 * var(--space-4));
+}
+.empty-illustration > svg { display: block; width: 100%; height: auto; }

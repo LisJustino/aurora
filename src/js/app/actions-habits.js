@@ -1,17 +1,22 @@
-import { addDays, isDay, pk, shortDate, today } from '../utils/dates.js';
+import { addDays, isDay, isoDay, pk, shortDate, today } from '../utils/dates.js';
+import { newId } from '../utils/ids.js';
 import {
   DEFAULT_HABIT_COLOR,
   DEFAULT_HABIT_ICON,
   HABIT_COLORS,
+  HABIT_GRID_WEEK_MAX,
+  HABIT_GRID_WEEK_MIN,
   habitEntryForDay,
   habitEntryOptions,
   habitEntryType,
   habitAmountFor,
+  habitCountStep,
+  habitIsRestDay,
+  habitIsSkipped,
   habitKind,
+  isWaterHabit,
   addHabitAmount,
   HABIT_TABS,
-  habitIsSkipped,
-  isWaterHabit,
   isWeightHabit,
   pauseAllActiveHabits,
   HABIT_PAUSE_REASONS,
@@ -20,8 +25,9 @@ import {
   resumeHabitRecord,
   SUGGESTED_HABITS,
 } from '../features/habits/model.js';
+import { habitStartedOnOrBefore } from '../features/habits/dates.js';
 import { HABIT_SLIPS_MAX, toggleHabitSlip } from '../features/habits/extras.js';
-import { parseWaterMl, waterGoalForHabit } from '../features/habits/water-goal.js';
+import { parseWaterMl, waterGoalForHabit, waterGoalReached, waterMlForDay } from '../features/habits/water-goal.js';
 import { ACTIONS, focusQuickActionsTrigger, recordWaterEntry } from './actions.js';
 import { plural } from './core.js';
 import { applyBulkHabits, askDiscardDialog, dlgOpen, requestActionConfirmation } from './dialogs.js';
@@ -42,6 +48,95 @@ import { nav, render } from './render.js';
 import { toast } from './samples-backup.js';
 import { areaOn, completionFeedback, vibrateFeedback } from './shell.js';
 import { S, ui } from './state.js';
+
+// Semana no céu: registra água num dia da semana mostrada na grade (não só hoje).
+function recordWaterEntryForDay(amount, habit, day) {
+  const target = waterGoalForHabit(habit, S.settings.prefs.waterGoalMl);
+  const total = waterMlForDay(S.water, day) + amount;
+  const completing = Boolean(
+    habit &&
+    waterGoalReached(total, target) &&
+    habit.days.includes(pk(day).getDay()) &&
+    !habitIsSkipped(habit, day, day) &&
+    !habit.completions.includes(day),
+  );
+  const slices = ['water', ...(completing ? ['habits'] : [])];
+  const snapshot = snapshotSlices(slices);
+  const at = pk(day);
+  at.setHours(12, 0, 0, 0);
+  const entryId = newId();
+  S.water.push({ id: entryId, ml: amount, at: at.toISOString() });
+  if (completing) habit.completions.push(day);
+  if (!saveSlicesWithRollback(slices, snapshot, false, 'o registro de água')) return false;
+  render();
+  vibrateFeedback(completing ? 'success' : 'light');
+  toast(
+    completing
+      ? `Meta diária atingida! ${amount.toLocaleString('pt-BR')} mL registrados.`
+      : `${amount.toLocaleString('pt-BR')} mL registrados.`,
+    'success',
+    () => {
+      const undoSnapshot = snapshotSlices(slices);
+      S.water = S.water.filter((entry) => entry.id !== entryId);
+      if (completing) habit.completions = habit.completions.filter((item) => item !== day);
+      if (saveSlicesWithRollback(slices, undoSnapshot, false, 'o registro de água')) render();
+    },
+  );
+  return true;
+}
+
+// Semana no céu: tira o último registro de água de um dia (modo Corrigir da grade).
+function removeLastWaterEntryForDay(day, habit) {
+  const entries = S.water
+    .filter(
+      (entry) => typeof entry?.at === 'string' && Number.isFinite(Date.parse(entry.at)) && isoDay(entry.at) === day,
+    )
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const last = entries.at(-1);
+  if (!last) return false;
+  const target = waterGoalForHabit(habit, S.settings.prefs.waterGoalMl);
+  const totalAfter = waterMlForDay(S.water, day) - Math.round(last.ml);
+  const uncompleting = Boolean(habit && habit.completions.includes(day) && !waterGoalReached(totalAfter, target));
+  const slices = ['water', ...(uncompleting ? ['habits'] : [])];
+  const snapshot = snapshotSlices(slices);
+  S.water = S.water.filter((entry) => entry.id !== last.id);
+  if (uncompleting) habit.completions = habit.completions.filter((completed) => completed !== day);
+  if (!saveSlicesWithRollback(slices, snapshot, false, 'a remoção do registro de água')) return false;
+  render();
+  toast(`${Math.round(last.ml).toLocaleString('pt-BR')} mL removidos do dia.`, 'success');
+  return true;
+}
+
+function toggleSkippedDay(habit, day, skippedMessage, { quiet = false } = {}) {
+  const skipped = new Set(habit.skipped || []);
+  const undoSkip = skipped.has(day);
+  if (undoSkip) skipped.delete(day);
+  else {
+    if (skipped.size >= 10000) {
+      toast('O histórico de dias pulados chegou ao limite de 10.000 registros.', 'warning');
+      return false;
+    }
+    skipped.add(day);
+  }
+  const snapshot = snapshotSlices(['habits']);
+  habit.skipped = [...skipped].sort();
+  if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a alteração do dia pulado')) return false;
+  if (quiet) return true;
+  toast(
+    undoSkip ? 'Pulo removido.' : skippedMessage,
+    undoSkip ? 'success' : 'action',
+    undoSkip
+      ? null
+      : () => {
+          const currentHabit = S.habits.find((item) => item.id === habit.id);
+          if (!currentHabit || !(currentHabit.skipped || []).includes(day)) return;
+          const undoSnapshot = snapshotSlices(['habits']);
+          currentHabit.skipped = currentHabit.skipped.filter((skippedDay) => skippedDay !== day);
+          saveSlicesWithRollback(['habits'], undoSnapshot, true, 'a marcação do dia pulado');
+        },
+  );
+  return true;
+}
 
 export const HABIT_ACTIONS = {
   'quick-action-water': (el) => {
@@ -233,7 +328,7 @@ export const HABIT_ACTIONS = {
     }
     if (completing) {
       vibrateFeedback(ui.habitCelebrationDay === day ? 'success' : 'light');
-      completionFeedback(`[data-habit-id="${habit.id}"] .habit-circle`);
+      completionFeedback(`[data-habit-id="${habit.id}"] .habit-mark`);
       toast('Hábito marcado como concluído.', 'action', () => {
         const currentHabit = S.habits.find((item) => item.id === habit.id);
         if (!currentHabit || !currentHabit.completions.includes(day)) return;
@@ -254,30 +349,7 @@ export const HABIT_ACTIONS = {
       habit.completions.includes(day)
     )
       return;
-    const skipped = new Set(habit.skipped || []);
-    const undoSkip = skipped.has(day);
-    if (undoSkip) skipped.delete(day);
-    else {
-      if (skipped.size >= 10000)
-        return toast('O histórico de dias pulados chegou ao limite de 10.000 registros.', 'warning');
-      skipped.add(day);
-    }
-    const snapshot = snapshotSlices(['habits']);
-    habit.skipped = [...skipped].sort();
-    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a alteração do dia pulado')) return;
-    toast(
-      undoSkip ? 'Pulo removido.' : 'Hoje foi marcado como dia pulado.',
-      undoSkip ? 'success' : 'action',
-      undoSkip
-        ? null
-        : () => {
-            const currentHabit = S.habits.find((item) => item.id === habit.id);
-            if (!currentHabit || !(currentHabit.skipped || []).includes(day)) return;
-            const undoSnapshot = snapshotSlices(['habits']);
-            currentHabit.skipped = currentHabit.skipped.filter((skippedDay) => skippedDay !== day);
-            saveSlicesWithRollback(['habits'], undoSnapshot, true, 'a marcação do dia pulado');
-          },
-    );
+    toggleSkippedDay(habit, day, 'Hoje foi marcado como dia pulado.');
   },
   'habit-day': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
@@ -312,22 +384,185 @@ export const HABIT_ACTIONS = {
   'habit-tab': (el) => {
     if (!HABIT_TABS.some(([key]) => key === el.dataset.t)) return;
     ui.habitTab = el.dataset.t;
-    ui.habitReordering = false;
     render();
+    // O botão de sugestões fica no fim da lista: sem voltar ao topo, as ideias abririam pela metade.
+    if (ui.habitTab === 'explorar') window.scrollTo(0, 0);
     requestAnimationFrame(() => {
       const selected = document.querySelector(`.habit-tab[data-t="${ui.habitTab}"]`);
       selected?.focus({ preventScroll: true });
       selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
   },
-  'habit-reorder-toggle': () => {
-    ui.habitReordering = !ui.habitReordering;
+  // Semana no céu: modo de toque da grade (Marcar / "Hoje não" / Corrigir).
+  'habit-grid-mode': (el) => {
+    const mode = el.dataset.m;
+    if (!['mark', 'skip', 'correct'].includes(mode)) return;
+    ui.habitGridMode = mode;
     render();
-    requestAnimationFrame(() => {
-      document.querySelector('[data-action="habit-reorder-toggle"]')?.focus({ preventScroll: true });
-    });
+  },
+  // Semana no céu: anda pelas semanas (−3 a +1).
+  'habit-week-nav': (el) => {
+    const current = Number.isInteger(ui.habitWeekOffset) ? ui.habitWeekOffset : 0;
+    const next = Math.min(
+      HABIT_GRID_WEEK_MAX,
+      Math.max(HABIT_GRID_WEEK_MIN, current + (Number(el.dataset.n) < 0 ? -1 : 1)),
+    );
+    if (next === current) return;
+    ui.habitWeekOffset = next;
+    render();
+    requestAnimationFrame(() =>
+      document.querySelector(`.habit-grid-nav[data-n="${el.dataset.n}"]`)?.focus({ preventScroll: true }),
+    );
+  },
+  // Semana no céu: a meta semanal cicla 3–7 (limitada aos dias do hábito).
+  'habit-meta-cycle': (el) => {
+    const habit = S.habits.find((item) => item.id === el.dataset.id);
+    if (!habit || (habit.status || 'active') !== 'active') return;
+    const max = Math.min(7, habit.days.length);
+    if (max < 3) return;
+    const current = Number.isInteger(habit.weeklyGoal) ? habit.weeklyGoal : 0;
+    const next = current >= max ? 3 : Math.max(3, current + 1);
+    const snapshot = snapshotSlices(['habits']);
+    habit.weeklyGoal = next;
+    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a meta semanal do hábito')) return;
+    toast(`Meta semanal de ${habit.name}: ${next}× por semana.`, 'success');
   },
   'body-weight-open': () => dlgOpen('body-weight', {}),
+  // Semana no céu: tocar numa célula da grade — o comportamento depende do modo de toque.
+  'habit-grid-cell': (el) => {
+    const habit = S.habits.find((item) => item.id === el.dataset.id);
+    const day = el.dataset.d;
+    if (!habit || (habit.status || 'active') !== 'active' || !isDay(day)) return;
+    if (!habitStartedOnOrBefore(habit, day) || !habit.days.includes(pk(day).getDay())) return;
+    const mode = ui.habitGridMode === 'skip' || ui.habitGridMode === 'correct' ? ui.habitGridMode : 'mark';
+    const future = day > today();
+    if (habitIsRestDay(habit, day)) return;
+    if (mode === 'skip') {
+      if (habitCompletedFor(habit, day)) return;
+      toggleSkippedDay(habit, day, `${shortDate(day)} marcado como dia pulado.`);
+      return;
+    }
+    if (future) return;
+    if (mode === 'correct') {
+      if (isWaterHabit(habit)) {
+        removeLastWaterEntryForDay(day, habit);
+        return;
+      }
+      if (habitKind(habit) === 'count') {
+        if (habitAmountFor(habit, day) <= 0) return;
+        const snapshot = snapshotSlices(['habits']);
+        addHabitAmount(habit, day, -habitCountStep(habit));
+        if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a correção da quantidade')) return;
+        toast('Quantidade corrigida.', 'success');
+        return;
+      }
+      if (habitKind(habit) === 'avoid') {
+        if (!(habit.slips || []).includes(day)) return;
+        const snapshot = snapshotSlices(['habits']);
+        toggleHabitSlip(habit, day);
+        saveSlicesWithRollback(['habits'], snapshot, true, 'a recaída');
+        toast('Recaída removida.', 'success');
+        return;
+      }
+      if (isWeightHabit(habit)) return;
+      if (!habit.completions.includes(day)) return;
+      const snapshot = snapshotSlices(['habits']);
+      habit.completions = habit.completions.filter((item) => item !== day);
+      saveSlicesWithRollback(['habits'], snapshot, true, 'a marcação do hábito');
+      return;
+    }
+    if (isWeightHabit(habit)) {
+      if (day === today()) dlgOpen('body-weight', {});
+      return;
+    }
+    if (isWaterHabit(habit)) {
+      recordWaterEntryForDay(250, habit, day);
+      return;
+    }
+    if (habitKind(habit) === 'count') {
+      const snapshot = snapshotSlices(['habits']);
+      const wasDone = habit.completions.includes(day);
+      if (!addHabitAmount(habit, day, habitCountStep(habit))) return;
+      if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a quantidade do hábito')) return;
+      vibrateFeedback('light');
+      if (!wasDone && habit.completions.includes(day)) {
+        completionFeedback(`[data-habit-id="${habit.id}"] .habit-grid-cell[data-d="${day}"]`);
+        toast('Meta do dia atingida', 'success');
+      }
+      return;
+    }
+    if (habitKind(habit) === 'avoid') {
+      const snapshot = snapshotSlices(['habits']);
+      const had = (habit.slips || []).includes(day);
+      if (!had && (habit.slips || []).length >= HABIT_SLIPS_MAX)
+        return toast('O histórico de recaídas chegou ao limite.', 'warning');
+      toggleHabitSlip(habit, day);
+      if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a recaída')) return;
+      toast(
+        had ? 'Recaída removida.' : 'Recaída anotada. A contagem recomeça hoje, e o histórico continua.',
+        had ? 'success' : 'info',
+      );
+      return;
+    }
+    const had = habit.completions.includes(day);
+    const hadSkip = (habit.skipped || []).includes(day);
+    const snapshot = snapshotSlices(['habits']);
+    habit.completions = had ? habit.completions.filter((item) => item !== day) : [...habit.completions, day].sort();
+    if (hadSkip && !had) habit.skipped = habit.skipped.filter((item) => item !== day);
+    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a marcação do hábito')) return;
+    if (!had) {
+      vibrateFeedback('light');
+      completionFeedback(`.habit-grid-cell[data-id="${habit.id}"][data-d="${day}"]`);
+    }
+    toast(
+      had ? `Marcação de ${shortDate(day)} removida.` : `${habit.name} marcado · ${shortDate(day)}`,
+      'action',
+      () => {
+        const currentHabit = S.habits.find((item) => item.id === habit.id);
+        if (!currentHabit) return;
+        currentHabit.completions = had
+          ? [...currentHabit.completions, day].sort()
+          : currentHabit.completions.filter((item) => item !== day);
+        if (hadSkip) currentHabit.skipped = [...new Set([...(currentHabit.skipped || []), day])].sort();
+        commit('habits');
+      },
+    );
+  },
+  // Empilhar hábitos: marcar o próximo da pilha (ou abrir o registro dele).
+  'habit-stack-mark': (el) => {
+    const habit = S.habits.find((item) => item.id === el.dataset.id);
+    const day = today();
+    if (!habit || (habit.status || 'active') !== 'active' || !habit.days.includes(pk(day).getDay())) return;
+    if (habitCompletedFor(habit, day) || habitIsSkipped(habit, day, day)) return;
+    ui.habitStackDismissed = { ...(ui.habitStackDismissed || {}), [habit.id]: day };
+    if (isWaterHabit(habit)) {
+      recordWaterEntry(250, habit);
+      return;
+    }
+    if (habitKind(habit) === 'count') {
+      const snapshot = snapshotSlices(['habits']);
+      const wasDone = habit.completions.includes(day);
+      if (!addHabitAmount(habit, day, habitCountStep(habit))) return;
+      if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a quantidade do hábito')) return;
+      if (!wasDone && habit.completions.includes(day)) toast('Meta do dia atingida', 'success');
+      else render();
+      return;
+    }
+    if (habitEntryType(habit) !== 'check') {
+      ACTIONS['habit-check']?.(el);
+      return;
+    }
+    const snapshot = snapshotSlices(['habits']);
+    habit.completions = [...habit.completions, day].sort();
+    if (!saveSlicesWithRollback(['habits'], snapshot, true, 'a marcação do hábito')) return;
+    vibrateFeedback('light');
+    toast('Hábito marcado como concluído.', 'success');
+  },
+  // Empilhar hábitos: deixar a sugestão para depois (some só hoje).
+  'habit-stack-later': (el) => {
+    ui.habitStackDismissed = { ...(ui.habitStackDismissed || {}), [el.dataset.id]: today() };
+    render();
+  },
   'habit-detail-open': (el) => {
     if (!S.habits.some((habit) => habit.id === el.dataset.id)) return;
     dlgOpen('habit-detail', { id: el.dataset.id });
@@ -336,8 +571,7 @@ export const HABIT_ACTIONS = {
     if (!S.habits.some((habit) => habit.id === el.dataset.id)) return;
     if (ui.dlg?.type === 'habit-detail') ui.dlg = null;
     ui.habitHistoryId = el.dataset.id;
-    ui.habitTab = 'historico';
-    ui.habitReordering = false;
+    ui.habitTab = 'constancia';
     render();
     requestAnimationFrame(() => {
       const section = document.getElementById('habit-history-title');
@@ -406,19 +640,24 @@ export const HABIT_ACTIONS = {
         ?.focus({ preventScroll: true }),
     );
   },
-  'habit-move': (el) => {
-    const dir = Number(el.dataset.dir) === -1 ? -1 : 1;
-    const order = S.habits.filter((item) => item.status !== 'archived');
+  // "Registrar outro dia": pula (ou desfaz o pulo de) um hábito no dia escolhido, não só hoje.
+  'habit-other-skip': (el) => {
     const habit = S.habits.find((item) => item.id === el.dataset.id);
-    const at = order.indexOf(habit);
-    const other = order[at + dir];
-    if (!habit || !other) return;
-    const i = S.habits.indexOf(habit),
-      j = S.habits.indexOf(other);
-    [S.habits[i], S.habits[j]] = [S.habits[j], S.habits[i]];
-    commit('habits');
+    const day = el.dataset.d;
+    if (
+      !habit ||
+      (habit.status || 'active') !== 'active' ||
+      !isDay(day) ||
+      day > today() ||
+      !habit.days.includes(pk(day).getDay()) ||
+      habit.completions.includes(day)
+    )
+      return;
+    if (!toggleSkippedDay(habit, day, '', { quiet: true })) return;
     requestAnimationFrame(() =>
-      document.querySelector(`[data-action="habit-move"][data-id="${habit.id}"][data-dir="${dir}"]`)?.focus(),
+      document
+        .querySelector(`.habit-other-skip[data-id="${habit.id}"][data-d="${day}"]`)
+        ?.focus({ preventScroll: true }),
     );
   },
   'habit-new': () =>

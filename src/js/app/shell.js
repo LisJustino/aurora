@@ -1,47 +1,57 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { brandMarkSvg } from '../utils/brand-mark.js';
+import { brandArcSvg } from '../utils/brand-mark.js';
 import { brl as formatBRL } from '../utils/currency.js';
 import { MESES_L, addDays, fullDayLabel, today } from '../utils/dates.js';
+import { clockLabel } from '../utils/sky.js';
 import { reviewHighlights } from '../features/planning/review-highlights.js';
 import { renderWeekSuns, weekRangeLabel, weekStripDays } from '../features/planning/week-strip.js';
 import { emptyState } from '../utils/empty-state.js';
 import { lockPageScroll } from '../utils/scroll-lock.js';
 import { routePathFor } from '../core/router.js';
 import { renderFeedbackPrompt } from '../features/feedback/prompt.js';
+import { shouldShowReleaseNotes } from '../features/release-notes.js';
 import { renderLegalDialog } from '../features/footer/view.js';
 import { CONTACT_EMAIL } from '../features/footer/suggestions.js';
 import { normalizeProfileAppearance, timeBasedGreeting } from '../features/profile/model.js';
 import { hiddenMenuIdsFor, isAreaAvailable, isAreaOn } from '../features/cycle/access.js';
 import { habitIsSkipped, isWaterHabit } from '../features/habits/model.js';
 import { waterGoalForHabit, waterGoalReached, waterMlForDay } from '../features/habits/water-goal.js';
-import { PALETTES } from '../features/appearance/palettes.js';
+import { PALETTES, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from '../features/appearance/palettes.js';
 import { MENU_ITEMS, normalizeVisibleMenuItems, orderMenuItems } from '../features/navigation/menu.js';
 import { weekDays, weeklyReview } from '../features/planning/week.js';
 import { monthBudgetProgress, weekSpending } from '../features/planning/week-finance.js';
 import { renderWeeklyReviewView } from '../features/planning/review-view.js';
 import { triggerHapticFeedback } from '../services/native-experience.js';
-import { formatClock, pomodoroLeft, pomodoroModes } from '../features/pomodoro/timer.js';
 
 import { closeBtn, dlgClose, dlgOpen, releaseDialogScroll, setReleaseDialogScroll } from './dialogs.js';
 import { upcomingDueItems } from './finance-view.js';
 import { habitCompletedFor } from './home.js';
 import { Persist } from './persistence.js';
-import { headerThemeBtn, modeBtn, taskRow } from './render.js';
+import { taskRow } from './render.js';
 import { toast } from './samples-backup.js';
-import { accountSession, plannedTasks, S, syncState, ui, updateSettingsDraft, weekStartDay } from './state.js';
+import {
+  accountSession,
+  plannedTasks,
+  S,
+  settingsView,
+  syncState,
+  ui,
+  updateSettingsDraft,
+  weekStartDay,
+} from './state.js';
 import { finStartDay, thisFinMonth } from './finance-period.js';
 
 /* Ícones: src/js/utils/icons.js */
-export const brandIcon = (size = 40) => raw(brandMarkSvg({ size }));
+export const brandIcon = (size = 40) => raw(brandArcSvg({ size }));
 
 // Casca, roteamento e componentes comuns
 const ROUTE_TITLES = {
-  inicio: 'Início',
+  inicio: 'Hoje',
   planejar: 'Planejar',
   financas: 'Finanças',
-  ciclo: 'Ciclo',
-  habitos: 'Hábitos',
+  ciclo: 'Cuidados',
+  habitos: 'Cuidados',
   config: 'Ajustes',
 };
 export const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -49,16 +59,18 @@ export const brl = (cents) => (ui.route === 'financas' && ui.financeValuesHidden
 export const money = (cents) =>
   ui.route === 'financas' && ui.financeValuesHidden
     ? h`<span class="money" aria-label="Valor oculto">••••</span>`
-    : h`<span class="money">${formatBRL(cents)}</span>`;
+    : h`<span class="money" data-cents="${cents}">${formatBRL(cents)}</span>`;
 export const expenseTitle = (name) =>
   String(name ?? '').replace(/^(\s*\p{L})/u, (first) => first.toLocaleUpperCase('pt-BR'));
 export const tabLabel = (label) => h`<span class="tab-label-group"><span class="tab-label">${label}</span></span>`;
-const brandLink = h`<a class="brand" href="/inicio" aria-label="aurora., início">${brandIcon(36)}<span
-  class="wordmark">aurora<i>.</i></span></a>`;
+const brandLink = h`<a class="brand" href="/inicio" aria-label="aurora, início">${brandIcon(36)}<span
+  class="wordmark">aurora</span></a>`;
 
 export function updateDocumentTitle() {
-  const title = ui.demo ? 'Demonstração' : ROUTE_TITLES[ui.route] || 'aurora.';
-  document.title = `${title} | aurora.`;
+  const title = ui.demo ? 'Demonstração' : ROUTE_TITLES[ui.route] || 'aurora';
+  document.title = `${title} | aurora`;
+  const contentTitle = document.querySelector('.content-head-title');
+  if (contentTitle) contentTitle.textContent = ui.demo ? 'Demonstração' : ROUTE_TITLES[ui.route] || 'aurora';
 }
 export function acquireActiveScrollLocks() {
   if (ui.dlg && !releaseDialogScroll) setReleaseDialogScroll(lockPageScroll());
@@ -124,7 +136,20 @@ export function shell(body) {
     hiddenMenuIds(),
   );
   const hasActiveArea = Object.values(menuAreas).some(Boolean);
-  const isCurrent = (id) => id === ui.route;
+  // Direção A: quatro abas (Hoje, Planejar, Finanças, Cuidados). Hábitos e Bem-estar viram "Cuidados",
+  // que abre em Hábitos (ou no Bem-estar, para quem não usa Hábitos).
+  const voceRoutes = new Set(['habitos', 'ciclo']);
+  const voceItem = menuItems.find(({ id }) => voceRoutes.has(id));
+  const menuItems4 = menuItems
+    .filter(({ id }) => !voceRoutes.has(id) || id === voceItem?.id)
+    .map((item) => {
+      if (item.id === 'inicio') return { ...item, label: 'Hoje', icon: 'sun' };
+      if (item.id === 'financas') return { ...item, label: 'Finanças', icon: 'wallet' };
+      if (voceRoutes.has(item.id)) return { ...item, label: 'Cuidados', icon: 'heart', voce: true };
+      return item.id === 'planejar' ? { ...item, icon: 'calendar' } : item;
+    });
+  menuItems.splice(0, menuItems.length, ...menuItems4);
+  const isCurrent = (id) => id === ui.route || (voceRoutes.has(id) && voceRoutes.has(ui.route));
   const feedbackPrompt = ui.feedbackPromptVisible ? renderFeedbackPrompt() : '';
   // No celular a barra comporta as 5 áreas visíveis (o "+" de criar e o perfil ficam no topo). O "Mais" só aparece se um dia houver mais de 5.
   const MOBILE_NAV_PRIMARY = 5;
@@ -132,28 +157,39 @@ export function shell(body) {
   const navLink = ({ id, label, icon: iconName, area }, index) =>
     h`<a class="nav-item" href="/${id}" title="${label}"
       data-route="${id}" ${index >= MOBILE_NAV_PRIMARY ? raw('data-overflow="true"') : ''} ${isCurrent(id) ? raw('aria-current="page"') : ''}><span
-      class="ni">${icon(iconName, area ? 20 : 22)}${
+      class="ni">${icon(iconName, 18)}${
         id === 'planejar' && overdue
           ? h`<span class="dot"
       aria-label="${overdue} ${overdue === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'}"></span>`
           : ''
       }</span>${tabLabel(label)}</a>`;
-  // O "+" flutua acima da barra de abas (no computador, fica no topo do menu lateral) e abre só o campo de escrever.
+  // O "+" acompanha a tela, como no protótipo: o rótulo muda por área e sub-aba (Capturar, Tarefa, Lançar…).
+  const addContext = (() => {
+    if (ui.route === 'planejar') {
+      if (ui.planView === 'listas') return ['Nova lista', 'Adicionar: nova lista'];
+      if (ui.planView === 'anual') return ['Nova meta', 'Adicionar: meta do plano anual'];
+      if (ui.planView === 'algum-dia') return ['Nova ideia', 'Adicionar: nova ideia'];
+      if (ui.planView === 'rotinas') return ['Nova rotina', 'Adicionar: nova rotina recorrente'];
+      return ['Nova tarefa', 'Adicionar: nova tarefa'];
+    }
+    if (ui.route === 'financas') {
+      if (ui.finTab === 'contas') return ['Nova conta', 'Adicionar: nova conta ou cartão'];
+      if (ui.finTab === 'metas') return ['Nova meta', 'Adicionar: nova meta'];
+      return ['Novo lançamento', 'Adicionar: novo lançamento'];
+    }
+    if (ui.route === 'habitos') return ['Novo hábito', 'Adicionar: novo hábito'];
+    if (ui.route === 'ciclo')
+      return ui.bemTab === 'ciclo'
+        ? ['Registrar hoje', 'Adicionar: registrar como estou']
+        : ['Nova nota', 'Adicionar: nova nota no Diário'];
+    return ['Adicionar', 'Capturar algo rápido'];
+  })();
   const captureButton = h`<button type="button" class="capture-fab" data-action="capture-open"
-    aria-label="Adicionar tarefa, gasto ou água" title="Adicionar">${icon('plus', 26)}<span
-    class="capture-fab-label">Adicionar</span></button>`;
-  // A lupa fica no topo de todas as telas.
+    aria-label="${addContext[1]}" title="${addContext[0]}"><span
+    class="capture-fab-ic" aria-hidden="true">${icon('plus', 16)}</span><span
+    class="capture-fab-label">${addContext[0]}</span></button>`;
   const headerSearch = h`<button type="button" class="iconbtn header-search" data-action="search-open"
     aria-label="Buscar no Aurora" title="Buscar (Ctrl+K)">${icon('search', 20)}</button>`;
-  // Pomodoro minimizado: um selo com o tempo no topo; tocar volta para a tela cheia.
-  const pomodoroPill =
-    ui.pomodoro && ui.dlg?.type !== 'pomodoro'
-      ? h`<button type="button" id="pomodoro-pill" class="pomodoro-pill" data-action="pomodoro-expand"
-        data-mode="${ui.pomodoro.mode}" aria-label="Voltar ao Pomodoro: ${pomodoroModes(ui.pomodoro.settings)[ui.pomodoro.mode].label}${
-          ui.pomodoro.ended ? ', rodada acabou' : ui.pomodoro.running ? '' : ', pausado'
-        }">${icon(ui.pomodoro.running ? 'clock' : ui.pomodoro.ended ? 'bell' : 'pause', 16)}<span
-        id="pomodoro-pill-clock">${formatClock(pomodoroLeft(ui.pomodoro))}</span></button>`
-      : '';
   const hasOverflow = overflowItems.length > 0;
   const overflowCurrent = overflowItems.some(({ id }) => isCurrent(id));
   const accountAppearance = normalizeProfileAppearance(S.settings.prefs.profileAppearance);
@@ -184,9 +220,8 @@ export function shell(body) {
       )}</div>`
         : ''
     }
-    <button class="profile-menu-item" type="button" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
     <a class="profile-menu-item profile-menu-account-item"
-      href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
+      href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Meu perfil</span></a>
     ${
       accountSession?.user && !ui.preview
         ? h`<button
@@ -197,11 +232,6 @@ export function shell(body) {
   </div>`;
   const headerAccountMenu = accountMenuControl();
   const navLinks = menuItems.map(navLink);
-  // No computador o menu lateral pode ficar só com os ícones. A escolha vale até fechar a página (nada guardado).
-  const navCollapseToggle = h`<button type="button" class="iconbtn nav-collapse-toggle" data-action="nav-collapse"
-    aria-controls="primary-navigation" aria-expanded="${String(!ui.navCollapsed)}"
-    aria-label="${ui.navCollapsed ? 'Abrir o menu' : 'Recolher o menu'}"
-    title="${ui.navCollapsed ? 'Abrir o menu' : 'Recolher o menu'}">${icon(ui.navCollapsed ? 'chevRight' : 'chevLeft', 18)}</button>`;
   const navItems = h`${navLinks}${profileMenu}${
     !hasActiveArea
       ? h`<a class="nav-enable-areas"
@@ -214,10 +244,16 @@ export function shell(body) {
     <div class="pull-refresh-indicator" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true"><span
       class="pull-refresh-icon" aria-hidden="true">${icon('refresh', 20)}</span><span
       class="pull-refresh-label"></span></div>
-    <header class="topbar">${brandLink}${navCollapseToggle}<nav class="nav" id="primary-navigation"
+    <header class="topbar">${brandLink}${captureButton}<nav class="nav" id="primary-navigation"
       aria-label="Principal">${navItems}</nav>${profileMenuPanel}<div
-      class="header-actions">${pomodoroPill}${headerSearch}${modeBtn('iconbtn theme-trigger')}${headerProfileMenu}${headerAccountMenu}</div></header>
-    ${captureButton}
+      class="header-actions">${headerSearch}${
+        // Sem sino nem ponto vermelho (pareciam notificação, e o aurora não tem notificações): o atalho
+        // "Novidades" só aparece quando há novidade não vista; fora isso, elas ficam em Ajustes.
+        shouldShowReleaseNotes(S.settings)
+          ? h`<button type="button" class="header-news" data-action="release-notes-open">Novidades</button>`
+          : ''
+      }${lookMenuControl()}${headerProfileMenu}${headerAccountMenu}</div></header>
+    <div class="content-head"><span class="content-head-title">${ui.demo ? 'Demonstração' : ROUTE_TITLES[ui.route] || 'aurora'}</span></div>
     <main class="main" id="main" data-route="${ui.route}" tabindex="-1">
       ${
         ui.demo
@@ -392,7 +428,7 @@ export function registerAppMenuSheet() {
         if (ui.dlg?.type === 'app-menu') dlgClose();
         return;
       }
-      const trigger = event.target.closest('.header-account-trigger, .nav .profile-menu-trigger');
+      const trigger = event.target.closest('.nav .profile-menu-trigger');
       if (!trigger) return;
       event.preventDefault();
       trigger.closest('details')?.removeAttribute('open');
@@ -406,16 +442,15 @@ export function registerAppMenuSheet() {
 // no computador, no menu lateral.
 export function accountMenuControl(className = '') {
   const accountAppearance = normalizeProfileAppearance(S.settings.prefs.profileAppearance);
-  // No topo das telas do celular, o botão de claro e escuro fica ao lado do avatar.
+  // No topo das telas do celular, o "Aa" (tema e acessibilidade) fica ao lado do avatar.
   if (className === 'home-account-menu')
-    return h`<div class="home-account-menu">${headerThemeBtn()}${accountMenuControl('head-account-control')}</div>`;
+    return h`<div class="home-account-menu">${lookMenuControl()}${accountMenuControl('head-account-control')}</div>`;
   return h`<details class="header-account-control${className ? ` ${className}` : ''}">
     <summary class="iconbtn header-account-trigger" aria-label="Perfil e conta"
       title="Perfil e conta">${profileAvatarMarkup(accountAppearance, 'profile-menu-avatar', 20)}</summary>
     <div class="header-account-panel" role="group" aria-label="Perfil e conta">
-      <button class="profile-menu-item" type="button" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
       <a class="profile-menu-item"
-        href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Perfil e ajustes</span></a>
+        href="${routePathFor('config')}">${profileAvatarMarkup(accountAppearance, 'profile-menu-item-avatar', 18)}<span>Meu perfil</span></a>
       ${
         accountSession?.user && !ui.preview
           ? h`<button class="profile-menu-item profile-menu-signout" type="button"
@@ -426,39 +461,73 @@ export function accountMenuControl(className = '') {
   </details>`;
 }
 
+// "Aa" do topo: tema, tamanho do texto e acessibilidade num painel só. Usa as mesmas ações de
+// Ajustes → Aparência, que salvam sozinhas. O estado aberto fica em ui.lookMenuOpen para o
+// painel não fechar quando a tela é redesenhada depois de um toque.
+const LOOK_MODES = [
+  ['light', 'Claro', 'sun'],
+  ['dark', 'Escuro', 'moon'],
+  ['auto', 'Auto', 'monitor'],
+];
+export function lookMenuControl() {
+  const look = settingsView().look;
+  const scale = look.textScale || 1;
+  const toggle = (action, label, pressed) => h`<button type="button" class="look-menu-toggle"
+      data-action="${action}" role="switch" aria-checked="${String(Boolean(pressed))}"><span>${label}</span><span
+      class="look-menu-switch" aria-hidden="true"></span></button>`;
+  // Computador: tema num botão só dele (Claro, Escuro, Auto) e acessibilidade em outro.
+  const current = Math.max(
+    0,
+    LOOK_MODES.findIndex(([value]) => value === look.mode),
+  );
+  const [nextMode, nextLabel] = LOOK_MODES[(current + 1) % LOOK_MODES.length];
+  return h`<button type="button" id="header-theme" class="iconbtn header-theme" data-action="accessibility-mode"
+    data-v="${nextMode}" aria-label="Tema: ${LOOK_MODES[current][1]}. Mudar para ${nextLabel}"
+    title="Tema: ${LOOK_MODES[current][1]}">${icon(LOOK_MODES[current][2], 20)}</button><details class="look-menu-control"${ui.lookMenuOpen ? raw(' open') : ''}>
+    <summary class="iconbtn look-menu-trigger" aria-label="Tema e acessibilidade"
+      title="Acessibilidade e tema"><span class="look-trigger-mobile">${icon(LOOK_MODES[current][2], 20)}</span><span
+      class="look-trigger-desktop">${icon('accessibility', 20)}</span></summary>
+    <div class="look-menu-panel" role="group" aria-label="Tema e acessibilidade">
+      <p class="look-menu-label" id="look-menu-theme">Tema</p>
+      <div class="seg look-menu-modes" role="group" aria-labelledby="look-menu-theme">${LOOK_MODES.map(
+        ([value, text, ic]) => h`<button type="button" aria-pressed="${String(look.mode === value)}"
+          data-action="accessibility-mode" data-v="${value}">${icon(ic, 15)}<span>${text}</span></button>`,
+      )}</div>
+      <div class="look-menu-row"><span>Tamanho do texto</span><span class="look-menu-steps"><button type="button"
+        class="iconbtn" data-action="look-text-step" data-n="-1" aria-label="Diminuir o texto"
+        ${scale <= TEXT_SCALE_MIN ? raw('disabled') : ''}>A−</button><button type="button" class="iconbtn"
+        data-action="look-text-step" data-n="1" aria-label="Aumentar o texto"
+        ${scale >= TEXT_SCALE_MAX ? raw('disabled') : ''}>A+</button></span></div>
+      ${toggle('accessibility-motion', 'Reduzir movimento', look.reduceMotion)}
+      ${toggle('accessibility-contrast', 'Mais contraste', look.contrast)}
+      <a class="look-menu-more" href="${routePathFor('config?section=personalization')}"
+        data-action="look-menu-close">Mais em Ajustes<span aria-hidden="true">›</span></a>
+    </div>
+  </details>`;
+}
+
 export function profileGreeting() {
   return timeBasedGreeting();
 }
 export function profileAvatarMarkup(appearance, className = 'profile-greeting-avatar', iconSize = 22) {
   const profileAppearance = normalizeProfileAppearance(appearance);
   const color = PALETTES[profileAppearance.avatarColor]?.[1] || PALETTES.rose[1];
+  // Sem foto e com o símbolo padrão, o avatar é a inicial do nome (como no protótipo).
+  const initial =
+    !profileAppearance.avatarImage && profileAppearance.avatar === 'user'
+      ? (S.settings.profile?.preferredName || S.settings.profile?.name || '').trim().charAt(0).toUpperCase()
+      : '';
   const content = profileAppearance.avatarImage
     ? h`<img class="profile-avatar-image" src="${profileAppearance.avatarImage}" alt="">`
-    : icon(profileAppearance.avatar, iconSize);
+    : initial && /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]$/iu.test(initial)
+      ? raw(initial)
+      : icon(profileAppearance.avatar, iconSize);
   return h`<span class="${className}" style="--profile-avatar-color:${color}" aria-hidden="true">${content}</span>`;
 }
-// Cabeçalho das telas como nas telas de exemplo: uma linha pequena em cima (o dia ou o mês),
-// o título grande e, à direita, só um botão-pílula.
-const PAGE_KICKER = {
-  Planejar: 'day',
-  Hábitos: 'day',
-  Finanças: 'day',
-  Ciclo: 'day',
-};
-function pageKicker(title) {
-  const kind = PAGE_KICKER[title];
-  if (kind === 'day') return fullDayLabel(today());
-  if (kind === 'month') {
-    const month = MESES_L[Number(today().slice(5, 7)) - 1] || '';
-    return month.charAt(0).toUpperCase() + month.slice(1);
-  }
-  return '';
-}
+// Cabeçalho simples (só o Ajustes usa): título grande e, à direita, a ação.
 export const pageTitle = (title, action = '') => {
-  const kicker = pageKicker(title);
-  return h`<header class="page-title screen-head"><div class="page-title-copy">${
-    kicker ? h`<p class="screen-kicker">${kicker}</p>` : ''
-  }<h1 class="screen-title">${title}</h1></div>${action}</header>`;
+  return h`<header class="page-title screen-head"><div class="page-title-copy"><h1
+    class="screen-title">${title}</h1></div>${action}</header>`;
 };
 export const empty = (title, text, action = '', iconName = 'inbox') =>
   h`<section class="empty" role="status" aria-live="polite" aria-label="${title}"><span class="eic"
@@ -513,10 +582,16 @@ export function gate(area, name) {
     )}</div>`;
 }
 // O botão "Como usar?" saiu: cada área se explica pela tela vazia e por Ajustes > Ajuda.
-// Cada aba tem o avatar no canto direito do título, como o Início (no computador ele fica no menu lateral).
+// Topo único das telas (melhoria 15): o mesmo cabeçalho do Início em todas as
+// áreas — relógio e ícones na primeira linha, data e ação principal na segunda,
+// título em Fraunces à esquerda na terceira. No computador o avatar fica no menu
+// lateral (o CSS esconde .home-account-menu no topo, como no Início).
 export function areaPageTitle(route, title, action = '') {
-  return pageTitle(
-    title,
-    h`${action ? h`<div class="area-page-extra">${action}</div>` : ''}${accountMenuControl('home-account-menu')}`,
-  );
+  return h`<header class="screen-head-unified"><div class="screen-head-toprow"><p
+      class="screen-head-clock">${clockLabel()}</p><div
+      class="screen-head-icons">${accountMenuControl('home-account-menu')}</div></div>
+    <div class="screen-head-daterow"><p class="screen-head-date">${fullDayLabel(today())}</p>${
+      action ? h`<div class="area-page-extra">${action}</div>` : ''
+    }</div>
+    <h1 class="screen-head-title">${title}</h1></header>`;
 }

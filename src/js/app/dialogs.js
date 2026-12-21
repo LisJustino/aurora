@@ -1,6 +1,7 @@
 import { $, h } from '../utils/dom.js';
 import { morphHtml } from '../utils/dom-morph.js';
 import { icon } from '../utils/icons.js';
+import { expandDialogFromSource } from '../utils/motion.js';
 import { getPageScrollPosition, lockPageScroll } from '../utils/scroll-lock.js';
 import { getReleaseNotes } from '../features/release-notes.js';
 import { finishOnboard } from './actions.js';
@@ -8,7 +9,7 @@ import { DLG } from './onboarding.js';
 import { applyTheme, describeDialogOpener, render, restoreDialogOpener } from './render.js';
 import { toast } from './samples-backup.js';
 import { S, toastController, ui } from './state.js';
-import { animateSheetExit, setupSheetDrag } from './dialogs-sheet.js';
+import { animateSheetExit, clearSheetGhost, setupSheetDrag } from './dialogs-sheet.js';
 
 // Diálogos: abrir, fechar, confirmar e montar o modal. Cada grupo de diálogos fica no seu arquivo dialogs-*.js.
 
@@ -34,8 +35,8 @@ export {
   dlgCapture,
   dlgTomorrowPick,
   dlgHomeArrange,
+  dlgHomeMood,
   dlgDiaryList,
-  dlgPomodoro,
   dlgHabitsPause,
   globalSearchResults,
   dlgSearch,
@@ -43,7 +44,6 @@ export {
   dlgWipeComplete,
 } from './dialogs-search.js';
 
-// Diálogos
 function profileSetupDraft() {
   return {
     step: 0,
@@ -72,7 +72,6 @@ export const NON_EDITABLE_DIALOGS = new Set([
   'finsim',
   'home-arrange',
   'diary-list',
-  'pomodoro',
   'habits-pause',
   'habit-detail',
   'list-share',
@@ -86,6 +85,7 @@ export const NON_EDITABLE_DIALOGS = new Set([
   'discard',
   'export',
   'habit-other-day',
+  'home-mood',
   'import',
   // Senha do backup: fechar não pede confirmação, e a senha não fica em lugar nenhum.
   'backup-password',
@@ -100,6 +100,7 @@ export const NON_EDITABLE_DIALOGS = new Set([
 ]);
 // Dois tipos de janela: folha (formulários e listas; no celular sobe de baixo) e aviso (confirmação curta:
 // excluir, sair, descartar). O aviso aparece pequeno no meio da tela, também no celular.
+const EXPAND_SOURCES = '.fr, .task, .habit-row, .fin-stat, [data-expand]';
 const ALERT_DIALOGS = new Set(['discard', 'confirmation', 'action-confirm', 'acctdelete', 'wipe']);
 export function isAlertDialog(dialog) {
   if (!dialog) return false;
@@ -230,6 +231,19 @@ export function requestActionConfirmation(action, data, title, message, confirmL
     toast('Não foi possível confirmar esta ação.', 'info');
     return;
   }
+  if (S.settings?.prefs?.confirmDelete === false) {
+    queueMicrotask(async () => {
+      const { ACTIONS } = await import('./actions.js');
+      if (!ACTIONS[action]) return;
+      ui.confirmedAction = action;
+      try {
+        ACTIONS[action]({ dataset: data });
+      } finally {
+        ui.confirmedAction = null;
+      }
+    });
+    return true;
+  }
   ui.confirmPrevious = ui.dlg && !ui.dlg.dirty ? ui.dlg : null;
   dlgOpen('action-confirm', { action, data, title, message, confirmLabel });
 }
@@ -340,11 +354,11 @@ function releaseNotesView() {
   };
 }
 
-const releaseItemView = (item) => h`<li class="release-notes-item"><span class="release-notes-item-icon"
-  aria-hidden="true">${icon(item.icon || 'sparkles', 18)}</span><div class="release-notes-item-copy"><div
-  class="release-notes-item-head"><strong>${item.title}</strong>${
-    item.badge ? h`<span class="release-notes-badge is-${item.tone || 'new'}">${item.badge}</span>` : ''
-  }</div>${item.description ? h`<p>${item.description}</p>` : ''}</div></li>`;
+// Uma linha por mudança: ícone solto (sem pastilha), o tipo em texto discreto acima do título.
+const releaseItemView = (item) =>
+  h`<li class="release-notes-item"><span class="release-notes-icon" aria-hidden="true">${icon(item.icon, 20)}</span><div>${
+    item.badge ? h`<span class="release-notes-kind">${item.badge}</span>` : ''
+  }<strong>${item.title}</strong>${item.description ? h`<p>${item.description}</p>` : ''}</div></li>`;
 
 export function dlgReleaseNotes() {
   const notes = releaseNotesView();
@@ -357,9 +371,8 @@ export function dlgReleaseNotes() {
   }
   const single = notes.groups.length === 1;
   return dlgWrap(
-    h`<div class="head release-notes-head"><span class="release-notes-mark"
-      aria-hidden="true">${icon('sparkles', 20)}</span><div class="release-notes-heading"><p
-      class="release-notes-version">Novidades${single && notes.groups[0].dateLabel ? ` · ${notes.groups[0].dateLabel}` : ''}</p><h2
+    h`<div class="head release-notes-head"><div class="release-notes-heading"><p
+      class="release-notes-version">Novidades${single && notes.groups[0].dateLabel ? ` de ${notes.groups[0].dateLabel}` : ''}</p><h2
       id="dt">${notes.title}</h2></div>${closeBtn}</div>
     <p class="release-notes-intro">${notes.intro}</p>
     ${notes.groups.map(
@@ -544,7 +557,16 @@ export function renderDialog() {
   const prevScroll = !opening ? (el.querySelector('.dlg-body') || {}).scrollTop : 0;
   const prevDetails =
     !opening && !typeChanged && !isCycleLog ? [...el.querySelectorAll('details')].map((item) => item.open) : null;
+  let openerRect = null;
+  let expandRect = null;
   if (opening) {
+    clearSheetGhost();
+    const pressed = document.activeElement;
+    if (pressed && pressed !== document.body && pressed.getBoundingClientRect)
+      openerRect = pressed.getBoundingClientRect();
+    // Linha ou cartão tocado: no celular o modal abre a partir dele.
+    const tapped = ui.lastFocus?.element?.isConnected ? ui.lastFocus.element : pressed;
+    expandRect = tapped?.closest?.(EXPAND_SOURCES)?.getBoundingClientRect() || null;
     if (!ui.lastFocus) ui.lastFocus = describeDialogOpener(document.activeElement);
     el = document.createElement('dialog');
     el.id = 'dlg';
@@ -559,8 +581,6 @@ export function renderDialog() {
   }
   el.classList.toggle('is-intro', isIntro);
   el.dataset.route = ui.route;
-  // Pomodoro ocupa a tela inteira.
-  el.classList.toggle('is-fullscreen', ui.dlg.type === 'pomodoro');
   fitDlg();
   const isCardAccount = ui.dlg.type === 'account' && ui.dlg.d?.type === 'credit';
   const isAlert = isAlertDialog(ui.dlg);
@@ -575,7 +595,29 @@ export function renderDialog() {
     el.removeAttribute('aria-labelledby');
     el.setAttribute('aria-label', 'Diálogo do Aurora');
   }
+  // Aberto a partir de uma linha: a classe entra antes de mostrar o modal. Se ela entrasse depois, a folha começaria
+  // a subir da base e seria cortada no meio para a animação a partir da linha, e a janela subia, descia e subia de novo.
+  const expandsFromSource = Boolean(
+    opening &&
+    expandRect &&
+    window.innerWidth < 900 &&
+    !isIntro &&
+    !isAlert &&
+    expandRect.bottom > 0 &&
+    expandRect.top < window.innerHeight,
+  );
+  if (expandsFromSource) el.classList.add('is-expanding');
   if (!el.open) el.showModal();
+  // No computador a janela nasce do botão tocado: a origem da animação vira o centro dele.
+  if (opening && openerRect && openerRect.width && window.innerWidth >= 900) {
+    const box = el.querySelector('.dlg')?.getBoundingClientRect();
+    if (box) {
+      const x = openerRect.left + openerRect.width / 2 - box.left;
+      const y = openerRect.top + openerRect.height / 2 - box.top;
+      el.style.setProperty('--dlg-origin', `${Math.round(x)}px ${Math.round(y)}px`);
+    }
+  }
+  if (expandsFromSource && !expandDialogFromSource(el, expandRect)) el.classList.remove('is-expanding');
   el.dataset.dialogType = ui.dlg.type;
   $('#app').inert = true;
   // Seções recolhíveis (ex.: "Adicionar notas") mantêm o que a pessoa abriu ou fechou; senão a altura muda e o conteúdo pula.

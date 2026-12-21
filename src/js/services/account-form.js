@@ -1,9 +1,9 @@
+import { landingHeader } from '../features/landing/view.js';
 import { renderPublicHeader } from '../features/appearance/public-controls.js';
 import { renderFooterContent, renderLegalDialog } from '../features/footer/view.js';
 import { iconSvg } from '../utils/icons.js';
-import { halfSun } from '../utils/half-sun.js';
+import { brandArcSvg } from '../utils/brand-mark.js';
 import { clockLabel, greetingForHour, skyArtSvg, skyForHour, sunriseArtSvg } from '../utils/sky.js';
-import { SIGNUP_TRACKING_OPTIONS } from '../features/onboarding/signup-tracking.js';
 import { initializeLegalDialogEvents } from '../features/footer/legal-dialog.js';
 import {
   PASSWORD_MIN_LENGTH,
@@ -19,6 +19,8 @@ import {
   setAccountFieldError,
 } from './account-form-fields.js';
 import { MINIMUM_ACCOUNT_AGE } from './account-consent.js';
+import { PROFILE_SEX_OPTIONS } from '../features/profile/model.js';
+import { landing } from '../features/landing/links.js';
 import { ACCOUNT_DELETE_WORD, isAccountDeleteWord } from '../constants/account-deletion.js';
 
 function passwordMissingReason(value) {
@@ -47,11 +49,11 @@ function accountIntroCopy(mode, hour) {
     },
     'signup-profile': {
       heading: 'Seu dia, <em>do seu jeito.</em>',
-      description: 'Uma pergunta por vez, e o sol sobe junto. Grátis, sem cartão e sem anúncios.',
+      description: 'Leva menos de um minuto, e o sol sobe junto. Grátis, sem cartão e sem anúncios.',
     },
     'signup-access': {
       heading: 'Falta pouco. <em>Só o acesso.</em>',
-      description: 'Mais três perguntas e o seu dia começa no Aurora.',
+      description: 'Só mais estes detalhes e o seu dia começa no Aurora.',
     },
     recovery: {
       heading: 'Acontece. <em>A gente ajuda.</em>',
@@ -87,6 +89,33 @@ function createAccountIntro(mode = '', now = new Date()) {
   const sky = sunrise ? 'dawn' : skyForHour(hour);
   const intro = create('aside', 'account-intro');
   intro.dataset.sky = sky;
+  const protoCopy = [
+    'login',
+    'signup-profile',
+    'signup-access',
+    'code-request',
+    'code-verify',
+    'recovery',
+    'update-password',
+  ].includes(mode);
+  if (protoCopy) {
+    const back = create('a', 'au-back', '← Voltar para a página inicial');
+    back.href = landing;
+    back.dataset.publicAction = 'landing';
+    const brand = create('p', 'account-intro-brand');
+    brand.innerHTML = `${brandArcSvg()}<span>aurora</span>`;
+    const heading = create('h2', 'account-intro-title');
+    heading.innerHTML = 'Sua manhã começa com <em>clareza</em>, não com pressa.';
+    const description = create(
+      'p',
+      'account-intro-description',
+      'Planejamento, finanças, hábitos e ciclo no mesmo lugar calmo em marrom e rosa.',
+    );
+    const sunNote = create('div', 'account-intro-note');
+    sunNote.innerHTML = `${iconSvg('sun', 26)}<span>Seus dados ficam protegidos e sincronizados entre celular e computador.</span>`;
+    intro.append(back, brand, heading, description, sunNote);
+    return intro;
+  }
   const copy = accountIntroCopy(mode, hour);
   const clock = create('p', 'account-intro-clock', sunrise ? 'um dia novo começa aqui' : clockLabel(now));
   clock.setAttribute('aria-hidden', 'true');
@@ -102,59 +131,10 @@ function createAccountIntro(mode = '', now = new Date()) {
     art.innerHTML = skyArtSvg(sky, 'account');
   }
   intro.append(clock, heading, description, art);
+  const sunNote = create('div', 'account-intro-note');
+  sunNote.innerHTML = `${iconSvg('sun', 26)}<span>Seus dados ficam protegidos e sincronizados entre celular e computador.</span>`;
+  intro.append(sunNote);
   return intro;
-}
-
-// Cadastro com uma pergunta por tela: três sobre você e três sobre o acesso.
-const SIGNUP_QUESTION_TOTAL = 6;
-
-function createTrackingQuestion(form, selected = []) {
-  const group = createFormGroup('account-form-group account-tracking', 'O que você quer acompanhar?');
-  const chosen = new Set(Array.isArray(selected) ? selected : []);
-  SIGNUP_TRACKING_OPTIONS.forEach((option) => {
-    const label = create('label', 'account-tracking-option');
-    label.dataset.area = option.id;
-    const input = create('input');
-    input.type = 'checkbox';
-    input.name = 'tracking';
-    input.value = option.id;
-    input.checked = chosen.has(option.id);
-    const text = create('span', 'account-tracking-text');
-    text.append(
-      create('span', 'account-tracking-title', option.title),
-      create('span', 'account-tracking-description', option.description),
-    );
-    // Texto primeiro e a caixa de marcar à direita, como nas listas do app.
-    label.append(text, input);
-    group.append(label);
-  });
-  group.append(
-    create('p', 'account-tracking-note', 'Tarefas e o seu dia já vêm junto. Dá para mudar depois em Ajustes.'),
-  );
-  form.append(group);
-  return group;
-}
-
-// O progresso do cadastro é o meio sol do app: ele sobe a cada pergunta respondida.
-function createSignupProgress() {
-  const progress = create('div', 'account-progress');
-  const sun = create('span', 'account-progress-sun');
-  sun.setAttribute('aria-hidden', 'true');
-  const label = create('p', 'account-progress-label');
-  progress.append(sun, label);
-  return {
-    element: progress,
-    set(position) {
-      label.textContent = `Pergunta ${position} de ${SIGNUP_QUESTION_TOTAL}`;
-      sun.innerHTML = halfSun({
-        value: position,
-        total: SIGNUP_QUESTION_TOTAL,
-        size: 'sm',
-        label: label.textContent,
-        color: 'var(--accent)',
-      }).s;
-    },
-  };
 }
 
 // Campo do código com seis casas: o campo de verdade fica por cima das casas, invisível,
@@ -224,16 +204,27 @@ function createAccountPageLayout() {
   return { layout, page };
 }
 
-export function appendLegalConsent(form, { updatedDocuments = false } = {}) {
+function appendLegalConsent(form, { updatedDocuments = false } = {}) {
   const accepted = create('input');
   accepted.type = 'checkbox';
   accepted.name = 'termsAccepted';
   accepted.required = true;
   const consent = create('label', 'account-terms-consent');
-  consent.append(
-    accepted,
-    create('span', 'account-terms-label', 'Li e aceito os Termos de Uso e a Política de Privacidade.'),
+  const labelTermsLink = create('a', 'account-terms-doclink', 'Termos de Uso');
+  labelTermsLink.href = '/terms.html';
+  labelTermsLink.dataset.legalDocument = 'terms';
+  const labelPrivacyLink = create('a', 'account-terms-doclink', 'Política de Privacidade');
+  labelPrivacyLink.href = '/privacy.html';
+  labelPrivacyLink.dataset.legalDocument = 'privacy';
+  const labelSpan = create('span', 'account-terms-label');
+  labelSpan.append(
+    document.createTextNode('Li e aceito os '),
+    labelTermsLink,
+    document.createTextNode(' e a '),
+    labelPrivacyLink,
+    document.createTextNode('.'),
   );
+  consent.append(accepted, labelSpan);
 
   // Os documentos abrem num painel por cima do formulário (ver legal-dialog.js),
   // sem sair da tela e sem perder o que já foi preenchido.
@@ -270,162 +261,61 @@ export function appendLegalConsent(form, { updatedDocuments = false } = {}) {
     );
     group.append(consent, links);
   }
+  const readState = { terms: false, privacy: false };
+  accepted.disabled = true;
+  const hint = create('span', 'account-terms-hint', 'Abra os dois documentos e leia até o fim para aceitar.');
+  const refreshGate = () => {
+    const done = readState.terms && readState.privacy;
+    accepted.disabled = !done;
+    hint.textContent = done
+      ? 'Você leu os dois documentos. Obrigada!'
+      : readState.terms || readState.privacy
+        ? `Falta ler: ${!readState.terms ? 'Termos de Uso' : 'Política de Privacidade'}.`
+        : 'Abra os dois documentos e leia até o fim para aceitar.';
+  };
+  consent.addEventListener('click', (event) => {
+    if (!accepted.disabled) return;
+    event.preventDefault();
+    (!readState.terms ? termsLink : privacyLink).click();
+  });
+  let currentDoc = '';
+  const dialogContent = () => document.querySelector('dialog[data-legal-modal] [data-legal-dialog-content]');
+  const checkRead = () => {
+    const content = dialogContent();
+    if (content && currentDoc && content.scrollTop + content.clientHeight >= content.scrollHeight - 4) {
+      readState[currentDoc] = true;
+      refreshGate();
+    }
+  };
+  const track = (key, link) => {
+    link.addEventListener('click', () => {
+      currentDoc = key;
+      window.setTimeout(() => {
+        const content = dialogContent();
+        if (content && !content.dataset.gateBound) {
+          content.dataset.gateBound = '1';
+          content.addEventListener('scroll', checkRead, { passive: true });
+        }
+        checkRead();
+      }, 80);
+    });
+  };
+  track('terms', termsLink);
+  track('privacy', privacyLink);
+  for (const [labelLink, canonical] of [
+    [labelTermsLink, termsLink],
+    [labelPrivacyLink, privacyLink],
+  ]) {
+    labelLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      canonical.click();
+    });
+  }
+  group.append(hint);
+  refreshGate();
   form.append(group);
   return accepted;
-}
-
-function signupQuestionsFor(mode, form) {
-  const field = (name) => form.elements[name]?.closest('.account-field');
-  if (mode === 'signup-profile') {
-    return [
-      {
-        title: 'O que você quer acompanhar?',
-        description: 'Escolha quantas quiser. Ou nenhuma, se agora for só organizar o dia.',
-        nodes: [form.querySelector('.account-tracking')],
-        reason: () => '',
-      },
-      {
-        title: 'Como podemos te chamar?',
-        description: 'É assim que o Aurora vai falar com você.',
-        nodes: [field('name'), field('preferredName')],
-        reason: () => (form.elements.name.value.trim() ? '' : 'Falta o seu nome.'),
-      },
-      {
-        title: `Você tem pelo menos ${MINIMUM_ACCOUNT_AGE} anos?`,
-        description: `O Aurora é para quem tem ${MINIMUM_ACCOUNT_AGE} anos ou mais.`,
-        nodes: [form.querySelector('.account-age-confirmation'), form.querySelector('.account-age-status')],
-        reason: () =>
-          form.elements.ageConfirmed.checked
-            ? ''
-            : `Falta confirmar que você tem pelo menos ${MINIMUM_ACCOUNT_AGE} anos.`,
-      },
-    ];
-  }
-  const email = form.elements.email;
-  const password = form.elements.password;
-  const confirmPassword = form.elements.confirmPassword;
-  return [
-    {
-      title: 'Qual é o seu e-mail?',
-      description: 'É com ele que você entra no Aurora. O código de confirmação tem 6 números.',
-      nodes: [field('email')],
-      reason: () =>
-        !email.value.trim()
-          ? 'Falta o e-mail.'
-          : !email.validity.valid
-            ? 'O e-mail não parece válido. Confira o endereço.'
-            : '',
-    },
-    {
-      title: 'Crie uma senha',
-      description: `Com pelo menos ${PASSWORD_MIN_LENGTH} caracteres. É ela que você usa para entrar no celular e no computador.`,
-      nodes: [form.querySelector('.account-password-group')],
-      reason: () =>
-        passwordMissingReason(password.value) ||
-        (!validatePassword(password.value).valid
-          ? 'A senha ainda não cumpre as regras acima.'
-          : !confirmPassword.value
-            ? 'Falta confirmar a senha.'
-            : confirmPassword.value !== password.value
-              ? 'As senhas não coincidem.'
-              : ''),
-    },
-    {
-      title: 'Últimos detalhes',
-      description: 'Leia os documentos. Eles abrem aqui mesmo, sem perder o que você preencheu.',
-      nodes: [form.querySelector('.account-terms-group')],
-      reason: () =>
-        form.elements.termsAccepted.checked ? '' : 'Falta aceitar os Termos de Uso e a Política de Privacidade.',
-    },
-  ];
-}
-
-// Mostra uma pergunta por vez. Continuar só avança na mesma tela; a última pergunta envia
-// o formulário de verdade (cadastro de perfil vai para o acesso; acesso cria a conta).
-function setupSignupQuestions({ form, mode, page, card, heading, detail, submit, progress, signupProfile }) {
-  const questions = signupQuestionsFor(mode, form);
-  const offset = mode === 'signup-access' ? 3 : 0;
-  const finalLabel = submit.textContent;
-  const actions = form.querySelector('.account-actions');
-  const reasonLine = form.querySelector('.account-submit-reason');
-  const containers = questions.map((question, index) => {
-    const container = create('div', 'account-question');
-    container.dataset.question = String(offset + index + 1);
-    container.setAttribute('role', 'group');
-    container.setAttribute('aria-labelledby', 'account-title');
-    question.nodes.filter(Boolean).forEach((node) => container.append(node));
-    return container;
-  });
-  form.querySelector('.account-message').before(...containers);
-  const back = create('button', 'btn ghost account-question-back', 'Voltar');
-  back.type = 'button';
-  actions.prepend(back);
-  // Da primeira pergunta do acesso, Voltar leva de novo às perguntas sobre você.
-  const backToProfile = mode === 'signup-access' ? create('button', 'account-question-back-profile') : null;
-  if (backToProfile) {
-    backToProfile.type = 'button';
-    backToProfile.hidden = true;
-    backToProfile.dataset.accountMode = 'signup-profile';
-    backToProfile.textContent = 'Voltar às perguntas sobre você';
-    form.append(backToProfile);
-  }
-  let current = 0;
-  let touched = false;
-  const refresh = () => {
-    const reason = questions[current].reason();
-    submit.disabled = Boolean(reason);
-    const text = submit.disabled && touched ? reason : '';
-    reasonLine.textContent = text;
-    reasonLine.hidden = !text;
-    if (text) submit.setAttribute('aria-describedby', reasonLine.id);
-    else submit.removeAttribute('aria-describedby');
-  };
-  const show = (index, { focus = true } = {}) => {
-    current = index;
-    touched = false;
-    containers.forEach((container, position) => {
-      container.hidden = position !== index;
-    });
-    const position = offset + index + 1;
-    heading.textContent = questions[index].title;
-    detail.textContent = questions[index].description;
-    progress.set(position);
-    page.style.setProperty('--rise', String(position / SIGNUP_QUESTION_TOTAL));
-    card.dataset.question = String(position);
-    back.hidden = index === 0 && !backToProfile;
-    // Criar conta com Google fica só na primeira pergunta.
-    const oauth = form.querySelector('.account-oauth-signup');
-    if (oauth) oauth.hidden = index !== 0;
-    submit.textContent = index === questions.length - 1 ? finalLabel : 'Continuar';
-    refresh();
-    if (focus) heading.focus({ preventScroll: true });
-  };
-  const touch = () => {
-    touched = true;
-    refresh();
-  };
-  form.addEventListener('input', touch);
-  form.addEventListener('change', touch);
-  // O clique (e o Enter num campo, que vira clique no botão) chega antes da validação do
-  // navegador; nas perguntas do meio ele só avança, sem enviar.
-  submit.addEventListener('click', (event) => {
-    if (current === questions.length - 1) return;
-    event.preventDefault();
-    touched = true;
-    if (questions[current].reason()) {
-      refresh();
-      return;
-    }
-    show(current + 1);
-    containers[current].querySelector('input:not([type="hidden"])')?.focus({ preventScroll: true });
-  });
-  back.addEventListener('click', () => {
-    if (current > 0) show(current - 1);
-    else backToProfile?.click();
-  });
-  // Quem volta do acesso já respondeu tudo sobre si: abre na última pergunta.
-  const start = mode === 'signup-profile' && signupProfile?.ageConfirmed === true ? questions.length - 1 : 0;
-  show(start, { focus: false });
 }
 
 export function createAccountForm(
@@ -433,31 +323,31 @@ export function createAccountForm(
   { title, description, mode, email, signupProfile, links = [], includePublicHeader = false, noticeTone = '' },
 ) {
   root.replaceChildren();
-  document.title = `${title} | aurora.`;
+  document.title = `${title} | aurora`;
   initializeLegalDialogEvents();
   const { layout, page } = createAccountPageLayout();
   layout.dataset.sky = SUNRISE_MODES.has(mode) ? 'dawn' : skyForHour(new Date().getHours());
   page.dataset.accountMode = mode;
   const activeStage = { 'signup-profile': 1, 'signup-access': 2 }[mode];
   const profileMode = mode === 'signup-profile' || mode === 'oauth-profile';
+  const singleSignup = mode === 'signup-profile' || mode === 'signup-access';
   if (activeStage) page.dataset.accountStage = String(activeStage);
   const submitRef = { current: null };
   if (includePublicHeader) {
     const header = document.createElement('template');
-    header.innerHTML = renderPublicHeader({ authMode: mode.startsWith('signup-') ? 'signup' : mode });
+    header.innerHTML = landingHeader({ withNav: false });
     const publicHeader = header.content.firstElementChild;
-    const publicActions = publicHeader.querySelector('.public-header-actions');
     page.classList.add('is-public-account');
-    if (publicHeader && publicActions) {
-      publicHeader.classList.add('account-site-header');
-      publicActions.classList.add('account-auth-header-actions');
+    if (publicHeader) {
+      publicHeader.classList.add('account-site-header', 'account-public-header');
       layout.insertBefore(publicHeader, page);
     }
   }
   if (mode !== 'legal-consent') page.append(createAccountIntro(mode));
   const card = create('section', 'account-card');
   card.setAttribute('aria-labelledby', 'account-title');
-  const brand = create('p', 'account-brand', 'aurora');
+  const brand = create('p', 'account-brand');
+  brand.innerHTML = `${brandArcSvg()}<span>aurora</span>`;
   const heading = create('h1', 'type-editorial-title', title);
   heading.id = 'account-title';
   heading.tabIndex = -1;
@@ -468,45 +358,44 @@ export function createAccountForm(
       ? create('p', 'account-kicker', accountIntroCopy(mode, new Date().getHours()).heading.replace(/<\/?em>/g, ''))
       : null;
   const legalEyebrow = mode === 'legal-consent' ? create('p', 'account-legal-eyebrow', 'Documentos atualizados') : null;
-  if (mode === 'login') {
-    detail.classList.add('account-security-note');
-    const icon = document.createElement('span');
-    icon.className = 'account-security-icon';
-    icon.innerHTML = iconSvg('shield', 18);
-    detail.prepend(icon);
-  }
   const form = create('form', 'account-form');
   form.dataset.accountMode = mode;
   form.noValidate = false;
-  const progress = activeStage ? createSignupProgress() : null;
-  if (progress) card.append(progress.element);
   if (legalEyebrow) card.append(brand, legalEyebrow, heading, detail);
   else card.append(brand, ...(kicker ? [kicker] : []), heading, detail);
 
   let ageStatus = null;
-  if (mode === 'signup-profile') createTrackingQuestion(form, signupProfile?.tracking);
-  if (profileMode) {
-    const nameInput = createField(form, 'Nome', 'name', 'text', 'name', signupProfile?.name || '');
-    const preferredNameInput = createField(
+  if (profileMode || singleSignup) {
+    const nameInput = createField(
       form,
-      'Nome de preferência (opcional)',
-      'preferredName',
+      mode === 'signup-profile' ? 'Como quer ser chamada?' : 'Nome',
+      'name',
       'text',
-      'nickname',
-      signupProfile?.preferredName || signupProfile?.name?.trim().split(/\s+/)[0] || '',
+      'name',
+      signupProfile?.name || '',
     );
     nameInput.maxLength = 50;
-    preferredNameInput.maxLength = 50;
-    preferredNameInput.required = false;
-    let preferredNameEdited = Boolean(signupProfile?.preferredName);
-    preferredNameInput.addEventListener('input', () => {
-      preferredNameEdited = true;
-    });
-    nameInput.addEventListener('input', () => {
-      if (!preferredNameEdited) {
-        preferredNameInput.value = nameInput.value.trim().split(/\s+/)[0].slice(0, 50);
-      }
-    });
+    if (mode === 'oauth-profile') {
+      const preferredNameInput = createField(
+        form,
+        'Nome de preferência (opcional)',
+        'preferredName',
+        'text',
+        'nickname',
+        signupProfile?.preferredName || signupProfile?.name?.trim().split(/\s+/)[0] || '',
+      );
+      preferredNameInput.maxLength = 50;
+      preferredNameInput.required = false;
+      let preferredNameEdited = Boolean(signupProfile?.preferredName);
+      preferredNameInput.addEventListener('input', () => {
+        preferredNameEdited = true;
+      });
+      nameInput.addEventListener('input', () => {
+        if (!preferredNameEdited) {
+          preferredNameInput.value = nameInput.value.trim().split(/\s+/)[0].slice(0, 50);
+        }
+      });
+    }
     const ageConfirmation = create('label', 'account-age-confirmation');
     const ageConfirmed = create('input');
     ageConfirmed.type = 'checkbox';
@@ -524,8 +413,43 @@ export function createAccountForm(
     ageStatus.setAttribute('aria-live', 'polite');
     ageStatus.hidden = true;
     form.append(ageStatus);
+    const createSelectField = (labelText, name, options, helpText = '') => {
+      const wrapper = create('div', 'account-field');
+      const label = create('label', '', labelText);
+      const select = create('select', 'field');
+      select.name = name;
+      select.id = `account-${name}`;
+      label.htmlFor = select.id;
+      options.forEach(([value, optionLabel]) => {
+        const opt = create('option', '', optionLabel);
+        opt.value = value;
+        select.append(opt);
+      });
+      select.value = signupProfile?.[name] || '';
+      const control = create('div', 'account-input-control');
+      control.append(select);
+      wrapper.append(label, control);
+      if (helpText) wrapper.append(create('small', 'account-field-help', helpText));
+      form.append(wrapper);
+      return wrapper;
+    };
+    createSelectField('Identidade de gênero', 'sex', [
+      ['', 'Selecione sua identidade de gênero'],
+      ...PROFILE_SEX_OPTIONS,
+    ]).querySelector('select').required = singleSignup;
+    createSelectField(
+      'Você menstrua?',
+      'menstrua',
+      [
+        ['', 'Selecione'],
+        ['sim', 'Sim'],
+        ['nao', 'Não'],
+        ['prefiro', 'Prefiro não dizer'],
+      ],
+      'É isto que decide se o Ciclo aparece para você — incluindo homens trans e pessoas não-binárias que menstruam.',
+    ).querySelector('select').required = singleSignup;
   }
-  if (mode === 'login' || mode === 'signup-access' || mode === 'recovery' || mode === 'code-request') {
+  if (mode === 'login' || singleSignup || mode === 'recovery' || mode === 'code-request') {
     createField(
       form,
       'E-mail',
@@ -539,7 +463,7 @@ export function createAccountForm(
     );
   }
   if (mode === 'code-verify') createCodeField(form, submitRef);
-  if (mode === 'signup-access') {
+  if (singleSignup) {
     const securityGroup = createFormGroup('account-form-group account-password-group', 'acesso seguro');
     form.append(securityGroup);
     createField(form, 'Senha', 'password', 'password', 'new-password', '', '', securityGroup);
@@ -616,22 +540,20 @@ export function createAccountForm(
     'button',
     `btn primary${mode === 'delete-account' ? ' danger' : ''}`,
     mode === 'login' || mode === 'code-verify'
-      ? 'Entrar'
+      ? 'Entrar no Aurora'
       : mode === 'code-request'
         ? 'Enviar código'
-        : mode === 'signup-profile'
-          ? 'Continuar'
-          : mode === 'signup-access'
-            ? 'Criar conta'
-            : mode === 'legal-consent' || mode === 'oauth-profile'
-              ? 'Aceitar e continuar'
-              : mode === 'delete-account'
-                ? 'Apagar minha conta e meus dados'
-                : mode === 'recovery'
-                  ? 'Enviar instruções'
-                  : mode === 'update-password'
-                    ? 'Atualizar senha'
-                    : 'Confirmar',
+        : singleSignup
+          ? 'Começar no Aurora'
+          : mode === 'legal-consent' || mode === 'oauth-profile'
+            ? 'Aceitar e continuar'
+            : mode === 'delete-account'
+              ? 'Apagar minha conta e meus dados'
+              : mode === 'recovery'
+                ? 'Enviar instruções'
+                : mode === 'update-password'
+                  ? 'Atualizar senha'
+                  : 'Confirmar',
   );
   submit.type = 'submit';
   submitRef.current = submit;
@@ -716,9 +638,39 @@ export function createAccountForm(
       form.append(providers);
     }
   }
+  if (singleSignup) {
+    // Ordem do protótipo: nome, e-mail, gênero, menstrua, idade, senha e termos.
+    const emailField = form.elements.email?.closest('.account-field');
+    const sexField = form.elements.sex?.closest('.account-field');
+    const ageField = form.querySelector('.account-age-confirmation');
+    const ageStatusEl = document.getElementById('account-age-status');
+    const passwordGroup = form.querySelector('.account-password-group');
+    if (emailField && sexField) form.insertBefore(emailField, sexField);
+    if (ageField && passwordGroup) form.insertBefore(ageField, passwordGroup);
+    if (ageStatusEl && passwordGroup) form.insertBefore(ageStatusEl, passwordGroup);
+  }
+  if (mode === 'login' || mode === 'signup-profile') {
+    card.classList.add('has-auth-seg');
+    const seg = create('div', 'account-auth-seg');
+    seg.setAttribute('role', 'tablist');
+    seg.setAttribute('aria-label', 'Entrar ou criar conta');
+    const segButton = (label, target, active) => {
+      const btn = create('button', active ? 'is-active' : '', label);
+      btn.type = 'button';
+      btn.dataset.accountMode = target;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(active));
+      return btn;
+    };
+    seg.append(
+      segButton('Entrar', 'login', mode === 'login'),
+      segButton('Criar conta', 'signup-profile', mode !== 'login'),
+    );
+    heading.before(seg);
+  }
   card.append(form);
 
-  if (mode === 'signup-access') {
+  if (singleSignup) {
     const emailInput = form.elements.email;
     const password = form.elements.password;
     const confirmPassword = form.elements.confirmPassword;
@@ -742,25 +694,39 @@ export function createAccountForm(
         confirmPassword,
         confirmPassword.value && !confirmationMatches ? 'As senhas não coincidem.' : '',
       );
+      const profileValid =
+        form.elements.name.value.trim() &&
+        form.elements.ageConfirmed.checked &&
+        form.elements.sex.value &&
+        form.elements.menstrua.value;
       submit.disabled = !(
+        profileValid &&
         emailIsValid &&
         passwordValidation.valid &&
         confirmationMatches &&
         form.elements.termsAccepted.checked
       );
       showSubmitReason(
-        !emailInput.value.trim()
-          ? 'Falta o e-mail.'
-          : !emailIsValid
-            ? 'O e-mail não parece válido. Confira o endereço.'
-            : passwordMissingReason(password.value) ||
-              (!confirmPassword.value
-                ? 'Falta confirmar a senha.'
-                : !confirmationMatches
-                  ? 'As senhas não coincidem.'
-                  : !form.elements.termsAccepted.checked
-                    ? 'Falta aceitar os Termos de Uso e a Política de Privacidade.'
-                    : ''),
+        !form.elements.name.value.trim()
+          ? 'Falta o seu nome.'
+          : !form.elements.ageConfirmed.checked
+            ? `Confirme que você tem pelo menos ${MINIMUM_ACCOUNT_AGE} anos.`
+            : !form.elements.sex.value
+              ? 'Escolha sua identidade de gênero.'
+              : !form.elements.menstrua.value
+                ? 'Informe se você menstrua.'
+                : !emailInput.value.trim()
+                  ? 'Falta o e-mail.'
+                  : !emailIsValid
+                    ? 'O e-mail não parece válido. Confira o endereço.'
+                    : passwordMissingReason(password.value) ||
+                      (!confirmPassword.value
+                        ? 'Falta confirmar a senha.'
+                        : !confirmationMatches
+                          ? 'As senhas não coincidem.'
+                          : !form.elements.termsAccepted.checked
+                            ? 'Falta aceitar os Termos de Uso e a Política de Privacidade.'
+                            : ''),
       );
     };
     emailInput.addEventListener('blur', () => {
@@ -839,10 +805,6 @@ export function createAccountForm(
     updateFormValidity();
   }
 
-  if (activeStage) {
-    setupSignupQuestions({ form, mode, page, card, heading, detail, submit, progress, signupProfile });
-  }
-
   if (links.length) {
     const accountLinks = create('div', 'account-links');
     links.forEach(({ label, target, prompt }) => {
@@ -897,7 +859,8 @@ export function showConfigurationError(
   page.append(createAccountIntro());
   const card = create('section', 'account-card');
   card.setAttribute('aria-labelledby', 'account-title');
-  const brand = create('p', 'account-brand', 'aurora');
+  const brand = create('p', 'account-brand');
+  brand.innerHTML = `${brandArcSvg()}<span>aurora</span>`;
   const heading = create('h1', 'type-editorial-title', title);
   heading.id = 'account-title';
   heading.tabIndex = -1;
@@ -954,8 +917,4 @@ export function showConfigurationError(
   page.append(card);
   root.append(layout);
   heading.focus({ preventScroll: true });
-}
-
-export function showAccountError(root, message, includePublicHeader = false) {
-  showConfigurationError(root, message, 'Não foi possível acessar a conta', includePublicHeader);
 }

@@ -4,10 +4,10 @@
  * - Fraunces (--font-display / --font-editorial) nos títulos, igual à landing e às telas de conta.
  * - Fraunces Wordmark (--font-brand) só no nome "aurora.", com arquivo reduzido às letras da marca.
  */
-.type-editorial-display,
 .type-editorial-title {
   font-family: var(--font-editorial);
-  font-variation-settings: "opsz" 36;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 p {
@@ -36,26 +36,9 @@ p {
   color: var(--ink);
   font-family: var(--font-editorial);
   font-size: var(--text-editorial-display);
-  font-weight: var(--font-editorial-weight);
-  letter-spacing: var(--tracking-editorial);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: var(--leading-editorial);
-  font-variation-settings: "opsz" 48;
-}
-
-.main[data-route="inicio"] > .home-head h1.type-editorial-display {
-  color: var(--ink);
-  font-family: var(--font-editorial);
-  font-size: var(--text-page-title);
-  font-weight: var(--font-editorial-weight);
-  letter-spacing: var(--tracking-editorial);
-  line-height: var(--leading-editorial);
-  font-variation-settings: "opsz" 40;
-}
-
-@media (width <= 700px) {
-  .main[data-route="inicio"] > .home-head h1.type-editorial-display {
-    font-size: var(--text-page-title-mobile);
-  }
 }
 
 :is(
@@ -73,10 +56,9 @@ p {
   color: var(--ink);
   font-family: var(--font-editorial);
   font-size: var(--text-editorial-title);
-  font-weight: var(--font-editorial-weight);
-  letter-spacing: var(--tracking-editorial);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: var(--leading-tight);
-  font-variation-settings: "opsz" 30;
 }
 
 @media (width <= 700px) {

@@ -2,16 +2,9 @@
 // A frase calma é a fonte; a animada fica ao lado. Sem dependências, para qualquer módulo usar.
 let tone = 'calmo';
 
-export const VOICE_TONES = Object.freeze([
-  ['calmo', 'Calmo'],
-  ['animado', 'Animado'],
-]);
-
 export function setVoiceTone(value) {
   tone = value === 'animado' ? 'animado' : 'calmo';
 }
-
-export const voiceTone = () => tone;
 
 // Escolhe a versão do tom atual.
 export const say = (calm, lively) => (tone === 'animado' && lively ? lively : calm);

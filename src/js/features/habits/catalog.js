@@ -1,16 +1,18 @@
+// Tons terrosos da casa — folha, argila, ameixa e areia — combinando com
+// --area-habits. Hábitos que já existem mantêm a cor que já têm.
 export const HABIT_COLORS = Object.freeze([
-  '#c97994',
-  '#e07a5f',
-  '#d9a05b',
-  '#a3b55a',
-  '#5fa68a',
-  '#5aa5b8',
-  '#7c8fd4',
-  '#8a7ac4',
-  '#a24f9e',
-  '#d6455d',
-  '#8b8b95',
-  '#ad8c76',
+  '#55693f',
+  '#7c8a52',
+  '#b06a4a',
+  '#c0764f',
+  '#7a5c7e',
+  '#9a7d92',
+  '#c9a25e',
+  '#b99b7b',
+  '#8a5a12',
+  '#7e4c38',
+  '#3f6e86',
+  '#a3434e',
 ]);
 
 export const SUGGESTED_HABITS = [

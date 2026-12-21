@@ -186,7 +186,7 @@ import { renderLanding } from '../src/js/features/landing/view.js';
 import { renderHomeView } from '../src/js/features/home/view.js';
 import { renderCycleView } from '../src/js/features/cycle/view.js';
 import { renderFinanceView } from '../src/js/features/finance/view.js';
-import { renderGoogleCalendarPlanPanel, renderPlanningView } from '../src/js/features/planning/view.js';
+import { renderGoogleCalendarPlanPanel, renderPlanningView, renderTaskCalendar } from '../src/js/features/planning/view.js';
 import { createToastController } from '../src/js/features/feedback/toast.js';
 import {
   FEEDBACK_PROMPT_INTERVAL_MS,
@@ -198,14 +198,14 @@ import {
   renderFeedbackPrompt,
 } from '../src/js/features/feedback/prompt.js';
 import { IC, ICON_SIZES, icon, iconSvg } from '../src/js/utils/icons.js';
-import { BRAND_COLORS, brandMarkSvg } from '../src/js/utils/brand-mark.js';
+import { BRAND_ARC_LIGHT, brandArcSvg } from '../src/js/utils/brand-mark.js';
 import { readAppSource } from './app-source.mjs';
 
 // Compara HTML e código sem depender de quebras de linha e vírgulas finais
 const flatHtml = (value) => String(value).replace(/\s+/g, ' ');
 const flatCode = (value) => String(value).replace(/\s+/g, '').replace(/,(?=[)\]}])/g, '');
 import { emptyState } from '../src/js/utils/empty-state.js';
-import { h } from '../src/js/utils/dom.js';
+import { h, raw } from '../src/js/utils/dom.js';
 
 const results = [];
 
@@ -304,7 +304,7 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
   const asOfDate = today();
   const logDay = addDays(asOfDate, -1);
   const cycleLog = { [logDay]: { pain: ['cramps'] } };
-  const render = (daysSinceLastStart) => {
+  const render = (daysSinceLastStart, bemCicloSub = 'resumo') => {
     const lastStart = addDays(asOfDate, -daysSinceLastStart);
     const previousStart = addDays(lastStart, -28);
     return renderCycleView({
@@ -312,7 +312,7 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
         cycle: [{ start: previousStart, end: previousStart }, { start: lastStart, end: lastStart }],
         cycleLog,
       },
-      ui: { cycDay: '', calMonth: asOfDate.slice(0, 7), openDetails: {} },
+      ui: { cycDay: '', calMonth: asOfDate.slice(0, 7), openDetails: {}, bemTab: 'ciclo', bemCicloSub },
       gate: () => null,
       areaPageTitle: () => h`<header>Ciclo</header>`,
       cycleStats,
@@ -334,15 +334,16 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
   };
   const pastEstimate = render(40);
   const futureEstimate = render(10);
+  const pastCalendar = render(40, 'calendario');
 
-  if (!pastEstimate.includes('Data estimada já passou')
+  if (!pastEstimate.includes('data estimada já passou')
     || !pastEstimate.includes('A data estimada já passou.')
     || pastEstimate.includes('Próxima menstruação')
-    || !futureEstimate.includes('Próxima menstruação')
-    || !futureEstimate.includes('Não servem como método para evitar gravidez.')
-    || futureEstimate.includes('Data estimada já passou')
+    || !futureEstimate.includes('Próxima menstruação por volta de')
+    || !futureEstimate.includes('não servem como método contraceptivo')
+    || futureEstimate.includes('data estimada já passou')
     || pastEstimate.includes('Mais registrados nos últimos 90 dias')
-    || !pastEstimate.includes('cramps')) {
+    || !pastCalendar.includes('cramps')) {
     throw new Error('O Ciclo deve sinalizar datas estimadas passadas e não mostrar o resumo de registros dos últimos 90 dias.');
   }
 });
@@ -355,17 +356,17 @@ test('aviso de conexão de Finanças fica na ajuda e só aparece na tela de aces
     areaPageTitle: () => h`<header>Finanças</header>`,
     financePrivacyNotice: () => h`<aside class="finance-privacy-note">Privacidade</aside>`,
     finSectionPicker: () => h`<nav>Seções</nav>`,
-    panels: { resumo: () => h`<section>Resumo</section>`, cartoes: () => h`<section>Cartões</section>` },
+    panels: { resumo: () => h`<section>Resumo</section>`, contas: () => h`<section>Contas</section>` },
   };
   const overview = renderFinanceView(options).s;
-  const cards = renderFinanceView({ ...options, ui: { ...options.ui, finTab: 'cartoes' } }).s;
+  const cards = renderFinanceView({ ...options, ui: { ...options.ui, finTab: 'contas' } }).s;
   const locked = renderFinanceView({
     ...options,
     gate: () => h`<section>Acesso necessário</section>`,
   }).s;
   if (overview.includes('finance-privacy-note')
     || overview.includes('finance-week-chart') || overview.includes('Despesas desta semana')
-    || !overview.includes('<header>Finanças</header>') || !overview.includes('fin-section-content')
+    || !overview.includes('<h1>Finanças</h1>') || !overview.includes('<nav>Seções</nav>')
     || cards.includes('finance-privacy-note')
     || (locked.match(/finance-privacy-note/g) || []).length !== 1
     || !locked.includes('Acesso necessário')) {
@@ -385,42 +386,53 @@ test('Movimentações financeiras oferece apenas a lista de lançamentos', () =>
   }
 });
 
-test('Planejar mantém listas e Calendário acessíveis junto às outras visualizações', () => {
+test('Planejar tem Dia/Listas/Ano e, dentro de Dia, Semana/Mês/Um dia/Rotinas', () => {
   const renderPlan = (planView) => renderPlanningView({
     S: { tasks: [], settings: { lists: [{ name: 'Livros', color: '#8e7bb8' }], prefs: { annualPlans: {} } } },
     ui: { planView, annualYear: '2026', filters: { f: 'todas', q: '', sort: 'prazo' } },
-    filterOptions: [],
-    allTags: () => [],
-    areaPageTitle: (_route, _title, action) => h`<header>${action}</header>`,
     plural: (count, singular, pluralForm) => count === 1 ? singular : pluralForm,
     today: () => '2026-11-18',
     taskCalendar: () => '<section>Calendário de tarefas e eventos</section>',
     weeklyReviewView: () => '<section>Revisão semanal</section>',
-    taskListHtml: () => '<ul></ul>',
-    taskListsHtml: () => '<section>Lista de compras</section>',
+    todayData: null,
+    todayPanel: () => raw('<ul></ul>'),
   }).s;
-  const html = renderPlan('revisao');
-  const expectedViews = ['lista', 'listas', 'anual', 'calendario', 'revisao'];
-  const taskTabIndex = html.indexOf('id="plan-tab-lista"');
-  const annualTabIndex = html.indexOf('id="plan-tab-anual"');
-  const calendarTabIndex = html.indexOf('id="plan-tab-calendario"');
-  if (!expectedViews.every((view) => html.includes(`id="plan-tab-${view}"`))
-    || html.includes('id="plan-tab-semana"')
-    || !(taskTabIndex < html.indexOf('id="plan-tab-listas"')
-      && html.indexOf('id="plan-tab-listas"') < annualTabIndex
-      && annualTabIndex < calendarTabIndex)
-    || !html.includes('aria-labelledby="plan-tab-revisao"')
+  const html = renderPlan('historico');
+  const segIndex = (view) => html.indexOf(`data-v="${view}"`);
+  if (!html.includes('data-v="hoje"')
+    || !html.includes('data-v="anual"')
+    || !html.includes('data-v="listas"')
+    || !(segIndex('hoje') < segIndex('listas') && segIndex('listas') < segIndex('anual'))
     || !html.includes('Revisão semanal')
-    || !html.includes('data-action="task-new"')
-    || html.includes('plan-tool-review')
-    || html.includes('>Ver tarefas</button>')) {
-    throw new Error('Todas as visualizações, incluindo o Calendário, devem estar acessíveis no mesmo seletor.');
+    || !html.includes('<h1 id="plan-title" class="plan-title">Planejar</h1>')
+    || html.includes('data-action="plan-capture-focus"')
+    || html.includes('data-action="plan-search-toggle"')) {
+    throw new Error('As abas do Planejar devem ser Dia/Listas/Ano, com o topo novo.');
   }
-  const listsHtml = renderPlan('listas');
-  if (!listsHtml.includes('aria-selected="true"')
-    || !listsHtml.includes('Lista de compras')
-    || !listsHtml.includes('aria-labelledby="plan-tab-listas"')) {
-    throw new Error('A visualização de Listas deve renderizar o painel selecionado e sua lista.');
+  // Dentro de Dia, Semana, Mês, Um dia e Rotinas ficam no seletor ao lado do título, nessa ordem.
+  const focoHtml = renderPlan('hoje');
+  const subIndex = (view) => focoHtml.indexOf(`<option value="${view}"`, focoHtml.indexOf('data-pick="plan-view"'));
+  if (!focoHtml.includes('<ul></ul>')
+    || subIndex('hoje') < 0
+    || !(subIndex('hoje') < subIndex('mes')
+      && subIndex('mes') < subIndex('algum-dia')
+      && subIndex('algum-dia') < subIndex('rotinas'))) {
+    throw new Error('O seletor de Dia deve ter Semana, Mês, Um dia e Rotinas, nessa ordem.');
+  }
+  // Os nomes antigos normalizam: lista abre Listas; calendario abre Mês.
+  const listasHtml2 = renderPlan('lista');
+  if (!listasHtml2.includes('data-v="listas"') || listasHtml2.includes('<ul></ul>')) {
+    throw new Error('O nome antigo "lista" deve abrir Listas.');
+  }
+  const mesHtml = renderPlan('calendario');
+  if (!mesHtml.includes('<option value="mes" selected')
+    || !mesHtml.includes('Calendário de tarefas e eventos')) {
+    throw new Error('O nome antigo "calendario" deve abrir o Mês.');
+  }
+  const listasHtml = renderPlan('listas');
+  if (!listasHtml.includes('data-v="listas"')
+    || listasHtml.includes('Lista de compras')) {
+    throw new Error('Listas deve abrir o painel de listas (aqui substituído pelo stub vazio).');
   }
   const calendarsPanel = renderGoogleCalendarPlanPanel([
     { selectedIds: ['primary', 'work'] },
@@ -432,227 +444,107 @@ test('Planejar mantém listas e Calendário acessíveis junto às outras visuali
   }
 });
 
-test('Início aplica visibilidade e ordem dos blocos sem duplicar a ação principal', () => {
+test('Linhas de evento da Agenda não exibem o e-mail da conta (etapa 23)', () => {
+  const html = renderTaskCalendar({
+    S: { tasks: [] },
+    ui: { taskCal: '2026-12', taskDay: '2026-12-15', filters: { f: 'todas' } },
+    weekStartDay: () => 1,
+    today: () => '2026-12-15',
+    connectedGoogleCalendarAccounts: () => [
+      {
+        identity: 'acc',
+        events: [
+          {
+            title: 'Daily - QA Azul',
+            day: '2026-12-15',
+            time: '10:15',
+            calendarName: 'Trabalho',
+            accountLabel: 'elisa.justino@wefit.com.br',
+            calendarId: 'c1',
+            id: 'e1',
+            accountIdentity: 'acc',
+          },
+        ],
+      },
+    ],
+    cap: (text) => text,
+    ymLabel: (ym) => ym,
+    taskRow: (task) => `<li>${task.title}</li>`,
+    googleCalendarPlanPanel: () => '',
+    calendarEventTaskKey: (event) =>
+      `google-calendar:${event.accountIdentity}:${event.calendarId}:${event.id}`,
+    agendaForMonth: () => ({}),
+  }).s;
+  // Só o nome do calendário aparece na linha; o e-mail não é exibido.
+  if (
+    !html.includes('>Trabalho</small>') ||
+    html.includes('>elisa.justino@wefit.com.br</small>') ||
+    html.includes('title="elisa.justino@wefit.com.br"')
+  ) {
+    throw new Error('A linha do evento deve mostrar só o nome do calendário, nunca o e-mail da conta.');
+  }
+});
+
+test('Hoje mostra o próximo passo e a linha do dia por período, sem os blocos antigos', () => {
   let emptyArgs;
-  const defaultBlockOrder = defaultHomeLayout().order;
-  const model = {
+  const task = (id, title, extra = {}) => ({ id, title, done: false, dueDate: '2026-12-17', ...extra });
+  const base = {
     name: '',
-    profileAppearance: {},
     greeting: 'Bom dia',
     dateLabel: 'Hoje',
-    daySummary: {
-      tasks: { done: 2, total: 3 },
-      habits: { done: 1, total: 2, remaining: 1 },
-      water: { total: 750, goal: 2000, percent: 38 },
-      cycle: null,
-    },
-    homeMessage: '',
-    lead: '',
-    tt: [],
-    sundayReview: false,
-    optionalAreas: '',
+    daySummary: { tasks: { next: null, done: 0, total: 0 }, habits: { done: 0, total: 0 } },
     overdue: [],
     dueToday: [],
     completed: [],
-    nextTask: null,
-    inbox: [],
-    homeShortcuts: [],
-    emptyWorkspace: true,
-    openCompleted: false,
-    financeAccountsCount: 0,
+    emptyWorkspace: false,
     showHomeBlock: () => true,
-    homeBlockOrder: defaultBlockOrder,
   };
   const renderers = {
-    areaGuideButton: () => '',
-    backupReminder: () => '',
     empty: (...args) => {
       emptyArgs = args;
       return 'EMPTY-STATE';
     },
     homeFirstSteps: () => '',
     homeHabitCheckins: () => 'HABITS',
-    homeUpcomingTasks: () => 'UPCOMING',
-    profileAvatarMarkup: () => '',
     sampleBanner: () => '',
-    taskRow: () => '',
+    calendarEventsList: () => '',
   };
-  const html = flatHtml(renderHomeView(model, renderers).s);
-  const todayIndex = html.indexOf('class="card home-today-card"');
-  const habitsIndex = html.indexOf('HABITS');
-  // O resumo só aparece quando o bloco Hoje está oculto, sem repetir os números dos sóis.
-  const withoutToday = (blockId) => blockId !== 'today';
-  const summaryHtml = flatHtml(renderHomeView({ ...model, showHomeBlock: withoutToday }, renderers).s);
-  if (html.includes('class="home-day-summary card"')) {
-    throw new Error('O resumo do dia não deve repetir os números quando o bloco Hoje está visível.');
-  }
-  const summaryIndex = summaryHtml.indexOf('class="home-day-summary card"');
-  if (html.includes('Mais do Início') || html.includes('class="home-extras"')) {
-    throw new Error('A Home não deve exibir a seção Mais do Início.');
-  }
-  const reversedHtml = flatHtml(
-    renderHomeView({ ...model, homeBlockOrder: ['quick', 'habits', 'today', 'summary'] }, renderers).s,
+  const next = task('a', 'Marcar consulta');
+  const html = flatHtml(
+    renderHomeView(
+      {
+        ...base,
+        daySummary: { tasks: { next, done: 1, total: 4 }, habits: { done: 0, total: 1 } },
+        daySun: { done: 1, total: 4, label: '1 de 4' },
+        dueToday: [next, task('b', 'Ligar para a escola', { time: '09:00' }), task('c', 'Comprar pão')],
+        calendarEvents: [{ title: 'Reunião', time: '15:00' }],
+        dayHabits: [{ id: 'h', name: 'Ler', moment: 'noite', color: '#5e7a45', iconKey: 'book', done: false }],
+        dayDues: [{ id: 'd', label: 'Conta de luz', late: false, value: 'R$ 180,00' }],
+      },
+      renderers,
+    ).s,
   );
-  if (
-    todayIndex < 0
-    || habitsIndex < 0
-    || summaryIndex < 0
-    || !(todayIndex < habitsIndex)
-    || !(reversedHtml.indexOf('HABITS') < reversedHtml.indexOf('class="home-today-block"'))
-  ) {
-    throw new Error('A Home deve aplicar a ordem configurada aos blocos no DOM.');
+  const order = ['Para hoje', 'Manhã', 'Tarde', 'Noite'].map((label) => html.indexOf(`>${label}</h2>`));
+  if (order.some((index) => index < 0) || order.some((index, i) => i && index < order[i - 1])) {
+    throw new Error('A linha do dia deve ter Para hoje, Manhã, Tarde e Noite, nessa ordem.');
   }
-  // O campo rápido saiu do Início: adicionar fica no "+" flutuante.
-  if (summaryHtml.includes('home-day-chip')
-    || html.includes('home-week-progress')
-    || html.includes('data-form="home-quick-task"')
-    || html.includes('home-quick-card')
-    || html.includes('UPCOMING')
-    || html.includes('href="/ciclo"')) {
-    throw new Error('O Início não deve ter o campo rápido antigo nem mostrar Ciclo sem consentimento.');
+  if (html.split('>Marcar consulta<').length !== 2) {
+    throw new Error('A próxima tarefa aparece uma vez só, no próximo passo.');
   }
-  for (const [id, selector] of [
-    ['summary', 'home-day-summary'],
-    ['quick', 'home-quick-card'],
-    ['today', 'home-today-block'],
-    ['habits', 'home-habits-block'],
-  ]) {
-    const hiddenBlockHtml = renderHomeView({
-      ...model,
-      showHomeBlock: (blockId) => blockId !== id && (id === 'today' || blockId !== 'today'),
-    }, renderers).s;
-    if (hiddenBlockHtml.includes(selector)) {
-      throw new Error(`O bloco ${id} deve desaparecer quando desativado.`);
-    }
-    if (id === 'today' && hiddenBlockHtml.includes('home-today-block')) {
-      throw new Error('Ocultar Hoje também deve ocultar os próximos compromissos e o progresso semanal.');
-    }
+  if (html.indexOf('Ligar para a escola') < order[1] || html.indexOf('Reunião') < order[2] || html.indexOf('>Ler<') < order[3]) {
+    throw new Error('Cada item entra no período pela hora ou pelo momento do hábito.');
   }
-  const cycleHtml = flatHtml(renderHomeView({
-    ...model,
-    showHomeBlock: withoutToday,
-    daySummary: { ...model.daySummary, cycle: { day: 12 } },
-  }, renderers).s);
-  if (cycleHtml.includes('href="/ciclo"') || cycleHtml.includes('home-day-chip--cycle')) {
-    throw new Error('O resumo do dia não deve exibir o dia de Ciclo; os números ficam só no bento.');
+  if (html.indexOf('Comprar pão') > order[1] || html.indexOf('Conta de luz') > order[1]) {
+    throw new Error('O que não tem hora e as contas de hoje ficam em Para hoje.');
   }
-  const upcomingHtml = renderHomeView({
-    ...model,
-    showHomeBlock: withoutToday,
-    financeUpcoming: { count: 2, cents: 35000, overdue: 1, days: 14, hidden: false },
-  }, renderers).s;
-  const hiddenUpcomingHtml = renderHomeView({
-    ...model,
-    showHomeBlock: withoutToday,
-    financeUpcoming: { count: 1, cents: 12000, overdue: 0, days: 14, hidden: true },
-  }, renderers).s;
-  if (!upcomingHtml.includes('class="home-day-upcoming has-overdue" href="/financas"')
-    || !upcomingHtml.includes('2 compromissos')
-    || !upcomingHtml.includes('1 em atraso')
-    || html.includes('home-day-upcoming')
-    || !hiddenUpcomingHtml.includes('••••')
-    || !hiddenUpcomingHtml.includes('valor oculto')
-    || /R\$\s?120,00/.test(hiddenUpcomingHtml)) {
-    throw new Error('A Início deve resumir vencimentos de Finanças, destacar atrasos e respeitar a ocultação de valores.');
+  for (const old of ['home-day-summary', 'home-seud', 'Registrar com um toque', 'Seu dia em horas', 'HABITS']) {
+    if (html.includes(old)) throw new Error(`O Início não deve ter mais o bloco antigo: ${old}.`);
   }
-  const noWaterHtml = renderHomeView({
-    ...model,
-    showHomeBlock: withoutToday,
-    daySummary: { ...model.daySummary, water: null },
-  }, renderers).s;
-  if (noWaterHtml.includes('href="/agua"') || noWaterHtml.includes('home-day-chip--water')) {
-    throw new Error('A faixa deve ocultar Água quando o hábito de água não está ativo.');
-  }
-  const noHabitsHtml = renderHomeView({
-    ...model,
-    showHomeBlock: withoutToday,
-    daySummary: { ...model.daySummary, habits: null, water: null },
-  }, renderers).s;
-  if (noHabitsHtml.includes('href="/habitos"') || noHabitsHtml.includes('home-day-chip--habits')) {
-    throw new Error('A faixa deve ocultar Hábitos quando a área está desativada.');
-  }
-  const hiddenBalanceHtml = renderHomeView({
-    ...model,
-    showHomeBlock: withoutToday,
-    daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: true } },
-  }, renderers).s;
-  if (hiddenBalanceHtml.includes('home-day-chip--balance')
-    || hiddenBalanceHtml.includes('R$ 123,45')) {
-    throw new Error('O resumo do dia não deve exibir o saldo; os números ficam só no bento.');
-  }
-  const visibleBalanceHtml = renderHomeView({
-    ...model,
-    showHomeBlock: withoutToday,
-    daySummary: { ...model.daySummary, balance: { cents: 12345, hidden: false } },
-  }, renderers).s;
-  if (visibleBalanceHtml.includes('home-day-chip--balance')
-    || /R\$\s?123,45/.test(visibleBalanceHtml)) {
-    throw new Error('O resumo do dia não deve exibir o saldo; os números ficam só no bento.');
-  }
-  const journeyTask = { id: 'journey-task', title: 'Marcar consulta de rotina', priority: 'high' };
-  const journeyHtml = flatHtml(renderHomeView({
-    ...model,
-    lead: '1 tarefa atrasada.',
-    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: journeyTask } },
-    overdue: [journeyTask],
-  }, renderers).s);
-  // A próxima tarefa fica dentro do cartão do sol, com "Feito" (sai o bloco "Seu dia em movimento").
-  if (journeyHtml.includes('Seu dia em movimento')
-    || !journeyHtml.includes('class="home-next is-overdue"')
-    || !journeyHtml.includes('class="home-next-done" data-action="toggle"')
-    || !journeyHtml.includes('data-action="edit-task"')
-    || !journeyHtml.includes('data-id="journey-task"')
-    || !journeyHtml.includes('Marcar consulta de rotina')
-    || !journeyHtml.includes('Atrasada')) {
-    throw new Error('A jornada deve destacar a próxima tarefa real e indicar quando ela está atrasada.');
-  }
-  const eventJourneyHtml = flatHtml(renderHomeView({
-    ...model,
-    lead: '1 evento pendente na agenda hoje.',
-    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: null } },
-    pendingCalendarEvents: [{ title: 'Consulta de rotina' }],
-  }, renderers).s);
-  if (!eventJourneyHtml.includes('class="home-next" href="/planejar"')
-    || !eventJourneyHtml.includes('Consulta de rotina')) {
-    throw new Error('Sem tarefa, a jornada deve usar somente o primeiro compromisso pendente.');
-  }
-  const noJourneyActionHtml = renderHomeView({
-    ...model,
-    lead: 'Nada marcado para hoje.',
-    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: null } },
-    pendingCalendarEvents: [],
-    inbox: [{ id: 'inbox-task', title: 'Tarefa sem prazo' }],
-  }, renderers).s;
-  if (noJourneyActionHtml.includes('class="home-next')
-    || noJourneyActionHtml.includes('Tarefa sem prazo')) {
-    throw new Error('A jornada não deve inventar um próximo passo a partir de tarefas sem prazo.');
-  }
-  const noProgressHtml = renderHomeView({
-    ...model,
-    daySummary: {
-      ...model.daySummary,
-      tasks: { done: 0, total: 0, next: null },
-      habits: { done: 0, total: 0, remaining: 0 },
-      water: null,
-    },
-  }, renderers).s;
-  // A faixa antiga de blocos saiu; sem tarefas nem hábitos, também não há sol do dia.
-  if (noProgressHtml.includes('home-bento') || noProgressHtml.includes('home-day-sun')) {
-    throw new Error('Sem tarefas nem hábitos, o Início não deve mostrar o sol do dia nem a faixa antiga.');
-  }
-  const hiddenJourneyHtml = renderHomeView({
-    ...model,
-    daySummary: { ...model.daySummary, tasks: { ...model.daySummary.tasks, next: journeyTask } },
-    overdue: [journeyTask],
-    showHomeBlock: (blockId) => blockId !== 'today',
-  }, renderers).s;
-  if (!hiddenJourneyHtml.includes('class="home-next is-overdue"')) {
-    throw new Error('A próxima tarefa fica no cartão do sol mesmo com o bloco Hoje oculto.');
-  }
-  if (emptyArgs?.[0] !== 'Seu Início começa aqui'
-    || emptyArgs[2] !== ''
-    || !String(emptyArgs[1]).includes('+')) {
-    throw new Error('O estado sem tarefas, hábitos e contas deve apontar para o "+" sem uma segunda ação.');
+  const emptyHtml = flatHtml(renderHomeView({ ...base, emptyWorkspace: true }, renderers).s);
+  if (!emptyHtml.includes('hoje-empty') || !emptyHtml.includes('Toque no +')
+    || (emptyHtml.match(/data-action="capture-open-with"/g) || []).length !== 3
+    || emptyHtml.includes('data-action="capture-open"')) {
+    throw new Error('Sem nada para hoje, o Início aponta para o "+" e só oferece exemplos que abrem o "+", sem uma segunda ação.');
   }
 });
 
@@ -769,7 +661,7 @@ test('indicador só aparece durante a gravação ou quando requer atenção', ()
   }
 });
 
-test('landing conta um dia, prioriza o cadastro e não oferece demonstração', () => {
+test('landing do protótipo prioriza o cadastro e não oferece demonstração', () => {
   const root = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {} };
   const previousDocument = globalThis.document;
   const documentStub = { title: '' };
@@ -785,58 +677,45 @@ test('landing conta um dia, prioriza o cadastro e não oferece demonstração', 
   if (documentStub.title !== landingTitle) throw new Error('A landing deve atualizar o título da aba.');
   const entryHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const expectedContent = [
-    'Do amanhecer',
-    'à última luz.',
-    'Criar minha conta grátis',
-    'Grátis e sem cartão.',
-    'em português',
-    'Bom dia. Tire da cabeça.',
-    'Gastou? Anota em dois toques.',
-    'Água e hábitos, sem culpa.',
-    'Feche o dia em paz.',
-    'Feito para dar paz, não para prender sua atenção.',
-    'Sem conectar seu banco',
-    'Seus dados são seus',
-    'O Aurora é gratuito mesmo?',
-    'Anotar datas e sintomas e ver médias, só se você quiser.',
-    'Amanhã, a gente',
-    'começa de novo.',
-    'Já tenho conta',
-    'Política de Privacidade',
+    'Organize sua vida num app só',
+    'Criar conta',
+    'num app só, do seu jeito',
+    'Seus dados são só seus',
+    'Tudo o que importa no dia, sem cinco apps diferentes.',
+    'O Aurora é de graça?',
+    'Quem decide as categorias e a organização?',
+    'O Ciclo é preciso?',
+    'Entrar',
+    'Privacidade',
   ];
   expectedContent.forEach((text) => {
     if (!markup.includes(text)) throw new Error(`Conteúdo ausente na landing: ${text}`);
   });
-  const heroStart = markup.indexOf('class="public-hero landing-hero"');
+  const heroStart = markup.indexOf('class="lp-hero"');
   const hero = markup.slice(heroStart, markup.indexOf('</section>', heroStart));
-  if (!/class="btn primary large" href="\/criar-conta"\s+data-public-action="signup"/.test(hero)) {
+  if (!/class="lp-btn lp-primary" href="\/criar-conta"\s+data-public-action="signup"/.test(hero)) {
     throw new Error('O cadastro deve ser a ação principal do topo da landing.');
   }
   if (/demonstra/i.test(markup) || markup.includes('data-public-action="demo"')) {
     throw new Error('A landing não deve mais oferecer a demonstração.');
   }
   const sectionMarkers = [
-    'class="public-hero landing-hero"',
-    'data-sky="morning"',
-    'data-sky="noon"',
-    'data-sky="dusk"',
-    'data-sky="night"',
-    'class="landing-promises"',
-    'class="public-faq landing-faq"',
-    'class="landing-final"',
+    'class="lp-hero"',
+    'id="lp-pilares"',
+    'id="lp-faq"',
+    'lp-sentinel',
   ].map((marker) => markup.indexOf(marker));
   if (sectionMarkers.some((position) => position < 0)
     || sectionMarkers.some((position, index) => index > 0 && position <= sectionMarkers[index - 1])) {
-    throw new Error('A landing deve seguir as horas do dia, do amanhecer à noite.');
+    throw new Error('A landing deve seguir a ordem: herói, pilares, FAQ e fecho.');
   }
-  if ((markup.match(/data-day-screen="/g) || []).length !== 4
-    || (markup.match(/class="public-faq-item"/g) || []).length !== 3
-    || (markup.match(/name="landing-faq"/g) || []).length !== 3) {
-    throw new Error('A landing deve ter quatro telas de exemplo e três perguntas.');
+  if ((markup.match(/class="lp-preview"/g) || []).length !== 1
+    || (markup.match(/class="public-faq-item"/g) || []).length !== 7
+    || (markup.match(/name="landing-faq"/g) || []).length !== 7) {
+    throw new Error('A landing deve ter a prévia do app e sete perguntas.');
   }
-  if (!markup.includes('data-day-action="add"') || !markup.includes('data-day-action="bakery"')
-    || !markup.includes('data-day-action="water"') || !markup.includes('data-day-action="habit"')) {
-    throw new Error('Os celulares da landing devem ter as ações de exemplo.');
+  if (markup.includes('lp-fab') || markup.includes('+ Capturar')) {
+    throw new Error('A prévia da landing segue o app novo: o "+" mora na barra, sem botão flutuante de capturar.');
   }
   if (!markup.includes('href="/criar-conta"')
     || !markup.includes('href="/entrar"')
@@ -847,8 +726,8 @@ test('landing conta um dia, prioriza o cadastro e não oferece demonstração', 
   if (!markup.includes('aria-label="Navegação principal"')
     || !markup.includes('data-public-control="theme-cycle"')
     || !markup.includes('data-public-action="login"')
-    || !markup.includes('data-landing-clock')) {
-    throw new Error('O topo da landing deve ter Entrar, o controle de tema e o relógio do dia.');
+    || !markup.includes('data-scroll-to="lp-pilares"')) {
+    throw new Error('O topo da landing deve ter Entrar, o controle de tema e a navegação das seções.');
   }
   const structuredData = [...entryHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .flatMap((match) => JSON.parse(match[1]));
@@ -1101,15 +980,14 @@ test('catálogo de ícones mantém estilo, acessibilidade e entradas válidas', 
   for (const name of HABIT_ICON_KEYS) {
     ok(Object.hasOwn(IC, name), `ícone de hábito ${name} precisa existir no catálogo`);
   }
-  for (const [name, paths] of Object.entries(IC)) {
-    ok(paths.startsWith('<'), `caminhos de ${name}`);
+  for (const [name, glyph] of Object.entries(IC)) {
+    ok(/^[a-z0-9-]+$/.test(glyph), `glifo de ${name} precisa ser um nome Bootstrap Icons válido`);
     const markup = iconSvg(name);
-    ok(markup.includes('viewBox="0 0 24 24"'), `viewBox de ${name}`);
-    ok(markup.includes('stroke="currentColor"'), `cor herdada de ${name}`);
-    ok(markup.includes('aria-hidden="true"') && markup.includes('focusable="false"'), `acessibilidade de ${name}`);
+    ok(markup.includes(`bi bi-${glyph}`), `glifo de ${name}`);
+    ok(markup.includes('aria-hidden="true"'), `acessibilidade de ${name}`);
   }
-  ok(icon('home').s.includes('width="18"'));
-  ok(iconSvg('home', ICON_SIZES.navigation, 'nav-icon').includes('class="ic nav-icon"'));
+  ok(icon('home').s.includes('font-size:18px'));
+  ok(iconSvg('home', ICON_SIZES.navigation, 'nav-icon').includes('ic nav-icon'));
   let unknownRejected = false;
   try {
     iconSvg('toString');
@@ -1292,6 +1170,7 @@ test('a entrada rápida financeira reconhece tipo, valor, data, cartão, parcela
     defaultInAccountId: 'acc-1',
   };
 
+  equal(parseQuickFinanceEntry('aluguel 1.500', opts).cents, 150000);
   const expense = parseQuickFinanceEntry('mercado 85,50 ontem cartao #casa #mes', opts);
   equal(expense.valid, true);
   equal(expense.kind, 'out');
@@ -2537,12 +2416,12 @@ test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no pa
   // Sem modo salvo, segue o padrão claro do Aurora mesmo se o sistema estiver em modo escuro.
   equal(attributes['data-theme'], 'light');
   equal(root.style.colorScheme, 'light');
-  equal(root.style.backgroundColor, '#fbf5f1');
+  equal(root.style.backgroundColor, '#ffffff');
   equal(manifestHref, 'https://aurora.test/manifest-light.webmanifest');
 
   browserWindow.auroraManifestTheme.setMode('dark');
   equal(attributes['data-theme'], 'dark');
-  equal(root.style.backgroundColor, '#221713');
+  equal(root.style.backgroundColor, '#1a110e');
   equal(manifestHref, 'https://aurora.test/manifest-dark.webmanifest');
   equal(storage.get('aurora.theme-mode'), 'dark');
 
@@ -2554,14 +2433,19 @@ test('a tela inicial acompanha o tema salvo do Aurora e evita flash escuro no pa
   equal(root.style.colorScheme, 'light');
 });
 
-test('a logo Amanhecer usa só as cores da marca, sem degradê', () => {
+test('a logo do sol em leque usa só as cores da marca, sem degradê', () => {
   const logo = readFileSync(new URL('../icons/favicon.svg', import.meta.url), 'utf8');
   const rootLogo = readFileSync(new URL('../favicon.svg', import.meta.url), 'utf8');
   equal(rootLogo, logo);
   equal(logo.includes('Gradient'), false);
   const colors = new Set([...logo.matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/gi)].map((match) => match[1].toUpperCase()));
-  equal([...colors].sort().join(','), [BRAND_COLORS.cacau, BRAND_COLORS.po].sort().join(','));
-  equal(logo.trim(), brandMarkSvg().replace(' aria-hidden="true"', ''));
+  // No favicon (16 px, sem fundo) as pétalas usam um tom mais escuro para não sumir.
+  const faviconArc = { ...BRAND_ARC_LIGHT, rays: '#D98F5B' };
+  equal(
+    [...colors].sort().join(','),
+    [faviconArc.sun, faviconArc.rays, faviconArc.line].sort().join(','),
+  );
+  equal(logo.trim(), brandArcSvg(faviconArc).replace(' aria-hidden="true"', ''));
 });
 
 test('toda paleta nomeada gera cor de destaque com contraste mínimo 4,5 contra branco', () => {
@@ -2576,7 +2460,7 @@ test('cores prontas da marca e as paletas antigas passam para a mais próxima', 
     Object.keys(PALETTES).join(','),
     'rose,blush,sage,ocean,plum,terracotta,honey,olive,wine,sand,petrol',
   );
-  equal(PALETTES.rose[2], '#7e4c38');
+  equal(PALETTES.rose[2], '#a8582a');
   equal(normalizePaletteId('coral'), 'blush');
   equal(normalizePaletteId('teal'), 'ocean');
   equal(normalizePaletteId('custom'), 'rose');
@@ -2714,24 +2598,24 @@ test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () =>
 });
 
 test('preferências do Início normalizam modos, layouts, atalhos, mensagem e cores', () => {
-  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'invalid'], visible: ['today', 'today', 'invalid'] })), JSON.stringify({
-    order: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'today', 'habits', 'summary', 'diary'],
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['today', 'invalid'], visible: ['today', 'today', 'invalid'] })), JSON.stringify({
+    order: ['needs', 'notices', 'areas', 'timeline', 'log', 'today', 'habits', 'summary', 'diary'],
     visible: ['needs', 'notices', 'areas', 'timeline', 'log', 'today', 'diary'],
   }));
   // Arranjo salvo antes do diário: o diário entra no fim e visível; o que precisa de você, o dia em horas e o
   // registro rápido entram no topo e visíveis; o resto respeita o que a pessoa escondeu.
-  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
-    order: ['quick', 'needs', 'timeline', 'log', 'today', 'notices', 'areas', 'habits', 'summary', 'diary'],
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['needs', 'timeline', 'log', 'today', 'notices', 'areas', 'habits', 'summary', 'diary'],
     visible: ['needs', 'timeline', 'log', 'today', 'diary'],
   }));
   // Arranjo salvo depois do diário respeita o diário escondido.
-  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
-    order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
     visible: ['needs', 'timeline', 'log', 'today'],
   }));
   // Arranjo salvo depois dos blocos novos respeita os blocos novos escondidos.
-  equal(JSON.stringify(normalizeHomeLayout({ order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
-    order: ['quick', 'needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
+  equal(JSON.stringify(normalizeHomeLayout({ order: ['needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas'], visible: ['today'] })), JSON.stringify({
+    order: ['needs', 'timeline', 'log', 'diary', 'today', 'notices', 'areas', 'habits', 'summary'],
     visible: ['today'],
   }));
   equal(JSON.stringify(normalizeHomeLayout(null)), JSON.stringify(defaultHomeLayout()));
@@ -2742,11 +2626,11 @@ test('preferências do Início normalizam modos, layouts, atalhos, mensagem e co
   equal(JSON.stringify(Object.keys(normalizeHomeModes(null))), JSON.stringify(Object.keys(HOME_MODES)));
   equal(JSON.stringify(normalizeHomeModes({
     focus: {
-      layout: { order: ['quick'], visible: ['quick'] },
+      layout: { order: ['today'], visible: ['today'] },
       shortcuts: ['habit', 'invalid', 'habit'],
     },
   }).focus), JSON.stringify({
-    layout: { order: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'today', 'habits', 'summary', 'diary'], visible: ['quick', 'needs', 'notices', 'areas', 'timeline', 'log', 'diary'] },
+    layout: { order: ['needs', 'notices', 'areas', 'timeline', 'log', 'today', 'habits', 'summary', 'diary'], visible: ['needs', 'notices', 'areas', 'timeline', 'log', 'today', 'diary'] },
     shortcuts: ['habit'],
   }));
   equal(normalizeHomeMessage(`  mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH)}  `), `mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH - 9)}`);
@@ -2798,3 +2682,4 @@ if (typeof document !== 'undefined') {
   console.log(`${results.length - failures.length}/${results.length} testes passaram.`);
   if (failures.length) process.exitCode = 1;
 }
+

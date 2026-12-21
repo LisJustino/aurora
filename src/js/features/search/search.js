@@ -258,6 +258,8 @@ export function searchRecords(
       log.energy,
       log.sleep,
       log.discharge,
+      log.color,
+      log.clots,
       ...(Array.isArray(log.pain) ? log.pain : []),
       ...(Array.isArray(log.mood) ? log.mood : []),
       ...(Array.isArray(log.digestion) ? log.digestion : []),

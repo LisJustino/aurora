@@ -31,8 +31,8 @@ export async function showAuthPage(
   await authStylesReady;
   const copy = {
     login: [
-      'Entrar na sua conta',
-      'Entre para continuar com seus registros.',
+      'Que bom te ver',
+      'Entre para continuar de onde parou.',
       [
         { prompt: 'Ainda não tem uma conta?', label: 'Criar conta', target: 'signup' },
         { label: 'Esqueci minha senha', target: 'recovery' },
@@ -57,12 +57,12 @@ export async function showAuthPage(
     ],
     'signup-profile': [
       'Criar conta',
-      'Uma pergunta por vez.',
+      'Leva menos de um minuto.',
       [{ prompt: 'Já tem uma conta?', label: 'Entrar', target: 'login' }],
     ],
     'signup-access': [
       'Crie seu acesso',
-      'Uma pergunta por vez.',
+      'Leva menos de um minuto.',
       [{ prompt: 'Já tem uma conta?', label: 'Entrar', target: 'login' }],
     ],
     'oauth-profile': [
@@ -125,8 +125,10 @@ export async function showAuthPage(
     if (mode !== 'signup-profile' && mode !== 'oauth-profile') return null;
     return {
       name: form.elements.name.value.trim(),
-      preferredName: form.elements.preferredName.value.trim() || form.elements.name.value.trim().split(/\s+/)[0],
+      preferredName: form.elements.preferredName?.value.trim() || form.elements.name.value.trim().split(/\s+/)[0],
       ageConfirmed: form.elements.ageConfirmed.checked,
+      sex: form.elements.sex?.value || '',
+      menstrua: form.elements.menstrua?.value || '',
       ...(mode === 'signup-profile'
         ? { tracking: Array.from(form.querySelectorAll('input[name="tracking"]:checked'), (input) => input.value) }
         : {}),

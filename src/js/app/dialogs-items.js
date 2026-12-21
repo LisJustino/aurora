@@ -21,9 +21,7 @@ import {
 import { HABIT_CHALLENGE_LENGTHS, habitChallenge } from '../features/habits/extras.js';
 import { estimateWaterGoal, parseWaterWeightKg, waterGoalForHabit } from '../features/habits/water-goal.js';
 import { REPEAT_UNITS, REPEATS } from '../features/planning/recurrence.js';
-import { PUSH_STATE_TEXT, REMINDERS } from '../features/planning/reminders.js';
 import { DURATIONS, durationLabel } from '../features/planning/day-blocks.js';
-import { taskPushState } from './task-reminders.js';
 import { plural } from './core.js';
 import { hasAnyLog } from './cycle.js';
 import { HABIT_COLOR_NAMES } from './habits.js';
@@ -67,16 +65,6 @@ export function dlgTask() {
         'half',
       )}
       ${dlgField(
-        'Lembrete',
-        h`<select data-dlg="remind" ${d.time ? '' : raw('disabled aria-describedby="task-remind-hint"')}>${REMINDERS.map(
-          ([value, label]) =>
-            h`<option value="${value === null ? '' : value}" ${
-              String(value === null ? '' : value) === String(d.time ? (d.remind ?? '') : '') ? raw('selected') : ''
-            }>${label}</option>`,
-        )}</select>`,
-        'half',
-      )}
-      ${dlgField(
         'Quanto tempo leva',
         h`<select data-dlg="duration"><option value="">Não sei</option>${DURATIONS.map(
           (minutes) =>
@@ -86,18 +74,6 @@ export function dlgTask() {
         )}</select>`,
         'half',
       )}
-      <p class="small muted full task-remind-hint" id="task-remind-hint" role="status">${
-        d.time
-          ? d.remind !== '' && d.remind != null
-            ? PUSH_STATE_TEXT[taskPushState()]
-            : ''
-          : 'Escolha uma hora para ter lembrete.'
-      }</p>
-      ${
-        d.time && d.remind !== '' && d.remind != null && taskPushState() === 'on'
-          ? h`<button type="button" class="btn sm full task-push-off" data-action="task-push-off">Desligar avisos neste aparelho</button>`
-          : ''
-      }
       ${dlgField(
         'Repetir',
         h`<select data-dlg="repeat">${[...Object.entries(REPEATS), ['custom', 'Personalizar…']].map(

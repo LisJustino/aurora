@@ -1,6 +1,5 @@
 import { isDay, today } from '../utils/dates.js';
 import {
-  applyCycleGoal,
   MAX_QUESTIONS,
   normalizeCycleGoal,
   pregnancyProgress,
@@ -30,7 +29,7 @@ import { toast } from './samples-backup.js';
 import { fieldError } from './shell.js';
 import { isValidCycleLog, S, ui } from './state.js';
 
-// Formulários
+import { cycleGoal, persistCycleGoal } from './cycle-goal.js';
 import { CHANGES } from './forms-changes.js';
 export { CHANGES };
 
@@ -128,12 +127,8 @@ export const CYCLE_FORMS = {
   },
 };
 
-// Objetivo do Ciclo: data prevista, consultas, horário de onda de calor e cartela.
-const cycleGoal = () => S.settings?.prefs?.cycleGoal || { kind: 'track' };
 function saveCycleGoal(next, message = '', flashDay = '') {
-  const snapshot = snapshotSlices(['settings', 'cycleLog']);
-  const slices = applyCycleGoal(S, next, { flashDay });
-  if (!saveSlicesWithRollback(slices, snapshot, false, 'objetivo do Ciclo')) return false;
+  if (!persistCycleGoal(next, flashDay)) return false;
   render();
   if (message) toast(message, 'success');
   return true;

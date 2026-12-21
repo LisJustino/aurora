@@ -1,4 +1,4 @@
-export const PROFILE_AVATAR_MAX_FILE_BYTES = 8 * 1024 * 1024;
+const PROFILE_AVATAR_MAX_FILE_BYTES = 8 * 1024 * 1024;
 export const PROFILE_AVATAR_MAX_BYTES = 240 * 1024;
 const PROFILE_AVATAR_MAX_DATA_URL_LENGTH =
   Math.ceil(PROFILE_AVATAR_MAX_BYTES / 3) * 4 + 'data:image/jpeg;base64,'.length;

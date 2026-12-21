@@ -1,6 +1,6 @@
 import { isNativeApp } from '../utils/platform.js';
 
-export function isAppInstalled() {
+function isAppInstalled() {
   return (
     navigator.standalone === true ||
     (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)

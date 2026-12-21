@@ -1,6 +1,9 @@
 import { h, raw } from '../utils/dom.js';
+import { brandMarkSvg, BRAND_ICON_COLORS } from '../utils/brand-mark.js';
 import { icon } from '../utils/icons.js';
 import {
+  APP_ICONS,
+  appIconOk,
   CUSTOM_DEFAULT,
   CUSTOM_PALETTE,
   hexOk,
@@ -39,13 +42,18 @@ export function aparencia(s) {
   const theme = normalizeThemeId(s.theme, L);
   const customSelected = theme === CUSTOM_PALETTE;
   const customColor = hexOk(L.custom) ? L.custom : CUSTOM_DEFAULT;
+  const appIcon = appIconOk(L.appIcon) ? L.appIcon : LOOK_DEFAULT.appIcon;
   const currentPalette = customSelected ? 'personalizada' : PALETTES[theme][0];
   const textPercent = Math.round((L.textScale || 1) * 100);
   const systemReducesMotion =
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   const group = settingsGroup;
   const defaultAppearance =
-    theme === 'rose' && L.textScale === LOOK_DEFAULT.textScale && !L.contrast && !L.reduceMotion;
+    theme === 'rose' &&
+    L.textScale === LOOK_DEFAULT.textScale &&
+    !L.contrast &&
+    !L.reduceMotion &&
+    appIcon === LOOK_DEFAULT.appIcon;
   return h`<form class="card settings-section-card appearance-settings" data-form="settings-save" aria-labelledby="appearance-settings-title">
     <div class="settings-section-heading has-action appearance-settings-heading"><div><h2
       id="appearance-settings-title">Aparência e leitura</h2><p>Tema, cores, tamanho do texto e acessibilidade. As alterações são salvas automaticamente.</p></div><button
@@ -55,7 +63,7 @@ export function aparencia(s) {
       'appearance-mode-title',
       'Tema',
       'Claro, escuro ou o mesmo do seu aparelho. O tema é salvo ao tocar.',
-      h`<div class="seg" role="group" aria-label="Tema">${[
+      h`<div class="seg appearance-mode-seg" role="group" aria-label="Tema">${[
         ['auto', 'Automático', 'monitor'],
         ['light', 'Claro', 'sun'],
         ['dark', 'Escuro', 'moon'],
@@ -80,6 +88,20 @@ export function aparencia(s) {
           value="${customColor}" aria-label="Escolher uma cor personalizada"></label></div>
       <p class="small muted appearance-custom-note">Na cor personalizada, o Aurora escurece ou clareia o tom quando
         precisa, para o texto continuar fácil de ler no claro e no escuro.</p>`,
+    )}
+    ${group(
+      'appearance-icon-title',
+      'Ícone do app',
+      `Ícone atual: ${APP_ICONS.find(([id]) => id === appIcon)[1]}. No iPhone, o ícone só muda quando o aurora é adicionado de novo à tela de início pelo Safari: o iPhone não deixa trocar o ícone de um app já instalado.`,
+      h`<div class="app-icon-options" role="radiogroup" aria-label="Cor do ícone do app">${APP_ICONS.map(
+        ([
+          id,
+          name,
+        ]) => h`<button type="button" class="app-icon-option" role="radio" aria-checked="${String(appIcon === id)}"
+          data-action="set-app-icon" data-v="${id}"><span class="app-icon-preview" aria-hidden="true">${raw(
+            brandMarkSvg({ size: 56, shape: 'rounded', colors: BRAND_ICON_COLORS[id] }),
+          )}</span><span>${name}</span></button>`,
+      )}</div>`,
     )}
     ${group(
       'appearance-reading-title',
@@ -112,6 +134,7 @@ export function aparencia(s) {
           : 'O sol esmaece em vez de deslizar e o “Dia completo” aparece parado.',
         L.reduceMotion || systemReducesMotion,
       )}
+      ${accessibilityOption('settings-accessibility-underline', 'accessibility-underline', 'Sublinhar links', 'Links sempre sublinhados.', L.underlineLinks)}
     </div>`,
     )}
   </form>`;
@@ -125,7 +148,7 @@ export function rotina(s) {
   const waterPresetMatches = WATER_GOAL_PRESETS.some(([value]) => value === waterGoalMl);
   return h`<form class="card settings-section-card appearance-settings" data-form="settings-save" aria-labelledby="routine-settings-title">
     <div class="settings-section-heading"><div><h2
-      id="routine-settings-title">Rotina e preferências</h2><p>Semana, meta de água, vibração e o que fica escondido nas telas. As alterações são salvas automaticamente.</p></div></div>
+      id="routine-settings-title">Rotina e preferências</h2></div></div>
     ${settingsGroup(
       'routine-calendar-title',
       'Semana, água e telas',
@@ -140,8 +163,9 @@ export function rotina(s) {
             'weekStart',
             'Primeiro dia da semana',
             [
-              [1, 'Segunda'],
+              [1, 'Segunda-feira'],
               [0, 'Domingo'],
+              [5, 'Sábado'],
             ],
             'preferences-week-start',
           )}</div>
@@ -166,6 +190,7 @@ export function rotina(s) {
       </div>
       <div class="accessibility-options accessibility-settings-options routine-settings-options">
         ${accessibilityOption('settings-accessibility-vibration', 'accessibility-vibration', 'Retorno tátil', 'Vibração sutil ao concluir tarefas, hábitos e registros.', s.prefs.vibrationEnabled !== false)}
+        ${accessibilityOption('settings-pref-confirm-delete', 'preferences-confirm-delete', 'Confirmar antes de apagar', 'Pergunta antes de apagar itens, como tarefas e listas.', s.prefs.confirmDelete !== false)}
         ${accessibilityOption('settings-pref-weekly-review', 'preferences-weekly-review', 'Revisão semanal', 'Destaca o lembrete para revisar sua semana aos domingos.', s.prefs.weeklyReviewReminder === true)}
         ${accessibilityOption('settings-pref-finance-hidden', 'preferences-finance-hidden', 'Ocultar valores financeiros', 'Esconde saldos e lançamentos até você tocar para exibir.', s.prefs.financeValuesHidden === true)}
         ${accessibilityOption(

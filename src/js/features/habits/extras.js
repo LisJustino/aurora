@@ -11,7 +11,6 @@ export const HABIT_SLIPS_MAX = 2000;
 
 const daysBetween = (from, to) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 864e5);
 
-// --- Anotação do dia ---------------------------------------------------------
 export function isValidHabitNotes(value) {
   return (
     value === undefined ||
@@ -49,7 +48,6 @@ export function recentHabitNotes(habit, limit = 5) {
   return [...(habit?.notes || [])].sort((a, b) => b.day.localeCompare(a.day)).slice(0, limit);
 }
 
-// --- Desafio com fim --------------------------------------------------------
 export function isValidHabitChallenge(value) {
   if (value === undefined) return true;
   return (
@@ -80,7 +78,7 @@ export function habitChallenge(habit, today) {
   return { day: Math.min(day, challenge.days), total: challenge.days, end, ended: today > end, done };
 }
 
-// --- "Dias sem" nos hábitos de evitar -----------------------------------------
+// "Dias sem" nos hábitos de evitar
 export function isValidHabitSlips(value) {
   return (
     value === undefined ||

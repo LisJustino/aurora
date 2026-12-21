@@ -1,8 +1,6 @@
-import { teachingEmptyState } from '../utils/empty-state.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { fullDayLabel, isoDay, today } from '../utils/dates.js';
-import { renderWeekStrip, weekStripDays } from '../features/planning/week-strip.js';
+import { DIAS, pk, today } from '../utils/dates.js';
 import { groupListSections, splitListQuantity } from '../features/planning/list-sections.js';
 import { filteredTasks as selectFilteredTasks } from '../features/planning/task-selection.js';
 import { filterAnnualPlanIdeas } from '../features/planning/annual-plan.js';
@@ -18,32 +16,40 @@ import {
   simpleListSuggestions,
 } from '../features/planning/simple-lists.js';
 import { norm, orderOf, plural } from './core.js';
-import { cyclePhasesOutside } from './cycle-outside.js';
 import { calendarAgenda, ymLabel } from './finance-view.js';
 import {
+  calendarEventRow,
   calendarEventsOn,
   calendarEventTaskKey,
-  calendarEventsList,
+  googleCalendarRestoring,
   connectedGoogleCalendarAccounts,
-  googleCalendarLoading,
-  todayCalendarEvents,
 } from './google-agenda.js';
 import { taskRow } from './render.js';
 import { ownedShareLine, sharedListsAvailable, sharedListsView } from './shared-lists.js';
-import { areaEmpty, areaPageTitle, cap } from './shell.js';
-import { allTags, plannedTasks, planningViewBundle, S, ui, weekStartDay } from './state.js';
-import { myDayBanner, myDayView } from './my-day.js';
+import { cap } from './shell.js';
+import { plannedTasks, planningViewBundle, S, ui, weekStartDay } from './state.js';
+import { dayModel } from './my-day.js';
 import { reviewView } from './review-period.js';
+import { DEFAULT_DURATION, durationLabel, fitSlot, toTime } from '../features/planning/day-blocks.js';
+import {
+  CAPTURE_SOMEDAY,
+  dayItemCounts,
+  dayItems,
+  dayLoad,
+  normalizePlanCapture,
+  weekDayStats,
+} from '../features/planning/day-items.js';
+import { dayWeather } from '../features/planning/day-weather.js';
+import { weekDays } from '../features/planning/week.js';
+import { focusTask } from '../features/planning/day-focus.js';
+import { repeatLabel, repeatRuleLabel } from '../features/planning/recurrence.js';
+import { taskIconKey } from '../features/planning/task-icons.js';
 
-const FILTERS = [
-  ['todas', 'Todas'],
-  ['pendentes', 'Pendentes'],
-  ['atrasadas', 'Atrasadas'],
-  ['proximas', 'Próximos 7 dias'],
-  ['caixa', 'Sem data'],
-  ['concluidas', 'Concluídas hoje'],
-  ['historico', 'Histórico'],
-];
+// Ordem exata na aba Hoje: busca (oculta), semana em selos, tempo do dia, captura,
+// foco + timer, filtro, listas.
+
+// Paginação das listas longas (tarefas e movimentações): 10 por vez, com "mostrar mais".
+// O Hoje novo não pagina (os dias são pequenos), mas Finanças usa para as movimentações.
 const LIST_PAGE_SIZE = 10;
 const listPages = {
   tasks: { key: '', limit: LIST_PAGE_SIZE },
@@ -67,6 +73,7 @@ export function showMoreResults(name, selector, renderResults) {
   const next = firstNewRow?.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
   (next || results.querySelector('[data-action$="-show-more"]') || results).focus();
 }
+
 export function filteredTasks() {
   return selectFilteredTasks(
     plannedTasks().filter((task) => !String(task.groupId || '').startsWith('google-calendar:')),
@@ -75,136 +82,182 @@ export function filteredTasks() {
     { normalize: norm, orderOf },
   );
 }
-// Dia escolhido na faixa da semana: tudo o que há nele (eventos da agenda, contas e ciclo, tarefas), no mesmo
-// título e cartão de "Hoje". "Ver no calendário" abre este dia no Calendário.
-function planDayHtml(day) {
-  const tdy = today();
-  const tasks = plannedTasks()
-    .filter((task) => task.dueDate === day && !String(task.groupId || '').startsWith('google-calendar:'))
-    .sort((a, b) => Number(a.done) - Number(b.done) || String(a.time || '99').localeCompare(String(b.time || '99')));
+
+function taskExtras() {
+  return S.settings?.prefs?.taskExtras || {};
+}
+
+// Tudo o que o Hoje precisa num só lugar: itens do dia (tarefas + eventos da Agenda,
+// o mesmo conjunto da lista e dos contadores), semana, foco, captura e tempo do dia.
+function planTodayData() {
+  const todayKey = today();
+  const day = ui.planDay || todayKey;
+  const extras = taskExtras();
+  const tasks = plannedTasks();
   const events = calendarEventsOn(day, { respectFilters: false });
-  const agenda = calendarAgenda(day.slice(0, 7))[day] || [];
-  const loading = !events.length && googleCalendarLoading();
-  const empty = !tasks.length && !events.length && !agenda.length;
-  const title = day === tdy ? 'Hoje' : fullDayLabel(day, tdy);
-  return h`<section class="grp plan-grp plan-day-list" aria-labelledby="plan-day-title"><div
-    class="screen-sec plan-grp-head"><h2 id="plan-day-title" class="gh">${title}</h2><button type="button"
-    class="screen-sec-link" data-action="plan-day-calendar" data-v="${day}">Ver no calendário</button></div><div
-    class="card plan-grp-card">${events.length ? calendarEventsList(events) : ''}${
-      agenda.length
-        ? h`<ul class="agenda-day-list plan-day-agenda">${agenda.map(
-            (item) =>
-              h`<li class="agenda-${item.kind}"><span class="agenda-day-icon">${icon(
-                item.kind === 'cycle' ? 'heart' : 'wallet',
-                16,
-              )}</span><span class="grow">${item.label}</span>${item.amount ? h`<b>${item.amount}</b>` : ''}</li>`,
-          )}</ul>`
-        : ''
-    }${tasks.length ? h`<ul class="list">${tasks.map((task) => taskRow(task, false, false, { hideTodayBadge: day === tdy }))}</ul>` : ''}${
-      empty
-        ? h`<p class="plan-day-empty" role="status">${loading ? 'Carregando a agenda deste dia…' : 'Nada marcado para este dia.'}</p>`
-        : ''
-    }<button type="button" class="plan-day-add" data-action="task-new" data-due="${day}">${icon('plus', 16)}Adicionar tarefa neste dia</button></div></section>`;
-}
-export function taskListHtml() {
-  if (ui.planDay) return planDayHtml(ui.planDay);
-  const all = filteredTasks(),
-    { f, sort } = ui.filters,
-    tdy = today();
-  const events = todayCalendarEvents();
-  const page = listPage('tasks', JSON.stringify([f, ui.filters.q, sort]));
-  const r = all.slice(0, page.limit);
-  if (!r.length && !events.length) {
-    const hasTasks = plannedTasks().length > 0;
-    const hasFilters = f !== 'todas' || ui.filters.q.trim() !== '';
-    const actions = hasTasks
-      ? hasFilters
-        ? h`<button type="button" class="btn primary" data-action="task-filters-clear">Limpar filtros</button>`
-        : h`<button type="button" class="btn primary"
-          data-action="task-new">${icon('plus', 16)}Criar a primeira tarefa</button>`
-      : hasFilters
-        ? h`<button type="button" class="btn primary"
-          data-action="task-new">${icon('plus', 16)}Criar a primeira tarefa</button><button type="button"
-          class="btn ghost" data-action="task-filters-clear">Limpar filtros</button>`
-        : h`<button type="button" class="btn primary"
-          data-action="task-new">${icon('plus', 16)}Criar a primeira tarefa</button>`;
-    // Sem nenhuma tarefa e sem filtro: a tela ensina com exemplos que abrem o "+" já preenchido.
-    if (!hasTasks && !hasFilters) {
-      return teachingEmptyState({
-        title: 'Anote o que precisa fazer',
-        text: 'Escreva do seu jeito. Dia e hora no texto já viram data.',
-        examples: ['dentista amanhã 14h', 'pagar boleto sexta', 'ligar para a mãe'].map((label) => ({
-          label,
-          action: 'capture-open-with',
-          data: { v: label },
-        })),
-        button: { label: 'Criar minha primeira tarefa', action: 'task-new' },
-        iconName: 'calendarCheck',
-      });
-    }
-    return areaEmpty(
-      hasTasks ? 'Nenhuma tarefa encontrada.' : 'Nada por aqui ainda.',
-      hasTasks
-        ? 'Nenhuma tarefa combina com estes filtros. Você pode ajustar a busca.'
-        : 'Crie a primeira tarefa para começar.',
-      actions,
-      hasTasks ? 'search' : 'calendarCheck',
-      'h3',
-    );
+  const items = dayItems({ tasks, events, day, extras });
+  const counts = dayItemCounts(items);
+  const load = dayLoad(items);
+  const week = weekDays(day, weekStartDay()).map((weekDay) =>
+    weekDayStats({
+      tasks,
+      events: calendarEventsOn(weekDay, { respectFilters: false }),
+      day: weekDay,
+      extras,
+    }),
+  );
+  const focus = focusTask(tasks, S.settings.prefs.dayFocus, day);
+  const focusDuration = (focus && items.find((item) => item.id === focus.id)?.duration) || DEFAULT_DURATION;
+  const capture = normalizePlanCapture(ui.planCapture, day);
+  // Hora sugerida = próximo respiro livre do dia (encaixe existente). Sem respiro que
+  // caiba, fica vazia. Só vale enquanto a pessoa não digitou a hora dela.
+  if (capture.day !== CAPTURE_SOMEDAY && capture.withTime && !capture.timeTouched && !capture.time) {
+    const suggested = fitSlot(dayModel(capture.day).slots, capture.duration);
+    if (suggested !== null) capture.time = toTime(suggested);
   }
-  // No grupo "Atrasadas" o título já mostra a contagem; só o filtro precisa repeti-la.
-  const overdueActionBar = (count, showCount = true) =>
-    count > 0
-      ? h`<div class="overdue-bulk-bar" role="group" aria-label="Reagendar tarefas atrasadas">
-          ${showCount ? h`<span class="small muted">${count} ${plural(count, 'tarefa atrasada', 'tarefas atrasadas')}</span>` : ''}
-          <div class="overdue-bulk-actions">
-            <button type="button" class="btn sm" data-action="tasks-reschedule-overdue"
-              data-when="today">${icon('calendarCheck', 15)}Mover para hoje</button>
-            <button type="button" class="btn sm" data-action="tasks-reschedule-overdue"
-              data-when="tomorrow">${icon('calendar', 15)}Para amanhã</button>
-          </div>
-        </div>`
-      : '';
-  const more =
-    all.length > r.length
-      ? h`<p class="small muted">Mostrando ${r.length} de ${all.length} tarefas</p><button type="button" class="btn"
-        data-action="tasks-show-more">Mostrar mais tarefas</button>`
-      : '';
-  if (!(sort === 'prazo' && (f === 'todas' || f === 'pendentes' || f.startsWith('etq:'))))
-    return h`${f === 'atrasadas' ? overdueActionBar(all.length) : ''}${
-      events.length && f !== 'historico' && f !== 'concluidas'
-        ? h`<section class="grp"><h3 class="gh">Eventos de hoje<span
-      class="n">${events.length}</span></h3>${calendarEventsList(events)}</section>`
-        : ''
-    }${
-      r.length
-        ? h`<ul
-      class="list">${r.map(taskRow)}</ul>`
-        : ''
-    }${more}`;
-  const G = [
-    ['Atrasadas', 'bad', (t) => !t.done && t.dueDate && t.dueDate < tdy],
-    ['Hoje', '', (t) => !t.done && t.dueDate === tdy],
-    ['Próximas', '', (t) => !t.done && t.dueDate && t.dueDate > tdy],
-    // Tarefas sem data ficam em "Algum dia", no fim; não aparecem no Início.
-    ['Algum dia', 'someday', (t) => !t.done && !t.dueDate],
-    ['Concluídas', '', (t) => t.done && (t.doneAt ? isoDay(t.doneAt) === tdy : t.dueDate === tdy)],
-  ];
-  return h`<div class="task-results-groups">${G.map(([l, c, fn]) => {
-    const it = r.filter(fn);
-    const totalInGroup = all.filter(fn).length;
-    const ev = l === 'Hoje' ? events : [];
-    return it.length || ev.length
-      ? h`<section class="grp plan-grp"><div class="screen-sec plan-grp-head"><h2 class="gh ${c}">${l}</h2><span
-        class="screen-sec-note n">${totalInGroup + ev.length}</span></div><div class="card plan-grp-card">${l === 'Atrasadas' ? overdueActionBar(totalInGroup, false) : ''}${ev.length ? calendarEventsList(ev) : ''}${
-          it.length
-            ? h`<ul
-        class="list">${it.map((task) => taskRow(task, false, false, { hideTodayBadge: l === 'Hoje' }))}</ul>`
-            : ''
-        }</div></section>`
-      : '';
-  })}</div>${more}`;
+  ui.planCapture = capture;
+  return {
+    day,
+    todayKey,
+    items,
+    counts,
+    load,
+    week,
+    weekendSelected: [0, 6].includes(pk(day).getDay()),
+    focus,
+    focusDuration,
+    capture,
+    weather: dayWeather(day),
+  };
 }
+
+// Faixa da semana do protótipo: nome do dia, número e mini-arco de progresso
+// (feitas/todas do dia). Tocar escolhe o dia; as contagens completas vão no aria-label.
+function planWeekSealsHtml(data) {
+  const { week, day, todayKey } = data;
+  return h`<section class="plan-week-seals week-strip" aria-label="Semana">
+    ${week.map((stat) => {
+      const date = pk(stat.day);
+      const pct = stat.total > 0 ? Math.min(100, Math.round((stat.done / stat.total) * 100)) : 0;
+      const countNoun = stat.total === 1 ? 'coisa' : 'coisas';
+      const weekday = DIAS[date.getDay()];
+      return h`<button type="button" class="plan-week-seal day-pill${stat.day === todayKey ? ' is-today' : ''}${
+        stat.day === day ? ' is-selected' : ''
+      }"
+        data-action="plan-day" data-v="${stat.day}" aria-pressed="${String(stat.day === day)}"
+        aria-label="${weekday}, ${date.getDate()}: ${stat.total} ${countNoun}, ${stat.done} ${
+          stat.done === 1 ? 'feita' : 'feitas'
+        }, carga ${durationLabel(stat.load) || '0 min'}${stat.weekend ? ', fim de semana, sem teto' : ''}">
+        <span aria-hidden="true">${weekday.charAt(0).toUpperCase() + weekday.slice(1)}</span>
+        <span class="d-num num" aria-hidden="true">${date.getDate()}</span>
+        <svg class="${stat.total ? '' : 'is-empty'}" width="24" height="14" viewBox="0 0 24 14" aria-hidden="true"><path d="M3 12 A 9 9 0 0 1 21 12" fill="none" class="day-pill-track"/>${
+          pct > 0
+            ? raw(
+                `<path d="M3 12 A 9 9 0 0 1 21 12" fill="none" class="day-pill-fill" pathLength="100" stroke-dasharray="${pct} 100"/>`,
+              )
+            : ''
+        }</svg>
+      </button>`;
+    })}
+  </section>`;
+}
+
+function planDayListSection({ id, title, items, empty, collapsed = false }) {
+  const rows = items.map((item) =>
+    item.kind === 'event' ? calendarEventRow(item.event) : taskRow(item.task, false, false, { hideTodayBadge: true }),
+  );
+  // As feitas ficam recolhidas, como no Hoje.
+  if (collapsed)
+    return h`<details class="plan-day-list plan-day-done" id="d-plan-done" ${ui.openDetails['plan-done'] ? raw('open') : ''}>
+    <summary class="plan-day-list-head"><h3 id="${id}">${title} (${items.length})</h3>${icon('chevDown', 16)}</summary>
+    <ul class="list">${rows}</ul>
+  </details>`;
+  return h`<section class="plan-day-list" aria-labelledby="${id}">
+    <div class="plan-day-list-head"><h3 id="${id}">${title}</h3><span
+      class="plan-day-list-count">${items.length}</span></div>
+    ${items.length ? h`<ul class="list">${rows}</ul>` : h`<p class="plan-day-list-empty" role="status">${empty}</p>`}
+  </section>`;
+}
+
+export function taskListHtml(data = null) {
+  const d = data || planTodayData();
+  const q = norm((ui.filters.q || '').trim());
+  const items = q
+    ? d.items.filter((item) => {
+        if (norm(item.title).includes(q)) return true;
+        const task = item.task;
+        if (!task) return false;
+        return norm(task.notes || '').includes(q) || (task.tags || []).some((tag) => norm(tag).includes(q));
+      })
+    : d.items;
+  const filter = ui.planDayFilter || '';
+  const timed = items.filter((item) => item.time && !item.done);
+  const untimed = items.filter((item) => !item.time && !item.done);
+  const done = items.filter((item) => item.done);
+  // Só os grupos com algo aparecem; sem nada no dia, um vazio só, apontando para o "+".
+  const sections = [
+    ['plan-list-timed', 'Com hora', timed, 'timed'],
+    ['plan-list-untimed', 'Sem hora', untimed, 'untimed'],
+    ['plan-list-done', 'Feitas', done, 'done'],
+  ].filter(([, , list, key]) => list.length && (!filter || filter === key));
+  if (!sections.length)
+    return h`<p class="plan-day-list-empty card" role="status">Nada marcado para este dia. Toque no + para adicionar.</p>`;
+  return h`${sections.map(([id, title, list]) => planDayListSection({ id, title, items: list, empty: '', collapsed: !filter && id === 'plan-list-done' }))}`;
+}
+
+// Um dia (protótipo): as coisas sem data, em lista limpa.
+function planSomedayHtml() {
+  const tasks = plannedTasks().filter((task) => !task.done && !task.dueDate);
+  return h`<section class="card list plan-someday-list" aria-label="Um dia: coisas sem data">
+    ${
+      tasks.length
+        ? h`<ul class="plan-someday-rows">${tasks.map(
+            (
+              task,
+            ) => h`<li class="row plan-someday-row" data-k="${task.id}"><span class="dot sm" style="--bg:var(--terracota)" aria-hidden="true">${icon(
+              taskIconKey(task.icon) || 'lightbulb',
+              14,
+            )}</span><button type="button" class="row-body" data-action="edit-task" data-id="${task.id}"><span
+              class="row-title">${task.title}</span><span class="row-sub">Sem data${
+                task.groupTitle ? ` · ${task.groupTitle}` : ''
+              }</span></button><button type="button" class="check-circle" style="--c:var(--terracota)" role="checkbox"
+              aria-checked="false" aria-label="Concluir: ${task.title}" data-action="toggle" data-id="${task.id}"></button></li>`,
+          )}</ul>`
+        : h`<p class="plan-someday-empty" role="status">Nada por aqui. Coisas sem data aparecem neste espaço.</p>`
+    }
+  </section>`;
+}
+
+// Rotinas (protótipo): tarefas recorrentes abertas, com o ritmo de cada uma.
+function planRoutinesHtml() {
+  const tasks = plannedTasks().filter((task) => !task.done && task.repeat && task.repeat !== 'none');
+  return h`<section class="card list plan-routines-list" aria-label="Rotinas">
+    ${
+      tasks.length
+        ? h`<ul class="plan-routines-rows">${tasks.map(
+            (
+              task,
+            ) => h`<li class="row plan-routine-row" data-k="${task.id}"><span class="dot sm" style="--bg:var(--terracota)" aria-hidden="true">${icon(
+              'repeat',
+              14,
+            )}</span><button type="button" class="row-body" data-action="edit-task" data-id="${task.id}"><span
+              class="row-title">${task.title}</span><span class="row-sub">${
+                repeatRuleLabel(task.repeatRule) || repeatLabel(task.repeat, task.dueDate) || ''
+              }${task.time ? ` · ${task.time.replace(':', 'h')}` : ''}</span></button></li>`,
+          )}</ul>`
+        : h`<p class="plan-routines-empty" role="status">Nenhuma rotina ainda. Tarefas que se repetem aparecem aqui.</p>`
+    }
+  </section>`;
+}
+
+function planTodayPanelHtml(data) {
+  // Direção A: a semana em faixa e a lista do dia (com hora, sem hora, feitas). O foco, o timer e
+  // o campo de adicionar saíram: adicionar fica no "+" da barra de baixo.
+  return h`${planWeekSealsHtml(data)}<div id="task-results" aria-live="polite" tabindex="-1">${taskListHtml(
+    data,
+  )}</div>`;
+}
+
 function listItemsOf(name) {
   return S.tasks.filter((task) => task.list === name);
 }
@@ -407,13 +460,9 @@ function listsTemplatesView(lists) {
   </section>`;
 }
 function listsEmptyState(lists) {
-  const existing = new Set(lists.map((list) => simpleListNameKey(list.name)));
-  const featuredIds = new Set(['livros', 'mercado', 'viagem']);
-  const featured = SIMPLE_LIST_TEMPLATES.filter((tpl) => featuredIds.has(tpl.id));
   return h`<div class="lists-empty-stack">
     <section class="card lists-empty-card">
       <div class="lists-empty-head">
-        <span class="lists-empty-icon" aria-hidden="true">${icon('note', 24)}</span>
         <div class="lists-empty-copy">
           <h2>Sua primeira lista começa aqui</h2>
           <p>Guarde livros, filmes, lugares, desejos, viagens, mercado ou ideias — tudo separado das suas tarefas.</p>
@@ -426,15 +475,7 @@ function listsEmptyState(lists) {
         </div>
       </div>
     </section>
-    <div class="lists-featured-section">
-      <div class="lists-featured-head">
-        <h3>Comece em um toque</h3>
-        <button type="button" class="btn sm ghost" data-action="planning-lists-tab" data-tab="modelos">Ver todos os ${SIMPLE_LIST_TEMPLATES.length} modelos</button>
-      </div>
-      <div class="list-template-cards">
-        ${featured.map((tpl) => templateCard(tpl, existing))}
-      </div>
-    </div>
+    ${listsTemplatesView(lists)}
   </div>`;
 }
 export function listItemsBodyHtml(activeName) {
@@ -644,7 +685,7 @@ function listDetail(lists, activeName) {
     <div id="list-items-body">${listItemsBodyHtml(activeName)}</div>
   </div>`;
 }
-export function taskListsHtml() {
+function taskListsHtml() {
   const lists = S.settings.lists || [];
   const shareOn = sharedListsAvailable();
   const activeTab =
@@ -653,38 +694,20 @@ export function taskListsHtml() {
   if (names.length && !names.includes(ui.taskListName)) ui.taskListName = names[0];
   if (!names.length) ui.taskListName = '';
   const activeName = ui.taskListName;
-  const subnav = h`<div class="lists-subnav" role="group" aria-label="Visão de Listas">
-    <button type="button" class="chip" data-action="planning-lists-tab" data-tab="minhas"
-      aria-pressed="${String(activeTab === 'minhas')}">${icon('list', 15)}<span>Minhas listas</span>${
-        lists.length ? h`<span class="lists-tab-count">${lists.length}</span>` : ''
-      }</button>
-    <button type="button" class="chip" data-action="planning-lists-tab" data-tab="modelos"
-      aria-pressed="${String(activeTab === 'modelos')}">${icon('sparkles', 15)}<span>Modelos prontos</span></button>
-    ${
-      shareOn
-        ? h`<button type="button" class="chip" data-action="planning-lists-tab" data-tab="compartilhadas"
-      aria-pressed="${String(activeTab === 'compartilhadas')}">${icon('user', 15)}<span>Compartilhadas</span>${
-        ui.sharedLists?.memberOf?.length
-          ? h`<span class="lists-tab-count">${ui.sharedLists.memberOf.length}</span>`
-          : ''
-      }</button>`
-        : ''
-    }
-  </div>`;
   if (activeTab === 'compartilhadas') {
-    return h`<div class="lists-page-section">${subnav}${sharedListsView()}</div>`;
+    return h`<div class="lists-page-section">${sharedListsView()}</div>`;
   }
   if (activeTab === 'modelos') {
-    return h`<div class="lists-page-section">${subnav}${listsTemplatesView(lists)}</div>`;
+    return h`<div class="lists-page-section">${listsTemplatesView(lists)}</div>`;
   }
   if (!names.length) {
-    return h`<div class="lists-page-section">${subnav}<section class="lists-view is-empty" aria-label="Minhas listas">
+    return h`<div class="lists-page-section"><section class="lists-view is-empty" aria-label="Minhas listas">
       <div class="lists-workspace">
         ${ui.creatingTaskList ? listCreateCard() : listsEmptyState(lists)}
       </div>
     </section></div>`;
   }
-  return h`<div class="lists-page-section">${subnav}<section class="lists-view" aria-label="Minhas listas">
+  return h`<div class="lists-page-section"><section class="lists-view" aria-label="Minhas listas">
     ${listsIndex(lists, activeName)}
     <div class="lists-workspace">
       ${ui.creatingTaskList ? listCreateCard() : ''}
@@ -694,13 +717,12 @@ export function taskListsHtml() {
 }
 export function viewPlanejar() {
   if (!planningViewBundle) return '';
-  const { renderGoogleCalendarPlanPanel, renderPlanningView, renderTaskCalendar } = planningViewBundle;
+  const { renderAnnualPlanView, renderGoogleCalendarPlanPanel, renderPlanningView, renderTaskCalendar } =
+    planningViewBundle;
+  const todayData = planTodayData();
   return renderPlanningView({
     S,
     ui,
-    filterOptions: FILTERS,
-    allTags,
-    areaPageTitle,
     plural,
     today,
     taskCalendar: () =>
@@ -715,28 +737,28 @@ export function viewPlanejar() {
         taskRow,
         googleCalendarPlanPanel: () =>
           renderGoogleCalendarPlanPanel(connectedGoogleCalendarAccounts(), {
-            restoring: Boolean(ui.googleCalendar.restoring),
+            restoring: googleCalendarRestoring(),
             restoreFailed: Boolean(ui.googleCalendar.restoreFailed),
           }),
         agendaForMonth: calendarAgenda,
         calendarEventTaskKey,
       }),
     weeklyReviewView: reviewView,
-    taskListHtml,
-    taskListsHtml,
-    myDayView,
-    myDayBanner,
-    weekStrip: () =>
-      renderWeekStrip(
-        weekStripDays({
-          tasks: plannedTasks(),
-          anchor: ui.planWeek || today(),
-          today: today(),
-          weekStart: weekStartDay(),
-          phaseOf: cyclePhasesOutside()?.phaseOf,
-        }),
-        ui.planDay,
-      ),
+    todayData,
+    todayPanel: () => planTodayPanelHtml(todayData),
+    somedayPanel: () => planSomedayHtml(),
+    routinesPanel: () => planRoutinesHtml(),
+    annualPanel: () => (renderAnnualPlanView ? renderAnnualPlanView({ S, ui, plural, today }) : ''),
+    listsPanel: () => taskListsHtml(),
+    listsViews: [
+      ['minhas', 'Minhas listas'],
+      ['modelos', 'Modelos prontos'],
+      ...(sharedListsAvailable() ? [['compartilhadas', 'Compartilhadas']] : []),
+    ],
+    listsView:
+      ui.listsTab === 'modelos' || (ui.listsTab === 'compartilhadas' && sharedListsAvailable())
+        ? ui.listsTab
+        : 'minhas',
   });
 }
 

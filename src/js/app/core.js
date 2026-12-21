@@ -24,17 +24,17 @@ export const norm = (s) => String(s).toLocaleLowerCase('pt-BR').normalize('NFD')
 export const plural = (n, a, b) => (n === 1 ? a : b);
 
 export const LIST_COLORS = [
-  '#c97994',
-  '#e07a5f',
-  '#d9a05b',
-  '#a3b55a',
-  '#5fa68a',
-  '#5aa5b8',
-  '#7c8fd4',
-  '#8a7ac4',
-  '#a24f9e',
-  '#d6455d',
-  '#8b8b95',
+  '#a6603a',
+  '#c8643f',
+  '#c98b3e',
+  '#b09472',
+  '#6f8c5b',
+  '#4e8580',
+  '#8d5b45',
+  '#866486',
+  '#94506b',
+  '#b4493d',
+  '#8e8079',
   '#ad8c76',
 ];
 export const CAT_ICONS = [
@@ -76,24 +76,24 @@ export const CATEGORY_ICON_LABELS = {
 export const DEF_LISTS = [];
 const DEF_CATS = {
   out: [
-    ['Alimentação', '#c97994', 'utensils'],
-    ['Moradia', '#7c8fd4', 'home'],
-    ['Transporte', '#5fa68a', 'car'],
-    ['Saúde', '#d9a05b', 'heart'],
-    ['Educação', '#8a7ac4', 'book'],
-    ['Lazer', '#d27a6a', 'sparkles'],
-    ['Compras', '#5aa5b8', 'bag'],
-    ['Assinaturas', '#a3b55a', 'repeat'],
+    ['Alimentação', '#a6603a', 'utensils'],
+    ['Moradia', '#8d5b45', 'home'],
+    ['Transporte', '#6f8c5b', 'car'],
+    ['Saúde', '#c98b3e', 'heart'],
+    ['Educação', '#866486', 'book'],
+    ['Lazer', '#c46f58', 'sparkles'],
+    ['Compras', '#4e8580', 'bag'],
+    ['Assinaturas', '#b09472', 'repeat'],
     ['Cuidados pessoais', '#b78a6e', 'user'],
-    ['Outros', '#8b8b95', 'tag'],
+    ['Outros', '#8e8079', 'tag'],
   ],
   in: [
-    ['Salário', '#3d9a6b', 'wallet'],
-    ['Renda extra', '#5fb08a', 'plus'],
-    ['Rendimentos', '#7bb89c', 'trendUp'],
-    ['Presente', '#8fc7a8', 'sparkles'],
-    ['Reembolso', '#4f9a74', 'repeat'],
-    ['Outros', '#8b8b95', 'tag'],
+    ['Salário', '#5c7d47', 'wallet'],
+    ['Renda extra', '#7a9659', 'plus'],
+    ['Rendimentos', '#93a46f', 'trendUp'],
+    ['Presente', '#a8b58a', 'sparkles'],
+    ['Reembolso', '#688a50', 'repeat'],
+    ['Outros', '#8e8079', 'tag'],
   ],
 };
 const DEFAULT_CATEGORY_SUBCATEGORIES = {
@@ -102,77 +102,77 @@ const DEFAULT_CATEGORY_SUBCATEGORIES = {
       [
         'Alimentação',
         [
-          ['Mercado', 'bag', '#5aa5b8'],
-          ['Feira', 'sparkles', '#5fa68a'],
-          ['Restaurante', 'utensils', '#d9a05b'],
-          ['Delivery', 'car', '#d27a6a'],
+          ['Mercado', 'bag', '#4e8580'],
+          ['Feira', 'sparkles', '#6f8c5b'],
+          ['Restaurante', 'utensils', '#c98b3e'],
+          ['Delivery', 'car', '#c46f58'],
         ],
       ],
       [
         'Moradia',
         [
-          ['Aluguel', 'home', '#7c8fd4'],
-          ['Contas da casa', 'bank', '#5aa5b8'],
-          ['Condomínio', 'card', '#a24f9e'],
-          ['Manutenção', 'repeat', '#5fa68a'],
+          ['Aluguel', 'home', '#8d5b45'],
+          ['Contas da casa', 'bank', '#4e8580'],
+          ['Condomínio', 'card', '#94506b'],
+          ['Manutenção', 'repeat', '#6f8c5b'],
         ],
       ],
       [
         'Transporte',
         [
-          ['Combustível', 'car', '#d9a05b'],
-          ['Estacionamento', 'card', '#7c8fd4'],
-          ['Transporte público', 'calendar', '#5aa5b8'],
-          ['Manutenção', 'repeat', '#5fa68a'],
+          ['Combustível', 'car', '#c98b3e'],
+          ['Estacionamento', 'card', '#8d5b45'],
+          ['Transporte público', 'calendar', '#4e8580'],
+          ['Manutenção', 'repeat', '#6f8c5b'],
         ],
       ],
       [
         'Saúde',
         [
-          ['Consultas', 'heart', '#d27a6a'],
-          ['Exames', 'calendar', '#7c8fd4'],
-          ['Medicamentos', 'plus', '#5fa68a'],
-          ['Plano de saúde', 'card', '#5aa5b8'],
+          ['Consultas', 'heart', '#c46f58'],
+          ['Exames', 'calendar', '#8d5b45'],
+          ['Medicamentos', 'plus', '#6f8c5b'],
+          ['Plano de saúde', 'card', '#4e8580'],
         ],
       ],
       [
         'Educação',
         [
-          ['Mensalidade', 'book', '#8a7ac4'],
-          ['Cursos', 'calendar', '#5aa5b8'],
-          ['Material escolar', 'bag', '#d9a05b'],
+          ['Mensalidade', 'book', '#866486'],
+          ['Cursos', 'calendar', '#4e8580'],
+          ['Material escolar', 'bag', '#c98b3e'],
         ],
       ],
       [
         'Lazer',
         [
-          ['Viagens', 'calendar', '#5aa5b8'],
-          ['Passeios', 'sparkles', '#a3b55a'],
-          ['Eventos', 'sparkles', '#d27a6a'],
+          ['Viagens', 'calendar', '#4e8580'],
+          ['Passeios', 'sparkles', '#b09472'],
+          ['Eventos', 'sparkles', '#c46f58'],
         ],
       ],
       [
         'Compras',
         [
-          ['Roupas', 'bag', '#d27a6a'],
-          ['Eletrônicos', 'card', '#7c8fd4'],
-          ['Casa', 'home', '#5fa68a'],
+          ['Roupas', 'bag', '#c46f58'],
+          ['Eletrônicos', 'card', '#8d5b45'],
+          ['Casa', 'home', '#6f8c5b'],
         ],
       ],
       [
         'Assinaturas',
         [
-          ['Streaming', 'sparkles', '#a24f9e'],
-          ['Aplicativos', 'plus', '#5aa5b8'],
-          ['Serviços', 'repeat', '#d9a05b'],
+          ['Streaming', 'sparkles', '#94506b'],
+          ['Aplicativos', 'plus', '#4e8580'],
+          ['Serviços', 'repeat', '#c98b3e'],
         ],
       ],
       [
         'Cuidados pessoais',
         [
-          ['Higiene', 'user', '#5aa5b8'],
-          ['Beleza', 'sparkles', '#d27a6a'],
-          ['Academia', 'heart', '#5fa68a'],
+          ['Higiene', 'user', '#4e8580'],
+          ['Beleza', 'sparkles', '#c46f58'],
+          ['Academia', 'heart', '#6f8c5b'],
         ],
       ],
     ].map(([name, subcategories]) => [
@@ -185,38 +185,38 @@ const DEFAULT_CATEGORY_SUBCATEGORIES = {
       [
         'Salário',
         [
-          ['Salário mensal', 'wallet', '#3d9a6b'],
-          ['13º salário', 'calendar', '#7bb89c'],
-          ['Férias', 'sparkles', '#5aa5b8'],
+          ['Salário mensal', 'wallet', '#5c7d47'],
+          ['13º salário', 'calendar', '#93a46f'],
+          ['Férias', 'sparkles', '#4e8580'],
         ],
       ],
       [
         'Renda extra',
         [
-          ['Freelance', 'user', '#5fb08a'],
-          ['Vendas', 'bag', '#d9a05b'],
-          ['Serviços', 'bank', '#7c8fd4'],
+          ['Freelance', 'user', '#7a9659'],
+          ['Vendas', 'bag', '#c98b3e'],
+          ['Serviços', 'bank', '#8d5b45'],
         ],
       ],
       [
         'Rendimentos',
         [
-          ['Juros', 'trendUp', '#5fa68a'],
-          ['Dividendos', 'wallet', '#7c8fd4'],
+          ['Juros', 'trendUp', '#6f8c5b'],
+          ['Dividendos', 'wallet', '#8d5b45'],
         ],
       ],
       [
         'Presente',
         [
-          ['Aniversário', 'sparkles', '#d27a6a'],
-          ['Datas comemorativas', 'calendar', '#a24f9e'],
+          ['Aniversário', 'sparkles', '#c46f58'],
+          ['Datas comemorativas', 'calendar', '#94506b'],
         ],
       ],
       [
         'Reembolso',
         [
-          ['Despesas reembolsadas', 'repeat', '#5aa5b8'],
-          ['Devoluções', 'wallet', '#5fa68a'],
+          ['Despesas reembolsadas', 'repeat', '#4e8580'],
+          ['Devoluções', 'wallet', '#6f8c5b'],
         ],
       ],
     ].map(([name, subcategories]) => [
@@ -261,6 +261,30 @@ export const categoryPathParts = (value) => {
   if (parts.length === 1) return { parent: '', child: parts[0] };
   return { parent: parts[0], child: parts.slice(1).join(' > ') };
 };
+// Paleta antiga das categorias (azul, verde e rosa vivos) → tons da paleta marrom do aurora.
+// Categorias salvas com uma cor antiga passam a usar o tom equivalente da paleta nova.
+const CATEGORY_COLOR_UPGRADES = new Map([
+  ['#b9627a', '#a6603a'],
+  ['#98954a', '#b09472'],
+  ['#c97994', '#a6603a'],
+  ['#e07a5f', '#c8643f'],
+  ['#d9a05b', '#c98b3e'],
+  ['#a3b55a', '#b09472'],
+  ['#5fa68a', '#6f8c5b'],
+  ['#5aa5b8', '#4e8580'],
+  ['#7c8fd4', '#8d5b45'],
+  ['#8a7ac4', '#866486'],
+  ['#a24f9e', '#94506b'],
+  ['#d6455d', '#b4493d'],
+  ['#8b8b95', '#8e8079'],
+  ['#d27a6a', '#c46f58'],
+  ['#3d9a6b', '#5c7d47'],
+  ['#5fb08a', '#7a9659'],
+  ['#7bb89c', '#93a46f'],
+  ['#8fc7a8', '#a8b58a'],
+  ['#4f9a74', '#688a50'],
+]);
+const upgradeCategoryColor = (color) => CATEGORY_COLOR_UPGRADES.get(String(color).toLowerCase()) || color;
 export const normalizeCategoryEntry = (
   category,
   kind,
@@ -273,7 +297,9 @@ export const normalizeCategoryEntry = (
   const name = source.name.trim();
   if (!name) return null;
   const defaults = DEFAULT_CATEGORY_STYLES[kind]?.get(norm(name));
-  const color = hexOk(source.color) ? source.color : inherited.color || defaults?.color || '#8b8b95';
+  const color = upgradeCategoryColor(
+    hexOk(source.color) ? source.color : inherited.color || defaults?.color || '#8e8079',
+  );
   const iconName = CAT_ICONS.includes(source.icon) ? source.icon : defaults?.icon || inherited.icon || 'tag';
   const defaultSubcategories = includeDefaults ? DEFAULT_CATEGORY_SUBCATEGORIES[kind]?.get(norm(name)) || [] : [];
   const savedSubcategories = (Array.isArray(source.subcategories) ? source.subcategories : [])
@@ -324,7 +350,7 @@ export const BANKS = {
   sicoob: { name: 'Sicoob', logo: new URL('../../assets/bank-logos/02038232.svg', import.meta.url).href },
 };
 // Cores do cartãozinho de crédito de cada banco (só a cor, sem logo): início e fim do degradê e, se precisar, a cor do texto.
-export const BANK_CARD_COLORS = {
+const BANK_CARD_COLORS = {
   nubank: ['#9a3ddb', '#5b0f96'],
   itau: ['#ff8a1f', '#ec6a00', '#10285c'],
   bradesco: ['#e0233f', '#94061f'],

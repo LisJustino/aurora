@@ -22,6 +22,8 @@ export function createToastController({ readToast, writeToast, getContext, getOv
       element = document.createElement('div');
       element.id = 'toast';
       element.className = 'toast';
+      // Aviso na camada de cima do navegador: sem isso, um diálogo aberto o esconde.
+      element.setAttribute('popover', 'manual');
       document.body.appendChild(element);
     }
     const icons = { success: 'check', warning: 'alert', error: 'alert', action: 'repeat', info: 'info' };
@@ -37,6 +39,11 @@ export function createToastController({ readToast, writeToast, getContext, getOv
         data-action="undo">Desfazer</button>`
             : ''
         }<i class="toast-timer" aria-hidden="true"></i>`.s;
+    try {
+      if (element.showPopover && !element.matches(':popover-open')) element.showPopover();
+    } catch {
+      /* navegador sem suporte: o aviso segue como antes */
+    }
     const timer = element.querySelector('.toast-timer');
     timer.hidden = !expiresAt;
     timer.style.animationDuration = `${duration}ms`;
@@ -50,7 +57,7 @@ export function createToastController({ readToast, writeToast, getContext, getOv
     });
   }
 
-  function show(msg, tone, undo) {
+  function show(msg, tone, undo, minDuration) {
     if (!TONES.has(tone)) throw new TypeError(`Tom de toast inválido: ${tone}`);
     const override = getOverride();
     let details = '';
@@ -62,7 +69,9 @@ export function createToastController({ readToast, writeToast, getContext, getOv
     }
     clearTimeout(timeoutId);
     placedTop = null;
-    duration = undo ? 9000 : 5000;
+    // Recado comprido fica mais tempo: cerca de 80 ms por letra, até 20 s.
+    const reading = typeof msg === 'string' ? Math.min(20000, msg.length * 80) : 0;
+    duration = Math.max(minDuration ?? (undo ? 9000 : 5000), reading);
     expiresAt = Date.now() + duration;
     writeToast({ msg, undo, tone, details });
     timeoutId = setTimeout(() => {

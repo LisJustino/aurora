@@ -131,7 +131,7 @@ export function nextPeriodRange(stats) {
 
 // Previsão em faixa: com ciclos que variam, mostra "entre X e Y" e o dia mais provável (a média).
 // Ciclos regulares (variação de até 3 dias) ficam com uma data só, porque a faixa seria pequena.
-export const REGULAR_RANGE_DAYS = 3;
+const REGULAR_RANGE_DAYS = 3;
 export function nextPeriodForecast(stats) {
   const range = nextPeriodRange(stats);
   if (!range) return null;

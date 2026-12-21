@@ -2,7 +2,7 @@
 // As cores de destaque prontas, quentes e terrosas como a marca. A chave 'rose' é o padrão salvo nas contas (banco e
 // migrações) e guarda o Cacau. Cada entrada: [nome, cor clara, cor escura com contraste mínimo 4,5 contra branco].
 export const PALETTES = {
-  rose: ['Cacau', '#c9776d', '#7e4c38'],
+  rose: ['Caramelo', '#c8703a', '#a8582a'],
   blush: ['Rosé', '#c4697f', '#a0485e'],
   sage: ['Sálvia', '#7f9a66', '#5e7a45'],
   ocean: ['Oceano', '#5f8fa8', '#3f6e86'],
@@ -16,7 +16,7 @@ export const PALETTES = {
 };
 // Cor escolhida pela pessoa: o tema guarda 'custom' e a cor fica em look.custom (junto da conta, como o resto da aparência).
 export const CUSTOM_PALETTE = 'custom';
-export const CUSTOM_DEFAULT = '#c9776d';
+export const CUSTOM_DEFAULT = '#c8703a';
 // Paletas antigas passam para a cor da marca mais próxima.
 const LEGACY_PALETTES = Object.freeze({
   coral: 'blush',
@@ -55,10 +55,20 @@ export const LOOK_DEFAULT = {
   textScale: 1,
   contrast: false,
   reduceMotion: false,
+  underlineLinks: false,
   weekStart: 1,
   voice: 'calmo',
   start: 'inicio',
+  appIcon: 'creme',
 };
+// Cores do ícone da tela de início (as mesmas de BRAND_ICON_COLORS em utils/brand-mark.js).
+export const APP_ICONS = [
+  ['cacau', 'Cacau'],
+  ['caramelo', 'Caramelo'],
+  ['creme', 'Creme'],
+  ['latte', 'Latte'],
+];
+export const appIconOk = (v) => APP_ICONS.some(([id]) => id === v);
 export const hexOk = (v) => /^#[0-9a-f]{6}$/i.test(String(v));
 export function lum(hex) {
   const c = [1, 3, 5]
@@ -97,8 +107,8 @@ const contrast = (a, b) => {
 };
 // No escuro o destaque é 74% da cor com branco (tokens.css) e leva texto #2b1912 por cima, sobre o fundo #221713.
 // Uma cor escura demais clareia até os dois passarem de 4,5; as cores prontas já passam e ficam iguais.
-export const DARK_BG = '#221713';
-export const DARK_ON_ACCENT = '#2b1912';
+export const DARK_BG = '#1a110e';
+export const DARK_ON_ACCENT = '#1a120f';
 export function darkAccentFor(hex) {
   let c = hex;
   for (let i = 0; i < 40; i++) {

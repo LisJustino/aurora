@@ -31,7 +31,6 @@ import { SHARED_LIST_FORMS } from './shared-lists.js';
 import { num, parseQuickPriority } from './forms-parse.js';
 import { CHANGES } from './forms-changes.js';
 
-// Formulários
 export { num, parseQuickPriority };
 export { CHANGES };
 
@@ -207,6 +206,37 @@ export const FORMS = {
     }
   },
   'account-delete': deleteAccountFromSettings,
+  'dlg-account-email': async (form, data) => {
+    const email = String(data.get('email') || '')
+      .trim()
+      .toLowerCase();
+    const submit = document.querySelector('#dlg button[form="dlgform"]');
+    const message = form.querySelector('[data-email-change-message]');
+    const showError = (text) => {
+      if (message) {
+        message.textContent = text;
+        message.hidden = false;
+      }
+      if (submit) submit.disabled = false;
+    };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError('Digite um e-mail válido.');
+    if (!accountSession?.client?.auth?.updateUser) return showError('Entre na conta para trocar o e-mail.');
+    if (submit) submit.disabled = true;
+    try {
+      const { requestEmailChange } = await import('../services/account-client.js');
+      const { error } = await requestEmailChange(accountSession.client, email);
+      if (error) throw error;
+      ui.dlg = null;
+      render();
+      toast(
+        'Enviamos um link de confirmação para o novo e-mail. A troca vale depois que você confirmar por lá.',
+        'success',
+      );
+    } catch (error) {
+      console.error('Aurora: não foi possível pedir a troca de e-mail.', error);
+      showError('Não deu para pedir a troca agora. Confira o e-mail e tente novamente.');
+    }
+  },
   'water-add': (f, d) => {
     const habit = f.dataset.id ? S.habits.find((item) => item.id === f.dataset.id) : null;
     if (f.dataset.id && (!habit || !isWaterHabit(habit) || habit.status !== 'active')) {

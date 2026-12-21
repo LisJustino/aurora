@@ -6,7 +6,7 @@
 import { parseQuickDate } from './quick-date.js';
 
 export const MAX_BULK_TASKS = 50;
-export const MAX_TASK_TITLE = 120;
+const MAX_TASK_TITLE = 120;
 
 const LINE_PREFIX = /^\s*(?:[-–—•*]\s+(?:\[[ xX]?\]\s*)?|\d+[.)]\s+|\[[ xX]?\]\s*)/;
 const TAG = /(^|\s)#([\p{L}\d_-]{1,24})/gu;

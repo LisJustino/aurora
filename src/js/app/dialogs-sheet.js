@@ -33,6 +33,10 @@ export function animateSheetExit(dialogEl) {
   slide.addEventListener('cancel', cleanup);
   setTimeout(cleanup, 600);
 }
+// A cópia da folha que acabou de fechar some assim que outra folha abre: sem ela, as duas aparecem juntas na subida.
+export function clearSheetGhost() {
+  document.querySelectorAll('.dlg-ghost').forEach((ghost) => ghost.remove());
+}
 export function setupSheetDrag() {
   const CLOSE_DISTANCE = 110;
   const CLOSE_VELOCITY = 0.6;

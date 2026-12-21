@@ -1,0 +1,229 @@
+/* Autenticação como continuação da landing: uma coluna de marca e uma tarefa clara. */
+
+.account-gate.is-public-account {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  --art-ink: var(--ink);
+  --art-rose: var(--p);
+  --art-rose-soft: var(--soft2);
+  --art-lilac: var(--area-cycle);
+  --art-cream: var(--surface);
+  --art-ok: var(--ok);
+  --art-card: var(--surface);
+  --art-card-line: var(--line);
+}
+.account-gate.is-public-account > .account-intro {
+  background: transparent;
+}
+.account-gate.is-public-account > .account-intro::before,
+.account-gate.is-public-account > .account-intro::after {
+  display: none;
+}
+.account-gate.is-public-account .account-intro-description {
+  color: var(--ink);
+}
+
+.account-gate.is-public-account > .account-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-public-hero);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.account-gate.is-public-account > .account-card h1::after {
+  display: none;
+}
+
+:root[data-theme="dark"] .account-gate.is-public-account > .account-intro {
+  background: transparent;
+}
+:root[data-theme="dark"] .account-gate.is-public-account > .account-intro h2,
+:root[data-theme="dark"] .account-gate.is-public-account > .account-card h1 {
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .account-gate.is-public-account > .account-intro h2,
+  :root:not([data-theme]) .account-gate.is-public-account > .account-card h1 {
+    color: var(--ink);
+  }
+}
+
+@media (width <= 700px) {
+  .account-gate.is-public-account {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .account-gate.is-public-account > .account-card {
+    border-left: 0;
+  }
+}
+
+/* Autenticação alinhada à landing: mesma identidade editorial, tudo numa tela só.
+   Alturas e espaços acompanham a altura da janela para dispensar a rolagem. */
+
+.account-page > .account-site-header + .account-gate.is-public-account {
+  flex: 1;
+  align-items: center;
+  row-gap: 0;
+}
+
+.account-page .account-gate.is-public-account > .account-intro h2 {
+  font-weight: var(--weight-regular);
+  text-wrap: balance;
+}
+
+.account-page .account-gate.is-public-account .account-intro-description {
+  margin: 0;
+}
+
+.account-page .account-gate.is-public-account > .account-card {
+  container-type: inline-size;
+}
+
+.account-page .account-gate.is-public-account > .account-card h1 {
+  font-size: var(--text-account-card-title);
+  line-height: 1.1;
+}
+
+.account-page .account-gate.is-public-account .account-description {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.account-page .account-gate.is-public-account .account-field {
+  gap: var(--space-1);
+}
+
+.account-page .account-gate.is-public-account .account-field input.field,
+.account-page .account-gate.is-public-account .account-password-control input {
+  min-height: clamp(40px, 5.6vh, 48px);
+  height: clamp(40px, 5.6vh, 48px);
+}
+
+.account-page .account-gate.is-public-account .account-actions .btn,
+.account-page .account-gate.is-public-account .account-oauth-button {
+  min-height: clamp(42px, 5.8vh, 50px);
+}
+
+.account-page .account-gate.is-public-account .account-field-help,
+.account-page .account-gate.is-public-account .account-terms-copy {
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.account-page .account-gate.is-public-account .account-message:empty {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Senha e confirmação lado a lado quando o cartão tem largura para isso. */
+
+@container (min-width: 420px) {
+  .account-password-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+  }
+  .account-password-group > .account-password-strength,
+  .account-password-group > .account-password-checklist {
+    grid-column: 1 / -1;
+  }
+}
+
+.account-page .account-gate.is-public-account .account-password-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.account-page .account-gate.is-public-account .account-oauth,
+.account-page .account-gate.is-public-account .account-links {
+  padding-top: var(--space-1);
+}
+
+/* Janelas baixas (notebooks): tira o que é só enfeite. */
+@media (height <= 720px) {
+  .account-page .account-gate.is-public-account .account-terms-copy {
+    display: none;
+  }
+}
+
+@media (width <= 700px) {
+  .account-site-header .public-header-nav {
+    display: none;
+  }
+  .account-site-header {
+    min-height: 56px;
+  }
+  .account-page > .account-site-header + .account-gate.is-public-account {
+    padding-inline: var(--space-3);
+    padding-block: var(--space-2) var(--space-3);
+  }
+  .account-page .account-gate.is-public-account > .account-card {
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+  }
+}
+
+/* Etapas na mesma linha do título: uma linha a menos em telas baixas. */
+.account-page
+  .account-gate.is-public-account
+  > .account-card:has(> .account-steps) {
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.account-page
+  .account-gate.is-public-account
+  > .account-card:has(> .account-steps)
+  > * {
+  grid-column: 1 / -1;
+}
+
+@container (max-width: 400px) {
+  .account-steps .account-step-label {
+    display: none;
+  }
+}
+
+/* Até 900px: um cartão centralizado, sem a coluna de texto. */
+@media (width <= 900px) {
+  .account-page .account-site-header .public-header-nav {
+    display: none;
+  }
+  .account-page > .account-site-header + .account-gate.is-public-account {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--space-5);
+  }
+  .account-page .account-gate.is-public-account > .account-intro {
+    display: none;
+  }
+  .account-page .account-gate.is-public-account > .account-card {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    width: min(100%, 520px);
+  }
+}
+
+@media (width <= 700px) {
+  .account-page .account-gate.is-public-account .account-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+}
+
+.account-page .account-gate.is-public-account .account-age-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}

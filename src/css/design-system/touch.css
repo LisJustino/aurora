@@ -27,13 +27,6 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
   border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
   box-shadow: none;
 }
-@media (width < 700px) {
-  .home-quick-copy p {
-    font-size: var(--text-xs);
-    line-height: 1.4;
-  }
-  .home-quick-card { gap: var(--space-3); padding-block: var(--space-4); }
-}
 
 /* Conclusão: o círculo marcado dá um pulo curto, além do anel verde */
 @keyframes check-pop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }

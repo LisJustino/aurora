@@ -40,7 +40,7 @@ for (let index = 0; index < RELEASE_HISTORY.length; index += 1) {
 }
 const latest = getReleaseNotes(RELEASE_VERSION);
 assert.ok(latest);
-assert.equal(latest.dateLabel, '11 de dezembro');
+assert.equal(latest.dateLabel, '20 de dezembro');
 assert.ok(getReleaseNotes(CURATED_RELEASE.id).items.length >= 3);
 assert.equal(getReleaseNotes('0.0.0'), null);
 

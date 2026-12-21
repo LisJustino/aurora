@@ -12,7 +12,7 @@ import {
 } from '../features/navigation/menu.js';
 import { AREAS } from './core.js';
 import { hiddenMenuIds } from './shell.js';
-import { sameJsonValue, settingsView } from './state.js';
+import { sameJsonValue, settingsView, ui } from './state.js';
 import { HOME_MESSAGE_PRESETS } from './settings-appearance.js';
 
 // Ajustes: Início e navegação das áreas
@@ -23,13 +23,7 @@ function homeLayoutSettings(s) {
   const isDefault = sameJsonValue(layout, modeDefaults.layout);
   const currentMessage = s.prefs.homeMessage || '';
   return h`<section class="home-layout-settings" aria-labelledby="home-layout-title">
-    <div class="settings-section-heading has-action">
-      <div>
-        <h2 id="home-layout-title">Tela inicial</h2>
-        <p>Escolha um modo, escreva uma frase pessoal e organize os blocos exibidos na sua tela inicial.</p>
-      </div>
-      <button type="button" class="btn sm" data-action="home-layout-reset" ${isDefault ? raw('disabled') : ''}>Restaurar modo</button>
-    </div>
+    <div class="settings-section-heading"><div><h2 id="home-layout-title">Tela inicial</h2></div></div>
     <section class="settings-group" aria-labelledby="home-mode-group-title">
       <div class="settings-group-copy">
         <h3 id="home-mode-group-title">Modo da tela inicial</h3>
@@ -71,10 +65,13 @@ function homeLayoutSettings(s) {
     <section class="settings-group" aria-labelledby="home-blocks-group-title">
       <div class="settings-group-copy">
         <h3 id="home-blocks-group-title">Blocos exibidos</h3>
-        <p>Ative, oculte ou reordene os cartões da tela inicial.</p>
+        <p>Ative ou oculte os cartões da tela inicial.</p>
       </div>
-      ${homeArrangeList(layout)}
+      <button type="button" class="btn sm home-reorder" data-action="home-reorder"
+        aria-pressed="${String(ui.homeReorder === true)}">${ui.homeReorder ? 'Concluir ordem' : 'Reordenar'}</button>
+      <div class="home-blocks${ui.homeReorder ? ' is-reordering' : ''}">${homeArrangeList(layout)}</div>
     </section>
+    <button type="button" class="btn sm home-reset" data-action="home-layout-reset" ${isDefault ? raw('disabled') : ''}>Restaurar modo</button>
   </section>`;
 }
 export function areasNavigationSettings(s) {
@@ -99,7 +96,8 @@ export function areasNavigationSettings(s) {
         <p>Início fica sempre primeiro. Restaurar o padrão ajusta só a ordem e visibilidade do menu.</p>
       </div>
       <ol class="areas-navigation-list" aria-label="Áreas e menus principais">${items.map((item) => {
-        const areaName = item.area ? AREAS[item.area]?.[0] || item.label : item.label;
+        const AREA_SHOWN = { finances: 'Finanças', cycle: 'Cuidados · Ciclo', habits: 'Cuidados · Hábitos' };
+        const areaName = item.area ? AREA_SHOWN[item.area] || AREAS[item.area]?.[0] || item.label : item.label;
         const areaDescription = item.area
           ? AREAS[item.area]?.[1] || ''
           : item.id === 'inicio'

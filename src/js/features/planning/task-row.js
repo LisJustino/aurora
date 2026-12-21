@@ -3,7 +3,6 @@ import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { taskIconKey } from './task-icons.js';
 import { REPEATS, repeatLabel, repeatRuleLabel } from './recurrence.js';
-import { normalizeRemind, remindLabel } from './reminders.js';
 
 export function renderTaskRow(
   t,
@@ -58,15 +57,20 @@ export function renderTaskRow(
       label: repeatRuleLabel(t.repeatRule) || repeatLabel(t.repeat, t.dueDate) || REPEATS[t.repeat],
       tone: '',
     });
-  if (t.time && !t.done && normalizeRemind(t.remind) !== null)
-    metadata.push({ icon: 'bell', label: remindLabel(normalizeRemind(t.remind)), tone: '' });
-  if (subs.length) metadata.push({ kind: 'subtasks', label: `${sd} de ${subs.length}`, done: sd, total: subs.length });
+  if (subs.length)
+    metadata.push({ kind: 'subtasks', label: `${sd} de ${subs.length} subtarefas`, done: sd, total: subs.length });
   if (t.notes) metadata.push({ icon: 'note', label: 'Nota', tone: '' });
   // Etiquetas: texto discreto, sem ícone nem pílula colorida.
   (t.tags || []).forEach((tag) => metadata.push({ kind: 'tag', label: `#${tag}` }));
   if (t.groupTitle) metadata.push({ icon: 'list', label: t.groupTitle, tone: '' });
   const shownMetadata = metadata.slice(0, 3);
   const extraMetadata = metadata.length - shownMetadata.length;
+  // Apoio em uma linha só, como nas linhas do protótipo ("14:30 · 2 de 4 subtarefas").
+  const subParts = shownMetadata.map((item) => item.label);
+  if (highPriority) subParts.unshift('Prioridade alta');
+  if (extraMetadata) subParts.push(`+${extraMetadata}`);
+  const subText = subParts.join(' · ');
+  const isLate = shownMetadata.some((item) => item.tone === 'm-bad') && !t.done;
 
   return h`<li class="task ${t.done ? 'done' : ''}${isReviewNextWeek ? ' weekly-plan-task' : ''}${isHomeNextStep ? ' home-next-task' : ''}"
     data-k="${t.id}" ${manual || (route === 'planejar' && !t.done) ? raw('draggable="true"') : ''}>${
@@ -78,36 +82,26 @@ export function renderTaskRow(
     aria-label="Mover para baixo: ${t.title}">${icon('arrowDown', 16)}</button></span>`
         : ''
     }
-    <button class="chk p-${t.priority}${highPriority ? ' is-high' : ''}" role="checkbox" aria-checked="${String(t.done)}"
-      aria-label="${t.done ? 'Reabrir' : 'Concluir'}: ${t.title}" data-action="toggle"
-      data-id="${t.id}"><span>${icon('check', 15)}</span></button>
-    <button class="tt" data-action="edit-task" data-id="${t.id}"
+    <span class="task-dot dot sm" style="--bg:${t.done ? 'var(--hab)' : 'var(--terracota)'}" aria-hidden="true">${icon(taskIcon || 'list', 14)}</span>
+    <button class="tt row-body" data-action="edit-task" data-id="${t.id}"
       aria-label="${isHomeNextStep ? 'Próximo passo. ' : ''}Editar: ${t.title}"><span
-      class="task-title-line">${taskIcon ? icon(taskIcon, 17, 'task-title-icon') : ''}<span
-      class="ttl">${highPriority ? h`<span class="task-prio" aria-hidden="true">!</span><span class="sr">Prioridade alta: </span>` : ''}${t.title}${
+      class="task-title-line row-title">${t.title}${
         unsynced
           ? h`<span class="unsynced-dot" title="Ainda não enviado"><span class="sr"> (ainda não enviado)</span></span>`
           : ''
-      }</span>${
+      }</span>
+      ${
         isHomeNextStep
           ? h`<span
       class="home-next-step-label">Próximo passo</span>`
           : ''
-      }</span>
-      <span class="meta">${shownMetadata.map((item) =>
-        item.kind === 'tag'
-          ? h`<span class="meta-chip meta-tag">${item.label}</span>`
-          : item.kind === 'subtasks'
-            ? h`<span class="meta-chip meta-subtasks" title="${item.label} subtarefas feitas">${item.label}<span
-              class="meta-subtasks-bar" aria-hidden="true"><span style="--p:${Math.round((item.done / item.total) * 100)}%"></span></span></span>`
-            : h`<span class="meta-chip ${item.tone}" title="${item.label}">${icon(item.icon, 12)}${item.label}</span>`,
-      )}${
-        extraMetadata
-          ? h`<span
-        class="meta-chip meta-overflow"
-        aria-label="${extraMetadata} metadados adicionais">+${extraMetadata}</span>`
-          : ''
-      }</span></button>
+      }
+      ${
+        subText || isHomeNextStep ? h`<span class="meta row-sub${isLate ? ' is-late' : ''}">${subText}</span>` : ''
+      }</button>
+    <button class="chk check-circle${t.done ? ' is-done' : ''}" style="--c:${t.done ? 'var(--hab)' : 'var(--terracota)'}" role="checkbox" aria-checked="${String(t.done)}"
+      aria-label="${t.done ? 'Reabrir' : 'Concluir'}: ${t.title}" data-action="toggle"
+      data-id="${t.id}">${t.done ? icon('check', 15) : ''}</button>
     <details class="task-menu">
       <summary class="ibtn task-menu-trigger" aria-label="Mais ações para ${t.title}" title="Mais ações">${icon('more', 18)}</summary>
       <div class="task-menu-panel" role="group" aria-label="Ações de ${t.title}">
@@ -131,12 +125,6 @@ export function renderTaskRow(
               : ''
           }<hr class="task-menu-sep">`
             : ''
-        }
-        ${
-          t.done
-            ? ''
-            : h`<button type="button" class="task-menu-item" data-action="pomodoro-open"
-          data-id="${t.id}">${icon('clock', 15)}<span>Focar com pomodoro</span></button>`
         }
         <button type="button" class="task-menu-item" data-action="edit-task"
           data-id="${t.id}">${icon('pencil', 15)}<span>Editar</span></button>

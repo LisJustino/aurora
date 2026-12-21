@@ -39,7 +39,7 @@
   }
 
   :root .topbar .nav a {
-    border-radius: var(--button-radius);
+    border-radius: var(--r-control);
   }
 }
 

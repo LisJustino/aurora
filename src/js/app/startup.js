@@ -9,11 +9,12 @@ import {
 } from '../core/router.js';
 import { getPendingReleaseNotes, shouldShowReleaseNotes } from '../features/release-notes.js';
 import { habitPauseEnded, resumeAllPausedHabits, resumeHabitsPastUntil } from '../features/habits/model.js';
+import { PROFILE_SEX } from '../features/profile/model.js';
 import { today } from '../utils/dates.js';
 import { applySignupTracking } from '../features/onboarding/signup-tracking.js';
 import { renderFooterContent } from '../features/footer/view.js';
 import { initializeLegalDialogEvents } from '../features/footer/legal-dialog.js';
-import { submitSuggestion } from '../features/footer/suggestions.js';
+import { handleSuggestionSubmit, submitSuggestion } from '../features/footer/suggestions.js';
 import { handlePublicControl, initializePublicAppearance } from '../features/appearance/public-controls.js';
 import { initializeCustomSelects } from '../features/selects/custom-select.js';
 import { startPwaInstallPrompt } from '../services/pwa-install.js';
@@ -26,6 +27,7 @@ import {
   prefetchGoogleCalendarRestore,
   resetGoogleCalendarState,
   restoreGoogleCalendarAccounts,
+  watchGoogleCalendarResume,
 } from './google-agenda.js';
 import {
   initializeBirthdayFromMetadata,
@@ -56,7 +58,6 @@ import {
   ui,
 } from './state.js';
 
-// Arranque
 function renderAccountLoading(root) {
   if (root.querySelector(':scope > .account-loading, :scope > .app-skeleton')) return;
   const page = document.createElement('main');
@@ -66,7 +67,7 @@ function renderAccountLoading(root) {
 
   page.innerHTML = `<div class="account-loading-content">
       <span class="account-loading-brand" aria-hidden="true"><img alt="" width="40" height="40"><span
-        class="wordmark">aurora.</span></span>
+        class="wordmark">aurora</span></span>
       <div class="account-loading-status">
         <span class="account-loading-indicator" aria-hidden="true"></span>
         <span class="account-loading-message">Preparando seu espa&#231;o&#8230;</span>
@@ -246,6 +247,7 @@ function openLoadedAccount(root, user, googleCalendarRestore) {
   onRoute();
   // A agenda entra logo depois do primeiro desenho, sem esperar o suporte offline terminar de instalar.
   void restoreGoogleCalendarAccounts(googleCalendarRestore);
+  watchGoogleCalendarResume();
   preloadEnabledRouteModules();
   if (!profileSetupComplete()) openProfileSetup(signupAreas ? { recommendedAreas: signupAreas } : {});
   else {
@@ -258,6 +260,15 @@ function openLoadedAccount(root, user, googleCalendarRestore) {
 // configurações da conta, no Supabase (a resposta só existia na memória até aqui).
 // Devolve as áreas para a personalização abrir direto na escolha da cor.
 function applyAccountSignupTracking() {
+  const sex = accountSession?.signupSex;
+  if (sex) {
+    delete accountSession.signupSex;
+    if (PROFILE_SEX[sex] && S.settings.profile.sex !== sex) {
+      const sexSnapshot = snapshotSlices(['settings']);
+      S.settings.profile.sex = sex;
+      saveSlicesWithRollback(['settings'], sexSnapshot, false, 'sua identidade de gênero');
+    }
+  }
   const tracking = accountSession?.signupTracking;
   if (!tracking) return null;
   delete accountSession.signupTracking;
@@ -625,36 +636,10 @@ export function registerStartup() {
   document.addEventListener('submit', async (event) => {
     if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-footer-suggestion]')) return;
     event.preventDefault();
-    const form = event.target;
-    const submit = form.querySelector('button[type="submit"]');
-    const errorMessage = form.querySelector('[data-suggestion-error]');
-    const status = form.querySelector('[data-suggestion-status]');
-    try {
-      if (!(submit instanceof HTMLButtonElement)) throw new Error('O botão de envio da sugestão não está disponível.');
+    await handleSuggestionSubmit(event.target, (message) => {
       if (!accountSession?.client) throw new Error('Entre na sua conta para enviar uma sugestão.');
-      submit.disabled = true;
-      submit.setAttribute('aria-busy', 'true');
-      if (errorMessage) errorMessage.hidden = true;
-      if (status) status.textContent = 'Enviando…';
-      await submitSuggestion(accountSession.client, form.elements.message.value);
-      form.reset();
-      if (status) status.textContent = 'Sugestão enviada. Obrigada por ajudar o Aurora a melhorar.';
-    } catch (error) {
-      console.error('Aurora: não foi possível enviar a sugestão.', error);
-      if (errorMessage) {
-        errorMessage.textContent =
-          error instanceof TypeError
-            ? error.message
-            : 'Não foi possível enviar agora. Confira sua conexão e tente novamente.';
-        errorMessage.hidden = false;
-      }
-      if (status) status.textContent = '';
-    } finally {
-      if (submit instanceof HTMLButtonElement) {
-        submit.disabled = false;
-        submit.removeAttribute('aria-busy');
-      }
-    }
+      return submitSuggestion(accountSession.client, message);
+    });
   });
   initializeCustomSelects(document);
   initializeLegalDialogEvents();

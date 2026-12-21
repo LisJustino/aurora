@@ -4,6 +4,9 @@ import { isProfileAvatarImageData } from './avatar-image.js';
 export const PROFILE_SEX_OPTIONS = Object.freeze([
   Object.freeze(['f', 'Mulher']),
   Object.freeze(['m', 'Homem']),
+  Object.freeze(['mtf', 'Mulher trans']),
+  Object.freeze(['ftm', 'Homem trans']),
+  Object.freeze(['trav', 'Travesti']),
   Object.freeze(['nb', 'Pessoa não binária']),
   Object.freeze(['o', 'Outra identidade de gênero']),
   Object.freeze(['n', 'Prefiro não informar']),

@@ -242,6 +242,8 @@ function cycleTables(state, getLabel) {
     .map(([day, log]) => [
       day,
       one('flow', log.flow),
+      one('color', log.color),
+      one('clots', log.clots),
       one('energy', log.energy),
       one('sleep', log.sleep),
       labels('pain', log.pain),
@@ -272,6 +274,8 @@ function cycleTables(state, getLabel) {
       head: [
         'Data',
         'Fluxo',
+        'Cor do sangramento',
+        'Coágulos',
         'Energia',
         'Sono',
         'Dor e corpo',

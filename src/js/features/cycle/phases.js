@@ -65,7 +65,7 @@ export function cycleWheelSegments(averageLength, averagePeriodLength = 5, canEs
   if (fertileStart > periodDays + 1) {
     segments.push(toSegment('follicular', 'Folicular', periodDays + 1, fertileStart - 1));
   }
-  segments.push(toSegment('fertile', 'Janela fértil', fertileStart, ovulationDay));
+  segments.push(toSegment('fertile', 'Fértil', fertileStart, ovulationDay));
   if (ovulationDay < averageLength) {
     segments.push(toSegment('luteal', 'Lútea', ovulationDay + 1, averageLength));
   }

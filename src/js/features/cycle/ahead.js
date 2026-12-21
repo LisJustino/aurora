@@ -16,7 +16,7 @@ import { cyclePhaseDetails } from './phases.js';
 // Referências do material da FEBRASGO para pacientes sobre sangramento uterino anormal:
 // ciclo entre 24 e 38 dias, menstruação de até 8 dias, e procurar o médico quando houver sangramento
 // entre as menstruações ou depois da relação.
-export const CYCLE_REFERENCE = Object.freeze({ cycleMin: 24, cycleMax: 38, periodMax: 8 });
+const CYCLE_REFERENCE = Object.freeze({ cycleMin: 24, cycleMax: 38, periodMax: 8 });
 export const CYCLE_ALERT_SOURCE = Object.freeze({
   label: 'FEBRASGO · Sangramento uterino anormal',
   url: 'https://www.febrasgo.org.br/images/pec/WEB_SUA-Febrasgo-paciente.pdf',
@@ -142,8 +142,6 @@ export function cycleAlerts({ cycleLog, stats, asOfDate, goalKind = 'track', onP
   const order = { doctor: 0, note: 1, calm: 2 };
   return alerts.sort((a, b) => order[a.tone] - order[b.tone]);
 }
-
-// ---- O que esperar nos próximos dias ----
 
 const AHEAD_ARRAYS = ['pain', 'mood', 'digestion', 'skin'];
 const AHEAD_SINGLES = { energy: ['exhausted', 'low'], sleep: ['restless', 'insomnia', 'short', 'woke'] };
@@ -280,7 +278,7 @@ export function expectedAhead({ cycleLog, stats, asOfDate, getLabel, days = 7 })
     .slice(0, 4);
 }
 
-// ---- Fase de cada dia (Planejar) ----
+// Fase de cada dia (Planejar)
 
 // Fase de um dia, passado ou futuro (até 3 ciclos à frente). Menstruação prevista conta como menstruação.
 export function cyclePhaseOn(day, stats, predictedPeriodDays = new Set()) {
@@ -329,10 +327,10 @@ export function cyclePhaseCalendar({ cycleLog, cycle, asOfDate, goalKind = 'trac
   return { stats, phaseOf: (day) => cyclePhaseOn(day, stats, predicted) };
 }
 
-// ---- Hábitos que combinam com cada fase ----
+// Hábitos que combinam com cada fase
 
 // Ideias do catálogo de Hábitos (ids de features/habits/catalog.js). Sugestões gentis, não orientação médica.
-export const PHASE_HABIT_IDEAS = Object.freeze({
+const PHASE_HABIT_IDEAS = Object.freeze({
   menstruation: Object.freeze({
     title: 'Para os dias de menstruação',
     hint: 'Dias para ir com calma: descanso, alongamento e sono.',

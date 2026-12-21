@@ -37,6 +37,8 @@ let fillCount = 0;
  * @param {string} [options.unit] Complemento menor ao lado do número grande (ex.: " de 3").
  * @param {string} [options.className]
  * @param {boolean} [options.fill] Enche o meio sol por dentro, de baixo para cima (usado na água).
+ * @param {boolean} [options.disc] Disco inteiro atrás do arco (o sol cheio do protótipo de Finanças).
+ * @param {number} [options.stroke] Largura do arco em unidades (padrão: a do tamanho).
  */
 export function halfSun({
   value,
@@ -49,8 +51,10 @@ export function halfSun({
   unit = '',
   className = '',
   fill = false,
+  disc = false,
+  stroke: strokeOverride,
 }) {
-  const { stroke } = SIZES[size] || SIZES.lg;
+  const stroke = strokeOverride || (SIZES[size] || SIZES.lg).stroke;
   const cx = 110;
   const cy = 112;
   const r = 110 - stroke / 2 - 4;
@@ -63,6 +67,7 @@ export function halfSun({
     .join(' ');
   return h`<figure class="${classes}" role="img" aria-label="${label}" style="--half-sun-color:${color}">
     <svg class="half-sun-art" viewBox="0 0 220 130" aria-hidden="true" focusable="false">
+      ${disc ? raw(discArt(arc)) : ''}
       ${fill ? raw(fillArt(arc, cx, cy, r, progress)) : ''}
       <path class="half-sun-track" d="${arc}" pathLength="100" stroke-width="${stroke}"/>
       ${percent > 0 ? raw(`<path class="half-sun-fill" d="${arc}" pathLength="100" stroke-width="${stroke}" stroke-dasharray="${percent} 100"/>`) : ''}
@@ -72,6 +77,15 @@ export function halfSun({
     </svg>
     ${big || small ? h`<figcaption class="half-sun-center" aria-hidden="true">${big ? h`<b>${big}${unit ? h`<small>${unit}</small>` : ''}</b>` : ''}${small ? h`<span>${small}</span>` : ''}</figcaption>` : ''}
   </figure>`;
+}
+
+// Disco inteiro do meio sol: gradiente do protótipo de Finanças (o sol cheio atrás do arco);
+// o progresso continua sendo só o arco colorido sobre o trilho claro.
+let discCount = 0;
+function discArt(arc) {
+  discCount += 1;
+  const id = `half-sun-disc-${discCount}`;
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2c9a8"/><stop offset="1" stop-color="#bd9773"/></linearGradient></defs><path class="half-sun-disc" d="${arc} Z" fill="url(#${id})"/>`;
 }
 
 // Água subindo dentro do meio sol: fundo bem claro e a parte cheia um pouco mais forte.

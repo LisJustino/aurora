@@ -1,3 +1,5 @@
+import { contaIllustration } from '../../utils/illustrations.js';
+
 // Tela vazia de Finanças (sem nenhuma conta): ensina com exemplos que abrem "Nova conta" já com o nome.
 export const FIRST_ACCOUNT_EMPTY = Object.freeze({
   title: 'Comece pela conta onde seu dinheiro fica',
@@ -9,4 +11,5 @@ export const FIRST_ACCOUNT_EMPTY = Object.freeze({
   ].map(([label, type]) => ({ label, action: 'acct-new-named', data: { v: label, type } })),
   button: { label: 'Criar minha primeira conta', action: 'acct-new' },
   iconName: 'wallet',
+  illustration: contaIllustration,
 });

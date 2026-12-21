@@ -96,8 +96,8 @@ const check = (passed, name) => {
   await page.locator('.cycle-day-entry [data-action="cyc-day"]').last().click();
   if (await page.locator(".cycle-calendar-legend .fertile").count()) {
     check(
-      (await page.locator(".cycle-calendar-card > p").isVisible()) &&
-        (await page.locator(".cycle-calendar-card > p").textContent()).includes(
+      (await page.locator(".cycle-calendar-card > p.cycle-calendar-disclaimer").isVisible()) &&
+        (await page.locator(".cycle-calendar-card > p.cycle-calendar-disclaimer").textContent()).includes(
           "não servem como método contraceptivo",
         ),
       "aviso contraceptivo permanece visível junto às fases estimadas",

@@ -1,4 +1,5 @@
 import { h, raw } from '../utils/dom.js';
+import { MEI_CONTROLS } from '../features/finance/insights.js';
 import { icon } from '../utils/icons.js';
 import { formatMoneyInput } from '../utils/currency.js';
 import { MESES, MESES_L, today } from '../utils/dates.js';
@@ -24,7 +25,7 @@ import {
   shiftMonth,
 } from './finance-view.js';
 import { expenseTitle, money } from './shell.js';
-import { S, ui } from './state.js';
+import { S, accountSession, ui } from './state.js';
 import { finStartDay } from './finance-period.js';
 import { balanceHistory } from '../features/finance/extras.js';
 
@@ -95,7 +96,7 @@ function dlgAccount() {
           class="bank-name-preview" data-bank-preview aria-hidden="true"><span class="bank-logo bank-preview-logo"
           data-bank-preview-logo ${initialBank ? '' : raw('hidden')}><img
           src="${initialBank ? initialBank[1].logo : ''}" alt=""></span><span
-          data-bank-preview-fallback ${initialBank ? raw('hidden') : ''}>${catChip({ c: '#5fa68a', i: 'bank' })}</span></span></span><span
+          data-bank-preview-fallback ${initialBank ? raw('hidden') : ''}>${catChip({ c: '#6f8c5b', i: 'bank' })}</span></span></span><span
           class="bank-custom-entry" ${showCustomBank ? '' : raw('hidden')}><input type="text" data-dlg="bank"
           value="${showCustomBank ? bankValue : ''}" maxlength="40" placeholder="Digite o nome do banco"
           autocomplete="off" ${showCustomBank ? raw('required') : ''}></span>`,
@@ -117,7 +118,7 @@ function dlgAccount() {
           ([key, label]) => h`<label
         class="account-type-choice"><input type="radio" name="account-type" data-dlg="type"
         value="${key}" ${key === d.type ? raw('checked') : ''}><span
-        class="account-type-choice-icon">${catChip({ c: '#5fa68a', i: ACC_ICON[key] || 'bank' })}</span><span
+        class="account-type-choice-icon">${catChip({ c: '#6f8c5b', i: ACC_ICON[key] || 'bank' })}</span><span
         class="account-type-choice-copy"><b>${label}</b><small>${typeDetails[key]}</small></span><span
         class="account-type-choice-check"
         aria-hidden="true">${icon('check', 14)}</span></label>`,
@@ -133,7 +134,7 @@ function dlgAccount() {
         autocomplete="off"><span class="bank-name-preview" data-bank-preview aria-hidden="true"><span
         class="bank-logo bank-preview-logo" data-bank-preview-logo ${initialBank ? '' : raw('hidden')}><img
         src="${initialBank ? initialBank[1].logo : ''}" alt=""></span><span
-        data-bank-preview-fallback ${initialBank ? raw('hidden') : ''}>${catChip({ c: '#5fa68a', i: 'bank' })}</span></span></span><datalist
+        data-bank-preview-fallback ${initialBank ? raw('hidden') : ''}>${catChip({ c: '#6f8c5b', i: 'bank' })}</span></span></span><datalist
         id="finance-bank-options">${Object.values(BANKS).map(
           (bank) => h`<option
         value="${bank.name}"></option>`,
@@ -204,7 +205,12 @@ function dlgAccount() {
                 value="${formatMoneyInput(d.balance)}" placeholder="0,00">`,
             )
       }
-      <label class="row full tx-settlement-toggle account-pj-field"><input type="checkbox" data-dlg="pj" ${d.pj ? raw('checked') : ''}><span class="small tx-settlement-toggle-copy"><b>Conta da empresa (PJ)</b><span class="muted">Para quem é MEI: o Aurora acompanha o faturamento, o DAS e o que você tira da empresa.</span></span></label>
+      <label class="row full tx-settlement-toggle account-pj-field"><input type="checkbox" data-dlg="pj" ${d.pj ? raw('checked') : ''}><span class="small tx-settlement-toggle-copy"><b>Conta da empresa (PJ)</b><span class="muted">Separa o que é da empresa do que é seu.</span></span></label>
+      <label class="row full tx-settlement-toggle account-pj-field"><input type="checkbox" data-dlg="mei" ${d.mei ? raw('checked') : ''}><span class="small tx-settlement-toggle-copy"><b>Sou MEI e esta é a conta do MEI</b><span class="muted">Depois de marcar, escolha o que quer acompanhar.</span></span></label>
+      <fieldset class="row full account-mei-controls"><legend class="small">Acompanhar nesta conta</legend>${MEI_CONTROLS.map(
+        ([key, label]) =>
+          h`<label class="row tx-settlement-toggle"><input type="checkbox" data-dlg="mei_${key}" ${d[`mei_${key}`] === false ? '' : raw('checked')}><span class="small">${label}</span></label>`,
+      )}</fieldset>
       ${investmentHistory(d)}
     </form>`,
     h`${
@@ -434,9 +440,25 @@ function dlgDeposit() {
   );
 }
 
+function dlgAccountEmail() {
+  const current = accountSession?.user?.email || '';
+  return dlgWrap(
+    h`<div class="head head-nowrap"><h2 id="dt">Alterar e-mail</h2>${closeBtn}</div>
+    <p class="small muted">Hoje você entra com <b>${current || '—'}</b>. Ao pedir a troca, enviamos uma confirmação para o novo e-mail${current ? ' e para o atual' : ''}; a troca só vale depois que você confirmar pelo link.</p>
+    <form id="dlgform" class="form" data-form="dlg-account-email" novalidate>${dlgField(
+      'Novo e-mail',
+      h`<input id="f0" type="email" name="email" data-dlg="email" value="" maxlength="120" autocomplete="email" placeholder="voce@exemplo.com" required>`,
+      'full',
+    )}<p class="notice warn" data-email-change-message role="alert" hidden></p></form>`,
+    h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary" type="submit"
+      form="dlgform">Enviar confirmação</button>`,
+  );
+}
+
 export const ACCOUNT_DIALOGS = {
   account: dlgAccount,
   acctdelete: dlgAccountDelete,
+  acctemail: dlgAccountEmail,
   'account-delete': dlgPermanentlyDeleteAccount,
   budget: dlgBudget,
   goal: dlgGoal,

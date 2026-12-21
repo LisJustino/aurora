@@ -1,4 +1,5 @@
 import { $$ } from '../utils/dom.js';
+import { rememberTabDirection } from '../utils/motion.js';
 import { dk, today } from '../utils/dates.js';
 import { handlePublicKeydown } from '../features/appearance/public-controls.js';
 import { habitEntryOptions } from '../features/habits/model.js';
@@ -6,7 +7,14 @@ import { ACTIONS, focusQuickActionsTrigger } from './actions.js';
 import { dialogDraftSnapshot, dialogTracksDirty, dlgClose, dlgOpen, setPath } from './dialogs.js';
 import { CHANGES, FORMS, SETTINGS_INPUT_CHANGES } from './forms.js';
 import { loadAccountData, Persist } from './persistence.js';
-import { describeDialogOpener, isScrollStrip, markScrollEdges, render, updateScrollEdge } from './render.js';
+import {
+  describeDialogOpener,
+  isScrollStrip,
+  markScrollEdges,
+  render,
+  syncCaptureFabToNav,
+  updateScrollEdge,
+} from './render.js';
 import { applyProfileAvatarFile } from './settings.js';
 import { syncState, ui } from './state.js';
 import { registerDragEvents } from './global-events-drag.js';
@@ -16,7 +24,6 @@ import { renameSimpleList, revertListField, saveListItemField } from './list-act
 import { registerGestureEvents, swallowSuppressedSwipeClick } from './global-events-gestures.js';
 import { registerInputEvents } from './global-events-input.js';
 
-// Relógio
 let lastDay = today();
 export function tick() {
   if (Persist.replacing) return;
@@ -36,7 +43,14 @@ export function registerGlobalEvents() {
     },
     { capture: true, passive: true },
   );
-  window.addEventListener('resize', () => markScrollEdges(document), { passive: true });
+  window.addEventListener(
+    'resize',
+    () => {
+      markScrollEdges(document);
+      syncCaptureFabToNav();
+    },
+    { passive: true },
+  );
   // Menus de opções perto do fim da tela, ou atrás do dock no celular, abrem para cima.
   document.addEventListener(
     'toggle',
@@ -54,7 +68,6 @@ export function registerGlobalEvents() {
     true,
   );
   registerHabitReorder();
-  // Eventos globais
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible') return;
     if (Persist.store && Persist.pendingSnapshot && !Persist.inFlight && navigator.onLine !== false) {
@@ -83,6 +96,7 @@ export function registerGlobalEvents() {
     if (swallowSuppressedSwipeClick(e)) return;
     const el = e.target.closest('[data-action]');
     if (!el || el.disabled) return;
+    if (!el.closest('.habit-menu') && e.target.closest('.habit-menu')) return;
     if (ui.legacyImport.busy) return;
     const focusBeforeAction = !ui.dlg ? describeDialogOpener(el, { viaPointer: e.detail > 0 }) : null;
     if (focusBeforeAction) ui.lastFocus = focusBeforeAction;
@@ -90,6 +104,7 @@ export function registerGlobalEvents() {
       el.dataset.action === 'toggle' && el.getAttribute('aria-checked') !== 'true' ? el.dataset.id : null;
     const activeDialog = ui.dlg;
     const previousDraft = activeDialog?.d ? dialogDraftSnapshot(activeDialog.d) : null;
+    rememberTabDirection(el);
     const fn = ACTIONS[el.dataset.action];
     if (fn) fn(el, e);
     if (!ui.dlg) ui.lastFocus = null;
@@ -116,7 +131,21 @@ export function registerGlobalEvents() {
     ui.quickActionsOpen = false;
     render();
   });
+  // "Aa" do topo: lembra se está aberto (a tela é redesenhada a cada toque no painel) e fecha ao tocar fora.
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      if (e.target instanceof HTMLDetailsElement && e.target.matches('.look-menu-control'))
+        ui.lookMenuOpen = e.target.open;
+    },
+    true,
+  );
   document.addEventListener('click', (e) => {
+    const lookMenu = document.querySelector('.look-menu-control[open]');
+    if (lookMenu && e.target instanceof Node && !lookMenu.contains(e.target)) {
+      ui.lookMenuOpen = false;
+      lookMenu.open = false;
+    }
     const accountMenu = document.querySelector('.header-account-control[open]');
     if (
       accountMenu &&
@@ -169,6 +198,12 @@ export function registerGlobalEvents() {
   document.addEventListener('change', (e) => {
     const el = e.target,
       key = el.dataset && el.dataset.change;
+    // Seletor ao lado do título (view-picker.js): chama a mesma ação das abas que ele substitui.
+    if (el instanceof HTMLSelectElement && el.dataset.pick) {
+      const value = el.value;
+      ACTIONS[el.dataset.pick]?.({ dataset: { v: value, t: value, tab: value }, getAttribute: () => null });
+      return;
+    }
     if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches('[data-list-item-field]')) {
       saveListItemField(el);
       return;
@@ -323,7 +358,7 @@ export function registerGlobalEvents() {
         return;
       }
       const openMenu = document.querySelector(
-        '.profile-menu-control[open], .header-account-control[open], .habit-menu[open], .task-menu[open]',
+        '.look-menu-control[open], .profile-menu-control[open], .header-account-control[open], .habit-menu[open], .task-menu[open]',
       );
       if (openMenu) {
         e.preventDefault();

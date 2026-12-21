@@ -25,6 +25,6 @@ export const TASK_ICONS = Object.freeze([
   ['phoneOff', 'Menos tela'],
 ]);
 
-export const TASK_ICON_KEYS = Object.freeze(TASK_ICONS.map(([key]) => key));
+const TASK_ICON_KEYS = Object.freeze(TASK_ICONS.map(([key]) => key));
 export const isTaskIconKey = (value) => TASK_ICON_KEYS.includes(value);
 export const taskIconKey = (value) => (isTaskIconKey(value) ? value : '');

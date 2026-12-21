@@ -7,7 +7,7 @@
 //   Nome - parcelado - 87,76 - parcela 2/90 - dia 07/12 - categoria compras - valor da parcela
 
 export const MAX_BULK_LINES = 100;
-export const MAX_BULK_INSTALLMENTS = 120;
+const MAX_BULK_INSTALLMENTS = 120;
 
 const normalizeText = (value) =>
   String(value ?? '')
@@ -314,6 +314,63 @@ export function bulkRowCount(row) {
   if (row.repeat === 'fixed') return 1;
   if (row.repeat === 'parcel') return row.totalInstallments - row.currentInstallment + 1;
   return 1;
+}
+
+// Linhas simples do painel "Vários de uma vez" ("Padaria 28,50", uma por linha) viram o formato do
+// diálogo ("Padaria - 28,50 - dia 15/12"): o resto do caminho — parse, revisão e aplicação — é o mesmo.
+// Linhas que já usam " - " passam como estão. Sem data, usa o dia de hoje; "+" no começo é entrada.
+const SIMPLE_LINE = /^(.*?)\s+(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/;
+export function adaptSimpleBulkLines(text, todayKey) {
+  const [, month, day] = todayKey.split('-').map(Number);
+  const todayLabel = `dia ${pad(day)}/${pad(month)}`;
+  return String(text ?? '')
+    .split(/\r?\n/)
+    .map((rawLine) => {
+      const line = rawLine.trim();
+      if (!line || FIELD_SEPARATOR.test(line)) return rawLine;
+      const income = line.startsWith('+');
+      const body = income ? line.slice(1).trim() : line;
+      const match = SIMPLE_LINE.exec(body);
+      if (!match) return rawLine;
+      const name = match[1].trim();
+      const amount = `${match[2]}${match[3] !== undefined ? `,${match[3]}` : ''}`;
+      if (!name || !Number.isFinite(parseAmountCents(amount))) return rawLine;
+      return `${name} - ${amount} - ${todayLabel}${income ? ' - receita' : ''}`;
+    })
+    .join('\n');
+}
+
+// Resumo da prévia ao vivo do painel inline: quantos valem, quantos ignorar, total e itens gerados.
+export function bulkPreviewSummary(text, todayKey) {
+  const rows = parseBulkText(adaptSimpleBulkLines(text, todayKey), { today: todayKey });
+  const valid = rows.filter((row) => !row.error);
+  return {
+    rows: rows.length,
+    valid: valid.length,
+    invalid: rows.length - valid.length,
+    out: valid.filter((row) => row.kind === 'out').length,
+    in: valid.filter((row) => row.kind === 'in').length,
+    totalCents: valid.reduce((sum, row) => sum + bulkRowInstallmentCents(row), 0),
+    created: valid.reduce((sum, row) => sum + bulkRowCount(row), 0),
+  };
+}
+
+const brlText = (cents) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+
+export function bulkPreviewText(summary) {
+  if (!summary.rows) return 'Escreva um lançamento por linha.';
+  if (!summary.valid) return 'Nenhuma linha válida — confira o nome e o valor.';
+  const parts = [];
+  if (summary.out) parts.push(`${summary.out} ${summary.out === 1 ? 'gasto' : 'gastos'}`);
+  if (summary.in) parts.push(`${summary.in} ${summary.in === 1 ? 'entrada' : 'entradas'}`);
+  let text = `${parts.join(' e ')} · ${brlText(summary.totalCents)}`;
+  if (summary.invalid) text += ` · ${summary.invalid} ${summary.invalid === 1 ? 'linha ignorada' : 'linhas ignoradas'}`;
+  return text;
+}
+
+export function bulkApplyLabel(summary) {
+  if (!summary.valid) return 'Lançar';
+  return `Lançar ${summary.created} ${summary.created === 1 ? 'item' : 'itens'}`;
 }
 
 export function bulkRowInstallmentCents(row) {

@@ -162,12 +162,17 @@ assert.equal(
 );
 assert.equal(ui.googleCalendar.restoreFailed, false);
 
-// 5. Se o servidor continua fora, as contas não viram "desconectadas": o app oferece Tentar de novo.
+// 5. Se o servidor continua fora, o app tenta de novo sozinho, sem aviso; só depois de todas as
+// tentativas as contas aparecem como "continuam conectadas", com Tentar de novo.
+globalThis.__agendaRetryDelays = [5, 5];
 agenda.resetGoogleCalendarState();
 tokenFailures = 100;
 await agenda.restoreGoogleCalendarAccounts(
   agenda.prefetchGoogleCalendarRestore(),
 );
+assert.equal(ui.googleCalendar.restoreFailed, false, "a primeira falha não mostra aviso");
+assert.equal(ui.googleCalendar.retryPending, true, "uma nova tentativa fica agendada");
+while (ui.googleCalendar.retryPending || ui.googleCalendar.restoring) await wait(20);
 assert.equal(ui.googleCalendar.accounts.length, 0);
 assert.equal(ui.googleCalendar.restoreFailed, true);
 assert.match(ui.googleCalendar.error, /continuam conectadas/);

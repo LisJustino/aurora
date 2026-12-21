@@ -19,3 +19,34 @@ export async function submitSuggestion(client, value) {
   const { error } = await client.functions.invoke('submit-suggestion', { body: { message } });
   if (error) throw error;
 }
+
+export async function handleSuggestionSubmit(form, send) {
+  const submit = form.querySelector('button[type="submit"]');
+  const errorMessage = form.querySelector('[data-suggestion-error]');
+  const status = form.querySelector('[data-suggestion-status]');
+  try {
+    if (!(submit instanceof HTMLButtonElement)) throw new Error('O botão de envio da sugestão não está disponível.');
+    submit.disabled = true;
+    submit.setAttribute('aria-busy', 'true');
+    if (errorMessage) errorMessage.hidden = true;
+    if (status) status.textContent = 'Enviando…';
+    await send(form.elements.message.value);
+    form.reset();
+    if (status) status.textContent = 'Sugestão enviada. Obrigada por ajudar o Aurora a melhorar.';
+  } catch (error) {
+    console.error('Aurora: não foi possível enviar a sugestão.', error);
+    if (errorMessage) {
+      errorMessage.textContent =
+        error instanceof TypeError
+          ? error.message
+          : 'Não foi possível enviar agora. Confira sua conexão e tente novamente.';
+      errorMessage.hidden = false;
+    }
+    if (status) status.textContent = '';
+  } finally {
+    if (submit instanceof HTMLButtonElement) {
+      submit.disabled = false;
+      submit.removeAttribute('aria-busy');
+    }
+  }
+}

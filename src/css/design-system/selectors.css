@@ -23,9 +23,7 @@
   }
 }
 .tab:active, .seg button:active, .chip:active { transform: translateY(1px); }
-.seg button {
-  border: 1px solid transparent;
-}
+
 .seg button[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--accent) 22%, var(--seg-thumb-border));
   background: color-mix(in srgb, var(--p) 12%, var(--seg-thumb));
@@ -39,6 +37,7 @@
   color: var(--accent);
   font-weight: var(--weight-semibold);
 }
+/* Segmentado compacto: as abas dividem a pista e cabem na tela, sem rolar para o lado. */
 .tabs {
   display: inline-flex;
   width: fit-content;
@@ -46,30 +45,21 @@
   min-width: 0;
   align-items: center;
   gap: var(--space-1);
-  overflow-x: auto;
   padding: var(--space-1);
   border: 1px solid var(--border-card);
   border-radius: var(--r-group);
   background: var(--seg-track);
-  scrollbar-width: none;
-  overscroll-behavior-inline: contain;
-  scroll-padding-inline: var(--space-2);
-  scroll-snap-type: x proximity;
 }
 @media (width <= 700px) {
   .tabs {
     display: flex;
     width: 100%;
   }
-  .tabs[data-scroll-right="true"] {
-    padding-inline-end: var(--space-5);
-    mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--space-6)), transparent);
-  }
 }
-.tabs::-webkit-scrollbar { display: none; }
 .tab {
   display: inline-flex;
-  flex: none;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: var(--control-sm);
   align-items: center;
   justify-content: center;
@@ -84,7 +74,13 @@
   font-weight: var(--weight-medium);
   white-space: nowrap;
   cursor: pointer;
-  scroll-snap-align: start;
+  overflow: hidden;
+}
+/* O rótulo encolhe com reticências quando a pista aperta; o contador nunca encolhe. */
+.tabs > .tab > span:not(.plan-tab-count):not(.fin-tab-count) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tab[aria-selected="true"] {
   border-color: var(--seg-thumb-border);
@@ -96,17 +92,14 @@
 .tab:focus-visible { outline-offset: -3px; }
 @media (width <= 700px) {
   .tabs > .tab {
-    padding-inline: var(--space-3);
-    font-size: var(--text-meta);
+    padding-inline: var(--space-half);
+    font-size: var(--text-xs);
   }
+  /* No segmentado compacto só o rótulo aparece, como na maquete: o ícone não cabe junto. */
+  .tabs > .tab svg { display: none; }
 }
 @media (width <= 480px) {
   .tabs > .tab { min-height: var(--target-size); }
-}
-
-@media (pointer: coarse) and (width > 480px) {
-  .fin-section-menu,
-  .plan-view-segments { touch-action: pan-x; }
 }
 
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -147,7 +140,7 @@
 }
 
 .seg { min-width: 0; }
-.appearance-settings-option .seg button { min-width: 0; padding-inline: 8px; }
+.appearance-settings-option .seg button { min-width: 0; padding-inline: var(--space-2); }
 .appearance-settings-option .appearance-segment-label { min-width: 0; text-align: center; }
 .appearance-font-sample { font-weight: var(--weight-bold); line-height: 1; }
 .appearance-font-sample-s { font-size: var(--text-meta); }
@@ -167,8 +160,8 @@
   .appearance-settings-controls { grid-template-columns: minmax(0, 1fr); }
 }
 @media (width <= 480px) {
-  .menu-visibility { gap: var(--space-1); padding-inline: 2px; }
-  .menu-always-visible { padding-inline: 4px; }
+  .menu-visibility { gap: var(--space-1); padding-inline: var(--space-half); }
+  .menu-always-visible { padding-inline: var(--space-1); }
   .areas-navigation-item { gap: var(--space-2); padding: var(--space-2); }
   .areas-navigation-controls { grid-column: 1 / -1; justify-content: space-between; gap: var(--space-1); }
   .areas-navigation-controls .menu-visibility { white-space: normal; }
@@ -184,7 +177,7 @@
   }
   .appearance-settings-option .seg button {
     min-width: 0;
-    padding-inline: 4px;
+    padding-inline: var(--space-1);
     white-space: normal;
     overflow-wrap: anywhere;
   }
@@ -204,7 +197,7 @@
   display: flex;
   gap: var(--space-1);
   overflow: visible;
-  padding: 3px;
+  padding: var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--r-group);
   background: var(--seg-track);
@@ -217,7 +210,7 @@
   justify-content: center;
   gap: var(--space-2);
   flex: 1;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border: 0;
   background: transparent;
   color: var(--muted);

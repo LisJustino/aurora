@@ -2,6 +2,7 @@ import { isDay, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import {
   applyWeightToWaterHabits,
+  DEFAULT_HABIT_ICON,
   HABIT_COLORS,
   HABIT_ENTRY_TYPES,
   HABIT_ICON_KEYS,
@@ -10,6 +11,7 @@ import {
   habitEntryOptions,
   habitEntryType,
   habitKind,
+  isHabitReminderTime,
   isWaterHabit,
   pauseHabitRecord,
   resumeHabitRecord,
@@ -65,6 +67,44 @@ export const HABIT_FORMS = {
     const saved = saveSlices('habits');
     render();
     if (saved) toast('Hábito adicionado.', 'success');
+  },
+  // Semana no céu: novo hábito direto na grade (tipo, meta da semana, momento, descanso e lembrete).
+  'habit-grid-new': (f, d) => {
+    const name = String(d.get('name') || '').trim();
+    const type = d.get('habitType');
+    const weeklyGoal = Number(d.get('weeklyGoal') || 0);
+    const moment = HABIT_MOMENT_KEYS.includes(d.get('moment')) ? d.get('moment') : '';
+    const restDays = [...new Set(d.getAll('restDays').map(Number))].sort((a, b) => a - b);
+    const reminder = String(d.get('reminder') || '').trim();
+    if (!name) return toast('Dê um nome ao hábito.', 'info');
+    if (S.habits.some((habit) => norm(habit.name) === norm(name)))
+      return toast('Você já acompanha um hábito com esse nome.', 'info');
+    if (![3, 5, 7].includes(weeklyGoal)) return toast('Escolha a meta da semana.', 'error');
+    if (restDays.some((day) => !Number.isInteger(day) || day < 0 || day > 6))
+      return toast('Escolha dias de descanso válidos.', 'error');
+    if (reminder && !isHabitReminderTime(reminder)) return toast('Escolha um horário de lembrete válido.', 'error');
+    const kind = type === 'tempo' || type === 'contar' ? 'count' : 'do';
+    S.habits.push({
+      id: newId(),
+      name: name.slice(0, 60),
+      days: [0, 1, 2, 3, 4, 5, 6],
+      completions: [],
+      createdAt: Date.now(),
+      status: 'active',
+      icon: DEFAULT_HABIT_ICON,
+      color: HABIT_COLORS[S.habits.length % HABIT_COLORS.length],
+      weeklyGoal,
+      ...(kind === 'count'
+        ? { kind, target: type === 'tempo' ? 10 : 1, ...(type === 'tempo' ? { unit: 'min' } : {}) }
+        : {}),
+      ...(moment ? { moment } : {}),
+      ...(restDays.length ? { restDays } : {}),
+      ...(reminder ? { reminders: [{ time: reminder }] } : {}),
+    });
+    const saved = saveSlices('habits');
+    render();
+    if (saved) toast('Hábito adicionado à grade.', 'success');
+    requestAnimationFrame(() => document.querySelector('.habit-grid-new-name')?.focus());
   },
   'habit-edit': (f, d) => {
     const draft = ui.dlg?.d;
@@ -225,8 +265,8 @@ export const HABIT_FORMS = {
       if (existingWater) {
         return fieldError(
           existingWater.status === 'archived'
-            ? 'Você já tem um hábito de água arquivado. Restaure-o na aba Gerenciar.'
-            : 'Você já tem um hábito de água. Edite o existente na aba Gerenciar.',
+            ? 'Você já tem um hábito de água arquivado. Restaure-o na aba Pausados.'
+            : 'Você já tem um hábito de água. Edite o existente na grade da Semana.',
           '[data-dlg="name"]',
         );
       }

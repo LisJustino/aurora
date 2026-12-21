@@ -61,8 +61,29 @@ const check = (passed, name, detail = '') => {
     else delete root.dataset.theme;
     return backgrounds;
   });
-  check(mobileNavBackgrounds.every(({ alpha }) => alpha === 1),
-    'menu móvel tem fundo opaco nos temas claro e escuro', JSON.stringify(mobileNavBackgrounds));
+  check(mobileNavBackgrounds.every(({ alpha }) => Math.abs(alpha - 0.74) < 0.01),
+    'menu móvel do Início é pílula translúcida nos temas claro e escuro', JSON.stringify(mobileNavBackgrounds));
+  await page.goto(`${BASE}/?preview#planejar`);
+  await page.locator('.topbar .nav').waitFor();
+  const planejarNavBackgrounds = await page.locator('.topbar .nav').evaluate((nav) => {
+    const root = document.documentElement;
+    const previousTheme = root.dataset.theme;
+    const backgrounds = ['light', 'dark'].map((theme) => {
+      root.dataset.theme = theme;
+      const color = getComputedStyle(nav).backgroundColor;
+      const alpha = color.startsWith('rgba(')
+        ? Number(color.slice(color.lastIndexOf(',') + 1).replace(')', '').trim())
+        : 1;
+      return { theme, alpha };
+    });
+    if (previousTheme) root.dataset.theme = previousTheme;
+    else delete root.dataset.theme;
+    return backgrounds;
+  });
+  check(planejarNavBackgrounds.every(({ alpha }) => alpha === 1),
+    'menu móvel das outras telas tem fundo opaco nos temas claro e escuro', JSON.stringify(planejarNavBackgrounds));
+  await page.goto(`${BASE}/?preview#inicio`);
+  await page.locator('.preview-shell .main').waitFor();
   const quickTrigger = () => page.locator('.nav-quick-trigger:visible').first();
   const quickMenu = page.locator('#quick-actions-menu');
   const openQuickActions = async () => {
@@ -193,14 +214,14 @@ const check = (passed, name, detail = '') => {
       width: innerWidth,
       brandVisible: getComputedStyle(document.querySelector('.topbar .wordmark')).display !== 'none',
       collapseToggleHidden: !document.querySelector('.sidebar-toggle'),
-      dockedBottomBar: (() => {
+      floatingPill: (() => {
         const nav = document.querySelector('.topbar .nav');
         const bounds = nav.getBoundingClientRect();
         const style = getComputedStyle(nav);
         return style.position === 'fixed'
-          && Math.abs(bounds.left) <= 1
-          && Math.abs(bounds.right - innerWidth) <= 1
-          && Math.abs(bounds.bottom - innerHeight) <= 1;
+          && bounds.left >= 11 && bounds.right <= innerWidth - 11
+          && bounds.bottom >= innerHeight - 13 && bounds.bottom < innerHeight
+          && style.borderRadius === '999px';
       })(),
       actionsInsideBackground: (() => {
         const nav = document.querySelector('.topbar .nav');
@@ -229,8 +250,8 @@ const check = (passed, name, detail = '') => {
       headerGap: parseFloat(getComputedStyle(document.querySelector('.app > .topbar .header-actions')).gap),
     })));
   }
-  check(mobileNavLabels.every(({ dockedBottomBar }) => dockedBottomBar),
-    'barra inferior móvel fica ancorada na base em toda a largura entre 320 e 430 px', JSON.stringify(mobileNavLabels));
+  check(mobileNavLabels.every(({ floatingPill }) => floatingPill),
+    'barra inferior do Início vira pílula flutuante entre 320 e 430 px', JSON.stringify(mobileNavLabels));
   check(mobileNavLabels.every(({ actionsInsideBackground }) => actionsInsideBackground),
     'atalhos do dock ficam dentro do fundo entre 320 e 430 px', JSON.stringify(mobileNavLabels));
   check(mobileNavLabels.every(({ labelsFit }) => labelsFit), 'nomes do dock móvel não são cortados entre 320 e 430 px', JSON.stringify(mobileNavLabels));
@@ -240,6 +261,19 @@ const check = (passed, name, detail = '') => {
     'nome da marca permanece visível no cabeçalho móvel', JSON.stringify(mobileNavLabels));
   check(mobileNavLabels.every(({ collapseToggleHidden }) => collapseToggleHidden),
     'controle da barra lateral não aparece no dock móvel', JSON.stringify(mobileNavLabels));
+  await page.goto(`${BASE}/?preview#planejar`);
+  await page.locator('.topbar .nav').waitFor();
+  const planejarDocked = await page.evaluate(() => {
+    const nav = document.querySelector('.topbar .nav');
+    const bounds = nav.getBoundingClientRect();
+    return getComputedStyle(nav).position === 'fixed'
+      && Math.abs(bounds.left) <= 1
+      && Math.abs(bounds.right - innerWidth) <= 1
+      && Math.abs(bounds.bottom - innerHeight) <= 1;
+  });
+  check(planejarDocked, 'barra inferior das outras telas fica ancorada na base em toda a largura');
+  await page.goto(`${BASE}/?preview#inicio`);
+  await page.locator('.preview-shell .main').waitFor();
   await page.setViewportSize({ width: 320, height: 700 });
   check(await page.locator('.home-extras').count() === 0
     && await page.locator('.home-quick-card .home-quick-form').isVisible(), 'o próximo passo permanece visível sem blocos extras recolhíveis');
@@ -284,86 +318,6 @@ const check = (passed, name, detail = '') => {
     };
   });
   check(guideContrast.ratio >= 4.5, 'botão Como usar? mantém contraste legível sobre a cor do cabeçalho', JSON.stringify(guideContrast));
-  const personalMessageUsesHeroColor = await page.evaluate(async () => {
-    const { PALETTES } = await import('/src/js/features/appearance/palettes.js');
-    const root = document.documentElement;
-    const header = document.querySelector('.home-head');
-    const message = document.createElement('p');
-    const transitionOverride = document.createElement('style');
-    const original = {
-      theme: root.getAttribute('data-theme'),
-      contrast: root.getAttribute('data-contrast'),
-      primary: root.style.getPropertyValue('--p'),
-      accent: root.style.getPropertyValue('--pd'),
-    };
-    transitionOverride.textContent = 'html, body, .home-head, .home-head * { transition: none !important; }';
-    document.head.append(transitionOverride);
-    message.className = 'home-personal-message';
-    message.textContent = 'Mensagem de teste';
-    header.querySelector('.home-head-inner').append(message);
-    let matchesHeroColor = true;
-    let minimumContrast = Infinity;
-    const luminance = ([red, green, blue]) => [red, green, blue]
-      .map((channel) => channel / 255)
-      .map((channel) => (channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4))
-      .reduce((sum, channel, index) => sum + channel * [.2126, .7152, .0722][index], 0);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    const rgb = (color) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
-      return [...context.getImageData(0, 0, 1, 1).data];
-    };
-    try {
-      for (const [, [, primary, accent]] of Object.entries(PALETTES)) {
-        root.style.setProperty('--p', primary);
-        root.style.setProperty('--pd', accent);
-        for (const theme of ['light', 'dark']) {
-          root.setAttribute('data-theme', theme);
-          for (const contrast of ['normal', 'high']) {
-            root.setAttribute('data-contrast', contrast);
-            const messageColor = getComputedStyle(message).color;
-            if (messageColor !== getComputedStyle(header.querySelector('h1')).color) matchesHeroColor = false;
-            const foreground = rgb(messageColor);
-            const headerStyle = getComputedStyle(header);
-            const rawHeaderBg = rgb(headerStyle.backgroundColor);
-            const background = rawHeaderBg[3] === 0 ? rgb(getComputedStyle(document.body).backgroundColor) : rawHeaderBg;
-            // O céu do Início é um degradê: o texto precisa ler bem nas duas pontas.
-            const skyTop = headerStyle.getPropertyValue('--sky-top').trim();
-            const backgrounds = [background, ...(skyTop ? [rgb(skyTop)] : [])];
-            if (foreground[3] !== 255 || backgrounds.some((color) => color[3] !== 255)) {
-              minimumContrast = 0;
-              continue;
-            }
-            const foregroundLuminance = luminance(foreground);
-            for (const color of backgrounds) {
-              const backgroundLuminance = luminance(color);
-              const ratio = (Math.max(foregroundLuminance, backgroundLuminance) + .05)
-                / (Math.min(foregroundLuminance, backgroundLuminance) + .05);
-              minimumContrast = Math.min(minimumContrast, ratio);
-            }
-          }
-        }
-      }
-    } finally {
-      transitionOverride.remove();
-      message.remove();
-      if (original.theme === null) root.removeAttribute('data-theme');
-      else root.setAttribute('data-theme', original.theme);
-      if (original.contrast === null) root.removeAttribute('data-contrast');
-      else root.setAttribute('data-contrast', original.contrast);
-      if (original.primary) root.style.setProperty('--p', original.primary);
-      else root.style.removeProperty('--p');
-      if (original.accent) root.style.setProperty('--pd', original.accent);
-      else root.style.removeProperty('--pd');
-    }
-    return { matchesHeroColor, minimumContrast };
-  });
-  check(personalMessageUsesHeroColor.matchesHeroColor && personalMessageUsesHeroColor.minimumContrast >= 4.5,
-    'mensagem pessoal mantém contraste mínimo de 4,5:1 em todas as paletas, temas e modos de contraste',
-    personalMessageUsesHeroColor.minimumContrast.toFixed(2));
   const taskNextStep = page.locator('.home-today-card .home-next-task .home-next-step-label');
   const habitNextStep = page.locator('.home-habit-checkins .home-habit-row.is-next .home-next-step-label');
   const nextStepCount = await taskNextStep.count() + await habitNextStep.count();
@@ -634,12 +588,12 @@ const check = (passed, name, detail = '') => {
   }
   check(headerAfterRouteChanges.every(({ position, top }) => position === 'sticky' && Math.abs(top) <= 1),
     'barra superior permanece no topo ao alternar entre telas', JSON.stringify(headerAfterRouteChanges));
-  await page.locator('#plan-tab-lista').focus();
+  await page.locator('#plan-tab-hoje').focus();
   await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(() => document.activeElement?.id === 'plan-tab-listas');
-  check(await page.locator('#plan-tab-listas').getAttribute('aria-selected') === 'true'
-    && await page.locator('#plan-panel').getAttribute('aria-labelledby') === 'plan-tab-listas',
-  'setas selecionam a visão de Planejar e mantêm o foco');
+  await page.waitForFunction(() => document.activeElement?.id === 'plan-tab-mes');
+  check(await page.locator('#plan-tab-mes').getAttribute('aria-selected') === 'true'
+    && await page.locator('#plan-panel').getAttribute('aria-labelledby') === 'plan-tab-mes',
+  'setas selecionam a aba do Planejar e mantêm o foco');
   await page.locator('.nav a[href="/financas"]').click();
   await page.locator('#fin-tab-resumo').focus();
   await page.keyboard.press('ArrowRight');

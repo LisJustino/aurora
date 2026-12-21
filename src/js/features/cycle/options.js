@@ -14,6 +14,27 @@ export const CYC = [
     ],
   },
   {
+    id: 'color',
+    title: 'Cor do sangramento',
+    single: true,
+    opts: [
+      ['vivid', 'Vermelho vivo'],
+      ['pink', 'Rosado'],
+      ['brown', 'Marrom'],
+      ['dark', 'Escuro'],
+    ],
+  },
+  {
+    id: 'clots',
+    title: 'Coágulos',
+    single: true,
+    opts: [
+      ['none', 'Nenhum'],
+      ['small', 'Pequenos'],
+      ['large', 'Grandes'],
+    ],
+  },
+  {
     id: 'pain',
     title: 'Dor e corpo',
     subgroups: [

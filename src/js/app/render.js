@@ -1,17 +1,25 @@
 import { setVoiceTone } from '../utils/voice.js';
 import { $, $$, h, raw } from '../utils/dom.js';
 import { morphHtml } from '../utils/dom-morph.js';
-import { icon } from '../utils/icons.js';
+
 import { pk, today } from '../utils/dates.js';
 import { routeFromLocation, routePathFor, settingsRootPath } from '../core/router.js';
 import { feedbackPromptNextAt, isFeedbackPromptDue } from '../features/feedback/prompt.js';
 import { initializeFaqDisclosure } from '../features/footer/view.js';
 import { hasCurrentCycleDataConsent } from '../services/cycle-consent.js';
-import { animateProgressRings, captureProgressRings, prefersReducedMotion } from '../utils/motion.js';
+import { brl as formatBRL } from '../utils/currency.js';
+import {
+  animateCounters,
+  animateProgressRings,
+  captureCounters,
+  captureProgressRings,
+  prefersReducedMotion,
+  slideTabContent,
+} from '../utils/motion.js';
 import { MAX_CYCLE_PERIOD_DAYS } from '../features/cycle/period.js';
 import { HOME_AREA_COLORS } from '../features/home/personalization.js';
 import { habitIsSkipped } from '../features/habits/model.js';
-import { darkAccentFor, normalizeThemeId, paletteColors } from '../features/appearance/palettes.js';
+import { appIconOk, darkAccentFor, normalizeThemeId, paletteColors } from '../features/appearance/palettes.js';
 import { renderTaskRow } from '../features/planning/task-row.js';
 import { homeBadgeCount } from '../features/home/day-summary.js';
 import { syncNativeAppearance, updateAppIconBadge } from '../services/native-experience.js';
@@ -131,7 +139,8 @@ export function applyTheme(theme) {
   r.removeAttribute('data-fs');
   r.removeAttribute('data-density');
   r.removeAttribute('data-readable');
-  r.removeAttribute('data-links');
+  r.setAttribute('data-links', L.underlineLinks ? 'underline' : 'normal');
+  syncAppIcon(L.appIcon);
   r.setAttribute('data-contrast', L.contrast ? 'high' : 'normal');
   r.setAttribute('data-motion', L.reduceMotion ? 'reduce' : 'normal');
   const themeColor = getComputedStyle(r).getPropertyValue('--bg').trim();
@@ -172,23 +181,8 @@ function syncHeaderScrollState() {
   });
 }
 const MODE_NEXT = { auto: 'light', light: 'dark', dark: 'auto' },
-  MODE_NAME = { auto: 'automático', light: 'claro', dark: 'escuro' },
-  MODE_IC = { auto: 'monitor', light: 'sun', dark: 'moon' };
-export function modeBtn(cls) {
-  const m = settingsView().look.mode;
-  return h`<button type="button" class="${cls}" data-action="look-cycle"
-    aria-label="${'Tema ' + MODE_NAME[m] + '. Tocar para alternar'}"
-    title="${'Tema: ' + MODE_NAME[m]}">${icon(MODE_IC[m], cls === 'iconbtn theme-trigger' ? 20 : 18)}${cls === 'nl nlb' ? h`<span>Tema: ${MODE_NAME[m]}</span>` : ''}</button>`;
-}
-// Botão do topo no celular, ao lado do avatar: troca entre claro e escuro pelo que está na tela agora
-// (no automático, vai para o oposto do tema do aparelho). O ícone mostra o tema atual.
-export function headerThemeBtn() {
-  const mode = settingsView().look.mode;
-  const dark = mode === 'dark' || (mode === 'auto' && systemThemeQuery?.matches === true);
-  const label = dark ? 'Tema escuro. Tocar para usar o claro' : 'Tema claro. Tocar para usar o escuro';
-  return h`<button type="button" class="iconbtn head-theme-trigger" data-action="look-toggle"
-    data-v="${dark ? 'light' : 'dark'}" aria-label="${label}" title="${label}">${icon(dark ? 'moon' : 'sun', 20)}</button>`;
-}
+  MODE_NAME = { auto: 'automático', light: 'claro', dark: 'escuro' };
+
 export function cycleThemeMode() {
   setThemeMode(MODE_NEXT[settingsView().look.mode] || 'auto');
 }
@@ -343,7 +337,7 @@ function scheduleRouteSkeleton(delay = 120) {
   };
 }
 // Parte do dia para o céu do topo das telas (madrugada, manhã, tarde, noite).
-export function dayPart(hour) {
+function dayPart(hour) {
   if (hour < 5) return 'madrugada';
   if (hour < 12) return 'manha';
   if (hour < 18) return 'tarde';
@@ -365,6 +359,9 @@ function renderApp(routeChanged, viewTransition) {
   document.documentElement.dataset.daypart = dayPart(new Date().getHours());
   // O app inteiro usa as cores do céu da hora, como a landing e as telas de conta.
   document.documentElement.dataset.daySky = skyForHour(new Date().getHours());
+  // A rota na raiz deixa o CSS reagir à tela aberta (o "+" flutuante some no Início
+  // e a barra inferior vira pílula por lá).
+  document.documentElement.dataset.route = ui.route;
   document.querySelectorAll('#app details[id^="d-"]').forEach((details) => {
     ui.openDetails[details.id.slice(2)] = details.open;
   });
@@ -380,8 +377,11 @@ function renderApp(routeChanged, viewTransition) {
   const page = needsCycleConsent ? cycleDataConsentGate() : (ROUTES[ui.route] || ROUTES.inicio)();
   const app = $('#app');
   const previousProgressRings = routeChanged ? [] : captureProgressRings(app);
+  const previousCounters = routeChanged ? [] : captureCounters(app);
   morphHtml(app, shell(page).s);
   if (!routeChanged) animateProgressRings(app, previousProgressRings);
+  if (!routeChanged) slideTabContent(app);
+  animateCounters(app, previousCounters, formatBRL, ui.route);
   initializeFaqDisclosure(app);
   fitListItemFields(app);
   markScrollEdges(app);
@@ -423,6 +423,7 @@ function renderApp(routeChanged, viewTransition) {
     grid.scrollLeft = grid.scrollWidth;
   });
   renderDialog();
+  syncCaptureFabToNav();
   $('#app').inert = Boolean(ui.dlg);
   renderToast();
   renderPwaUpdateNotice();
@@ -439,9 +440,31 @@ function renderApp(routeChanged, viewTransition) {
   }
   tick();
 }
-export function setToast(msg, tone, undo) {
-  toastController.show(msg, tone, undo);
+// Ícone da tela de início escolhido em Ajustes. O iPhone lê o apple-touch-icon na hora de adicionar à tela de início.
+function syncAppIcon(appIcon) {
+  const key = appIconOk(appIcon) ? appIcon : 'creme';
+  const href = key === 'creme' ? '/icons/apple-touch-icon.png' : `/icons/apple-touch-icon-${key}.png`;
+  document.querySelectorAll('link[rel="apple-touch-icon"]').forEach((link) => {
+    if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+  });
 }
+// O "+" fica no meio da barra de baixo. A altura dela muda com a área segura do iPhone e com o
+// tamanho do texto, então a posição vem da barra de verdade, não de uma conta fixa no CSS.
+export function syncCaptureFabToNav() {
+  const navEl = document.querySelector('.app > .topbar > .nav');
+  const root = document.documentElement;
+  if (!navEl || window.innerWidth >= 900) {
+    root.style.removeProperty('--fab-nav-bottom');
+    return;
+  }
+  const rect = navEl.getBoundingClientRect();
+  if (!rect.height) return;
+  const style = getComputedStyle(navEl);
+  const contentBottom = rect.bottom - parseFloat(style.paddingBottom || '0');
+  const middle = (rect.top + parseFloat(style.paddingTop || '0') + contentBottom) / 2;
+  root.style.setProperty('--fab-nav-bottom', `${Math.max(8, Math.round(window.innerHeight - middle - 24))}px`);
+}
+
 export function renderToast() {
   toastController.render();
 }
@@ -556,6 +579,7 @@ function loadFinanceModules() {
             relatorios: reports.finRel,
             previsao: reports.finCashflowForecast,
             cartoes: accounts.finCartoes,
+            das: reports.finMeiCard ? () => reports.finMeiCard(Number(today().slice(0, 4))) : null,
           });
         })
         .catch((error) => {
@@ -572,6 +596,7 @@ function loadPlanningModules() {
       import('../features/planning/view.js')
         .then((view) => {
           setPlanningViewBundle({
+            renderAnnualPlanView: view.renderAnnualPlanView,
             renderGoogleCalendarPlanPanel: view.renderGoogleCalendarPlanPanel,
             renderPlanningView: view.renderPlanningView,
             renderTaskCalendar: view.renderTaskCalendar,
@@ -596,6 +621,7 @@ function loadSettingsModules() {
         .then(([view, appearance, home]) => {
           setSettingsViewBundle({
             renderSettingsView: view.renderSettingsView,
+            mentalHealthSection: view.mentalHealthSection,
             aparencia: appearance.aparencia,
             rotina: appearance.rotina,
             homeSettings: home.homeSettings,
@@ -800,13 +826,14 @@ export function onRoute() {
   const { query } = resolved;
   ui.route = resolved.route;
   if (ui.route === 'planejar' && new URLSearchParams(query).get('revisao') === 'semana') {
-    ui.planView = 'revisao';
-  } else if (ui.route === 'planejar' && new URLSearchParams(query).get('aba') === 'listas') {
-    ui.planView = 'listas';
+    ui.planView = 'historico';
   } else if (ui.route === 'planejar' && new URLSearchParams(query).get('aba') === 'dia') {
-    ui.planView = 'dia';
+    ui.planView = 'hoje';
   }
   const routeChanged = wasBooted && previousRoute !== ui.route;
+  // Finanças sempre abre no mês atual: a escolha das setas vale só dentro da visita; ao sair e
+  // voltar, o Resumo recomeça no mês corrente (não fica preso num mês tocado antes por engano).
+  if (routeChanged && ui.route === 'financas') ui.finMonth = '';
   if (routeChanged) routeScrollPositions.set(previousRoute, previousScroll);
   const targetFocus = new URLSearchParams(query).has('weight') ? 'pk' : null;
   const requestedSettingsTab = settingsTabId(new URLSearchParams(query).get('section'));
@@ -814,7 +841,29 @@ export function onRoute() {
   if (ui.route === 'config') {
     ui.settingsTab = SETTINGS_SECTIONS.some(([id]) => id === requestedSettingsTab) ? requestedSettingsTab : '';
   }
-  render();
+  try {
+    render();
+  } catch (error) {
+    // A troca de rota já trocou a URL: sem isto a tela fica parada na anterior, sem erro visível.
+    console.error('Aurora: a tela não montou; recarregando para tentar de novo.', error);
+    let jáRecarregou = false;
+    try {
+      jáRecarregou = sessionStorage.getItem('aurora:route-fallback') === location.href;
+      if (!jáRecarregou) sessionStorage.setItem('aurora:route-fallback', location.href);
+    } catch {
+      jáRecarregou = true;
+    }
+    if (!jáRecarregou) {
+      location.assign(location.href);
+      return;
+    }
+    throw error;
+  }
+  try {
+    sessionStorage.removeItem('aurora:route-fallback');
+  } catch {
+    /* armazenamento indisponível */
+  }
   if (resolved.scrollTarget) requestAnimationFrame(() => focusRouteTarget(resolved.scrollTarget));
   if (targetFocus) {
     requestAnimationFrame(() => {
@@ -836,7 +885,7 @@ export function onRoute() {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
       }
-      window.scrollTo(0, routeScrollPositions.get(ui.route) || 0);
+      window.scrollTo(0, 0);
       syncHeaderScrollState();
     });
   }

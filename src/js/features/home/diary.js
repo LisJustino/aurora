@@ -18,7 +18,7 @@ export const DIARY_MOOD_ICONS = Object.freeze({
   5: 'moodGreat',
 });
 
-export const DIARY_PROMPTS = Object.freeze([
+const DIARY_PROMPTS = Object.freeze([
   'O que foi bom hoje, mesmo que pequeno?',
   'O que você quer lembrar deste dia?',
   'O que pesou hoje?',

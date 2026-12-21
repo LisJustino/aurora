@@ -1,3 +1,4 @@
+import { registerViewportKeyboard } from './app/viewport-keyboard.js';
 import {
   accountModeFromLocation,
   accountPathForMode,
@@ -13,7 +14,7 @@ import {
 import { renderLanding } from './features/landing/view.js';
 import { initializeLegalDialogEvents } from './features/footer/legal-dialog.js';
 import { showStorageNotice } from './features/footer/storage-notice.js';
-import { normalizeSuggestionMessage } from './features/footer/suggestions.js';
+import { handleSuggestionSubmit, normalizeSuggestionMessage } from './features/footer/suggestions.js';
 import { showPwaInstallPrompt, startPwaInstallPrompt } from './services/pwa-install.js';
 import {
   getSupabaseClient,
@@ -45,41 +46,7 @@ if (!isNativeApp() && !localPreview) showStorageNotice();
 let publicPwaCleanup = () => {};
 let publicConnectionCleanup = () => {};
 
-function setupKeyboardViewportSafety() {
-  if (typeof window === 'undefined' || !('visualViewport' in window)) return;
-  if (window.__auroraKeyboardViewportSafety) return;
-
-  const updateKeyboardInset = () => {
-    const viewport = window.visualViewport;
-    const keyboardInset = Math.max(0, window.innerHeight - viewport.height - (viewport.offsetTop || 0));
-    document.documentElement.style.setProperty('--keyboard-offset', `${keyboardInset}px`);
-
-    const active = document.activeElement;
-    if (!(active instanceof HTMLElement) || active.closest('#dlg')) return;
-    if (!active.matches('input, textarea, select, [contenteditable="true"]')) return;
-    if (keyboardInset > 100) {
-      active.scrollIntoView({ block: 'center', inline: 'nearest' });
-    }
-  };
-
-  window.visualViewport.addEventListener('resize', updateKeyboardInset);
-  window.visualViewport.addEventListener('scroll', updateKeyboardInset);
-  document.addEventListener(
-    'focusin',
-    (event) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement) || target.closest('#dlg')) return;
-      if (!target.matches('input, textarea, select, [contenteditable="true"]')) return;
-      if (!window.visualViewport || window.visualViewport.height >= window.innerHeight) return;
-      target.scrollIntoView({ block: 'center', inline: 'nearest' });
-    },
-    true,
-  );
-
-  window.__auroraKeyboardViewportSafety = true;
-}
-
-setupKeyboardViewportSafety();
+registerViewportKeyboard();
 
 function updatePublicConnectionNotice() {
   const existing = document.getElementById('public-offline-notice');
@@ -107,7 +74,43 @@ function pageWasReloaded() {
   }
 }
 
-function showEntryError(rootElement) {
+// Depois de uma atualização, uma página aberta ainda pode pedir arquivos da versão anterior, que já não
+// existem. Nesse caso a página recarrega sozinha uma vez, com o cache do app limpo, antes de mostrar o erro.
+const STALE_RELOAD_KEY = 'aurora-stale-reload-at';
+const MODULE_LOAD_FAILURE = /dynamically imported module|Importing a module script failed|module script/i;
+
+async function clearAppCaches() {
+  try {
+    const names = await caches.keys();
+    await Promise.all(names.filter((name) => name.startsWith('aurora-static-')).map((name) => caches.delete(name)));
+  } catch {
+    // Sem Cache API: segue só com o recarregamento.
+  }
+}
+
+function reloadFresh() {
+  void clearAppCaches().finally(() => window.location.reload());
+}
+
+function recoverFromStaleVersion(error) {
+  if (!MODULE_LOAD_FAILURE.test(String(error?.message || error || ''))) return false;
+  try {
+    const last = Number(sessionStorage.getItem(STALE_RELOAD_KEY) || 0);
+    if (Date.now() - last < 60_000) return false;
+    sessionStorage.setItem(STALE_RELOAD_KEY, String(Date.now()));
+  } catch {
+    return false;
+  }
+  reloadFresh();
+  return true;
+}
+
+window.addEventListener('vite:preloadError', (event) => {
+  if (recoverFromStaleVersion(event.payload || 'module script')) event.preventDefault();
+});
+
+function showEntryError(rootElement, error) {
+  if (recoverFromStaleVersion(error)) return;
   rootElement.replaceChildren();
   const page = document.createElement('main');
   page.className = 'account-page';
@@ -123,7 +126,7 @@ function showEntryError(rootElement) {
   retry.className = 'btn primary';
   retry.type = 'button';
   retry.textContent = 'Tentar novamente';
-  retry.addEventListener('click', () => window.location.reload());
+  retry.addEventListener('click', reloadFresh);
   card.append(heading, detail, retry);
   page.append(card);
   rootElement.append(page);
@@ -336,7 +339,7 @@ if (
   }
   import('./main.js').catch((error) => {
     console.error('Aurora: não foi possível carregar a aplicação.', error);
-    showEntryError(root);
+    showEntryError(root, error);
   });
 } else {
   initializePublicAppearance();
@@ -365,7 +368,7 @@ if (
       )
       .catch((error) => {
         console.error('Aurora: não foi possível carregar a tela da conta.', error);
-        showEntryError(root);
+        showEntryError(root, error);
       });
   }
 
@@ -411,7 +414,7 @@ if (
             await loadApplication();
           } catch (error) {
             console.error('Aurora: a sessão existente não pôde ser restaurada.', error);
-            showEntryError(root);
+            showEntryError(root, error);
           }
           return true;
         } catch (error) {
@@ -499,7 +502,7 @@ if (
       await loadApplication(action);
     } catch (error) {
       console.error('Aurora: a inicialização segura falhou.', error);
-      showEntryError(root);
+      showEntryError(root, error);
     } finally {
       window.clearTimeout(busyIndicatorTimer);
       publicAccountNavigationPending = false;
@@ -526,38 +529,12 @@ if (
   root.addEventListener('submit', async (event) => {
     if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-footer-suggestion]')) return;
     event.preventDefault();
-    const form = event.target;
-    const submit = form.querySelector('button[type="submit"]');
-    const errorMessage = form.querySelector('[data-suggestion-error]');
-    const status = form.querySelector('[data-suggestion-status]');
-    try {
-      const message = normalizeSuggestionMessage(form.elements.message.value);
-      if (!(submit instanceof HTMLButtonElement)) throw new Error('O botão de envio da sugestão não está disponível.');
-      submit.disabled = true;
-      submit.setAttribute('aria-busy', 'true');
-      if (errorMessage) errorMessage.hidden = true;
-      if (status) status.textContent = 'Enviando…';
+    await handleSuggestionSubmit(event.target, async (value) => {
+      const message = normalizeSuggestionMessage(value);
       const client = await getSupabaseClient();
       const { error } = await client.functions.invoke('submit-suggestion', { body: { message } });
       if (error) throw error;
-      form.reset();
-      if (status) status.textContent = 'Sugestão enviada. Obrigada por ajudar o Aurora a melhorar.';
-    } catch (error) {
-      console.error('Aurora: não foi possível enviar a sugestão.', error);
-      if (errorMessage) {
-        errorMessage.textContent =
-          error instanceof TypeError
-            ? error.message
-            : 'Não foi possível enviar agora. Confira sua conexão e tente novamente.';
-        errorMessage.hidden = false;
-      }
-      if (status) status.textContent = '';
-    } finally {
-      if (submit instanceof HTMLButtonElement) {
-        submit.disabled = false;
-        submit.removeAttribute('aria-busy');
-      }
-    }
+    });
   });
 
   document.addEventListener('keydown', handlePublicKeydown);

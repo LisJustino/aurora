@@ -30,7 +30,7 @@ select.ds-select__native {
   padding: var(--space-2) var(--space-7) var(--space-2) var(--space-3);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line-strong) 34%, var(--line));
-  border-radius: var(--r-control);
+  border-radius: var(--r-pill);
   background: var(--surface-raised);
   box-shadow: none;
   color: var(--ink);
@@ -179,7 +179,7 @@ select.ds-select__native {
 .ds-select__option:has(.ds-select__category-icon) {
   justify-content: flex-start;
   gap: var(--space-3);
-  padding-block: 6px;
+  padding-block: var(--space-2);
 }
 
 .ds-select__option[data-active="true"] {
@@ -215,15 +215,20 @@ select.ds-select__native {
   opacity: .62;
 }
 
-.ds-select__option[aria-disabled="true"]:hover,
 .ds-select__option[aria-disabled="true"][data-active="true"] {
   background: transparent;
   color: var(--muted);
 }
+@media (hover: hover) {
+  .ds-select__option[aria-disabled="true"]:hover {
+  background: transparent;
+  color: var(--muted);
+}
+}
 
 .ds-select__trigger.impcat {
   min-height: var(--control-sm);
-  padding: 6px 32px 6px 10px;
+  padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3);
   font-size: var(--text-sm);
 }
 

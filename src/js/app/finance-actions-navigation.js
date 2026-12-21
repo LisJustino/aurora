@@ -68,7 +68,6 @@ async function finCsv(period = 'month') {
 }
 
 export function registerFinanceNavigationActions() {
-  // Ações e formulários de Finanças
   Object.assign(ACTIONS, {
     'finance-category-rule-focus': () => document.querySelector('.finance-category-rule-form [name="phrase"]')?.focus(),
     'fin-tab': (el) => {
@@ -77,7 +76,14 @@ export function registerFinanceNavigationActions() {
         return;
       }
       ui.finTab = el.dataset.t;
+      if (ui.finTab === 'resumo') ui.finResumoTab = 'geral';
+      if (ui.finTab === 'metas') {
+        ui.finTab = 'resumo';
+        ui.finResumoTab = 'metas';
+        ui.finPlanTab = 'objetivos';
+      } else if (ui.finTab === 'gastos') ui.finPlanTab = 'limites';
       render();
+      window.scrollTo(0, 0);
       requestAnimationFrame(() => {
         const selected = $(`.fin-section-option[data-t="${ui.finTab}"]`);
         selected?.focus({ preventScroll: true });
@@ -150,7 +156,7 @@ export function registerFinanceNavigationActions() {
     'acct-statement': (el) => {
       const id = el.dataset.id;
       if (!S.finance.accounts.some((account) => account.id === id)) return;
-      ui.finTab = 'lancamentos';
+      ui.finTab = 'extrato';
       ui.finViewMode = 'lista';
       ui.finFilter = 'todos';
       ui.finAcc = id;
@@ -173,19 +179,59 @@ export function registerFinanceNavigationActions() {
         $(`[data-action="invoice-shift"][data-id="${id}"][data-d="${step}"]`)?.focus({ preventScroll: true }),
       );
     },
+    'fin-resumo-tab': (el) => {
+      const v = el.dataset.v;
+      if (!['geral', 'proximos', 'metas'].includes(v)) return;
+      ui.finResumoTab = v;
+      if (v === 'metas') ui.finPlanTab = 'objetivos';
+      render();
+    },
+    'fin-gastos-tab': (el) => {
+      const v = el.dataset.v;
+      if (!['lista', 'categorias'].includes(v)) return;
+      ui.finGastosTab = v;
+      render();
+    },
+    'fin-contas-tab': (el) => {
+      const v = el.dataset.v;
+      if (!['geral', 'das', 'parcelas'].includes(v)) return;
+      ui.finContasTab = v;
+      render();
+    },
+    'fin-next-month-all': () => {
+      ui.finNextMonthAll = !ui.finNextMonthAll;
+      render();
+    },
+    'fin-scope': (el) => {
+      ui.finScope = el.dataset.v;
+      ui.finAcc = '';
+      try {
+        localStorage.setItem('aurora-fin-scope', ui.finScope);
+      } catch {
+        /* sem armazenamento, vale só nesta visita */
+      }
+      render();
+    },
     'fin-go': (el) => {
       const target = el.dataset.t;
       const accounts = target === 'contas' || target === 'cartoes';
-      const reports = target === 'relatorios';
-      ui.finTab = accounts ? 'contas' : reports || target === 'orcamento' ? 'planejamento' : target;
+      // Alvos antigos passam a apontar para as abas novas; data-sub de plano/relatório não existe
+      // mais — quem aponta para Metas ou Gastos já usa o alvo novo direto.
+      const legacyTargets = {
+        cartoes: 'contas',
+        lancamentos: 'extrato',
+        planejamento: 'gastos',
+        relatorios: 'gastos',
+        orcamento: 'gastos',
+      };
+      ui.finTab = FIN_VIEWS.has(target) ? target : legacyTargets[target] || 'resumo';
+      if (ui.finTab === 'metas') {
+        ui.finTab = 'resumo';
+        ui.finResumoTab = 'metas';
+        ui.finPlanTab = 'objetivos';
+      } else if (ui.finTab === 'gastos') ui.finPlanTab = 'limites';
       if (target === 'cartoes' || el.dataset.sub === 'cartoes') ui.finAccountTab = 'cartoes';
       if (el.dataset.sub === 'contas') ui.finAccountTab = 'contas';
-      if (reports) {
-        ui.finPlanTab = 'relatorios';
-        if (FIN_REPORT_TABS.some(([key]) => key === el.dataset.sub)) ui.finReportTab = el.dataset.sub;
-      } else if (ui.finTab === 'planejamento' && FIN_PLAN_TABS.some(([key]) => key === el.dataset.sub)) {
-        ui.finPlanTab = el.dataset.sub;
-      }
       if (el.hasAttribute('data-clear-fin-filters')) {
         ui.finQ = '';
         ui.finAcc = '';

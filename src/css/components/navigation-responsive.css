@@ -1,4 +1,3 @@
-.nav-quick-control,
 .profile-menu-control {
   display: flex;
   flex: none;
@@ -104,7 +103,7 @@
     var(--profile-avatar-color) 14%,
     var(--surface)
   );
-  color: var(--profile-avatar-color);
+  color: var(--profile-avatar-ink);
 }
 .profile-menu-item > .profile-menu-item-avatar {
   background: color-mix(
@@ -112,7 +111,7 @@
     var(--profile-avatar-color) 14%,
     var(--surface)
   );
-  color: var(--profile-avatar-color);
+  color: var(--profile-avatar-ink);
 }
 .profile-menu-panel,
 .header-account-panel {
@@ -161,13 +160,13 @@
   /* No celular o cabeçalho fica opaco e limpo. */
   .topbar,
   :root[data-scrolled="true"] .topbar {
-    background: var(--surface-strong);
+    background: var(--bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .topbar .wordmark {
-    display: inline;
-    font-size: var(--text-base);
+  /* No celular o cabeçalho mostra só o símbolo; o nome fica no rótulo para leitores de tela. */
+  .topbar .brand .wordmark {
+    display: none;
   }
   .topbar .header-actions {
     gap: var(--space-1);
@@ -175,9 +174,6 @@
   .topbar .header-actions .iconbtn {
     width: var(--target-size);
     height: var(--target-size);
-  }
-  .topbar .header-actions .mobile-refresh-trigger {
-    display: inline-grid;
   }
   .topbar .header-actions .header-account-control {
     display: flex;
@@ -256,12 +252,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: var(--space-half);
     font-weight: var(--weight-medium);
     letter-spacing: 0.01em;
-    padding: 4px 1px;
+    padding: var(--space-1) var(--space-quarter);
     border: 1px solid transparent;
-    border-radius: 14px;
+    border-radius: var(--r-md);
     background: transparent;
     color: var(--muted);
     font-size: var(--text-xs);
@@ -364,9 +360,11 @@
     line-height: 1.3;
     text-align: left;
   }
+  @media (hover: hover) {
   .topbar .profile-menu-panel .profile-menu-item:hover {
     background: var(--surface-soft);
   }
+}
   .topbar .profile-menu-panel .nav-overflow-item[aria-current="page"] {
     color: var(--accent);
   }
@@ -406,7 +404,7 @@
     gap: var(--space-1);
     overflow-x: auto;
     margin: 0 auto;
-    padding: 3px;
+    padding: var(--space-1);
     border: 1px solid var(--line);
     border-radius: var(--r-pill);
     background: var(--surface-soft);
@@ -423,14 +421,18 @@
     font-size: var(--text-meta);
     font-weight: var(--weight-semibold);
   }
+  @media (hover: hover) {
   .topbar .nav a:hover {
     background: color-mix(in srgb, var(--ink) 5%, transparent);
     color: var(--ink);
   }
+}
+  @media (hover: hover) {
   .topbar .nav .nav-item[aria-current="page"]:hover {
     background: var(--seg-thumb);
     color: var(--accent);
   }
+}
   .topbar .nav a .ni {
     width: var(--icon-box-sm);
     height: var(--icon-box-sm);
@@ -455,7 +457,7 @@
   .topbar .nav .profile-menu-trigger {
     width: 40px;
     height: 40px;
-    min-height: 40px;
+    min-height: var(--control-sm);
   }
   .topbar .nav .profile-menu-trigger .mobile-nav-label {
     display: none;
@@ -482,7 +484,7 @@
 @media (width <= 480px) {
   .topbar .nav {
     gap: 0;
-    padding-inline: 4px;
+    padding-inline: var(--space-1);
   }
   .topbar .nav a {
     padding-inline: 0;
@@ -498,9 +500,6 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-none);
   }
-  .topbar .nav .tab-period {
-    display: none;
-  }
 }
 
 @media (width >= 900px) and (width < 1200px) {
@@ -510,5 +509,19 @@
   .topbar .nav a {
     gap: var(--space-1);
     padding-inline: var(--space-1);
+  }
+}
+
+/* Barra inferior reta em todas as telas (como a do protótipo); o item atual
+   perde o fundo de pílula e fica só com o ícone cheio e o texto em destaque. */
+@media (width < 900px) {
+  .topbar .nav .nav-item[aria-current="page"] {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  .topbar .nav .nav-item[aria-current="page"] .ni {
+    background: transparent;
   }
 }

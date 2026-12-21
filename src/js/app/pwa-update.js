@@ -102,6 +102,11 @@ export function registerPwaSupport() {
       (async () => {
         try {
           const registration = await navigator.serviceWorker.register('/service-worker.js');
+          // Os avisos saíram do app: desfaz a inscrição que este aparelho ainda tiver.
+          void registration.pushManager
+            ?.getSubscription()
+            .then((subscription) => subscription?.unsubscribe())
+            .catch(() => {});
           watchPwaRegistration(registration);
           await navigator.serviceWorker.ready;
           return registration;

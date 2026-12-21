@@ -312,7 +312,7 @@ body:has(#app > .app-skeleton) { overflow: hidden; }
   min-height: var(--control-lg);
   place-content: center;
   justify-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .home-skeleton-tab .skeleton:first-child {
   width: 36px;
@@ -325,8 +325,8 @@ body:has(#app > .app-skeleton) { overflow: hidden; }
 
 /* Mesmo cartão e mesmo pulso do esboço de dentro do app, para a troca não mudar o visual. */
 .home-skeleton .skeleton-card {
-  gap: 12px;
-  padding: 18px;
+  gap: var(--space-3);
+  padding: 20px;
   border: 0;
   border-radius: var(--screen-card-radius, 24px);
   box-shadow: var(--screen-card-shadow, 0 1px 2px rgb(46 26 19 / 5%), 0 12px 30px -24px rgb(46 26 19 / 35%));
@@ -360,14 +360,14 @@ body:has(#app > .app-skeleton) { overflow: hidden; }
     gap: 36px;
     box-sizing: border-box;
     min-height: 0;
-    padding: 24px 14px 16px;
+    padding: var(--space-5) var(--space-4) var(--space-4);
     border-bottom: 0;
     border-right: 1px solid var(--line);
     background: var(--surface);
   }
   .home-skeleton-brand {
     min-height: 48px;
-    padding: 0 14px;
+    padding: 0 var(--space-4);
   }
   .home-skeleton-brand .wordmark { font-size: var(--text-xl); }
   .home-skeleton-avatar { display: none; }
@@ -375,11 +375,11 @@ body:has(#app > .app-skeleton) { overflow: hidden; }
     display: block;
     width: 100%;
     height: 48px;
-    border-radius: 14px;
+    border-radius: var(--r-md);
   }
   .home-skeleton-actions {
     margin-top: auto;
-    padding: 12px 6px 0;
+    padding: var(--space-3) var(--space-2) 0;
   }
   .home-skeleton-page {
     grid-column: 2;
@@ -395,18 +395,18 @@ body:has(#app > .app-skeleton) { overflow: hidden; }
     display: flex;
     width: 212px;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-half);
     padding: 0;
     border-top: 0;
     background: none;
   }
   .home-skeleton-tab {
     display: flex;
-    min-height: 46px;
+    min-height: var(--target-size);
     align-items: center;
     justify-content: flex-start;
-    gap: 14px;
-    padding: 0 14px;
+    gap: var(--space-4);
+    padding: 0 var(--space-4);
   }
   .home-skeleton-tab .skeleton:first-child {
     width: 22px;

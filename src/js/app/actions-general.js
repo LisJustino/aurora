@@ -2,25 +2,7 @@ import { $ } from '../utils/dom.js';
 import { shiftMonth, today } from '../utils/dates.js';
 import { taskCompletedOn } from '../features/planning/task-selection.js';
 import { diaryDayLabel, diaryEntryFor, upsertDiaryEntry } from '../features/home/diary.js';
-import {
-  applyPomodoroSettings,
-  nextPomodoroStep,
-  normalizePomodoroSettings,
-  pausePomodoro,
-  POMODORO_CHOICES,
-  resumePomodoro,
-  switchPomodoroMode,
-} from '../features/pomodoro/timer.js';
-import {
-  countFocusSoFar,
-  endPomodoro,
-  expandPomodoro,
-  openPomodoro,
-  pomodoroSettings,
-  primePomodoroSound,
-  startTicker,
-  syncPomodoroAlert,
-} from './pomodoro.js';
+import { FIRST_STEPS_VERSION } from '../features/home/home-today.js';
 import { prefersReducedMotion } from '../utils/motion.js';
 import { showPwaInstallPrompt } from '../services/pwa-install.js';
 import { isWaterHabit } from '../features/habits/model.js';
@@ -156,6 +138,7 @@ export const GENERAL_ACTIONS = {
     );
   },
   'home-arrange-open': () => dlgOpen('home-arrange', {}),
+  'home-mood-open': () => dlgOpen('home-mood', {}),
   // Check-in da manhã: cada resposta já fica salva no registro do dia (daily_checkins).
   'checkin-answer': (el) => {
     const field = el.dataset.field;
@@ -168,6 +151,10 @@ export const GENERAL_ACTIONS = {
   },
   // Diário de hoje: o texto salva sozinho (input com espera curta e change ao sair do campo).
   'diary-text': (el) => saveDiaryText(el, true),
+  'diary-save-now': () => {
+    const el = document.querySelector('#diary-text');
+    if (el) saveDiaryText(el, true);
+  },
   'diary-type': (el) => {
     clearTimeout(diaryTimer);
     diaryTimer = setTimeout(() => saveDiaryText(el, false), 900);
@@ -176,6 +163,8 @@ export const GENERAL_ACTIONS = {
     const mood = Number(el.dataset.v);
     const current = diaryEntryFor(S.diary, today());
     saveDiary({ mood: current?.mood === mood ? null : mood }, true);
+    // Na folha do humor, um toque marca e fecha a folha.
+    if (ui.dlg?.type === 'home-mood') dlgClose();
   },
   'diary-prompt': () => {
     ui.diaryPrompt = (Number.isInteger(ui.diaryPrompt) ? ui.diaryPrompt : 0) + 1;
@@ -188,73 +177,15 @@ export const GENERAL_ACTIONS = {
     requestAnimationFrame(() => document.querySelector('#diary-text')?.focus({ preventScroll: true }));
   },
   'diary-list-open': () => dlgOpen('diary-list', {}),
-  // Início: "Escolher as 3 do dia" abre o Meu dia do Planejar.
+  // Início: "Escolher as 3 do dia" abre o Hoje do Planejar.
   'home-open-my-day': () => {
-    ui.planView = 'dia';
+    ui.planView = 'hoje';
     nav('planejar');
   },
   // Registro de um toque: sintoma de hoje no Ciclo, sem sair do Início.
   'home-symptom': () => {
     ui.cycDay = today();
     ACTIONS['cyc-open']();
-  },
-  // Pomodoro: "Foco" no "+", "Focar com pomodoro" no menu da tarefa e toque longo na tarefa.
-  'pomodoro-open': (el) => openPomodoro(render, el?.dataset?.id || ''),
-  'pomodoro-expand': () => expandPomodoro(render),
-  // Minimizar: o relógio continua andando e vira um selo no topo.
-  'pomodoro-minimize': () => {
-    ui.dlg = null;
-    render();
-    startTicker(render);
-    requestAnimationFrame(() => document.getElementById('pomodoro-pill')?.focus({ preventScroll: true }));
-  },
-  'pomodoro-end': () => endPomodoro(render),
-  'pomodoro-toggle': () => {
-    if (!ui.pomodoro) return;
-    if (ui.pomodoro.running) {
-      countFocusSoFar();
-      ui.pomodoro = pausePomodoro(ui.pomodoro);
-    } else {
-      primePomodoroSound();
-      ui.pomodoro = resumePomodoro(ui.pomodoro);
-    }
-    render();
-    startTicker(render);
-  },
-  'pomodoro-skip': () => {
-    if (!ui.pomodoro) return;
-    countFocusSoFar();
-    primePomodoroSound();
-    ui.pomodoro = nextPomodoroStep(ui.pomodoro);
-    render();
-    startTicker(render);
-  },
-  'pomodoro-mode': (el) => {
-    if (!ui.pomodoro) return;
-    countFocusSoFar();
-    primePomodoroSound();
-    ui.pomodoro = switchPomodoroMode(ui.pomodoro, el.dataset.v);
-    render();
-    startTicker(render);
-  },
-  'pomodoro-settings-toggle': () => {
-    if (ui.dlg?.type !== 'pomodoro') return;
-    ui.dlg.d = { ...ui.dlg.d, settings: !ui.dlg.d.settings };
-    render();
-  },
-  // Tempos do seu jeito: ficam nas preferências da conta e valem a partir da próxima rodada.
-  'pomodoro-setting': (el) => {
-    const key = el.dataset.k;
-    const current = pomodoroSettings();
-    let value;
-    if (key === 'sound') value = !current.sound;
-    else if (POMODORO_CHOICES[key]) value = Number(el.dataset.v);
-    else return;
-    const next = normalizePomodoroSettings({ ...current, [key]: value });
-    S.settings.prefs.pomodoro = next;
-    if (ui.pomodoro) ui.pomodoro = applyPomodoroSettings(ui.pomodoro, next);
-    syncPomodoroAlert();
-    commit('settings');
   },
   'diary-day-open': (el) => {
     if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: el.dataset.v };
@@ -298,10 +229,17 @@ export const GENERAL_ACTIONS = {
     void confirmReleaseNotesSeen();
     dlgOpen('release-notes');
   },
+  'first-steps-finance': () => newTxDlg('out'),
+  'first-steps-appearance': (el, event) =>
+    ACTIONS['settings-section']({ dataset: { settingsTab: 'personalization' } }, event || { preventDefault() {} }),
+  'first-steps-profile': (el, event) =>
+    ACTIONS['settings-section']({ dataset: { settingsTab: 'profile' } }, event || { preventDefault() {} }),
   'first-steps-dismiss': async () => {
-    if (!(await confirmInDialog('Dispensar o cartão “Comece em 3 passos”? Ele não aparecerá novamente.'))) return;
+    if (!(await confirmInDialog('Dispensar o cartão “Primeiros passos”? Ele ficará oculto até surgir um passo novo.')))
+      return;
     const snapshot = snapshotSlices(['settings']);
     S.settings.prefs.firstStepsDismissed = true;
+    S.settings.prefs.firstStepsDismissedVersion = FIRST_STEPS_VERSION;
     S.settings.prefs.firstStepsStarted = true;
     if (!saveSlicesWithRollback(['settings'], snapshot, false, 'a dispensa dos primeiros passos')) return;
     render();
@@ -349,13 +287,14 @@ export const GENERAL_ACTIONS = {
     });
   },
   // Botões "nesta tela" do "+".
-  'capture-water': (el) => {
-    const before = S.water.length;
-    ACTIONS['quick-action-water']?.(el);
-    if (ui.dlg?.type === 'capture' && S.water.length > before) {
-      ui.captureAdded = ['Água: 250 mL registrados.', ...(ui.captureAdded || [])].slice(0, 3);
-      render();
-    }
+  // "Água" só prepara o texto: a pessoa escreve a quantidade e salva, nada é registrado sozinho.
+  'capture-water': () => {
+    const input = $('#capture-input');
+    if (!input) return;
+    input.value = 'água ';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(input.value.length, input.value.length);
   },
   'capture-diary': () => {
     ui.dlg = null;
@@ -453,7 +392,7 @@ export const GENERAL_ACTIONS = {
         nav('planejar');
         return;
       }
-      ui.planView = 'lista';
+      ui.planView = 'hoje';
       ui.filters.f = task.done && !taskCompletedOn(task, today()) ? 'historico' : 'todas';
       ui.filters.q = task.title || query;
       nav('planejar');
@@ -478,7 +417,7 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'finance-goal') {
       if (!S.finance.goals.some((goal) => goal.id === el.dataset.id))
         return toast('Este objetivo não está mais disponível.', 'info');
-      ui.finTab = 'planejamento';
+      ui.finTab = 'metas';
       ui.finPlanTab = 'objetivos';
       nav('financas');
       return;
@@ -515,7 +454,7 @@ export const GENERAL_ACTIONS = {
     const transaction = S.finance.tx.find((item) => item.id === el.dataset.id);
     if (!transaction) return toast('Este lançamento não está mais disponível.', 'info');
     ui.finMonth = finMonthOf(transaction.date);
-    ui.finTab = 'lancamentos';
+    ui.finTab = 'extrato';
     ui.finFilter = 'todos';
     ui.finQ = transaction.desc || transaction.category || query;
     ui.finFiltersOpen = true;

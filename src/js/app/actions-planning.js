@@ -40,12 +40,11 @@ import {
   saveSlicesWithRollback,
   snapshotSlices,
 } from './persistence.js';
-import { showMoreResults, taskListHtml, updateAnnualIdeaFilters } from './planning.js';
+import { updateAnnualIdeaFilters } from './planning.js';
 import { nav, openFinanceQuickAction, render } from './render.js';
 import { findTask, mkTask, openTaskDialog, toast } from './samples-backup.js';
 import { completionFeedback, vibrateFeedback } from './shell.js';
 import { S, settingsView, ui, weekStartDay } from './state.js';
-import { shiftWeek } from '../features/planning/week-strip.js';
 import { rescheduleTask } from './task-reschedule.js';
 
 export const PLANNING_ACTIONS = {
@@ -100,7 +99,46 @@ export const PLANNING_ACTIONS = {
     if (task.done) vibrateFeedback('light');
     toast(task.done ? 'Evento marcado como concluído.' : 'Evento reaberto.', task.done ? 'success' : 'info');
   },
-  'tasks-show-more': () => showMoreResults('tasks', '#task-results', taskListHtml),
+  'plan-capture-focus': () => {
+    // O botão Adicionar do topo foca a captura ("Adicionar num toque").
+    if (ui.planView !== 'hoje') ui.planView = 'hoje';
+    render();
+    requestAnimationFrame(() => {
+      document.querySelector('.plan-capture')?.scrollIntoView({ block: 'start' });
+      document.querySelector('#plan-capture-title')?.focus({ preventScroll: true });
+    });
+  },
+  // Captura "Adicionar num toque": destino, com/sem hora, duração e empurrar.
+  'plan-capture-day': (el) => {
+    const day = el.dataset.v || '';
+    if (day !== 'algum-dia' && !isDay(day)) return;
+    ui.planCapture = { ...ui.planCapture, day };
+    render();
+  },
+  'plan-capture-time-mode': (el) => {
+    ui.planCapture = { ...ui.planCapture, withTime: el.dataset.v === 'with' };
+    render();
+  },
+  'plan-capture-duration': (el) => {
+    const duration = Number(el.dataset.v);
+    if (![5, 15, 30, 45, 60, 90, 120, 180].includes(duration)) return;
+    ui.planCapture = { ...ui.planCapture, duration };
+    render();
+  },
+  'plan-capture-push': (el) => {
+    const time = String(el.dataset.v || '');
+    if (!/^\d{2}:\d{2}$/.test(time)) return;
+    ui.planCapture = { ...ui.planCapture, withTime: true, time, timeTouched: true };
+    render();
+    requestAnimationFrame(() => document.querySelector('#plan-capture-title')?.focus({ preventScroll: true }));
+  },
+  // Filtro do dia (Com hora / Sem hora / Feitas): tocar de novo mostra tudo.
+  'plan-day-filter': (el) => {
+    const value = el.dataset.v || '';
+    if (!['timed', 'untimed', 'done'].includes(value)) return;
+    ui.planDayFilter = ui.planDayFilter === value ? '' : value;
+    render();
+  },
   'quick-action-task': () => {
     ui.quickActionsOpen = false;
     openTaskDialog(today());
@@ -118,11 +156,6 @@ export const PLANNING_ACTIONS = {
     openFinanceQuickAction(() => ACTIONS['tx-bulk']());
   },
   'focus-quick-task': () => openTaskDialog(today()),
-  'plan-filters-toggle': () => {
-    ui.planFiltersOpen = !(ui.planFiltersOpen || ui.filters.q);
-    if (!ui.planFiltersOpen && ui.filters.q) ui.filters.q = '';
-    render();
-  },
   'task-bulk': () => dlgOpen('taskbulk', { step: 'edit', text: '', rows: [] }),
   'taskbulk-back': () => {
     if (ui.dlg?.type === 'taskbulk') {
@@ -264,33 +297,36 @@ export const PLANNING_ACTIONS = {
     render();
     requestAnimationFrame(() =>
       document
-        .querySelector(day ? `.plan-week-day[data-v="${day}"]` : '.plan-week-day.is-today')
+        .querySelector(day ? `.plan-week-seal[data-v="${day}"]` : `.plan-week-seal[data-v="${today()}"]`)
         ?.focus({ preventScroll: true }),
     );
   },
-  'plan-week-shift': (el) => {
-    const step = Number(el.dataset.v) === -1 ? -1 : 1;
-    ui.planWeek = shiftWeek(ui.planWeek || today(), step);
-    ui.planDay = '';
-    ensureGoogleCalendarMonth(today().slice(0, 7));
-    render();
-    requestAnimationFrame(() => document.querySelector(`[data-action="plan-week-shift"][data-v="${step}"]`)?.focus());
-  },
   'plan-view': (el) => {
-    if (!['lista', 'dia', 'listas', 'calendario', 'revisao', 'anual'].includes(el.dataset.v)) return;
+    if (!['hoje', 'mes', 'algum-dia', 'rotinas', 'historico', 'anual', 'listas'].includes(el.dataset.v)) return;
     const focusTab = el.getAttribute('role') === 'tab';
     ui.planView = el.dataset.v;
-    ui.annualEditingGoalId = '';
-    ui.annualGoalFormOpen = false;
-    ui.annualGoalDraft = null;
     render();
-    if (focusTab) requestAnimationFrame(() => document.getElementById(`plan-tab-${ui.planView}`)?.focus());
-    if (ui.planView === 'calendario' || (ui.planView === 'lista' && ui.taskCal === today().slice(0, 7))) {
+    requestAnimationFrame(() => {
+      if (focusTab) document.getElementById(`plan-tab-${ui.planView}`)?.focus({ preventScroll: true });
+      const tabs = document.querySelector('.plan-segs');
+      // Só rola para cima: quem está no topo não sai do lugar.
+      if (tabs && tabs.getBoundingClientRect().top < 0) tabs.scrollIntoView();
+    });
+    if (ui.planView === 'mes' || (ui.planView === 'hoje' && ui.taskCal === today().slice(0, 7))) {
       const staleAccounts = connectedGoogleCalendarAccounts()
         .filter((account) => account.loadedMonth !== ui.taskCal)
         .map((account) => account.id);
       if (staleAccounts.length) void loadGoogleCalendarEvents(staleAccounts);
     }
+  },
+  // Lupa do topo: abre a busca global do Aurora.
+  'plan-search-toggle': (el) => {
+    el?.closest('details')?.removeAttribute('open');
+    dlgOpen('search', { query: '' });
+  },
+  'annual-seg': (el) => {
+    ui.annualSeg = el.dataset.v === 'exemplos' ? 'exemplos' : 'metas';
+    render();
   },
   'annual-goal-edit': (el) => {
     const goals = S.settings.prefs.annualPlans?.[ui.annualYear]?.goals || [];
@@ -392,7 +428,7 @@ export const PLANNING_ACTIONS = {
     }
   },
   'annual-goal-finance': () => {
-    ui.finTab = 'planejamento';
+    ui.finTab = 'metas';
     ui.finPlanTab = 'objetivos';
     nav('financas');
   },
@@ -431,16 +467,16 @@ export const PLANNING_ACTIONS = {
   'google-calendar-toggle': (el) => toggleGoogleCalendar(el.dataset.accountId, el.dataset.calendarId),
   'google-calendar-disconnect': (el) => disconnectGoogleCalendar(el.dataset.accountId),
   'weekly-open-overdue': () => {
-    ui.planView = 'lista';
+    ui.planView = 'hoje';
     ui.filters.f = 'atrasadas';
     nav('planejar');
   },
   'home-weekly-review': () => {
-    ui.planView = 'revisao';
+    ui.planView = 'historico';
     nav('planejar');
   },
   'weekly-open-review': () => {
-    ui.planView = 'revisao';
+    ui.planView = 'historico';
     if (ui.route === 'planejar') render();
     else nav('planejar');
   },
@@ -582,15 +618,15 @@ export const PLANNING_ACTIONS = {
     render();
     if (googleCalendar.isConnected()) void loadGoogleCalendarEvents();
   },
-  // "Ver no calendário" do dia escolhido: abre o Calendário já no mês e no dia.
+  // "Ver no calendário" do dia escolhido: abre o Mês já no mês e no dia.
   'plan-day-calendar': (el) => {
     const day = el.dataset.v || '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
     ui.taskDay = day;
-    ui.planView = 'calendario';
+    ui.planView = 'mes';
     ensureGoogleCalendarMonth(day.slice(0, 7));
     render();
-    requestAnimationFrame(() => document.getElementById('plan-tab-calendario')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => document.getElementById('plan-tab-mes')?.focus({ preventScroll: true }));
   },
   'tcal-day': (el) => {
     ui.taskDay = el.dataset.d;
@@ -643,10 +679,6 @@ export const PLANNING_ACTIONS = {
       'Excluir tarefa',
     );
   },
-  'set-filter': (el) => {
-    ui.filters.f = el.dataset.f;
-    render();
-  },
   'task-filters-clear': () => {
     ui.filters.f = 'todas';
     ui.filters.q = '';
@@ -667,7 +699,7 @@ export const PLANNING_ACTIONS = {
 };
 
 // Tarefas abertas até hoje (atrasadas e de hoje), sem os compromissos que vêm da Agenda Google.
-export function openTodayTasks() {
+function openTodayTasks() {
   const todayKey = today();
   return S.tasks.filter(
     (task) =>
@@ -678,7 +710,7 @@ export function openTodayTasks() {
   );
 }
 
-export function moveTasksToTomorrow(tasks) {
+function moveTasksToTomorrow(tasks) {
   if (!tasks.length) return;
   const targetDate = addDays(today(), 1);
   const previous = tasks.map((task) => ({ id: task.id, dueDate: task.dueDate }));

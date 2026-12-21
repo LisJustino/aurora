@@ -72,7 +72,7 @@ export function renderPublicHeader({ authMode = '' } = {}) {
         <span class="public-header-tools" role="group" aria-label="Preferências da página">
           <button type="button" class="iconbtn theme-trigger" data-public-control="theme-cycle"
             aria-label="${themeAction(publicLook.mode)}"
-            title="${themeTooltip(publicLook.mode)}">${icon(publicLook.mode === 'auto' ? 'monitor' : publicLook.mode === 'dark' ? 'moon' : 'sun', 20)}</button>
+            title="${themeTooltip(publicLook.mode)}">${icon(publicLook.mode === 'auto' ? 'monitor' : publicLook.mode === 'dark' ? 'sun' : 'moon', 20)}</button>
         </span>
       </span>
     </header>`;
@@ -172,7 +172,7 @@ function syncPublicControls() {
   if (theme) {
     theme.setAttribute('aria-label', themeAction(publicLook.mode));
     theme.title = themeTooltip(publicLook.mode);
-    theme.innerHTML = icon(publicLook.mode === 'auto' ? 'monitor' : publicLook.mode === 'dark' ? 'moon' : 'sun', 20);
+    theme.innerHTML = icon(publicLook.mode === 'auto' ? 'monitor' : publicLook.mode === 'dark' ? 'sun' : 'moon', 20);
   }
 }
 

@@ -4,10 +4,9 @@ import { hasCurrentCycleDataConsent } from './cycle-consent.js';
 import { getAccountClient } from './account-client.js';
 import { takeEarlyAccountLoad } from './early-account-load.js';
 
-// Le a sessao atual sem abrir nenhuma tela. Retorna null quando nao ha sessao
-// salva; lanca o erro do Supabase quando a sessao existe mas nao valida.
-// O prefetch especulativo de load_relational_account (quando a sessao ja
-// parece completa) vem junto para o chamador reutilizar apos os gates.
+// Lê a sessão atual sem abrir tela. Devolve null sem sessão salva e lança o erro do Supabase
+// quando a sessão existe mas não valida. Se a sessão já parecer completa, a leitura antecipada
+// de load_relational_account vem junto para o chamador reaproveitar.
 export async function readCurrentSession(client, { passwordRecoveryRequested = false } = {}) {
   const {
     data: { session },
@@ -57,8 +56,7 @@ export function prefetchAccountLoad(client, includeCycle) {
   };
 }
 
-// Helper para quem so precisa saber se existe sessao valida (landing).
-// Retorna true quando ha usuario na sessao; lanca em erro de leitura.
+// Para quem só precisa saber se há sessão válida (landing); lança se a leitura falhar.
 export async function hasValidSession() {
   const client = await getAccountClient();
   const { data, error } = await client.auth.getSession();

@@ -30,51 +30,19 @@
   max-width: min(70ch, 100%);
 }
 
-.main > .page-title .page-title-eyebrow {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
 .main > .page-title h1 {
   position: relative;
   z-index: 1;
   font-size: var(--text-page-title);
   font-family: var(--font-editorial);
-  font-weight: var(--font-editorial-weight);
-  letter-spacing: var(--tracking-editorial);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: var(--leading-editorial);
-  font-variation-settings: "opsz" 40;
 }
 
 .main h1[tabindex="-1"]:focus { outline: none; }
 
-.main > .page-title h1 i {
-  color: var(--accent);
-}
-
-.main > .page-title p {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-}
-
-.main > .page-title:has(.area-page-actions) {
-  justify-content: flex-start;
-  gap: var(--space-2);
-}
-.main > .page-title:has(.area-page-actions)::after {
-  right: 40%;
-  opacity: 0.5;
-  pointer-events: none;
-}
-.main > .page-title:has(.area-page-actions) .page-title-copy {
-  min-width: 0;
-  max-width: none;
-  flex: 1 1 auto;
-}
-.area-page-extra,
-.area-page-actions {
+.area-page-extra {
   position: relative;
   z-index: 1;
   display: flex;
@@ -98,148 +66,138 @@
     align-content: center;
     max-width: 100%;
   }
-  .main > .page-title:has(.area-page-actions) .page-title-copy {
-    max-width: 100%;
-  }
-  .area-page-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
 }
 
-/* Cabeçalho compacto no celular: título à esquerda e botão "?" sempre fixo no canto superior direito da linha do título. */
-@media (width <= 700px) {
-  .main > .page-title:has(.area-page-actions) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    padding-block: 0 var(--space-1);
-  }
-  .main > .page-title:has(.area-page-actions) .page-title-copy {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .main > .page-title h1 {
-    font-size: var(--text-page-title-mobile);
-  }
-  .main > .page-title .page-title-copy > p:not(.page-title-eyebrow) {
-    display: -webkit-box;
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: hidden;
-    clip-path: none;
-    color: var(--muted);
-    font-size: var(--text-xs);
-    line-height: var(--leading-snug);
-    white-space: normal;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-  .main > .page-title .area-page-actions {
-    grid-column: 2;
-    grid-row: 1;
-    width: auto;
-    flex-wrap: nowrap;
-    justify-self: end;
-    justify-content: flex-end;
-  }
-  .main > .page-title .area-page-extra {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    width: 100%;
-    justify-content: flex-start;
-  }
-  .main
-    > .page-title:has(
-      .area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle)
-    ):not(:has(.area-page-extra .btn.primary)) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-  .main
-    > .page-title:has(
-      .area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle)
-    ):not(:has(.area-page-extra .btn.primary))
-    .area-page-extra {
-    grid-column: 2;
-    grid-row: 1;
-    width: auto;
-    justify-self: end;
-  }
-  .main
-    > .page-title:has(
-      .area-page-extra :is(.finance-visibility-toggle, .cycle-discreet-toggle)
-    ):not(:has(.area-page-extra .btn.primary))
-    .area-page-actions {
-    grid-column: 3;
-    grid-row: 1;
-  }
-}
-
-/* Cabeçalho unificado em todas as áreas: título + subtítulo curto de 1 linha e ação principal + "?" no topo direito. */
-.main > .page-title .page-title-eyebrow {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.main > .page-title .page-title-copy > p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-.main > .page-title {
-  align-items: center;
-}
-@media (width <= 700px) {
-  .main > .page-title:not(:has(.area-page-actions)) {
-    align-items: center;
-  }
-}
-.finance-page-actions,
 .cycle-page-actions {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
-.main > .page-title :is(.finance-visibility-toggle, .cycle-discreet-toggle) {
-  width: var(--control-md);
-  min-width: var(--control-md);
-  height: var(--control-md);
+
+/* ---------- Topo único das 5 telas (melhoria 15): o mesmo cabeçalho do Início,
+   opção 2 "Dia em foco" (protótipo "Aurora — nova Home"). Linha 1: relógio +
+   ícones; linha 2: data + ação principal; linha 3: título em Fraunces, à
+   esquerda. Só mudam o texto do título e a ação principal. ---------- */
+.screen-head-unified {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: var(--space-2) 0 var(--space-5);
+  border: 0;
+  background: transparent;
+}
+.screen-head-unified .screen-head-toprow,
+.screen-head-unified .screen-head-daterow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.screen-head-unified .screen-head-toprow {
+  flex-wrap: nowrap;
+}
+.screen-head-unified .screen-head-clock {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font: 650 16.5px / 1.2 var(--font-display); letter-spacing: -0.02em;
+}
+.screen-head-unified .screen-head-icons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Tema e avatar no mesmo círculo de 38px do Início. */
+.screen-head-unified .home-account-menu {
+  display: flex;
+  position: relative;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.screen-head-unified .home-account-menu > .header-account-control {
+  display: flex;
+}
+.screen-head-unified .home-account-menu .header-account-trigger {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  margin-top: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.screen-head-unified .home-account-menu .header-account-panel {
+  top: calc(100% + 8px);
+  right: 0;
+}
+.screen-head-unified .screen-head-daterow {
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+.screen-head-unified .screen-head-date {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.screen-head-unified .area-page-extra {
+  flex: none;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+/* Ação principal na mesma pílula de 38px do "+ Adicionar" do Início. */
+.screen-head-unified .area-page-extra .btn {
+  flex: none;
+  min-height: var(--control-sm);
+  height: 38px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-meta);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.screen-head-unified .screen-head-title {
+  margin: var(--space-4) 0 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-screen-title);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+/* Olho (Finanças e Ciclo) no mesmo círculo de 38px dos outros ícones. */
+.screen-head-unified :is(.finance-visibility-toggle, .cycle-discreet-toggle) {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
   border: 1px solid transparent;
   border-radius: var(--r-pill);
   background: transparent;
   color: var(--muted);
 }
-.main
-  > .page-title
-  :is(.finance-visibility-toggle, .cycle-discreet-toggle):hover {
+@media (hover: hover) {
+  .screen-head-unified :is(.finance-visibility-toggle, .cycle-discreet-toggle):hover {
   border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
   background: var(--soft);
   color: var(--accent);
 }
+}
+/* No computador o avatar já está no menu lateral, como no Início e no Planejar. */
+@media (width >= 900px) {
+  .screen-head-unified .home-account-menu {
+    display: none;
+  }
+}
 
-/* No celular, o botão de olho e a ação principal dividem a linha do título. */
-@media (width <= 700px) {
-  .main > .page-title:has(.area-page-extra) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: var(--space-2);
-  }
-  .main > .page-title .area-page-extra {
-    grid-column: 2;
-    grid-row: 1;
-    flex-wrap: nowrap;
-  }
-  .main > .page-title:has(.area-page-extra) .area-page-actions {
-    grid-column: 3;
-    grid-row: 1;
-    width: auto;
-  }
+.app .main :is(.voce-head-row, .screen-head-row) > h1 {
+  font-size: var(--text-screen-title);
+  font-weight: 650;
 }

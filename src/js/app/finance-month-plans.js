@@ -3,7 +3,7 @@ import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { today } from '../utils/dates.js';
 import { expenseBudgetByCategory } from '../features/finance/calculations.js';
-import { fixedCandidates, totalBudgetStatus } from '../features/finance/month-plans.js';
+import { totalBudgetStatus } from '../features/finance/month-plans.js';
 import { brl } from '../utils/currency.js';
 import { S, ui } from './state.js';
 import { finStartDay, thisFinMonth } from './finance-period.js';
@@ -36,7 +36,7 @@ export function monthSpentCents(ym) {
   return sum;
 }
 
-export function monthBudgetStatus(ym) {
+function monthBudgetStatus(ym) {
   return totalBudgetStatus(monthSpentCents(ym), S.settings.prefs.financeMonthBudgetCents);
 }
 
@@ -105,26 +105,5 @@ export function monthBudgetNotice(ym) {
   if (!status?.passed) return '';
   return h`<p class="screen-insight finance-budget-passed" role="status">${icon('alert', 16)}<span>Você passou
     <b>${money(status.over)}</b> do orçamento do mês.</span><button type="button" class="screen-sec-link"
-    data-action="fin-go" data-t="orcamento" data-sub="limites">Ver orçamento</button></p>`;
-}
-
-// Mês: "Parece fixo" para gastos que se repetem.
-export function finFixedSuggestions() {
-  const candidates = fixedCandidates(S.finance.tx, {
-    recurring: S.finance.recurring || [],
-    notFixed: S.settings.prefs.financeNotFixed || [],
-    todayIso: today(),
-    limit: 2,
-  });
-  if (!candidates.length) return '';
-  return h`<section class="card finance-fixed-suggest" aria-labelledby="finance-fixed-suggest-title">
-    <h2 id="finance-fixed-suggest-title" class="sr">Gastos que parecem fixos</h2>
-    <ul class="finance-fixed-list">${candidates.map(
-      (item) => h`<li><span class="finance-fixed-suggest-icon" aria-hidden="true">${icon('repeat', 18)}</span><span
-        class="grow"><b>${item.desc}</b><small>${money(item.cents)} em ${item.months} meses seguidos. Quer que
-        entre nos fixos?</small></span><span class="finance-fixed-suggest-actions"><button type="button"
-        class="btn sm primary" data-action="fixed-accept" data-id="${item.latestId}">Virar fixo</button><button
-        type="button" class="btn sm ghost" data-action="fixed-decline" data-key="${item.key}">Não é fixo</button></span></li>`,
-    )}</ul>
-  </section>`;
+    data-action="fin-go" data-t="gastos">Ver orçamento</button></p>`;
 }

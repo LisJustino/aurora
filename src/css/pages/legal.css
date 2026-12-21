@@ -76,8 +76,10 @@
   white-space: nowrap;
 }
 
-.legal-switch a:hover {
+@media (hover: hover) {
+  .legal-switch a:hover {
   color: var(--ink);
+}
 }
 
 .legal-switch a[aria-current="page"] {
@@ -92,7 +94,6 @@
   outline-offset: var(--space-half);
 }
 
-/* Documento */
 .legal-document {
   --legal-body: color-mix(in srgb, var(--ink) 84%, var(--bg));
   box-sizing: border-box;
@@ -123,6 +124,8 @@
 .legal-eyebrow {
   margin: 0 0 var(--space-3);
   font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   font-size: var(--text-base);
   font-style: italic;
   opacity: 0.8;
@@ -132,7 +135,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-legal-title);
-  font-weight: var(--weight-medium);
+  font-weight: 650;
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -160,7 +163,7 @@
   font-family: var(--font);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-transform: none;
 }
 
@@ -195,11 +198,11 @@
   color: var(--ink);
   font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
-/* Índice */
 .legal-index {
   margin: var(--space-7) 0 0;
 }
@@ -233,11 +236,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.legal-document .legal-index a:hover {
+@media (hover: hover) {
+  .legal-document .legal-index a:hover {
   color: var(--accent);
 }
+}
 
-/* Seções */
 .legal-document section {
   max-width: 68ch;
   margin-top: var(--space-8);
@@ -251,9 +255,9 @@
   margin: 0 0 var(--space-4);
   font-family: var(--font-display);
   font-size: var(--text-legal-heading);
-  font-weight: var(--weight-medium);
+  font-weight: 650;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .legal-number {
@@ -458,7 +462,8 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: var(--weight-medium);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
@@ -469,7 +474,7 @@
 }
 
 .legal-modal-content {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   max-height: none;
   overflow: auto;
@@ -588,4 +593,19 @@
   .legal-document-footer {
     flex-direction: column;
   }
+}
+
+/* Resumo no modal: sem recuo de lista e com espaço curto entre os itens. */
+.legal-modal-content .legal-summary ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legal-modal-content .legal-summary li {
+  max-width: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
 }

@@ -1,3 +1,4 @@
+import { voceHead } from './voce.js';
 import { longDate, shortDate, today, ymLabel } from '../utils/dates.js';
 import { esc } from '../utils/dom.js';
 import { cycleDayNumber, cycleStats, topSymptoms } from '../features/cycle/calculations.js';
@@ -7,7 +8,7 @@ import { CYCLE_TEST_RESULTS } from '../features/cycle/log.js';
 import { CYC, cycLabel } from '../features/cycle/options.js';
 import { clamp, plural } from './core.js';
 import { syncLatestCycleWeight } from './persistence-trash.js';
-import { areaPageTitle, cap, gate } from './shell.js';
+import { areaOn, areaPageTitle, cap, gate } from './shell.js';
 import { estimatedCyclePhase, renderCycleView, S, ui, weekStartDay } from './state.js';
 
 // O catálogo de sinais do dia mora em features/cycle/options.js; continua saindo daqui para quem já importa.
@@ -15,6 +16,8 @@ export { CYC, cycLabel };
 
 export const CYC_ICON = {
   flow: 'droplet',
+  color: 'blood',
+  clots: 'grid',
   pain: 'alert',
   mood: 'heart',
   social: 'user',
@@ -27,6 +30,8 @@ export const CYC_ICON = {
 
 export const CYC_OPTION_ICON = {
   flow: { spot: 'spot', light: 'droplet', medium: 'water', heavy: 'blood' },
+  color: { vivid: 'blood', pink: 'spot', brown: 'droplet', dark: 'moon' },
+  clots: { none: 'close', small: 'spot', large: 'grid' },
   pain: {
     cramp: 'activity',
     pelvic: 'ovaries',
@@ -178,6 +183,8 @@ export const isBleeding = (l) => ['light', 'medium', 'heavy'].includes(l.flow);
 export const hasAnyLog = (l) =>
   !!l &&
   (l.flow ||
+    l.color ||
+    l.clots ||
     l.energy ||
     l.sleep ||
     l.discharge ||
@@ -209,6 +216,9 @@ export function cycleLogSummaryItems(log) {
       : null;
   const items = [];
   if (log.flow) items.push({ tone: 'flow', icon: CYC_ICON.flow, text: `Fluxo: ${cycLabel('flow', log.flow)}` });
+  if (log.color) items.push({ tone: 'flow', icon: CYC_ICON.color, text: `Cor: ${cycLabel('color', log.color)}` });
+  if (log.clots && log.clots !== 'none')
+    items.push({ tone: 'flow', icon: CYC_ICON.clots, text: `Coágulos: ${cycLabel('clots', log.clots).toLowerCase()}` });
   if (log.energy)
     items.push({ tone: 'meta', icon: CYC_ICON.energy, text: `Energia: ${cycLabel('energy', log.energy)}` });
   if (log.sleep) items.push({ tone: 'meta', icon: CYC_ICON.sleep, text: `Sono: ${cycLabel('sleep', log.sleep)}` });
@@ -320,6 +330,8 @@ function cycleCalendarPhase(day, stats) {
 
 export function viewCiclo() {
   return renderCycleView({
+    pageHead: (tab, actions, picker) =>
+      voceHead(tab, { habits: areaOn('habits'), cycle: areaOn('cycle'), actions, picker }),
     S,
     ui,
     gate,

@@ -1,7 +1,7 @@
 // Contas de juros das simulações de Finanças: parcelar a fatura, rotativo, antecipar parcelas e à vista ou parcelado.
 // Tudo é calculado na hora, a partir do que a pessoa digita; nada aqui é guardado.
 
-export const MAX_RATE = 5; // 500% ao mês: acima disso a conta não faz sentido
+const MAX_RATE = 5; // 500% ao mês: acima disso a conta não faz sentido
 
 // "1,5" ou "1.5" viram 0,015. Vazio ou inválido vira null.
 export function parsePercent(value) {
@@ -23,7 +23,7 @@ export function formatPercent(rate, digits = 2) {
 }
 
 // Valor de hoje de uma série de parcelas iguais, pagas a cada mês a partir do mês 1.
-export function presentValue(paymentCents, count, rate) {
+function presentValue(paymentCents, count, rate) {
   if (!(count > 0)) return 0;
   if (!rate) return paymentCents * count;
   return (paymentCents * (1 - (1 + rate) ** -count)) / rate;

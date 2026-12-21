@@ -94,10 +94,12 @@
   cursor: pointer;
 }
 
-.footer-link:hover {
+@media (hover: hover) {
+  .footer-link:hover {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: .18em;
+}
 }
 
 .footer-faq {
@@ -360,7 +362,7 @@
 
 @media (width <= 700px) {
   .site-footer {
-    padding-inline: 16px;
+    padding-inline: var(--space-4);
   }
 
   .site-footer-content {
@@ -387,7 +389,7 @@
   }
 
   .app > .app-footer.site-footer {
-    padding-bottom: 24px;
+    padding-bottom: var(--space-5);
   }
 }
 
@@ -404,6 +406,12 @@
 @media (width < 900px) {
   .app > .app-footer.app-footer-compact {
     padding-bottom: calc(var(--nav-h) + 58px + var(--space-4) * 2 + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* O espaço do menu já está no rodapé; sem isso o conteúdo reservava o mesmo espaço e abria um vão antes dos links. */
+@media (width < 900px) {
+  :root .app:has(> .app-footer-compact) > .main[data-route="config"] {
+    padding-bottom: var(--space-2);
   }
 }
 
@@ -440,10 +448,12 @@
   }
 }
 
-.app-footer-compact .app-footer-link:hover {
+@media (hover: hover) {
+  .app-footer-compact .app-footer-link:hover {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: .18em;
+}
 }
 
 .app-footer-compact .app-footer-link:focus-visible {

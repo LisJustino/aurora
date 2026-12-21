@@ -19,13 +19,10 @@ const dayMonth = (key) => `${Number(key.slice(8, 10))} de ${MESES_L[Number(key.s
 const plural = (n, one, many) => (n === 1 ? one : many);
 const appointmentLabel = (item) => `${dayMonth(item.date)}${item.time ? ` às ${item.time}` : ''}`;
 
-// Escolha do objetivo e o que cada um pede (data prevista, consultas, cartela).
+// Escolha do objetivo (e a data prevista, na gravidez). Consultas e cartela ficam à vista, fora daqui.
 export function cycleGoalCard({ goal, ui }) {
   const kind = cycleGoalKind(goal);
-  const tdy = today();
   const open = ui.openDetails['cycle-goal'] ?? (kind === 'pregnant' && !goal.dueDate);
-  const appointments = goal.appointments || [];
-  const pill = goal.pill;
   const pregnancyFields =
     kind === 'pregnant'
       ? h`<form class="cycle-goal-form" data-form="cycle-due-date">
@@ -34,8 +31,30 @@ export function cycleGoalCard({ goal, ui }) {
           <button type="submit" class="btn sm">Salvar data</button>
         </form>`
       : '';
-  const appointmentFields = h`<div class="cycle-goal-sub">
-          <h3>Consultas</h3>
+  return h`<details id="d-cycle-goal" class="card cycle-goal-card cycle-accordion" ${open ? raw('open') : ''}>
+    <summary class="cycle-accordion-summary">
+      <span class="cycle-accordion-icon" aria-hidden="true">${icon('target', 17)}</span>
+      <span class="cycle-accordion-copy"><strong>Seu objetivo</strong><small>${cycleGoalLabel(goal)}</small></span>
+      ${icon('chevDown', 18)}
+    </summary>
+    <div class="cycle-goal-body">
+      <div class="cycle-goal-options" role="group" aria-label="Objetivo do Ciclo">${CYCLE_GOALS.map(
+        (item) => h`<button type="button" class="cycle-goal-option" data-action="cycle-goal-kind" data-v="${item.id}"
+          aria-pressed="${String(kind === item.id)}"><b>${item.label}</b><small>${item.hint}</small></button>`,
+      )}</div>
+      ${pregnancyFields}
+    </div>
+  </details>`;
+}
+
+// Consultas e cartela da pílula, cada uma no seu cartão.
+export function cycleCareCards({ goal }) {
+  const kind = cycleGoalKind(goal);
+  const tdy = today();
+  const appointments = goal.appointments || [];
+  const pill = goal.pill;
+  const appointmentFields = h`<section class="card cycle-goal-sub">
+          <h2>Consultas</h2>
           ${
             appointments.length
               ? h`<ul class="cycle-goal-list">${appointments.map(
@@ -54,10 +73,10 @@ export function cycleGoalCard({ goal, ui }) {
               placeholder="${kind === 'pregnant' ? 'Pré-natal, ultrassom…' : 'Ginecologista, exame…'}"></label>
             <button type="submit" class="btn sm">Adicionar consulta</button>
           </form>
-        </div>`;
+        </section>`;
   const pillFields = ['track', 'perimenopause'].includes(kind)
-    ? h`<div class="cycle-goal-sub">
-        <h3>Cartela da pílula</h3>
+    ? h`<section class="card cycle-goal-sub">
+        <h2>Cartela da pílula</h2>
         <p class="fine">Opcional. Com o dia em que a cartela atual começou, o Ciclo mostra em que comprimido você está.</p>
         <form class="cycle-goal-form" data-form="cycle-pill">
           <label class="field"><span>A cartela atual começou em</span><input type="date" name="start"
@@ -75,22 +94,9 @@ export function cycleGoalCard({ goal, ui }) {
               : ''
           }</div>
         </form>
-      </div>`
+      </section>`
     : '';
-  return h`<details id="d-cycle-goal" class="card cycle-goal-card cycle-accordion" ${open ? raw('open') : ''}>
-    <summary class="cycle-accordion-summary">
-      <span class="cycle-accordion-icon" aria-hidden="true">${icon('target', 17)}</span>
-      <span class="cycle-accordion-copy"><strong>Seu objetivo</strong><small>${cycleGoalLabel(goal)}</small></span>
-      ${icon('chevDown', 18)}
-    </summary>
-    <div class="cycle-goal-body">
-      <div class="cycle-goal-options" role="group" aria-label="Objetivo do Ciclo">${CYCLE_GOALS.map(
-        (item) => h`<button type="button" class="cycle-goal-option" data-action="cycle-goal-kind" data-v="${item.id}"
-          aria-pressed="${String(kind === item.id)}"><b>${item.label}</b><small>${item.hint}</small></button>`,
-      )}</div>
-      ${pregnancyFields}${appointmentFields}${pillFields}
-    </div>
-  </details>`;
+  return h`<div class="cycle-care-grid">${appointmentFields}${pillFields}</div>`;
 }
 
 export function pregnancyCard({ goal }) {

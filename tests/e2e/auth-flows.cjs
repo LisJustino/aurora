@@ -756,7 +756,7 @@ async function main() {
           amounts.some((amount) => /\d/.test(amount.textContent || ''))
         )), 'valores continuam visíveis após recarregar');
 
-        await page.locator('[data-action="fin-tab"][data-t="lancamentos"]').evaluate((button) => button.click());
+        await page.locator('[data-action="fin-tab"][data-t="extrato"]').evaluate((button) => button.click());
         const results = page.locator('#tx-results');
         assert.equal(await results.locator('.fr').count(), 10, await page.locator('.main').innerText());
         assert.match(await results.innerText(), /Mostrando 10 de 23 lançamentos/);
@@ -821,7 +821,7 @@ async function main() {
     await page.locator('.public-topbar [data-public-action="login"]').click();
     await page.getByRole('heading', { name: 'Entrar na sua conta' }).waitFor();
     assert.equal(new URL(page.url()).pathname, '/entrar', 'link de login deve abrir sua rota própria');
-    assert.match(await page.title(), /Entrar na sua conta \| aurora\./);
+    assert.match(await page.title(), /Entrar na sua conta \| aurora/);
     assert.equal(await page.locator('.account-form input[name="email"]').getAttribute('autocomplete'), 'email');
     assert.equal(await page.locator('.account-form input[name="password"]').getAttribute('autocomplete'), 'current-password');
     assert.equal(await page.locator('.account-site-header .public-brand-link').count(), 1, 'login iniciado pela landing deve manter a marca no header');

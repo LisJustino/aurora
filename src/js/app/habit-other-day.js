@@ -32,7 +32,7 @@ import { S, ui } from './state.js';
 export const OTHER_DAY_SPAN = 7;
 
 /** Hábitos que dá para marcar à mão em `day`: ativos, programados e já iniciados. */
-export function habitsForOtherDay(day) {
+function habitsForOtherDay(day) {
   const weekday = pk(day).getDay();
   return S.habits.filter(
     (habit) =>
@@ -77,7 +77,13 @@ export function dlgHabitOtherDay() {
             data-id="${habit.id}" data-d="${d.day}" aria-pressed="${done}"><span
             class="habit-circle is-static"><span class="habit-circle-icon">${icon(habitIconKey(habit), 20)}</span><span
             class="habit-circle-check">${icon('check', 20)}</span></span><span class="habit-main"><span
-            class="habit-title">${habit.name}</span>${skipped ? h`<span class="habit-sub">Dia pulado; marcar remove o pulo</span>` : ''}</span></button></li>`;
+            class="habit-title">${habit.name}</span>${skipped ? h`<span class="habit-sub">Dia pulado; marcar remove o pulo</span>` : ''}</span></button>${
+              done
+                ? ''
+                : h`<button type="button" class="btn sm ghost habit-other-skip" data-action="habit-other-skip"
+            data-id="${habit.id}" data-d="${d.day}" aria-pressed="${skipped}"
+            aria-label="${skipped ? 'Desfazer pulo' : 'Pular'} de ${habit.name} em ${longDate(d.day)}">${skipped ? 'Desfazer pulo' : 'Pular'}</button>`
+            }</li>`;
           })}</ul>`
         : h`<p class="muted">Nenhum hábito para marcar manualmente neste dia.</p>`
     }
@@ -167,10 +173,16 @@ export function dlgHabitDetail() {
       none: 'sem programação',
     }[state];
     const hasNote = Boolean(habitNoteFor(habit, date));
+    const amount = kind === 'count' ? habitAmountFor(habit, date) : 0;
+    const amountText = !amount
+      ? ''
+      : isWaterHabit(habit)
+        ? `${(amount / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`
+        : `${amount}${habit.unit ? ` ${habit.unit}` : ''}`;
     const inner = h`${raw(
       '<svg viewBox="0 0 22 13" aria-hidden="true"><path d="M2 12a9 9 0 0 1 18 0z"/></svg>',
-    )}<small>${Number(date.slice(8))}</small>${hasNote ? h`<i class="hd-note-dot" aria-hidden="true"></i>` : ''}`;
-    const aria = `${Number(date.slice(8))} de ${monthName}${label ? `: ${label}` : ''}${hasNote ? ', com anotação' : ''}`;
+    )}<small>${Number(date.slice(8))}</small>${amountText ? h`<small class="hd-amount">${amountText}</small>` : ''}${hasNote ? h`<i class="hd-note-dot" aria-hidden="true"></i>` : ''}`;
+    const aria = `${Number(date.slice(8))} de ${monthName}${label ? `: ${label}` : ''}${amountText ? `, ${amountText}` : ''}${hasNote ? ', com anotação' : ''}`;
     const className = `hd-cell is-${state}${date === day ? ' is-today' : ''}`;
     if (tappable && planned && date <= day && state !== 'slip')
       return h`<button type="button" class="${className}" data-action="habit-day" data-id="${habit.id}"
@@ -251,7 +263,7 @@ export function dlgHabitDetail() {
           <ul>${notes.map((item) => h`<li><b>${shortDate(item.day)}</b><span>${item.text}</span></li>`)}</ul></section>`
         : ''
     }
-    <p class="hd-discovery">${icon('sparkles', 16)}<span>${discovery(habit, day)}</span></p>
+    <p class="hd-discovery">${icon('lightbulb', 16)}<span>${discovery(habit, day)}</span></p>
 `,
     h`<button type="button" class="btn ghost" data-action="habit-edit-open"
       data-id="${habit.id}">${icon('pencil', 16)}Editar</button><button type="button" class="btn ghost"

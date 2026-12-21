@@ -22,7 +22,7 @@ const nextDay = (day) => {
 };
 
 // Período do evento: com hora, dura o tempo da tarefa (30 min se não tiver); sem hora, é o dia inteiro.
-export function eventSpan(task) {
+function eventSpan(task) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(task?.dueDate || '')) return null;
   if (!/^\d{2}:\d{2}$/.test(task.time || '')) return { allDay: true, start: task.dueDate, end: nextDay(task.dueDate) };
   const end = endOf(task.dueDate, task.time, normalizeDuration(task.duration) || DEFAULT_DURATION);
@@ -44,6 +44,15 @@ export function googleCalendarTemplateUrl(task, timeZone = 'America/Sao_Paulo') 
 // No app instalado no iPhone, um link para fora abre uma janela do Safari por cima do Aurora. Quando a Agenda Google
 // passa para o próprio app dela, essa janela fica em branco, e a pessoa volta para uma tela vazia com um X. O endereço
 // x-safari-https:// abre o link no Safari de verdade e o Aurora fica como estava.
+/** Só o que outsideAppUrl precisa saber do aparelho. */
+export function deviceEnvironment(win = globalThis) {
+  const nav = win.navigator || {};
+  const ua = String(nav.userAgent || '');
+  const isIos = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && Number(nav.maxTouchPoints) > 1);
+  const standalone = nav.standalone === true || Boolean(win.matchMedia?.('(display-mode: standalone)')?.matches);
+  return { isIos, standalone };
+}
+
 export function outsideAppUrl(url, { isIos = false, standalone = false } = {}) {
   return isIos && standalone && /^https:\/\//.test(url) ? `x-safari-${url}` : url;
 }
