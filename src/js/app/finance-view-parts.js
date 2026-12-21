@@ -3,13 +3,15 @@ import { icon } from '../utils/icons.js';
 import { shortDate, today } from '../utils/dates.js';
 import { installmentSummary as summarizeInstallments } from '../features/finance/calculations.js';
 import { installmentLabel } from '../features/finance/month-plans.js';
+import { FINANCE_TABS, financePagePath } from '../features/finance/pages.js';
+import { routePathFor } from '../core/router.js';
+import { areaTabs } from '../utils/area-tabs.js';
 import { halfSun } from '../utils/half-sun.js';
 import { extractFinanceTags, stripFinanceTags } from '../features/finance/quick-entry.js';
 import { BANKS, OTHER_BANK } from './core.js';
-import { areaEmpty, brl, cap, expenseTitle, money } from './shell.js';
+import { areaEmpty, brl, expenseTitle, money } from './shell.js';
 import { S, ui } from './state.js';
 import { catMeta, ACC_ICON, isPaid, isCredit, accById, accName, ymLabel } from './finance-view-base.js';
-import { thisFinMonth } from './finance-period.js';
 
 // Finanças: gráfico de rosca, linhas de lançamento, parcelas, navegação e abas
 export function donut(items, total, label) {
@@ -90,7 +92,7 @@ export function finRow(t, { showDate = false } = {}) {
       : 'Marcar como pago';
   return h`<li class="fr ${paid ? '' : 'pend'}" data-k="${t.id}">
     <button class="fr-main" data-action="${statement ? 'fin-go' : installment ? 'installment-open' : 'edit-tx'}" ${
-      statement ? raw('data-t="contas" data-sub="cartoes"') : h`data-id="${t.id}"`
+      statement ? raw('data-t="cartoes"') : h`data-id="${t.id}"`
     }
       aria-label="${statement ? 'Ver a fatura do cartão' : installment ? 'Ver resumo da parcela' : 'Editar lançamento'} ${t.type === 'out' ? 'despesa' : t.type === 'in' ? 'receita' : 'transferência'} de ${brl(t.cents)}: ${title}">${catChip(meta)}
       <span class="grow"><span class="fr-line1"><span class="ttl ${t.type === 'out' ? 'expense-name' : ''}">${title}${
@@ -186,96 +188,23 @@ export function finInstallments() {
     }
   </section>`;
 }
-export const monthNav = () =>
-  h`<div class="mnav"><button class="ibtn" data-action="fin-month" data-n="-1"
-    aria-label="Mês anterior">${icon('chevLeft', 20)}</button><span class="mlabel"
-    aria-live="polite">${cap(ymLabel(ui.finMonth))}</span>${
-      ui.finMonth !== thisFinMonth()
-        ? h`<button
-    class="btn sm" type="button" data-action="fin-month" data-n="0" aria-label="Voltar para o mês atual"
-    title="Voltar para o mês atual">Hoje</button>`
-        : ''
-    }<button class="ibtn" data-action="fin-month" data-n="1"
-    aria-label="Próximo mês">${icon('chevRight', 20)}</button></div>`;
-// Finanças em quatro abas (protótipo): Resumo, Gastos, Contas e Extrato.
-// Cada aba tem a sua segunda fileira dentro do próprio painel.
-export const FIN_TABS = [
-  ['resumo', 'Resumo'],
-  ['extrato', 'Extrato'],
-  ['contas', 'Contas'],
-  ['metas', 'Metas'],
-];
-export const FIN_VIEWS = new Set(['resumo', 'contas', 'metas', 'gastos', 'extrato']);
-export const finSectionPicker = () => {
-  // Normaliza os nomes antigos de aba que ainda possam chegar aqui.
-  const raw = ui.finTab;
-  // Metas mora dentro do Resumo (ui.finResumoTab) mas tem aba própria; Gastos abre a partir do Resumo.
-  const key =
-    raw === 'metas' || (raw === 'resumo' && ui.finResumoTab === 'metas')
-      ? 'metas'
-      : raw === 'gastos'
-        ? 'resumo'
-        : raw === 'lancamentos'
-          ? 'extrato'
-          : raw === 'planejamento'
-            ? 'gastos'
-            : FIN_TABS.some(([id]) => id === raw)
-              ? raw
-              : 'resumo';
-  return h`<div class="seg fin-main-seg" role="group"
-    aria-label="Finanças">${FIN_TABS.map(
-      ([id, name]) => h`<button type="button" class="${id === key ? 'is-active' : ''}"
-    data-action="fin-tab" data-t="${id}" aria-pressed="${String(id === key)}">${name}</button>`,
-    )}</div>`;
-};
-export const FIN_ACCOUNT_TABS = [
-  ['contas', 'Contas'],
-  ['cartoes', 'Cartões'],
-];
-export const FIN_PLAN_TABS = [
-  ['limites', 'Orçamento'],
-  ['objetivos', 'Objetivos'],
-  ['compromissos', 'Fixos e parcelas'],
-  ['simular', 'Simular'],
-  ['previsao', 'Previsão'],
-  ['cartoes', 'Cartões'],
-  ['relatorios', 'Relatórios'],
-];
+export const financeTabs = (current) =>
+  areaTabs({
+    label: 'Finanças',
+    current,
+    items: FINANCE_TABS.map(([id, text]) => ({ id, text, href: routePathFor(financePagePath(id)) })),
+  });
+// Linha que abre uma página de detalhe, no fim de um cartão.
+export const finPageLink = (page, text) =>
+  h`<a class="area-sum-action" href="${routePathFor(financePagePath(page))}">${text}${icon('chevRight', 16)}</a>`;
 export const FIN_REPORT_TABS = [
   ['resumo', 'Resumo'],
-  ['projecao', 'Projeção'],
+  ['projecao', 'Previsão'],
   ['categorias', 'Por categoria'],
   ['comparar', 'Comparar meses'],
   ['ano', 'Ano e imposto de renda'],
+  ['simular', 'Simular'],
 ];
-// Quatro abas: as consultas (previsão, simulação, cartões e relatórios) ficam juntas em Análises.
-const FIN_ANALYSIS_TABS = ['previsao', 'simular', 'cartoes', 'relatorios'];
-export const finPlanPicker = (counts) => {
-  const active = FIN_PLAN_TABS.some(([id]) => id === ui.finPlanTab) ? ui.finPlanTab : 'limites';
-  const inAnalysis = FIN_ANALYSIS_TABS.includes(active);
-  const tabs = [
-    ...FIN_PLAN_TABS.filter(([id]) => !FIN_ANALYSIS_TABS.includes(id)).map(([id, label]) => [
-      id,
-      id === 'compromissos' ? 'Fixos' : label,
-    ]),
-    [inAnalysis ? active : FIN_ANALYSIS_TABS[0], 'Análises'],
-  ];
-  return h`<div class="tabs finance-sub-tabs finance-plan-tabs" role="tablist"
-    aria-label="Seções de planejamento">${tabs.map(
-      ([id, label]) => h`<button type="button"
-    class="tab finance-plan-option" role="tab" id="fin-plan-tab-${id}" aria-controls="fin-plan-panel"
-    tabindex="${active === id ? '0' : '-1'}" data-action="fin-plan-tab" data-t="${id}"
-    aria-selected="${active === id}">${label}${counts[id] ? h`<span class="fin-tab-count">${counts[id]}</span>` : ''}</button>`,
-    )}</div>${
-      inAnalysis
-        ? h`<label class="finance-report-picker"><span class="small muted">Ver</span><select
-      data-change="fin-analysis">${FIN_ANALYSIS_TABS.map(
-        (id) =>
-          h`<option value="${id}" ${id === active ? raw('selected') : ''}>${FIN_PLAN_TABS.find(([key]) => key === id)[1]}</option>`,
-      )}</select></label>`
-        : ''
-    }`;
-};
 export const finReportPicker = () => {
   const active = FIN_REPORT_TABS.some(([id]) => id === ui.finReportTab) ? ui.finReportTab : 'resumo';
   return h`<label class="finance-report-picker"><span class="small muted">Relatório</span><select

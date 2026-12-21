@@ -12,7 +12,7 @@ const VITE = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 const TIMEOUT = 180000;
 
 // Ajudantes e testes que precisam de credenciais ou sobem os próprios servidores.
-const SKIP = new Set(['run-all.cjs', 'setup.cjs', 'browser-type.cjs', 'ci-smoke.cjs', 'auth-flows.cjs', 'google-calendar.cjs']);
+const SKIP = new Set(['run-all.cjs', 'setup.cjs', 'browser-type.cjs', 'ci-smoke.cjs', 'auth-flows.cjs', 'google-calendar.cjs', 'essencial.cjs']);
 
 const args = process.argv.slice(2);
 const givenUrl = args.find((arg) => /^https?:\/\//.test(arg));

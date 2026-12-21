@@ -1,3 +1,6 @@
+import { areaLinks } from '../../utils/area-tabs.js';
+import { areaPage, areaPagePath } from '../area-pages.js';
+import { routePathFor } from '../../core/router.js';
 import { DIAS, fullDayLabel, longDate, pk, shortDate, today } from '../../utils/dates.js';
 import { waterGoalForHabit, waterMlForDay } from './water-goal.js';
 import { dayArc } from '../../utils/day-arc.js';
@@ -37,6 +40,11 @@ import {
   HABIT_MOMENT_KEYS,
 } from './model.js';
 
+const habitPageLink = (id, note) => ({
+  text: areaPage('habitos', id).title,
+  note,
+  href: routePathFor(areaPagePath('habitos', id)),
+});
 export function renderHabitsView(dependencies) {
   const {
     S,
@@ -544,10 +552,13 @@ export function renderHabitsView(dependencies) {
     <div class="habit-col-side">
       ${raw(parts['day-complete'])}
       <section class="card habit-today" aria-labelledby="habit-today-title"><div class="screen-sec"><h2 id="habit-today-title">Hoje</h2>${raw(hojeSecActions)}</div>${raw(waterRow)}${raw(parts['todays-habits'])}</section>
-      <button type="button" class="btn ghost sm habit-ideas-link" data-action="habit-tab" data-t="explorar">${icon(
-        'sparkles',
-        16,
-      )}Ver sugestões de hábitos</button>
+      ${areaLinks('Mais em Hábitos', [
+        habitPageLink('semana', 'Todos os hábitos, dia a dia'),
+        habitPageLink('constancia', 'O calendário de cada hábito'),
+        habitPageLink('conquistas', 'Sequências e marcos'),
+        habitPageLink('pausados', 'Em pausa e arquivados'),
+        habitPageLink('sugestoes', 'Ideias para começar'),
+      ])}
     </div>
   </div>`.s;
   // Pausados: pausar/retomar em massa, a lista de pausados e os arquivados no fim.

@@ -355,7 +355,7 @@ test('aviso de conexão de Finanças fica na ajuda e só aparece na tela de aces
     gate: () => null,
     areaPageTitle: () => h`<header>Finanças</header>`,
     financePrivacyNotice: () => h`<aside class="finance-privacy-note">Privacidade</aside>`,
-    finSectionPicker: () => h`<nav>Seções</nav>`,
+    financeTabs: () => h`<nav>Seções</nav>`,
     panels: { resumo: () => h`<section>Resumo</section>`, contas: () => h`<section>Contas</section>` },
   };
   const overview = renderFinanceView(options).s;
@@ -386,7 +386,7 @@ test('Movimentações financeiras oferece apenas a lista de lançamentos', () =>
   }
 });
 
-test('Planejar tem Dia/Listas/Ano e, dentro de Dia, Semana/Mês/Um dia/Rotinas', () => {
+test('Planejar tem uma fileira de abas (Semana, Mês, Listas, Ano) e o resto abre em página própria', () => {
   const renderPlan = (planView) => renderPlanningView({
     S: { tasks: [], settings: { lists: [{ name: 'Livros', color: '#8e7bb8' }], prefs: { annualPlans: {} } } },
     ui: { planView, annualYear: '2026', filters: { f: 'todas', q: '', sort: 'prazo' } },
@@ -397,40 +397,33 @@ test('Planejar tem Dia/Listas/Ano e, dentro de Dia, Semana/Mês/Um dia/Rotinas',
     todayData: null,
     todayPanel: () => raw('<ul></ul>'),
   }).s;
-  const html = renderPlan('historico');
-  const segIndex = (view) => html.indexOf(`data-v="${view}"`);
-  if (!html.includes('data-v="hoje"')
-    || !html.includes('data-v="anual"')
-    || !html.includes('data-v="listas"')
-    || !(segIndex('hoje') < segIndex('listas') && segIndex('listas') < segIndex('anual'))
-    || !html.includes('Revisão semanal')
-    || !html.includes('<h1 id="plan-title" class="plan-title">Planejar</h1>')
-    || html.includes('data-action="plan-capture-focus"')
-    || html.includes('data-action="plan-search-toggle"')) {
-    throw new Error('As abas do Planejar devem ser Dia/Listas/Ano, com o topo novo.');
+  const tabsOf = (html) => [...html.matchAll(/data-area-tab="([^"]+)"/g)].map((match) => match[1]).join();
+  const html = renderPlan('hoje');
+  if (tabsOf(html) !== 'semana,mes,listas,ano'
+    || !html.includes('<h1>Planejar</h1>')
+    || !html.includes('<ul></ul>')
+    || html.includes('<select')
+    || !['um-dia', 'rotinas', 'revisao'].every((id) => html.includes(`href="/planejar?tela=${id}"`))) {
+    throw new Error('Planejar deve ter Semana, Mês, Listas e Ano, com Um dia, Rotinas e Revisão em links no fim da Semana.');
   }
-  // Dentro de Dia, Semana, Mês, Um dia e Rotinas ficam no seletor ao lado do título, nessa ordem.
-  const focoHtml = renderPlan('hoje');
-  const subIndex = (view) => focoHtml.indexOf(`<option value="${view}"`, focoHtml.indexOf('data-pick="plan-view"'));
-  if (!focoHtml.includes('<ul></ul>')
-    || subIndex('hoje') < 0
-    || !(subIndex('hoje') < subIndex('mes')
-      && subIndex('mes') < subIndex('algum-dia')
-      && subIndex('algum-dia') < subIndex('rotinas'))) {
-    throw new Error('O seletor de Dia deve ter Semana, Mês, Um dia e Rotinas, nessa ordem.');
+  // Página de detalhe: título próprio, voltar para a aba de origem e nenhuma fileira de abas.
+  const review = renderPlan('historico');
+  if (!review.includes('Revisão semanal') || !review.includes('<h1>Revisão</h1>') || tabsOf(review)
+    || !review.includes('class="area-back" href="/planejar?tela=semana"')) {
+    throw new Error('A Revisão deve abrir em página própria, com o voltar para Semana.');
   }
   // Os nomes antigos normalizam: lista abre Listas; calendario abre Mês.
   const listasHtml2 = renderPlan('lista');
-  if (!listasHtml2.includes('data-v="listas"') || listasHtml2.includes('<ul></ul>')) {
+  if (!/data-area-tab="listas"\s+aria-current="page"/.test(listasHtml2) || listasHtml2.includes('<ul></ul>')) {
     throw new Error('O nome antigo "lista" deve abrir Listas.');
   }
   const mesHtml = renderPlan('calendario');
-  if (!mesHtml.includes('<option value="mes" selected')
+  if (!/data-area-tab="mes"\s+aria-current="page"/.test(mesHtml)
     || !mesHtml.includes('Calendário de tarefas e eventos')) {
     throw new Error('O nome antigo "calendario" deve abrir o Mês.');
   }
   const listasHtml = renderPlan('listas');
-  if (!listasHtml.includes('data-v="listas"')
+  if (!listasHtml.includes('data-area-tab="listas"')
     || listasHtml.includes('Lista de compras')) {
     throw new Error('Listas deve abrir o painel de listas (aqui substituído pelo stub vazio).');
   }

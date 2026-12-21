@@ -408,16 +408,13 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'account') {
       if (!S.finance.accounts.some((account) => account.id === el.dataset.id))
         return toast('Esta conta não está mais disponível.', 'info');
-      ui.finTab = 'contas';
-      nav('financas');
+      nav('financas?tela=contas');
       return;
     }
     if (el.dataset.kind === 'finance-goal') {
       if (!S.finance.goals.some((goal) => goal.id === el.dataset.id))
         return toast('Este objetivo não está mais disponível.', 'info');
-      ui.finTab = 'metas';
-      ui.finPlanTab = 'objetivos';
-      nav('financas');
+      nav('financas?tela=objetivos');
       return;
     }
     if (el.dataset.kind === 'habit') {
@@ -452,11 +449,10 @@ export const GENERAL_ACTIONS = {
     const transaction = S.finance.tx.find((item) => item.id === el.dataset.id);
     if (!transaction) return toast('Este lançamento não está mais disponível.', 'info');
     ui.finMonth = finMonthOf(transaction.date);
-    ui.finTab = 'extrato';
     ui.finFilter = 'todos';
     ui.finQ = transaction.desc || transaction.category || query;
     ui.finFiltersOpen = true;
-    nav('financas');
+    nav('financas?tela=extrato');
   },
   'trash-restore': (el) => {
     if (restoreTrashEntry(el.dataset.id)) vibrateFeedback('success');

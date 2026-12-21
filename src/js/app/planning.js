@@ -750,15 +750,7 @@ export function viewPlanejar() {
     routinesPanel: () => planRoutinesHtml(),
     annualPanel: () => (renderAnnualPlanView ? renderAnnualPlanView({ S, ui, plural, today }) : ''),
     listsPanel: () => taskListsHtml(),
-    listsViews: [
-      ['minhas', 'Minhas listas'],
-      ['modelos', 'Modelos prontos'],
-      ...(sharedListsAvailable() ? [['compartilhadas', 'Compartilhadas']] : []),
-    ],
-    listsView:
-      ui.listsTab === 'modelos' || (ui.listsTab === 'compartilhadas' && sharedListsAvailable())
-        ? ui.listsTab
-        : 'minhas',
+    sharedLists: sharedListsAvailable(),
   });
 }
 

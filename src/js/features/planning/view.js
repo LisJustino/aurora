@@ -1,7 +1,8 @@
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
 import { emptyState } from '../../utils/empty-state.js';
-import { viewPicker } from '../../utils/view-picker.js';
+import { areaHead, areaLinks, areaTabs } from '../../utils/area-tabs.js';
+import { areaPage, areaPageOf, areaPagePath } from '../area-pages.js';
 import { DIAS, longDate, MESES_L, pad, pk } from '../../utils/dates.js';
 import { agendaLabel, agendaMarker } from './agenda.js';
 import { DEFAULT_HABIT_TARGET, HABIT_TARGETS, MAX_COUNT_TARGET, yearBalance } from './goal-progress.js';
@@ -16,20 +17,8 @@ import {
 // Sem "(s)": o número diz se é uma ou várias.
 const pendingLabel = (count) => (count === 0 ? 'Nada pendente' : `${count} ${count === 1 ? 'pendente' : 'pendentes'}`);
 
-// Abas do Planejar como no protótipo: fileira principal (Hoje, Plano anual, Listas) e,
-// dentro de Hoje, a segunda fileira (Foco, Mês, Um dia, Rotinas). "Um dia" é a lista de
-// coisas sem data; o Histórico (revisão semanal) continua acessível pela rota antiga.
-export const PLAN_TABS = [
-  ['hoje', 'Semana'],
-  ['mes', 'Mês'],
-  ['algum-dia', 'Um dia'],
-  ['rotinas', 'Rotinas'],
-];
-export const PLAN_MAIN_TABS = [
-  ['hoje', 'Dia'],
-  ['listas', 'Listas'],
-  ['anual', 'Ano'],
-];
+// "Um dia" é a lista de coisas sem data; as páginas e abas estão em features/area-pages.js.
+const PLAN_TAB_IDS = ['semana', 'mes', 'listas', 'ano'];
 const PLAN_VIEW_ALIASES = {
   lista: 'listas',
   dia: 'hoje',
@@ -55,14 +44,12 @@ export function renderPlanningView({
   routinesPanel = '',
   annualPanel = '',
   listsPanel = '',
-  listsViews = [],
-  listsView = 'minhas',
+  sharedLists = false,
 }) {
   const todayKey = today();
   const day = ui.planDay || todayKey;
   const planView = normalizePlanView(ui.planView);
-  const mainTab = planView === 'anual' ? 'anual' : planView === 'listas' ? 'listas' : 'hoje';
-  const subTab = PLAN_TABS.some(([id]) => id === planView) ? planView : 'hoje';
+  const page = areaPageOf('planejar', { ...ui, planView, listsTab: ui.listsTab || 'minhas' });
   const run = (panel) => (typeof panel === 'function' ? panel() : panel);
   const panel =
     planView === 'mes'
@@ -80,26 +67,37 @@ export function renderPlanningView({
                 : run(todayPanel);
   const date = pk(day);
   const monthName = MESES_L[date.getMonth()];
-  const segButton = (id, label, active) =>
-    h`<button type="button" class="${active ? 'is-active' : ''}" data-action="plan-view" data-v="${id}"
-      aria-pressed="${String(active)}">${label}</button>`;
-  // Um nível de abas só (Dia, Listas, Ano). O que fica dentro de cada uma vira o seletor ao lado do título.
-  const picker =
-    mainTab === 'hoje' && planView !== 'historico'
-      ? viewPicker({ label: 'Ver em Dia', action: 'plan-view', value: subTab, options: PLAN_TABS })
-      : mainTab === 'listas' && listsViews.length > 1
-        ? viewPicker({ label: 'Ver em Listas', action: 'planning-lists-tab', value: listsView, options: listsViews })
+  const path = (id) => routePathFor(areaPagePath('planejar', id));
+  const parent = page.tab ? areaPage('planejar', page.tab) : null;
+  const link = (id, note) => ({ text: areaPage('planejar', id).title, note, href: path(id) });
+  const links =
+    page.id === 'semana'
+      ? areaLinks('Mais em Planejar', [
+          link('um-dia', 'O que ainda não tem data'),
+          link('rotinas', 'O que se repete'),
+          link('revisao', 'Como foi a sua semana'),
+        ])
+      : page.id === 'listas'
+        ? areaLinks('Mais em Listas', [
+            link('modelos', 'Compras, viagem, mudança e outras'),
+            ...(sharedLists ? [link('compartilhadas', 'Listas que você divide com alguém')] : []),
+          ])
         : '';
-  return h`<header class="screen-head plan-head" aria-labelledby="plan-title">
-    <p class="plan-kicker">${monthName.charAt(0).toUpperCase() + monthName.slice(1)}</p>
-    <div class="screen-head-row"><h1 id="plan-title" class="plan-title">Planejar</h1>${picker}</div>
-  </header>
-  <div class="plan-segs">
-    <div class="seg" role="group" aria-label="Planejar">${PLAN_MAIN_TABS.map(([id, label]) =>
-      segButton(id, label, id === mainTab),
-    )}</div>
-  </div>
-  <div id="plan-panel">${panel}</div>`;
+  return h`${areaHead({
+    title: parent ? page.title : 'Planejar',
+    // O mês da semana à vista; o calendário do Mês já traz o próprio seletor.
+    aside:
+      page.id === 'semana'
+        ? h`<span class="area-head-note">${monthName.charAt(0).toUpperCase() + monthName.slice(1)}</span>`
+        : '',
+    back: parent ? { href: path(parent.id), text: parent.title } : null,
+    tabs: areaTabs({
+      label: 'Planejar',
+      current: page.id,
+      items: PLAN_TAB_IDS.map((id) => ({ id, text: areaPage('planejar', id).title, href: path(id) })),
+    }),
+  })}
+  <div id="plan-panel">${panel}${links}</div>`;
 }
 
 export function renderAnnualPlanView({ S, ui, plural, today }) {

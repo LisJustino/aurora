@@ -762,7 +762,10 @@
 }
 
 /* Telas estreitas: o sol sozinho é a marca (a palavra sai) e os nomes da barra encolhem 1 px. */
-@media (width <= 360px) {
+@media (width < 390px) {
+  :root .app > .topbar > .brand svg {
+    flex: none;
+  }
   :root .app > .topbar > .brand .wordmark {
     position: absolute;
     width: 1px;

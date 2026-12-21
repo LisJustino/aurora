@@ -4,22 +4,17 @@ import { shortDate, today } from '../utils/dates.js';
 import { expenseBudgetByCategory, linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { budgetSettingsFor } from '../features/finance/budget-insights.js';
 import { norm } from './core.js';
-import { recList } from './finance-extras.js';
 import { areaEmpty, expenseTitle, money } from './shell.js';
-import { catNames, financePanelViews, S, ui } from './state.js';
+import { catNames, S, ui } from './state.js';
 import { outMeta, accountDisplayName } from './finance-view-base.js';
-import {
-  catChip,
-  financeInstallmentPlans,
-  finInstallments,
-  FIN_PLAN_TABS,
-  finPlanPicker,
-} from './finance-view-parts.js';
+import { catChip, financeInstallmentPlans, finInstallments, finPageLink } from './finance-view-parts.js';
 import { goalPlanLine, finFixas, budBar } from './finance-view-summary.js';
-import { finMonthBudgetCard, finMonthStartCard } from './finance-month-plans.js';
+import { finMonthBudgetCard, finMonthStartCard, monthBudgetStatus } from './finance-month-plans.js';
 import { finStartDay, thisFinMonth } from './finance-period.js';
 import { financeMonthDays } from '../features/finance/period.js';
-import { finEmergencyFund, finSimulations, finSubscriptions } from './finance-tools.js';
+import { financePagePath } from '../features/finance/pages.js';
+import { routePathFor } from '../core/router.js';
+import { finEmergencyFund, finSubscriptions, reserveGoal } from './finance-tools.js';
 
 // Finanças: aba Planejamento (limites e objetivos)
 function budgetRowHtml(r) {
@@ -150,31 +145,64 @@ function finPlanObjetivos() {
           )
     }</section>`;
 }
-export function finPlanejamento() {
-  const F = S.finance,
-    ym = ui.finMonth;
-  const active = FIN_PLAN_TABS.some(([id]) => id === ui.finPlanTab) ? ui.finPlanTab : 'limites';
-  const limitCount = Object.values(F.budgets || {}).filter((b) => (b?.cents || 0) > 0).length;
-  const goalCount = (F.goals || []).length;
-  const commitmentCount = financeInstallmentPlans().length + recList().filter((r) => !r.paused).length;
-  const content =
-    active === 'objetivos'
-      ? h`${finEmergencyFund()}${finPlanObjetivos()}`
-      : active === 'simular'
-        ? finSimulations()
-        : active === 'relatorios'
-          ? financePanelViews.relatorios()
-          : active === 'previsao'
-            ? financePanelViews.previsao()
-            : active === 'cartoes'
-              ? h`<section class="finance-plan-cards">${financePanelViews.cartoes()}</section>`
-              : active === 'compromissos'
-                ? h`${finInstallments()}${finSubscriptions()}${finFixas()}`
-                : h`${finMonthBudgetCard(ym)}${finPlanLimites(ym)}${finMonthStartCard()}`;
-  // O mês já se escolhe no alto de Dinheiro; não repetir o seletor aqui.
-  return h`${finPlanPicker({
-    limites: limitCount,
-    objetivos: goalCount,
-    compromissos: commitmentCount,
-  })}<div id="fin-plan-panel" role="tabpanel" aria-labelledby="fin-plan-tab-${active}">${content}</div>`;
+export const finLimites = () =>
+  h`${finMonthBudgetCard(ui.finMonth)}${finPlanLimites(ui.finMonth)}${finMonthStartCard()}`;
+export const finObjetivos = () => h`${finEmergencyFund()}${finPlanObjetivos()}`;
+export const finFixos = () => h`${finInstallments()}${finSubscriptions()}${finFixas()}`;
+
+// Aba Orçamento: o essencial de limites, fixos e objetivos. Cada assunto abre inteiro na página dele.
+function limitsSummary() {
+  const ym = ui.finMonth;
+  const spent = Object.fromEntries(expenseBudgetByCategory(S.finance.tx, ym, today(), finStartDay()).total);
+  const limits = Object.entries(S.finance.budgets).filter(([, item]) => (item?.cents || 0) > 0);
+  const month = monthBudgetStatus(ym);
+  const meter = (used, total) =>
+    h`<p><b>${money(used)}</b> <span class="small muted">de ${money(total)}</span></p>${budBar(used, total)}<p
+      class="small ${used > total ? 'err' : 'muted'}">${
+        used > total ? h`Passou ${money(used - total)}.` : h`Restam ${money(total - used)}.`
+      }</p>`;
+  return h`<section class="card area-sum" aria-labelledby="fin-sum-limits">
+    <h2 id="fin-sum-limits">${limits.length ? 'Limites do mês' : 'Orçamento do mês'}</h2>
+    ${
+      limits.length
+        ? meter(
+            limits.reduce((sum, [name]) => sum + (spent[name] || 0), 0),
+            limits.reduce((sum, [, item]) => sum + item.cents, 0),
+          )
+        : month
+          ? meter(month.spent, month.budget)
+          : h`<p class="small muted">Escolha quanto quer gastar no mês e acompanhe por aqui.</p>`
+    }
+    ${finPageLink('limites', limits.length || month ? 'Editar limites' : 'Definir limites')}
+  </section>`;
 }
+function pageRow(page, text, note) {
+  return h`<li class="area-sum-line"><a class="area-sum-row" href="${routePathFor(financePagePath(page))}"><span
+    class="grow">${text}</span><span class="area-sum-note">${note}</span>${icon('chevRight', 16)}</a></li>`;
+}
+function fixedSummary() {
+  const fixed = (S.finance.recurring || []).filter((item) => !item.paused).length;
+  const plans = financeInstallmentPlans().length;
+  return h`<section class="card area-sum" aria-labelledby="fin-sum-fixed">
+    <h2 id="fin-sum-fixed">Fixos e parcelas</h2>
+    <ul>${pageRow('fixos', 'Contas que se repetem', fixed || 'Nenhuma')}${pageRow('fixos', 'Compras parceladas', plans || 'Nenhuma')}</ul>
+    <button type="button" class="area-sum-action" data-action="tx-new-fixed"><span>Nova fixa</span>${icon('plus', 16)}</button>
+  </section>`;
+}
+function goalsSummary() {
+  const { goals, accounts, tx } = S.finance;
+  const shown = goals.slice(0, 3);
+  return h`<section class="card area-sum" aria-labelledby="fin-sum-goals">
+    <h2 id="fin-sum-goals">Objetivos</h2>
+    <ul>${shown.map((goal) => {
+      const saved = linkedGoalProgressCents(goal, accounts, tx);
+      const percent = goal.targetCents ? Math.min(100, Math.round((saved / goal.targetCents) * 100)) : 0;
+      return h`<li class="area-sum-line"><a class="area-sum-row" href="${routePathFor(financePagePath('objetivos'))}"><span
+        class="grow">${goal.name}<span class="bar goal-progress" aria-hidden="true"><span
+        style="width:${percent}%"></span></span></span><b>${percent}%</b>${icon('chevRight', 16)}</a></li>`;
+    })}${reserveGoal() ? '' : pageRow('objetivos', 'Reserva de emergência', 'Criar')}</ul>
+    ${goals.length > shown.length ? finPageLink('objetivos', `Ver todos (${goals.length})`) : ''}
+    <button type="button" class="area-sum-action" data-action="goal-new"><span>Novo objetivo</span>${icon('plus', 16)}</button>
+  </section>`;
+}
+export const finOrcamento = () => h`<div class="area-sums">${limitsSummary()}${fixedSummary()}${goalsSummary()}</div>`;

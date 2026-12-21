@@ -36,7 +36,7 @@ export function monthSpentCents(ym) {
   return sum;
 }
 
-function monthBudgetStatus(ym) {
+export function monthBudgetStatus(ym) {
   return totalBudgetStatus(monthSpentCents(ym), S.settings.prefs.financeMonthBudgetCents);
 }
 
@@ -105,5 +105,5 @@ export function monthBudgetNotice(ym) {
   if (!status?.passed) return '';
   return h`<p class="screen-insight finance-budget-passed" role="status">${icon('alert', 16)}<span>Você passou
     <b>${money(status.over)}</b> do orçamento do mês.</span><button type="button" class="screen-sec-link"
-    data-action="fin-go" data-t="gastos">Ver orçamento</button></p>`;
+    data-action="fin-go" data-t="limites">Ver orçamento</button></p>`;
 }

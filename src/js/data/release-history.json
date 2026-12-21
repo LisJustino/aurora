@@ -1629,5 +1629,40 @@
         "description": "O sol da logo não some mais e, ao rolar, aparece o nome da tela em que você está."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221a4",
+    "at": "2026-12-21T19:52:00-03:00",
+    "intro": "Planejar, Finanças e Cuidados mais simples de navegar.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "As mesmas abas em todas as áreas",
+        "description": "Planejar tem Semana, Mês, Listas e Ano. Finanças tem Resumo, Extrato, Contas e Orçamento. Cuidados tem Hábitos, Diário e Ciclo."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "O resto a um toque",
+        "description": "Rotinas, Revisão, Relatórios, Conquistas e outras páginas abrem por links dentro das abas, com um botão para voltar."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Dia de hoje no calendário",
+        "description": "No Mês, o número do dia escolhido voltou a aparecer com clareza."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Logo em celulares menores",
+        "description": "O sol da logo não aparece mais espremido em telas estreitas."
+      }
+    ]
   }
 ]

@@ -20,10 +20,10 @@ import {
   monthStats,
   byCategory,
 } from './finance-view-base.js';
-import { donut, finRow, monthNav, FIN_REPORT_TABS, finReportPicker } from './finance-view-parts.js';
+import { donut, finRow, FIN_REPORT_TABS, finReportPicker } from './finance-view-parts.js';
 import { finRitmo, monthlyFlowChart } from './finance-view-summary.js';
 import { finMonthRange, finStartDay, thisFinMonth } from './finance-period.js';
-import { finMeiCard, finYearReport } from './finance-tools.js';
+import { finMeiCard, finSimulations, finYearReport } from './finance-tools.js';
 export { finMeiCard };
 
 // Finanças: aba Relatórios
@@ -54,7 +54,7 @@ function finMonthClose(ym) {
     }
       <div class="row"><button type="button" class="btn ghost sm" data-action="fin-go" data-t="extrato"
         data-f="pendentes" data-clear-fin-filters>Conferir pendências</button><button type="button" class="btn ghost sm"
-        data-action="fin-go" data-t="gastos">Comparar meses</button></div>
+        data-action="fin-go" data-t="relatorios" data-report="comparar">Comparar meses</button></div>
     </div>
   </details>`;
 }
@@ -274,7 +274,7 @@ export function finCashflowForecast() {
         : areaEmpty(
             'Sem movimentações futuras no período.',
             'Cadastre lançamentos fixos, parcelas ou contas pendentes para acompanhar sua projeção de caixa aqui.',
-            h`<button type="button" class="btn primary" data-action="fin-go" data-t="gastos">Gerenciar fixos e parcelas</button>`,
+            h`<button type="button" class="btn primary" data-action="fin-go" data-t="fixos">Gerenciar fixos e parcelas</button>`,
             'trendUp',
             'h4',
           )
@@ -352,6 +352,8 @@ export function finRel() {
       ${finCategoryTrend(reportTx, ym)}`;
   } else if (active === 'comparar') {
     content = finCompare();
+  } else if (active === 'simular') {
+    content = finSimulations();
   } else if (active === 'ano') {
     content = finYearReport();
   } else {
@@ -360,6 +362,6 @@ export function finRel() {
       ${finMonthClose(ym)}
       ${monthlyFlowChart(ym, avgOut)}`;
   }
-  return h`${!['comparar', 'projecao', 'ano'].includes(active) ? monthNav() : ''}${finReportPicker()}<div id="fin-report-panel" role="tabpanel"
+  return h`${finReportPicker()}<div id="fin-report-panel" role="tabpanel"
     aria-label="Relatório selecionado">${content}</div>`;
 }

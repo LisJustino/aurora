@@ -330,8 +330,7 @@ function cycleCalendarPhase(day, stats) {
 
 export function viewCiclo() {
   return renderCycleView({
-    pageHead: (tab, actions, picker) =>
-      voceHead(tab, { habits: areaOn('habits'), cycle: areaOn('cycle'), actions, picker }),
+    pageHead: (tab, actions = '') => voceHead(tab, { habits: areaOn('habits'), cycle: areaOn('cycle'), actions, ui }),
     S,
     ui,
     gate,

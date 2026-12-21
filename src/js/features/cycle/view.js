@@ -1,3 +1,4 @@
+import { routePathFor } from '../../core/router.js';
 import {
   addDays,
   dayDiff,
@@ -12,7 +13,8 @@ import {
 } from '../../utils/dates.js';
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
-import { viewPicker } from '../../utils/view-picker.js';
+import { areaLinks } from '../../utils/area-tabs.js';
+import { areaPage, areaPagePath } from '../area-pages.js';
 import { emptyState } from '../../utils/empty-state.js';
 import {
   averagePeriodLength,
@@ -299,26 +301,15 @@ export function renderCycleView({
       <button type="button" class="pill-btn primary" data-action="diary-save-now">Guardar nota</button>
     </div>
   </section>`;
-  // Escrever e Histórico: seletor ao lado do título, não uma segunda fileira de abas.
-  const diaryPicker = viewPicker({
-    label: 'Ver no Diário',
-    action: 'bem-diario-sub',
-    value: ui.bemDiarioSub === 'historico' ? 'historico' : 'escrever',
-    options: [
-      ['escrever', 'Escrever'],
-      ['historico', 'Histórico'],
-    ],
-  });
   const diaryPanel = h`
     ${
       ui.bemDiarioSub === 'historico'
         ? h`<section class="card bem-diary-history" aria-labelledby="bem-diary-history-title">
-      <div class="bem-diary-history-head"><h2 id="bem-diary-history-title">Seus registros</h2><button type="button" class="pill-btn"
-        data-action="bem-diario-sub" data-v="escrever">${icon('arrowLeft', 14)} Escrever</button></div>
+      <h2 class="sr" id="bem-diary-history-title">Seus registros</h2>
       ${
         diaryPastEntries.length
           ? h`<ul class="bem-diary-rows">${diaryPastEntries.map(diaryRow)}</ul>`
-          : h`<p class="bem-diary-empty">Nenhum registro ainda. Escreva o primeiro na aba Escrever.</p>`
+          : h`<p class="bem-diary-empty">Nenhum registro ainda. Escreva o primeiro no Diário.</p>`
       }
     </section>`
         : h`<div class="bem-diary-grid">
@@ -1036,16 +1027,6 @@ export function renderCycleView({
   const bemTab = ui.bemTab === 'diario' ? 'diario' : 'ciclo';
   const cicloSub = ['resumo', 'calendario', 'registros'].includes(ui.bemCicloSub) ? ui.bemCicloSub : 'resumo';
   const bemHead = h`<header class="screen-head bem-head"><p class="bem-kicker">${fullDayLabel(tdy)}</p><div class="bem-head-row"><h1>Bem-estar</h1>${cycleHeaderActions}</div></header>`;
-  const cicloPicker = viewPicker({
-    label: 'Ver no Ciclo',
-    action: 'bem-ciclo-sub',
-    value: cicloSub,
-    options: [
-      ['resumo', 'Resumo'],
-      ['calendario', 'Calendário'],
-      ['registros', 'Registros'],
-    ],
-  });
   const fertileInsight =
     !st.canEstimateFertility || !forecasts[0]?.fertileStart
       ? avgPeriod?.avg
@@ -1104,6 +1085,21 @@ export function renderCycleView({
             <div class="bem-resumo-main">${cycleMain}${pregnant ? '' : h`<section class="card bem-box">${feelSection}</section>`}</div>
             <div class="bem-resumo-side">${fertileInsight}${padraoCard}<section class="card bem-box bem-records"><div class="screen-sec"><h2>Registros recentes</h2></div>${recordsList(3)}</section></div>
           </div>
+          ${
+            hasCycleHistory || hasCycleRecords
+              ? areaLinks(
+                  'Mais em Ciclo',
+                  [
+                    ['calendario', 'Ver e corrigir cada dia'],
+                    ['registros', 'Tudo o que você anotou'],
+                  ].map(([id, note]) => ({
+                    text: areaPage('ciclo', id).title,
+                    note,
+                    href: routePathFor(areaPagePath('ciclo', id)),
+                  })),
+                )
+              : ''
+          }
           ${calendarSection}
           ${cycleAlertsCard(alerts)}
           ${
@@ -1114,11 +1110,7 @@ export function renderCycleView({
           ${cycleAheadCard(ahead)}${goalMain}${pillSection}${cycleCareCards({ goal })}${cycleGoalCard({ goal, ui })}`;
 
   return h`<div class="bem-wrap" data-bem="${bemTab}" data-bem-ciclo="${cicloSub}">
-    ${
-      pageHead
-        ? pageHead(bemTab, cycleHeaderActions, bemTab === 'diario' ? diaryPicker : cicloPicker)
-        : h`${bemHead}${bemSeg}${bemTab === 'diario' ? diaryPicker : cicloPicker}`
-    }
+    ${pageHead ? pageHead(bemTab, bemTab === 'diario' ? '' : cycleHeaderActions) : h`${bemHead}${bemSeg}`}
     ${
       discreet
         ? h`<p class="notice cycle-discreet-note"

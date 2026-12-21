@@ -428,9 +428,7 @@ export const PLANNING_ACTIONS = {
     }
   },
   'annual-goal-finance': () => {
-    ui.finTab = 'metas';
-    ui.finPlanTab = 'objetivos';
-    nav('financas');
+    nav('financas?tela=objetivos');
   },
   'annual-goal-delete': (el) => {
     const plan = S.settings.prefs.annualPlans?.[ui.annualYear];
@@ -604,7 +602,6 @@ export const PLANNING_ACTIONS = {
     });
   },
   'weekly-open-finances': () => {
-    ui.finTab = 'resumo';
     nav('financas');
   },
   'weekly-open-habits': () => nav('habitos'),

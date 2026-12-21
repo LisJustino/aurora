@@ -18,6 +18,8 @@ import {
 } from '../utils/motion.js';
 import { MAX_CYCLE_PERIOD_DAYS } from '../features/cycle/period.js';
 import { HOME_AREA_COLORS } from '../features/home/personalization.js';
+import { financePage } from '../features/finance/pages.js';
+import { areaPageOf, openAreaPage } from '../features/area-pages.js';
 import { habitIsSkipped } from '../features/habits/model.js';
 import { appIconOk, darkAccentFor, normalizeThemeId, paletteColors } from '../features/appearance/palettes.js';
 import { renderTaskRow } from '../features/planning/task-row.js';
@@ -262,6 +264,7 @@ export function render() {
     history.replaceState(history.state, '', routePathFor('inicio'));
   }
   const routeChanged = renderedRoute !== null && renderedRoute !== ui.route;
+  syncAreaPageAddress();
   const reducedMotion = prefersReducedMotion(settingsView().look.reduceMotion);
   if (routeChanged && !reducedMotion && typeof document.startViewTransition === 'function') {
     // A barra de baixo fica sólida e parada só durante a troca (ver is-route-changing em screens.css).
@@ -274,6 +277,26 @@ export function render() {
     return;
   }
   renderApp(routeChanged, false);
+}
+
+// Planejar e Cuidados: muita ação muda de página só pelo estado (busca, atalhos, "ver no calendário").
+// Aqui o endereço acompanha, para o Voltar do celular levar à página anterior.
+let readingRoute = false;
+function syncAreaPageAddress() {
+  const page = areaPageOf(ui.route, ui);
+  if (!page || ui.dlg || !ui.booted) return;
+  const here = routeFromLocation(location, new Set(Object.keys(ROUTES)));
+  if (here.route !== ui.route) return;
+  const params = new URLSearchParams(location.search);
+  if ((params.get('tela') || areaPageOf(ui.route, {}).id) === page.id) return;
+  params.set('tela', page.id);
+  ['revisao', 'aba'].forEach((key) => params.delete(key));
+  const destination = `${location.pathname}?${params}`;
+  if (readingRoute) history.replaceState(history.state, '', destination);
+  else pushRouteEntry(destination);
+  const next = routeFromLocation(location, new Set(Object.keys(ROUTES)));
+  activeRouteLocationKey = `${next.route}?${next.query}`;
+  if (!readingRoute) requestAnimationFrame(() => window.scrollTo(0, 0));
 }
 
 function maybeShowFeedbackPrompt() {
@@ -512,6 +535,10 @@ export function nav(route) {
   const preservedParams = new URLSearchParams(location.search);
   ['section', 'weight', 'etapa', 'revisao', 'tela'].forEach((key) => preservedParams.delete(key));
   new URLSearchParams(destinationUrl.search).forEach((value, key) => preservedParams.set(key, value));
+  // Quem navega para Planejar ou Cuidados sem dizer a página abre a que está no estado.
+  const statePage = areaPageOf(nextRoute, ui);
+  if (statePage && !['tela', 'revisao', 'aba'].some((key) => preservedParams.has(key)))
+    preservedParams.set('tela', statePage.id);
   destinationUrl.search = preservedParams.toString();
   const destination = `${destinationUrl.pathname}${destinationUrl.search}${destinationUrl.hash}`;
   const currentPath = `${location.pathname}${location.search}`;
@@ -578,10 +605,12 @@ function loadFinanceModules() {
           setRenderFinanceView(view.renderFinanceView);
           setFinancePanelViews({
             contas: accounts.finContasCartoes,
-            planejamento: planning.finPlanejamento,
-            relatorios: reports.finRel,
-            previsao: reports.finCashflowForecast,
             cartoes: accounts.finCartoes,
+            orcamento: planning.finOrcamento,
+            limites: planning.finLimites,
+            objetivos: planning.finObjetivos,
+            fixos: planning.finFixos,
+            relatorios: reports.finRel,
             das: reports.finMeiCard ? () => reports.finMeiCard(Number(today().slice(0, 4))) : null,
           });
         })
@@ -837,6 +866,17 @@ export function onRoute() {
   // Finanças sempre abre no mês atual: a escolha das setas vale só dentro da visita; ao sair e
   // voltar, o Resumo recomeça no mês corrente (não fica preso num mês tocado antes por engano).
   if (routeChanged && ui.route === 'financas') ui.finMonth = '';
+  // A página de Finanças vem do endereço: assim o Voltar do celular sai do Extrato para o Resumo.
+  const previousPage = ui.finTab;
+  if (ui.route === 'financas') ui.finTab = financePage(new URLSearchParams(query).get('tela'));
+  const previousAreaPage = previousRoute === ui.route ? areaPageOf(ui.route, ui)?.id : '';
+  const requestedPage = new URLSearchParams(query).get('tela');
+  if (requestedPage) openAreaPage(ui.route, ui, requestedPage);
+  else if (wasBooted && !routeChanged && !/(^|&)(revisao|aba)=/.test(query)) openAreaPage(ui.route, ui, '');
+  const pageChanged =
+    wasBooted &&
+    !routeChanged &&
+    (ui.route === 'financas' ? previousPage !== ui.finTab : previousAreaPage !== areaPageOf(ui.route, ui)?.id);
   if (routeChanged) routeScrollPositions.set(previousRoute, previousScroll);
   const targetFocus = new URLSearchParams(query).has('weight') ? 'pk' : null;
   const requestedSettingsTab = settingsTabId(new URLSearchParams(query).get('section'));
@@ -844,6 +884,7 @@ export function onRoute() {
   if (ui.route === 'config') {
     ui.settingsTab = SETTINGS_SECTIONS.some(([id]) => id === requestedSettingsTab) ? requestedSettingsTab : '';
   }
+  readingRoute = true;
   try {
     render();
   } catch (error) {
@@ -861,6 +902,8 @@ export function onRoute() {
       return;
     }
     throw error;
+  } finally {
+    readingRoute = false;
   }
   try {
     sessionStorage.removeItem('aurora:route-fallback');
@@ -881,7 +924,7 @@ export function onRoute() {
       }
     });
   }
-  if (routeChanged) {
+  if (routeChanged || pageChanged) {
     requestAnimationFrame(() => {
       const heading = $('#app .main h1:not(.sr)');
       if (heading) {

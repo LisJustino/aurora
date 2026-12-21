@@ -1,18 +1,9 @@
 import { $ } from '../utils/dom.js';
 import { today } from '../utils/dates.js';
 import { ACTIONS } from './actions.js';
-import {
-  filteredTx,
-  accName,
-  isPaid,
-  FIN_ACCOUNT_TABS,
-  FIN_PLAN_TABS,
-  FIN_VIEWS,
-  FIN_REPORT_TABS,
-  isCredit,
-  shiftMonth,
-} from './finance-view.js';
-import { render } from './render.js';
+import { filteredTx, accName, isPaid, FIN_REPORT_TABS, isCredit, shiftMonth } from './finance-view.js';
+import { nav, render } from './render.js';
+import { financePage, financePagePath } from '../features/finance/pages.js';
 import { toast, downloadFile } from './samples-backup.js';
 import { ui, S } from './state.js';
 
@@ -67,49 +58,20 @@ async function finCsv(period = 'month') {
   toast(period === 'year' ? `Planilha de ${year} baixada.` : 'Planilha do mês baixada.', 'success');
 }
 
+// Abre uma página de Finanças pelo endereço; se já estiver nela, só redesenha com os filtros novos.
+function openFinancePage(value) {
+  const page = financePage(value);
+  if (ui.route === 'financas' && financePage(ui.finTab) === page) {
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  nav(financePagePath(page));
+}
+
 export function registerFinanceNavigationActions() {
   Object.assign(ACTIONS, {
     'finance-category-rule-focus': () => document.querySelector('.finance-category-rule-form [name="phrase"]')?.focus(),
-    'fin-tab': (el) => {
-      if (!FIN_VIEWS.has(el.dataset.t)) {
-        console.error('Aurora: seção de Finanças inválida.', el.dataset.t);
-        return;
-      }
-      ui.finTab = el.dataset.t;
-      if (ui.finTab === 'resumo') ui.finResumoTab = 'geral';
-      if (ui.finTab === 'metas') {
-        ui.finTab = 'resumo';
-        ui.finResumoTab = 'metas';
-        ui.finPlanTab = 'objetivos';
-      } else if (ui.finTab === 'gastos') ui.finPlanTab = 'limites';
-      render();
-      window.scrollTo(0, 0);
-      requestAnimationFrame(() => {
-        const selected = $(`.fin-section-option[data-t="${ui.finTab}"]`);
-        selected?.focus({ preventScroll: true });
-        selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      });
-    },
-    'fin-account-tab': (el) => {
-      if (!FIN_ACCOUNT_TABS.some(([key]) => key === el.dataset.t)) {
-        console.error('Aurora: subseção de contas inválida.', el.dataset.t);
-        return;
-      }
-      ui.finAccountTab = el.dataset.t;
-      render();
-      requestAnimationFrame(() => {
-        const selected = $(`.finance-account-option[data-t="${ui.finAccountTab}"]`);
-        selected?.focus({ preventScroll: true });
-      });
-    },
-    'fin-plan-tab': (el) => {
-      if (!FIN_PLAN_TABS.some(([key]) => key === el.dataset.t)) return;
-      ui.finPlanTab = el.dataset.t;
-      render();
-      requestAnimationFrame(() => {
-        $(`.finance-plan-option[data-t="${ui.finPlanTab}"]`)?.focus({ preventScroll: true });
-      });
-    },
     'fin-report-tab': (el) => {
       if (!FIN_REPORT_TABS.some(([key]) => key === el.dataset.t)) return;
       ui.finReportTab = el.dataset.t;
@@ -156,7 +118,6 @@ export function registerFinanceNavigationActions() {
     'acct-statement': (el) => {
       const id = el.dataset.id;
       if (!S.finance.accounts.some((account) => account.id === id)) return;
-      ui.finTab = 'extrato';
       ui.finViewMode = 'lista';
       ui.finFilter = 'todos';
       ui.finAcc = id;
@@ -164,8 +125,7 @@ export function registerFinanceNavigationActions() {
       ui.finQ = '';
       ui.finTag = '';
       ui.finFiltersOpen = true;
-      render();
-      window.scrollTo(0, 0);
+      openFinancePage('extrato');
     },
     'invoice-shift': (el) => {
       const id = el.dataset.id,
@@ -181,21 +141,8 @@ export function registerFinanceNavigationActions() {
     },
     'fin-resumo-tab': (el) => {
       const v = el.dataset.v;
-      if (!['geral', 'proximos', 'metas'].includes(v)) return;
+      if (!['geral', 'proximos'].includes(v)) return;
       ui.finResumoTab = v;
-      if (v === 'metas') ui.finPlanTab = 'objetivos';
-      render();
-    },
-    'fin-gastos-tab': (el) => {
-      const v = el.dataset.v;
-      if (!['lista', 'categorias'].includes(v)) return;
-      ui.finGastosTab = v;
-      render();
-    },
-    'fin-contas-tab': (el) => {
-      const v = el.dataset.v;
-      if (!['geral', 'das', 'parcelas'].includes(v)) return;
-      ui.finContasTab = v;
       render();
     },
     'fin-next-month-all': () => {
@@ -214,24 +161,7 @@ export function registerFinanceNavigationActions() {
     },
     'fin-go': (el) => {
       const target = el.dataset.t;
-      const accounts = target === 'contas' || target === 'cartoes';
-      // Alvos antigos passam a apontar para as abas novas; data-sub de plano/relatório não existe
-      // mais — quem aponta para Metas ou Gastos já usa o alvo novo direto.
-      const legacyTargets = {
-        cartoes: 'contas',
-        lancamentos: 'extrato',
-        planejamento: 'gastos',
-        relatorios: 'gastos',
-        orcamento: 'gastos',
-      };
-      ui.finTab = FIN_VIEWS.has(target) ? target : legacyTargets[target] || 'resumo';
-      if (ui.finTab === 'metas') {
-        ui.finTab = 'resumo';
-        ui.finResumoTab = 'metas';
-        ui.finPlanTab = 'objetivos';
-      } else if (ui.finTab === 'gastos') ui.finPlanTab = 'limites';
-      if (target === 'cartoes' || el.dataset.sub === 'cartoes') ui.finAccountTab = 'cartoes';
-      if (el.dataset.sub === 'contas') ui.finAccountTab = 'contas';
+      if (el.dataset.report) ui.finReportTab = el.dataset.report;
       if (el.hasAttribute('data-clear-fin-filters')) {
         ui.finQ = '';
         ui.finAcc = '';
@@ -239,17 +169,11 @@ export function registerFinanceNavigationActions() {
         ui.finTag = '';
       }
       if (el.dataset.f) ui.finFilter = el.dataset.f;
-      render();
-      window.scrollTo(0, 0);
-      requestAnimationFrame(() => {
-        if (accounts) {
-          const card = el.dataset.id && $(`.cc[data-card-id="${CSS.escape(el.dataset.id)}"]`);
-          return card?.scrollIntoView({ block: 'start' });
-        }
-        const selected = $(`.fin-section-option[data-t="${ui.finTab}"]`);
-        selected?.focus({ preventScroll: true });
-        selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      });
+      openFinancePage(target);
+      if (!el.dataset.id) return;
+      requestAnimationFrame(() =>
+        $(`.cc[data-card-id="${CSS.escape(el.dataset.id)}"]`)?.scrollIntoView({ block: 'start' }),
+      );
     },
     'fin-filter': (el) => {
       ui.finFilter = el.dataset.f;

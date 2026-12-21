@@ -198,12 +198,6 @@ export function registerGlobalEvents() {
   document.addEventListener('change', (e) => {
     const el = e.target,
       key = el.dataset && el.dataset.change;
-    // Seletor ao lado do título (view-picker.js): chama a mesma ação das abas que ele substitui.
-    if (el instanceof HTMLSelectElement && el.dataset.pick) {
-      const value = el.value;
-      ACTIONS[el.dataset.pick]?.({ dataset: { v: value, t: value, tab: value }, getAttribute: () => null });
-      return;
-    }
     if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches('[data-list-item-field]')) {
       saveListItemField(el);
       return;

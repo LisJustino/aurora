@@ -108,10 +108,6 @@ export function registerFinanceForms() {
       ui.finCat = el.value;
       render();
     },
-    'fin-analysis': (el) => {
-      ui.finPlanTab = el.value;
-      render();
-    },
     'fin-acc': (el) => {
       ui.finAcc = el.value;
       render();

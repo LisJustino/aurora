@@ -1,7 +1,7 @@
 import { h } from '../utils/dom.js';
 import { gate } from './shell.js';
 import { financePanelViews, financePrivacyNotice, renderFinanceView, S, ui } from './state.js';
-import { finSectionPicker, finInstallments } from './finance-view-parts.js';
+import { financeTabs } from './finance-view-parts.js';
 import { finResumo } from './finance-view-summary.js';
 import { finGastosPanel, finLanc } from './finance-view-transactions.js';
 
@@ -26,15 +26,7 @@ export {
   nextCardDueDate,
   scheduledInvoicePrincipal,
 } from './finance-view-base.js';
-export {
-  catChip,
-  finRow,
-  FIN_TABS,
-  FIN_VIEWS,
-  FIN_ACCOUNT_TABS,
-  FIN_PLAN_TABS,
-  FIN_REPORT_TABS,
-} from './finance-view-parts.js';
+export { catChip, finRow, FIN_REPORT_TABS } from './finance-view-parts.js';
 export { UPCOMING_WINDOW_DAYS, calendarAgenda, upcomingDueItems } from './finance-view-summary.js';
 export { filteredTx, txListHtml } from './finance-view-transactions.js';
 
@@ -86,54 +78,23 @@ export function viewFinancas() {
     ui,
     gate,
     financePrivacyNotice,
-    finSectionPicker,
+    financeTabs,
     panels: {
-      resumo: () => (ui.finTab === 'metas' || ui.finResumoTab === 'metas' ? finResumo() : scoped(finResumo)()),
-      contas: () => {
-        const panel = () => {
-          const hasDas = S.finance.accounts.some((account) => Array.isArray(account.mei));
-          const sub = ['geral', hasDas && 'das', 'parcelas'].includes(ui.finContasTab) ? ui.finContasTab : 'geral';
-          const seg = h`<div class="seg fin-subseg" role="group" aria-label="Dentro de Contas">${[
-            ['geral', 'Saldos'],
-            ['parcelas', 'Parcelas'],
-            ...(hasDas ? [['das', 'MEI']] : []),
-          ].map(
-            ([id, label]) =>
-              h`<button type="button" class="${id === sub ? 'is-active' : ''}" data-action="fin-contas-tab" data-v="${id}" aria-pressed="${String(id === sub)}">${label}</button>`,
-          )}</div>`;
-          const content =
-            sub === 'das'
-              ? financePanelViews?.das
-                ? financePanelViews.das()
-                : ''
-              : sub === 'parcelas'
-                ? finInstallments()
-                : h`<section class="finance-accounts-section" aria-label="Contas e cartões">${financePanelViews?.contas()}</section>`;
-          return { seg, content };
-        };
-        // As abas de Contas ficam sempre no mesmo lugar; o filtro PF/PJ vem logo abaixo e só some no MEI.
-        // O DAS e o cartão do MEI sempre olham a conta da empresa, sem filtro.
-        const unscoped = ui.finContasTab === 'das' && S.finance.accounts.some((a) => a.mei);
-        let seg = '';
-        const body = unscoped
-          ? () => {
-              const parts = panel();
-              seg = parts.seg;
-              return parts.content;
-            }
-          : scoped(() => {
-              const parts = panel();
-              seg = parts.seg;
-              return parts.content;
-            });
-        const rendered = body();
-        return h`${seg}${rendered}`;
-      },
-      // Gastos: total do mês, filtro por categoria e lista (sub-aba Categorias em barras).
+      resumo: scoped(finResumo),
       gastos: finGastosPanel,
-      // Metas (legado): o planejamento com objetivos; a entrada normal é Resumo › Metas.
-      metas: financePanelViews?.planejamento,
       extrato: scoped(finLanc),
+      contas: scoped(
+        () => h`<section class="finance-accounts-section"
+        aria-label="Contas e cartões">${financePanelViews?.contas()}</section>`,
+      ),
+      cartoes: scoped(() => financePanelViews.cartoes()),
+      orcamento: () => financePanelViews.orcamento(),
+      limites: () => financePanelViews.limites(),
+      objetivos: () => financePanelViews.objetivos(),
+      fixos: () => financePanelViews.fixos(),
+      relatorios: () => financePanelViews.relatorios(),
+      // O MEI olha sempre as contas da empresa, sem o filtro PF/PJ.
+      mei: () => financePanelViews.das?.() || financePanelViews.contas(),
     },
   });
 }

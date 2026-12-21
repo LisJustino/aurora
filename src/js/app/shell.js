@@ -173,8 +173,7 @@ export function shell(body) {
       return ['Nova tarefa', 'Adicionar: nova tarefa'];
     }
     if (ui.route === 'financas') {
-      if (ui.finTab === 'contas') return ['Nova conta', 'Adicionar: nova conta ou cartão'];
-      if (ui.finTab === 'metas') return ['Nova meta', 'Adicionar: nova meta'];
+      if (['contas', 'cartoes'].includes(ui.finTab)) return ['Nova conta', 'Adicionar: nova conta ou cartão'];
       return ['Novo lançamento', 'Adicionar: novo lançamento'];
     }
     if (ui.route === 'habitos') return ['Novo hábito', 'Adicionar: novo hábito'];

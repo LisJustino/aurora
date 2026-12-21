@@ -22,7 +22,7 @@ import {
 } from './finance-view-base.js';
 import { finRow } from './finance-view-parts.js';
 import { finMonthRange, thisFinMonth } from './finance-period.js';
-import { finMonthOverview } from './finance-view-summary.js';
+import { finCategoriesCard } from './finance-view-summary.js';
 
 // Finanças: aba Lançamentos
 const FIN_FILTERS = [
@@ -245,7 +245,7 @@ function finCalendarHtml() {
               (
                 due,
               ) => h`<div class="notice fin-cal-due-row">${icon('card', 16)}<span class="grow">Vencimento da fatura <b>${due.name}</b> · ${money(due.cents)}</span><button
-                type="button" class="btn sm" data-action="fin-go" data-t="contas" data-sub="cartoes">Ver cartão</button></div>`,
+                type="button" class="btn sm" data-action="fin-go" data-t="cartoes">Ver cartão</button></div>`,
             )}</div>`
           : ''
       }
@@ -254,17 +254,9 @@ function finCalendarHtml() {
   </div>`;
 }
 // Gastos (protótipo): total do mês com comparação, filtro por categoria e a lista.
-// A sub-aba Categorias mostra o mesmo mês em barras (finMonthOverview).
+// A sub-aba Categorias mostra o mesmo mês em barras (finCategoriesCard).
 export function finGastosPanel() {
   const ym = ui.finMonth || thisFinMonth();
-  const sub = ui.finGastosTab === 'categorias' ? 'categorias' : 'lista';
-  const seg = h`<div class="seg fin-subseg" role="group" aria-label="Dentro de Gastos">${[
-    ['lista', 'Lista'],
-    ['categorias', 'Categorias'],
-  ].map(
-    ([id, label]) =>
-      h`<button type="button" class="${id === sub ? 'is-active' : ''}" data-action="fin-gastos-tab" data-v="${id}" aria-pressed="${String(id === sub)}">${label}</button>`,
-  )}</div>`;
   const stats = monthStats(ym);
   const range = finMonthRange(ym);
   const spentUntilDays = (month, days) => {
@@ -302,10 +294,9 @@ export function finGastosPanel() {
         (name) => h`<option value="${name}" ${ui.finCat === name ? raw('selected') : ''}>${name}</option>`,
       )}</select></label>
   </section>`;
-  if (sub === 'categorias') return h`${seg}${header}${finMonthOverview(ym)}`;
-  return h`${seg}${header}
-    <div class="screen-sec"><h2>Extrato do mês</h2></div>
-    <section class="card fin-gastos-list" aria-label="Extrato do mês">${txListHtml()}</section>`;
+  return h`${header}${finCategoriesCard(ym)}
+    <div class="screen-sec"><h2>Lançamentos</h2></div>
+    <section class="card fin-gastos-list" aria-label="Lançamentos do mês">${txListHtml()}</section>`;
 }
 
 export function finLanc() {

@@ -1,0 +1,395 @@
+// O básico que não pode quebrar: entrar, abrir o "+", concluir tarefa, lançar gasto, marcar hábito,
+// registrar o ciclo e nada encostado no topo. Cliques de verdade, então um botão coberto também falha.
+// Uso: npm run test:tela                 (sobe o Vite sozinho)
+//      npm run test:tela -- gasto ciclo  (só os casos cujo nome contém esses trechos)
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const AUTH_URL = 'https://cltymialatksylhzsitz.supabase.co';
+const PARALLEL = 3;
+const CASE_LIMIT = 40000;
+const PHONE = { width: 390, height: 844 };
+const NARROW = { width: 320, height: 640 };
+const SMALL_PHONE = { width: 375, height: 667 };
+const DESKTOP = { width: 1366, height: 800 };
+const AREAS = ['inicio', 'planejar', 'financas', 'habitos'];
+
+let BASE;
+// O aceite dos termos vem do próprio app: quando a versão deles mudar, este teste acompanha.
+const loadConsent = () => import(pathToFileURL(path.join(ROOT, 'src/js/services/account-consent.js')).href);
+const cases = [];
+const add = (name, viewport, run) => cases.push({ name, viewport, run });
+
+async function openPreview(page, route = 'inicio') {
+  await page.goto(`${BASE}/?preview#${route}`);
+  await page.locator(`.main[data-route="${route}"]`).waitFor();
+}
+const goTo = async (page, route) => {
+  await page.locator(`.nav [data-route="${route}"]`).click();
+  await page.locator(`.main[data-route="${route}"]`).waitFor();
+};
+async function capture(page, text) {
+  await page.locator('.capture-fab').click();
+  await page.locator('#capture-input').fill(text);
+  await page.locator('.capture-submit').click();
+  // A janela continua aberta e com o campo vazio, para anotar várias coisas seguidas.
+  await page.locator('.capture-submit:disabled').waitFor();
+  assert.equal(await page.locator('#capture-input').inputValue(), '');
+  await page.keyboard.press('Escape');
+  await page.locator('#dlg').waitFor({ state: 'detached' });
+}
+const spentCents = (page) =>
+  page.locator('.main [data-action="fin-go"] .money').first().getAttribute('data-cents').then(Number);
+
+for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) {
+  add(`"+" abre em todas as áreas (${device})`, viewport, async (page) => {
+    await openPreview(page);
+    for (const route of AREAS) {
+      await goTo(page, route);
+      await page.locator('.capture-fab').click();
+      // No computador o "+" pode abrir direto o formulário da área; o que não pode é não abrir nada.
+      await page.locator('#dlg').waitFor({ timeout: 5000 });
+      assert.ok(await page.locator('#dlg button:visible').count(), `janela vazia em ${route}`);
+      await page.keyboard.press('Escape');
+      await page.locator('#dlg').waitFor({ state: 'detached' });
+    }
+  });
+}
+
+add('concluir tarefa e desfazer', PHONE, async (page) => {
+  await openPreview(page);
+  const check = (label) => page.getByRole('checkbox', { name: `${label}: Revisar orçamento mensal` });
+  await check('Concluir').click();
+  await check('Concluir').waitFor({ state: 'detached' });
+  await page.locator('[data-action="undo"]').click();
+  await check('Concluir').waitFor();
+});
+
+add('criar tarefa pelo "+"', PHONE, async (page) => {
+  await openPreview(page);
+  await capture(page, 'comprar pilhas hoje');
+  await page.locator('.main').getByText(/comprar pilhas/i).first().waitFor();
+});
+
+add('lançar gasto pelo "+"', PHONE, async (page) => {
+  await openPreview(page, 'financas');
+  const before = await spentCents(page);
+  await goTo(page, 'inicio');
+  await capture(page, 'gastei 35 no mercado');
+  await goTo(page, 'financas');
+  assert.equal((await spentCents(page)) - before, 3500, 'o gasto do mês deve subir R$ 35,00');
+});
+
+for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) {
+  add(`abas e páginas de Finanças abrem e voltam (${device})`, viewport, async (page) => {
+    await openPreview(page, 'financas');
+    const title = (name) => page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
+    const check = async (name) => {
+      assert.ok((await page.locator('.area-page').innerText()).length > 40, `${name} abriu vazia`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} rola para o lado`);
+    };
+    const tab = (id) => page.locator(`.area-tab[data-area-tab="${id}"]`);
+    const current = (id) => page.locator(`.area-tab[data-area-tab="${id}"][aria-current="page"]`).waitFor();
+    const top = async () => Math.round((await page.locator('.area-tabs').boundingBox()).y);
+    assert.equal(await page.locator('.area-tab').count(), 4);
+    const firstTop = await top();
+    for (const id of ['extrato', 'contas', 'orcamento', 'resumo']) {
+      await tab(id).click();
+      await current(id);
+      await check(id);
+      assert.ok(Math.abs((await top()) - firstTop) <= 1, `a fileira de abas muda de lugar em ${id}`);
+    }
+    // Cada detalhe abre pela aba de origem; metade volta pelo botão da tela, metade pelo Voltar do aparelho.
+    const details = [
+      ['resumo', '[href*="tela=relatorios"]', 'Relatórios e previsão'],
+      ['resumo', '[data-action="fin-go"][data-t="gastos"]', 'Gastos do mês'],
+      ['contas', '[data-action="fin-go"][data-t="cartoes"]', 'Cartões'],
+      ['orcamento', '[href*="tela=limites"]', 'Orçamento e limites'],
+      ['orcamento', '[href*="tela=fixos"]', 'Fixos e parcelas'],
+      ['orcamento', '[href*="tela=objetivos"]', 'Objetivos'],
+    ];
+    for (const [index, [from, link, name]] of details.entries()) {
+      await tab(from).click();
+      await current(from);
+      await page.locator(`.area-page ${link}`).first().click();
+      await title(name);
+      await check(name);
+      if (index % 2) await page.goBack();
+      else await page.locator('.area-back').click();
+      await current(from);
+    }
+    await tab('resumo').click();
+    await page.getByRole('button', { name: 'Definir orçamento' }).click();
+    await title('Orçamento e limites');
+  });
+}
+
+// Planejar e Cuidados: mesma fileira de abas no mesmo lugar, e cada link do fim da aba abre e volta.
+for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) {
+  for (const [route, label, tabs] of [
+    ['planejar', 'Planejar', ['semana', 'mes', 'listas', 'ano']],
+    ['habitos', 'Cuidados', ['habitos', 'diario', 'ciclo']],
+  ]) {
+    add(`abas e páginas de ${label} abrem e voltam (${device})`, viewport, async (page) => {
+      await openPreview(page, route);
+      const current = (id) => page.locator(`.area-tab[data-area-tab="${id}"][aria-current="page"]`).waitFor();
+      const fits = async (name) =>
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name} rola para o lado`);
+      const top = async () => Math.round((await page.locator('.area-tabs').boundingBox()).y);
+      assert.deepEqual(await page.locator('.area-tab').evaluateAll((items) => items.map((item) => item.dataset.areaTab)), tabs);
+      const firstTop = await top();
+      for (const id of tabs) {
+        await page.locator(`.area-tab[data-area-tab="${id}"]`).click();
+        await current(id);
+        await fits(id);
+        assert.ok(Math.abs((await top()) - firstTop) <= 1, `a fileira de abas muda de lugar em ${id}`);
+        const links = await page.locator('.area-links a').evaluateAll((items) => items.map((item) => item.getAttribute('href')));
+        for (const [index, href] of links.entries()) {
+          await page.locator(`.area-links a[href="${href}"]`).click();
+          await page.locator('.area-back').waitFor();
+          assert.ok(page.url().includes(href.split('?')[1]), `${href} não ficou no endereço`);
+          await fits(href);
+          if (index % 2) await page.goBack();
+          else await page.locator('.area-back').click();
+          await current(id);
+        }
+      }
+      // O Voltar do aparelho desfaz a troca de aba.
+      await page.locator(`.area-tab[data-area-tab="${tabs[0]}"]`).click();
+      await current(tabs[0]);
+      await page.goBack();
+      await current(tabs.at(-1));
+    });
+  }
+}
+
+add('marcar hábito em Hoje e ver em Cuidados', PHONE, async (page) => {
+  await openPreview(page);
+  const habit = page.getByRole('checkbox', { name: 'Marcar: Dormir antes das 23h' });
+  const id = await habit.getAttribute('data-id');
+  await habit.click();
+  await habit.waitFor({ state: 'detached' });
+  await goTo(page, 'habitos');
+  await page.locator(`.habit-row.is-done[data-habit-id="${id}"]`).waitFor();
+});
+
+add('registrar sintoma no ciclo', PHONE, async (page) => {
+  await openPreview(page, 'habitos');
+  await page.locator('.area-tab[data-area-tab="ciclo"]').click();
+  await page.locator('.area-tab[data-area-tab="ciclo"][aria-current="page"]').waitFor();
+  const cramp = page.locator('.main [data-action="cyc-quick"][data-c="pain"][data-v="cramp"]').first();
+  const before = await cramp.getAttribute('aria-pressed');
+  const after = String(before !== 'true');
+  await cramp.click();
+  await page.locator(`.main [data-action="cyc-quick"][data-c="pain"][data-v="cramp"][aria-pressed="${after}"]`).first().waitFor();
+  // Sai e volta: a marca precisa ter ficado guardada, não só pintada.
+  await goTo(page, 'inicio');
+  await page.locator('.nav [data-route="habitos"]').click();
+  await page.locator('.area-tab[data-area-tab="ciclo"]').click();
+  assert.equal(await cramp.getAttribute('aria-pressed'), after);
+});
+
+for (const [device, viewport] of [['celular estreito', NARROW], ['celular pequeno', SMALL_PHONE], ['celular', PHONE], ['computador', DESKTOP]]) {
+  add(`topo sem nada encostado (${device})`, viewport, async (page) => {
+    await openPreview(page);
+    for (const route of AREAS) {
+      await goTo(page, route);
+      for (const scrolled of [false, true]) {
+        const problems = await page.evaluate(measureHeader, scrolled);
+        assert.deepEqual(problems, [], `${route}${scrolled ? ' rolado' : ''}: ${problems.join('; ')}`);
+      }
+    }
+  });
+}
+
+// Roda dentro da página: compara a caixa de cada item visível do topo, usando o texto real, não o bloco.
+async function measureHeader(scrolled) {
+  const main = document.querySelector('.main');
+  main.style.minHeight = '2400px';
+  scrollTo(0, scrolled ? 400 : 0);
+  const root = document.documentElement;
+  const deadline = Date.now() + 3000;
+  while ((root.dataset.scrolled === 'true') !== scrolled && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  // Espera as animações do topo pararem antes de medir.
+  await Promise.race([
+    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))),
+    new Promise((resolve) => setTimeout(resolve, 1500)),
+  ]);
+  const visible = (element) => {
+    for (let node = element; node && node !== document.body; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.clipPath === 'inset(50%)') return false;
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) < 0.05) return false;
+    }
+    return element.getClientRects().length > 0;
+  };
+  const pieces = [
+    ['símbolo', '.topbar .brand svg'],
+    ['nome da tela', '.content-head-title'],
+    ['marca', '.topbar .brand .wordmark'],
+    ['novidades', '.header-news'],
+    ['busca', '.header-search'],
+    ['tema', '.header-theme'],
+    ['aparência', '.look-menu-trigger'],
+    ['conta', '.header-account-trigger'],
+  ];
+  const boxes = [];
+  for (const [name, selector] of pieces) {
+    const element = [...document.querySelectorAll(selector)].find(visible);
+    if (!element) continue;
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const box = name === 'nome da tela' || name === 'marca' ? range.getBoundingClientRect() : element.getBoundingClientRect();
+    if (box.width) boxes.push({ name, left: box.left, right: box.right, top: box.top, bottom: box.bottom });
+  }
+  const problems = [];
+  if (!boxes.some(({ name, left, right }) => name === 'símbolo' && right - left >= 16)) problems.push('o sol da marca sumiu ou encolheu');
+  if (!boxes.some(({ name }) => name === 'busca')) problems.push('a busca sumiu');
+  if (root.scrollWidth > innerWidth) problems.push(`a tela rola ${root.scrollWidth - innerWidth} px para o lado`);
+  boxes.forEach((a, index) => {
+    if (a.left < 0 || a.right > innerWidth) problems.push(`${a.name} sai da tela`);
+    for (const b of boxes.slice(index + 1)) {
+      const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (x > 1 && y > 1) problems.push(`${a.name} sobre ${b.name} (${Math.round(x)} px)`);
+    }
+  });
+  return problems;
+}
+
+add('entrar na conta', PHONE, async (page, { allowError }) => {
+  const now = new Date().toISOString();
+  const { createLegalConsentMetadata } = await loadConsent();
+  const user = {
+    id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated',
+    email: 'pessoa@example.com', email_confirmed_at: now, created_at: now, updated_at: now,
+    app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: { name: 'Pessoa', ...createLegalConsentMetadata() }, identities: [],
+  };
+  const tables = {
+    user_settings: [{ enabled_areas: { habits: true }, preferences: { onboardingComplete: true, introSeen: true } }],
+    tasks: [{
+      id: '00000000-0000-4000-8000-000000000201', title: 'Tarefa da conta', is_completed: false,
+      due_date: new Date().toLocaleDateString('en-CA'), priority: 'normal', sort_order: 1, focus_seconds: 0,
+    }],
+  };
+  const TABLES = ['profiles', 'user_settings', 'task_lists', 'tags', 'tasks', 'subtasks', 'task_tag_assignments',
+    'weekly_reflections', 'daily_checkins', 'habits', 'habit_logs', 'water_logs', 'gym_templates',
+    'gym_template_exercises', 'gym_logs', 'finance_accounts', 'finance_recurrences', 'finance_transactions',
+    'finance_budgets', 'finance_goals', 'cycle_periods', 'cycle_days', 'weight_logs', 'trash_records'];
+  await page.route(`${AUTH_URL}/**`, (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    const reply = (status, body) => route.fulfill({
+      status,
+      contentType: 'application/json',
+      headers: {
+        'access-control-allow-origin': BASE,
+        'access-control-allow-headers': request.headers()['access-control-request-headers'] || '*',
+        'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
+      },
+      body: JSON.stringify(body),
+    });
+    if (request.method() === 'OPTIONS') return reply(200, {});
+    if (pathname === '/auth/v1/token') {
+      if (request.postDataJSON().password !== 'senha-de-teste') {
+        return reply(400, { code: 'invalid_credentials', msg: 'Invalid login credentials' });
+      }
+      return reply(200, {
+        access_token: 'e2e-access-token', refresh_token: 'e2e-refresh-token', token_type: 'bearer',
+        expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user,
+      });
+    }
+    if (pathname === '/auth/v1/user') return reply(200, user);
+    if (pathname === '/rest/v1/rpc/load_relational_account') {
+      return reply(200, Object.fromEntries(TABLES.map((table) => [table, tables[table] || []])));
+    }
+    if (pathname === '/rest/v1/rpc/apply_relational_changes') {
+      return reply(200, request.postDataJSON().p_changes.map(({ table, rows }) => ({
+        table, rows: rows.map((row) => ({ ...row, updated_at: now })),
+      })));
+    }
+    if (pathname === '/functions/v1/google-calendar') return reply(200, { connections: [], events: [] });
+    if (request.method() === 'GET') return reply(200, tables[pathname.split('/').pop()] || []);
+    return reply(200, { ok: true });
+  });
+  allowError(/status of 400/);
+  await page.goto(`${BASE}/entrar`);
+  await page.locator('#account-email').fill(user.email);
+  await page.locator('#account-password').fill('senha-errada');
+  await page.locator('.account-form button[type="submit"]').click();
+  await page.locator('.account-form').getByText(/senha|incorret/i).last().waitFor();
+  assert.equal(await page.locator('.app').count(), 0, 'senha errada não entra');
+  await page.locator('#account-password').fill('senha-de-teste');
+  await page.locator('.account-form button[type="submit"]').click();
+  await page.locator('.main[data-route="inicio"]').getByText('Tarefa da conta').first().waitFor();
+});
+
+async function runCase(browser, { name, viewport, run }) {
+  const started = Date.now();
+  const context = await browser.newContext({ viewport, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  const allowed = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  let failure = null;
+  let timer;
+  try {
+    await Promise.race([
+      run(page, { allowError: (pattern) => allowed.push(pattern) }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`passou de ${CASE_LIMIT / 1000} s`)), CASE_LIMIT);
+      }),
+    ]);
+  } catch (error) {
+    failure = error.message.replace(/\x1b\[\d+m/g, '').split('\n').slice(0, 6).map((line) => line.slice(0, 200)).join('\n');
+  }
+  clearTimeout(timer);
+  const unexpected = errors.filter((text) => !allowed.some((pattern) => pattern.test(text)));
+  if (unexpected.length) failure = `${failure ? `${failure}\n` : ''}erro na página: ${unexpected.slice(0, 3).join(' | ')}`;
+  await context.close();
+  console.log(`${failure ? 'FALHOU' : 'ok    '}  ${name}  ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  if (failure) console.log(failure.replace(/^/gm, '        '));
+  return !failure;
+}
+
+(async () => {
+  const filters = process.argv.slice(2).map((text) => text.toLowerCase());
+  const queue = cases.filter(({ name }) => !filters.length || filters.some((part) => name.toLowerCase().includes(part)));
+  if (!queue.length) throw new Error('Nenhum teste com esse nome.');
+  const total = queue.length;
+  // Configuração de mentira: o teste de entrar responde no lugar do Supabase e nada sai do computador.
+  process.env.VITE_SUPABASE_LOCAL_URL = AUTH_URL;
+  process.env.VITE_SUPABASE_LOCAL_ANON_KEY = 'aurora-e2e-public-key';
+  const { createServer } = await import('vite');
+  const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', port: 0, open: false }, logLevel: 'error' });
+  let browser;
+  let passed = 0;
+  try {
+    await server.listen();
+    BASE = `http://127.0.0.1:${server.httpServer.address().port}`;
+    browser = await chromium.launch();
+    // A primeira carga compila o app; sem ela, os casos em paralelo disputam essa espera.
+    const warm = await browser.newPage();
+    await warm.goto(`${BASE}/?preview#inicio`);
+    await warm.locator('.main').waitFor({ timeout: 45000 });
+    await warm.close();
+    await Promise.all(Array.from({ length: PARALLEL }, async () => {
+      while (queue.length) if (await runCase(browser, queue.shift())) passed += 1;
+    }));
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+  console.log(`\n${passed} de ${total} passaram.`);
+  process.exit(passed === total ? 0 : 1);
+})().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});

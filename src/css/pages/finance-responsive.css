@@ -733,7 +733,7 @@
 }
 
 /* Extrato: a data rola junto com os lançamentos; presa no topo, ela cortava as linhas. */
-.main[data-route="financas"] .finance-results-groups .gh { position: static; }
+.main[data-route="financas"] .finance-results-groups .gh { position: static; background: none; }
 
 /* Metas: quatro abas cabem no celular; o "Ver" de Análises não ocupa a linha toda. */
 .main[data-route="financas"] .finance-plan-tabs { gap: var(--space-3); }

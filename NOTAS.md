@@ -30,7 +30,7 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 ## Onde mexer
 
 - App logado: `src/js/app/` (módulos por área: finance-view-*, forms-*, dialogs-*, settings-*).
-- Estilos: `src/css/`. Testes: `tests/` (`npm test`; testes de tela com `npm run test:e2e`, só quando a mudança for visual).
+- Estilos: `src/css/`. Testes: `tests/` (`npm test`; testes de tela essenciais com `npm run test:tela`, cerca de 1 min, sozinho e antes de subir mudança de tela; a coleção antiga, `npm run test:e2e`, tem vários testes com seletores velhos).
 
 ## Estado atual
 
@@ -78,6 +78,8 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 - 21/12/2026: o "+" lê a frase com um leitor só (`readCapture`, em app/capture-read.js), usado na prévia e no salvamento. Entende duas coisas na mesma frase, parcelas, valor por extenso, vários dias da semana e sintomas do Ciclo (só com o Ciclo ligado e autorizado). Na dúvida, não separa. O lint barra nomes soltos do navegador, como `focus`. Falta ela conferir no iPhone.
 
 - 21/12/2026: a moldura do app (menu lateral, topo, barra de baixo e "+") mora só em `components/shell.css`; as regras antigas saíram de screens, glass, base-neutral e navigation-responsive. No celular o topo mostra o sol e "aurora"; ao rolar, o nome da tela entra no lugar. Falta ela conferir no iPhone, claro e escuro, e a barra com o teclado aberto.
+
+- 21/12/2026 (sem commit ainda): Finanças com uma fileira só de quatro abas: Resumo, Extrato, Contas e Orçamento (`utils/area-tabs.js`, `components/area-tabs.css`). O que é detalhe (relatórios, gastos, cartões, limites, fixos, objetivos) abre em página própria com o voltar no alto e endereço (`/financas?tela=limites`; nomes em `features/finance/pages.js`). Regra: nunca uma segunda fileira de abas nem seletor ao lado do título. A lista no formato de Ajustes foi testada e ela não gostou. Planejar (Semana, Mês, Listas, Ano) e Cuidados (Hábitos, Diário, Ciclo) seguem o mesmo formato, com as páginas em `features/area-pages.js` e os links de detalhe num cartão no fim da aba; o endereço acompanha o estado (`syncAreaPageAddress` em app/render.js). O seletor ao lado do título (`view-picker`) deixou de existir. Sobraram estilos das abas antigas de Finanças para limpar.
 
 ## Como conferir visual sem login
 
@@ -226,3 +228,5 @@ Arquivos: `src/css/design-system/tokens.css` (tokens e temas), `color.css` (cor 
 - 21/12/2026 (no commit do dia): hábito novo ganhou o campo "Começa em (opcional)" em Mais opções. Antes da data o hábito não aparece nem conta falta; vazio começa hoje. Também dá para mudar a data de um hábito que ainda não começou. Usa o `createdAt` (que já filtrava o início), sem campo novo no modelo. Não consegui ver no navegador (sem bundler aqui): falta ela conferir no iPhone.
 - 21/12/2026 (no commit do dia): campo Hora de Consultas (Cuidados) passava do cartão no iPhone. Data e hora sem o desenho do sistema em `fields.css`. Conferir no iPhone, junto com a "Data do lançamento".
 - 21/12/2026 (no commit do dia, sem push): Listas no celular. O campo de quantidade herdava o estilo global de input (caixa grande vazia, cobria o nome); agora é discreto e some quando vazio e o item não está em edição. Nome da lista em linha própria até 480 px e texto do campo de adicionar mais curto. Visto só no Chrome emulando iPhone 14; falta ela conferir.
+
+- 21/12/2026 (sem commit ainda): abaixo de 390 px o topo mostra só o sol; com a palavra "aurora" junto, o sol encolhia em 375 px. O teste de tela agora confere esse tamanho.
