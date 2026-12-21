@@ -101,35 +101,6 @@
 
 /* Celular: o "+" mora dentro da barra de baixo, à direita, num espaço só dele.
    Assim ele nunca fica por cima de um card, de um campo ou do botão de salvar. */
-@media (width < 900px) {
-  :root .app > .topbar > .nav {
-    padding-right: calc(68px + env(safe-area-inset-right, 0px));
-  }
-  :root .app .capture-fab,
-  :root[data-route] .app .capture-fab {
-    display: inline-flex;
-    top: auto;
-    left: auto;
-    right: calc(12px + env(safe-area-inset-right, 0px));
-    bottom: var(
-      --fab-nav-bottom,
-      calc(
-        14px + env(safe-area-inset-bottom, 0px) +
-          (var(--nav-h) - 14px - 6px - 48px) / 2
-      )
-    );
-    z-index: calc(var(--z-fab, 30) + 10);
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    gap: 0;
-    border-radius: 50%;
-    box-shadow: none;
-  }
-  :root .app .capture-fab .capture-fab-label {
-    display: none;
-  }
-}
 
 /* Botões de ação não quebram em duas linhas. */
 .app .main :is(.pill-btn, .btn) {
@@ -181,19 +152,6 @@
 }
 .app .main .home-sun-card .day-arc-track {
   stroke: color-mix(in srgb, var(--brand-rays) 55%, var(--surface));
-}
-@media (width < 900px) {
-  :root .app > .topbar > .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  :root .app > .topbar > .brand .wordmark {
-    display: inline;
-    color: var(--ink);
-    font: 750 21px/1 var(--font-sans);
-    letter-spacing: -0.04em;
-  }
 }
 
 /* Um fundo só: os cards têm a cor do fundo e se separam por uma linha fina, sem sombra. */
@@ -888,11 +846,6 @@
    outra cor de fundo. Fundo e cartões são uma cor só. */
 
 /* Topo: busca, avisos e "Aa" sem círculo branco com sombra. */
-:root .app > .topbar > .header-actions > .iconbtn {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
 
 /* Ajustes: uma lista só, com divisórias, em vez de seis cartões soltos. */
 :root .app .main[data-route="config"] nav.aj-menu {

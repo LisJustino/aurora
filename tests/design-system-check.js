@@ -54,6 +54,8 @@ const legacyWidths = {
   'pages/account-auth/states.css': [640],
   'pages/account-profile.css': [380],
   'pages/landing.css': [1440, 360, 640, 440, 899, 901],
+  // Topo do celular: abaixo de ~370 px a palavra "aurora" não cabe ao lado da busca, Novidades, tema e avatar.
+  'components/shell.css': [360],
 };
 const responsiveWidths = new Set();
 const unexpectedWidths = [];

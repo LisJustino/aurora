@@ -1608,5 +1608,26 @@
         "description": "Com o Ciclo ligado, \"cólica forte hoje\" vai direto para o registro do dia."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221a3",
+    "at": "2026-12-21T18:41:00-03:00",
+    "intro": "Menu e topo mais arrumados no celular e no computador.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Menu e topo novos",
+        "description": "A área em que você está ganhou um pequeno arco de sol. No computador, a busca fica à vista no topo e Ajustes tem lugar fixo no fim do menu."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Topo no celular",
+        "description": "O sol da logo não some mais e, ao rolar, aparece o nome da tela em que você está."
+      }
+    ]
   }
 ]

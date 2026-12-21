@@ -166,9 +166,12 @@ const systemThemeQuery =
   typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 let headerScrollFrame = 0;
 // Altura real do cabeçalho fixo (muda ao rolar); os títulos de dia das listas grudam logo abaixo dele.
+// No computador o .topbar é o menu lateral (altura da tela); o que fica no topo é a faixa .header-actions.
 function syncTopbarOffset() {
   const topbar = document.querySelector('.app > .topbar');
-  if (topbar) document.documentElement.style.setProperty('--topbar-stick', `${topbar.offsetHeight}px`);
+  if (!topbar) return;
+  const bar = window.innerWidth >= 900 ? topbar.querySelector(':scope > .header-actions') || topbar : topbar;
+  document.documentElement.style.setProperty('--topbar-stick', `${bar.offsetHeight}px`);
 }
 // O atributo no documento persiste quando o shell é renderizado novamente.
 function syncHeaderScrollState() {

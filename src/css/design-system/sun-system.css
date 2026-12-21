@@ -423,9 +423,6 @@
     max-width: 720px;
     margin-inline: auto;
   }
-  .content-head-title {
-    visibility: hidden;
-  }
 }
 .app .main[data-route="inicio"] .home-sun-card .home-hero-copy {
   align-self: stretch;

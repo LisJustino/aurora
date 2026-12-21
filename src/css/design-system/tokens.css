@@ -420,6 +420,17 @@
   --topbar-height: 68px;
   --header-blur: 16px;
   --nav-h: 72px;
+  /* Casca do app (components/shell.css): menu lateral e faixa do topo no computador, topo no celular. */
+  --rail-w: 248px;
+  --shell-head-h: 64px;
+  --shell-head-h-mobile: 60px;
+  --shell-gutter: 44px;
+  --shell-gutter-mobile: 20px;
+  --shell-nav-inset: 6px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   --gut-l: max(16px, env(safe-area-inset-left, 0px));
   --gut-r: max(16px, env(safe-area-inset-right, 0px));
   --duration-fast: 150ms;

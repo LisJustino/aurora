@@ -77,6 +77,8 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 
 - 21/12/2026: o "+" lê a frase com um leitor só (`readCapture`, em app/capture-read.js), usado na prévia e no salvamento. Entende duas coisas na mesma frase, parcelas, valor por extenso, vários dias da semana e sintomas do Ciclo (só com o Ciclo ligado e autorizado). Na dúvida, não separa. O lint barra nomes soltos do navegador, como `focus`. Falta ela conferir no iPhone.
 
+- 21/12/2026: a moldura do app (menu lateral, topo, barra de baixo e "+") mora só em `components/shell.css`; as regras antigas saíram de screens, glass, base-neutral e navigation-responsive. No celular o topo mostra o sol e "aurora"; ao rolar, o nome da tela entra no lugar. Falta ela conferir no iPhone, claro e escuro, e a barra com o teclado aberto.
+
 ## Como conferir visual sem login
 
 `npx vite` e abrir `/?preview#inicio` (dados de exemplo).

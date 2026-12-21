@@ -3059,19 +3059,6 @@ button.cycle-log-selected-pill {
   height: auto;
   min-height: 0;
 }
-
-@media (width >= 900px) {
-  :root .app > .content-head {
-    position: sticky;
-    top: 0;
-    z-index: var(--z-content-head);
-  }
-}
-@media (width >= 900px) {
-  :root .app > .topbar {
-    z-index: var(--z-topbar);
-  }
-}
 .main[data-route="ciclo"] .cycle-ahead {
   min-height: 0;
   height: auto;

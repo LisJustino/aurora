@@ -42,11 +42,14 @@
   height: 24px !important;
   font-size: var(--text-2xl) !important;
 }
-/* Cada área com sua cor no menu. */
-.app .nav-item[href$="inicio"] .bi { color: var(--sun-ui); }
-.app .nav-item[href$="planejar"] .bi { color: var(--area-plan); }
-.app .nav-item[href$="financas"] .bi { color: var(--area-finances); }
-.app .nav-item[href$="habitos"] .bi { color: var(--area-cycle); }
+/* Cada área com sua cor no menu. --nav-area também pinta o arco da área ativa (components/shell.css).
+   "Cuidados" pode abrir em Hábitos ou no Ciclo, conforme as áreas ligadas. */
+.app .nav-item { --nav-area: var(--muted); }
+.app .nav-item[href$="inicio"] { --nav-area: var(--sun-ui); }
+.app .nav-item[href$="planejar"] { --nav-area: var(--area-plan); }
+.app .nav-item[href$="financas"] { --nav-area: var(--area-finances); }
+.app .nav-item:is([href$="habitos"], [href$="ciclo"]) { --nav-area: var(--area-cycle); }
+.app .nav-item .bi { color: var(--nav-area); }
 /* Dinheiro: uma cor por categoria (--cat-*). Acima do limite a barra leva --bad em style inline. */
 .app .main .fin-cat-bars li:nth-child(5n + 1) .bar-fill { background: var(--cat-1); }
 .app .main .fin-cat-bars li:nth-child(5n + 2) .bar-fill { background: var(--cat-2); }

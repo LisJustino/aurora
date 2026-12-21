@@ -188,8 +188,12 @@ export function shell(body) {
     aria-label="${addContext[1]}" title="${addContext[0]}"><span
     class="capture-fab-ic" aria-hidden="true">${icon('plus', 16)}</span><span
     class="capture-fab-label">${addContext[0]}</span></button>`;
+  // A lupa fica no topo de todas as telas. No computador ela vira um campo com o atalho do teclado.
+  const searchKey = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘K' : 'Ctrl K';
   const headerSearch = h`<button type="button" class="iconbtn header-search" data-action="search-open"
-    aria-label="Buscar no Aurora" title="Buscar (Ctrl+K)">${icon('search', 20)}</button>`;
+    aria-label="Buscar no Aurora" title="Buscar (${searchKey})">${icon('search', 20)}<span
+    class="header-search-label" aria-hidden="true">Buscar no Aurora</span><kbd class="header-search-key"
+    aria-hidden="true">${searchKey}</kbd></button>`;
   const hasOverflow = overflowItems.length > 0;
   const overflowCurrent = overflowItems.some(({ id }) => isCurrent(id));
   const accountAppearance = normalizeProfileAppearance(S.settings.prefs.profileAppearance);
@@ -244,16 +248,18 @@ export function shell(body) {
     <div class="pull-refresh-indicator" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true"><span
       class="pull-refresh-icon" aria-hidden="true">${icon('refresh', 20)}</span><span
       class="pull-refresh-label"></span></div>
-    <header class="topbar">${brandLink}${captureButton}<nav class="nav" id="primary-navigation"
-      aria-label="Principal">${navItems}</nav>${profileMenuPanel}<div
-      class="header-actions">${headerSearch}${
+    <header class="topbar">${brandLink}${captureButton}<p class="rail-label" aria-hidden="true">Áreas</p><nav
+      class="nav" id="primary-navigation" aria-label="Principal">${navItems}</nav><a class="rail-link"
+      href="${routePathFor('config')}" data-route="config" ${ui.route === 'config' ? raw('aria-current="page"') : ''}>${icon('gear', 20)}<span>Ajustes</span></a>${profileMenuPanel}<div
+      class="header-actions"><span class="content-head-title" aria-hidden="true">${
+        ui.demo ? 'Demonstração' : ROUTE_TITLES[ui.route] || 'aurora'
+      }</span>${headerSearch}<span class="header-tools">${
         // Sem sino nem ponto vermelho (pareciam notificação, e o aurora não tem notificações): o atalho
         // "Novidades" só aparece quando há novidade não vista; fora isso, elas ficam em Ajustes.
         shouldShowReleaseNotes(S.settings)
           ? h`<button type="button" class="header-news" data-action="release-notes-open">Novidades</button>`
           : ''
-      }${lookMenuControl()}${headerProfileMenu}${headerAccountMenu}</div></header>
-    <div class="content-head"><span class="content-head-title">${ui.demo ? 'Demonstração' : ROUTE_TITLES[ui.route] || 'aurora'}</span></div>
+      }${lookMenuControl()}${headerProfileMenu}${headerAccountMenu}</span></div></header>
     <main class="main" id="main" data-route="${ui.route}" tabindex="-1">
       ${
         ui.demo

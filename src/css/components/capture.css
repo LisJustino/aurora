@@ -35,24 +35,11 @@
 .capture-fab-label { display: none; font-weight: 600; }
 /* No Início o "+" não flutua: ele já existe como pílula "Adicionar" no topo (parte C).
    A rota vem na raiz (render.js, data-route); nas outras telas o "+" continua como está. */
-:root[data-route="inicio"] .capture-fab { display: none; }
 /* Com uma janela aberta, o "+" sai da frente. */
 :root:has(#dlg[open]) .capture-fab { visibility: hidden; }
 /* No celular, enquanto um campo da tela está em uso, o "+" sai da frente do campo e do botão de salvar. */
 @media (width < 900px) {
   :root:has(.main :is(input, select, textarea):focus) .capture-fab { visibility: hidden; }
-}
-
-@media (width >= 900px) {
-  .capture-fab {
-    bottom: var(--space-6, 32px);
-    right: var(--space-6, 32px);
-    width: auto;
-    height: 52px;
-    padding: 0 var(--space-5, var(--space-5)) 0 var(--space-4, var(--space-4));
-    border-radius: var(--r-pill);
-  }
-  .capture-fab-label { display: inline; }
 }
 
 .capture-head { align-items: center; }
