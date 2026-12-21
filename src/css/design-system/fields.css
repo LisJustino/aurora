@@ -45,8 +45,9 @@ textarea {
 }
 :root[data-contrast="high"] :is(input, select, textarea) { border-color: var(--line-strong); }
 
-input[type="date"] { appearance: none; -webkit-appearance: none; line-height: 1.2; }
-input[type="date"]::-webkit-date-and-time-value { min-height: 1.2em; text-align: left; }
+/* O Safari dá a data e hora uma largura mínima própria, que estoura a coluna no iPhone. */
+input[type="date"], input[type="time"] { appearance: none; -webkit-appearance: none; max-width: 100%; line-height: 1.2; }
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { min-height: 1.2em; margin: 0; text-align: left; }
 select {
   appearance: none;
   -webkit-appearance: none;

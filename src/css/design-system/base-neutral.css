@@ -32,9 +32,14 @@
   box-shadow: none;
   padding-inline: 0;
 }
-.app .main .fin-stat + .fin-stat {
+.app .main .fin-stat:nth-child(even) {
   border-left: 1px solid var(--line);
   padding-left: var(--space-4);
+}
+.app .main .fin-stat:nth-child(n + 3) {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
 }
 
 /* Ícones de linha das listas: traço colorido, sem círculo cheio */
@@ -493,8 +498,8 @@
 }
 @media (hover: hover) {
   .app .main .voce-more-item:hover {
-  background: var(--surface-soft);
-}
+    background: var(--surface-soft);
+  }
 }
 .app .main .screen-head.voce-head {
   min-height: 0;
@@ -536,10 +541,7 @@
   ) {
   font-size: max(13px, 0.8125rem);
 }
-.app
-  .main
-  :is(.seg, .habit-subseg, .habit-main-seg, .voce-seg)
-  > button,
+.app .main :is(.seg, .habit-subseg, .habit-main-seg, .voce-seg) > button,
 .app .main .habit-tab,
 .app .main .btn.sm,
 .app .main .home-hero-btn,
@@ -746,9 +748,9 @@
 }
 @media (hover: hover) {
   .app .main .fin-month-nav > button:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  color: var(--ink);
-}
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
+  }
 }
 
 /* Celular: sem rodapé solto no meio da tela. Termos e Privacidade continuam em Ajustes. */
@@ -801,8 +803,8 @@
 }
 @media (hover: hover) {
   .app .main .hoje-example:hover {
-  border-color: var(--brand-sun);
-}
+    border-color: var(--brand-sun);
+  }
 }
 
 /* Abas internas (Metas, Contas e cartões): o mesmo sublinhado das outras abas, sem pílula marrom. */
@@ -909,10 +911,19 @@
   background: transparent;
   box-shadow: none;
 }
-:root .app .main[data-route="config"] nav.aj-menu > .settings-link + .settings-link {
+:root
+  .app
+  .main[data-route="config"]
+  nav.aj-menu
+  > .settings-link
+  + .settings-link {
   border-top: 1px solid var(--line);
 }
-:root .app .main[data-route="config"] nav.aj-menu > .settings-link[aria-current="page"] {
+:root
+  .app
+  .main[data-route="config"]
+  nav.aj-menu
+  > .settings-link[aria-current="page"] {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 :root .app .main[data-route="config"] nav.aj-menu .settings-link-icon .ic {

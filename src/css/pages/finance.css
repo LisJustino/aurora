@@ -2055,6 +2055,7 @@
 /* Separação clara entre lançamentos pendentes (topo) e pagos/recebidos (abaixo) */
 .fin-status-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .fin-status-settled.has-divider {
@@ -2325,6 +2326,9 @@
   display: grid;
   gap: var(--space-2);
 }
+.cc-limit-line {
+  margin: var(--space-2) 0 0;
+}
 .cc-limit-bar {
   display: flex;
   gap: var(--space-half);
@@ -2352,30 +2356,6 @@
 }
 .cc-limit-bar.over .cc-limit-seg--future {
   background: color-mix(in srgb, var(--bad) 44%, var(--surface));
-}
-.cc-limit-breakdown {
-  display: grid;
-  gap: var(--space-1);
-}
-.cc-limit-split {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.cc-limit-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: var(--space-1);
-  vertical-align: middle;
-}
-.cc-limit-dot--current {
-  background: var(--accent);
-}
-.cc-limit-dot--future {
-  background: color-mix(in srgb, var(--accent) 42%, var(--surface));
 }
 .tx-card-limit-preview {
   display: grid;
@@ -2507,32 +2487,6 @@
 }
 /* Faixa das 5 abas de Finanças (protótipo "Dia em foco"): grade de 5 colunas no fluxo da página
    (rola junto, sem fixar), com o ícone acima do rótulo em cada botão. */
-/* No celular, as seções de Planos ficam numa linha só que desliza até a borda da tela, como os atalhos do topo:
-   o botão cortado na borda mostra que há mais para o lado. Exceção ao segmentado compacto: são sete sub-abas
-   e a mais longa ("Fixos e parcelas") não caberia legível numa linha só, então aqui a rolagem continua. */
-@media (width <= 700px) {
-  .main[data-route="financas"] .tabs.finance-plan-tabs {
-    flex-wrap: nowrap;
-    width: auto;
-    max-width: none;
-    align-self: stretch;
-    justify-self: stretch;
-    margin: -4px -20px;
-    padding: var(--space-1) 20px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-padding-inline: 20px;
-  }
-  .main[data-route="financas"] .tabs.finance-plan-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  /* Poucas abas: dividem a largura da linha em vez de ficarem coladas à esquerda. Se faltar espaço, a linha ainda rola. */
-  .main[data-route="financas"] .tabs.finance-plan-tabs > .tab {
-    flex: 1 0 auto;
-    justify-content: center;
-  }
-}
-
 /* Lançamento em linha compacta (Previstos, Últimos, Todos os lançamentos, fatura, relatórios): sem caixa em volta de
    cada item, só a divisória entre eles, como em "A vencer". Linha 1: nome e valor; linha 2: data, conta e parcela;
    linha 3: categoria, detalhes e a situação num selo pequeno. Ícone menor no topo e botão de pago de 44 px. */

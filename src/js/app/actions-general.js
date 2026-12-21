@@ -230,10 +230,8 @@ export const GENERAL_ACTIONS = {
     dlgOpen('release-notes');
   },
   'first-steps-finance': () => newTxDlg('out'),
-  'first-steps-appearance': (el, event) =>
-    ACTIONS['settings-section']({ dataset: { settingsTab: 'personalization' } }, event || { preventDefault() {} }),
-  'first-steps-profile': (el, event) =>
-    ACTIONS['settings-section']({ dataset: { settingsTab: 'profile' } }, event || { preventDefault() {} }),
+  'first-steps-appearance': () => nav('config?section=personalization'),
+  'first-steps-profile': () => nav('config?section=profile'),
   'first-steps-dismiss': async () => {
     if (!(await confirmInDialog('Dispensar o cartão “Primeiros passos”? Ele ficará oculto até surgir um passo novo.')))
       return;

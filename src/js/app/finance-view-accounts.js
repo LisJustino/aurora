@@ -88,18 +88,6 @@ function creditCardCard(card, paymentAccounts) {
               : ''
           }
         </div>
-        ${
-          card.limitCents
-            ? h`<div class="cc-metric">
-                <span class="small muted">Limite usado</span>
-                <b>${money(info.used)}</b>
-              </div>
-              <div class="cc-metric">
-                <span class="small muted">${info.overLimitCents > 0 ? 'Acima do limite' : 'Disponível'}</span>
-                <b class="${info.overLimitCents > 0 ? 'neg' : 'fin-income'}">${money(info.overLimitCents > 0 ? info.overLimitCents : info.avail)}</b>
-              </div>`
-            : ''
-        }
       </div>
     </div>
     ${
@@ -116,20 +104,16 @@ function creditCardCard(card, paymentAccounts) {
                   ? h`<span class="cc-limit-seg cc-limit-seg--future" style="width:${futurePercent}%"></span>`
                   : ''
               }</div>
-            <div class="cc-limit-breakdown small muted">
-              <span>Limite total ${money(card.limitCents)} (${percent}%${info.overLimitCents > 0 ? h` · <b class="m-bad">ultrapassado em ${money(info.overLimitCents)}</b>` : ' comprometido'})</span>
-              ${
-                info.futureCommittedCents > 0
-                  ? h`<span class="cc-limit-split"><i class="cc-limit-dot cc-limit-dot--current" aria-hidden="true"></i>Ciclo atual ${money(info.currentDueCents)} <i class="cc-limit-dot cc-limit-dot--future" aria-hidden="true"></i>Parcelas futuras ${money(info.futureCommittedCents)} (${info.futureCount} ${plural(info.futureCount, 'parcela', 'parcelas')})</span>`
-                  : ''
-              }
-            </div>
+            <p class="cc-limit-line small muted">${money(info.used)} de ${money(card.limitCents)}${
+              info.overLimitCents > 0
+                ? h` · <b class="m-bad">${money(info.overLimitCents)} acima do limite</b>`
+                : h` · ${money(info.avail)} disponível`
+            }</p>
           </div>`
         : info.futureCommittedCents > 0
           ? h`<p class="small muted">Em aberto: ${money(info.used)} (${money(info.currentDueCents)} até este ciclo · ${money(info.futureCommittedCents)} em ${info.futureCount} ${plural(info.futureCount, 'parcela futura', 'parcelas futuras')}).</p>`
           : ''
     }
-    ${cardBestDay(card)}
     ${cardLimitByMonth(card)}
     <details class="cc-invoice" id="d-invoice-${card.id}" ${ui.openDetails[`invoice-${card.id}`] ? raw('open') : ''}>
       <summary><span>${
@@ -143,18 +127,22 @@ function creditCardCard(card, paymentAccounts) {
           : empty('Nenhuma compra nesta fatura', 'As compras feitas no cartão neste período aparecem aqui.', '', 'card')
       }
     </details>
-    ${
-      paymentAccount
-        ? h`<p class="small muted">Conta preferencial para pagamento: <span
-      class="user-value">${accountOptionLabel(paymentAccount)}</span></p>`
-        : ''
-    }
-    ${
-      scheduledInstallments.length
-        ? h`<p
-      class="small muted">${scheduledInstallments.length} ${plural(scheduledInstallments.length, 'parcela de fatura programada', 'parcelas de fatura programadas')} · ${money(scheduledTotal)} pendentes. Não descontadas do saldo da conta.</p>`
-        : ''
-    }
+    <details class="cc-invoice" id="d-more-${card.id}" ${ui.openDetails[`more-${card.id}`] ? raw('open') : ''}>
+      <summary><span>Melhor dia de compra e pagamento</span>${icon('chevDown', 14)}</summary>
+      ${cardBestDay(card)}
+      ${
+        paymentAccount
+          ? h`<p class="small muted">Conta preferencial para pagamento: <span
+        class="user-value">${accountOptionLabel(paymentAccount)}</span></p>`
+          : ''
+      }
+      ${
+        scheduledInstallments.length
+          ? h`<p
+        class="small muted">${scheduledInstallments.length} ${plural(scheduledInstallments.length, 'parcela de fatura programada', 'parcelas de fatura programadas')} · ${money(scheduledTotal)} pendentes. Não descontadas do saldo da conta.</p>`
+          : ''
+      }
+    </details>
     <div class="row cc-actions"><button type="button" class="btn sm primary" data-action="tx-new-card"
       data-id="${card.id}">${icon('plus', 15)}Nova compra</button><button type="button" class="btn sm"
       data-action="pay-inv" data-id="${card.id}" ${info.used > 0 && paymentAccounts.length ? '' : raw('disabled')}>Pagar fatura</button></div></li>`;
@@ -183,7 +171,7 @@ function finContas() {
                   ? h` · <span
               class="user-value">${bankName}</span>`
                   : ''
-              } · ver extrato</span></span><b
+              }</span></span><b
               class="${balance < 0 ? 'neg' : ''}">${money(balance)}</b></button><button type="button"
               class="ibtn acc-edit-btn" data-action="acct-edit" data-id="${a.id}"
               aria-label="Editar conta ${name}" title="Editar conta">${icon('pencil', 16)}</button></li>`;

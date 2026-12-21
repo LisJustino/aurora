@@ -24,8 +24,7 @@ import {
   accountDisplayName,
   accName,
   monthStats,
-  cardInfo,
-  scheduledInvoicePrincipal,
+  cardStatements,
 } from './finance-view-base.js';
 import { catChip } from './finance-view-parts.js';
 import { finRitmo, monthlyFlowChart } from './finance-view-charts.js';
@@ -44,13 +43,15 @@ export function calendarAgenda(ym) {
     bills = F.tx
       .filter((t) => t.type === 'out' && !isPaid(t) && t.date.startsWith(`${ym}-`) && !isCredit(accById(t.accountId)))
       .map((t) => ({ date: t.date, label: t.desc || t.category || 'Despesa', amount: amount(t.cents) }));
-    invoices = F.accounts.filter(isCredit).flatMap((card) => {
-      const info = cardInfo(card);
-      const pending = Math.max(0, info.currentDueCents - scheduledInvoicePrincipal(card.id));
-      return info.due && info.due.startsWith(`${ym}-`) && pending > 0
-        ? [{ date: info.due, label: `Fatura ${accountDisplayName(card)}`, amount: amount(pending) }]
-        : [];
-    });
+    invoices = F.accounts.filter(isCredit).flatMap((card) =>
+      cardStatements(card)
+        .payable.filter((statement) => statement.dueDate?.startsWith(`${ym}-`))
+        .map((statement) => ({
+          date: statement.dueDate,
+          label: `Fatura ${accountDisplayName(card)}`,
+          amount: amount(statement.cents),
+        })),
+    );
   }
   const showCycle =
     !ui.preview &&
@@ -80,22 +81,18 @@ export function upcomingDueItems(until = addDays(today(), UPCOMING_WINDOW_DAYS))
         ...(rec?.payCode ? { recId: rec.id } : {}),
       };
     });
-  const invoices = F.accounts.filter(isCredit).flatMap((card) => {
-    const info = cardInfo(card);
-    const pending = Math.max(0, info.currentDueCents - scheduledInvoicePrincipal(card.id));
-    return info.due && info.due <= limit && pending > 0
-      ? [
-          {
-            key: `card-${card.id}`,
-            cardId: card.id,
-            date: info.due,
-            label: `Fatura ${accountDisplayName(card)}`,
-            cents: pending,
-            kind: 'invoice',
-          },
-        ]
-      : [];
-  });
+  const invoices = F.accounts.filter(isCredit).flatMap((card) =>
+    cardStatements(card)
+      .payable.filter((statement) => statement.dueDate && statement.dueDate <= limit)
+      .map((statement) => ({
+        key: `card-${card.id}-${statement.month}`,
+        cardId: card.id,
+        date: statement.dueDate,
+        label: `Fatura ${accountDisplayName(card)}`,
+        cents: statement.cents,
+        kind: 'invoice',
+      })),
+  );
   return [...bills, ...invoices].sort((a, b) => a.date.localeCompare(b.date) || b.cents - a.cents);
 }
 
@@ -132,21 +129,27 @@ function finResumoGeral(ym, isCurrent) {
   const hasAccounts = S.finance.accounts.some((account) => !isCredit(account));
   const balance = netBalance();
   const monthCap = sun.over
-    ? 'Acima dos limites do mês'
+    ? sun.room.hasLimits
+      ? 'Acima dos limites do mês'
+      : 'Faltam para fechar o mês'
     : sun.freeLabel.replace(/^./u, (letter) => letter.toUpperCase());
-  const monthValue = money(sun.over ? sun.room.overCents : sun.free);
+  const monthValue = money(sun.over ? sun.overCents : sun.free);
   return h`${monthBudgetNotice(ym)}
     <div class="fin-grid-2">
       <div class="fin-col-main">
         <section class="card fin-sun-card sun-meter is-money" aria-label="Resumo de ${monthName(ym)}">
           <div class="hero-figure">
             <div class="hero-top"><span class="hero-cap">${hasAccounts ? 'Disponível no saldo' : monthCap}</span>${eye}</div>
-            <div class="hero-num num">${hasAccounts ? money(balance) : monthValue}</div>${
-              hasAccounts ? h`<p class="small muted">${monthCap}: <b class="num">${monthValue}</b></p>` : ''
+            <div class="hero-num num${!hasAccounts && sun.over ? ' is-late' : ''}">${hasAccounts ? money(balance) : monthValue}</div>${
+              hasAccounts
+                ? h`<p class="small muted">${monthCap}: <b class="num${sun.over ? ' is-late' : ''}">${monthValue}</b></p>`
+                : ''
             }
           </div>
           ${finMonthArc(spentShare, sun.over)}
           <div class="fin-stats">
+            <div class="fin-stat"><span class="k">${sun.isCurrent || sun.isPast ? 'Entradas no mês' : 'Entradas previstas'}</span><span
+              class="v num">${money(sun.stats.inAll)}</span></div>
             <button type="button" class="fin-stat fin-stat-btn" data-action="fin-go" data-t="gastos"
               aria-label="Ver gastos do mês"><span class="k">${sun.isCurrent || sun.isPast ? 'Gasto no mês' : 'Previsto no mês'}</span><span
               class="v num">${money(sun.stats.outAll)}</span></button>
@@ -352,7 +355,10 @@ function finSunData(month = thisFinMonth()) {
   const sunValue = room.hasLimits ? room.spentCents : stats.outAll;
   const sunTotal = room.hasLimits ? room.limitCents : stats.inAll;
   const perDay = daysLeft > 0 ? Math.floor(free / daysLeft) : 0;
-  const over = room.hasLimits && room.overCents > 0;
+  // Sem limites, o mês fica no vermelho quando o previsto de saída passa do que entra.
+  const shortCents = room.hasLimits ? 0 : Math.max(0, stats.outAll - stats.inAll);
+  const over = room.hasLimits ? room.overCents > 0 : shortCents > 0;
+  const overCents = room.hasLimits ? room.overCents : shortCents;
   const freeLabel = isCurrent
     ? `livres até ${endLabel}`
     : isPast
@@ -364,7 +370,21 @@ function finSunData(month = thisFinMonth()) {
     : isPast
       ? ['Média por dia', Math.round(stats.outAll / lastDay)]
       : ['Por dia, no mês', perDay];
-  return { isCurrent, isPast, range, stats, room, free, sunValue, sunTotal, perDay, over, freeLabel, dayTile };
+  return {
+    isCurrent,
+    isPast,
+    range,
+    stats,
+    room,
+    free,
+    sunValue,
+    sunTotal,
+    perDay,
+    over,
+    overCents,
+    freeLabel,
+    dayTile,
+  };
 }
 // O meio sol do mês: o arco anda conforme o dinheiro livre do mês vai sendo usado.
 function finMonthArc(share, over) {
@@ -448,13 +468,13 @@ export function finMonthOverview(month = thisFinMonth()) {
   const current = thisFinMonth();
   const isCurrent = month === current;
   const isPast = month < current;
-  const { stats, room, free, sunValue, sunTotal, over, freeLabel, dayTile } = finSunData(month);
+  const { stats, room, free, sunValue, sunTotal, over, overCents, freeLabel, dayTile } = finSunData(month);
   // O sol do mês atual já mora no herói do Resumo; aqui ele só aparece quando se olha outro mês.
   const sunCard = isCurrent
     ? ''
     : h`<section class="card fin-sun-card sun-meter is-money" aria-label="Resumo de ${ymLabel(month)}"><div class="hero-figure">
-        <div class="hero-num num">${over ? brl(room.overCents) : brl(free)}</div>
-        <div class="hero-cap">${over ? 'acima dos limites do mês' : freeLabel}</div>
+        <div class="hero-num num${over ? ' is-late' : ''}">${over ? brl(overCents) : brl(free)}</div>
+        <div class="hero-cap">${over ? (room.hasLimits ? 'acima dos limites do mês' : 'faltam para fechar o mês') : freeLabel}</div>
       </div>${finMonthArc(over ? 1 : sunTotal > 0 ? Math.min(1, sunValue / sunTotal) : 0, over)}<div class="fin-split"><div class="fin-tile is-spent"><span>${
         isCurrent || isPast ? 'Gasto no mês' : 'Previsto no mês'
       }</span><b>${money(stats.outAll)}</b></div><div

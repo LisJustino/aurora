@@ -1538,5 +1538,26 @@
         "description": "Em Hábitos, cada linha de Hoje (inclusive a água) ganhou os três pontinhos ao lado do círculo, com Pular hoje, Ver histórico e Editar só daquele hábito. O menu do título ficou com Registrar outro dia e Acompanhar peso."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221",
+    "at": "2026-12-21T16:45:00-03:00",
+    "intro": "Ajuste no celular.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Consultas no iPhone",
+        "description": "Em Cuidados, o campo Hora não passa mais da borda do cartão."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Listas no celular",
+        "description": "Os itens ganharam mais espaço, a quantidade não cobre mais o nome e o nome da lista aparece em uma linha própria."
+      }
+    ]
   }
 ]

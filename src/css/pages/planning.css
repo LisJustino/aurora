@@ -1379,6 +1379,20 @@
   .list-item .list-item-input:hover:not(:focus),
   .list-item .list-item-note:hover:not(:focus) { background: color-mix(in srgb, var(--list-c) 6%, transparent); }
 }
+.list-item-title-row input.list-item-qty {
+  width: 5.5rem;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-half) var(--space-1);
+  border-width: 0 0 1px;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.list-item-title-row input.list-item-qty:focus { border-color: var(--btn); }
+.list-item-title-row input.list-item-qty.is-empty { width: 3.5rem; }
+.list-item-body:not(:focus-within) input.list-item-qty.is-empty { display: none; }
 .list-item-menu { flex: none; }
 .list-item-menu .task-menu-trigger { width: 36px; height: 36px; color: var(--muted); }
 .task-menu-label {
@@ -1501,6 +1515,8 @@
     padding: var(--space-3) var(--space-4);
   }
   .list-detail-icon { display: none; }
+  .list-detail-head { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+  .list-detail-heading { flex-basis: 100%; }
   .list-copy-label { display: none; }
   .list-copy-btn { padding-inline: var(--space-2); }
   .list-create-card { padding: var(--space-3); }

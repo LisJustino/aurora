@@ -44,7 +44,8 @@ export function finRow(t, { showDate = false } = {}) {
   const meta = catMeta(t),
     acc = accById(t.accountId),
     paid = isPaid(t),
-    tr = t.type === 'tr';
+    tr = t.type === 'tr',
+    statement = !!t.statement;
   const installment = !!t.groupId && !t.recId;
   // Compra parcelada: a linha diz qual parcela é ("Parcela 3 de 10"), sem o "(3/10)" no nome.
   const parcel = installment
@@ -60,24 +61,26 @@ export function finRow(t, { showDate = false } = {}) {
   const cleanTitle =
     stripFinanceTags(rawTitle) || (t.type === 'out' ? expenseTitle(t.category) : t.category) || rawTitle;
   const title = parcel ? cleanTitle.replace(/\s*\(\d+\/\d+\)$/, '') : cleanTitle;
-  const details = [
-    tr ? '' : h`<span class="expense-name">${expenseTitle(t.category)}</span>`,
-    paid && t.settledDate && t.settledDate !== t.date
-      ? `${t.type === 'in' ? 'recebido' : 'pago'} em ${shortDate(t.settledDate)}`
-      : '',
-    (t.type === 'out' || t.invoiceInstallment) && t.interestCents != null
-      ? t.interestCents === 0
-        ? 'Sem juros'
-        : h`Juros ${money(t.interestCents)}`
-      : '',
-    t.type === 'out' && t.anticipatedDate ? `Antecipada em ${shortDate(t.anticipatedDate)}` : '',
-    t.type === 'out' && t.back
-      ? t.back.done
-        ? 'Já voltou'
-        : h`Voltam ${money(t.back.cents)}${t.back.from ? h` de <span class="user-value">${t.back.from}</span>` : ''}`
-      : '',
-  ].filter(Boolean);
-  const canToggle = t.invoiceInstallment || (!tr && !isCredit(acc));
+  const details = statement
+    ? ['Fatura do cartão']
+    : [
+        tr ? '' : h`<span class="expense-name">${expenseTitle(t.category)}</span>`,
+        paid && t.settledDate && t.settledDate !== t.date
+          ? `${t.type === 'in' ? 'recebido' : 'pago'} em ${shortDate(t.settledDate)}`
+          : '',
+        (t.type === 'out' || t.invoiceInstallment) && t.interestCents != null
+          ? t.interestCents === 0
+            ? 'Sem juros'
+            : h`Juros ${money(t.interestCents)}`
+          : '',
+        t.type === 'out' && t.anticipatedDate ? `Antecipada em ${shortDate(t.anticipatedDate)}` : '',
+        t.type === 'out' && t.back
+          ? t.back.done
+            ? 'Já voltou'
+            : h`Voltam ${money(t.back.cents)}${t.back.from ? h` de <span class="user-value">${t.back.from}</span>` : ''}`
+          : '',
+      ].filter(Boolean);
+  const canToggle = !statement && (t.invoiceInstallment || (!tr && !isCredit(acc)));
   const paymentAction = t.invoiceInstallment
     ? paid
       ? 'Voltar parcela da fatura para pendente'
@@ -86,8 +89,10 @@ export function finRow(t, { showDate = false } = {}) {
       ? 'Marcar como recebido'
       : 'Marcar como pago';
   return h`<li class="fr ${paid ? '' : 'pend'}" data-k="${t.id}">
-    <button class="fr-main" data-action="${installment ? 'installment-open' : 'edit-tx'}" data-id="${t.id}"
-      aria-label="${installment ? 'Ver resumo da parcela' : 'Editar lançamento'} ${t.type === 'out' ? 'despesa' : t.type === 'in' ? 'receita' : 'transferência'} de ${brl(t.cents)}: ${title}">${catChip(meta)}
+    <button class="fr-main" data-action="${statement ? 'fin-go' : installment ? 'installment-open' : 'edit-tx'}" ${
+      statement ? raw('data-t="contas" data-sub="cartoes"') : h`data-id="${t.id}"`
+    }
+      aria-label="${statement ? 'Ver a fatura do cartão' : installment ? 'Ver resumo da parcela' : 'Editar lançamento'} ${t.type === 'out' ? 'despesa' : t.type === 'in' ? 'receita' : 'transferência'} de ${brl(t.cents)}: ${title}">${catChip(meta)}
       <span class="grow"><span class="fr-line1"><span class="ttl ${t.type === 'out' ? 'expense-name' : ''}">${title}${
         tags.length ? tags.map((tag) => h` <span class="fin-tag-pill">#${tag}</span>`) : ''
       }${ui.unsynced?.finance?.has(t.id) ? h`<span class="unsynced-dot" title="Ainda não enviado"><span class="sr"> (ainda não enviado)</span></span>` : ''}</span><span
@@ -110,7 +115,7 @@ export function finRow(t, { showDate = false } = {}) {
         ? h`<button class="pk ${paid ? 'on' : ''}" role="switch" aria-checked="${paid ? 'true' : 'false'}"
       data-action="tx-paid" data-id="${t.id}" aria-label="${paymentAction}: ${title}"
       title="${paymentAction}">${icon('check', 16)}</button>`
-        : h`<span class="pk-sp pk-badge" aria-hidden="true" title="${tr ? 'Transferência' : 'Compra no cartão'}">${icon(tr ? 'transfer' : 'card', 15)}</span>`
+        : h`<span class="pk-sp pk-badge" aria-hidden="true" title="${tr ? 'Transferência' : statement ? 'Fatura do cartão' : 'Compra no cartão'}">${icon(tr ? 'transfer' : 'card', 15)}</span>`
     }
   </li>`;
 }

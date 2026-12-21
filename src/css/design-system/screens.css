@@ -980,7 +980,14 @@ button.habit-line-icon {
 }
 .main .fin-bulk-panel {
   display: block;
+  margin-top: var(--space-4);
   padding: 20px;
+}
+.fin-bulk-panel .head {
+  margin-bottom: var(--space-4);
+}
+.fin-bulk-panel .row {
+  margin-top: var(--space-4);
 }
 .fin-bulk-panel textarea {
   width: 100%;
@@ -2608,6 +2615,7 @@ span.hd-cell {
 }
 .cycle-goal-form .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   flex: 1 1 140px;
   margin: 0;

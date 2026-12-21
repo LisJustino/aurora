@@ -3,20 +3,20 @@
 :root {
   --glass-blur: 22px;
   --glass-saturate: 1.8;
-  --glass-fill: color-mix(in srgb, var(--surface) 58%, transparent);
+  --glass-fill: color-mix(in srgb, var(--surface) 86%, transparent);
   --glass-edge: color-mix(in srgb, var(--ink) 10%, transparent);
   --glass-shine: color-mix(in srgb, #fff 70%, transparent);
   --glass-shadow: 0 10px 30px -12px rgb(var(--shadow-ink) / 32%);
 }
 :root[data-theme="dark"] {
-  --glass-fill: color-mix(in srgb, var(--surface) 62%, transparent);
+  --glass-fill: color-mix(in srgb, var(--surface) 88%, transparent);
   --glass-edge: color-mix(in srgb, #fff 14%, transparent);
   --glass-shine: color-mix(in srgb, #fff 22%, transparent);
   --glass-shadow: 0 10px 30px -10px rgb(0 0 0 / 60%);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --glass-fill: color-mix(in srgb, var(--surface) 62%, transparent);
+    --glass-fill: color-mix(in srgb, var(--surface) 88%, transparent);
     --glass-edge: color-mix(in srgb, #fff 14%, transparent);
     --glass-shine: color-mix(in srgb, #fff 22%, transparent);
     --glass-shadow: 0 10px 30px -10px rgb(0 0 0 / 60%);
@@ -45,6 +45,16 @@
     -webkit-backdrop-filter: saturate(var(--glass-saturate))
       blur(var(--glass-blur));
     backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));
+  }
+  /* Esmaece o que rola por baixo da barra, para os valores não ficarem legíveis atrás dela. */
+  :root .app > .main::after {
+    content: "";
+    position: fixed;
+    inset: auto 0 0;
+    z-index: calc(var(--z-topbar) - 1);
+    height: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, var(--bg) 55%, transparent);
+    pointer-events: none;
   }
   /* O "+" fica ao lado da cápsula, não por cima das abas; em Ajustes ele some e a barra usa a largura toda. */
   :root .app:not(:has(> .main[data-route="config"])) > .topbar .nav {

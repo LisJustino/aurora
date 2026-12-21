@@ -57,15 +57,36 @@ export function filteredTx() {
       ];
       return searchTerms.some((term) => norm(term || '').includes(q));
     })
-    .sort(
-      (a, b) =>
-        Number(isPaid(a)) - Number(isPaid(b)) ||
-        (isPaid(a) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) ||
-        (b.createdAt || 0) - (a.createdAt || 0),
-    );
+    .sort(byListOrder);
+}
+const byListOrder = (a, b) =>
+  Number(isPaid(a)) - Number(isPaid(b)) ||
+  (isPaid(a) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) ||
+  (b.createdAt || 0) - (a.createdAt || 0);
+function statementRows() {
+  const q = norm(ui.finQ.trim());
+  if (ui.finCat || ui.finTag || ['in', 'tr'].includes(ui.finFilter)) return [];
+  return S.finance.accounts
+    .filter((card) => isCredit(card) && (!ui.finAcc || ui.finAcc === card.id))
+    .flatMap((card) =>
+      cardStatements(card)
+        .payable.filter((statement) => statement.dueDate?.startsWith(ui.finMonth))
+        .map((statement) => ({
+          id: `statement-${card.id}-${statement.month}`,
+          statement: true,
+          type: 'out',
+          paid: false,
+          date: statement.dueDate,
+          cents: statement.cents,
+          accountId: card.id,
+          desc: `Fatura ${accountDisplayName(card)}`,
+          category: 'Outros',
+        })),
+    )
+    .filter((row) => !q || norm(row.desc).includes(q));
 }
 export function txListHtml() {
-  const all = filteredTx();
+  const all = [...filteredTx(), ...statementRows()].sort(byListOrder);
   const page = listPage(
     'transactions',
     JSON.stringify([ui.finMonth, ui.finFilter, ui.finQ, ui.finAcc, ui.finCat, ui.finTag]),

@@ -2216,10 +2216,6 @@
 .home-sun-card .home-hero-copy {
   text-align: left;
 }
-.main[data-route="inicio"] .home-notice {
-  display: flex;
-  flex-wrap: nowrap;
-}
 .main[data-route="inicio"] .home-notice .home-notice-icon {
   display: grid !important;
   place-items: center;

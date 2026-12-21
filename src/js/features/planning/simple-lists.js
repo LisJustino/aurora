@@ -293,7 +293,7 @@ const PLACEHOLDER_RULES = [
   ],
 ];
 const DEFAULT_PLACEHOLDERS = Object.freeze({
-  add: 'Adicionar item ou colar vários (um por linha)…',
+  add: 'Adicionar um ou vários itens…',
   note: 'Quantidade, link ou observação',
 });
 

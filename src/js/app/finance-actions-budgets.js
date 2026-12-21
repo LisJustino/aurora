@@ -112,6 +112,8 @@ export function registerFinanceBudgetActions() {
         dlgOpen('payinv', {
           cardId: card.id,
           amount: moneyIn(suggestedCents),
+          fullCents: suggestedCents,
+          scope: 'all',
           from: source.id,
           mode: 'single',
           times: '2',

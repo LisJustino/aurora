@@ -241,6 +241,7 @@ export function registerInputEvents() {
           'repeat',
           'installmentAmountMode',
           'mode',
+          'scope',
           'type',
           'tag',
           'category',
@@ -255,6 +256,8 @@ export function registerInputEvents() {
         ].includes(el.dataset.dlg) ||
         el.dataset.dlg.startsWith('rows.')
       ) {
+        if (ui.dlg.type === 'payinv' && el.dataset.dlg === 'scope' && el.value === 'all')
+          ui.dlg.d.amount = moneyIn(ui.dlg.d.fullCents);
         if (ui.dlg.type === 'impfin' && (el.dataset.dlg === 'accountId' || el.dataset.dlg === 'invert'))
           impRecalc(ui.dlg.d, el.dataset.dlg === 'invert');
         render();
