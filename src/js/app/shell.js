@@ -125,8 +125,9 @@ export function updateAccessibilityLook(updates, focusId) {
   });
   if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
-export function shell(body) {
-  const overdue = S.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today()).length;
+// Áreas ligadas, na ordem escolhida em Ajustes: a barra de baixo, o menu lateral e o menu ☰ usam esta lista.
+const voceRoutes = new Set(['habitos', 'ciclo']);
+export function navAreas() {
   const menuAreas = { ...S.settings.areas, cycle: areaOn('cycle') };
   const menuItems = orderMenuItems(
     S.settings.prefs.menuOrder,
@@ -138,9 +139,8 @@ export function shell(body) {
   const hasActiveArea = Object.values(menuAreas).some(Boolean);
   // Direção A: quatro abas (Hoje, Planejar, Finanças, Cuidados). Hábitos e Bem-estar viram "Cuidados",
   // que abre em Hábitos (ou no Bem-estar, para quem não usa Hábitos).
-  const voceRoutes = new Set(['habitos', 'ciclo']);
   const voceItem = menuItems.find(({ id }) => voceRoutes.has(id));
-  const menuItems4 = menuItems
+  const items = menuItems
     .filter(({ id }) => !voceRoutes.has(id) || id === voceItem?.id)
     .map((item) => {
       if (item.id === 'inicio') return { ...item, label: 'Hoje', icon: 'sun' };
@@ -148,7 +148,11 @@ export function shell(body) {
       if (voceRoutes.has(item.id)) return { ...item, label: 'Cuidados', icon: 'heart', voce: true };
       return item.id === 'planejar' ? { ...item, icon: 'calendar' } : item;
     });
-  menuItems.splice(0, menuItems.length, ...menuItems4);
+  return { items, hasActiveArea, habits: areaOn('habits'), cycle: areaOn('cycle') };
+}
+export function shell(body) {
+  const overdue = S.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today()).length;
+  const { items: menuItems, hasActiveArea } = navAreas();
   const isCurrent = (id) => id === ui.route || (voceRoutes.has(id) && voceRoutes.has(ui.route));
   const feedbackPrompt = ui.feedbackPromptVisible ? renderFeedbackPrompt() : '';
   // No celular a barra comporta as 5 áreas visíveis (o "+" de criar e o perfil ficam no topo). O "Mais" só aparece se um dia houver mais de 5.
@@ -248,7 +252,9 @@ export function shell(body) {
     <div class="pull-refresh-indicator" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true"><span
       class="pull-refresh-icon" aria-hidden="true">${icon('refresh', 20)}</span><span
       class="pull-refresh-label"></span></div>
-    <header class="topbar">${brandLink}${captureButton}<p class="rail-label" aria-hidden="true">Áreas</p><nav
+    <header class="topbar"><button type="button" class="iconbtn nav-menu-open" data-action="nav-menu-open" aria-haspopup="dialog"
+      aria-label="Abrir o menu" title="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>${brandLink}${captureButton}<p class="rail-label" aria-hidden="true">Áreas</p><nav
       class="nav" id="primary-navigation" aria-label="Principal">${navItems}</nav><a class="rail-link"
       href="${routePathFor('config')}" data-route="config" ${ui.route === 'config' ? raw('aria-current="page"') : ''}>${icon('gear', 20)}<span>Ajustes</span></a>${profileMenuPanel}<div
       class="header-actions"><span class="content-head-title" aria-hidden="true">${

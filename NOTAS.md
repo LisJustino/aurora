@@ -232,3 +232,5 @@ Arquivos: `src/css/design-system/tokens.css` (tokens e temas), `color.css` (cor 
 - 21/12/2026 (sem commit ainda): abaixo de 390 px o topo mostra só o sol; com a palavra "aurora" junto, o sol encolhia em 375 px. O teste de tela agora confere esse tamanho.
 
 - 21/12/2026 (no commit do dia): Finanças continua com quatro abas (cinco apertavam no celular). Cartões é uma tela própria, aberta pelo bloco "Cartões" do Resumo ou por Contas; o MEI tem atalho nos dois lugares e não some com o filtro PF/PJ. Listas: título, copiar e opções na mesma linha, pasta e contagem embaixo. Ano: tudo na mesma margem. Preparar a semana (domingo): `features/planning/week-prep*.js` e `app/week-prep.js`; a escolha fica em `prefs.weekPlan`, sem mudança no banco. Falta ela conferir no iPhone.
+
+- 21/12/2026 (no commit do dia): menu ☰ no celular (`app/nav-menu.js`, `components/nav-menu.css`): todas as áreas, cada uma abrindo as próprias páginas. A barra de baixo e as quatro abas continuam. "Novidades" saiu do topo do celular e foi para o menu. No computador nada muda. Falta ela conferir no iPhone.

@@ -66,6 +66,7 @@ export function openProfileSetup({ recommendedAreas } = {}) {
 export const NON_EDITABLE_DIALOGS = new Set([
   // Menus (avatar e Mais) abertos como folha no celular: só botões, nada a salvar.
   'app-menu',
+  'nav-menu',
   // Escolher o que fica para amanhã: marcar caixas não é um rascunho a proteger.
   'tomorrow-pick',
   // Simulações de Finanças: nada é salvo, então fechar não pede confirmação.

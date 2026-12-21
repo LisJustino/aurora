@@ -129,6 +129,52 @@ for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) 
   });
 }
 
+// Menu ☰: abre em qualquer tela do celular, cada área mostra as próprias páginas e o Voltar volta para onde estava.
+for (const [size, viewport] of [['celular', PHONE], ['celular estreito', NARROW]]) {
+  add(`menu com todas as áreas (${size})`, viewport, async (page) => {
+    await openPreview(page, 'inicio');
+    const menu = page.locator('#dlg[data-dialog-type="nav-menu"]');
+    const open = async () => {
+      await page.locator('.nav-menu-open').click();
+      await menu.locator('.nav-menu-head').waitFor();
+    };
+    const area = (name) => menu.locator('summary').filter({ hasText: name });
+    const pages = [
+      ['Finanças', 'Cartões', 'Cartões'],
+      ['Finanças', 'Fixos e parcelas', 'Fixos e parcelas'],
+      ['Planejar', 'Rotinas', 'Rotinas'],
+      ['Cuidados', 'Constância', 'Constância'],
+    ];
+    for (const [group, item, title] of pages) {
+      await open();
+      await area(group).click();
+      assert.equal(await menu.locator('details[open]').count(), 1, 'uma área aberta por vez');
+      await menu.locator('.nav-menu-page').filter({ hasText: item }).click();
+      await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor();
+      assert.equal(await page.locator('#dlg').count(), 0, 'o menu fecha ao escolher');
+      await page.goBack();
+      await page.locator('.main[data-route="inicio"]').waitFor();
+    }
+    // Fecha pelo X, por fora e pelo Voltar do aparelho, sem trocar de tela.
+    const closers = [
+      () => menu.locator('.dlg-close').click(),
+      () => page.mouse.click(viewport.width - 12, viewport.height / 2),
+      () => page.goBack(),
+    ];
+    for (const close of closers) {
+      await open();
+      await close();
+      await menu.waitFor({ state: 'detached' });
+      await page.locator('.main[data-route="inicio"]').waitFor();
+    }
+    // Já dentro de uma área, ela vem aberta e com a página atual marcada.
+    await goTo(page, 'financas');
+    await open();
+    await menu.locator('details[open] .nav-menu-page[aria-current="page"]').filter({ hasText: 'Resumo' }).waitFor();
+    assert.equal(await menu.locator('.nav-menu').evaluate((el) => el.scrollWidth > el.clientWidth), false, 'o menu rola para o lado');
+  });
+}
+
 // Preparar a semana: o convite só aparece no domingo, nada muda até fechar, e o mais importante vai para Hoje.
 for (const [size, viewport] of [['no celular', PHONE], ['a 320 px', NARROW], ['no computador', DESKTOP]]) {
   add(`preparar a semana ${size}`, viewport, async (page) => {

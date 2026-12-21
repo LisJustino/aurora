@@ -323,6 +323,7 @@ export const GENERAL_ACTIONS = {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.focus({ preventScroll: true });
   },
+  'nav-menu-open': () => dlgOpen('nav-menu', {}),
   // Itens do menu em folha (celular): fecha a folha e troca de tela.
   'app-menu-go': (el, event) => {
     const route = el?.dataset.route;
