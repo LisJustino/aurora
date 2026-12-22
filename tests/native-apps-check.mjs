@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseAllowedOrigins } from '../supabase/functions/delete-account/allowed-origins.js';
+import { isAllowedOrigin } from '../supabase/functions/delete-account/allowed-origins.js';
 import { AGENDA_RETURN_URL, NATIVE_AUTH_REDIRECT_URL, parseAgendaCallback } from '../src/js/utils/native-auth-callback.js';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -33,10 +33,13 @@ const icon = await readFile(
 assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20), icon[25]], [1024, 1024, 2]);
 
 // As funções do servidor aceitam os dois apps, e nada além deles.
-assert.deepEqual(
-  parseAllowedOrigins('https://localhost, capacitor://localhost, capacitor://outro, http://localhost'),
-  ['https://localhost', 'capacitor://localhost'],
-);
+const siteOrigins = 'https://aurora.example';
+for (const origin of ['https://localhost', 'capacitor://localhost', 'https://aurora.example']) {
+  assert.equal(isAllowedOrigin(origin, siteOrigins), true, origin);
+}
+for (const origin of ['http://localhost', 'https://localhost:5173', 'capacitor://outro', 'https://outro.example', '']) {
+  assert.equal(isAllowedOrigin(origin, siteOrigins), false, origin);
+}
 
 // Agenda Google: a volta é lida só no endereço certo, e o pedido leva o resumo do verificador, nunca ele mesmo.
 assert.deepEqual(parseAgendaCallback(`${appId}://agenda/callback?code=c1&state=s1`), { code: 'c1', state: 's1' });
