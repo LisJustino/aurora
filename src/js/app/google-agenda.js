@@ -508,7 +508,7 @@ export async function restoreGoogleCalendarAccounts(prefetched = null) {
     state.restoreFailed = failed;
     if (lostAccount)
       state.error = `O Google encerrou o acesso de ${lostAccount}. Para ver essa agenda de novo, adicione a conta outra vez.`;
-    else if (failed) scheduleRestoreRetry(state);
+    else if (failed) scheduleRestoreRetry(state, true);
     else autoRetries = 0;
     render();
     // Os eventos vêm depois: um problema aqui fica no próprio calendário e não conta como agenda desconectada.
@@ -526,7 +526,7 @@ export async function restoreGoogleCalendarAccounts(prefetched = null) {
   } catch (error) {
     if (ui.googleCalendar !== state) return;
     console.error('Aurora: não foi possível restaurar o Google Agenda.', error);
-    scheduleRestoreRetry(state);
+    scheduleRestoreRetry(state, state.accounts.length > 0);
   } finally {
     if (ui.googleCalendar === state && state.restoring) {
       state.restoring = false;
@@ -541,12 +541,14 @@ export async function restoreGoogleCalendarAccounts(prefetched = null) {
 const autoRetryDelays = () => globalThis.__agendaRetryDelays || [3000, 10000, 30000];
 let autoRetries = 0;
 let autoRetryTimer = 0;
-function scheduleRestoreRetry(state) {
+function scheduleRestoreRetry(state, hasSavedAccount) {
   clearTimeout(autoRetryTimer);
   if (autoRetries >= autoRetryDelays().length) {
     state.restoreFailed = true;
-    state.error =
-      'Não foi possível trazer suas agendas do Google agora. Elas continuam conectadas: toque em Tentar de novo.';
+    // Sem resposta do servidor, o app não sabe se existe alguma conta: não afirma que há.
+    state.error = hasSavedAccount
+      ? 'Não foi possível trazer suas agendas do Google agora. Elas continuam conectadas: toque em Tentar de novo.'
+      : 'Não foi possível consultar o Google Agenda agora. Se você já conectou uma conta, ela continua salva: toque em Tentar de novo.';
     return;
   }
   // Enquanto tenta de novo, o app mostra "Carregando suas agendas…", não um erro.

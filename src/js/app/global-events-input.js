@@ -1,6 +1,7 @@
 import { $ } from '../utils/dom.js';
 import { formatMoneyInput, parseMoney } from '../utils/currency.js';
 import { today, longDate } from '../utils/dates.js';
+import { platformName } from '../utils/platform.js';
 import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { filterWeightInput } from '../features/profile/weight.js';
 import { HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
@@ -188,6 +189,10 @@ export function registerInputEvents() {
         if (pj) pj.checked = true;
       }
       if (ui.dlg.type === 'account' && el.dataset.dlg === 'bank') {
+        if (platformName() === 'android') {
+          if (el.value.trim()) el.setAttribute('list', 'finance-bank-options');
+          else el.removeAttribute('list');
+        }
         const bank = findBankByName(el.value, true);
         const logo = $('#dlg [data-bank-preview-logo]');
         const fallback = $('#dlg [data-bank-preview-fallback]');

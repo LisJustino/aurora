@@ -408,6 +408,20 @@ add('no app do celular: salvar arquivo abre a janela do sistema', PHONE, async (
   assert.deepEqual(result.calls.find((call) => call.method === 'share').options.files, [`file:///cache/${write.path}`]);
 });
 
+add('no app Android: a lista de bancos só entra depois da primeira letra', PHONE, async (page) => {
+  await page.addInitScript(fakeApp, 'android');
+  await openPreview(page, 'financas');
+  await page.locator('.area-tab[data-area-tab="contas"]').click();
+  await page.locator('.main [data-action="acct-new"]').first().click();
+  const bank = page.locator('#dlg [data-dlg="bank"]');
+  await bank.waitFor();
+  assert.equal(await bank.getAttribute('list'), null, 'campo vazio não abre a lista inteira');
+  await bank.fill('Nu');
+  assert.equal(await bank.getAttribute('list'), 'finance-bank-options');
+  await bank.fill('');
+  assert.equal(await bank.getAttribute('list'), null);
+});
+
 add('no app do celular: os lembretes são trocados sem repetir', PHONE, async (page) => {
   await page.addInitScript(fakeApp, 'android');
   await page.goto(`${BASE}/?preview#inicio`);
