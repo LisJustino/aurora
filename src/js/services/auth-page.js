@@ -165,10 +165,7 @@ export async function showAuthPage(
           confirmPassword: form.elements.confirmPassword?.value || '',
           rememberSession: form.elements.rememberSession?.checked === true,
           signupProfile: profile,
-          termsAccepted:
-            mode === 'signup-access' || mode === 'legal-consent' || mode === 'oauth-profile'
-              ? form.elements.termsAccepted.checked
-              : false,
+          termsAccepted: form.elements.termsAccepted?.checked === true,
           deleteConfirmation: mode === 'delete-account' ? form.elements.deleteConfirmation.value : '',
           submit,
           message,

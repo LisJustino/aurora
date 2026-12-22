@@ -1,4 +1,5 @@
 import { iconSvg } from '../../utils/icons.js';
+import { isNativeApp } from '../../utils/platform.js';
 import { CONTACT_EMAIL } from './suggestions.js';
 
 const brandLogo = new URL('../../../../icons/favicon.svg', import.meta.url).href;
@@ -82,7 +83,7 @@ export function renderFooterContent({
     ? '<a class="footer-link" href="/ajustes">Perfil e ajustes da prévia</a><span class="footer-link footer-preview-label">Modo de prévia local</span>'
     : authenticated
       ? '<a class="footer-link" href="/ajustes">Perfil e ajustes</a>'
-      : accountError
+      : accountError && !isNativeApp()
         ? `<a class="footer-link" href="/">Voltar à página inicial</a>`
         : `<a class="footer-link" href="/entrar" data-public-action="login">Entrar</a><a class="footer-link"
           href="/criar-conta" data-public-action="signup">Criar conta</a>`;

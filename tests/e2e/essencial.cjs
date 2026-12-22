@@ -611,6 +611,55 @@ add('entrar na conta', PHONE, async (page, { allowError }) => {
   await page.locator('.main[data-route="inicio"]').getByText('Tarefa da conta').first().waitFor();
 });
 
+add('cadastro por e-mail passa na primeira tentativa', PHONE, async (page, { allowError }) => {
+  let sent = null;
+  await page.route(`${AUTH_URL}/**`, (route) => {
+    const request = route.request();
+    if (new URL(request.url()).pathname === '/auth/v1/signup' && request.method() === 'POST') sent = request.postDataJSON();
+    return route.fulfill({
+      status: request.method() === 'OPTIONS' ? 200 : 422,
+      contentType: 'application/json',
+      headers: {
+        'access-control-allow-origin': BASE,
+        'access-control-allow-headers': request.headers()['access-control-request-headers'] || '*',
+      },
+      body: JSON.stringify({ code: 'weak_password', msg: 'Password is weak' }),
+    });
+  });
+  allowError(/status of 422/);
+  await page.goto(`${BASE}/criar-conta`);
+  await page.locator('[name="name"]').fill('Pessoa de teste');
+  await page.locator('[name="email"]').fill('teste@example.test');
+  await page.locator('[name="sex"]').evaluate((select) => {
+    select.value = select.options[1].value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('[name="menstrua"]').evaluate((select) => {
+    select.value = 'nao';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('[name="ageConfirmed"]').evaluate((input) => input.click());
+  await page.locator('[name="password"]').fill('SenhaDeTeste2026');
+  await page.locator('[name="confirmPassword"]').fill('SenhaDeTeste2026');
+  await page.locator('.account-submit-reason').getByText('Falta na senha: um símbolo').waitFor();
+  await page.locator('[name="password"]').fill('SenhaDeTeste@2026');
+  await page.locator('[name="confirmPassword"]').fill('SenhaDeTeste@2026');
+  for (const name of ['terms', 'privacy']) {
+    await page.locator(`.account-terms-copy [data-legal-document="${name}"]`).click();
+    const content = page.locator('dialog[data-legal-modal] [data-legal-dialog-content]');
+    await content.getByRole('heading').first().waitFor();
+    await page.waitForTimeout(200);
+    await content.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await page.waitForTimeout(100);
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('.account-terms-hint').getByText('Você leu os dois documentos').waitFor();
+  await page.locator('[name="termsAccepted"]').evaluate((input) => input.click());
+  await page.locator('.account-form button[type="submit"]').click();
+  await page.locator('.account-message').filter({ hasText: /\S/ }).waitFor();
+  assert.equal(sent?.email, 'teste@example.test', await page.locator('.account-message').innerText());
+});
+
 add('tarefa em aberto continua no Início à noite', PHONE, async (page) => {
   await page.clock.install({ time: new Date('2026-12-22T21:00:00-03:00') });
   await openPreview(page, 'inicio');

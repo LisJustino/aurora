@@ -9,6 +9,7 @@ import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
   LEGACY_PASSWORD_MIN_LENGTH,
+  PASSWORD_REQUIREMENTS,
   validatePassword,
 } from './password-policy.js';
 import {
@@ -43,7 +44,9 @@ function passwordMissingReason(value) {
     }`;
   }
   if (value.length > PASSWORD_MAX_LENGTH) return `A senha pode ter no máximo ${PASSWORD_MAX_LENGTH} caracteres.`;
-  return '';
+  const { criteria } = validatePassword(value);
+  const missing = PASSWORD_REQUIREMENTS.find(([key]) => !criteria[key]);
+  return missing ? `Falta na senha: ${missing[1]}.` : '';
 }
 
 const SUCCESS_ART = `<svg class="account-success-svg" viewBox="0 0 120 96" role="presentation" focusable="false">
@@ -755,6 +758,8 @@ export function createAccountForm(
     });
     const touchSignup = () => {
       formWasTouched = true;
+      // O aviso era da tentativa anterior: depois de mexer, vale o que o botão diz que falta.
+      message.textContent = '';
       updateSignupValidity();
     };
     form.addEventListener('input', touchSignup);
