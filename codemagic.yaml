@@ -1,13 +1,20 @@
 # Monta os apps assinados de Android e iPhone. Só roda quando alguém clica em "Start new build".
 # Nada aqui publica na loja: o Android vira um arquivo para baixar e o iPhone vai para o TestFlight.
 definitions:
+  # Valores públicos: são os mesmos que o site entrega a qualquer navegador. Quem protege os dados é o banco (RLS).
+  # Nunca colocar aqui a chave service_role nem uma que comece com sb_secret_.
+  producao: &producao
+    VITE_SUPABASE_TARGET: production
+    VITE_SUPABASE_PRODUCTION_URL: https://xeneztudcqdumfhwotry.supabase.co
+    VITE_SUPABASE_PRODUCTION_ANON_KEY: sb_publishable_racOOxQeCwQnBQjdK3yKVw_7pioExZH
+    VITE_GOOGLE_CALENDAR_CLIENT_ID: 988970097048-hrgpmd5st58lh9k4dqsfs5i4kud374ph.apps.googleusercontent.com
   scripts:
     - &web
       name: Preparar o app
       script: |
         set -e
         for name in VITE_SUPABASE_TARGET VITE_SUPABASE_PRODUCTION_URL VITE_SUPABASE_PRODUCTION_ANON_KEY; do
-          if [ -z "$(printenv $name)" ]; then echo "Falta a variável $name no grupo aurora_producao."; exit 1; fi
+          if [ -z "$(printenv $name)" ]; then echo "Falta a variável $name em definitions > producao."; exit 1; fi
         done
         npm ci
         npm run build
@@ -64,8 +71,8 @@ workflows:
     environment:
       node: 24
       java: 21
-      groups:
-        - aurora_producao
+      vars:
+        <<: *producao
       android_signing:
         - aurora_android
     scripts:
@@ -94,8 +101,8 @@ workflows:
     environment:
       node: 24
       xcode: latest
-      groups:
-        - aurora_producao
+      vars:
+        <<: *producao
       ios_signing:
         distribution_type: app_store
         bundle_identifier: br.com.aurora.rotinas
