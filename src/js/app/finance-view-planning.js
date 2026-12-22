@@ -2,6 +2,7 @@ import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { shortDate, today } from '../utils/dates.js';
 import { expenseBudgetByCategory, linkedGoalProgressCents } from '../features/finance/calculations.js';
+import { budgetIncludesSubs, budgetSpent, countedBudgets } from '../features/finance/budget-scope.js';
 import { budgetSettingsFor } from '../features/finance/budget-insights.js';
 import { norm } from './core.js';
 import { areaEmpty, expenseTitle, money } from './shell.js';
@@ -26,6 +27,10 @@ function budgetRowHtml(r) {
   return h`<li data-cat-name="${r.n}"><button class="fr-main" data-action="budget-edit" data-c="${r.n}"
     aria-label="${label}">${catChip(m)}<span class="grow"><span
     class="ttl expense-name">${expenseTitle(r.n)}</span>${
+      r.lim && budgetIncludesSubs(S.settings.prefs.financeBudgetSettings, r.n)
+        ? h`<small class="muted">com subcategorias</small>`
+        : ''
+    }${
       r.lim
         ? h`<span
     class="meta2">${money(r.sp)} de ${money(r.lim)}${
@@ -54,7 +59,7 @@ function finPlanLimites(ym) {
   const rows = names
     .map((n) => ({
       n,
-      sp: spent[n] || 0,
+      sp: budgetSpent(budgetTotals.total, S.settings.prefs.financeBudgetSettings, n),
       lim: (F.budgets[n] || {}).cents || 0,
     }))
     .sort((a, b) => (b.lim > 0) - (a.lim > 0) || b.sp - a.sp);
@@ -62,15 +67,16 @@ function finPlanLimites(ym) {
   const otherRows = rows.filter((r) => r.lim === 0 && r.sp === 0);
   const primaryRows = activeRows.length ? activeRows : rows.filter((r) => !r.n.includes(' > '));
   const secondaryRows = activeRows.length ? otherRows : rows.filter((r) => r.n.includes(' > '));
-  const limited = rows.filter((r) => r.lim > 0),
+  const counted = new Set(countedBudgets(F.budgets, S.settings.prefs.financeBudgetSettings).map(([name]) => name));
+  const limited = rows.filter((r) => counted.has(r.n)),
     tl = limited.reduce((s, r) => s + r.lim, 0),
     ts = limited.reduce((s, r) => s + r.sp, 0);
   const currentMonth = ym === thisFinMonth();
   const daysLeft = currentMonth ? financeMonthDays(ym, finStartDay(), asOfDate).left : 0;
   const dailyRoom = daysLeft && tl > ts ? Math.floor((tl - ts) / daysLeft) : 0;
   const queryNeedle = norm((ui.finBudgetQ || '').trim());
-  return h`<section class="card"><div class="head"><h2>Limites do mês</h2><button class="btn ghost sm"
-      data-action="category-manager">Gerenciar categorias</button></div>
+  return h`<section class="card"><div class="head head-nowrap"><h2>Limites do mês</h2><button class="btn ghost sm"
+      data-action="category-manager" aria-label="Gerenciar categorias">Categorias</button></div>
       ${
         limited.length
           ? h`<div><div class="row budget-total-row"><b>${money(ts)}</b><span
@@ -153,8 +159,9 @@ export const finFixos = () => h`${finInstallments()}${finSubscriptions()}${finFi
 // Aba Orçamento: o essencial de limites, fixos e objetivos. Cada assunto abre inteiro na página dele.
 function limitsSummary() {
   const ym = ui.finMonth;
-  const spent = Object.fromEntries(expenseBudgetByCategory(S.finance.tx, ym, today(), finStartDay()).total);
-  const limits = Object.entries(S.finance.budgets).filter(([, item]) => (item?.cents || 0) > 0);
+  const settings = S.settings.prefs.financeBudgetSettings;
+  const totals = expenseBudgetByCategory(S.finance.tx, ym, today(), finStartDay()).total;
+  const limits = countedBudgets(S.finance.budgets, settings);
   const month = monthBudgetStatus(ym);
   const meter = (used, total) =>
     h`<p><b>${money(used)}</b> <span class="small muted">de ${money(total)}</span></p>${budBar(used, total)}<p
@@ -166,7 +173,7 @@ function limitsSummary() {
     ${
       limits.length
         ? meter(
-            limits.reduce((sum, [name]) => sum + (spent[name] || 0), 0),
+            limits.reduce((sum, [name]) => sum + budgetSpent(totals, settings, name), 0),
             limits.reduce((sum, [, item]) => sum + item.cents, 0),
           )
         : month

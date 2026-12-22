@@ -25,7 +25,7 @@ import {
   shiftMonth,
 } from './finance-view.js';
 import { expenseTitle, money } from './shell.js';
-import { S, accountSession, ui } from './state.js';
+import { S, accountSession, catNames, ui } from './state.js';
 import { finStartDay } from './finance-period.js';
 import { balanceHistory } from '../features/finance/extras.js';
 
@@ -317,7 +317,9 @@ function dlgPermanentlyDeleteAccount() {
 
 function dlgBudget() {
   const d = ui.dlg.d;
-  const history = budgetHistory(S.finance.tx, d.cat, ui.finMonth, 3, shiftMonth, finStartDay());
+  const history = budgetHistory(S.finance.tx, d.cat, ui.finMonth, 3, shiftMonth, finStartDay(), {
+    [d.cat]: { subs: d.subs },
+  });
   const suggestion = suggestBudgetCents(history);
   const historyLine = history.some((entry) => entry.cents > 0)
     ? h`<p class="small muted budget-history">Últimos 3 meses: ${history.map((entry, index) => h`${index ? ' · ' : ''}${MESES[Number(entry.month.slice(5)) - 1]} ${money(entry.cents)}`)}</p>`
@@ -334,6 +336,12 @@ function dlgBudget() {
       value="${pct}" ${String(pct) === String(d.alertPct) ? raw('selected') : ''}>${pct}% do limite</option>`,
     )}</select>`,
   );
+  const firstSub = catNames('out').find((name) => name.startsWith(`${d.cat} > `));
+  const subsField = firstSub
+    ? h`<label class="row full form-choice-row"><input type="checkbox"
+    data-dlg="subs" ${d.subs ? raw('checked') : ''}><span class="small"><b>Incluir subcategorias</b><br><span
+    class="muted">Soma também o que está em “${firstSub}” e nas outras.</span></span></label>`
+    : '';
   const pinnedField = h`<label class="row full form-choice-row"><input type="checkbox"
     data-dlg="pinned" ${d.pinned ? raw('checked') : ''}><span class="small"><b>Mostrar na Visão geral</b><br><span
     class="muted">Fixa este limite lá, mesmo longe do alerta.</span></span></label>`;
@@ -354,7 +362,7 @@ function dlgBudget() {
       data-dlg="limit" value="${formatMoneyInput(d.limit)}"
       placeholder="00,00">`,
       'full',
-    )}${alertField}${pinnedField}</form>${historyLine}${suggestionLine}`,
+    )}${alertField}${subsField}${pinnedField}</form>${historyLine}${suggestionLine}`,
     h`${
       d.confirmClear
         ? h`<button type="button" class="btn back"

@@ -156,6 +156,35 @@
   align-items: stretch;
   gap: var(--space-2);
 }
+/* No celular o nome e o valor na primeira linha; a categoria logo abaixo, alinhada ao nome. */
+.imp > li > .ds-select,
+.imp > li > select {
+  width: calc(100% - 28px);
+  margin-left: 28px;
+}
+.imp-group {
+  margin-top: var(--space-5);
+}
+.imp-group > h3 {
+  margin: 0;
+  font: 650 var(--text-md) / 1.3 var(--font-sans);
+}
+.imp-group > p {
+  margin: var(--space-half) 0 0;
+}
+.imp-group > .imp {
+  margin-top: var(--space-3);
+}
+.imp-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  padding-left: 1.4em;
+}
+.imp-steps > li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .impcat {
   min-height: var(--control-sm);
   padding: var(--space-2) var(--space-3);

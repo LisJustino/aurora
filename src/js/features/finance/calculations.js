@@ -1,3 +1,4 @@
+import { budgetSpent, countedBudgets } from './budget-scope.js';
 import { financeMonthDays, inFinanceMonth } from './period.js';
 
 export const isPaid = (transaction) => transaction.paid !== false;
@@ -243,11 +244,11 @@ export function expenseBudgetByCategory(transactions, month, asOfDate, startDay 
   };
 }
 
-export function dailyBudgetRoom(budgets, transactions, month, asOfDate, startDay = 1) {
-  const spentByCategory = new Map(expenseBudgetByCategory(transactions, month, asOfDate, startDay).total);
-  const limited = Object.entries(budgets || {}).filter(([, budget]) => budget?.cents > 0);
+export function dailyBudgetRoom(budgets, transactions, month, asOfDate, startDay = 1, settings = {}) {
+  const totals = expenseBudgetByCategory(transactions, month, asOfDate, startDay).total;
+  const limited = countedBudgets(budgets, settings);
   const limitCents = limited.reduce((sum, [, budget]) => sum + budget.cents, 0);
-  const spentCents = limited.reduce((sum, [category]) => sum + (spentByCategory.get(category) || 0), 0);
+  const spentCents = limited.reduce((sum, [category]) => sum + budgetSpent(totals, settings, category), 0);
   const daysLeft = financeMonthDays(month, startDay, asOfDate).left;
   return {
     hasLimits: limited.length > 0,

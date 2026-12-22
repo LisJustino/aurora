@@ -932,3 +932,30 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* Uma moldura só: contorno fino, sem sombra, em todos os cartões das telas. */
+.app .main :is(.tcal-wrap, .weekly-review-hero, .empty-state) {
+  box-shadow: none;
+}
+
+/* Ciclo: previsões com duas linhas inteiras e, no escuro, dias marcados em tom escuro, sem círculos brancos. */
+.app .main .cycle-forecast-chip {
+  height: auto;
+  min-height: 56px;
+  border-radius: var(--r-group);
+}
+[data-theme="dark"] .main[data-route="ciclo"] .cycle-calendar-card .cal :is(button.m, button.phase-menstruation):not(.t) {
+  background: var(--cyc-period-soft);
+  color: color-mix(in srgb, var(--cyc-period) 60%, var(--ink));
+}
+[data-theme="dark"]
+  .main[data-route="ciclo"]
+  .cycle-calendar-card
+  .cal
+  :is(button.phase-fertile, button.phase-ovulation):not(.t) {
+  background: color-mix(in srgb, var(--cyc-fertile) 24%, var(--surface));
+  color: color-mix(in srgb, var(--cyc-fertile) 60%, var(--ink));
+}
+[data-theme="dark"] .cycle-calendar-legend .lg:is(.fertile, .ovulation) {
+  background: var(--cyc-fertile);
+}

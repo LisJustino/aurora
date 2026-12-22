@@ -300,7 +300,14 @@ export function viewInicio() {
   if (ui.homeNotices.day !== todayKey) ui.homeNotices = { day: todayKey, dismissed: [], index: 0 };
   const month = finMonthOf(todayKey);
   const budget = showFinanceSummary
-    ? monthBudgetProgress(S.finance.tx, S.finance.budgets, month, undefined, finStartDay())
+    ? monthBudgetProgress(
+        S.finance.tx,
+        S.finance.budgets,
+        month,
+        undefined,
+        finStartDay(),
+        S.settings.prefs.financeBudgetSettings,
+      )
     : null;
   const usualCompletions = usualDailyCompletions(S.tasks, todayKey);
   const openTodayCount = overdue.length + dueToday.length;
@@ -352,7 +359,14 @@ export function viewInicio() {
 
   // Sóis pequenos das áreas ligadas; tocar abre a área.
   const budgetRoom = showFinanceSummary
-    ? dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, todayKey, finStartDay())
+    ? dailyBudgetRoom(
+        S.finance.budgets,
+        S.finance.tx,
+        month,
+        todayKey,
+        finStartDay(),
+        S.settings.prefs.financeBudgetSettings,
+      )
     : null;
   // Fase do ciclo para a linha do Ciclo: a mesma fonte da tela do Ciclo (cyclePhaseDetails),
   // em minúsculo; sem fase estimada, a linha usa "dia do ciclo".

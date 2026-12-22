@@ -198,6 +198,7 @@ export function finContas() {
       <b class="area-sum-total ${balance < 0 ? 'neg' : ''}">${money(balance)}</b>
       ${accounts.length ? h`<ul>${accounts.map(accountRow)}</ul>` : ''}
       <button type="button" class="area-sum-action" data-action="acct-new"><span>Nova conta</span>${icon('plus', 16)}</button>
+      ${allAccounts().length ? h`<button type="button" class="area-sum-action" data-action="fin-import-open"><span>Trazer extrato do banco</span>${icon('upload', 16)}</button>` : ''}
     </section>${areaLinks('Cartões e empresa', [
       { text: 'Cartões', note: 'Faturas, limites e pagamentos', href: routePathFor(financePagePath('cartoes')) },
       ...(hasMei(allAccounts()) ? [meiLink()] : []),

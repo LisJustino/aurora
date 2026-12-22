@@ -102,7 +102,8 @@ export function txListHtml() {
       filtered
         ? h`<button type="button" class="btn primary" data-action="fin-filters-clear">Limpar filtros</button>`
         : h`<button type="button" class="btn primary"
-          data-action="tx-new">${icon('plus', 16)}Criar primeiro lançamento</button>`,
+          data-action="tx-new">${icon('plus', 16)}Criar primeiro lançamento</button><button type="button" class="btn"
+          data-action="fin-import-open">${icon('upload', 16)}Trazer do banco</button>`,
       filtered ? 'search' : 'list',
       'h3',
     );

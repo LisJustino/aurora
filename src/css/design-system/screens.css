@@ -1479,10 +1479,10 @@ button.habit-line-icon {
     .finance-card-alerts
   ) {
   padding: 20px;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: var(--screen-card-radius);
   background: var(--surface);
-  box-shadow: var(--screen-card-shadow);
+  box-shadow: none;
 }
 .main :is(.surface-open, .card) > .head h2,
 .main :is(.surface-open, .card) > .head > div > h2 {
@@ -2277,6 +2277,11 @@ span.hd-cell {
 .finance-month-budget-form input {
   flex: 1 1 140px;
   min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface);
 }
 /* No celular, Salvar e Tirar descem para baixo do campo, à esquerda, longe do "+" que flutua no canto. */
 @media (width <= 700px) {

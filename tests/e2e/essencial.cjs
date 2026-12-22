@@ -27,8 +27,20 @@ async function openPreview(page, route = 'inicio') {
   await page.goto(`${BASE}/?preview#${route}`);
   await page.locator(`.main[data-route="${route}"]`).waitFor();
 }
+const MENU_AREAS = { inicio: ['Hoje'], planejar: ['Planejar', 'Semana'], financas: ['Finanças', 'Resumo'], habitos: ['Cuidados', 'Hábitos'] };
+// No celular as áreas ficam só no menu ☰; no computador, no menu lateral.
 const goTo = async (page, route) => {
-  await page.locator(`.nav [data-route="${route}"]`).click();
+  if (page.viewportSize().width >= 900) await page.locator(`.nav [data-route="${route}"]`).click();
+  else {
+    const [area, sub] = MENU_AREAS[route];
+    await page.locator('.nav-menu-open').click();
+    await page.locator('.nav-menu-head').waitFor();
+    assert.equal(await page.locator('#dlg').evaluate((el) => getComputedStyle(el).borderRadius), '0px', 'o menu voltou a ter cantos soltos');
+    const link = page.locator('.nav-menu-page').filter({ hasText: new RegExp(`^${sub}$`) });
+    if (!sub || !(await link.isVisible())) await page.locator('.nav-menu-area').filter({ hasText: area }).click();
+    if (sub) await link.click();
+    await page.locator('#dlg').waitFor({ state: 'detached' });
+  }
   await page.locator(`.main[data-route="${route}"]`).waitFor();
 };
 async function capture(page, text) {
@@ -82,6 +94,48 @@ add('lançar gasto pelo "+"', PHONE, async (page) => {
   await goTo(page, 'financas');
   assert.equal((await spentCents(page)) - before, 3500, 'o gasto do mês deve subir R$ 35,00');
 });
+
+for (const [device, viewport] of [['celular', PHONE], ['celular estreito', NARROW], ['computador', DESKTOP]]) {
+  add(`importar extrato do banco (${device})`, viewport, async (page) => {
+    await openPreview(page, 'financas');
+    if (viewport === DESKTOP) await page.locator('.area-tab[data-area-tab="contas"]').click();
+    else {
+      assert.equal(await page.locator('.nav').isVisible(), false, 'a barra de baixo voltou');
+      await page.locator('.capture-fab').click();
+    }
+    await page.locator('[data-action="fin-import-open"]:visible').first().click();
+    const item = (day, value, memo) => `<STMTTRN><DTPOSTED>202612${day}<TRNAMT>${value}<MEMO>${memo}</STMTTRN>`;
+    const ofx = [
+      item('10', '-87.40', 'Compra no débito - PADARIA SÃO JOÃO'),
+      item('11', '-23.90', 'Compra no débito - UBER *TRIP'),
+      item('12', '-40.00', 'Pix enviado - ZULEICA PRADO - •••.123.456-•• - BANCO'),
+      item('14', '-15.00', 'Pix enviado - ZULEICA PRADO - •••.123.456-•• - BANCO'),
+      item('15', '-500.00', 'Pagamento de fatura'),
+    ].join('');
+    // Como o banco manda: acentos em Windows-1252.
+    const buffer = Buffer.from(ofx.replaceAll('•', '*'), 'latin1');
+    await page.locator('input[data-change="fin-import"]').setInputFiles({ name: 'extrato.ofx', mimeType: 'application/octet-stream', buffer });
+    const row = (name) => page.locator('.imp > li').filter({ has: page.locator('.import-row-label').filter({ hasText: name }) });
+    await row('Padaria São João').waitFor();
+    const category = (name, at = 0) => row(name).nth(at).locator('select').inputValue();
+    assert.equal(await category('Padaria São João'), 'Alimentação');
+    assert.equal(await category('Uber'), 'Transporte');
+    assert.match(await category('Pagamento de fatura'), /^cartao:/);
+    const waiting = page.locator('.imp-group').first();
+    assert.equal(await waiting.locator('.imp > li').count(), 2, 'só os dois Pix esperam categoria');
+    await row('Zuleica').first().locator('select').evaluate((el) => {
+      el.value = 'Moradia';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() => [...document.querySelectorAll('.imp-group:first-of-type select')].every((el) => el.value === 'Moradia'));
+    assert.equal(await page.locator('#dlg .dlg-body').evaluate((el) => el.scrollWidth > el.clientWidth), false, 'a prévia rola para o lado');
+    const overflow = await page.locator('.imp > li').evaluateAll((items) => items.filter((li) => [...li.children].some((el) => el.offsetWidth && el.getBoundingClientRect().right > li.getBoundingClientRect().right)).length);
+    assert.equal(overflow, 0, 'a categoria passa da borda do cartão');
+    if (process.env.AURORA_SHOTS) await page.screenshot({ path: `${process.env.AURORA_SHOTS}/extrato-${device.replace(' ', '-')}.png` });
+    await page.locator('[data-action="imp-apply"]').click();
+    await page.getByText('5 lançamentos importados').first().waitFor();
+  });
+}
 
 for (const [device, viewport] of [['celular', PHONE], ['computador', DESKTOP]]) {
   add(`abas e páginas de Finanças abrem e voltam (${device})`, viewport, async (page) => {
@@ -266,7 +320,7 @@ add('registrar sintoma no ciclo', PHONE, async (page) => {
   await page.locator(`.main [data-action="cyc-quick"][data-c="pain"][data-v="cramp"][aria-pressed="${after}"]`).first().waitFor();
   // Sai e volta: a marca precisa ter ficado guardada, não só pintada.
   await goTo(page, 'inicio');
-  await page.locator('.nav [data-route="habitos"]').click();
+  await goTo(page, 'habitos');
   await page.locator('.area-tab[data-area-tab="ciclo"]').click();
   assert.equal(await cramp.getAttribute('aria-pressed'), after);
 });
@@ -328,7 +382,7 @@ async function measureHeader(scrolled) {
   }
   const problems = [];
   if (!boxes.some(({ name, left, right }) => name === 'símbolo' && right - left >= 16)) problems.push('o sol da marca sumiu ou encolheu');
-  if (!boxes.some(({ name }) => name === 'busca')) problems.push('a busca sumiu');
+  if (innerWidth >= 900 && !boxes.some(({ name }) => name === 'busca')) problems.push('a busca sumiu');
   if (root.scrollWidth > innerWidth) problems.push(`a tela rola ${root.scrollWidth - innerWidth} px para o lado`);
   boxes.forEach((a, index) => {
     if (a.left < 0 || a.right > innerWidth) problems.push(`${a.name} sai da tela`);
@@ -340,6 +394,51 @@ async function measureHeader(scrolled) {
   });
   return problems;
 }
+
+add('buscar pelo menu', PHONE, async (page) => {
+  await openPreview(page);
+  assert.equal(await page.locator('.header-search').isVisible(), false, 'a lupa voltou ao topo');
+  await page.locator('.nav-menu-open').click();
+  await page.locator('.nav-menu-search').click();
+  await page.locator('#dlg[data-dialog-type="search"] input').first().fill('orçamento');
+  await page.locator('#global-search-results').getByText('Revisar orçamento mensal').first().waitFor();
+});
+
+add('o "+" sai ao descer e volta ao subir', PHONE, async (page) => {
+  await openPreview(page);
+  const fab = page.locator('.capture-fab');
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 300);
+  await fab.waitFor({ state: 'hidden' });
+  await page.mouse.wheel(0, -100);
+  await fab.waitFor({ state: 'visible' });
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await fab.waitFor({ state: 'visible' });
+  const covered = await page.evaluate(() => {
+    const plus = document.querySelector('.capture-fab').getBoundingClientRect();
+    return [...document.querySelectorAll('.main :is(button, a, input)')].filter((el) => {
+      const box = el.getBoundingClientRect();
+      return box.width && box.bottom > plus.top && box.top < plus.bottom && box.right > plus.left && box.left < plus.right;
+    }).map((el) => el.textContent.trim() || el.getAttribute('aria-label'));
+  });
+  assert.deepEqual(covered, [], 'no fim da página o + cobre algum botão');
+});
+
+add('limite soma as subcategorias', PHONE, async (page) => {
+  await openPreview(page, 'financas');
+  await page.locator('.area-tab[data-area-tab="orcamento"]').click();
+  await page.locator('.area-page [href*="tela=limites"]').first().click();
+  const row = page.locator('li[data-cat-name="Compras"]').first();
+  if (!(await row.isVisible())) await page.locator('details').filter({ has: page.locator('#budget-other-list') }).locator('summary').click();
+  await row.locator('button').click();
+  assert.ok(await page.locator('[data-dlg="subs"]').isChecked(), 'limite novo já vem somando');
+  await page.locator('#dlg [data-dlg="limit"]').fill('300,00');
+  await page.locator('#dlg button[type="submit"]').click();
+  await page.locator('#dlg').waitFor({ state: 'detached' });
+  await page.locator('li[data-cat-name="Compras"]').getByText('com subcategorias').waitFor();
+  await page.locator('li[data-cat-name="Alimentação"] button').first().click();
+  assert.equal(await page.locator('[data-dlg="subs"]').isChecked(), false, 'limite que já existia fica como estava');
+});
 
 add('entrar na conta', PHONE, async (page, { allowError }) => {
   const now = new Date().toISOString();

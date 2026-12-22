@@ -1,4 +1,4 @@
-/* Casca do app: menu lateral e faixa do topo no computador; topo, barra de baixo e "+" no celular.
+/* Casca do app: menu lateral e faixa do topo no computador; topo com ☰ e "+" solto no celular.
    Fonte única da composição da casca (antes espalhada por screens, glass, base-neutral e
    navigation-responsive). Carregada por último em main.css; só usa tokens (tokens.css e glass.css).
    O HTML vem de shell() em src/js/app/shell.js: tudo mora dentro de <header class="topbar">, porque o JS
@@ -513,9 +513,10 @@
 /* ---------- Celular ---------- */
 @media (width < 900px) {
   :root .app {
-    --nav-h: 76px;
-    --nav-gap: 10px;
-    --fab-size: 52px;
+    /* Altura que o "+" solto ocupa embaixo. */
+    --nav-h: 56px;
+    --nav-gap: 16px;
+    --fab-size: 56px;
   }
 
   /* Topo: logo à esquerda, busca e conta à direita. Some o fundo enquanto a tela está no início;
@@ -613,122 +614,16 @@
     padding-bottom: calc(var(--nav-h) + var(--nav-gap) + var(--space-6) + var(--safe-bottom));
   }
 
-  /* Esmaece o que rola por baixo da barra, para os valores não ficarem legíveis atrás dela. */
-  :root .app > .main::after {
-    content: "";
-    position: fixed;
-    inset: auto 0 0;
-    z-index: calc(var(--z-header) - 1);
-    height: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(to top, var(--bg) 55%, transparent);
-    pointer-events: none;
-  }
-
-  /* Barra de baixo: cápsula de vidro solta da borda (aprovada em 18/12), com o "+" ao lado. */
+  /* No celular as áreas ficam no menu ☰ (nav-menu.css); embaixo só existe o "+", solto. */
   :root .app > .topbar > .nav {
-    position: fixed;
-    inset: auto calc(max(12px, env(safe-area-inset-right, 0px)) + var(--fab-size) + var(--space-2))
-      calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
-    z-index: var(--z-nav);
-    display: grid;
-    width: auto;
-    max-width: none;
-    height: 64px;
-    grid-template-columns: none;
-    grid-template-rows: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    align-items: stretch;
-    gap: var(--space-half);
-    margin: 0;
-    padding: var(--shell-nav-inset);
-    overflow: visible;
-    border: 1px solid var(--glass-edge);
-    border-radius: var(--r-pill);
-    background: var(--glass-fill);
-    box-shadow:
-      inset 0 1px 0 var(--glass-shine),
-      var(--glass-shadow);
-    mask-image: none;
-    -webkit-backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));
-    backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));
-  }
-  :root .app:has(> .main[data-route="config"]) > .topbar > .nav {
-    right: max(12px, env(safe-area-inset-right, 0px));
-  }
-  :root .app > .topbar .nav :is(.nav-item, .nav-enable-areas) {
-    display: flex;
-    min-width: 0;
-    height: auto;
-    min-height: 52px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-half);
-    padding: var(--space-1) var(--space-half) 0;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    box-shadow: none;
-    color: var(--muted);
-    font: var(--weight-semibold) var(--text-xs) / 1.1 var(--font-sans);
-    text-decoration: none;
-    transition: color var(--duration-fast) var(--ease-standard);
-  }
-  :root .app > .topbar .nav .nav-item[data-overflow] {
     display: none;
   }
-  :root .app > .topbar .nav .nav-item .ni {
-    display: grid;
-    width: 28px;
-    height: 24px;
-    flex: none;
-    place-items: center;
-    border: 0;
-    border-radius: 0;
-    background: none;
-  }
-  :root .app > .topbar .nav .nav-item .ni :is(.ic, .bi) {
-    font-size: 21px;
-  }
-  :root .app > .topbar .nav .tab-label-group {
-    display: flex;
-    max-width: 100%;
-    flex-direction: column;
-    align-items: center;
-  }
-  :root .app > .topbar .nav .tab-label {
-    overflow: hidden;
-    max-width: 100%;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  :root .app > .topbar .nav .tab-label::after {
-    display: none;
-  }
-  /* Aba ativa: nome em tinta e o arco da área sobre o ícone; sem pílula nem círculo atrás. */
-  :root .app > .topbar .nav .nav-item[aria-current="page"] {
-    background: transparent;
-    box-shadow: none;
-    color: var(--ink);
-    font-weight: var(--weight-bold);
-  }
-  :root .app > .topbar .nav .nav-item[aria-current="page"] .ni {
-    background: none;
-  }
-  :root .app > .topbar .nav .nav-item:active .ni {
-    transform: scale(0.92);
-  }
-  :root .app > .topbar .nav .nav-item .ni {
-    transition: transform var(--duration-fast) var(--ease-standard);
-  }
-  /* "Mais" e perfil na barra só quando há mais de quatro áreas (regras de visibilidade em navigation-responsive). */
 
-  /* "+" redondo, alinhado ao meio da cápsula (a posição vem de --fab-nav-bottom, medida no JS). */
+  /* "+" redondo, solto no canto de cada tela. */
   :root .app .capture-fab {
     position: fixed;
-    inset: auto calc(12px + env(safe-area-inset-right, 0px))
-      var(--fab-nav-bottom, calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px) + 6px)) auto;
+    inset: auto calc(var(--space-4) + env(safe-area-inset-right, 0px))
+      calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px)) auto;
     z-index: calc(var(--z-nav) + 1);
     display: inline-flex;
     width: var(--fab-size);
@@ -754,6 +649,14 @@
       background-color var(--duration-fast) var(--ease-standard),
       transform var(--duration-fast) var(--ease-standard);
   }
+  /* Descendo a tela, o "+" desliza para fora; pelo teclado ele volta ao receber o foco. */
+  :root[data-fab-away] .app .capture-fab:not(:focus-visible) {
+    transform: translateY(calc(100% + var(--nav-gap) + env(safe-area-inset-bottom, 0px)));
+    visibility: hidden;
+    transition:
+      transform var(--duration-base) var(--ease-standard),
+      visibility 0s var(--duration-base);
+  }
   /* Teclado aberto ou janela aberta: o "+" sai do caminho. */
   :root:has(#dlg[open]) .app .capture-fab,
   :root:has(.main :is(input, select, textarea):focus) .app .capture-fab {
@@ -761,7 +664,7 @@
   }
 }
 
-/* Telas estreitas: o sol sozinho é a marca (a palavra sai) e os nomes da barra encolhem 1 px. */
+/* Telas estreitas: o sol sozinho é a marca (a palavra sai). */
 @media (width < 390px) {
   :root .app > .topbar > .brand svg {
     flex: none;
@@ -774,39 +677,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  :root .app > .topbar .nav :is(.nav-item, .nav-enable-areas) {
-    padding-inline: 0;
-    letter-spacing: -0.01em;
-  }
-  :root .app > .topbar > .nav {
-    gap: 0;
-    padding-inline: var(--space-1);
-  }
-}
-
-/* Transição de tela no celular: a barra não pisca (ver capture.css). */
-@media (width < 900px) {
-  :root.is-route-changing .app > .topbar > .nav {
-    view-transition-name: tab-bar;
-    background: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-/* Sem transparência ou com mais contraste, a barra fica sólida. */
-@media (prefers-reduced-transparency: reduce) {
-  :root .app > .topbar > .nav {
-    background: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-:root[data-contrast="high"] .app > .topbar > .nav,
-:root[data-contrast="more"] .app > .topbar > .nav {
-  background: var(--surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 /* Menos movimento: sem deslizar nem escalar; as trocas de cor ficam. */

@@ -2,6 +2,7 @@ import { dayArc } from '../utils/day-arc.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { addDays, dayDiff, MESES_L, today } from '../utils/dates.js';
+import { groupBudgetTotals } from '../features/finance/budget-scope.js';
 import { dailyBudgetRoom, expenseBudgetByCategory, goalMonthlyPlan } from '../features/finance/calculations.js';
 import { bulkApplyLabel, bulkPreviewSummary, bulkPreviewText } from '../features/finance/bulk-entry.js';
 import { cycleStats, nextPeriodRange } from '../features/cycle/calculations.js';
@@ -344,7 +345,14 @@ export function finSunData(month = thisFinMonth()) {
   const lastDay = days.total;
   const endLabel = dayMonth(range.to);
   const stats = monthStats(month);
-  const room = dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, now, finStartDay());
+  const room = dailyBudgetRoom(
+    S.finance.budgets,
+    S.finance.tx,
+    month,
+    now,
+    finStartDay(),
+    S.settings.prefs.financeBudgetSettings,
+  );
   // Mês atual: conta os dias que faltam. Mês futuro: o mês inteiro. Mês passado: não há "até o fim".
   const daysLeft = isCurrent ? days.left : isPast ? 0 : lastDay;
   // Com limites: livre = o que sobra nos limites. Sem limites: o que entrou menos o que saiu no mês.
@@ -401,7 +409,11 @@ export function finCategoriesCard(month = thisFinMonth(), links = '') {
   const current = thisFinMonth();
   const isCurrent = month === current;
   const isPast = month < current;
-  const totals = expenseBudgetByCategory(S.finance.tx, month, now, finStartDay()).total;
+  const totals = groupBudgetTotals(
+    expenseBudgetByCategory(S.finance.tx, month, now, finStartDay()).total,
+    S.finance.budgets,
+    S.settings.prefs.financeBudgetSettings,
+  );
   const top = totals[0]?.[1] || 1;
   const categories = totals.slice(0, 5).map(([name, cents]) => {
     const limit = S.finance.budgets?.[name]?.cents || 0;

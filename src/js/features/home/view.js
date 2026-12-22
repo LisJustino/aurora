@@ -369,7 +369,7 @@ function homeDayClose({ night, daySun, habits, moodLabel, tomorrow }) {
     ? 'Dia completo, bom descanso.'
     : daySun.complete
       ? `${done} de ${total}. Dia completo, bom descanso.`
-      : `${done} de ${total}. Ainda falta ${total - done}.`;
+      : `${done} de ${total}. ${total - done === 1 ? 'Ainda falta' : 'Ainda faltam'} ${total - done}.`;
   const parts = [];
   if (moodLabel) parts.push(`Humor ${moodLabel}`);
   if (habits && habits.total > 0) parts.push(`hábitos ${habits.done} de ${habits.total}`);

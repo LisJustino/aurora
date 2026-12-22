@@ -175,12 +175,25 @@ function syncTopbarOffset() {
   const bar = window.innerWidth >= 900 ? topbar.querySelector(':scope > .header-actions') || topbar : topbar;
   document.documentElement.style.setProperty('--topbar-stick', `${bar.offsetHeight}px`);
 }
+// O "+" sai ao descer a tela, para não cobrir o que está no canto, e volta ao subir. No topo e no fim da página ele
+// está sempre lá: no fim há um espaço reservado embaixo do conteúdo.
+let fabScrollY = 0;
+const FAB_SCROLL_STEP = 12;
+function syncFabWithScroll() {
+  const root = document.documentElement;
+  const y = Math.max(0, window.scrollY);
+  const atEdge = y < 24 || y + window.innerHeight >= root.scrollHeight - 24;
+  if (!atEdge && Math.abs(y - fabScrollY) < FAB_SCROLL_STEP) return;
+  root.toggleAttribute('data-fab-away', !atEdge && y > fabScrollY);
+  fabScrollY = y;
+}
 // O atributo no documento persiste quando o shell é renderizado novamente.
 function syncHeaderScrollState() {
   if (headerScrollFrame) return;
   headerScrollFrame = requestAnimationFrame(() => {
     if (window.scrollY > 8) document.documentElement.setAttribute('data-scrolled', 'true');
     else document.documentElement.removeAttribute('data-scrolled');
+    syncFabWithScroll();
     syncTopbarOffset();
     headerScrollFrame = 0;
   });
@@ -449,7 +462,6 @@ function renderApp(routeChanged, viewTransition) {
     grid.scrollLeft = grid.scrollWidth;
   });
   renderDialog();
-  syncCaptureFabToNav();
   $('#app').inert = Boolean(ui.dlg);
   renderToast();
   renderPwaUpdateNotice();
@@ -474,23 +486,6 @@ function syncAppIcon(appIcon) {
     if (link.getAttribute('href') !== href) link.setAttribute('href', href);
   });
 }
-// O "+" fica no meio da barra de baixo. A altura dela muda com a área segura do iPhone e com o
-// tamanho do texto, então a posição vem da barra de verdade, não de uma conta fixa no CSS.
-export function syncCaptureFabToNav() {
-  const navEl = document.querySelector('.app > .topbar > .nav');
-  const root = document.documentElement;
-  if (!navEl || window.innerWidth >= 900) {
-    root.style.removeProperty('--fab-nav-bottom');
-    return;
-  }
-  const rect = navEl.getBoundingClientRect();
-  if (!rect.height) return;
-  const style = getComputedStyle(navEl);
-  const contentBottom = rect.bottom - parseFloat(style.paddingBottom || '0');
-  const middle = (rect.top + parseFloat(style.paddingTop || '0') + contentBottom) / 2;
-  root.style.setProperty('--fab-nav-bottom', `${Math.max(8, Math.round(window.innerHeight - middle - 24))}px`);
-}
-
 export function renderToast() {
   toastController.render();
 }

@@ -314,6 +314,7 @@ function captureScreenActions(route = ui.route) {
       { label: 'Entrada', icon: 'arrowUp', action: 'quick-action-finance', kind: 'in' },
       { label: 'Gasto no cartão', icon: 'card', action: 'quick-action-finance', kind: 'card' },
       { label: 'Transferência', icon: 'transfer', action: 'quick-action-finance', kind: 'tr' },
+      { label: 'Extrato do banco', icon: 'upload', action: 'fin-import-open' },
     ];
   }
   if (route === 'habitos' && habits) {

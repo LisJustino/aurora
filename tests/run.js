@@ -47,7 +47,7 @@ import {
 } from '../src/js/features/finance/accounts.js';
 import {
   parseStatement,
-  statementDuplicateStatus,
+  markStatementRepeats,
 } from '../src/js/features/finance/statement.js';
 import {
   FINANCE_PRIVACY_NOTICE,
@@ -1779,31 +1779,14 @@ test('importação distingue duplicados idênticos de transações apenas semelh
     date: '2026-10-29',
     desc: 'Café da Praça',
   }];
-  const exact = statementDuplicateStatus({
-    accountId: 'checking',
-    type: 'out',
-    cents: 1234,
-    date: '2026-10-29',
-    desc: '  CAFE DA PRACA  ',
-  }, existing);
-  const similar = statementDuplicateStatus({
-    accountId: 'checking',
-    type: 'out',
-    cents: 1234,
-    date: '2026-10-29',
-    desc: 'Padaria',
-  }, existing);
-  const distinct = statementDuplicateStatus({
-    accountId: 'checking',
-    type: 'out',
-    cents: 1235,
-    date: '2026-10-29',
-    desc: 'Café da Praça',
-  }, existing);
+  const base = { accountId: 'checking', type: 'out', cents: 1234, date: '2026-10-29' };
+  const check = (row) => markStatementRepeats([{ ...base, ...row }], existing)[0];
 
-  equal(`${exact.duplicate}:${exact.possible}`, 'true:false');
-  equal(`${similar.duplicate}:${similar.possible}`, 'false:true');
-  equal(`${distinct.duplicate}:${distinct.possible}`, 'false:false');
+  equal(check({ desc: '  CAFE DA PRACA  ' }), 'same');
+  equal(check({ desc: 'Padaria' }), 'similar');
+  equal(check({ desc: 'Café da Praça', cents: 1235 }), '');
+  // Um registro só cobre uma linha: o segundo café igual do dia entra.
+  equal(markStatementRepeats([{ ...base, desc: 'Café' }, { ...base, desc: 'Café da Praça' }], existing).join(), ',same');
 });
 
 test('resume mensal distingue transferência e compra no cartão', () => {

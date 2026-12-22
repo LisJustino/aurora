@@ -1727,5 +1727,47 @@
         "description": "No celular, o botão ☰ no alto abre um menu com todas as áreas. Toque em Planejar, Finanças ou Cuidados para ver as páginas de cada uma, como Cartões, MEI, Rotinas e Constância."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221a8",
+    "at": "2026-12-21T21:12:00-03:00",
+    "intro": "Menos digitação e mais espaço na tela.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "upload",
+        "title": "Traga os gastos direto do extrato",
+        "description": "Em Finanças, toque em + e em Extrato do banco. O Aurora limpa os nomes, sugere a categoria, desmarca o que parece já lançado e trata o pagamento da fatura sem contar duas vezes."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "list",
+        "title": "Só o menu e o +",
+        "description": "No celular, a barra de baixo saiu. As áreas e a busca ficam no menu ☰ do alto. O + fica solto no canto, sai quando você desce a tela e volta quando sobe."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Menu com ícones e encaixado na tela",
+        "description": "Cada página do menu ganhou um ícone na cor da área, e o menu encosta na borda e no alto da tela, sem cantos soltos."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "pie",
+        "title": "Limite que soma as subcategorias",
+        "description": "Um limite em Alimentação pode contar também Mercado, Restaurante e as outras. Limites novos já vêm assim. Nos que você já tem, abra o limite e marque Incluir subcategorias."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Telas mais alinhadas",
+        "description": "A linha da água em Hábitos, os campos do Orçamento e os cartões de todas as telas ficaram com o mesmo acabamento."
+      }
+    ]
   }
 ]

@@ -17,7 +17,7 @@ import {
   globalSearchResults,
 } from './dialogs.js';
 import { moneyIn, invoicePlanPreviewText, recentTransactionDefaults } from './finance-dialogs.js';
-import { guessCategory, impRecalc } from './finance-extras.js';
+import { guessCategory, impRecalc, impSpreadCategory } from './finance-extras.js';
 import { refreshSimulationResult } from './finance-tools.js';
 import { accById, accountDisplayName, isCredit, txListHtml } from './finance-view.js';
 import { SETTINGS_INPUT_CHANGES, CHANGES } from './forms.js';
@@ -245,6 +245,7 @@ export function registerInputEvents() {
           'time',
           'invert',
           'paid',
+          'subs',
           'backMode',
           'kind',
           'entryType',
@@ -256,7 +257,9 @@ export function registerInputEvents() {
         if (ui.dlg.type === 'payinv' && el.dataset.dlg === 'scope' && el.value === 'all')
           ui.dlg.d.amount = moneyIn(ui.dlg.d.fullCents);
         if (ui.dlg.type === 'impfin' && (el.dataset.dlg === 'accountId' || el.dataset.dlg === 'invert'))
-          impRecalc(ui.dlg.d, el.dataset.dlg === 'invert');
+          impRecalc(ui.dlg.d);
+        const importedRow = ui.dlg.type === 'impfin' && /^rows\.(\d+)\.cat$/.exec(el.dataset.dlg);
+        if (importedRow) impSpreadCategory(ui.dlg.d, Number(importedRow[1]));
         render();
       }
     }

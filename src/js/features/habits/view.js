@@ -512,12 +512,6 @@ export function renderHabitsView(dependencies) {
       class="habit-sub row-sub" id="water-val">${waterAmountLabel(waterTodayMl)} de ${waterAmountLabel(waterGoal)}, ${
         waterTodayMl >= waterGoal ? 'Meta atingida' : lastCupLabel()
       }</span></div>
-    <button type="button" class="pill-btn habit-water-pill" data-action="water-quick" data-id="${waterHabit.id}" data-ml="250"
-      aria-label="Registrar 250 mL de água">+250ml</button>
-    <button type="button" class="pill-btn habit-water-pill" data-action="water-quick" data-id="${waterHabit.id}" data-ml="500"
-      aria-label="Registrar 500 mL de água">+500ml</button>
-    <button type="button" class="pill-btn habit-water-pill" data-action="water-other"
-      aria-expanded="${String(Boolean(ui.waterOther))}" aria-label="Registrar outra quantidade de água">Outro</button>
     ${
       (waterHabit.status || 'active') === 'active'
         ? habitRowMenu(waterHabit, {
@@ -538,12 +532,17 @@ export function renderHabitsView(dependencies) {
             placeholder="Quantos mL?" required data-keep><button type="submit" class="pill-btn primary">Adicionar</button></form>`
         : ''
     }
-    ${
-      S.water.some((entry) => typeof entry?.at === 'string' && entry.at.startsWith(currentDay))
-        ? h`<button type="button" class="habit-water-undo" data-action="water-undo" data-id="${waterHabit.id}" aria-label="Desfazer o último copo"
+    <div class="habit-water-cups"><button type="button" class="pill-btn habit-water-pill" data-action="water-quick" data-id="${waterHabit.id}" data-ml="250"
+      aria-label="Registrar 250 mL de água">+250ml</button>
+    <button type="button" class="pill-btn habit-water-pill" data-action="water-quick" data-id="${waterHabit.id}" data-ml="500"
+      aria-label="Registrar 500 mL de água">+500ml</button>
+    <button type="button" class="pill-btn habit-water-pill" data-action="water-other"
+      aria-expanded="${String(Boolean(ui.waterOther))}" aria-label="Registrar outra quantidade de água">Outro</button>${
+        S.water.some((entry) => typeof entry?.at === 'string' && entry.at.startsWith(currentDay))
+          ? h`<button type="button" class="habit-water-undo" data-action="water-undo" data-id="${waterHabit.id}" aria-label="Desfazer o último copo"
             title="Desfazer o último copo">${icon('undo', 16)}</button>`
-        : ''
-    }
+          : ''
+      }</div>
   </div>`.s
     : '';
   // "Hoje" (protótipo): sol à esquerda, lista de hoje à direita com a água na primeira linha.

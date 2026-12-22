@@ -10,21 +10,37 @@ const normalizeDescription = (value) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
-export function statementDuplicateStatus(candidate, transactions) {
-  const description = normalizeDescription(candidate.desc);
-  const matches = transactions.filter(
-    (transaction) =>
-      transaction.accountId === candidate.accountId &&
-      transaction.date === candidate.date &&
-      transaction.cents === candidate.cents &&
-      transaction.type === candidate.type,
+const DAY_MS = 86400000;
+const daysApart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY_MS;
+// Compara o arquivo todo com o que já existe. Cada registro só "gasta" uma linha: dois cafés iguais no mesmo dia,
+// com um já lançado, deixam o outro entrar. Conta fixa ou pendente vale mesmo paga alguns dias antes ou depois.
+export function markStatementRepeats(rows, transactions) {
+  const used = new Set();
+  const free = (row, test) =>
+    transactions.find(
+      (item) =>
+        !used.has(item) &&
+        item.accountId === row.accountId &&
+        item.type === row.type &&
+        item.cents === row.cents &&
+        test(item),
+    );
+  const result = rows.map(() => '');
+  const pass = (label, test) =>
+    rows.forEach((row, index) => {
+      if (result[index]) return;
+      const match = free(row, (item) => test(item, row));
+      if (!match) return;
+      used.add(match);
+      result[index] = label;
+    });
+  pass(
+    'same',
+    (item, row) => item.date === row.date && normalizeDescription(item.desc) === normalizeDescription(row.desc),
   );
-  const duplicate =
-    description && matches.some((transaction) => normalizeDescription(transaction.desc) === description);
-  return {
-    duplicate: Boolean(duplicate),
-    possible: matches.length > 0 && !duplicate,
-  };
+  pass('similar', (item, row) => item.date === row.date);
+  pass('similar', (item, row) => (item.recId || item.paid === false) && daysApart(item.date, row.date) <= 5);
+  return result;
 }
 
 const normDate = (year, month, day) => {
@@ -99,6 +115,9 @@ const moneyAny = (value) => {
   return Number.isNaN(cents) ? NaN : negative ? -Math.abs(cents) : cents;
 };
 
+const XML_CHARS = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const unescapeXml = (text) => text.replace(/&(amp|lt|gt|quot|apos);/gi, (_, name) => XML_CHARS[name.toLowerCase()]);
+
 export function parseStatement(text, name = '') {
   const source = String(text).replace(/^\uFEFF/, '');
   const transactions = [];
@@ -111,12 +130,11 @@ export function parseStatement(text, name = '') {
         return match ? match[1].trim() : '';
       };
       const date = parseDateAny(field('DTPOSTED'));
-      const amount = Number(field('TRNAMT').replace(',', '.'));
-      const cents = Math.round(amount * 100);
+      const cents = moneyAny(field('TRNAMT'));
       if (date && Number.isSafeInteger(cents) && cents !== 0) {
         transactions.push({
           date,
-          desc: (field('MEMO') || field('NAME') || 'Lançamento').slice(0, 80),
+          desc: unescapeXml(field('MEMO') || field('NAME') || 'Lançamento').slice(0, 200),
           cents,
         });
         if (transactions.length > MAX_STATEMENT_ROWS) break;
@@ -195,7 +213,7 @@ export function parseStatement(text, name = '') {
       desc:
         String(descriptionIndex >= 0 ? row[descriptionIndex] : '')
           .trim()
-          .slice(0, 80) || 'Lançamento',
+          .slice(0, 200) || 'Lançamento',
       cents,
     });
     if (transactions.length > MAX_STATEMENT_ROWS) break;

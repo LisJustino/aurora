@@ -26,6 +26,29 @@ const CARE_PAGES = [
   ['habitos', 'constancia'],
   ['habitos', 'conquistas'],
 ];
+const PAGE_ICONS = {
+  semana: 'calendarWeek',
+  mes: 'calendarEvent',
+  ano: 'flag',
+  listas: 'menuListCheck',
+  'um-dia': 'lightbulb',
+  rotinas: 'repeat',
+  revisao: 'clockHistory',
+  resumo: 'pie',
+  extrato: 'receipt',
+  orcamento: 'speedometer',
+  contas: 'bank',
+  cartoes: 'card',
+  mei: 'shop',
+  fixos: 'repeat',
+  objetivos: 'piggy',
+  relatorios: 'chart',
+  habitos: 'checkCircle',
+  diario: 'journalHeart',
+  ciclo: 'flower',
+  constancia: 'flame',
+  conquistas: 'bone',
+};
 const page = (route, id) => ({ key: `${route}/${id}`, text: areaPage(route, id).title, path: areaPagePath(route, id) });
 
 function financePages() {
@@ -80,11 +103,12 @@ export function dlgNavMenu() {
           path,
           current: key === currentKey,
           className: 'nav-menu-page',
-          content: h`<span class="grow">${text}</span>${note ? h`<span class="nav-menu-note">${note}</span>` : ''}`,
+          content: h`<span class="nav-menu-icon" data-area="${voce ? 'cuidados' : id}" aria-hidden="true">${icon(PAGE_ICONS[key.split('/')[1]] || 'chevRight', 18)}</span><span class="grow">${text}</span>${note ? h`<span class="nav-menu-note">${note}</span>` : ''}`,
         })}</li>`,
     )}</ul></details></li>`;
   };
   return h`<div class="dlg-body nav-menu"><div class="nav-menu-head"><h2 id="dt">Menu</h2>${closeBtn}</div>
+    <button type="button" class="nav-menu-search" data-action="search-open">${icon('search', 18)}<span>Buscar no Aurora</span></button>
     <nav aria-label="Todas as páginas"><ul class="nav-menu-list">${items.map(area)}</ul></nav>
     <div class="nav-menu-foot">${
       shouldShowReleaseNotes(S.settings)

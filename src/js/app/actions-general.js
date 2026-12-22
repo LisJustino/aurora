@@ -331,8 +331,16 @@ export const GENERAL_ACTIONS = {
     event?.preventDefault();
     // Fecha a folha sem voltar no histórico: a tela nova ocupa a entrada da folha. Com dlgClose() antes do nav,
     // o "voltar" da folha chegava depois e desfazia a navegação (Ajustes não abria no iPhone).
+    const sheet = ui.dlg;
+    const routeBefore = ui.route;
     ui.dlg = null;
     nav(route);
+    if (ui.route !== routeBefore || ui.profileDraft) return;
+    // Tocou na página em que já estava: nada tomou o lugar da folha, então ela fecha do jeito normal.
+    if (sheet && history.state?.auroraDialog === true) {
+      ui.dlg = sheet;
+      dlgClose();
+    } else render();
   },
   'search-open': (el) => {
     el?.closest('details')?.removeAttribute('open');

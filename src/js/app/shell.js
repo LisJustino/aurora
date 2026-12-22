@@ -192,7 +192,7 @@ export function shell(body) {
     aria-label="${addContext[1]}" title="${addContext[0]}"><span
     class="capture-fab-ic" aria-hidden="true">${icon('plus', 16)}</span><span
     class="capture-fab-label">${addContext[0]}</span></button>`;
-  // A lupa fica no topo de todas as telas. No computador ela vira um campo com o atalho do teclado.
+  // No computador a busca é um campo no topo, com o atalho do teclado; no celular ela fica no menu ☰.
   const searchKey = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘K' : 'Ctrl K';
   const headerSearch = h`<button type="button" class="iconbtn header-search" data-action="search-open"
     aria-label="Buscar no Aurora" title="Buscar (${searchKey})">${icon('search', 20)}<span
@@ -354,7 +354,14 @@ export function weeklyReviewView() {
       ? {
           hidden: S.settings.prefs.financeValuesHidden === true,
           spending: weekSpending(S.finance.tx, week[0], today()),
-          budget: monthBudgetProgress(S.finance.tx, S.finance.budgets, thisFinMonth(), undefined, finStartDay()),
+          budget: monthBudgetProgress(
+            S.finance.tx,
+            S.finance.budgets,
+            thisFinMonth(),
+            undefined,
+            finStartDay(),
+            S.settings.prefs.financeBudgetSettings,
+          ),
           dues: upcomingDueItems().filter(
             (item) => item.date >= review.nextWeek.start && item.date <= review.nextWeek.end,
           ),
