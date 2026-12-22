@@ -67,3 +67,6 @@ assert.ok((await read('ios/App/App/App.entitlements')).includes('com.apple.devel
 assert.ok((await read('ios/App/App/SceneDelegate.swift')).includes('AuroraViewController()'));
 
 console.log('native-apps: ok');
+
+// Entrar e criar conta têm o mesmo visual no app e no site; sem isto os campos perdem o espaçamento.
+assert.match(await read('src/js/services/auth-page.js'), /includePublicHeader: publicAuthMode && \(.*isNativeApp\(\)\)/);

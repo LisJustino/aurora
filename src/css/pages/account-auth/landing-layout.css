@@ -106,8 +106,7 @@
   min-height: clamp(42px, 5.8vh, 50px);
 }
 
-.account-page .account-gate.is-public-account .account-field-help,
-.account-page .account-gate.is-public-account .account-terms-copy {
+.account-page .account-gate.is-public-account .account-field-help {
   font-size: var(--text-xs);
   line-height: 1.35;
 }
@@ -143,13 +142,6 @@
 .account-page .account-gate.is-public-account .account-oauth,
 .account-page .account-gate.is-public-account .account-links {
   padding-top: var(--space-1);
-}
-
-/* Janelas baixas (notebooks): tira o que é só enfeite. */
-@media (height <= 720px) {
-  .account-page .account-gate.is-public-account .account-terms-copy {
-    display: none;
-  }
 }
 
 @media (width <= 700px) {
@@ -221,9 +213,3 @@
   }
 }
 
-.account-page .account-gate.is-public-account .account-age-confirmation {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}

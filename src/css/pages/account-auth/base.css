@@ -172,6 +172,21 @@
   line-height: var(--leading-relaxed);
 }
 
+.account-age-confirmation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.account-age-confirmation input {
+  flex: none;
+  margin: 0;
+}
+
 .account-terms-consent input {
   width: 20px;
   height: 20px;
@@ -189,19 +204,6 @@
   gap: var(--space-2);
 }
 
-.account-terms-copy {
-  margin: 0 0 0 calc(20px + var(--space-2));
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-relaxed);
-}
-
-.account-terms-copy a {
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
-  text-underline-offset: 0.18em;
-}
-
 .account-terms-doclink {
   color: var(--accent);
   font-weight: var(--weight-semibold);
@@ -211,7 +213,7 @@
 }
 
 .account-terms-consent input:focus-visible,
-.account-terms-copy a:focus-visible {
+.account-terms-doclink:focus-visible {
   outline-offset: var(--space-half);
 }
 

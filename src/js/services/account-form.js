@@ -1,5 +1,5 @@
 import { landingHeader } from '../features/landing/view.js';
-import { renderPublicHeader } from '../features/appearance/public-controls.js';
+import { handlePublicControl, renderPublicHeader, syncPublicControls } from '../features/appearance/public-controls.js';
 import { renderFooterContent, renderLegalDialog } from '../features/footer/view.js';
 import { iconSvg } from '../utils/icons.js';
 import { brandArcSvg } from '../utils/brand-mark.js';
@@ -226,30 +226,16 @@ function appendLegalConsent(form, { updatedDocuments = false } = {}) {
   accepted.name = 'termsAccepted';
   accepted.required = true;
   const consent = create('label', 'account-terms-consent');
-  const labelTermsLink = create('a', 'account-terms-doclink', 'Termos de Uso');
-  labelTermsLink.href = '/terms.html';
-  labelTermsLink.dataset.legalDocument = 'terms';
-  const labelPrivacyLink = create('a', 'account-terms-doclink', 'Política de Privacidade');
-  labelPrivacyLink.href = '/privacy.html';
-  labelPrivacyLink.dataset.legalDocument = 'privacy';
-  const labelSpan = create('span', 'account-terms-label');
-  labelSpan.append(
-    document.createTextNode('Li e aceito os '),
-    labelTermsLink,
-    document.createTextNode(' e a '),
-    labelPrivacyLink,
-    document.createTextNode('.'),
-  );
-  consent.append(accepted, labelSpan);
-
   // Os documentos abrem num painel por cima do formulário (ver legal-dialog.js),
   // sem sair da tela e sem perder o que já foi preenchido.
-  const termsLink = create('a', '', 'Termos de Uso');
+  const termsLink = create('a', 'account-terms-doclink', 'Termos de Uso');
   termsLink.href = '/terms.html';
   termsLink.dataset.legalDocument = 'terms';
-  const privacyLink = create('a', '', 'Política de Privacidade');
+  const privacyLink = create('a', 'account-terms-doclink', 'Política de Privacidade');
   privacyLink.href = '/privacy.html';
   privacyLink.dataset.legalDocument = 'privacy';
+  const labelSpan = create('span', 'account-terms-label');
+  consent.append(accepted, labelSpan);
   const group = create('div', 'account-terms-group');
   if (updatedDocuments) {
     group.classList.add('account-terms-group-updated');
@@ -265,17 +251,11 @@ function appendLegalConsent(form, { updatedDocuments = false } = {}) {
       create('span', 'account-legal-document-description', 'Como seus dados são tratados'),
     );
     documents.append(termsLink, privacyLink);
+    labelSpan.textContent = 'Li e aceito os Termos de Uso e a Política de Privacidade.';
     group.append(documents, consent);
   } else {
-    const links = create('p', 'account-terms-copy');
-    links.append(
-      document.createTextNode('Leia os '),
-      termsLink,
-      document.createTextNode(' e a '),
-      privacyLink,
-      document.createTextNode(' antes de aceitar.'),
-    );
-    group.append(consent, links);
+    labelSpan.append('Li e aceito os ', termsLink, ' e a ', privacyLink, '.');
+    group.append(consent);
   }
   const readState = { terms: false, privacy: false };
   accepted.disabled = true;
@@ -290,7 +270,7 @@ function appendLegalConsent(form, { updatedDocuments = false } = {}) {
         : 'Abra os dois documentos e leia até o fim para aceitar.';
   };
   consent.addEventListener('click', (event) => {
-    if (!accepted.disabled) return;
+    if (!accepted.disabled || event.target.closest('a')) return;
     event.preventDefault();
     (!readState.terms ? termsLink : privacyLink).click();
   });
@@ -318,16 +298,6 @@ function appendLegalConsent(form, { updatedDocuments = false } = {}) {
   };
   track('terms', termsLink);
   track('privacy', privacyLink);
-  for (const [labelLink, canonical] of [
-    [labelTermsLink, termsLink],
-    [labelPrivacyLink, privacyLink],
-  ]) {
-    labelLink.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      canonical.click();
-    });
-  }
   group.append(hint);
   refreshGate();
   form.append(group);
@@ -356,6 +326,15 @@ export function createAccountForm(
     page.classList.add('is-public-account');
     if (publicHeader) {
       publicHeader.classList.add('account-site-header', 'account-public-header');
+      if (isNativeApp()) {
+        const brandLink = publicHeader.querySelector('.lp-brand');
+        const plainBrand = create('span', brandLink.className);
+        plainBrand.append(...brandLink.childNodes);
+        brandLink.replaceWith(plainBrand);
+      }
+      publicHeader.addEventListener('click', (event) => {
+        if (handlePublicControl(event, root)) event.stopPropagation();
+      });
       layout.insertBefore(publicHeader, page);
     }
   }
@@ -863,6 +842,7 @@ export function createAccountForm(
   }
   page.append(card);
   root.append(layout);
+  if (includePublicHeader) syncPublicControls();
   heading.focus({ preventScroll: true });
   return { form, message, submit };
 }

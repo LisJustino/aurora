@@ -660,7 +660,7 @@ add('cadastro por e-mail passa na primeira tentativa', PHONE, async (page, { all
   await page.locator('[name="password"]').fill('SenhaDeTeste@2026');
   await page.locator('[name="confirmPassword"]').fill('SenhaDeTeste@2026');
   for (const name of ['terms', 'privacy']) {
-    await page.locator(`.account-terms-copy [data-legal-document="${name}"]`).click();
+    await page.locator(`.account-terms-label [data-legal-document="${name}"]`).click();
     const content = page.locator('dialog[data-legal-modal] [data-legal-dialog-content]');
     await content.getByRole('heading').first().waitFor();
     await page.waitForTimeout(200);

@@ -140,7 +140,7 @@ function setPublicLook() {
   syncPublicControls();
 }
 
-function syncPublicControls() {
+export function syncPublicControls() {
   const trigger = document.getElementById('public-accessibility-trigger');
   const panel = document.getElementById('public-accessibility-panel');
   if (trigger) trigger.setAttribute('aria-expanded', String(accessibilityOpen));
