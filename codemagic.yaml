@@ -13,8 +13,52 @@ definitions:
         npm run build
 
 workflows:
+  # Comece por esta: confere se os dois apps montam. Não pede chave, variável nem conta de loja.
+  conferir:
+    name: 1. Conferir se os dois apps montam
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      node: 24
+      java: 21
+      xcode: latest
+    scripts:
+      - name: Preparar o app
+        script: |
+          set -e
+          npm ci
+          npm run build
+          npx cap sync
+      # Um erro no Android não impede de conferir o iPhone: o último passo diz o resultado dos dois.
+      - name: Android
+        script: |
+          set -o pipefail
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug 2>&1 | tee ../android.log && touch ../android.ok || true
+      - name: iPhone
+        script: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug \
+            -derivedDataPath build/iphone CODE_SIGNING_ALLOWED=NO build 2>&1 | tee iphone.log && touch iphone.ok || true
+      - name: Resultado
+        script: |
+          result=0
+          for app in android iphone; do
+            if [ -f "$app.ok" ]; then echo "$app: montou"; else
+              echo "$app: FALHOU"
+              grep -E "error:|FAILURE|What went wrong|FAILED" -A 6 "$app.log" | tail -60
+              result=1
+            fi
+          done
+          exit $result
+    artifacts:
+      - android/app/build/outputs/**/*.apk
+      - "*.log"
+
   android:
-    name: Aurora para Android
+    name: 2. Aurora para Android (assinado)
     max_build_duration: 45
     instance_type: mac_mini_m2
     environment:
@@ -42,7 +86,7 @@ workflows:
       - android/app/build/outputs/**/*.apk
 
   iphone:
-    name: Aurora para iPhone
+    name: 3. Aurora para iPhone (TestFlight)
     max_build_duration: 45
     instance_type: mac_mini_m2
     integrations:
