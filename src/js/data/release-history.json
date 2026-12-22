@@ -1769,5 +1769,19 @@
         "description": "A linha da água em Hábitos, os campos do Orçamento e os cartões de todas as telas ficaram com o mesmo acabamento."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221a9",
+    "at": "2026-12-21T23:35:00-03:00",
+    "intro": "Criar conta ficou mais simples.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Criar conta de primeira",
+        "description": "Quem se cadastrava por e-mail via um pedido para aceitar os termos de novo, mesmo já tendo aceitado. Agora o cadastro segue no primeiro toque, e a tela diz o que ainda falta na senha."
+      }
+    ]
   }
 ]
