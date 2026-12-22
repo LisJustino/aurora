@@ -1,0 +1,342 @@
+/* Abas de uma área: uma fileira só, que cabe inteira em 320 px, sem rolar para o lado. */
+.app .main .area-tabs {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block: calc(-1 * var(--space-6)) calc(-1 * var(--space-1));
+  border-bottom: 1px solid var(--line);
+}
+.app .main .area-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-size);
+  min-height: var(--target-size);
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font: 500 var(--text-md) / 1 var(--font-sans);
+  text-decoration: none;
+}
+.app .main .area-tab[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 650;
+}
+@media (hover: hover) {
+  .app .main .area-tab:hover {
+    color: var(--ink);
+  }
+}
+@media (width >= 601px) {
+  .app .main .area-tabs {
+    justify-content: flex-start;
+    gap: var(--space-6);
+  }
+}
+/* Com ou sem o seletor de mês, o título tem a mesma altura e as abas não mudam de lugar. */
+.app .main :is(.fin-head, .area-head):has(+ .area-tabs) h1 {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+}
+.app .main .area-back {
+  display: inline-flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  min-height: var(--target-size);
+  color: var(--accent);
+  font: 600 var(--text-md) / 1 var(--font-sans);
+  text-decoration: none;
+}
+.area-page {
+  min-width: 0;
+}
+
+/* Cartão de resumo: título ou total em cima, linhas embaixo e a ação no fim. */
+.area-sums {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (width >= 900px) {
+  .area-sums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.app .main .area-sum {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+}
+.app .main .area-sum h2 {
+  margin: 0 0 var(--space-2);
+  font: 650 17px/1.3 var(--font-sans);
+}
+.app .main .area-sums .area-sum h2.is-label {
+  color: var(--muted);
+  font: 500 var(--text-sm) / 1.4 var(--font-sans);
+  letter-spacing: 0;
+}
+.area-sum-total {
+  display: block;
+  margin-bottom: var(--space-2);
+  font: 700 var(--text-2xl) / 1.2 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.area-sum-total.neg {
+  color: var(--bad);
+}
+.area-sum ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.area-sum-line {
+  display: flex;
+  align-items: center;
+}
+.area-sum-line + .area-sum-line,
+.app .main .area-sum-action {
+  border-top: 1px solid var(--line);
+}
+.app .main .area-sum-row,
+.app .main .area-sum-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--space-2) 0;
+  border-width: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 var(--text-md) / 1.35 var(--font-sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.app .main .area-sum-action {
+  justify-content: space-between;
+  border-top-width: 1px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.area-sum-row > .grow {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.area-sum-row small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.area-sum-row > b,
+.area-sum-row > .area-sum-note {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.area-sum-row > .area-sum-note {
+  color: var(--muted);
+  font-weight: 500;
+}
+.area-sum-row > b.neg {
+  color: var(--bad);
+}
+.area-sum-row .bar,
+.area-sum-row .bar > span {
+  display: block;
+}
+.area-sum-row .bar {
+  margin-top: var(--space-2);
+}
+.area-sum > .bar {
+  margin-block: var(--space-2);
+}
+.area-sum > p {
+  margin: 0 0 var(--space-2);
+}
+
+/* Celular estreito: o mês cabe ao lado do título e os nomes das contas não quebram no meio. */
+@media (width < 390px) {
+  .app .main :is(.fin-head, .area-head):has(+ .area-tabs) {
+    column-gap: var(--space-2);
+  }
+  .app .main :is(.fin-head, .area-head):has(+ .area-tabs) .fin-month-nav {
+    font-size: 14px;
+  }
+  .app
+    .main
+    :is(.fin-head, .area-head):has(+ .area-tabs)
+    .fin-month-nav
+    > span {
+    min-width: 0;
+    padding-inline: 0;
+  }
+}
+@media (width < 360px) {
+  .app .main .area-sum-row {
+    gap: var(--space-2);
+  }
+  .area-sum-row > :is(.ci, .bank-logo) {
+    display: none;
+  }
+}
+
+/* Topo igual em Planejar e Cuidados: mesma altura e mesmo lugar do título de Finanças. */
+.app > .main > .screen-head.area-head,
+.app .main .screen-head.area-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-2) 0 20px;
+}
+.app .main .area-head h1 {
+  margin: 0;
+  font-size: var(--text-screen-title);
+  font-weight: var(--weight-title);
+}
+.app .main .area-head-note {
+  color: var(--muted);
+  font: 500 var(--text-sm) / 1.3 var(--font-sans);
+}
+.app .main .area-links {
+  margin-top: var(--space-4);
+}
+/* Diário e Ciclo vêm num invólucro: sem caixa própria, o topo deles usa os mesmos espaços das outras telas. */
+.app .main > .bem-wrap {
+  display: contents;
+}
+
+/* Planejar no computador: a coluna estreita começa alinhada ao título e às abas. */
+@media (width >= 900px) {
+  .app > .main[data-route="planejar"] > #plan-panel {
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+/* Mês: o dia escolhido tem fundo claro, então número e pontos ficam escuros. */
+.app .main .tcal .tc.s,
+.app .main .tcal .tc.s b {
+  color: var(--ink);
+}
+.app .main .tcal .tc.s u:is(.has-tasks, .dn, .google-event-dot) {
+  background: var(--accent);
+}
+/* Cartões: o total em aberto abre a aba, no mesmo estilo do saldo em Contas. */
+.app .main .fin-cards-head h2.is-label {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font: 500 var(--text-sm) / 1.4 var(--font-sans);
+}
+/* Resumo: cartões e MEI entre o mês e os próximos dias. */
+.app .main .fin-cards-sum {
+  margin-top: var(--space-3);
+}
+.fin-cards-sum-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Listas: título, copiar e opções na mesma linha; pasta e contagem logo abaixo, tudo na margem do cartão. */
+.app .main .list-detail .list-detail-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+}
+.app .main .list-detail .list-detail-heading {
+  flex: 1 1 0;
+}
+.app .main .list-detail .list-title-input {
+  padding-inline: 0;
+}
+.app .main .list-detail .list-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.app .main .list-detail :is(.list-folder-tag, .list-progress-count) {
+  display: inline;
+  height: auto;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
+}
+.app .main .list-folder-tag + .list-progress-count::before {
+  content: "·";
+  margin-inline: var(--space-1);
+}
+.app .main .list-detail :is(.list-add, .list-search-field input) {
+  border-radius: var(--r-control, 14px);
+}
+.app .main .list-tile .list-tile-icon,
+.app .main .list-tile .list-tile-count {
+  width: auto;
+  min-width: 0;
+  background: none;
+}
+
+/* Ano: tudo começa na mesma margem, e o cartão tem o canto dos outros. */
+.app .main .annual-planner .annual-sec-head {
+  margin: 0;
+  padding-inline: 0;
+}
+.app .main .annual-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.app .main .annual-status .annual-year-progress {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.app .main .annual-status .annual-switch {
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+}
+.app .main[data-route="planejar"] .annual-planner .annual-intention-form {
+  padding: var(--space-4);
+  border-radius: var(--r-card);
+}
+.app .main .list-detail .list-detail-icon {
+  display: none;
+}
+.app .main .list-detail .list-add textarea::placeholder {
+  white-space: nowrap;
+}
+@media (width < 360px) {
+  .app .main .list-detail .list-detail-meta {
+    display: block;
+  }
+}
+
+/* Em 320 px o meio sol do mês encostava no valor; o percentual continua na barra do Orçamento. */
+@media (width < 360px) {
+  .app .main .fin-sun-card .fin-month-arc {
+    display: none;
+  }
+}

@@ -40,7 +40,7 @@ for (let index = 0; index < RELEASE_HISTORY.length; index += 1) {
 }
 const latest = getReleaseNotes(RELEASE_VERSION);
 assert.ok(latest);
-assert.equal(latest.dateLabel, '20 de dezembro');
+assert.equal(latest.dateLabel, '22 de dezembro');
 assert.ok(getReleaseNotes(CURATED_RELEASE.id).items.length >= 3);
 assert.equal(getReleaseNotes('0.0.0'), null);
 
@@ -197,7 +197,7 @@ assert.equal(fromCommit.shouldShowReleaseNotes({ prefs: { releaseNotesSeen: LAST
   assert.ok(openFn.includes('ui.releaseStrip = true'), 'abrir o app mostra o aviso de novidades');
   assert.ok(!openFn.includes('markReleaseNotesSeen'), 'abrir o app não marca as novidades como vistas');
   const actions = readFileSync(new URL('../src/js/app/actions-general.js', import.meta.url), 'utf8');
-  for (const action of ["'release-strip-dismiss'", "'release-notes-open'", "if (id === 'release')"]) {
+  for (const action of ["'release-notes-open'", "if (id === 'release')"]) {
     const start = actions.indexOf(action);
     assert.ok(start >= 0, `${action} existe`);
     assert.ok(actions.slice(start, start + 200).includes('confirmReleaseNotesSeen()'), `${action} marca como visto`);

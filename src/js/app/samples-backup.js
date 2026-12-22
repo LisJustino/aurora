@@ -59,6 +59,17 @@ export const openTaskDialog = (due = '') => dlgOpen('task', taskDraft(due));
 export const toast = showToast;
 export { downloadFile };
 
+// false quando não salvou: a pessoa desistiu na janela do celular ou houve uma falha, que já foi avisada.
+export async function saveFile(name, contents, type) {
+  try {
+    return await downloadFile(name, contents, type);
+  } catch (error) {
+    console.error('Aurora: não foi possível salvar o arquivo.', error);
+    toast('Não foi possível salvar o arquivo. Tente de novo.', 'error');
+    return false;
+  }
+}
+
 export function loadSample() {
   // Exemplos são uma demonstração única: recarregá-los atualiza o conjunto, nunca duplica dados.
   if (S.settings.prefs.sample) removeSampleData();
@@ -320,7 +331,7 @@ export async function doExport() {
     return;
   const json = buildBackup(),
     name = `aurora-backup-${today()}.json`;
-  downloadFile(name, json, 'application/json;charset=utf-8');
+  if (!(await saveFile(name, json, 'application/json;charset=utf-8'))) return;
   S.settings.prefs.lastBackup = new Date().toISOString();
   commit('settings');
   toast('Backup baixado.', 'success');
@@ -332,7 +343,8 @@ export async function doLockedExport(password) {
     return false;
   }
   const locked = await encryptBackup(buildBackup(), password);
-  downloadFile(`aurora-backup-com-senha-${today()}.json`, locked, 'application/json;charset=utf-8');
+  if (!(await saveFile(`aurora-backup-com-senha-${today()}.json`, locked, 'application/json;charset=utf-8')))
+    return false;
   S.settings.prefs.lastBackup = new Date().toISOString();
   commit('settings');
   toast('Backup com senha baixado. Guarde a senha: sem ela o arquivo não abre.', 'success');
@@ -360,7 +372,7 @@ export async function exportRecoveryData() {
     null,
     2,
   );
-  downloadFile(`aurora-recovery-${today()}.json`, recovery, 'application/json;charset=utf-8');
+  if (!(await saveFile(`aurora-recovery-${today()}.json`, recovery, 'application/json;charset=utf-8'))) return;
   toast('Cópia de recuperação baixada. Nada mudou nos seus dados.', 'success');
 }
 function backupRecords(value, validator, label) {

@@ -19,7 +19,7 @@
 }
 .half-sun-halo { fill: var(--half-sun-halo, var(--surface)); }
 .half-sun-dot { fill: var(--half-sun-color); transition: cx 600ms var(--ease-decelerate), cy 600ms var(--ease-decelerate); }
-/* Disco inteiro do meio sol (o sol cheio do protótipo de Finanças, opacidade do protótipo). */
+/* Disco inteiro do meio sol (o sol cheio, opacidade). */
 .half-sun-disc { opacity: .55; }
 /* Água subindo dentro do meio sol (fica aqui para a landing e a entrada, que não carregam as telas do app) */
 .half-sun-water { fill: color-mix(in srgb, var(--half-sun-color) 10%, transparent); stroke: none; }

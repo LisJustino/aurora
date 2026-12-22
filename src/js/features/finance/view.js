@@ -4,6 +4,8 @@ import { today, ymLabel } from '../../utils/dates.js';
 import { financeMonthOf } from './period.js';
 import { teachingEmptyState } from '../../utils/empty-state.js';
 import { FIRST_ACCOUNT_EMPTY } from './first-account.js';
+import { financePage, financePagePath, financePageTitle, financePageUsesMonth, financeParent } from './pages.js';
+import { routePathFor } from '../../core/router.js';
 
 const cap = (t) =>
   String(t || '')
@@ -15,14 +17,9 @@ export function financePrivacyNotice() {
     data-legal-document="privacy" target="_blank" rel="noopener noreferrer">Saiba mais</a></span></aside>`;
 }
 
-const FIN_MAIN_TABS = [
-  ['resumo', 'Resumo'],
-  ['extrato', 'Extrato'],
-  ['contas', 'Contas'],
-  ['metas', 'Metas'],
-];
-
-export function renderFinanceView({ S, ui, gate, financePrivacyNotice, finSectionPicker, panels }) {
+export function renderFinanceView({ S, ui, gate, financePrivacyNotice, financeTabs, panels }) {
+  const page = financePage(ui.finTab);
+  const parent = financeParent(page);
   const accessNotice = gate('finances', 'Finanças');
   const finMonthLabel = () => {
     const ym = String(ui.finMonth || '');
@@ -31,43 +28,36 @@ export function renderFinanceView({ S, ui, gate, financePrivacyNotice, finSectio
   };
   // O mês atual pode começar no dia do salário, por isso vem das preferências.
   const isCurrentMonth = ui.finMonth === financeMonthOf(today(), S.settings?.prefs?.financeMonthStartDay);
+  const usesMonth = financePageUsesMonth(page, ui.finReportTab);
   const head = h`<header class="screen-head fin-head">
-    <h1>Finanças</h1>
     ${
-      isCurrentMonth
+      parent
+        ? h`<a class="area-back" href="${routePathFor(financePagePath(parent[0]))}">${icon('chevLeft', 16)}${parent[1]}</a>`
+        : ''
+    }<h1>${financePageTitle(page)}</h1>
+    ${
+      !usesMonth || isCurrentMonth
         ? ''
         : h`<button type="button" class="fin-month-back" data-action="fin-month" data-n="0"
           aria-label="Voltar ao mês atual">${icon('calendarCheck', 15)}<span>Mês atual</span></button>`
     }
-    <div class="fin-month-nav" role="group" aria-label="Mês">
+    ${
+      usesMonth
+        ? h`<div class="fin-month-nav" role="group" aria-label="Mês">
       <button type="button" data-action="fin-month" data-n="-1" aria-label="Mês anterior">${icon('chevLeft', 16)}</button>
       <span aria-live="polite">${finMonthLabel()}</span>
       <button type="button" data-action="fin-month" data-n="1" aria-label="Próximo mês">${icon('chevRight', 16)}</button>
-    </div>
+    </div>`
+        : ''
+    }
   </header>`;
   if (accessNotice) {
     return h`${head}${financePrivacyNotice()}${accessNotice}`;
   }
-  // Normaliza os nomes antigos de aba que ainda possam chegar aqui.
-  const rawTab = ui.finTab || 'resumo';
-  const tab =
-    rawTab === 'metas'
-      ? 'resumo'
-      : rawTab === 'lancamentos'
-        ? 'extrato'
-        : rawTab === 'extrato'
-          ? 'extrato'
-          : rawTab === 'contas'
-            ? 'contas'
-            : rawTab === 'gastos' || rawTab === 'planejamento'
-              ? 'gastos'
-              : 'resumo';
-  const panel = panels[tab] || panels.resumo;
-  const noAccounts = !S.finance.accounts.length;
-  const emptyAccounts = h`<section class="surface-open">${teachingEmptyState(FIRST_ACCOUNT_EMPTY)}</section>`;
-  return h`${head}
-    <div class="fin-segs">${finSectionPicker()}</div>
-    <div id="fin-panel">${noAccounts ? emptyAccounts : panel()}</div>`;
+  const tabs = parent ? '' : financeTabs(page);
+  if (!S.finance.accounts.length) {
+    return h`${head}${tabs}<section class="surface-open">${teachingEmptyState(FIRST_ACCOUNT_EMPTY)}</section>`;
+  }
+  return h`${head}${tabs}
+    <div id="fin-panel" class="area-page">${(panels[page] || panels.resumo)()}</div>`;
 }
-
-export { FIN_MAIN_TABS };

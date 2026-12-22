@@ -1,8 +1,11 @@
+import { today } from '../utils/dates.js';
+import { downloadFile } from '../utils/download.js';
 import { accountPathForMode, accountModeFromLocation, isPublicLandingLocation } from '../core/router.js';
 import { createAccountForm } from './account-form.js';
 import { exportAccountSnapshotJson } from './account-client.js';
 import { hasCurrentCycleDataConsent } from './cycle-consent.js';
 import { isPasswordRecoveryCallback } from './account-errors.js';
+import { isNativeApp } from '../utils/platform.js';
 
 function navigateToAccountMode(mode, { replace = false } = {}) {
   const path = accountPathForMode(mode);
@@ -117,7 +120,8 @@ export async function showAuthPage(
     email,
     signupProfile,
     links,
-    includePublicHeader: allowPublicReturn && publicAuthMode,
+    // Os apps não voltam para a página de apresentação, mas usam o mesmo visual do site.
+    includePublicHeader: publicAuthMode && (allowPublicReturn || isNativeApp()),
     noticeTone,
   });
   message.textContent = notice;
@@ -164,10 +168,7 @@ export async function showAuthPage(
           confirmPassword: form.elements.confirmPassword?.value || '',
           rememberSession: form.elements.rememberSession?.checked === true,
           signupProfile: profile,
-          termsAccepted:
-            mode === 'signup-access' || mode === 'legal-consent' || mode === 'oauth-profile'
-              ? form.elements.termsAccepted.checked
-              : false,
+          termsAccepted: form.elements.termsAccepted?.checked === true,
           deleteConfirmation: mode === 'delete-account' ? form.elements.deleteConfirmation.value : '',
           submit,
           message,
@@ -195,15 +196,15 @@ export async function showAuthPage(
         const snapshot = await exportAccountSnapshotJson(client, {
           includeCycle: hasCurrentCycleDataConsent(authUser),
         });
-        const stamp = new Date().toISOString().slice(0, 10);
-        const url = URL.createObjectURL(
-          new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json;charset=utf-8' }),
+        const saved = await downloadFile(
+          `aurora-dados-conta-${today()}.json`,
+          JSON.stringify(snapshot, null, 2),
+          'application/json;charset=utf-8',
         );
-        const downloadLink = document.createElement('a');
-        downloadLink.href = url;
-        downloadLink.download = `aurora-dados-conta-${stamp}.json`;
-        downloadLink.click();
-        URL.revokeObjectURL(url);
+        if (!saved) {
+          message.textContent = 'A cópia ainda não foi salva.';
+          return;
+        }
         message.dataset.tone = 'success';
         message.textContent = 'Cópia dos seus dados baixada em JSON. Guarde o arquivo em local seguro.';
       } catch (exportError) {

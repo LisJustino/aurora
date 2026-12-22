@@ -1,5 +1,5 @@
 /* Ícones do Aurora: Bootstrap Icons 1.11.3 (fonte auto-hospedada, ver design-system/bootstrap-icons.css).
-   O nome interno (home, wallet…) continua o mesmo de antes; só o desenho mudou para o glifo do protótipo. */
+   O nome interno (home, wallet…) não depende do desenho. */
 import { esc, raw } from './dom.js';
 
 export const IC = Object.freeze({
@@ -7,6 +7,7 @@ export const IC = Object.freeze({
   calendarCheck: 'calendar-check',
   book: 'journal-text',
   sparkles: 'stars',
+  megaphone: 'megaphone',
   wallet: 'wallet2',
   check: 'check',
   circle: 'circle',

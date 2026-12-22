@@ -5,9 +5,20 @@ import { formatMoneyInput, parseMoney } from '../utils/currency.js';
 import { MESES, pad, shortDate, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { reportMonthStats } from '../features/finance/calculations.js';
+import { budgetIncludesSubs } from '../features/finance/budget-scope.js';
 import { matchCategoryRule } from '../features/finance/category-rules.js';
+import {
+  cleanStatementName,
+  decodeStatement,
+  isCardPayment,
+  isPaymentReceived,
+  keywordCategory,
+  pickStatementAccount,
+  statementOrigin,
+  statementPlaceKey,
+} from '../features/finance/statement-read.js';
 import { ACTIONS } from './actions.js';
-import { norm, plural } from './core.js';
+import { plural } from './core.js';
 import { askDiscardDialog, closeBtn, createDialog, dlgClose, dlgField, dlgOpen, dlgWrap } from './dialogs.js';
 import { moneyIn } from './finance-dialogs.js';
 import {
@@ -99,9 +110,7 @@ export function finTools() {
       <summary class="btn sm" aria-label="Mais ações de movimentações">${icon('more', 16)}<span>Mais ações</span></summary>
       <div class="task-menu-panel" role="group" aria-label="Mais ações de movimentações">
         <button type="button" class="task-menu-item" data-action="tx-bulk">${icon('list', 15)}<span>Cadastrar vários</span></button>
-        <label class="task-menu-item fin-import-action">${icon('upload', 15)}<span>Importar extrato</span><input type="file" class="sr"
-          accept=".csv,.ofx,.txt,text/csv,text/plain" data-change="fin-import"
-          aria-label="Importar extrato CSV ou OFX"></label>
+        <button type="button" class="task-menu-item" data-action="fin-import-open">${icon('upload', 15)}<span>Importar extrato</span></button>
         <button type="button" class="task-menu-item" data-action="fin-csv" data-period="month">${icon('download', 15)}<span>Planilha
           do mês</span></button>
         <button type="button" class="task-menu-item" data-action="fin-csv" data-period="year">${icon('download', 15)}<span>Planilha
@@ -208,82 +217,152 @@ function dlgRecur() {
 }
 
 // importar extrato (CSV / OFX)
-const KW = [
-  [/mercado|supermerc|padaria|restaur|lanche|ifood|pizza|cafe|burger|acougue|hortifruti/, 'Alimentação'],
-  [/uber|99 ?pop|combust|posto|estacion|onibus|metro|pedagio/, 'Transporte'],
-  [/farmac|drog|medic|consulta|clinica|hospital|dentist/, 'Saúde'],
-  [/aluguel|condominio|energia|enel|sabesp|internet|vivo|claro|tim /, 'Moradia'],
-  [/netflix|spotify|cinema|ingresso|steam|disney|prime video/, 'Lazer'],
-  [/curso|escola|faculdade|livro|udemy/, 'Educação'],
-  [/salario|folha|pagamento de/, 'Salário'],
-];
-// Categoria sugerida e de onde ela veio ('rule', 'last' = como da última vez, 'keyword' ou 'default').
+// Categoria sugerida e de onde ela veio: 'rule' (regra criada), 'last' (como da última vez), 'guess' ou 'default'.
 export function guessCategoryInfo(desc, kind) {
   const names = catNames(kind);
-  const customRule = matchCategoryRule(desc, kind, S.settings.prefs.financeCategoryRules);
-  if (customRule && names.includes(customRule.category)) return { category: customRule.category, source: 'rule' };
-  const last = lastCategoryFor(S.finance.tx, desc, kind);
-  if (last && names.includes(last)) return { category: last, source: 'last' };
-  const category = guessCategory(desc, kind, { skipLast: true });
-  return { category, source: 'guess' };
-}
-export function guessCategory(desc, kind, { skipLast = false } = {}) {
-  const names = catNames(kind),
-    n = norm(desc);
-  const customRule = matchCategoryRule(desc, kind, S.settings.prefs.financeCategoryRules);
-  if (customRule && names.includes(customRule.category)) return customRule.category;
+  const known = (category, source) => (category && names.includes(category) ? { category, source } : null);
+  const place = statementPlaceKey(desc);
   // O lançamento mais recente com o mesmo nome manda: se a pessoa trocou a categoria, a próxima vem trocada.
-  const last = skipLast ? '' : lastCategoryFor(S.finance.tx, desc, kind);
-  if (last && names.includes(last)) return last;
-  const hit = S.finance.tx.find(
-    (t) => t.type === kind && t.desc && norm(t.desc).length >= 4 && n.includes(norm(t.desc)),
+  return (
+    known(matchCategoryRule(desc, kind, S.settings.prefs.financeCategoryRules)?.category, 'rule') ||
+    known(lastCategoryFor(S.finance.tx, desc, kind), 'last') ||
+    known(place.length >= 4 ? lastPlaceCategory(place, kind) : '', 'last') ||
+    known(knownPlaceCategory(desc, kind, names), 'guess') || {
+      category: names.find((name) => /outro/i.test(name)) || names[0],
+      source: 'default',
+    }
   );
-  if (hit && names.includes(hit.category)) return hit.category;
-  for (const [re, c] of KW) {
-    const f = names.find((x) => norm(x) === norm(c));
-    if (f && re.test(n)) return f;
-  }
-  return names.find((c) => /outro/i.test(c)) || names[0];
 }
-export function impRecalc(d, resetCats) {
+// O limite do mês vale para a categoria exata, então a subcategoria só é sugerida a quem já separa os gastos assim.
+function knownPlaceCategory(text, kind, names) {
+  const category = keywordCategory(text, kind, names);
+  const parent = category.split(' > ')[0];
+  if (parent === category || !names.includes(parent)) return category;
+  const splits = S.finance.tx.some((tx) => tx.type === kind && tx.category?.startsWith(`${parent} > `));
+  return S.finance.budgets[category] ||
+    (splits && (!S.finance.budgets[parent] || budgetIncludesSubs(S.settings.prefs.financeBudgetSettings, parent)))
+    ? category
+    : parent;
+}
+function lastPlaceCategory(place, kind) {
+  let best = null;
+  for (const tx of S.finance.tx) {
+    if (tx.type !== kind || !tx.category || !tx.desc) continue;
+    const other = statementPlaceKey(tx.desc);
+    if (other.length < 4 || !(other === place || ` ${place} `.includes(` ${other} `))) continue;
+    if (!best || tx.date > best.date) best = tx;
+  }
+  return best?.category || '';
+}
+export const guessCategory = (desc, kind) => guessCategoryInfo(desc, kind).category;
+
+// Prévia do extrato. `statement` traz as funções de leitura, carregadas só quando alguém escolhe um arquivo.
+let statement;
+const CARD_PREFIX = 'cartao:';
+const creditCards = () => S.finance.accounts.filter(isCredit);
+const payableCards = (d, row) => (row.kind === 'out' && !isCredit(accById(d.accountId)) ? creditCards() : []);
+const rowChoices = (d, row) => [
+  ...catNames(row.kind),
+  ...payableCards(d, row).map((card) => `${CARD_PREFIX}${card.id}`),
+];
+export function impRecalc(d) {
+  const onCard = isCredit(accById(d.accountId));
+  const bank = accById(d.accountId)?.bank;
   d.rows.forEach((r) => {
-    const amt = d.invert ? -r.cents : r.cents;
-    r.kind = amt > 0 ? 'in' : 'out';
-    r.abs = Math.abs(amt);
-    if (resetCats || !catNames(r.kind).includes(r.cat)) r.cat = guessCategory(r.desc, r.kind);
-    const status = statementDuplicateStatus(
-      {
-        accountId: d.accountId,
-        date: r.date,
-        cents: r.abs,
-        type: r.kind,
-        desc: r.desc,
-      },
-      S.finance.tx,
-    );
-    r.dup = status.duplicate;
-    r.possibleDup = status.possible;
-    r.on = !r.dup;
+    const amount = d.invert ? -r.cents : r.cents;
+    r.kind = amount > 0 ? 'in' : 'out';
+    r.abs = Math.abs(amount);
+    // Pagar a fatura não é um gasto novo: as compras já contam no cartão. Vira transferência para ele.
+    const cards = payableCards(d, r);
+    r.invoice = cards.length > 0 && isCardPayment(r.raw);
+    r.received = onCard && r.kind === 'in' && isPaymentReceived(r.raw);
+    if (!r.touched || !rowChoices(d, r).includes(r.cat)) {
+      r.touched = false;
+      const sameBank = cards.filter((card) => bank && card.bank === bank);
+      const card = cards.length === 1 ? cards[0] : sameBank.length === 1 ? sameBank[0] : null;
+      const guess = guessCategoryInfo(r.desc, r.kind);
+      const fallback = guess.source === 'default' ? knownPlaceCategory(r.raw, r.kind, catNames(r.kind)) : '';
+      r.cat = r.invoice ? `${CARD_PREFIX}${(card || cards[0]).id}` : fallback || guess.category;
+      // Sem pista nenhuma, a linha vai para o começo da lista e espera a escolha da pessoa.
+      r.unsure = r.invoice ? !card : guess.source === 'default' && !fallback;
+    }
+  });
+  const repeats = statement.markStatementRepeats(
+    d.rows.map((r) => ({
+      accountId: d.accountId,
+      date: r.date,
+      cents: r.abs,
+      type: r.invoice ? 'tr' : r.kind,
+      desc: r.desc,
+    })),
+    S.finance.tx,
+  );
+  d.rows.forEach((r, index) => {
+    r.repeat = repeats[index];
+    r.on = !r.repeat && !r.received;
   });
 }
+// Trocar a categoria de um lugar vale para as outras linhas do mesmo lugar que ainda não foram mexidas.
+export function impSpreadCategory(d, index) {
+  const row = d.rows[index];
+  if (!row) return;
+  row.touched = true;
+  const place = statementPlaceKey(row.desc);
+  if (place.length < 4) return;
+  d.rows.forEach((other) => {
+    if (other.touched || other.kind !== row.kind || other.invoice !== row.invoice) return;
+    if (statementPlaceKey(other.desc) === place) other.cat = row.cat;
+  });
+}
+const rowNote = (r) =>
+  r.repeat
+    ? ' · parece já lançado'
+    : r.received
+      ? ' · pagamento da fatura, entra pela conta'
+      : r.invoice
+        ? ' · paga a fatura, não conta como gasto'
+        : '';
 function dlgImport2() {
   const d = ui.dlg.d,
     selected = d.rows.filter((r) => r.on),
     n = selected.length;
-  const selectedTotals = selected.reduce(
-    (totals, row) => {
-      totals[row.kind] += row.abs;
-      return totals;
-    },
-    { in: 0, out: 0 },
-  );
-  const dups = d.rows.filter((r) => r.dup).length;
-  const possibleDups = d.rows.filter((r) => r.possibleDup).length;
+  const totals = { in: 0, out: 0 };
+  selected.forEach((r) => {
+    if (!r.cat.startsWith(CARD_PREFIX)) totals[r.kind] += r.abs;
+  });
+  const repeats = d.rows.filter((r) => r.repeat).length;
+  const indexed = d.rows.map((r, i) => ({ r, i }));
+  const waiting = indexed.filter(({ r }) => r.unsure && !r.repeat && !r.received);
+  const ready = indexed.filter((item) => !waiting.includes(item));
+  const option = (value, label, current) =>
+    h`<option class="user-value" value="${value}" ${value === current ? raw('selected') : ''}>${label}</option>`;
+  const line = ({ r, i }) => h`<li><label class="row import-row-label"><input type="checkbox"
+        data-dlg="rows.${i}.on" ${r.on ? raw('checked') : ''} aria-label="Importar ${r.desc}"><span class="grow"><b
+        class="ellip ${r.kind === 'out' ? 'expense-name' : 'user-value'}">${r.kind === 'out' ? expenseTitle(r.desc) : r.desc}</b><span
+        class="small muted">${shortDate(r.date)}${rowNote(r)}</span></span><span
+        class="amt ${r.kind}">${r.kind === 'in' ? '+' : '−'}${money(r.abs)}</span></label>
+      ${
+        r.on
+          ? h`<select class="impcat" data-dlg="rows.${i}.cat"
+        aria-label="Categoria de ${r.desc}">${catNames(r.kind).map((c) => option(c, c, r.cat))}${payableCards(d, r).map(
+          (card) => option(`${CARD_PREFIX}${card.id}`, `Pagar fatura: ${accountOptionLabel(card)}`, r.cat),
+        )}</select>`
+          : ''
+      }</li>`;
+  const group = (title, help, rows) =>
+    rows.length
+      ? h`<section class="imp-group"><h3>${title} <span class="muted">${rows.length}</span></h3>${
+          help ? h`<p class="small muted">${help}</p>` : ''
+        }<ul class="list imp">${rows.map(line)}</ul></section>`
+      : '';
   return dlgWrap(
     h`<div class="head head-nowrap"><h2 id="dt">Importar extrato</h2>${closeBtn}</div>
-    <p class="small muted"><b>${d.file}</b>: ${d.rows.length} lançamentos encontrados${dups ? `, ${dups} têm descrição correspondente e foram desmarcados como prováveis duplicatas para conferência` : ''}${possibleDups ? `, ${possibleDups} têm data, valor e tipo iguais a registros existentes, mas descrições diferentes; permanecem marcados para sua revisão` : ''}. Confira antes de importar.</p>
     <p class="small muted" role="status"
-      aria-live="polite">Selecionados: ${n} · despesas ${money(selectedTotals.out)} · receitas ${money(selectedTotals.in)}.</p>
+      aria-live="polite">${n} de ${d.rows.length} selecionados · despesas ${money(totals.out)} · receitas ${money(totals.in)}${
+        repeats
+          ? `. ${repeats} ${plural(repeats, 'parece já lançado e ficou desmarcado', 'parecem já lançados e ficaram desmarcados')}`
+          : ''
+      }.</p>
     ${
       d.truncated
         ? h`<p class="notice warn full"
@@ -291,35 +370,35 @@ function dlgImport2() {
         : ''
     }
     <div class="form">${dlgField(
-      'Importar para a conta',
+      'Importar para',
       h`<select
-      data-dlg="accountId">${S.finance.accounts.map(
-        (a) => h`<option class="user-value"
-      value="${a.id}" ${a.id === d.accountId ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`,
-      )}</select>`,
+      data-dlg="accountId">${S.finance.accounts.map((a) => option(a.id, accountOptionLabel(a), d.accountId))}</select>`,
       'full',
     )}
       <label class="row full form-choice-row"><input type="checkbox"
         data-dlg="invert" ${d.invert ? raw('checked') : ''}><span
-        class="small"><b>Inverter entradas e saídas</b><br><span
-        class="muted">Use se o arquivo mostra as compras como valores positivos (comum em fatura de cartão).</span></span></label></div>
-    <ul class="list imp">${d.rows.map(
-      (r, i) => h`<li><label class="row import-row-label"><input type="checkbox"
-        data-dlg="rows.${i}.on" ${r.on ? raw('checked') : ''} aria-label="Importar ${r.desc}"><span class="grow"><b
-        class="ellip ${r.kind === 'out' ? 'expense-name' : 'user-value'}">${r.kind === 'out' ? expenseTitle(r.desc) : r.desc}</b><span
-        class="small muted">${shortDate(r.date)}${r.dup ? ' · provável duplicata (desmarcada)' : r.possibleDup ? ' · confira possível semelhança' : ''}</span></span><span
-        class="amt ${r.kind}">${r.kind === 'in' ? '+' : '−'}${money(r.abs)}</span></label>
-      <select class="impcat" data-dlg="rows.${i}.cat"
-        aria-label="Categoria de ${r.desc}">${catNames(r.kind).map(
-          (c) => h`<option
-        class="user-value" ${c === r.cat ? raw('selected') : ''}>${c}</option>`,
-        )}</select></li>`,
-    )}</ul>`,
+        class="small"><b>Trocar entradas e saídas</b><br><span
+        class="muted">Marque se as compras aparecem com sinal de mais.</span></span></label></div>
+    ${group('Escolha a categoria', 'O Aurora não reconheceu estes. Na próxima vez, ele lembra.', waiting)}
+    ${group(waiting.length ? 'Já separados' : 'Lançamentos', '', ready)}`,
     h`<button class="btn back" data-action="dlg-close">Cancelar</button><button class="btn primary"
       data-action="imp-apply" ${n ? '' : raw('disabled')}>Importar ${n ? '(' + n + ')' : ''}</button>`,
   );
 }
-let statementDuplicateStatus;
+function dlgImportStart() {
+  return dlgWrap(
+    h`<div class="head head-nowrap"><h2 id="dt">Trazer do banco</h2>${closeBtn}</div>
+    <p>Em vez de digitar gasto por gasto, traga o extrato ou a fatura inteira de uma vez.</p>
+    <ol class="imp-steps">
+      <li>Abra o app ou o site do seu banco e procure por “Exportar extrato”.</li>
+      <li>Escolha o formato <b>OFX</b>. Se não houver, use CSV.</li>
+      <li>Salve o arquivo no aparelho e escolha aqui embaixo.</li>
+    </ol>
+    <p class="small muted">Você confere tudo antes de salvar. O arquivo é lido no seu aparelho e não é guardado.</p>`,
+    h`<button class="btn back" data-action="dlg-close">Agora não</button><label class="btn primary fin-import-action">${icon('upload', 16)}Escolher arquivo<input
+      type="file" class="sr" data-change="fin-import" aria-label="Escolher arquivo do extrato, OFX ou CSV"></label>`,
+  );
+}
 
 // comparar meses
 const monthOpts = () => Array.from({ length: 12 }, (_, i) => shiftMonth(thisFinMonth(), -i));
@@ -379,15 +458,12 @@ export function finCompare() {
 }
 
 export function registerFinanceExtras() {
-  Object.assign(DLG, { recurlist: dlgRecurList, recur: dlgRecur, impfin: dlgImport2 });
+  Object.assign(DLG, { recurlist: dlgRecurList, recur: dlgRecur, impfin: dlgImport2, impstart: dlgImportStart });
   Object.assign(ACTIONS, {
     'rec-list': () => dlgOpen('recurlist', {}),
-    'fin-back-done': (el) => {
-      const t = S.finance.tx.find((item) => item.id === el.dataset.id);
-      if (!t?.back || t.back.done) return;
-      t.back = { ...t.back, done: true };
-      commit('finance');
-      toast('Marcado como devolvido.', 'success');
+    'fin-import-open': () => {
+      if (!S.finance.accounts.length) return toast('Crie uma conta antes de importar.', 'info');
+      dlgOpen('impstart', {});
     },
     'fin-copy-code': async (el) => {
       const code = recById(el.dataset.id)?.payCode;
@@ -457,7 +533,23 @@ export function registerFinanceExtras() {
           const id = newId();
           ids.push(id);
           const account = accById(d.accountId),
-            paid = isCredit(account) || r.date <= today();
+            paid = isCredit(account) || r.date <= today(),
+            card = r.cat.startsWith(CARD_PREFIX) ? accById(r.cat.slice(CARD_PREFIX.length)) : null;
+          if (card) {
+            S.finance.tx.push({
+              id,
+              type: 'tr',
+              accountId: d.accountId,
+              toAccountId: card.id,
+              category: 'Transferência',
+              desc: 'Pagamento da fatura',
+              cents: r.abs,
+              date: r.date,
+              paid,
+              createdAt: Date.now() + i,
+            });
+            return;
+          }
           S.finance.tx.push({
             id,
             type: r.kind,
@@ -537,42 +629,36 @@ export function registerFinanceExtras() {
       if (!S.finance.accounts.length) return toast('Crie uma conta antes de importar.', 'info');
       let text = '';
       try {
-        text = await f.text();
+        text = decodeStatement(await f.arrayBuffer());
       } catch (e) {
         return toast('Não consegui ler o arquivo.', 'error');
       }
-      let parseStatement;
       try {
-        ({ parseStatement, statementDuplicateStatus } = await import('../features/finance/statement.js'));
+        statement = await import('../features/finance/statement.js');
       } catch (error) {
         console.error('Aurora: não foi possível carregar a leitura de extratos.', error);
         toast('Não foi possível preparar a leitura do extrato. Tente novamente.', 'info');
         return;
       }
-      const parsed = parseStatement(text, f.name);
+      const parsed = statement.parseStatement(text, f.name);
       if (!parsed.transactions.length)
-        return toast('Não encontrei lançamentos. Use CSV (data, descrição, valor) ou OFX.', 'error');
-      const acc = S.finance.accounts.find((a) => !isCredit(a)) || S.finance.accounts[0],
+        return toast(
+          'Não encontrei lançamentos nesse arquivo. Baixe o extrato em OFX ou CSV; PDF não funciona.',
+          'error',
+        );
+      const origin = statementOrigin(text);
+      const acc = pickStatementAccount(S.finance.accounts, origin, isCredit),
         d = {
-          file: f.name.slice(0, 40),
           accountId: acc.id,
-          invert: false,
+          // Fatura em CSV costuma trazer as compras como valores positivos.
+          invert:
+            isCredit(acc) && parsed.transactions.filter((r) => r.cents > 0).length > parsed.transactions.length / 2,
           truncated: parsed.truncated,
-          rows: parsed.transactions.map((r) => ({ ...r, on: true })),
+          rows: parsed.transactions.map((r) => ({ ...r, raw: r.desc, desc: cleanStatementName(r.desc).slice(0, 80) })),
         };
-      impRecalc(d, true);
+      impRecalc(d);
       dlgOpen('impfin', d);
     },
   });
-  Object.assign(CHANGES, {
-    'cmp-a': (el) => {
-      ui.cmpA = el.value;
-      ui.cmpB = ui.cmpB && ui.cmpB !== el.value ? ui.cmpB : shiftMonth(el.value, -1);
-      render();
-    },
-    'cmp-b': (el) => {
-      ui.cmpB = el.value;
-      render();
-    },
-  });
+  Object.assign(CHANGES, {});
 }

@@ -3,9 +3,14 @@
    - Avisos e destaques não pintam o fundo (sem rosa, verde ou bege de bloco).
    - Ícones de linha em lista: o traço leva a cor da área, sem círculo cheio. */
 
+/* Fundo e cartões são uma cor só nas telas: quem usa --surface aqui dentro recebe o fundo. */
+.app .main {
+  --surface: var(--bg);
+  --surface-strong: var(--bg);
+  --list-row-surface: var(--bg);
+}
+
 /* Avisos do Início, destaques (.insight) e notas (.notice) */
-.app .main .home-notice,
-.app > .main[data-route="inicio"] .home-notice.is-banner,
 .app .main .insight,
 .app .main .notice {
   border: 1px solid var(--line);
@@ -14,7 +19,6 @@
   color: var(--ink);
   box-shadow: none;
 }
-.app .main .home-notice-icon,
 .app .main .insight > span:first-child {
   background: transparent;
   color: var(--tint-ink, var(--accent));
@@ -32,9 +36,14 @@
   box-shadow: none;
   padding-inline: 0;
 }
-.app .main .fin-stat + .fin-stat {
+.app .main .fin-stat:nth-child(even) {
   border-left: 1px solid var(--line);
   padding-left: var(--space-4);
+}
+.app .main .fin-stat:nth-child(n + 3) {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
 }
 
 /* Ícones de linha das listas: traço colorido, sem círculo cheio */
@@ -47,16 +56,6 @@
 .app .main .dot.sm {
   width: 28px;
   height: 28px;
-}
-
-/* Os avisos do Início têm regras com rota e tom; esta pega todas as combinações. */
-.app .main[data-route] .home-notice[class] {
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-.app .main[data-route] .home-notice-icon[class] {
-  background: transparent;
-  color: var(--tint-ink, var(--accent));
 }
 
 /* Ícones da lista de hábitos: mesmo traço colorido das outras listas */
@@ -96,35 +95,6 @@
 
 /* Celular: o "+" mora dentro da barra de baixo, à direita, num espaço só dele.
    Assim ele nunca fica por cima de um card, de um campo ou do botão de salvar. */
-@media (width < 900px) {
-  :root .app > .topbar > .nav {
-    padding-right: calc(68px + env(safe-area-inset-right, 0px));
-  }
-  :root .app .capture-fab,
-  :root[data-route] .app .capture-fab {
-    display: inline-flex;
-    top: auto;
-    left: auto;
-    right: calc(12px + env(safe-area-inset-right, 0px));
-    bottom: var(
-      --fab-nav-bottom,
-      calc(
-        14px + env(safe-area-inset-bottom, 0px) +
-          (var(--nav-h) - 14px - 6px - 48px) / 2
-      )
-    );
-    z-index: calc(var(--z-fab, 30) + 10);
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    gap: 0;
-    border-radius: 50%;
-    box-shadow: none;
-  }
-  :root .app .capture-fab .capture-fab-label {
-    display: none;
-  }
-}
 
 /* Botões de ação não quebram em duas linhas. */
 .app .main :is(.pill-btn, .btn) {
@@ -168,29 +138,6 @@
   color: var(--ink);
 }
 
-.app .main .home-sun-card :is(.day-arc-fill, .day-arc-knob) {
-  stroke: var(--brand-sun);
-}
-.app .main .home-sun-card .day-arc-knob {
-  fill: var(--surface);
-}
-.app .main .home-sun-card .day-arc-track {
-  stroke: color-mix(in srgb, var(--brand-rays) 55%, var(--surface));
-}
-@media (width < 900px) {
-  :root .app > .topbar > .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  :root .app > .topbar > .brand .wordmark {
-    display: inline;
-    color: var(--ink);
-    font: 750 21px/1 var(--font-sans);
-    letter-spacing: -0.04em;
-  }
-}
-
 /* Um fundo só: os cards têm a cor do fundo e se separam por uma linha fina, sem sombra. */
 .app
   .main
@@ -202,28 +149,6 @@
 }
 
 /* Cabeçalho de "Você" (Hábitos, Diário e Ciclo). */
-.app .main .voce-head .voce-kicker {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-meta);
-}
-.app .main .voce-head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.app .main .voce-head h1 {
-  margin: 2px 0 0;
-}
-
-.app .main .screen-head.voce-head {
-  display: block;
-  text-align: left;
-}
-.app .main .voce-seg {
-  margin-top: var(--space-3);
-}
 
 /* Hoje: a linha do dia em grupos (Para hoje, Manhã, Tarde, Noite). */
 .app .main .hoje-group {
@@ -315,90 +240,12 @@
 }
 
 /* Hoje: o arco pequeno à esquerda e o próximo passo ao lado, num card só. */
-.app .main[data-route="inicio"] .home-sun-card {
-  display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-4);
-}
-.app .main[data-route="inicio"] .home-sun-card .day-arc {
-  position: relative;
-  width: 128px;
-  margin: 0;
-}
-.app .main[data-route="inicio"] .home-sun-card .day-arc-art {
-  width: 128px;
-  height: auto;
-}
-.app .main[data-route="inicio"] .home-sun-card .day-arc-count {
-  position: absolute;
-  inset: auto 0 calc(7% + 4px);
-  text-align: center;
-}
-.app .main[data-route="inicio"] .home-sun-card .day-arc-count .big-num {
-  font-size: 22px;
-}
-.app .main[data-route="inicio"] .home-sun-card .day-arc-count small {
-  font-size: var(--text-meta);
-}
-.app .main[data-route="inicio"] .home-sun-card .sun-cap {
-  display: none;
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-dot {
-  display: none;
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-sub {
-  order: -1;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-meta);
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-copy {
-  display: flex;
-  flex-direction: column;
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-title {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.25;
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-btn {
-  justify-self: start;
-  grid-column: auto;
-  grid-row: auto;
-  min-height: var(--target-size);
-  height: 44px;
-}
 /* Saudação mais perto do conteúdo e aviso numa faixa só. */
 .app .main[data-route="inicio"] .home-head {
   margin-bottom: var(--space-3);
 }
 .app .main[data-route="inicio"] .home-head h1 {
   margin-top: 2px;
-}
-.app .main[data-route="inicio"] .home-notice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-3);
-}
-.app .main[data-route="inicio"] .home-notice-text {
-  flex: 1;
-  margin: 0;
-  font-size: var(--text-sm);
-}
-.app .main[data-route="inicio"] .home-notice-actions {
-  margin: 0;
 }
 .app
   .main[data-route="inicio"]
@@ -410,11 +257,6 @@
   min-height: 0;
   margin: 0;
   padding-block: 0;
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-title {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
 }
 .app .main ul.hoje-rows > li.home-row {
   min-height: 60px;
@@ -493,13 +335,8 @@
 }
 @media (hover: hover) {
   .app .main .voce-more-item:hover {
-  background: var(--surface-soft);
-}
-}
-.app .main .screen-head.voce-head {
-  min-height: 0;
-  margin: 0;
-  padding-bottom: 0;
+    background: var(--surface-soft);
+  }
 }
 
 /* Acabamento A: alvos de toque com 44px e texto com no mínimo 13px. */
@@ -536,14 +373,7 @@
   ) {
   font-size: max(13px, 0.8125rem);
 }
-.app
-  .main
-  :is(.seg, .habit-subseg, .habit-main-seg, .voce-seg)
-  > button,
-.app .main .habit-tab,
-.app .main .btn.sm,
-.app .main .home-hero-btn,
-.app .main .kicker > button {
+.app .main :is(.seg, .habit-subseg, .habit-main-seg, .voce-seg) > button, .app .main .habit-tab, .app .main .btn.sm, .app .main .kicker > button {
   min-height: var(--target-size);
 }
 .app .main .home-row-body.row-body {
@@ -585,28 +415,6 @@
 }
 
 /* Hoje: aviso com o texto inteiro numa linha e o botão embaixo. */
-.app > .main[data-route="inicio"] .home-notice {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: none;
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 10px;
-}
-.app > .main[data-route="inicio"] .home-notice-text {
-  margin: 0;
-}
-.app > .main[data-route="inicio"] .home-notice-actions {
-  grid-area: auto;
-  grid-column: 2;
-  grid-row: 2;
-  justify-self: start;
-}
-.app > .main[data-route="inicio"] .home-notice-close {
-  position: static;
-  grid-column: 3;
-  grid-row: 1;
-}
 
 /* Rodapé do app: só os links, sem cara de card vazio no fim da tela. */
 :root .app > .app-footer-compact .app-footer-links,
@@ -746,9 +554,9 @@
 }
 @media (hover: hover) {
   .app .main .fin-month-nav > button:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  color: var(--ink);
-}
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
+  }
 }
 
 /* Celular: sem rodapé solto no meio da tela. Termos e Privacidade continuam em Ajustes. */
@@ -801,23 +609,11 @@
 }
 @media (hover: hover) {
   .app .main .hoje-example:hover {
-  border-color: var(--brand-sun);
-}
+    border-color: var(--brand-sun);
+  }
 }
 
 /* Abas internas (Metas, Contas e cartões): o mesmo sublinhado das outras abas, sem pílula marrom. */
-.app .main .fin-tab-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink);
-  font-size: var(--text-meta);
-  font-weight: 600;
-}
 
 /* Seletores pequenos (3, 6 ou 12 meses) nunca quebram o texto em duas linhas. */
 .app .main .seg > button {
@@ -841,7 +637,7 @@
   --btn-brand: #e08a4e;
   --on-btn-brand: var(--bg);
 }
-.app .main[data-route] .btn.primary:not(:disabled) {
+:is(.app .main[data-route], .dlg-back .dlg) .btn.primary:not(:disabled) {
   --btn: var(--btn-brand);
   border-color: transparent;
   background: var(--btn-brand);
@@ -886,39 +682,8 @@
    outra cor de fundo. Fundo e cartões são uma cor só. */
 
 /* Topo: busca, avisos e "Aa" sem círculo branco com sombra. */
-:root .app > .topbar > .header-actions > .iconbtn {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
 
 /* Ajustes: uma lista só, com divisórias, em vez de seis cartões soltos. */
-:root .app .main[data-route="config"] nav.aj-menu {
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: none;
-}
-:root .app .main[data-route="config"] nav.aj-menu > .settings-link {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-:root .app .main[data-route="config"] nav.aj-menu > .settings-link + .settings-link {
-  border-top: 1px solid var(--line);
-}
-:root .app .main[data-route="config"] nav.aj-menu > .settings-link[aria-current="page"] {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-}
-:root .app .main[data-route="config"] nav.aj-menu .settings-link-icon .ic {
-  border-radius: 0;
-  background: none;
-}
 
 /* Cuidados: o "⋯" dos hábitos sem pílula rosa. */
 .app .main .voce-more > summary.iconbtn {
@@ -944,4 +709,31 @@
   border-color: transparent;
   background: transparent;
   box-shadow: none;
+}
+
+/* Uma moldura só: contorno fino, sem sombra, em todos os cartões das telas. */
+.app .main :is(.tcal-wrap, .weekly-review-hero, .empty-state) {
+  box-shadow: none;
+}
+
+/* Ciclo: previsões com duas linhas inteiras e, no escuro, dias marcados em tom escuro, sem círculos brancos. */
+.app .main .cycle-forecast-chip {
+  height: auto;
+  min-height: 56px;
+  border-radius: var(--r-group);
+}
+[data-theme="dark"] .main[data-route="ciclo"] .cycle-calendar-card .cal :is(button.m, button.phase-menstruation):not(.t) {
+  background: var(--cyc-period-soft);
+  color: color-mix(in srgb, var(--cyc-period) 60%, var(--ink));
+}
+[data-theme="dark"]
+  .main[data-route="ciclo"]
+  .cycle-calendar-card
+  .cal
+  :is(button.phase-fertile, button.phase-ovulation):not(.t) {
+  background: color-mix(in srgb, var(--cyc-fertile) 24%, var(--surface));
+  color: color-mix(in srgb, var(--cyc-fertile) 60%, var(--ink));
+}
+[data-theme="dark"] .cycle-calendar-legend .lg:is(.fertile, .ovulation) {
+  background: var(--cyc-fertile);
 }

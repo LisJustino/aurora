@@ -17,7 +17,7 @@ export const HOW_IT_WORKS = Object.freeze([
     id: 'planejar',
     ic: 'calendarCheck',
     title: 'Planejar',
-    text: 'Tarefas com data, hora, lembrete, etiquetas e subtarefas, além de listas, calendário, revisão da semana e plano do ano. Tarefas sem data ficam guardadas até você escolher um dia.',
+    text: 'Tarefas com data, hora, lembrete, etiquetas e subtarefas, além de listas, calendário, retrospectiva e plano do ano. Tarefas sem data ficam guardadas até você escolher um dia.',
   }),
   Object.freeze({
     id: 'habitos',

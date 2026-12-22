@@ -1,4 +1,5 @@
 import { linkedGoalProgressCents } from '../features/finance/calculations.js';
+import { budgetIncludesSubs, isSubcategory } from '../features/finance/budget-scope.js';
 import { budgetSettingsFor } from '../features/finance/budget-insights.js';
 import { pk, shiftMonth } from '../utils/dates.js';
 import { cardInvoice as calculateCardInvoice } from '../features/finance/calculations.js';
@@ -22,6 +23,8 @@ export function registerFinanceBudgetActions() {
         limit: b ? moneyIn(b.cents) : '',
         alertPct: String(options.alertPct),
         pinned: options.pinned,
+        // Limite novo já soma as subcategorias; o que já existia fica como estava até a pessoa ligar.
+        subs: b ? budgetIncludesSubs(S.settings.prefs.financeBudgetSettings, c) : !isSubcategory(c),
       });
     },
     'budget-use-suggestion': (el) => {
@@ -112,6 +115,8 @@ export function registerFinanceBudgetActions() {
         dlgOpen('payinv', {
           cardId: card.id,
           amount: moneyIn(suggestedCents),
+          fullCents: suggestedCents,
+          scope: 'all',
           from: source.id,
           mode: 'single',
           times: '2',

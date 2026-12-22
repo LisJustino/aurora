@@ -226,11 +226,6 @@ export const HABIT_ACTIONS = {
       ...(idea.id === 'weight' ? { tracking: 'weight', weightEntry: true, weightKg: '' } : {}),
     });
   },
-  'habit-idea-preview': (el) => {
-    const id = String(el.dataset.id || '');
-    ui.habitIdeaOpen = ui.habitIdeaOpen === id ? '' : id;
-    render();
-  },
   'habit-ideas-clear': () => {
     ui.habitIdeaCategory = 'all';
     ui.habitIdeaTag = 'all';
@@ -578,15 +573,6 @@ export const HABIT_ACTIONS = {
       section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       document.querySelector(`.habit-history-chip[data-id="${ui.habitHistoryId}"]`)?.focus({ preventScroll: true });
     });
-  },
-  'habit-week-toggle': (el) => {
-    const id = el.dataset.id;
-    if (!S.habits.some((habit) => habit.id === id)) return;
-    ui.habitWeekOpen[id] = !ui.habitWeekOpen[id];
-    render();
-    requestAnimationFrame(() =>
-      document.querySelector(`.habit-week-toggle[data-id="${id}"]`)?.focus({ preventScroll: true }),
-    );
   },
   'habit-history-pick': (el) => {
     if (!S.habits.some((habit) => habit.id === el.dataset.id)) return;

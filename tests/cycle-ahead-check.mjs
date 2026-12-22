@@ -16,7 +16,6 @@ import { cyclePhaseCalendar } from '../src/js/features/cycle/ahead.js';
 import {
   dayStripLabel,
   renderWeekSuns,
-  weekPhaseLine,
   weekStripDays,
 } from '../src/js/features/planning/week-strip.js';
 
@@ -237,14 +236,9 @@ assert.equal(week[0].day, '2026-12-14');
 assert.equal(week[0].phase.key, 'luteal');
 assert.equal(week[5].phase.key, 'menstruation');
 assert.equal(week[5].phase.label, 'Menstruação prevista');
-assert.deepEqual(
-  weekPhaseLine(week).map((part) => part.text),
-  ['Fase lútea 14 a 18', 'Menstruação prevista 19 a 20'],
-);
 assert.match(dayStripLabel(week[5]), /Ciclo: Menstruação prevista$/);
 assert.ok(renderWeekSuns(week).s.includes('plan-week-sun'));
 const plainWeek = weekStripDays({ anchor: '2026-12-16', today: '2026-12-16', weekStart: 1 });
 assert.ok(plainWeek.every((item) => item.phase === null));
-assert.deepEqual(weekPhaseLine(plainWeek), []);
 
 console.log('cycle-ahead-check: ok');

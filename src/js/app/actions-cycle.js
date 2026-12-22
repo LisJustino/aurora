@@ -36,7 +36,7 @@ import {
   saveSlicesWithRollback,
   snapshotSlices,
 } from './persistence.js';
-import { nav, render } from './render.js';
+import { render } from './render.js';
 import { cycleGoal, persistCycleGoal } from './cycle-goal.js';
 import { toast } from './samples-backup.js';
 import { fieldError, vibrateFeedback } from './shell.js';
@@ -252,24 +252,12 @@ export const CYCLE_ACTIONS = {
     };
     document.body.appendChild(frame);
   },
-  'voce-tab': (el) => {
-    const tab = el.dataset.v;
-    if (tab === 'habitos') return nav('habitos');
-    ui.bemTab = tab === 'ciclo' ? 'ciclo' : 'diario';
-    if (ui.route === 'ciclo') render();
-    else nav('ciclo');
-  },
   'bem-tab': (el) => {
     ui.bemTab = el.dataset.v === 'ciclo' ? 'ciclo' : 'diario';
     render();
   },
   'bem-diario-sub': (el) => {
     ui.bemDiarioSub = el.dataset.v === 'historico' ? 'historico' : 'escrever';
-    render();
-  },
-  'bem-ciclo-sub': (el) => {
-    if (!['resumo', 'calendario', 'registros'].includes(el.dataset.v)) return;
-    ui.bemCicloSub = el.dataset.v;
     render();
   },
   'bem-record-open': (el) => {
@@ -288,11 +276,6 @@ export const CYCLE_ACTIONS = {
     const day = ui.cycDay && ui.cycDay <= today() ? ui.cycDay : today();
     ui.cycleLogSearch = '';
     dlgOpen('cycle-log', { day, log: cycleLogDraft(dayLog(day)) });
-  },
-  'cyc-flow-open': () => {
-    const day = ui.cycDay && ui.cycDay <= today() ? ui.cycDay : today();
-    ui.cycleLogSearch = '';
-    dlgOpen('cycle-log', { day, log: cycleLogDraft(dayLog(day)), quickFlow: true });
   },
   'cyc-search-clear': () => {
     ui.cycleLogSearch = '';

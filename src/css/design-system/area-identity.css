@@ -4,7 +4,6 @@
 }
 
 /* Superfícies unificadas em todas as 7 abas: mesmo contorno, elevação e linguagem visual. */
-.main[data-route="financas"] .fin-hero,
 .main[data-route="ciclo"] .cycle-overview,
 .main[data-route="ciclo"] .cycle-calendar-card,
 .main[data-route="ciclo"] .cycle-day-card,

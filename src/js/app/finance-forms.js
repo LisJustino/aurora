@@ -8,12 +8,18 @@ import { toast } from './samples-backup.js';
 import { fieldError } from './shell.js';
 import { S, ui } from './state.js';
 import { normalizeFinanceMonthStartDay } from '../features/finance/period.js';
-import { FINANCE_TRANSACTION_FORMS, saveQuickFinanceEntryText } from './finance-forms-transactions.js';
+import { registerCaptureFinance } from './capture-read.js';
+import {
+  CAPTURE_FINANCE_TOOLS,
+  FINANCE_TRANSACTION_FORMS,
+  saveQuickFinanceEntryText,
+} from './finance-forms-transactions.js';
 import { FINANCE_ACCOUNT_FORMS } from './finance-forms-accounts.js';
 import { registerHomeQuickFinance } from './forms-tasks.js';
 
 export function registerFinanceForms() {
   registerHomeQuickFinance(saveQuickFinanceEntryText);
+  registerCaptureFinance(CAPTURE_FINANCE_TOOLS);
   Object.assign(FORMS, {
     'annual-intention': (form, data) => {
       const intention = String(data.get('intention') || '').trim();
@@ -100,10 +106,6 @@ export function registerFinanceForms() {
     },
     'fin-cat': (el) => {
       ui.finCat = el.value;
-      render();
-    },
-    'fin-analysis': (el) => {
-      ui.finPlanTab = el.value;
       render();
     },
     'fin-acc': (el) => {

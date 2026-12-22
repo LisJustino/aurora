@@ -30,6 +30,7 @@ import { cap } from './shell.js';
 import { plannedTasks, planningViewBundle, S, ui, weekStartDay } from './state.js';
 import { dayModel } from './my-day.js';
 import { reviewView } from './review-period.js';
+import { weekPrepView } from './week-prep.js';
 import { DEFAULT_DURATION, durationLabel, fitSlot, toTime } from '../features/planning/day-blocks.js';
 import {
   CAPTURE_SOMEDAY,
@@ -39,7 +40,6 @@ import {
   normalizePlanCapture,
   weekDayStats,
 } from '../features/planning/day-items.js';
-import { dayWeather } from '../features/planning/day-weather.js';
 import { weekDays } from '../features/planning/week.js';
 import { focusTask } from '../features/planning/day-focus.js';
 import { repeatLabel, repeatRuleLabel } from '../features/planning/recurrence.js';
@@ -127,11 +127,10 @@ function planTodayData() {
     focus,
     focusDuration,
     capture,
-    weather: dayWeather(day),
   };
 }
 
-// Faixa da semana do protótipo: nome do dia, número e mini-arco de progresso
+// Faixa da semana: nome do dia, número e mini-arco de progresso
 // (feitas/todas do dia). Tocar escolhe o dia; as contagens completas vão no aria-label.
 function planWeekSealsHtml(data) {
   const { week, day, todayKey } = data;
@@ -205,10 +204,10 @@ export function taskListHtml(data = null) {
   return h`${sections.map(([id, title, list]) => planDayListSection({ id, title, items: list, empty: '', collapsed: !filter && id === 'plan-list-done' }))}`;
 }
 
-// Um dia (protótipo): as coisas sem data, em lista limpa.
+// Sem data: o que ainda não tem dia, em lista limpa.
 function planSomedayHtml() {
   const tasks = plannedTasks().filter((task) => !task.done && !task.dueDate);
-  return h`<section class="card list plan-someday-list" aria-label="Um dia: coisas sem data">
+  return h`<section class="card list plan-someday-list" aria-label="Coisas sem data">
     ${
       tasks.length
         ? h`<ul class="plan-someday-rows">${tasks.map(
@@ -228,7 +227,7 @@ function planSomedayHtml() {
   </section>`;
 }
 
-// Rotinas (protótipo): tarefas recorrentes abertas, com o ritmo de cada uma.
+// Rotinas: tarefas recorrentes abertas, com o ritmo de cada uma.
 function planRoutinesHtml() {
   const tasks = plannedTasks().filter((task) => !task.done && task.repeat && task.repeat !== 'none');
   return h`<section class="card list plan-routines-list" aria-label="Rotinas">
@@ -563,15 +562,22 @@ function listDetail(lists, activeName) {
         <h3 class="list-detail-title"><input class="list-title-input" type="text" value="${activeName}"
           maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Nome da lista"
           data-list-title-input data-name="${activeName}" data-keep-focused></h3>
-        ${list.folder ? h`<span class="list-folder-tag">${icon('folder', 12)}<span>${list.folder}</span></span>` : ''}
+        ${
+          list.folder || items.length
+            ? h`<p class="list-detail-meta">${list.folder ? h`<span class="list-folder-tag">${list.folder}</span>` : ''}${
+                items.length
+                  ? h`<span class="list-progress-count">${doneItems.length} de ${items.length} ${
+                      items.length === 1 ? 'marcado' : 'marcados'
+                    }</span>`
+                  : ''
+              }</p>`
+            : ''
+        }
         ${sharedListsAvailable() ? ownedShareLine(activeName) : ''}
       </div>
       ${
         items.length
-          ? h`<span class="list-progress-count" aria-label="${doneItems.length} de ${items.length} marcados">${
-              doneItems.length
-            }/${items.length}</span>
-            <button type="button" class="btn ghost sm list-copy-btn" data-action="planning-list-copy"
+          ? h`<button type="button" class="btn ghost sm list-copy-btn" data-action="planning-list-copy"
               data-name="${activeName}" aria-label="Copiar lista ${activeName}" title="Copiar para WhatsApp">${icon(
                 'copy',
                 15,
@@ -744,21 +750,14 @@ export function viewPlanejar() {
         calendarEventTaskKey,
       }),
     weeklyReviewView: reviewView,
+    weekPrepView,
     todayData,
     todayPanel: () => planTodayPanelHtml(todayData),
     somedayPanel: () => planSomedayHtml(),
     routinesPanel: () => planRoutinesHtml(),
     annualPanel: () => (renderAnnualPlanView ? renderAnnualPlanView({ S, ui, plural, today }) : ''),
     listsPanel: () => taskListsHtml(),
-    listsViews: [
-      ['minhas', 'Minhas listas'],
-      ['modelos', 'Modelos prontos'],
-      ...(sharedListsAvailable() ? [['compartilhadas', 'Compartilhadas']] : []),
-    ],
-    listsView:
-      ui.listsTab === 'modelos' || (ui.listsTab === 'compartilhadas' && sharedListsAvailable())
-        ? ui.listsTab
-        : 'minhas',
+    sharedLists: sharedListsAvailable(),
   });
 }
 

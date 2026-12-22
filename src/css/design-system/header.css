@@ -1,6 +1,5 @@
 /* Cabeçalho do app e da landing: mesmo fundo da página,
    mesma coluna do conteúdo e mesma serifa dos títulos. */
-:root .app > .topbar,
 :root .public-site > .public-topbar {
   border-bottom: 1px solid transparent;
   background: transparent;
@@ -10,7 +9,6 @@
 }
 
 /* A linha e o fundo só aparecem quando há conteúdo passando por baixo. */
-:root[data-scrolled="true"] .app > .topbar,
 :root[data-scrolled="true"] .public-site > .public-topbar {
   border-bottom-color: var(--line);
   background: var(--bg);
@@ -24,22 +22,11 @@
 }
 
 @media (width >= 900px) {
-  :root .app > .topbar,
   :root .public-site > .public-topbar {
     padding-inline: max(
       var(--header-gutter),
       calc((100% - var(--content-width)) / 2)
     );
-  }
-
-  :root .topbar .nav {
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  :root .topbar .nav a {
-    border-radius: var(--r-control);
   }
 }
 

@@ -46,21 +46,6 @@ export function dayStripLabel({ long, num, total, done, isToday, phase = null })
   return `${when}: ${tasks}${phase ? `. Ciclo: ${phase.label}` : ''}`;
 }
 
-// Fases da semana em uma linha curta, só nos dias em que a fase muda.
-export function weekPhaseLine(days) {
-  const parts = [];
-  for (const item of days) {
-    if (!item.phase) continue;
-    const last = parts[parts.length - 1];
-    if (last?.key === item.phase.key && last.label === item.phase.label) last.to = item.num;
-    else parts.push({ key: item.phase.key, label: item.phase.label, from: item.num, to: item.num });
-  }
-  return parts.map((part) => ({
-    ...part,
-    text: `${part.label} ${part.from === part.to ? `dia ${part.from}` : `${part.from} a ${part.to}`}`,
-  }));
-}
-
 // Versão só para olhar (revisão da semana): os sete meios sóis sem botões nem setas.
 export function renderWeekSuns(days) {
   return h`<ul class="plan-week-days plan-week-static" aria-label="Tarefas feitas em cada dia">${days.map(

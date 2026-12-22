@@ -53,7 +53,7 @@ export function renderWeeklyReviewView(model, { taskRow }) {
     <section class="card weekly-review-tasks" aria-labelledby="weekly-next-title">
       <div class="head"><div><h3 id="weekly-next-title">Próxima semana</h3><p
         class="small muted">${formatDay(review.nextWeek.start)} a ${formatDay(review.nextWeek.end)}</p></div><span
-        class="small muted">${review.nextWeek.tasks.length} pendente(s)</span></div>
+        class="small muted">${review.nextWeek.tasks.length ? `${review.nextWeek.tasks.length} ${review.nextWeek.tasks.length === 1 ? 'tarefa' : 'tarefas'}` : ''}</span></div>
       ${
         review.nextWeek.tasks.length
           ? h`<ul class="list">${review.nextWeek.tasks.map((task) => taskRow(task, true))}</ul>`

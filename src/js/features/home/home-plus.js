@@ -174,16 +174,8 @@ export function needsYouItems({
     .map(({ item }) => item);
 }
 
-// Fase do dia: manhã (das 5h às 12h), tarde (até 18h) e noite. Usada pela tela do Ciclo.
-export function dayPhase(hour) {
-  if (!Number.isFinite(hour)) return 'day';
-  if (hour >= 5 && hour < 12) return 'morning';
-  if (hour >= 12 && hour < 18) return 'afternoon';
-  return 'evening';
-}
-
 /**
- * "Seu dia em horas" em lista (opção 2, parte B): tarefas e eventos com hora, em ordem,
+ * "Seu dia em horas" em lista: tarefas e eventos com hora, em ordem,
  * incluindo as tarefas já concluídas. Linhas livres e eventos de dia inteiro não entram:
  * os livres não aparecem na lista, e o dia inteiro fica no bloco Hoje.
  * Recebe os blocos já calculados pelo "Meu dia" do Planejar.

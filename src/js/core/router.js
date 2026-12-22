@@ -183,30 +183,6 @@ export function resolveRoute(value, availableRoutes) {
   };
 }
 
-export function isPublicLandingHash(hash) {
-  const value = String(hash || '')
-    .replace(/^#/, '')
-    .split('?')[0];
-  return ['', 'landing', 'landing-main', 'demonstracao'].includes(value);
-}
-
-export function accountModeFromHash(hash) {
-  const [route, queryString = ''] = String(hash || '')
-    .replace(/^#/, '')
-    .split('?');
-  return accountModeForRoute(route, queryString);
-}
-
-export function accountHashForMode(mode) {
-  if (mode === 'login') return '#entrar';
-  if (mode === 'signup' || mode === 'signup-profile' || mode === 'oauth-profile') return '#criar-conta';
-  if (mode === 'signup-access') return '#criar-conta?etapa=acesso';
-  if (mode === 'recovery') return '#esqueci-senha';
-  if (mode === 'update-password') return '#nova-senha';
-  if (mode === 'landing') return '#landing';
-  return null;
-}
-
 export function postSignOutPath(locationLike) {
   const url = new URL(locationLike.href);
   url.pathname = '/';

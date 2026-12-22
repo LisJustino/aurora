@@ -9,6 +9,7 @@ import {
   periodDelay,
   predictedPeriodDaySet,
   symptomPhasePatterns,
+  nextFertileWindow,
   upcomingCycleForecasts,
 } from '../src/js/features/cycle/calculations.js';
 import {
@@ -152,6 +153,14 @@ assert.ok(predictedDays.has('2026-11-25'));
 assert.ok(predictedDays.has('2026-11-29'));
 assert.ok(predictedDays.has('2026-12-26'));
 assert.deepEqual(upcomingCycleForecasts(stats, avgPeriod.avg, '2026-11-30', 3), []);
+
+// janela fértil: a do ciclo em andamento até o último dia dela, depois a do próximo
+const lunar = { avg: 28, next: '2027-01-18', starts: ['2026-11-23', '2026-12-21'], canEstimateFertility: true };
+assert.deepEqual(nextFertileWindow(lunar, '2026-12-22'), { start: '2026-12-29', end: '2027-01-03' });
+assert.deepEqual(nextFertileWindow(lunar, '2027-01-03'), { start: '2026-12-29', end: '2027-01-03' });
+assert.deepEqual(nextFertileWindow(lunar, '2027-01-04'), { start: '2027-01-26', end: '2027-01-31' });
+assert.equal(nextFertileWindow(lunar, '2027-01-19'), null);
+assert.equal(nextFertileWindow({ ...lunar, canEstimateFertility: false }, '2026-12-22'), null);
 
 // previsão de fases até 3 ciclos futuros + roda proporcional de fases
 assert.equal(estimatedCyclePhase('2027-01-07', stats.starts, stats.avg, stats.set, true), 'ovulation');

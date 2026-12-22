@@ -121,6 +121,14 @@
   color: var(--tone-ink-night);
 }
 
+/* Páginas abertas direto não têm data-theme: seguem o tema do aparelho. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .legal-hero {
+    background: linear-gradient(180deg, var(--tone-night-top), var(--tone-night-deep));
+    color: var(--tone-ink-night);
+  }
+}
+
 .legal-eyebrow {
   margin: 0 0 var(--space-3);
   font-family: var(--font-display);
@@ -315,6 +323,11 @@
   border-radius: 50%;
   background: var(--accent);
   content: "";
+}
+
+/* Lista numerada: só o número, sem a bolinha. */
+.legal-document section ol > li::before {
+  display: none;
 }
 
 .legal-document li strong {

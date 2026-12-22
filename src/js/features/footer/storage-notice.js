@@ -32,7 +32,7 @@ function syncNoticePadding() {
   document.documentElement.classList.toggle('has-storage-notice', hasVisibleNotice);
 }
 
-export function showGoogleRevocationNoticeIfNeeded() {
+function showGoogleRevocationNoticeIfNeeded() {
   let pending = false;
   try {
     pending = sessionStorage.getItem(GOOGLE_REVOCATION_KEY) === '1';

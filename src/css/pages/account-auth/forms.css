@@ -1,7 +1,5 @@
-/* ==========================================================================
-   Telas de conta, versão "amanhecer": o céu da hora de um lado e o formulário
-   solto na página do outro, sem caixa. Esta camada vem por último de propósito.
-   ========================================================================== */
+/* Telas de conta, versão "amanhecer": o céu da hora de um lado e o formulário
+   solto na página do outro, sem caixa. Esta camada vem por último de propósito. */
 .account-page {
   --auth-field-h: 52px;
   --auth-radius: 14px;
@@ -349,15 +347,6 @@
   border-radius: var(--auth-radius);
   background: color-mix(in srgb, var(--surface) 70%, transparent);
   border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
-}
-.account-page .account-gate.is-public-account .account-terms-copy {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.account-page .account-gate.is-public-account .account-terms-copy a {
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
 }
 
 /* Senha e confirmação: um campo embaixo do outro, sem moldura extra */

@@ -13,13 +13,15 @@ import { HABIT_ACTIONS } from './actions-habits.js';
 import { PLANNING_ACTIONS } from './actions-planning.js';
 import { PLANNING_LIST_ACTIONS } from './actions-planning-lists.js';
 import { MY_DAY_ACTIONS } from './actions-my-day.js';
+import { WEEK_PREP_ACTIONS } from './week-prep.js';
 import { SHARED_LIST_ACTIONS } from './shared-lists.js';
 import { SETTINGS_ACTIONS } from './actions-settings.js';
+import { REMINDER_ACTIONS } from './reminders.js';
 import { DATA_ACTIONS } from './actions-data.js';
 import { ONBOARDING_ACTIONS } from './actions-onboarding.js';
 import { GENERAL_ACTIONS } from './actions-general.js';
 
-export function recordWaterEntry(amount, habit) {
+export function recordWaterEntry(amount, habit, { onSaved = null } = {}) {
   const day = today();
   const target = waterGoalForHabit(habit, S.settings.prefs.waterGoalMl);
   const reached = waterGoalReached(waterMlForDay(S.water, day) + amount, target);
@@ -39,21 +41,24 @@ export function recordWaterEntry(amount, habit) {
   if (!saved) return false;
   render();
   vibrateFeedback(completing ? 'success' : 'light');
-  toast(
-    completing
-      ? `Meta diária atingida! ${amount.toLocaleString('pt-BR')} mL registrados.`
-      : `${amount.toLocaleString('pt-BR')} mL registrados.`,
-    'success',
-    // Desfazer tira só este registro (e a meta do dia, se foi ele que completou).
-    () => {
-      const undoSnapshot = snapshotSlices(slices);
-      S.water = S.water.filter((entry) => entry.id !== entryId);
-      if (completing) habit.completions = habit.completions.filter((item) => item !== day);
-      if (saveSlicesWithRollback(slices, undoSnapshot, false, 'o registro de água')) render();
-    },
-    // Registro rápido de água: o aviso sai logo para não ficar na frente a cada clique.
-    3500,
-  );
+  // Desfazer tira só este registro (e a meta do dia, se foi ele que completou).
+  const undo = () => {
+    const undoSnapshot = snapshotSlices(slices);
+    S.water = S.water.filter((entry) => entry.id !== entryId);
+    if (completing) habit.completions = habit.completions.filter((item) => item !== day);
+    if (saveSlicesWithRollback(slices, undoSnapshot, false, 'o registro de água')) render();
+  };
+  if (onSaved) onSaved(undo);
+  else
+    toast(
+      completing
+        ? `Meta diária atingida! ${amount.toLocaleString('pt-BR')} mL registrados.`
+        : `${amount.toLocaleString('pt-BR')} mL registrados.`,
+      'success',
+      undo,
+      // Registro rápido de água: o aviso sai logo para não ficar na frente a cada clique.
+      3500,
+    );
   return true;
 }
 export function focusQuickActionsTrigger() {
@@ -98,8 +103,10 @@ export function registerActions() {
     PLANNING_ACTIONS,
     PLANNING_LIST_ACTIONS,
     MY_DAY_ACTIONS,
+    WEEK_PREP_ACTIONS,
     SHARED_LIST_ACTIONS,
     SETTINGS_ACTIONS,
+    REMINDER_ACTIONS,
     DATA_ACTIONS,
     ONBOARDING_ACTIONS,
     GENERAL_ACTIONS,

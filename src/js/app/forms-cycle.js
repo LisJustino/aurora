@@ -6,15 +6,8 @@ import {
   withHotFlash,
   withQuestion,
 } from '../features/cycle/goal.js';
-import {
-  createCyclePeriod,
-  cycleLogDays,
-  MAX_CYCLE_LOG_RANGE_DAYS,
-  MAX_CYCLE_PERIOD_DAYS,
-  mergeCycleLogSymptoms,
-} from '../features/cycle/period.js';
+import { createCyclePeriod, MAX_CYCLE_PERIOD_DAYS } from '../features/cycle/period.js';
 import { parseWaterWeightKg } from '../features/habits/water-goal.js';
-import { plural } from './core.js';
 import {
   cycleLogDraft,
   cyclePeriodKey,
@@ -101,29 +94,6 @@ export const CYCLE_FORMS = {
     const saved = saveSlices('cycle');
     render();
     if (saved) toast(current ? 'Período atualizado.' : 'Período registrado.', 'success');
-  },
-  'cycle-batch': (f, d) => {
-    const days = cycleLogDays(String(d.get('start') || ''), String(d.get('end') || ''), today());
-    if (!days)
-      return toast(
-        `Informe um intervalo válido de até ${MAX_CYCLE_LOG_RANGE_DAYS} dias, que termine até hoje.`,
-        'error',
-      );
-    const symptoms = ui.dlg.d.symptoms;
-    const selections = Object.fromEntries(
-      Object.entries(symptoms).map(([category, values]) => [category, [...new Set(values)]]),
-    );
-    if (!Object.values(selections).some((values) => values.length))
-      return toast('Selecione pelo menos um sintoma.', 'error');
-    for (const day of days) {
-      S.cycleLog[day] = mergeCycleLogSymptoms(dayLog(day), selections);
-    }
-    ui.cycDay = days[days.length - 1];
-    ui.calMonth = ui.cycDay.slice(0, 7);
-    ui.dlg = null;
-    const saved = saveSlices('cycleLog');
-    render();
-    if (saved) toast(`Sintomas adicionados a ${days.length} ${plural(days.length, 'dia', 'dias')}.`, 'success');
   },
 };
 

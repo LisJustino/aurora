@@ -1,16 +1,14 @@
 import { $ } from '../utils/dom.js';
 import { formatMoneyInput, parseMoney } from '../utils/currency.js';
-import { addDays, today, longDate } from '../utils/dates.js';
+import { today, longDate } from '../utils/dates.js';
+import { platformName } from '../utils/platform.js';
 import { linkedGoalProgressCents } from '../features/finance/calculations.js';
 import { filterWeightInput } from '../features/profile/weight.js';
 import { HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
-import { isLikelyQuickFinanceCapture, parseQuickFinanceEntry } from '../features/finance/quick-entry.js';
+import { parseQuickFinanceEntry } from '../features/finance/quick-entry.js';
 import { bulkApplyLabel, bulkPreviewSummary, bulkPreviewText } from '../features/finance/bulk-entry.js';
-import { captureKnownWords } from './capture-words.js';
+import { readCapture } from './capture-read.js';
 import { renderCreditCardLimitPreview, renderSplitPreview } from '../features/finance/dialogs.js';
-import { parseQuickWaterCapture } from '../features/habits/water-goal.js';
-import { parseQuickDate } from '../features/planning/quick-date.js';
-import { parseQuickRepeat, repeatLabel } from '../features/planning/recurrence.js';
 import { LIST_COLORS, OTHER_BANK, findBankByName } from './core.js';
 import {
   createDialog,
@@ -20,7 +18,7 @@ import {
   globalSearchResults,
 } from './dialogs.js';
 import { moneyIn, invoicePlanPreviewText, recentTransactionDefaults } from './finance-dialogs.js';
-import { guessCategory, guessCategoryInfo, impRecalc } from './finance-extras.js';
+import { guessCategory, impRecalc, impSpreadCategory } from './finance-extras.js';
 import { refreshSimulationResult } from './finance-tools.js';
 import { accById, accountDisplayName, isCredit, txListHtml } from './finance-view.js';
 import { SETTINGS_INPUT_CHANGES, CHANGES } from './forms.js';
@@ -29,7 +27,7 @@ import { listArr } from './onboarding.js';
 import { listItemsBodyHtml, taskListHtml, updateAnnualIdeaFilters } from './planning.js';
 import { render } from './render.js';
 import { firstName, profileDraftFromSettings, profileDraftHasChanges, trashResultsHtml } from './settings.js';
-import { areaOn, money, profileGreeting } from './shell.js';
+import { money, profileGreeting } from './shell.js';
 import { capturePreviewSentence } from '../features/capture/examples.js';
 import { ui, S, scheduleProfileAutosave, categoryMatch } from './state.js';
 
@@ -191,6 +189,10 @@ export function registerInputEvents() {
         if (pj) pj.checked = true;
       }
       if (ui.dlg.type === 'account' && el.dataset.dlg === 'bank') {
+        if (platformName() === 'android') {
+          if (el.value.trim()) el.setAttribute('list', 'finance-bank-options');
+          else el.removeAttribute('list');
+        }
         const bank = findBankByName(el.value, true);
         const logo = $('#dlg [data-bank-preview-logo]');
         const fallback = $('#dlg [data-bank-preview-fallback]');
@@ -241,12 +243,14 @@ export function registerInputEvents() {
           'repeat',
           'installmentAmountMode',
           'mode',
+          'scope',
           'type',
           'tag',
           'category',
           'time',
           'invert',
           'paid',
+          'subs',
           'backMode',
           'kind',
           'entryType',
@@ -255,83 +259,24 @@ export function registerInputEvents() {
         ].includes(el.dataset.dlg) ||
         el.dataset.dlg.startsWith('rows.')
       ) {
+        if (ui.dlg.type === 'payinv' && el.dataset.dlg === 'scope' && el.value === 'all')
+          ui.dlg.d.amount = moneyIn(ui.dlg.d.fullCents);
         if (ui.dlg.type === 'impfin' && (el.dataset.dlg === 'accountId' || el.dataset.dlg === 'invert'))
-          impRecalc(ui.dlg.d, el.dataset.dlg === 'invert');
+          impRecalc(ui.dlg.d);
+        const importedRow = ui.dlg.type === 'impfin' && /^rows\.(\d+)\.cat$/.exec(el.dataset.dlg);
+        if (importedRow) impSpreadCategory(ui.dlg.d, Number(importedRow[1]));
         render();
       }
     }
     if (el.matches?.('[data-quick-capture]')) {
       const preview = el.form?.querySelector('[data-quick-preview]');
-      // A folha do "+" mostra uma frase inteira; o campo do Início, um selo curto.
-      const sentence = preview?.dataset.style === 'sentence';
       const rawValue = el.value.trim();
-      // “tarefa:” no começo força uma tarefa: não é gasto nem água.
-      const forceTask = /^tarefa:\s*/i.test(rawValue);
-      const value = forceTask ? rawValue.replace(/^tarefa:\s*/i, '') : rawValue;
-      let info = null;
-      const waterMl = value && !forceTask && areaOn('habits') ? parseQuickWaterCapture(value) : null;
-      if (waterMl) {
-        info = { kind: 'water', ml: waterMl };
-      } else if (
-        value &&
-        !forceTask &&
-        areaOn('finances') &&
-        S.finance.accounts.length > 0 &&
-        isLikelyQuickFinanceCapture(value, { knownWords: captureKnownWords() })
-      ) {
-        const outDefaults = recentTransactionDefaults('out');
-        const inDefaults = recentTransactionDefaults('in');
-        const parsed = parseQuickFinanceEntry(value, {
-          todayIso: today(),
-          accounts: S.finance.accounts,
-          accountDisplayName,
-          isCredit,
-          guessCategory,
-          defaultOutAccountId: outDefaults.accountId,
-          defaultInAccountId: inDefaults.accountId,
-        });
-        if (parsed.valid) {
-          const guess = guessCategoryInfo(parsed.cleanDesc, parsed.kind);
-          info = {
-            kind: 'finance',
-            entryKind: parsed.kind,
-            cents: parsed.cents,
-            category: parsed.category,
-            fromLast: guess.source === 'last' && guess.category === parsed.category,
-          };
-        }
-      }
-      if (!info && !rawValue && sentence) info = { kind: 'empty' };
-      if (!info) {
-        const repeatInfo = /#compromisso\b/i.test(el.value) ? null : parseQuickRepeat(el.value, today());
-        const parsedDate = parseQuickDate(repeatInfo ? repeatInfo.title : el.value, today());
-        const date =
-          repeatInfo && !parsedDate.recognized && !parsedDate.error
-            ? { ...parsedDate, date: repeatInfo.date, time: repeatInfo.time, recognized: true }
-            : parsedDate;
-        info = {
-          kind: 'task',
-          error: date.error,
-          recognized: date.recognized,
-          dateLabel:
-            date.date === today() ? 'hoje' : date.date === addDays(today(), 1) ? 'amanhã' : longDate(date.date),
-          time: date.time,
-          repeat: repeatInfo ? repeatLabel(repeatInfo.repeat, date.date) : '',
-        };
-      }
+      const items = readCapture(rawValue);
+      const info = items.length > 1 ? { kind: 'many', items } : items[0] || { kind: 'empty' };
       if (preview) {
         if (info.kind === 'water' || info.kind === 'finance') preview.dataset.kind = info.kind;
         else delete preview.dataset.kind;
-        if (sentence) preview.textContent = capturePreviewSentence(info);
-        else if (info.kind === 'water') preview.textContent = `Hidratação · +${info.ml.toLocaleString('pt-BR')} mL`;
-        else if (info.kind === 'finance')
-          preview.textContent = `Finanças · ${info.entryKind === 'in' ? '+' : '-'}${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(info.cents / 100)} · ${info.category}`;
-        else
-          preview.textContent =
-            info.error ||
-            (!info.recognized
-              ? 'Algum dia'
-              : `${info.repeat ? `↻ ${info.repeat} · ` : ''}${info.dateLabel.charAt(0).toUpperCase()}${info.dateLabel.slice(1)}${info.time ? ` · ${info.time}` : ''}`);
+        preview.textContent = capturePreviewSentence(info);
       }
       const examples = el.form?.querySelector('[data-quick-examples]');
       if (examples) examples.hidden = Boolean(rawValue);

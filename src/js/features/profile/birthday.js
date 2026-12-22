@@ -66,23 +66,3 @@ export function createBirthdayReference(birthDate, referenceDate = new Date()) {
     referenceDate: localDateValue(referenceDate),
   };
 }
-
-export function formatBirthday(value) {
-  if (!isValidBirthdayReference(value)) return '';
-  return `${String(value.day).padStart(2, '0')}/${String(value.month).padStart(2, '0')}`;
-}
-
-export function ageFromBirthdayReference(value, today = new Date()) {
-  if (!isValidBirthdayReference(value) || !(today instanceof Date) || Number.isNaN(today.getTime())) return null;
-  const referenceDate = parseCivilDate(value.referenceDate);
-  const currentDate = parseCivilDate(localDateValue(today));
-  if (!referenceDate || !currentDate || currentDate < referenceDate) return value.ageAtReference;
-
-  let age = value.ageAtReference;
-  for (let year = referenceDate.getFullYear(); year <= currentDate.getFullYear(); year += 1) {
-    const lastDay = new Date(year, value.month, 0).getDate();
-    const anniversary = new Date(year, value.month - 1, Math.min(value.day, lastDay));
-    if (anniversary > referenceDate && anniversary <= currentDate) age += 1;
-  }
-  return Math.min(age, 120);
-}

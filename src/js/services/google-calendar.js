@@ -57,26 +57,6 @@ function eventEnd(event, allDay, day, instant) {
   return { end: new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(end)) };
 }
 
-export function googleCalendarEventTaskKey(accountIdentity, event) {
-  if (
-    typeof accountIdentity !== 'string' ||
-    !accountIdentity ||
-    typeof event?.calendarId !== 'string' ||
-    !event.calendarId ||
-    typeof event?.id !== 'string' ||
-    !event.id
-  )
-    return '';
-  return `google-calendar:${accountIdentity}:${event.calendarId}:${event.id}`;
-}
-
-export function formatGoogleCalendarEventSource(calendarName, accountLabel) {
-  const calendar = typeof calendarName === 'string' ? calendarName.trim() : '';
-  const account = typeof accountLabel === 'string' ? accountLabel.trim() : '';
-  if (calendar && account && calendar !== account) return `${calendar} · ${account}`;
-  return calendar || account || 'Google Calendar';
-}
-
 async function loadGoogleIdentity() {
   if (globalThis.google?.accounts?.oauth2) return globalThis.google;
   if (typeof document === 'undefined')
@@ -119,6 +99,8 @@ export function createGoogleCalendarService({
   fetchImpl = globalThis.fetch,
   loadIdentity = loadGoogleIdentity,
   now = () => Date.now(),
+  // Nos apps, a autorização sai da tela e acontece no navegador do celular.
+  authorizeOutside = null,
 } = {}) {
   let identity;
   let identityPromise;
@@ -227,10 +209,11 @@ export function createGoogleCalendarService({
       if (initial?.accessToken) setAccess(initial.accessToken, Number(initial.expiresIn) || 3600);
     },
     isPrepared() {
-      return Boolean(identity?.accounts?.oauth2);
+      return Boolean(authorizeOutside || identity?.accounts?.oauth2);
     },
     async prepare() {
       requireCalendarClientId(clientId);
+      if (authorizeOutside) return;
       if (!identityPromise) {
         identityPromise = Promise.resolve()
           .then(() => loadIdentity())
@@ -299,6 +282,7 @@ export function createGoogleCalendarService({
     // Pede ao Google um código de autorização (acesso offline), que o servidor troca por token.
     authorizeCode() {
       requireCalendarClientId(clientId);
+      if (authorizeOutside) return authorizeOutside({ clientId, scope: GOOGLE_CODE_SCOPE });
       if (!identity?.accounts?.oauth2?.initCodeClient)
         throw new Error('Prepare a conexão com o Google antes de autorizar.');
       return new Promise((resolve, reject) => {

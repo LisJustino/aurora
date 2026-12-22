@@ -76,7 +76,7 @@
 }
 
 /* ---------- Topo único das 5 telas (melhoria 15): o mesmo cabeçalho do Início,
-   opção 2 "Dia em foco" (protótipo "Aurora — nova Home"). Linha 1: relógio +
+   linha 1: relógio +
    ícones; linha 2: data + ação principal; linha 3: título em Fraunces, à
    esquerda. Só mudam o texto do título e a ação principal. ---------- */
 .screen-head-unified {

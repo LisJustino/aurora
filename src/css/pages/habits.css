@@ -141,7 +141,6 @@
   padding: var(--space-4);
   border: 1px solid var(--border-card);
   border-radius: var(--r-card);
-  background: var(--surface-soft);
 }
 .habit-month > p {
   margin: 0;
@@ -1721,8 +1720,7 @@ button.habit-month-day {
   gap: var(--space-3);
   padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: var(--r-group);
-  background: var(--surface-soft);
+  border-radius: var(--r-card);
 }
 .habit-week-chart h3 {
   margin: 0;
@@ -2023,7 +2021,7 @@ button.habit-month-day {
 }
 
 /* Abas de Hábitos herdam 100% do componente unificado .tabs em selectors.css */
-/* Cinco abas em duas linhas espaçadas, texto maior (conserto do "tá grudado" no protótipo). */
+/* Cinco abas em duas linhas espaçadas, texto maior. */
 .habit-history-head {
   display: flex;
   flex-wrap: wrap;
@@ -2225,6 +2223,7 @@ button.habit-month-day {
 }
 .habit-grid-name {
   overflow: hidden;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: none;
@@ -2250,6 +2249,7 @@ button.habit-month-day {
   white-space: nowrap;
 }
 .habit-grid-meta-btn {
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: none;
@@ -2727,7 +2727,7 @@ button.habit-month-day {
   background: currentColor;
 }
 
-/* ---------- Protótipo unificado: Hábitos ----------
+/* Hábitos
    Sol de hoje + insight à esquerda, lista de hoje (com a água) à direita;
    abas Hoje/Semana/Explorar em segs de texto. */
 .main[data-route="habitos"] {
@@ -2756,10 +2756,20 @@ button.habit-month-day {
   gap: var(--space-4);
   align-items: start;
 }
+/* Computador: a lista de hoje ocupa a coluna larga; progresso e atalhos ficam ao lado. */
 @media (width >= 900px) {
   .habit-hoje-grid {
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: var(--space-4);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .habit-hoje-grid > .habit-col-day {
+    grid-area: 1 / 1 / span 2;
+  }
+  .habit-hoje-grid > .habit-col-links {
+    grid-column: 2;
+  }
+  .habit-hoje-grid .area-links {
+    margin-top: 0;
   }
 }
 .main[data-route="habitos"] .screen-sec {
@@ -2963,36 +2973,46 @@ button.habit-month-day {
 .main[data-route="habitos"] .hab-head {
   display: block !important;
 }
-/* O círculo da meta fica alinhado com os outros, sem encostar na borda do cartão. */
-.main .habit-water-row {
-  padding-right: var(--space-3);
+/* Linha da água: as mesmas colunas dos outros hábitos, e os copos rápidos numa linha só embaixo do nome. */
+.habit-water-row > :is(.habit-line-icon, .habit-main) {
+  order: 0;
 }
-/* Os copos rápidos descem para a linha de baixo; nome e meta ficam inteiros em cima. */
-.habit-water-row .habit-main {
-  flex: 1 1 calc(100% - 100px);
+.habit-water-row > .habit-main {
+  flex: 1 1 0;
   min-width: 0;
 }
-.habit-water-row .habit-water-pill {
+.habit-water-row > .check-circle {
+  order: 1;
+  margin-inline: 7px;
+}
+.habit-water-row > .habit-menu {
+  order: 2;
+}
+.habit-water-row > .habit-water-cups {
+  display: flex;
+  flex: 1 0 100%;
   order: 3;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  padding-left: 56px;
 }
-.habit-water-row .habit-main + .habit-water-pill,
-.habit-water-row .habit-water-undo {
-  margin-left: var(--space-7);
+@media (width < 380px) {
+  .habit-water-row > .habit-water-cups {
+    padding-left: var(--space-3);
+  }
 }
-.habit-water-row .habit-water-undo {
+.habit-water-row > .habit-water-other {
   order: 4;
 }
-
-/* Visões de Hábitos: texto numa texto, sem caixa; quebra em duas linhas para nenhuma ficar escondida. */
-/* Água: copos e desfazer na mesma linha. */
-.app .main .habit-water-row .habit-water-undo {
-  order: 4;
+.app .main .habit-water-cups .habit-water-undo {
+  width: 44px;
   flex: none;
   justify-content: center;
-  width: 44px;
-  min-height: var(--target-size);
   margin: 0;
 }
+
 /* Sugestões: os dois filtros lado a lado também no celular. */
 .app .main .habit-idea-filter-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));

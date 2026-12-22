@@ -65,7 +65,7 @@ export function renderTaskRow(
   if (t.groupTitle) metadata.push({ icon: 'list', label: t.groupTitle, tone: '' });
   const shownMetadata = metadata.slice(0, 3);
   const extraMetadata = metadata.length - shownMetadata.length;
-  // Apoio em uma linha só, como nas linhas do protótipo ("14:30 · 2 de 4 subtarefas").
+  // Apoio em uma linha só ("14:30 · 2 de 4 subtarefas").
   const subParts = shownMetadata.map((item) => item.label);
   if (highPriority) subParts.unshift('Prioridade alta');
   if (extraMetadata) subParts.push(`+${extraMetadata}`);

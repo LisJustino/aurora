@@ -37,9 +37,8 @@
   align-items: center;
   color: var(--muted);
 }
-.task .m-bad, .task .m-hi { color: var(--bad); font-weight: var(--weight-semibold); }
+.task .m-bad { color: var(--bad); font-weight: var(--weight-semibold); }
 .task .m-warn { color: var(--warn); font-weight: var(--weight-semibold); }
-.task .m-hi { display: inline-flex; align-items: center; gap: var(--space-1); }
 .task .ttl {
   text-decoration: line-through;
   text-decoration-color: transparent;

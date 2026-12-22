@@ -20,7 +20,7 @@
   }
 }
 
-/* ---------- O meio sol de progresso ---------- */
+/* O meio sol de progresso */
 .app .main .sun-meter {
   display: grid;
   grid-template-columns: 128px minmax(0, 1fr);
@@ -159,6 +159,9 @@
   color: var(--state-late);
   font-weight: 600;
 }
+.app .main .fin-sun-card .is-late {
+  color: var(--state-late);
+}
 @media (width < 360px) {
   .app .main .sun-meter {
     grid-template-columns: 104px minmax(0, 1fr);
@@ -176,7 +179,7 @@
   }
 }
 
-/* ---------- Círculo de marcar: igual em todo o app ---------- */
+/* Círculo de marcar: igual em todo o app */
 /* Pendente: contorno na cor do item (definida em color.css). Feito: verde. */
 .app .main .habit-today .habit-mark,
 .app .main .habit-today .habit-mark.is-done {
@@ -195,23 +198,23 @@
   color: var(--on-fill);
 }
 
-/* ---------- Botão principal: um estilo só ---------- */
-.app .main :is(.btn.primary, .pill-btn.primary):not(:disabled) {
+/* Botão principal: um estilo só */
+:is(.app .main, .dlg-back .dlg) :is(.btn.primary, .pill-btn.primary):not(:disabled) {
   border: 1px solid transparent;
   background: var(--btn-brand);
   color: var(--on-btn-brand);
   box-shadow: none;
 }
-.app .main :is(.btn.primary, .pill-btn.primary):not(:disabled):active {
+:is(.app .main, .dlg-back .dlg) :is(.btn.primary, .pill-btn.primary):not(:disabled):active {
   background: color-mix(in srgb, var(--btn-brand) 86%, var(--ink));
 }
 @media (hover: hover) and (pointer: fine) {
-  .app .main :is(.btn.primary, .pill-btn.primary):not(:disabled):hover {
+  :is(.app .main, .dlg-back .dlg) :is(.btn.primary, .pill-btn.primary):not(:disabled):hover {
     background: color-mix(in srgb, var(--btn-brand) 90%, var(--ink));
   }
 }
 /* Desativado: mesma cor do botão principal em qualquer área, só mais apagado. */
-.app .main :is(.btn.primary, .pill-btn.primary):disabled {
+:is(.app .main, .dlg-back .dlg) :is(.btn.primary, .pill-btn.primary):disabled {
   border: 1px solid transparent;
   background: var(--btn-brand);
   color: var(--on-btn-brand);
@@ -224,7 +227,7 @@
 }
 
 /* Ideias de hábito: linhas dentro do cartão, sem cartão dentro de cartão nem ícone em pastilha.
-   A seta fica dentro da linha (antes saía cortada pela borda no iPhone). */
+   A seta fica dentro da linha. */
 .app .main .habit-ideas .habit-idea {
   overflow: visible;
   border: 0;
@@ -248,39 +251,8 @@
 }
 
 /* Hoje: o meio sol é o protagonista, na largura do cartão, com o próximo passo embaixo. */
-.app .main[data-route="inicio"] .home-sun-card.sun-meter {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-4) var(--space-4);
-}
-.app .main[data-route="inicio"] .home-sun-card :is(.day-arc, .day-arc-art) {
-  width: min(260px, 100%);
-}
-.app .main[data-route="inicio"] .home-sun-card .day-arc-count .big-num {
-  font-size: 44px;
-}
-.app .main[data-route="inicio"] .home-sun-card .day-arc-count small {
-  font-size: var(--text-base);
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero {
-  justify-self: stretch;
-}
 
-/* Aviso numa linha: ícone, texto, ação e fechar. */
-.app > .main[data-route="inicio"] .home-notice {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-}
-.app > .main[data-route="inicio"] .home-notice-text {
-  flex: 1;
-  min-width: 0;
-}
-.app > .main[data-route="inicio"] :is(.home-notice-actions, .home-notice-close) {
-  flex: none;
-}
+/* Aviso numa linha: ícone, texto, ação e fechar. No celular, as ações descem para a segunda linha. */
 
 /* Feitas: recolhidas no fim do dia. */
 .app .main .hoje-done > summary {
@@ -296,13 +268,6 @@
 }
 .app .main .hoje-done[open] > summary .ic {
   transform: rotate(180deg);
-}
-.app > .main[data-route="inicio"] .home-notice-actions .btn {
-  padding-inline: var(--space-1);
-  font-size: var(--text-meta);
-}
-.app > .main[data-route="inicio"] .home-notice-text {
-  font-size: var(--text-meta);
 }
 
 /* Planejar: título e seletor na mesma linha, abas logo abaixo e a semana como destaque. */
@@ -350,17 +315,11 @@
 }
 /* Computador: o título volta ao conteúdo e a coluna fica mais estreita. */
 @media (width >= 900px) {
-  .app > .main[data-route="planejar"] .plan-head .plan-title {
-    display: block;
-  }
   .app > .main[data-route="planejar"] > :is(.plan-head, .plan-segs, #plan-panel) {
     width: 100%;
     max-width: 720px;
     margin-inline: auto;
   }
-}
-.app > .main[data-route="planejar"] .plan-head {
-  padding-bottom: 0;
 }
 .app .main[data-route="planejar"] .plan-day-list .check-circle {
   width: 44px;
@@ -370,16 +329,6 @@
   box-sizing: border-box;
 }
 /* Início: tudo sob o arco centralizado, títulos como em Planejar e divisórias com o mesmo recuo. */
-.app .main[data-route="inicio"] .home-sun-card .home-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  text-align: center;
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-dot {
-  display: none;
-}
 .app .main[data-route="inicio"] .hoje-group-title {
   color: var(--ink);
   font-size: var(--text-md);
@@ -407,18 +356,6 @@
     max-width: 720px;
     margin-inline: auto;
   }
-  .content-head-title {
-    visibility: hidden;
-  }
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-copy {
-  align-self: stretch;
-  align-items: center;
-  text-align: center;
-}
-.app .main[data-route="inicio"] .home-sun-card .home-hero-copy > * {
-  width: 100%;
-  text-align: center;
 }
 @media (width >= 900px) {
   .app > .main[data-route="inicio"] > .home-head {

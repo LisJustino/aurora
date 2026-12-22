@@ -31,20 +31,6 @@ export function cyclePeriodDays(start, end, today) {
   return Array.from({ length: count }, (_, index) => addDays(start, index));
 }
 
-export function cycleLogDays(start, end, today) {
-  if (
-    !isDay(start) ||
-    !isDay(end) ||
-    !isDay(today) ||
-    start > end ||
-    end > today ||
-    dayDiff(end, start) + 1 > MAX_CYCLE_LOG_RANGE_DAYS
-  )
-    return null;
-
-  return Array.from({ length: dayDiff(end, start) + 1 }, (_, index) => addDays(start, index));
-}
-
 export function mergeCycleLogSymptoms(existing, selected) {
   const result = Object.fromEntries(
     Object.entries(existing || {}).map(([key, value]) => [key, Array.isArray(value) ? [...value] : value]),

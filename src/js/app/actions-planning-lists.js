@@ -40,19 +40,6 @@ export const PLANNING_LIST_ACTIONS = {
         document.querySelector('#planning-list-item-title')?.focus({ preventScroll: true });
     });
   },
-  'planning-list-folder-filter': (el) => {
-    const folder = String(el.dataset.folder || 'all');
-    ui.listFolder = folder;
-    if (folder !== 'all') {
-      const firstInFolder = S.settings.lists?.find((item) => item.folder === folder);
-      if (firstInFolder && findSimpleList(ui.taskListName)?.folder !== folder) {
-        ui.taskListName = firstInFolder.name;
-        ui.listQuery = '';
-        ui.listFilter = 'all';
-      }
-    }
-    render();
-  },
   'planning-list-set-folder': (el) => {
     const list = findSimpleList(el.dataset.name);
     if (!list) return;
@@ -131,11 +118,6 @@ export const PLANNING_LIST_ACTIONS = {
     if (ui.listsTab === 'modelos') ui.creatingTaskList = false;
     render();
   },
-  'planning-list-templates-open': () => {
-    ui.listsTab = 'modelos';
-    ui.creatingTaskList = false;
-    render();
-  },
   'planning-list-template-category': (el) => {
     ui.listTemplateCategory = String(el.dataset.category || 'all');
     ui.listTemplateOpen = '';
@@ -192,25 +174,11 @@ export const PLANNING_LIST_ACTIONS = {
     if (!saveSlicesWithRollback(['settings'], snapshot, true, 'a cor da lista')) return;
     render();
   },
-  'planning-list-back': () => {
-    ui.taskListOpen = false;
-    render();
-  },
   'planning-list-create-mode': () => {
     ui.listsTab = 'minhas';
     ui.creatingTaskList = true;
     render();
     requestAnimationFrame(() => document.querySelector('#planning-new-list')?.focus({ preventScroll: true }));
-  },
-  'planning-list-create-open': () => {
-    ui.listsTab = 'minhas';
-    ui.creatingTaskList = true;
-    render();
-    requestAnimationFrame(() => {
-      const input = document.querySelector('#planning-new-list');
-      input?.scrollIntoView({ block: 'nearest' });
-      input?.focus({ preventScroll: true });
-    });
   },
   'planning-list-create-cancel': () => {
     ui.creatingTaskList = false;

@@ -145,16 +145,41 @@
     padding-inline: var(--space-1);
     font-size: var(--text-base);
   }
-  .main[data-route="financas"] .fin-hero {
-    gap: var(--space-1);
-    padding: var(--space-4);
-  }
 }
 
 .imp > li {
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-2);
+}
+/* No celular o nome e o valor na primeira linha; a categoria logo abaixo, alinhada ao nome. */
+.imp > li > .ds-select,
+.imp > li > select {
+  width: calc(100% - 28px);
+  margin-left: 28px;
+}
+.imp-group {
+  margin-top: var(--space-5);
+}
+.imp-group > h3 {
+  margin: 0;
+  font: 650 var(--text-md) / 1.3 var(--font-sans);
+}
+.imp-group > p {
+  margin: var(--space-half) 0 0;
+}
+.imp-group > .imp {
+  margin-top: var(--space-3);
+}
+.imp-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  padding-left: 1.4em;
+}
+.imp-steps > li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .impcat {
   min-height: var(--control-sm);
@@ -328,7 +353,7 @@
   color: var(--bad);
 }
 
-/* ---------- Protótipo unificado: Finanças ----------
+/* Finanças
    Mês acima do título, segs texto, saldo grande, sol de livres, Para onde foi em barras. */
 .main[data-route="financas"] {
   background: var(--bg) !important;
@@ -368,22 +393,6 @@
   justify-content: flex-end;
   margin-bottom: var(--space-3);
 }
-.fin-segs {
-  display: grid;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-.fin-segs .seg,
-.fin-subseg {
-  border-radius: var(--r-pill);
-}
-.fin-segs .seg button,
-.fin-subseg button {
-  border-radius: var(--r-pill);
-}
-.fin-subseg {
-  margin-bottom: var(--space-4);
-}
 .main[data-route="financas"] .screen-sec {
   display: flex;
   align-items: baseline;
@@ -404,14 +413,6 @@
   .main[data-route="financas"] .screen-sec-link:hover {
     text-decoration: underline;
   }
-}
-.fin-balance {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding: 0 var(--space-half);
 }
 .fin-balance-label {
   display: block;
@@ -477,9 +478,6 @@
   font-size: var(--text-base);
   font-weight: 700;
 }
-.fin-insight {
-  margin-top: var(--space-4);
-}
 .fin-cat-card {
   padding: var(--space-2) 20px;
 }
@@ -541,7 +539,7 @@
 .fin-gastos-list {
   padding: var(--space-2) 20px;
 }
-/* Linhas de lançamento/extrato no estilo das linhas do protótipo */
+/* Linhas de lançamento/extrato no estilo das linhas */
 .main[data-route="financas"] .fr {
   display: flex;
   align-items: center;
@@ -597,25 +595,34 @@
   color: var(--hab-ink);
 }
 .main[data-route="financas"] .fr .meta2 {
-  display: block;
   color: var(--muted);
   font-size: var(--text-meta);
 }
+/* Alvo de 44 px com o círculo de 30 px desenhado no meio. */
 .main[data-route="financas"] .fr .pk {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border: 2px solid var(--terracota);
-  border-radius: 50%;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin-inline: -8px;
+  border: 0;
   background: transparent;
   color: var(--terracota);
-  cursor: pointer;
+}
+.main[data-route="financas"] .fr .pk::before {
+  position: absolute;
+  inset: 7px;
+  border: 2px solid var(--terracota);
+  border-radius: 50%;
+  content: "";
+}
+.main[data-route="financas"] .fr .pk .ic {
+  position: relative;
 }
 .main[data-route="financas"] .fr .pk.on {
-  background: var(--terracota);
   color: var(--on-area-plan);
+}
+.main[data-route="financas"] .fr .pk.on::before {
+  background: var(--terracota);
 }
 /* Contas: cartões desenhados e linhas limpas */
 .main[data-route="financas"] .fin-head {
@@ -629,15 +636,6 @@
   border-radius: var(--r-22);
   padding: 20px;
   box-shadow: var(--elev-1);
-}
-.main[data-route="financas"] .acc-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-}
-.main[data-route="financas"] .acc-row + .acc-row {
-  border-top: 1px solid var(--line);
 }
 .main[data-route="financas"] .acc {
   display: flex;
@@ -653,51 +651,6 @@
   text-align: left;
   cursor: pointer;
 }
-.finance-accounts-overview {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-.finance-account-summary-tile {
-  display: block;
-  padding: var(--space-3);
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--surface-soft);
-  box-shadow: none;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-.finance-account-summary-tile .fh-v {
-  display: block;
-  margin-top: var(--space-half);
-  font-size: var(--text-base);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.finance-account-summary-tile.is-active {
-  box-shadow: inset 0 0 0 2px var(--cacau);
-}
-.finance-account-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-sm);
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--surface-soft);
-  color: var(--ink);
-  font: 600 13.5px var(--font-sans);
-  cursor: pointer;
-}
-.finance-account-option[aria-selected="true"] {
-  background: var(--cacau);
-  color: var(--on-btn);
-}
-.finance-accounts-section > .head h2,
 .fin-forecast .head h2 {
   font: 650 17px var(--font-sans);
   letter-spacing: -0.01em;
@@ -733,9 +686,6 @@
 }
 
 /* Extrato: a data rola junto com os lançamentos; presa no topo, ela cortava as linhas. */
-.main[data-route="financas"] .finance-results-groups .gh { position: static; }
+.main[data-route="financas"] .finance-results-groups .gh { position: static; background: none; }
 
 /* Metas: quatro abas cabem no celular; o "Ver" de Análises não ocupa a linha toda. */
-.main[data-route="financas"] .finance-plan-tabs { gap: var(--space-3); }
-.main[data-route="financas"] .finance-plan-tabs > .tab { padding-inline: 0; min-width: 44px; }
-.main[data-route="financas"] .finance-plan-tabs + .finance-report-picker { max-width: 320px; }

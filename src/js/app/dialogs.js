@@ -35,7 +35,6 @@ export {
   dlgCapture,
   dlgTomorrowPick,
   dlgHomeArrange,
-  dlgHomeMood,
   dlgDiaryList,
   dlgHabitsPause,
   globalSearchResults,
@@ -63,9 +62,12 @@ export function openProfileSetup({ recommendedAreas } = {}) {
   ui.dlg = createDialog('onboard', draft);
   render();
 }
-export const NON_EDITABLE_DIALOGS = new Set([
+const NON_EDITABLE_DIALOGS = new Set([
   // Menus (avatar e Mais) abertos como folha no celular: só botões, nada a salvar.
   'app-menu',
+  'nav-menu',
+  // Explica como baixar o extrato: nada a salvar.
+  'impstart',
   // Escolher o que fica para amanhã: marcar caixas não é um rascunho a proteger.
   'tomorrow-pick',
   // Simulações de Finanças: nada é salvo, então fechar não pede confirmação.
@@ -85,7 +87,6 @@ export const NON_EDITABLE_DIALOGS = new Set([
   'discard',
   'export',
   'habit-other-day',
-  'home-mood',
   'import',
   // Senha do backup: fechar não pede confirmação, e a senha não fica em lugar nenhum.
   'backup-password',
@@ -102,7 +103,7 @@ export const NON_EDITABLE_DIALOGS = new Set([
 // excluir, sair, descartar). O aviso aparece pequeno no meio da tela, também no celular.
 const EXPAND_SOURCES = '.fr, .task, .habit-row, .fin-stat, [data-expand]';
 const ALERT_DIALOGS = new Set(['discard', 'confirmation', 'action-confirm', 'acctdelete', 'wipe']);
-export function isAlertDialog(dialog) {
+function isAlertDialog(dialog) {
   if (!dialog) return false;
   // Excluir lançamento é aviso; com parcelas, vira uma lista de escolhas (esta, as próximas, todas) e fica folha.
   if (dialog.type === 'txdel') return !dialog.d?.gid;
@@ -220,7 +221,6 @@ export const CONFIRMABLE_ACTIONS = new Set([
   'habit-delete',
   'menu-reset',
   'planning-list-delete',
-  'routine-delete',
   'trash-delete-permanent',
   'trash-empty',
   'trash-restore-all',

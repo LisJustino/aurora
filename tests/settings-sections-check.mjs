@@ -7,7 +7,9 @@ const ids = [
   "profile",
   "personalizacao",
   "preferencias",
+  "lembretes",
   "categorias",
+  "calendars",
   "dados",
   "ajuda",
 ];
@@ -22,7 +24,9 @@ const mark = (id) => () => raw(`<i data-r="${id}"></i>`);
 const renderers = {
   appearance: mark("personalizacao"),
   preferencias: mark("preferencias"),
+  lembretes: mark("lembretes"),
   categories: mark("categorias"),
+  calendars: mark("calendars"),
   data: mark("dados"),
   help: mark("ajuda"),
   profile: mark("profile"),
@@ -32,12 +36,11 @@ const render = (tab) =>
   html(
     renderSettingsView({
       S: { settings: { prefs: {} } },
-      ui: { settingsTab: tab, settingsQuery: "" },
+      ui: { settingsTab: tab },
       sections,
-      options: [],
       settingsTabId: (id) => id,
-      tabLabel: (label) => label,
-      pageTitle: (title) => raw(`<h1 class="page">${title}</h1>`),
+      account: { name: "Ana", email: "", avatar: "", canSignOut: false },
+      status: {},
       renderers,
     }),
   );

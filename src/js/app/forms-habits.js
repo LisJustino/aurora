@@ -1,4 +1,5 @@
-import { isDay, today } from '../utils/dates.js';
+import { habitCreatedOn } from '../features/habits/dates.js';
+import { isDay, pk, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import {
   applyWeightToWaterHabits,
@@ -250,6 +251,11 @@ export const HABIT_FORMS = {
     if (pausedUntil && (!isDay(pausedUntil) || pausedUntil < today())) {
       return fieldError('Escolha um dia a partir de hoje para a volta.', '[data-dlg="pausedUntil"]');
     }
+    const startDate = String(d.get('startDate') || '');
+    if (startDate && (!isDay(startDate) || startDate < today())) {
+      return fieldError('Escolha um dia a partir de hoje para começar.', '[data-dlg="startDate"]');
+    }
+    const startsAt = startDate && startDate > today() ? pk(startDate).getTime() : Date.now();
     const challengeRaw = d.has('challengeDays') ? String(d.get('challengeDays') || '') : null;
     const challengeDays = challengeRaw === null ? (habit?.challenge?.days ?? 0) : Number(challengeRaw || 0);
     if (
@@ -321,6 +327,7 @@ export const HABIT_FORMS = {
       if (weeklyGoal) habit.weeklyGoal = weeklyGoal;
       else delete habit.weeklyGoal;
       applyHabitChallenge(habit, challengeDays);
+      if (d.has('startDate') && habitCreatedOn(habit) > today()) habit.createdAt = startsAt;
     } else {
       habit = {
         id: newId(),
@@ -328,7 +335,7 @@ export const HABIT_FORMS = {
         days,
         completions: [],
         entries: [],
-        createdAt: Date.now(),
+        createdAt: startsAt,
         status: 'active',
         entryType: configuredEntryType,
         ...(configuredEntryType === 'select' ? { entryOptions: configuredEntryOptions } : {}),

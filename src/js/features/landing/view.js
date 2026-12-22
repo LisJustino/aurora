@@ -3,9 +3,9 @@ import { initializeFaqDisclosure, renderLegalDialog } from '../footer/view.js';
 import { iconSvg } from '../../utils/icons.js';
 import { landing, login, privacy, signup, terms } from './links.js';
 
-// Landing do protótipo aprovada: herói com prévia do app, pilares das áreas,
+// Landing: herói com prévia do app, pilares das áreas,
 // faixa de ritmo Dia/Noite e FAQ. O cabeçalho (com tema e acessibilidade),
-// o rodapé com instalação e o diálogo legal são os da produção.
+// o rodapé com instalação e o diálogo legal são os mesmos do app.
 const landingControllers = new WeakMap();
 
 const PILLARS = [

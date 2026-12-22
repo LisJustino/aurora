@@ -10,14 +10,14 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 - Push só quando ela pedir. Branches: `main` e `develop`.
 - As checagens do GitHub Actions não rodam (problema de assinatura). Rode `npm test` e `npm run lint` localmente antes de cada push.
 - O aurora é gratuito e fica no nome dela como pessoa física (Elisa Justino, São Paulo - SP), sem CNPJ.
-- Nada de Pomodoro nem de notificações.
+- Nada de Pomodoro. Notificações só os Lembretes opcionais, desligados por padrão (decisão de 21/12/2026); nada de sino nem ponto vermelho.
 
 ## Visual
 
 - Ideia do app: facilitar a rotina, com tudo num lugar só e sem precisar entrar em várias telas.
 - Logo: "sol em leque" (meio sol com raios em gota sobre o horizonte, ao lado de "aurora"), com sol caramelo.
 - Tema marrom com sol caramelo. A cor do ícone já pode ser escolhida em Ajustes → Personalização → Ícone do app.
-- Um fundo só: no claro, fundo e cards brancos; no escuro, marrom. Nada de fundo colorido nem de blocos com outra cor de fundo.
+- Um fundo só: fundo e cards com a mesma cor (`--bg`), creme no claro e marrom no escuro. Dentro de `.app .main`, `--surface` vale `--bg`. Nada de fundo colorido nem de blocos com outra cor de fundo.
 - Meio sol: todo progresso usa o mesmo arco (`dayArc`, em utils/day-arc.js) dentro de um card `.sun-meter` (design-system/sun-system.css). Início, Hábitos e Dinheiro já usam. As barras das categorias de Dinheiro continuam barras, porque comparam valores e não mostram progresso.
 - Cor com significado: verde (`--state-done`) = feito; vermelho = atraso ou acima do limite, só no texto. A cor de cada hábito fica no ícone dele; o círculo de marcar é igual em todo o app.
 - Botão principal: terracota (`--btn-brand`), com texto branco no claro e escuro no tema escuro. O "+" (FAB) é marrom (`--btn`). Ver "Sistema de cores" no fim.
@@ -30,7 +30,7 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 ## Onde mexer
 
 - App logado: `src/js/app/` (módulos por área: finance-view-*, forms-*, dialogs-*, settings-*).
-- Estilos: `src/css/`. Testes: `tests/` (`npm test`; testes de tela com `npm run test:e2e`, só quando a mudança for visual).
+- Estilos: `src/css/`. Testes: `tests/` (`npm test`; testes de tela essenciais com `npm run test:tela`, cerca de 1 min, sozinho e antes de subir mudança de tela; a coleção antiga, `npm run test:e2e`, tem vários testes com seletores velhos).
 
 ## Estado atual
 
@@ -74,6 +74,12 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 - 17/12/2026 (no commit do dia, sem push): número do meio sol acima do horizonte; Hábitos com as visões no seletor ao lado do título; grade da Semana cabendo no iPhone; Contas com um seletor só (os dois cartões de saldo); Filtrar também no computador; Ano com um botão só ("Adicionar"); landing sem "solar e calmo".
 
 - 19/12/2026 (sem commit ainda): auditoria do Design System de cores concluída em 5 etapas, todas aprovadas por ela. (1) fundo creme `#fbf8f6`, borda de cartão mais visível, contador de Planejar com contraste. (2) aliases `--terracota`, `--fin`, `--agua`, `--hab` apontando para `--area-*`, sem mudança visual. (3) menu de baixo por área (sol, terracota, dourado, rosa), água `#3f7595`, barras de Dinheiro em `--cat-1..5` com `--bad` vindo do JS. (4) erros todos em `--bad`, letra do avatar legível nas 11 paletas, botão principal com hover e desativado, `--on-fill`, correções de contraste no Ciclo. (5) `--shadow-ink`, bloco de reserva do escuro espelhado e protegido por teste, `--sun-ui`, documentação em "Sistema de cores". Validação final: 85 testes passam, lint, format e build ok; varredura de texto sem falhas em 5 telas, claro e escuro, 390 e 1366 px; Ciclo com 32 telas sem falhas. Continuam abertas (em PENDENCIAS.md): conferir no iPhone, `#a3434e` literal em areas.css, `--on-btn` do alto contraste escuro, `--rosa` × `--area-cycle`, `.unsynced-dot`, banner rosa e cores próprias de landing/conta/carregamento.
+
+- 21/12/2026: o "+" lê a frase com um leitor só (`readCapture`, em app/capture-read.js), usado na prévia e no salvamento. Entende duas coisas na mesma frase, parcelas, valor por extenso, vários dias da semana e sintomas do Ciclo (só com o Ciclo ligado e autorizado). Na dúvida, não separa. O lint barra nomes soltos do navegador, como `focus`. Falta ela conferir no iPhone.
+
+- 21/12/2026: a moldura do app (menu lateral, topo, barra de baixo e "+") mora só em `components/shell.css`; as regras antigas saíram de screens, glass, base-neutral e navigation-responsive. No celular o topo mostra o sol e "aurora"; ao rolar, o nome da tela entra no lugar. Falta ela conferir no iPhone, claro e escuro, e a barra com o teclado aberto.
+
+- 21/12/2026 (sem commit ainda): Finanças com uma fileira só de quatro abas: Resumo, Extrato, Orçamento e Contas (`utils/area-tabs.js`, `components/area-tabs.css`). O que é detalhe (relatórios, gastos, cartões, limites, fixos, objetivos) abre em página própria com o voltar no alto e endereço (`/financas?tela=limites`; nomes em `features/finance/pages.js`). Regra: nunca uma segunda fileira de abas nem seletor ao lado do título. A lista no formato de Ajustes foi testada e ela não gostou. Planejar (Semana, Mês, Ano, Listas) e Cuidados (Hábitos, Diário, Ciclo) seguem o mesmo formato, com as páginas em `features/area-pages.js` e os links de detalhe num cartão no fim da aba; o endereço acompanha o estado (`syncAreaPageAddress` em app/render.js). O seletor ao lado do título (`view-picker`) deixou de existir. Sobraram estilos das abas antigas de Finanças para limpar.
 
 ## Como conferir visual sem login
 
@@ -126,7 +132,7 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 
 - Tokens: `src/css/design-system/tokens.css`; cor por área: `color.css`; movimento: `motion.css`; menus internos: `inner-menus.css`. Espaços na escala de 4 px (`--space-*`), cores só por variável.
 - Preview sem login: `npx vite` e `/?preview#inicio`. Capturas a 390 px e no computador, claro e escuro.
-- Fundo e cards da mesma cor (branco no claro, marrom no escuro). Botão principal terracota e "+" marrom (ver "Sistema de cores"); o sol e o progresso têm cor própria.
+- Fundo e cards da mesma cor (creme no claro, marrom no escuro). Botão principal terracota e "+" marrom (ver "Sistema de cores"); o sol e o progresso têm cor própria.
 - Progresso usa o meio sol (`dayArc`). Barras só para comparar valores.
 - Menus internos: todos a mesma pista redonda com borda, opção ativa contornada.
 - Teste sempre no iPhone 14 (celular) e no computador.
@@ -211,3 +217,41 @@ Arquivos: `src/css/design-system/tokens.css` (tokens e temas), `color.css` (cor 
 - 20/12/2026 (no commit do dia): animações de uso (ver Visual). Falta ela conferir no iPhone: cartão que expande, contagem do saldo e deslizar das abas.
 
 - 20/12/2026 (limpeza de código, no commit do dia): arrastar para reordenar em `app/drag-sort.js`; envio de sugestão em `handleSuggestionSubmit`; pular dia em `toggleSkippedDay`; objetivo do Ciclo em `app/cycle-goal.js`; histórico de novidades em `src/js/data/release-history.json`; `account-auth.css` virou um índice que importa `pages/account-auth/*.css` na mesma ordem; tokens novos `--r-18/20/22` e `--z-float`, `--z-content-head`, `--z-topbar`. CSS conferido no Chrome (landing, termos, privacidade e telas do app) sem diferença de estilo.
+
+- 21/12/2026 (sem commit ainda): Contas e Cartões enxutos (fatura, uma linha de limite, melhor dia e conta preferencial recolhidos), abas de Metas sem rolagem lateral, Pagar fatura com "Fatura toda" ou "Outro valor". Falta: faturas futuras aparecendo sozinhas nos meses seguintes (hoje só a fatura do ciclo aparece).
+
+- 21/12/2026 (sem commit ainda): Resumo de Finanças mostra o mês no vermelho. Sem limites por categoria, quando o previsto de saída passa do que entra, a linha do mês vira "Faltam para fechar o mês: R$ X" em vermelho (antes ficava travada em R$ 0,00). Falta ela conferir no iPhone.
+- 21/12/2026 (no commit do dia): Resumo do mês atual ganhou o bloco "Entradas no mês" ao lado do previsto. Falta ela conferir no iPhone.
+- 21/12/2026 (no commit do dia): painel "Vários de uma vez" do Resumo ganhou espaço acima e entre título, campo e botão. Falta ela conferir no iPhone.
+- 21/12/2026 (no commit do dia): barra de baixo do celular com vidro mais firme (86%/88%) e degradê na cor do fundo atrás dela, para a lista não aparecer por baixo. Falta ela conferir no iPhone, claro e escuro.
+- 21/12/2026 (no commit do dia): botões Personalizar e Completar dos Primeiros passos agora abrem Ajustes (antes só re-renderizavam o Início). Falta ela conferir no iPhone, junto com Beber água.
+- 21/12/2026 (no commit do dia): hábito novo ganhou o campo "Começa em (opcional)" em Mais opções. Antes da data o hábito não aparece nem conta falta; vazio começa hoje. Também dá para mudar a data de um hábito que ainda não começou. Usa o `createdAt` (que já filtrava o início), sem campo novo no modelo. Não consegui ver no navegador (sem bundler aqui): falta ela conferir no iPhone.
+- 21/12/2026 (no commit do dia): campo Hora de Consultas (Cuidados) passava do cartão no iPhone. Data e hora sem o desenho do sistema em `fields.css`. Conferir no iPhone, junto com a "Data do lançamento".
+- 21/12/2026 (no commit do dia, sem push): Listas no celular. O campo de quantidade herdava o estilo global de input (caixa grande vazia, cobria o nome); agora é discreto e some quando vazio e o item não está em edição. Nome da lista em linha própria até 480 px e texto do campo de adicionar mais curto. Visto só no Chrome emulando iPhone 14; falta ela conferir.
+
+- 21/12/2026 (sem commit ainda): abaixo de 390 px o topo mostra só o sol; com a palavra "aurora" junto, o sol encolhia em 375 px. O teste de tela agora confere esse tamanho.
+
+- 21/12/2026 (no commit do dia): Finanças continua com quatro abas (cinco apertavam no celular). Cartões é uma tela própria, aberta pelo bloco "Cartões" do Resumo ou por Contas; o MEI tem atalho nos dois lugares e não some com o filtro PF/PJ. Listas: título, copiar e opções na mesma linha, pasta e contagem embaixo. Ano: tudo na mesma margem. Preparar a semana (domingo): `features/planning/week-prep*.js` e `app/week-prep.js`; a escolha fica em `prefs.weekPlan`, sem mudança no banco. Falta ela conferir no iPhone.
+
+- 21/12/2026 (no commit do dia): menu ☰ no celular (`app/nav-menu.js`, `components/nav-menu.css`): todas as áreas, cada uma abrindo as próprias páginas. A barra de baixo e as quatro abas continuam. "Novidades" saiu do topo do celular e foi para o menu. No computador nada muda. Falta ela conferir no iPhone.
+- 21/12/2026: a barra de baixo do celular saiu (pedido dela): as áreas ficam só no menu ☰ e o "+" fica solto no canto de cada tela, com as ações daquela tela. O menu ☰ encosta na borda e no topo, com cantos retos.
+- 21/12/2026: extrato do banco (`features/finance/statement-read.js`): entra pelo "+" de Finanças, por Contas e pelos Lançamentos. Pagamento de fatura vira transferência para o cartão. O limite do mês vale para a categoria exata, então a sugestão segue o jeito de cada pessoa: subcategoria só para quem já separa assim e não tem limite na principal.
+- 21/12/2026: a busca saiu do topo do celular e foi para o menu ☰ (pedido dela). O "+" sai ao descer a tela e volta ao subir (`data-fab-away`, em `render.js`).
+- 21/12/2026: limite de categoria principal pode somar as subcategorias (`features/finance/budget-scope.js`). A escolha é de cada limite, em `financeBudgetSettings[categoria].subs`; limite novo já vem somando, o antigo fica como estava. Cartões das telas: contorno fino, sem sombra.
+- 21/12/2026: Lembretes em Ajustes > Preferências, como no desenho aprovado. O app calcula a agenda (`features/reminders/plan.js`), o banco guarda e dispara (`20261222090000_reminders.sql`) e a função `task-reminders` só envia. Aplicado e testado no aurora-dev; **o app não pode ir para a main antes de a migração e a função irem para o aurora-prod**.
+- 21/12/2026: projetos `android/` e `ios/` criados e montagem na nuvem em `codemagic.yaml` (sem Mac). Dentro do app: não existe landing, a escolha de ícone some e links para outras pessoas usam `publicOrigin()`. Os dois montaram no Codemagic em 21/12 (commit 835fa9b, sem assinatura); falta testar em aparelhos. O GitHub Actions está bloqueado por cobrança da conta.
+- 21/12/2026: dentro dos apps, salvar arquivo abre a janela do celular (`services/native-files.js`); lembretes são agendados no próprio aparelho, sem servidor (`services/reminder-local.js`, até 60 de cada vez); Entrar com Apple só no iPhone, com plugin próprio (`AppleSignInPlugin.swift`, porque o da comunidade não serve no Capacitor 8); a Agenda Google autoriza no navegador e volta por `/agenda-retorno`, com PKCE. `downloadFile` agora devolve false quando a pessoa desiste.
+- 21/12/2026 (no commit do dia): cadastro por e-mail. O primeiro toque em "Começar no Aurora" sempre voltava com "Leia e aceite os Termos", porque a tela única (`signup-profile`) não repassava o aceite. O aviso antigo some quando a pessoa mexe no formulário e o botão diz o que falta na senha. No app, o rodapé do cadastro não mostra "Voltar à página inicial".
+- 21/12/2026: no Android simulado do Codemagic funcionaram cadastro, sincronização, lançar gasto e o lembrete de teste. Ajustes: no app Android a lista de bancos só entra depois da primeira letra (abria inteira e cobria a tela), e o aviso do Google Agenda não afirma mais que há conta conectada quando o servidor não respondeu.
+- 21/12/2026: as funções do servidor aceitam os dois apps por endereço fixo no código (`allowed-origins.js`), sem mexer no segredo `ALLOWED_ORIGINS`. `tests/edge-functions-check.mjs` roda as funções de verdade com Deno e banco simulados; pegou que a `delete-account` publicada em 16/12 não importa `deletion-reasons.js` e falha em toda exclusão. As três foram publicadas no aurora-dev e no aurora-prod.
+- 21/12/2026: página `/agenda-retorno` no site (`public/agenda-retorno.*`). Só devolve ao app de Android e iPhone a autorização da Agenda Google; ninguém chega nela pelo site.
+- 22/12/2026: Política de Privacidade 2.9 (lembretes, Entrar com Google/Apple, diário, extrato, apps) e página `/excluir-conta`, que o Google Play exige. A 2.9 pede novo aceite. Saiu junto com os lembretes do site, para pedir o aceite uma vez só. `pages/legal.css`: capa legível no modo escuro.
+- 22/12/2026: Entrar e Criar conta usam o mesmo visual no site e nos apps (`includePublicHeader` em `auth-page.js`; antes o app perdia todas as regras de `.is-public-account`). Aceite dos termos numa frase só. No perfil, "Folha" (mesmo desenho da flor) virou "Café"; quem tinha Folha fica com a flor.
+- 22/12/2026: no menu ☰, o nome da área abre a tela principal (Resumo, Semana, Hábitos) e a seta abre as páginas, escolha dela.
+- 22/12/2026 (no commit do dia): revisão geral de interface. O cartão do Resumo mostra o valor da fatura do vencimento escrito ao lado; a janela fértil sai de `nextFertileWindow` (ciclo em andamento primeiro); as barras de "Para onde foi" usam uma escala só. Lançamento com contas e cartões em grupos, etiquetas no fim e dois botões no rodapé. Extrato em duas linhas por item. O calendário do Ciclo fica só na página dele. Botão principal terracota também nas janelas e no Ciclo. O aviso do Início mora só em `components/home-notice.css`. Saíram os `:not(#_)`. Falta ela conferir no iPhone, principalmente o aviso de backup e o Extrato.
+- 22/12/2026 (no commit do dia): limpeza de código. Saíram as ações sem botão, as janelas de rotina em passos e de humor, a importação do formato antigo do navegador (já sem tela), a previsão do tempo de exemplo e as regras de CSS sem uso. Tarefa mensal nos dias 29 a 31 guarda o dia na regra (`nextRepeat`, em recurrence.js). "Criar várias" voltou para a Nova tarefa.
+- 22/12/2026 (no commit do dia): em Hoje, os compromissos da agenda têm o círculo de marcar e o próximo compromisso tem "Feito". Marcar cria a tarefa-espelho de sempre, sem mudar o Google.
+- 22/12/2026 (no commit do dia): menu ☰ com topo, busca e Ajustes fixos (só a lista rola), página atual com contorno, sol na área aberta e opções sem ícone. "Um dia" virou "Sem data" e "Revisão" virou "Retrospectiva" (a página também mostra mês e ano); os endereços continuam `um-dia` e `revisao`.
+- 22/12/2026 (no commit do dia): Ajustes em grupos (`components/settings-menu.css`; os grupos estão em `features/settings/view.js`), perfil no alto e "Sair da conta" no fim. Lembretes e Agenda Google viraram seções; o cartão da conta foi de Dados para Perfil. Os atalhos de opções (tema, lixeira, sair) entraram na busca do app. Falta ela conferir no iPhone.
+- 22/12/2026: Hoje no celular mais compacto (`components/home-today.css`, único lugar do sol e do próximo passo). O sol nasce na borda do cartão do próximo passo, o aviso perdeu o cartão e o círculo de marcar foi para a esquerda, longe do "+". Os raios abrem para fora do arco (`day-arc.js`).
+- 22/12/2026: topo do celular: o traço do ☰ e a foto seguem a margem do conteúdo (20 px) e a palavra "aurora" fica no eixo dos ícones (`nav-menu.css`).

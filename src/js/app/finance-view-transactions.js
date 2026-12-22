@@ -22,7 +22,7 @@ import {
 } from './finance-view-base.js';
 import { finRow } from './finance-view-parts.js';
 import { finMonthRange, thisFinMonth } from './finance-period.js';
-import { finMonthOverview } from './finance-view-summary.js';
+import { finCategoriesCard } from './finance-view-summary.js';
 
 // Finanças: aba Lançamentos
 const FIN_FILTERS = [
@@ -57,15 +57,36 @@ export function filteredTx() {
       ];
       return searchTerms.some((term) => norm(term || '').includes(q));
     })
-    .sort(
-      (a, b) =>
-        Number(isPaid(a)) - Number(isPaid(b)) ||
-        (isPaid(a) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) ||
-        (b.createdAt || 0) - (a.createdAt || 0),
-    );
+    .sort(byListOrder);
+}
+const byListOrder = (a, b) =>
+  Number(isPaid(a)) - Number(isPaid(b)) ||
+  (isPaid(a) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) ||
+  (b.createdAt || 0) - (a.createdAt || 0);
+function statementRows() {
+  const q = norm(ui.finQ.trim());
+  if (ui.finCat || ui.finTag || ['in', 'tr'].includes(ui.finFilter)) return [];
+  return S.finance.accounts
+    .filter((card) => isCredit(card) && (!ui.finAcc || ui.finAcc === card.id))
+    .flatMap((card) =>
+      cardStatements(card)
+        .payable.filter((statement) => statement.dueDate?.startsWith(ui.finMonth))
+        .map((statement) => ({
+          id: `statement-${card.id}-${statement.month}`,
+          statement: true,
+          type: 'out',
+          paid: false,
+          date: statement.dueDate,
+          cents: statement.cents,
+          accountId: card.id,
+          desc: `Fatura ${accountDisplayName(card)}`,
+          category: 'Outros',
+        })),
+    )
+    .filter((row) => !q || norm(row.desc).includes(q));
 }
 export function txListHtml() {
-  const all = filteredTx();
+  const all = [...filteredTx(), ...statementRows()].sort(byListOrder);
   const page = listPage(
     'transactions',
     JSON.stringify([ui.finMonth, ui.finFilter, ui.finQ, ui.finAcc, ui.finCat, ui.finTag]),
@@ -81,7 +102,8 @@ export function txListHtml() {
       filtered
         ? h`<button type="button" class="btn primary" data-action="fin-filters-clear">Limpar filtros</button>`
         : h`<button type="button" class="btn primary"
-          data-action="tx-new">${icon('plus', 16)}Criar primeiro lançamento</button>`,
+          data-action="tx-new">${icon('plus', 16)}Criar primeiro lançamento</button><button type="button" class="btn"
+          data-action="fin-import-open">${icon('upload', 16)}Trazer do banco</button>`,
       filtered ? 'search' : 'list',
       'h3',
     );
@@ -224,7 +246,7 @@ function finCalendarHtml() {
               (
                 due,
               ) => h`<div class="notice fin-cal-due-row">${icon('card', 16)}<span class="grow">Vencimento da fatura <b>${due.name}</b> · ${money(due.cents)}</span><button
-                type="button" class="btn sm" data-action="fin-go" data-t="contas" data-sub="cartoes">Ver cartão</button></div>`,
+                type="button" class="btn sm" data-action="fin-go" data-t="cartoes">Ver cartão</button></div>`,
             )}</div>`
           : ''
       }
@@ -232,18 +254,10 @@ function finCalendarHtml() {
     </div>
   </div>`;
 }
-// Gastos (protótipo): total do mês com comparação, filtro por categoria e a lista.
-// A sub-aba Categorias mostra o mesmo mês em barras (finMonthOverview).
+// Gastos: total do mês com comparação, filtro por categoria e a lista.
+// A sub-aba Categorias mostra o mesmo mês em barras (finCategoriesCard).
 export function finGastosPanel() {
   const ym = ui.finMonth || thisFinMonth();
-  const sub = ui.finGastosTab === 'categorias' ? 'categorias' : 'lista';
-  const seg = h`<div class="seg fin-subseg" role="group" aria-label="Dentro de Gastos">${[
-    ['lista', 'Lista'],
-    ['categorias', 'Categorias'],
-  ].map(
-    ([id, label]) =>
-      h`<button type="button" class="${id === sub ? 'is-active' : ''}" data-action="fin-gastos-tab" data-v="${id}" aria-pressed="${String(id === sub)}">${label}</button>`,
-  )}</div>`;
   const stats = monthStats(ym);
   const range = finMonthRange(ym);
   const spentUntilDays = (month, days) => {
@@ -281,10 +295,9 @@ export function finGastosPanel() {
         (name) => h`<option value="${name}" ${ui.finCat === name ? raw('selected') : ''}>${name}</option>`,
       )}</select></label>
   </section>`;
-  if (sub === 'categorias') return h`${seg}${header}${finMonthOverview(ym)}`;
-  return h`${seg}${header}
-    <div class="screen-sec"><h2>Extrato do mês</h2></div>
-    <section class="card fin-gastos-list" aria-label="Extrato do mês">${txListHtml()}</section>`;
+  return h`${header}${finCategoriesCard(ym)}
+    <div class="screen-sec"><h2>Lançamentos</h2></div>
+    <section class="card fin-gastos-list" aria-label="Lançamentos do mês">${txListHtml()}</section>`;
 }
 
 export function finLanc() {

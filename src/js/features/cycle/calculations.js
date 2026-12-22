@@ -265,6 +265,19 @@ export function upcomingCycleForecasts(stats, avgPeriod, asOfDate, count = 3) {
   return forecasts;
 }
 
+// Janela fértil que ainda não terminou: a do ciclo em andamento ou, se já passou, a do próximo.
+export function nextFertileWindow(stats, asOfDate) {
+  if (!stats?.canEstimateFertility || !stats.avg || !stats.next || stats.next < asOfDate) return null;
+  const lastStart = stats.starts?.at(-1);
+  const ovulationOffset = stats.avg - 14 - 1;
+  if (!lastStart || ovulationOffset < 0) return null;
+  for (const start of [lastStart, stats.next]) {
+    const end = addDays(start, ovulationOffset);
+    if (end >= asOfDate) return { start: addDays(start, Math.max(0, ovulationOffset - 5)), end };
+  }
+  return null;
+}
+
 export function predictedPeriodDaySet(forecasts) {
   const days = new Set();
   (Array.isArray(forecasts) ? forecasts : []).forEach((forecast) => {

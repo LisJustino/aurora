@@ -10,18 +10,11 @@ import {
 import { filterSearchResults, SEARCH_FILTERS, searchRecords } from '../features/search/search.js';
 import { norm } from './core.js';
 import { CYC, cycLabel, isBleeding } from './cycle.js';
-import { relationalDataWipeScope, SETTINGS_SECTIONS } from './settings.js';
+import { relationalDataWipeScope, SETTINGS_OPTIONS, SETTINGS_SECTIONS } from './settings.js';
 import { areaEmpty, areaOn } from './shell.js';
 import { plannedTasks, S, settingsView, ui } from './state.js';
 import { homeArrangeList } from '../features/home/arrange.js';
-import {
-  DIARY_MOOD_ICONS,
-  DIARY_MOODS,
-  diaryDayLabel,
-  diaryEntryFor,
-  diaryHistory,
-  diaryMood,
-} from '../features/home/diary.js';
+import { DIARY_MOOD_ICONS, diaryDayLabel, diaryEntryFor, diaryHistory, diaryMood } from '../features/home/diary.js';
 import { addDays, today } from '../utils/dates.js';
 import { HABIT_PAUSE_REASONS } from '../features/habits/model.js';
 import { dlgWrap, closeBtn } from './dialogs.js';
@@ -104,7 +97,15 @@ function searchScreenActions() {
       .split(/\s+/)
       .filter((word) => word.length >= 3),
   }));
-  return [...screens, ...settings];
+  const options = SETTINGS_OPTIONS.map(([section, title, words]) => ({
+    id: `settings:${section}:${title}`,
+    action: `go:config?section=${section}`,
+    area: 'Ajustes',
+    title,
+    detail: SETTINGS_SECTIONS.find(([id]) => id === section)[1],
+    aliases: words.split(' '),
+  }));
+  return [...screens, ...settings, ...options];
 }
 export function globalSearchResults(query) {
   const searchAreas = globalSearchAreas();
@@ -314,6 +315,7 @@ function captureScreenActions(route = ui.route) {
       { label: 'Entrada', icon: 'arrowUp', action: 'quick-action-finance', kind: 'in' },
       { label: 'Gasto no cartão', icon: 'card', action: 'quick-action-finance', kind: 'card' },
       { label: 'Transferência', icon: 'transfer', action: 'quick-action-finance', kind: 'tr' },
+      { label: 'Extrato do banco', icon: 'upload', action: 'fin-import-open' },
     ];
   }
   if (route === 'habitos' && habits) {
@@ -330,7 +332,6 @@ function captureScreenActions(route = ui.route) {
     ...(finances ? [expense] : []),
     ...(habits ? [water] : []),
     { label: 'Diário de hoje', icon: 'note', action: 'capture-diary' },
-    focus,
   ];
 }
 
@@ -468,29 +469,6 @@ export function dlgHabitsPause() {
     )}</div>`,
     h`<button type="button" class="btn ghost" data-action="dlg-close">Cancelar</button><button type="button"
       class="btn primary" data-action="habits-pause-confirm">Pausar todos</button>`,
-  );
-}
-
-// Humor de hoje (Início → Registrar com um toque): a pílula é o botão só do
-// protótipo ("Humor / bem, hoje"); tocar nela abre esta folha com os 5 humores em
-// botões grandes, um toque cada. São os mesmos botões do diário (data-action
-// "diary-mood"), então marcar aqui salva no registro do dia e a folha fecha.
-export function dlgHomeMood() {
-  const mood = diaryEntryFor(S.diary, today())?.mood ?? null;
-  return dlgWrap(
-    h`<div class="head"><h2 id="dt">Humor de hoje</h2>${closeBtn}</div>
-    <div class="home-mood-list" role="group" aria-label="Humor de hoje">${DIARY_MOODS.map(
-      ([
-        value,
-        ,
-        label,
-      ]) => h`<button type="button" class="home-diary-mood" data-mood="${value}" data-action="diary-mood"
-        data-v="${value}" aria-pressed="${String(mood === value)}" aria-label="${label}"><span class="home-mood-symbol"
-        aria-hidden="true">${icon(DIARY_MOOD_ICONS[value], 30)}</span><span class="home-mood-name">${label}</span></button>`,
-    )}</div>
-    <p class="small muted">Um toque marca o humor do dia. Toque de novo no mesmo para tirar.</p>`,
-    h`<button type="button" class="btn primary" data-action="dlg-close">Pronto</button>`,
-    'home-mood-sheet',
   );
 }
 

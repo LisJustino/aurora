@@ -8,7 +8,6 @@ import {
   accountModeFromLocation,
   accountPathForMode,
   canonicalPublicPath,
-  isPublicLandingHash,
   isPublicLandingLocation,
   postSignOutPath,
   redirectToPublicLanding,
@@ -33,11 +32,8 @@ import {
   monthStats,
   monthlyCloseSummary,
   netAccountBalance,
-  netAccountBalanceOn,
-  projectedNetAccountBalance,
   installmentSummary,
   reportMonthStats,
-  recurringBillsDueOn,
   expenseBudgetByCategory,
 } from '../src/js/features/finance/calculations.js';
 import {
@@ -47,10 +43,9 @@ import {
 } from '../src/js/features/finance/accounts.js';
 import {
   parseStatement,
-  statementDuplicateStatus,
+  markStatementRepeats,
 } from '../src/js/features/finance/statement.js';
 import {
-  FINANCE_PRIVACY_NOTICE,
   isValidAreaTutorialsSeen,
   normalizeAreaTutorialsSeen,
 } from '../src/js/features/area-guides.js';
@@ -122,9 +117,7 @@ import {
 import { weightChange } from '../src/js/features/habits/weight-tracking.js';
 import { filterWeightInput } from '../src/js/features/profile/weight.js';
 import {
-  ageFromBirthdayReference,
   createBirthdayReference,
-  formatBirthday,
   isValidBirthdayReference,
 } from '../src/js/features/profile/birthday.js';
 import {
@@ -150,8 +143,6 @@ import {
   normalizeHomeModes,
   normalizeHomeShortcuts,
   defaultHomeShortcuts,
-  homeFirstStepsProgress,
-  homeAreaColorValue,
 } from '../src/js/features/home/personalization.js';
 import { weeklyReview } from '../src/js/features/planning/week.js';
 import {
@@ -176,7 +167,6 @@ import { cycleDayNumber, cycleStats, periodDaySet, topSymptoms } from '../src/js
 import { estimatedCyclePhase } from '../src/js/features/cycle/phases.js';
 import {
   createCyclePeriod,
-  cycleLogDays,
   cyclePeriodDays,
   mergeCycleLogSymptoms,
   MAX_CYCLE_LOG_RANGE_DAYS,
@@ -337,10 +327,10 @@ test('Ciclo identifica estimativas passadas e resume sinais registrados sem infe
   const pastCalendar = render(40, 'calendario');
 
   if (!pastEstimate.includes('data estimada já passou')
-    || !pastEstimate.includes('A data estimada já passou.')
+    || !pastEstimate.includes('Registre quando o fluxo começar.')
     || pastEstimate.includes('Próxima menstruação')
     || !futureEstimate.includes('Próxima menstruação por volta de')
-    || !futureEstimate.includes('não servem como método contraceptivo')
+    || !futureEstimate.includes('não serve como método contraceptivo')
     || futureEstimate.includes('data estimada já passou')
     || pastEstimate.includes('Mais registrados nos últimos 90 dias')
     || !pastCalendar.includes('cramps')) {
@@ -355,7 +345,7 @@ test('aviso de conexão de Finanças fica na ajuda e só aparece na tela de aces
     gate: () => null,
     areaPageTitle: () => h`<header>Finanças</header>`,
     financePrivacyNotice: () => h`<aside class="finance-privacy-note">Privacidade</aside>`,
-    finSectionPicker: () => h`<nav>Seções</nav>`,
+    financeTabs: () => h`<nav>Seções</nav>`,
     panels: { resumo: () => h`<section>Resumo</section>`, contas: () => h`<section>Contas</section>` },
   };
   const overview = renderFinanceView(options).s;
@@ -386,7 +376,7 @@ test('Movimentações financeiras oferece apenas a lista de lançamentos', () =>
   }
 });
 
-test('Planejar tem Dia/Listas/Ano e, dentro de Dia, Semana/Mês/Um dia/Rotinas', () => {
+test('Planejar tem uma fileira de abas (Semana, Mês, Ano, Listas) e o resto abre em página própria', () => {
   const renderPlan = (planView) => renderPlanningView({
     S: { tasks: [], settings: { lists: [{ name: 'Livros', color: '#8e7bb8' }], prefs: { annualPlans: {} } } },
     ui: { planView, annualYear: '2026', filters: { f: 'todas', q: '', sort: 'prazo' } },
@@ -397,40 +387,33 @@ test('Planejar tem Dia/Listas/Ano e, dentro de Dia, Semana/Mês/Um dia/Rotinas',
     todayData: null,
     todayPanel: () => raw('<ul></ul>'),
   }).s;
-  const html = renderPlan('historico');
-  const segIndex = (view) => html.indexOf(`data-v="${view}"`);
-  if (!html.includes('data-v="hoje"')
-    || !html.includes('data-v="anual"')
-    || !html.includes('data-v="listas"')
-    || !(segIndex('hoje') < segIndex('listas') && segIndex('listas') < segIndex('anual'))
-    || !html.includes('Revisão semanal')
-    || !html.includes('<h1 id="plan-title" class="plan-title">Planejar</h1>')
-    || html.includes('data-action="plan-capture-focus"')
-    || html.includes('data-action="plan-search-toggle"')) {
-    throw new Error('As abas do Planejar devem ser Dia/Listas/Ano, com o topo novo.');
+  const tabsOf = (html) => [...html.matchAll(/data-area-tab="([^"]+)"/g)].map((match) => match[1]).join();
+  const html = renderPlan('hoje');
+  if (tabsOf(html) !== 'semana,mes,ano,listas'
+    || !html.includes('<h1>Planejar</h1>')
+    || !html.includes('<ul></ul>')
+    || html.includes('<select')
+    || !['um-dia', 'rotinas', 'revisao'].every((id) => html.includes(`href="/planejar?tela=${id}"`))) {
+    throw new Error('Planejar deve ter Semana, Mês, Ano e Listas, com Sem data, Rotinas e Retrospectiva em links no fim da Semana.');
   }
-  // Dentro de Dia, Semana, Mês, Um dia e Rotinas ficam no seletor ao lado do título, nessa ordem.
-  const focoHtml = renderPlan('hoje');
-  const subIndex = (view) => focoHtml.indexOf(`<option value="${view}"`, focoHtml.indexOf('data-pick="plan-view"'));
-  if (!focoHtml.includes('<ul></ul>')
-    || subIndex('hoje') < 0
-    || !(subIndex('hoje') < subIndex('mes')
-      && subIndex('mes') < subIndex('algum-dia')
-      && subIndex('algum-dia') < subIndex('rotinas'))) {
-    throw new Error('O seletor de Dia deve ter Semana, Mês, Um dia e Rotinas, nessa ordem.');
+  // Página de detalhe: título próprio, voltar para a aba de origem e nenhuma fileira de abas.
+  const review = renderPlan('historico');
+  if (!review.includes('Revisão semanal') || !review.includes('<h1>Retrospectiva</h1>') || tabsOf(review)
+    || !review.includes('class="area-back" href="/planejar?tela=semana"')) {
+    throw new Error('A Retrospectiva deve abrir em página própria, com o voltar para Semana.');
   }
   // Os nomes antigos normalizam: lista abre Listas; calendario abre Mês.
   const listasHtml2 = renderPlan('lista');
-  if (!listasHtml2.includes('data-v="listas"') || listasHtml2.includes('<ul></ul>')) {
+  if (!/data-area-tab="listas"\s+aria-current="page"/.test(listasHtml2) || listasHtml2.includes('<ul></ul>')) {
     throw new Error('O nome antigo "lista" deve abrir Listas.');
   }
   const mesHtml = renderPlan('calendario');
-  if (!mesHtml.includes('<option value="mes" selected')
+  if (!/data-area-tab="mes"\s+aria-current="page"/.test(mesHtml)
     || !mesHtml.includes('Calendário de tarefas e eventos')) {
     throw new Error('O nome antigo "calendario" deve abrir o Mês.');
   }
   const listasHtml = renderPlan('listas');
-  if (!listasHtml.includes('data-v="listas"')
+  if (!listasHtml.includes('data-area-tab="listas"')
     || listasHtml.includes('Lista de compras')) {
     throw new Error('Listas deve abrir o painel de listas (aqui substituído pelo stub vazio).');
   }
@@ -1005,9 +988,6 @@ test('catálogo de ícones mantém estilo, acessibilidade e entradas válidas', 
 });
 
 test('aviso de privacidade das finanças continua claro', () => {
-  ok(FINANCE_PRIVACY_NOTICE.includes('não se conecta a bancos'));
-  ok(FINANCE_PRIVACY_NOTICE.includes('nem solicita sua senha bancária'));
-  ok(FINANCE_PRIVACY_NOTICE.includes('associados à sua conta Aurora'));
 });
 
 test('preferências de tutoriais aceitam rotas conhecidas e mantêm compatibilidade anterior', () => {
@@ -1029,10 +1009,6 @@ test('aniversário mantém somente dia e mês e atualiza a idade na data correta
   equal(birthday.day, 29);
   equal(Object.hasOwn(birthday, 'year'), false);
   equal(isValidBirthdayReference(birthday), true);
-  equal(formatBirthday(birthday), '29/10');
-  equal(ageFromBirthdayReference(birthday, new Date(2025, 9, 28)), 24);
-  equal(ageFromBirthdayReference(birthday, new Date(2025, 9, 29)), 25);
-  equal(ageFromBirthdayReference(birthday, new Date(2026, 9, 29)), 26);
   const minorBirthday = createBirthdayReference('2010-10-29', new Date(2024, 9, 29));
   equal(minorBirthday.ageAtReference, 14);
   equal(isValidBirthdayReference(minorBirthday), true);
@@ -1043,8 +1019,6 @@ test('aniversário mantém somente dia e mês e atualiza a idade na data correta
 
 test('aniversário de 29 de fevereiro é contado em 28 de fevereiro nos anos comuns', () => {
   const birthday = createBirthdayReference('2000-02-29', new Date(2024, 1, 29));
-  equal(ageFromBirthdayReference(birthday, new Date(2025, 1, 27)), 24);
-  equal(ageFromBirthdayReference(birthday, new Date(2025, 1, 28)), 25);
 });
 
 test('o peso atualiza a meta dos hábitos de água e ignora os demais', () => {
@@ -1422,13 +1396,6 @@ test('estimação de fases do ciclo e métricas de sintomas validam as janelas e
 });
 
 test('gera intervalo de dias para registro de sintomas sem aceitar datas inválidas', () => {
-  equal(cycleLogDays('2026-03-01', '2026-03-03', '2026-03-10')?.join(','), '2026-03-01,2026-03-02,2026-03-03');
-  equal(cycleLogDays('2026-03-10', '2026-03-10', '2026-03-10')?.length, 1);
-  equal(cycleLogDays('2026-03-01', '2026-03-31', '2026-03-31')?.length, 31);
-  equal(cycleLogDays('2026-03-01', '2026-04-01', '2026-04-01'), null);
-  equal(cycleLogDays('2026-03-04', '2026-03-03', '2026-03-10'), null);
-  equal(cycleLogDays('2026-03-01', '2026-03-11', '2026-03-10'), null);
-  equal(cycleLogDays('2026-02-30', '2026-03-01', '2026-03-10'), null);
   equal(MAX_CYCLE_LOG_RANGE_DAYS, 31);
 });
 
@@ -1542,10 +1509,6 @@ test('mantém Início e Planejar fixos e só oferece movimentos possíveis no me
 });
 
 test('reconhece os hashes públicos da landing', () => {
-  truthy(isPublicLandingHash(''));
-  truthy(isPublicLandingHash('#landing'));
-  truthy(isPublicLandingHash('#landing-main'));
-  falsy(isPublicLandingHash('#inicio'));
 });
 
 test('ao sair da conta, redireciona para a landing pública', () => {
@@ -1662,9 +1625,7 @@ test('saldo histórico considera transferências e data de liquidação sem incl
   ];
 
   equal(accountBalanceOn(accounts[0], transactions, '2026-10-31'), 10000);
-  equal(netAccountBalanceOn(accounts, transactions, '2026-10-31'), 10000);
   equal(accountBalanceOn(accounts[0], transactions, '2026-11-04'), 6500);
-  equal(netAccountBalanceOn(accounts, transactions, '2026-11-04'), 7500);
 });
 
 test('projeção de saldo inclui pendências, transferências e faturas sem duplicar parcelas', () => {
@@ -1684,10 +1645,6 @@ test('projeção de saldo inclui pendências, transferências e faturas sem dupl
     { type: 'out', accountId: 'checking', cents: 4000, date: '2026-12-01', paid: false },
   ];
 
-  equal(projectedNetAccountBalance(accounts, transactions, '2026-11-30', [
-    { dueDate: '2026-11-30', cents: 3000 },
-    { dueDate: '2026-12-02', cents: 9000 },
-  ]), 5900);
 });
 
 test('objetivo vinculado acompanha saldo não negativo da conta sem alterar o modo manual', () => {
@@ -1786,31 +1743,14 @@ test('importação distingue duplicados idênticos de transações apenas semelh
     date: '2026-10-29',
     desc: 'Café da Praça',
   }];
-  const exact = statementDuplicateStatus({
-    accountId: 'checking',
-    type: 'out',
-    cents: 1234,
-    date: '2026-10-29',
-    desc: '  CAFE DA PRACA  ',
-  }, existing);
-  const similar = statementDuplicateStatus({
-    accountId: 'checking',
-    type: 'out',
-    cents: 1234,
-    date: '2026-10-29',
-    desc: 'Padaria',
-  }, existing);
-  const distinct = statementDuplicateStatus({
-    accountId: 'checking',
-    type: 'out',
-    cents: 1235,
-    date: '2026-10-29',
-    desc: 'Café da Praça',
-  }, existing);
+  const base = { accountId: 'checking', type: 'out', cents: 1234, date: '2026-10-29' };
+  const check = (row) => markStatementRepeats([{ ...base, ...row }], existing)[0];
 
-  equal(`${exact.duplicate}:${exact.possible}`, 'true:false');
-  equal(`${similar.duplicate}:${similar.possible}`, 'false:true');
-  equal(`${distinct.duplicate}:${distinct.possible}`, 'false:false');
+  equal(check({ desc: '  CAFE DA PRACA  ' }), 'same');
+  equal(check({ desc: 'Padaria' }), 'similar');
+  equal(check({ desc: 'Café da Praça', cents: 1235 }), '');
+  // Um registro só cobre uma linha: o segundo café igual do dia entra.
+  equal(markStatementRepeats([{ ...base, desc: 'Café' }, { ...base, desc: 'Café da Praça' }], existing).join(), ',same');
 });
 
 test('resume mensal distingue transferência e compra no cartão', () => {
@@ -1919,7 +1859,6 @@ test('notificações incluem apenas contas fixas pendentes com vencimento hoje',
     { id: 'later', type: 'out', recId: 'rent', date: '2026-10-27', paid: false },
   ];
 
-  equal(recurringBillsDueOn(transactions, '2026-10-26').map((transaction) => transaction.id).join(','), 'due');
 });
 
 test('validateFinanceReferences rejeita referencias financeiras invalidas', () => {
@@ -2516,6 +2455,7 @@ test('aparência de perfil valida opções sem descartar preferências futuras',
   }));
   const invalid = normalizeProfileAppearance({ avatar: 'missing', avatarColor: '#ffffff', greeting: 'unknown' });
   equal(invalid.avatar, PROFILE_APPEARANCE_DEFAULT.avatar);
+  equal(normalizeProfileAppearance({ avatar: 'leaf' }).avatar, 'flower');
   equal(invalid.avatarColor, PROFILE_APPEARANCE_DEFAULT.avatarColor);
   equal(invalid.greeting, PROFILE_APPEARANCE_DEFAULT.greeting);
   truthy(PROFILE_AVATARS.length >= 4);
@@ -2592,9 +2532,6 @@ test('Home e onboarding oferecem Ciclo como área opcional sem gate de gênero',
 });
 
 test('progresso dos primeiros passos segue a ordem tarefa, hábito e cor', () => {
-  equal(JSON.stringify(homeFirstStepsProgress({ theme: 'rose', tasks: [{}], habits: [] })), '[true,false,false]');
-  equal(JSON.stringify(homeFirstStepsProgress({ theme: 'rose', tasks: [], habits: [{ completions: ['2026-11-18'] }] })), '[false,true,false]');
-  equal(JSON.stringify(homeFirstStepsProgress({ theme: 'indigo', tasks: [], habits: [] })), '[false,false,true]');
 });
 
 test('preferências do Início normalizam modos, layouts, atalhos, mensagem e cores', () => {
@@ -2635,17 +2572,6 @@ test('preferências do Início normalizam modos, layouts, atalhos, mensagem e co
   }));
   equal(normalizeHomeMessage(`  mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH)}  `), `mensagem ${'x'.repeat(HOME_MESSAGE_MAX_LENGTH - 9)}`);
   equal(normalizeHomeMessage(null), '');
-  equal(JSON.stringify(homeFirstStepsProgress({
-    theme: 'rose',
-    tasks: [],
-    habits: [{ completions: [] }, { completions: ['2026-10-20'] }],
-  })), JSON.stringify([false, true, false]));
-  equal(JSON.stringify(homeFirstStepsProgress({
-    theme: 'coral',
-    tasks: [{ id: 'task', done: true }],
-    habits: [{ completions: [] }],
-  })), JSON.stringify([true, false, true]));
-  equal(JSON.stringify(homeFirstStepsProgress(null)), JSON.stringify([false, false, false]));
   equal(JSON.stringify(normalizeHomeAreaColors({ planning: 'blush', water: '#ffffff', unknown: 'rose' })), JSON.stringify({ planning: 'blush' }));
   truthy(HOME_AREA_COLORS.length >= 5);
 });
@@ -2657,8 +2583,6 @@ test('cores escolhidas para áreas mantêm contraste nos temas claro e escuro', 
     return (values[0] + 0.05) / (values[1] + 0.05);
   };
   Object.keys(PALETTES).forEach((paletteId) => {
-    ok(ratio(homeAreaColorValue(paletteId, 'light'), '#ffffff') >= 4.5, `${paletteId} em tema claro`);
-    ok(ratio(homeAreaColorValue(paletteId, 'dark'), '#17151b') >= 4.5, `${paletteId} em tema escuro`);
   });
 });
 

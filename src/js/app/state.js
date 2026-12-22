@@ -8,6 +8,7 @@ import { defaultHomeModes, defaultHomeShortcuts } from '../features/home/persona
 import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
 import { DEFAULT_MENU_ORDER, DEFAULT_VISIBLE_MENU_ITEMS } from '../features/navigation/menu.js';
 import { DEF_LISTS, defaultHomeLayout, defCats, preserveCopyTerms, SEX } from './core.js';
+import { REMINDER_DEFAULTS } from '../features/reminders/plan.js';
 import { normalizeSettings } from './state-validation.js';
 import { financeMonthOf } from '../features/finance/period.js';
 
@@ -96,7 +97,9 @@ export const defaults = () => ({
       feedbackPromptNextAt: null,
       sample: false,
       weeklyReviewReminder: false,
+      reminders: { ...REMINDER_DEFAULTS },
       weeklyReflection: null,
+      weekPlan: null,
       trash: [],
     },
   },
@@ -138,6 +141,9 @@ export const ui = {
   // O que entrou agora pela folha do "+" (até 3 frases), para anotar várias coisas seguidas.
   captureAdded: [],
   planView: 'hoje',
+  // Preparar a semana: passo aberto e rascunho das escolhas (só vira mudança ao fechar a semana).
+  prepStep: 1,
+  weekPrep: null,
   planSearchOpen: false,
   reviewKind: 'semana',
   reviewKey: '',
@@ -195,7 +201,6 @@ export const ui = {
   profileImageBusy: false,
   settingsDraft: null,
   settingsDraftBase: null,
-  settingsMenuOpen: false,
   settingsSaving: false,
   route: 'inicio',
   status: 'local',
@@ -210,7 +215,6 @@ export const ui = {
   financeValuesHidden: false,
   financeWeekDay: '',
   settingsTab: '',
-  settingsQuery: '',
   releaseStrip: false,
   releaseNotes: null,
   // Início: avisos fechados hoje (chave do dia + ids) e qual aviso está à mostra.
@@ -242,9 +246,6 @@ export const ui = {
   },
   finTab: 'resumo',
   finResumoTab: 'geral',
-  finGastosTab: 'lista',
-  finContasTab: 'geral',
-  finPlanTab: 'limites',
   finReportTab: 'resumo',
   finViewMode: 'lista',
   finCalDay: '',
@@ -281,16 +282,6 @@ export const ui = {
   persistBlocked: new Set(),
   offlineConflict: null,
   integrityIssues: {},
-  legacyImport: {
-    step: 'start',
-    browserData: null,
-    discovery: null,
-    error: '',
-    busy: false,
-    completed: false,
-    cleanup: null,
-    cleanupConfirmed: false,
-  },
 };
 ui.habitCelebrationDay = '';
 export const toastController = createToastController({

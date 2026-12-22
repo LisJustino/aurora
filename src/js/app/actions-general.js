@@ -6,7 +6,7 @@ import { FIRST_STEPS_VERSION } from '../features/home/home-today.js';
 import { prefersReducedMotion } from '../utils/motion.js';
 import { showPwaInstallPrompt } from '../services/pwa-install.js';
 import { isWaterHabit } from '../features/habits/model.js';
-import { ACTIONS, focusQuickActionsTrigger } from './actions.js';
+import { ACTIONS } from './actions.js';
 import { markReleaseNotesSeen, shouldShowReleaseNotes } from '../features/release-notes.js';
 import { capturePlaceholder } from '../features/capture/examples.js';
 import {
@@ -88,41 +88,17 @@ export const GENERAL_ACTIONS = {
     });
   },
   'transactions-show-more': () => showMoreResults('transactions', '#tx-results', txListHtml),
-  'quick-actions-toggle': () => {
-    const opening = !ui.quickActionsOpen;
-    ui.quickActionsOpen = opening;
-    render();
-    requestAnimationFrame(() => {
-      const target = opening ? document.querySelector('#quick-actions-menu button') : null;
-      if (target) target.focus({ preventScroll: true });
-      else focusQuickActionsTrigger();
-    });
-  },
   'quick-action-habit': () => {
     ui.quickActionsOpen = false;
     ACTIONS['habit-new']();
-  },
-  'quick-action-expense': () => {
-    openFinanceQuickAction(() => newTxDlg('out'));
-  },
-  'quick-action-transaction': () => {
-    openFinanceQuickAction(() => newTxDlg('out'));
   },
   'quick-action-finance': (el) => {
     const kind = el.dataset.kind;
     openFinanceQuickAction(() => newTxDlg(kind === 'card' ? 'out' : kind, kind === 'card'));
   },
-  'quick-action-account': () => {
-    openFinanceQuickAction(() => ACTIONS['acct-new']());
-  },
   'areas-nav-open': (_, event) => {
     event.preventDefault();
     nav('config?section=areas-navigation');
-  },
-  'release-strip-dismiss': () => {
-    ui.releaseStrip = false;
-    void confirmReleaseNotesSeen();
-    render();
   },
   // Avisos do Início: um por vez. Fechar tira o aviso até amanhã; "+N avisos" mostra o seguinte.
   'home-notice-close': (el) => {
@@ -138,17 +114,6 @@ export const GENERAL_ACTIONS = {
     );
   },
   'home-arrange-open': () => dlgOpen('home-arrange', {}),
-  'home-mood-open': () => dlgOpen('home-mood', {}),
-  // Check-in da manhã: cada resposta já fica salva no registro do dia (daily_checkins).
-  'checkin-answer': (el) => {
-    const field = el.dataset.field;
-    const value = el.dataset.v;
-    const allowed = { energy: ['low', 'medium', 'high'], time: ['30m', '2h', 'day'] };
-    if (!allowed[field]?.includes(value)) return;
-    saveCheckin((record) => {
-      record[field] = value;
-    });
-  },
   // Diário de hoje: o texto salva sozinho (input com espera curta e change ao sair do campo).
   'diary-text': (el) => saveDiaryText(el, true),
   'diary-save-now': () => {
@@ -163,13 +128,6 @@ export const GENERAL_ACTIONS = {
     const mood = Number(el.dataset.v);
     const current = diaryEntryFor(S.diary, today());
     saveDiary({ mood: current?.mood === mood ? null : mood }, true);
-    // Na folha do humor, um toque marca e fecha a folha.
-    if (ui.dlg?.type === 'home-mood') dlgClose();
-  },
-  'diary-prompt': () => {
-    ui.diaryPrompt = (Number.isInteger(ui.diaryPrompt) ? ui.diaryPrompt : 0) + 1;
-    render();
-    requestAnimationFrame(() => document.querySelector('#diary-text')?.focus({ preventScroll: true }));
   },
   'diary-reveal': () => {
     ui.diaryRevealed = today();
@@ -177,15 +135,9 @@ export const GENERAL_ACTIONS = {
     requestAnimationFrame(() => document.querySelector('#diary-text')?.focus({ preventScroll: true }));
   },
   'diary-list-open': () => dlgOpen('diary-list', {}),
-  // Início: "Escolher as 3 do dia" abre o Hoje do Planejar.
   'home-open-my-day': () => {
     ui.planView = 'hoje';
     nav('planejar');
-  },
-  // Registro de um toque: sintoma de hoje no Ciclo, sem sair do Início.
-  'home-symptom': () => {
-    ui.cycDay = today();
-    ACTIONS['cyc-open']();
   },
   'diary-day-open': (el) => {
     if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: el.dataset.v };
@@ -213,10 +165,6 @@ export const GENERAL_ACTIONS = {
     if (ui.dlg?.type === 'diary-list') ui.dlg.d = { ...ui.dlg.d, day: '' };
     render();
   },
-  'checkin-dismiss': () =>
-    saveCheckin((record) => {
-      record.dismissed = true;
-    }),
   'home-notice-next': () => {
     ui.homeNotices = { ...ui.homeNotices, index: ui.homeNotices.index + 1 };
     render();
@@ -230,10 +178,8 @@ export const GENERAL_ACTIONS = {
     dlgOpen('release-notes');
   },
   'first-steps-finance': () => newTxDlg('out'),
-  'first-steps-appearance': (el, event) =>
-    ACTIONS['settings-section']({ dataset: { settingsTab: 'personalization' } }, event || { preventDefault() {} }),
-  'first-steps-profile': (el, event) =>
-    ACTIONS['settings-section']({ dataset: { settingsTab: 'profile' } }, event || { preventDefault() {} }),
+  'first-steps-appearance': () => nav('config?section=personalization'),
+  'first-steps-profile': () => nav('config?section=profile'),
   'first-steps-dismiss': async () => {
     if (!(await confirmInDialog('Dispensar o cartão “Primeiros passos”? Ele ficará oculto até surgir um passo novo.')))
       return;
@@ -325,6 +271,7 @@ export const GENERAL_ACTIONS = {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.focus({ preventScroll: true });
   },
+  'nav-menu-open': () => dlgOpen('nav-menu', {}),
   // Itens do menu em folha (celular): fecha a folha e troca de tela.
   'app-menu-go': (el, event) => {
     const route = el?.dataset.route;
@@ -332,8 +279,16 @@ export const GENERAL_ACTIONS = {
     event?.preventDefault();
     // Fecha a folha sem voltar no histórico: a tela nova ocupa a entrada da folha. Com dlgClose() antes do nav,
     // o "voltar" da folha chegava depois e desfazia a navegação (Ajustes não abria no iPhone).
+    const sheet = ui.dlg;
+    const routeBefore = ui.route;
     ui.dlg = null;
     nav(route);
+    if (ui.route !== routeBefore || ui.profileDraft) return;
+    // Tocou na página em que já estava: nada tomou o lugar da folha, então ela fecha do jeito normal.
+    if (sheet && history.state?.auroraDialog === true) {
+      ui.dlg = sheet;
+      dlgClose();
+    } else render();
   },
   'search-open': (el) => {
     el?.closest('details')?.removeAttribute('open');
@@ -410,16 +365,13 @@ export const GENERAL_ACTIONS = {
     if (el.dataset.kind === 'account') {
       if (!S.finance.accounts.some((account) => account.id === el.dataset.id))
         return toast('Esta conta não está mais disponível.', 'info');
-      ui.finTab = 'contas';
-      nav('financas');
+      nav('financas?tela=contas');
       return;
     }
     if (el.dataset.kind === 'finance-goal') {
       if (!S.finance.goals.some((goal) => goal.id === el.dataset.id))
         return toast('Este objetivo não está mais disponível.', 'info');
-      ui.finTab = 'metas';
-      ui.finPlanTab = 'objetivos';
-      nav('financas');
+      nav('financas?tela=objetivos');
       return;
     }
     if (el.dataset.kind === 'habit') {
@@ -454,11 +406,10 @@ export const GENERAL_ACTIONS = {
     const transaction = S.finance.tx.find((item) => item.id === el.dataset.id);
     if (!transaction) return toast('Este lançamento não está mais disponível.', 'info');
     ui.finMonth = finMonthOf(transaction.date);
-    ui.finTab = 'extrato';
     ui.finFilter = 'todos';
     ui.finQ = transaction.desc || transaction.category || query;
     ui.finFiltersOpen = true;
-    nav('financas');
+    nav('financas?tela=extrato');
   },
   'trash-restore': (el) => {
     if (restoreTrashEntry(el.dataset.id)) vibrateFeedback('success');
@@ -568,11 +519,6 @@ export const GENERAL_ACTIONS = {
   'dlg-close': () => dlgClose(),
   'dlg-keep': () => dlgKeepEditing(),
   'dlg-discard': () => dlgDiscardChanges(),
-  'nav-collapse': () => {
-    ui.navCollapsed = !ui.navCollapsed;
-    render();
-    document.querySelector('.nav-collapse-toggle')?.focus({ preventScroll: true });
-  },
   skip: (el, e) => {
     e.preventDefault();
     const m = $('#main');
@@ -626,19 +572,4 @@ function saveDiary(patch, shouldRender) {
       status.querySelector('.home-diary-status-text').textContent = 'Salvo';
     }
   }
-}
-
-function saveCheckin(update) {
-  const day = today();
-  const snapshot = snapshotSlices(['checkins']);
-  const list = Array.isArray(S.checkins) ? [...S.checkins] : [];
-  const index = list.findIndex((item) => item.date === day);
-  const record =
-    index >= 0 ? { ...list[index] } : { date: day, energy: null, time: null, dismissed: false, deferred: [] };
-  update(record);
-  if (index >= 0) list[index] = record;
-  else list.push(record);
-  S.checkins = list;
-  if (!saveSlicesWithRollback(['checkins'], snapshot, true, 'o check-in de hoje')) return;
-  render();
 }

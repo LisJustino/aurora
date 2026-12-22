@@ -1,7 +1,8 @@
 import { dayArc } from '../utils/day-arc.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { addDays, dayDiff, MESES_L, today, ymLabel } from '../utils/dates.js';
+import { addDays, dayDiff, MESES_L, today } from '../utils/dates.js';
+import { groupBudgetTotals } from '../features/finance/budget-scope.js';
 import { dailyBudgetRoom, expenseBudgetByCategory, goalMonthlyPlan } from '../features/finance/calculations.js';
 import { bulkApplyLabel, bulkPreviewSummary, bulkPreviewText } from '../features/finance/bulk-entry.js';
 import { cycleStats, nextPeriodRange } from '../features/cycle/calculations.js';
@@ -15,7 +16,6 @@ import { finMonthRange, finStartDay, thisFinMonth } from './finance-period.js';
 import { financeMonthDays } from '../features/finance/period.js';
 import {
   catMeta,
-  byCategory,
   netBalance,
   shiftMonth,
   isPaid,
@@ -24,10 +24,9 @@ import {
   accountDisplayName,
   accName,
   monthStats,
-  cardInfo,
-  scheduledInvoicePrincipal,
+  cardStatements,
 } from './finance-view-base.js';
-import { catChip } from './finance-view-parts.js';
+import { catChip, finPageLink } from './finance-view-parts.js';
 import { finRitmo, monthlyFlowChart } from './finance-view-charts.js';
 import { monthBudgetNotice } from './finance-month-plans.js';
 export { finRitmo, monthlyFlowChart };
@@ -44,13 +43,15 @@ export function calendarAgenda(ym) {
     bills = F.tx
       .filter((t) => t.type === 'out' && !isPaid(t) && t.date.startsWith(`${ym}-`) && !isCredit(accById(t.accountId)))
       .map((t) => ({ date: t.date, label: t.desc || t.category || 'Despesa', amount: amount(t.cents) }));
-    invoices = F.accounts.filter(isCredit).flatMap((card) => {
-      const info = cardInfo(card);
-      const pending = Math.max(0, info.currentDueCents - scheduledInvoicePrincipal(card.id));
-      return info.due && info.due.startsWith(`${ym}-`) && pending > 0
-        ? [{ date: info.due, label: `Fatura ${accountDisplayName(card)}`, amount: amount(pending) }]
-        : [];
-    });
+    invoices = F.accounts.filter(isCredit).flatMap((card) =>
+      cardStatements(card)
+        .payable.filter((statement) => statement.dueDate?.startsWith(`${ym}-`))
+        .map((statement) => ({
+          date: statement.dueDate,
+          label: `Fatura ${accountDisplayName(card)}`,
+          amount: amount(statement.cents),
+        })),
+    );
   }
   const showCycle =
     !ui.preview &&
@@ -80,22 +81,18 @@ export function upcomingDueItems(until = addDays(today(), UPCOMING_WINDOW_DAYS))
         ...(rec?.payCode ? { recId: rec.id } : {}),
       };
     });
-  const invoices = F.accounts.filter(isCredit).flatMap((card) => {
-    const info = cardInfo(card);
-    const pending = Math.max(0, info.currentDueCents - scheduledInvoicePrincipal(card.id));
-    return info.due && info.due <= limit && pending > 0
-      ? [
-          {
-            key: `card-${card.id}`,
-            cardId: card.id,
-            date: info.due,
-            label: `Fatura ${accountDisplayName(card)}`,
-            cents: pending,
-            kind: 'invoice',
-          },
-        ]
-      : [];
-  });
+  const invoices = F.accounts.filter(isCredit).flatMap((card) =>
+    cardStatements(card)
+      .payable.filter((statement) => statement.dueDate && statement.dueDate <= limit)
+      .map((statement) => ({
+        key: `card-${card.id}-${statement.month}`,
+        cardId: card.id,
+        date: statement.dueDate,
+        label: `Fatura ${accountDisplayName(card)}`,
+        cents: statement.cents,
+        kind: 'invoice',
+      })),
+  );
   return [...bills, ...invoices].sort((a, b) => a.date.localeCompare(b.date) || b.cents - a.cents);
 }
 
@@ -103,10 +100,7 @@ export function finResumo() {
   const current = thisFinMonth(),
     ym = ui.finMonth || current,
     isCurrent = ym === current;
-  const sub = ui.finTab === 'metas' ? 'metas' : ui.finResumoTab || 'geral';
-  // Direção A: uma fileira de abas só (Resumo, Extrato, Contas, Metas). "Próximos dias" abre a partir
-  // do Resumo, com um voltar, em vez de uma segunda fileira de abas.
-  if (sub === 'metas') return h`${financePanelViews?.planejamento ? financePanelViews.planejamento() : ''}`;
+  const sub = ui.finResumoTab || 'geral';
   if (sub === 'proximos')
     return h`<button type="button" class="fin-back" data-action="fin-resumo-tab" data-v="geral">${icon('chevLeft', 16)}Resumo</button>${
       isCurrent ? finDueHero() : ''
@@ -132,32 +126,40 @@ function finResumoGeral(ym, isCurrent) {
   const hasAccounts = S.finance.accounts.some((account) => !isCredit(account));
   const balance = netBalance();
   const monthCap = sun.over
-    ? 'Acima dos limites do mês'
+    ? sun.room.hasLimits
+      ? 'Acima dos limites do mês'
+      : 'Faltam para fechar o mês'
     : sun.freeLabel.replace(/^./u, (letter) => letter.toUpperCase());
-  const monthValue = money(sun.over ? sun.room.overCents : sun.free);
-  return h`${monthBudgetNotice(ym)}
-    <div class="fin-grid-2">
-      <div class="fin-col-main">
+  const monthValue = money(sun.over ? sun.overCents : sun.free);
+  return h`<div class="fin-top">${monthBudgetNotice(ym)}
         <section class="card fin-sun-card sun-meter is-money" aria-label="Resumo de ${monthName(ym)}">
           <div class="hero-figure">
             <div class="hero-top"><span class="hero-cap">${hasAccounts ? 'Disponível no saldo' : monthCap}</span>${eye}</div>
-            <div class="hero-num num">${hasAccounts ? money(balance) : monthValue}</div>${
-              hasAccounts ? h`<p class="small muted">${monthCap}: <b class="num">${monthValue}</b></p>` : ''
+            <div class="hero-num num${!hasAccounts && sun.over ? ' is-late' : ''}">${hasAccounts ? money(balance) : monthValue}</div>${
+              hasAccounts
+                ? h`<p class="small muted">${monthCap}: <b class="num${sun.over ? ' is-late' : ''}">${monthValue}</b></p>`
+                : ''
             }
           </div>
           ${finMonthArc(spentShare, sun.over)}
           <div class="fin-stats">
+            <div class="fin-stat"><span class="k">${sun.isCurrent || sun.isPast ? 'Entradas no mês' : 'Entradas previstas'}</span><span
+              class="v num">${money(sun.stats.inAll)}</span></div>
             <button type="button" class="fin-stat fin-stat-btn" data-action="fin-go" data-t="gastos"
               aria-label="Ver gastos do mês"><span class="k">${sun.isCurrent || sun.isPast ? 'Gasto no mês' : 'Previsto no mês'}</span><span
               class="v num">${money(sun.stats.outAll)}</span></button>
             <div class="fin-stat"><span class="k">${sun.dayTile[0]}</span><span class="v num">${money(sun.dayTile[1])}</span></div>
           </div>
         </section>
+    </div>
+    ${financePanelViews?.cardsSummary?.() || ''}${financePanelViews?.meiEntry?.() || ''}
+    <div class="fin-grid-2">
+      <div class="fin-col-main">
         ${finBulkInline()}
         ${isCurrent ? finMonthUpcoming(upcomingDueItems(monthEndDate(ym))) : ''}
       </div>
       <div class="fin-col-side">
-        ${finCategoriesCard(ym)}
+        ${finCategoriesCard(ym, summaryLinks())}
       </div>
     </div>
     `;
@@ -332,8 +334,7 @@ const monthName = (ym) => MESES_L[Number(ym.slice(5, 7)) - 1] || '';
 const dayMonth = (key) => `${Number(key.slice(8, 10))} de ${monthName(key)}`;
 
 // O que o sol de Finanças mostra num mês: o quanto está livre, o gasto e quanto dá por dia.
-// O herói do Resumo e o cartão do mês (finMonthOverview) usam o mesmo cálculo.
-function finSunData(month = thisFinMonth()) {
+export function finSunData(month = thisFinMonth()) {
   const now = today();
   const current = thisFinMonth();
   const isCurrent = month === current;
@@ -344,7 +345,14 @@ function finSunData(month = thisFinMonth()) {
   const lastDay = days.total;
   const endLabel = dayMonth(range.to);
   const stats = monthStats(month);
-  const room = dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, now, finStartDay());
+  const room = dailyBudgetRoom(
+    S.finance.budgets,
+    S.finance.tx,
+    month,
+    now,
+    finStartDay(),
+    S.settings.prefs.financeBudgetSettings,
+  );
   // Mês atual: conta os dias que faltam. Mês futuro: o mês inteiro. Mês passado: não há "até o fim".
   const daysLeft = isCurrent ? days.left : isPast ? 0 : lastDay;
   // Com limites: livre = o que sobra nos limites. Sem limites: o que entrou menos o que saiu no mês.
@@ -352,7 +360,10 @@ function finSunData(month = thisFinMonth()) {
   const sunValue = room.hasLimits ? room.spentCents : stats.outAll;
   const sunTotal = room.hasLimits ? room.limitCents : stats.inAll;
   const perDay = daysLeft > 0 ? Math.floor(free / daysLeft) : 0;
-  const over = room.hasLimits && room.overCents > 0;
+  // Sem limites, o mês fica no vermelho quando o previsto de saída passa do que entra.
+  const shortCents = room.hasLimits ? 0 : Math.max(0, stats.outAll - stats.inAll);
+  const over = room.hasLimits ? room.overCents > 0 : shortCents > 0;
+  const overCents = room.hasLimits ? room.overCents : shortCents;
   const freeLabel = isCurrent
     ? `livres até ${endLabel}`
     : isPast
@@ -364,7 +375,21 @@ function finSunData(month = thisFinMonth()) {
     : isPast
       ? ['Média por dia', Math.round(stats.outAll / lastDay)]
       : ['Por dia, no mês', perDay];
-  return { isCurrent, isPast, range, stats, room, free, sunValue, sunTotal, perDay, over, freeLabel, dayTile };
+  return {
+    isCurrent,
+    isPast,
+    range,
+    stats,
+    room,
+    free,
+    sunValue,
+    sunTotal,
+    perDay,
+    over,
+    overCents,
+    freeLabel,
+    dayTile,
+  };
 }
 // O meio sol do mês: o arco anda conforme o dinheiro livre do mês vai sendo usado.
 function finMonthArc(share, over) {
@@ -376,54 +401,23 @@ function finMonthArc(share, over) {
     label: over ? 'Limites do mês ultrapassados' : `${percent}% do mês já usado`,
   })}<span class="fin-month-arc-cap" aria-hidden="true">${over ? 'acima' : `${percent}% usado`}</span></div>`;
 }
-// Gasto nos primeiros dias do mês (o mês pode começar no dia do salário).
-function spentUntil(month, dayCount) {
-  const { from, to } = finMonthRange(month);
-  const last = addDays(from, dayCount - 1);
-  const end = last < to ? last : to;
-  return byCategory(
-    S.finance.tx.filter((t) => t.date >= from && t.date <= end),
-    'out',
-  ).reduce((sum, [, cents]) => sum + cents, 0);
-}
-
-// Frase do mês: no mês atual, comparado com o anterior até o mesmo dia; num mês passado, o mês inteiro.
-function finMonthInsight(month = thisFinMonth()) {
+// Fim do Resumo: relatórios. Cartões e MEI ficam logo abaixo do mês.
+const summaryLinks = () => finPageLink('relatorios', 'Ver relatórios e previsão');
+// Para onde foi: categorias do mês todas na mesma escala, a da maior categoria. Vermelho é limite estourado.
+export function finCategoriesCard(month = thisFinMonth(), links = '') {
   const now = today();
   const current = thisFinMonth();
   const isCurrent = month === current;
   const isPast = month < current;
-  if (!isCurrent && !isPast) return '';
-  const { range } = finSunData(month);
-  const previous = shiftMonth(month, -1);
-  const untilDay = isCurrent ? dayDiff(now, range.from) + 1 : 31;
-  const spentNow = spentUntil(month, untilDay);
-  const spentBefore = spentUntil(previous, untilDay);
-  if (!(spentBefore > 0 && spentNow > 0)) return '';
-  const diff = Math.round(((spentNow - spentBefore) / spentBefore) * 100);
-  const less = diff < 0;
-  const sameDay = isCurrent ? ' até este dia do mês' : '';
-  return h`<aside class="insight fin-insight" style="--tint:var(--fin-soft);--tint-ink:${less ? 'var(--hab-ink)' : 'var(--fin-ink)'}"><span aria-hidden="true">${icon(
-    'sparkles',
-    16,
-  )}</span><span>${
-    diff === 0
-      ? h`Você gastou <b>o mesmo</b> que em ${monthName(previous)}${sameDay}.`
-      : h`Você gastou <b>${Math.abs(diff)}% ${less ? 'menos' : 'mais'}</b> que em ${monthName(previous)}${sameDay}.`
-  }</span></aside>`;
-}
-
-// Para onde foi: categorias do mês com a barra do limite (ou da maior categoria, sem limite).
-function finCategoriesCard(month = thisFinMonth()) {
-  const now = today();
-  const current = thisFinMonth();
-  const isCurrent = month === current;
-  const isPast = month < current;
-  const totals = expenseBudgetByCategory(S.finance.tx, month, now, finStartDay()).total;
+  const totals = groupBudgetTotals(
+    expenseBudgetByCategory(S.finance.tx, month, now, finStartDay()).total,
+    S.finance.budgets,
+    S.settings.prefs.financeBudgetSettings,
+  );
   const top = totals[0]?.[1] || 1;
   const categories = totals.slice(0, 5).map(([name, cents]) => {
     const limit = S.finance.budgets?.[name]?.cents || 0;
-    const width = Math.min(100, Math.round((cents / (limit || top)) * 100));
+    const width = Math.max(0, Math.round((cents / top) * 100));
     const overLimit = limit > 0 && cents > limit;
     return h`<li class="cat-bar-row"><div class="cat-bar-top"><span>${expenseTitle(name)}</span><span class="num cat-val" style="${
       overLimit ? 'color:var(--bad)' : ''
@@ -431,7 +425,7 @@ function finCategoriesCard(month = thisFinMonth()) {
       class="bar-fill" style="width:${width}%${overLimit ? ';background:var(--bad)' : ''}"></i></div></li>`;
   });
   return h`<section class="card fin-lines fin-cat-card" aria-labelledby="fin-where-title"><div class="screen-sec"><h2 id="fin-where-title">${month > current ? 'Para onde vai' : 'Para onde foi'}</h2><button type="button" class="screen-sec-link"
-      data-action="fin-go" data-t="gastos">Definir orçamento</button></div>${
+      data-action="fin-go" data-t="limites">Definir orçamento</button></div>${
         categories.length
           ? h`<ul class="fin-cat-bars">${categories}</ul>`
           : h`<p class="fin-lines-empty">${
@@ -441,31 +435,7 @@ function finCategoriesCard(month = thisFinMonth()) {
                   ? 'Nenhuma despesa neste mês.'
                   : 'Nenhuma despesa prevista neste mês.'
             }</p>`
-      }</section>`;
-}
-
-export function finMonthOverview(month = thisFinMonth()) {
-  const current = thisFinMonth();
-  const isCurrent = month === current;
-  const isPast = month < current;
-  const { stats, room, free, sunValue, sunTotal, over, freeLabel, dayTile } = finSunData(month);
-  // O sol do mês atual já mora no herói do Resumo; aqui ele só aparece quando se olha outro mês.
-  const sunCard = isCurrent
-    ? ''
-    : h`<section class="card fin-sun-card sun-meter is-money" aria-label="Resumo de ${ymLabel(month)}"><div class="hero-figure">
-        <div class="hero-num num">${over ? brl(room.overCents) : brl(free)}</div>
-        <div class="hero-cap">${over ? 'acima dos limites do mês' : freeLabel}</div>
-      </div>${finMonthArc(over ? 1 : sunTotal > 0 ? Math.min(1, sunValue / sunTotal) : 0, over)}<div class="fin-split"><div class="fin-tile is-spent"><span>${
-        isCurrent || isPast ? 'Gasto no mês' : 'Previsto no mês'
-      }</span><b>${money(stats.outAll)}</b></div><div
-      class="fin-tile"><span>${dayTile[0]}</span><b>${money(dayTile[1])}</b></div></div>${
-        room.hasLimits || isPast
-          ? ''
-          : h`<button type="button" class="fin-sun-hint" data-action="fin-go" data-t="gastos">Definir
-      limites por categoria</button>`
-      }</section>`;
-
-  return h`${sunCard}${finMonthInsight(month)}${finCategoriesCard(month)}`;
+      }${links}</section>`;
 }
 
 function finMonthUpcoming(items) {

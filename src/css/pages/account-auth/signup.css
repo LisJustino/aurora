@@ -1,7 +1,5 @@
-/* ==========================================================================
-   Entrar e criar conta com o sol nascendo. No cadastro, uma pergunta por tela
-   e o sol sobe um pouco a cada resposta (--rise, de 0 a 1).
-   ========================================================================== */
+/* Entrar e criar conta com o sol nascendo. No cadastro, uma pergunta por tela
+   e o sol sobe um pouco a cada resposta (--rise, de 0 a 1). */
 .account-intro-art.is-sunrise .sunrise-svg {
   display: block;
   width: 100%;

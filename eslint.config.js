@@ -10,6 +10,12 @@ export default [
     },
     rules: {
       'no-undef': 'error',
+      // Nomes que o navegador já define: usados soltos, escondem variável esquecida ou apagada (o no-undef não acusa).
+      'no-restricted-globals': [
+        'error',
+        ...['blur', 'close', 'closed', 'event', 'external', 'find', 'focus', 'length', 'name', 'open', 'origin'],
+        ...['parent', 'print', 'screen', 'scroll', 'self', 'status', 'stop', 'top'],
+      ],
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
       // Erros comuns que o Prettier não pega
       eqeqeq: ['error', 'always', { null: 'ignore' }],

@@ -1,18 +1,5 @@
 .settings-layout { gap: var(--space-5); }
-.settings-menu {
-  padding: var(--space-3);
-  border-color: color-mix(in srgb, var(--line) 78%, transparent);
-  border-radius: var(--r);
-  background: color-mix(in srgb, var(--surface) 82%, var(--bg));
-  box-shadow: none;
-}
-.settings-link { min-height: var(--row-height-standard); }
-.settings-link[aria-current="page"] .settings-link-copy small { color: var(--muted); }
 .main[data-route="config"] .card .head { padding-bottom: var(--space-3); }
-
-@media (width <= 700px) {
-  .settings-link[aria-current="page"] .settings-link-copy small { white-space: nowrap; }
-}
 
 /* Personalização da Home: os controles seguem o mesmo padrão dos menus de áreas. */
 .home-layout-settings {
@@ -77,33 +64,7 @@
   .home-mode-grid { grid-template-columns: minmax(0, 1fr); }
   .home-mode-option { min-height: 64px; padding: var(--space-3); }
 }
-.settings-menu .settings-link:focus-visible {
-  outline-offset: 2px;
-}
 .main[data-route="config"] .settings-layout { grid-template-columns: 232px minmax(0, 1fr); gap: var(--space-5); }
-.main[data-route="config"] .settings-menu {
-  position: sticky;
-  z-index: 1;
-  top: 92px;
-  align-self: start;
-  max-height: calc(100vh - 112px);
-  overflow-y: auto;
-  padding: var(--space-3);
-  border-color: color-mix(in srgb, var(--line) 72%, transparent);
-  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
-}
-.main[data-route="config"] .settings-link {
-  min-height: var(--control-field);
-  grid-template-columns: 34px minmax(0, 1fr) 14px;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2);
-}
-.main[data-route="config"] .settings-link-icon { width: var(--icon-box-sm); height: var(--icon-box-sm); border-radius: var(--r-group); }
-.main[data-route="config"] .settings-link-copy b { font-size: var(--text-meta); }
-.main[data-route="config"] .settings-link-copy small {
-  display: block;
-  line-height: 1.25;
-}
 .main[data-route="config"] .settings-content { gap: var(--space-4); }
 .main[data-route="config"] .settings-content > .card {
   max-width: 900px;
@@ -133,7 +94,6 @@
 }
 
 /* Contraste dedicado ao modo escuro para superfícies e controles frequentes. */
-.main[data-route="config"] .settings-link { border-radius: var(--r-control); }
 .main[data-route="config"] .settings-content > .card {
   padding: var(--card-padding-compact);
 }
@@ -186,7 +146,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
 
 /* Apagar a conta em três passos (diálogo de Ajustes) */
 .account-delete-head > div { display: grid; gap: var(--space-half); min-width: 0; }
@@ -241,9 +200,8 @@
 .account-delete-body > .small { margin: 0 0 var(--space-3); }
 .account-delete-export { width: 100%; justify-content: center; }
 
-/* ---------- Protótipo unificado: Ajustes ----------
-   Seis seções (Perfil e Conta, Personalização, Preferências, Suas categorias,
-   Dados & Lixeira, Ajuda & Sobre); no celular, menu → detalhe com voltar. */
+/* Ajustes
+   No celular, menu → detalhe com voltar. */
 .main[data-route="config"] {
   background: var(--bg) !important;
   background-image: none !important;
@@ -253,14 +211,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2) 0 20px;
+  padding: var(--space-2) 0 var(--space-3);
   text-align: left;
-}
-.aj-kicker {
-  margin-bottom: var(--space-1);
-  color: var(--muted);
-  font-size: var(--text-meta);
-  font-weight: 500;
 }
 .main[data-route="config"] .aj-head h1 {
   font: 650 30px/1.05 var(--font-editorial);
@@ -278,75 +230,16 @@
     grid-template-columns: 250px minmax(0, 1fr);
     align-items: start;
   }
-  .aj-menu .settings-link-chevron {
-    display: none;
-  }
-}
-.aj-menu {
-  display: grid;
-  gap: var(--space-2);
-}
-.main[data-route="config"] .aj-menu .settings-link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--elev-1);
-  color: var(--ink);
-  font-size: var(--text-md);
-  font-weight: 600;
-  text-decoration: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .main[data-route="config"] .aj-menu .settings-link:hover {
-    background: var(--surface-soft);
-  }
-}
-.main[data-route="config"] .aj-menu .settings-link[aria-current="page"] {
-  background: var(--rosa-soft);
-  color: var(--ink);
-}
-.main[data-route="config"] .aj-menu .settings-link-icon {
-  display: grid;
-  place-items: center;
-  width: auto;
-  height: auto;
-  flex: none;
-  background: none;
-  color: var(--cacau);
-}
-.main[data-route="config"] .aj-menu .settings-link-copy b {
-  font-size: var(--text-md);
-  font-weight: 600;
-}
-.main[data-route="config"] .aj-menu .settings-link-chevron {
-  margin-left: auto;
-  flex: none;
-  color: var(--muted);
 }
 .aj-back-btn {
   display: none;
   margin-bottom: var(--space-3);
 }
 @media (width < 900px) {
-  .aj-layout[data-aj-mode="detail"] .aj-menu {
-    display: none;
-  }
   .aj-layout[data-aj-mode="detail"] .aj-back-btn {
     display: inline-flex;
   }
-  .aj-layout[data-aj-mode="detail"] ~ * .aj-head-back,
   .aj-head-back {
-    display: none;
-  }
-  .aj-layout[data-aj-mode="detail"] + .aj-head-back {
-    display: none;
-  }
-  .main[data-route="config"]:has(.aj-layout[data-aj-mode="detail"]) .aj-head-back {
     display: none;
   }
 }
@@ -367,35 +260,8 @@
   font: 600 13.5px var(--font-sans);
   color: var(--ink);
 }
-.main[data-route="config"] .aj-menu .settings-link[aria-current="page"] {
-  border-color: transparent;
-}
 .main[data-route="config"] .settings-content .settings-section-heading > div > h2 {
   display: none;
-}
-.aj-placeholder-card {
-  display: none;
-}
-@media (width >= 900px) {
-  .aj-layout.is-root .aj-placeholder-card {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-    padding: 36px var(--space-5);
-    text-align: center;
-  }
-}
-.aj-placeholder-icon {
-  color: var(--cacau);
-}
-.aj-placeholder-card h2 {
-  font: 650 20px var(--font-editorial); letter-spacing: -0.02em;
-}
-.aj-placeholder-card p {
-  max-width: 420px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.5;
 }
 .ajustes-cat-list {
   display: grid;
@@ -430,7 +296,7 @@
   margin-left: auto;
   color: var(--cacau);
 }
-/* Personalização: amostras redondas e interruptores do protótipo */
+/* Personalização: amostras redondas e interruptores */
 .appearance-swatches {
   display: flex;
   flex-wrap: wrap;

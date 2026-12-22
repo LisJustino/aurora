@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import {
-  dayPhase,
   daysUntilClosing,
   hourLabel,
   hoursRows,

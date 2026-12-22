@@ -1,5 +1,6 @@
 import { $ } from '../utils/dom.js';
 import { isNativeApp } from '../utils/platform.js';
+import { reminderDeviceOwner } from '../services/reminder-device.js';
 import { confirmInDialog } from './dialogs.js';
 import { Persist } from './persistence.js';
 import { toast } from './samples-backup.js';
@@ -102,11 +103,12 @@ export function registerPwaSupport() {
       (async () => {
         try {
           const registration = await navigator.serviceWorker.register('/service-worker.js');
-          // Os avisos saíram do app: desfaz a inscrição que este aparelho ainda tiver.
-          void registration.pushManager
-            ?.getSubscription()
-            .then((subscription) => subscription?.unsubscribe())
-            .catch(() => {});
+          // Inscrição de avisos de versões antigas, que ninguém ligou neste aparelho: desfaz.
+          if (!reminderDeviceOwner())
+            void registration.pushManager
+              ?.getSubscription()
+              .then((subscription) => subscription?.unsubscribe())
+              .catch(() => {});
           watchPwaRegistration(registration);
           await navigator.serviceWorker.ready;
           return registration;

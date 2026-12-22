@@ -207,9 +207,9 @@ export function homeNotices({
 }
 
 /**
- * Mini-sóis das áreas, na ordem do protótipo: Planejar, Hábitos, Finanças, Bem-estar.
+ * Mini-sóis das áreas, na ordem Planejar, Hábitos, Finanças, Bem-estar.
  * Cada cartão traz a fração do mini-arco, o valor grande e a frase para leitor de tela.
- * A água não aparece (o protótipo não a tem); ela continua no Hábitos.
+ * A água não aparece aqui; ela continua no Hábitos.
  */
 export function homeAreaSuns({ tasks = null, habits = null, finance = null, cycle = null } = {}) {
   const rows = [];
@@ -368,7 +368,7 @@ export function tomorrowPlan({ tasks = [], habits = [], tomorrowKey, weekday, st
 }
 
 /**
- * Primeiros passos: os cinco do protótipo — tarefa, gasto, água, cor e perfil.
+ * Primeiros passos: tarefa, gasto, água, cor e perfil.
  * (A conta já existe quando o Início aparece, então não é um passo.)
  */
 export function firstStepsState({

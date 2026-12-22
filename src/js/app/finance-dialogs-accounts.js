@@ -1,6 +1,7 @@
 import { h, raw } from '../utils/dom.js';
 import { MEI_CONTROLS } from '../features/finance/insights.js';
 import { icon } from '../utils/icons.js';
+import { platformName } from '../utils/platform.js';
 import { formatMoneyInput } from '../utils/currency.js';
 import { MESES, MESES_L, today } from '../utils/dates.js';
 import { ACCOUNT_TYPES } from '../features/finance/accounts.js';
@@ -25,9 +26,12 @@ import {
   shiftMonth,
 } from './finance-view.js';
 import { expenseTitle, money } from './shell.js';
-import { S, accountSession, ui } from './state.js';
+import { S, accountSession, catNames, ui } from './state.js';
 import { finStartDay } from './finance-period.js';
 import { balanceHistory } from '../features/finance/extras.js';
+
+// No app Android a lista abre inteira ao tocar no campo e cobre a tela: lá ela só entra depois da primeira letra.
+const bankSuggestions = (value) => (platformName() === 'android' && !value ? '' : raw('list="finance-bank-options"'));
 
 // Saldo do investimento mês a mês, com quanto mudou desde o mês guardado antes.
 function investmentHistory(d) {
@@ -130,7 +134,7 @@ function dlgAccount() {
           ? dlgField(
               'Banco ou instituição',
               h`<span class="bank-name-control"><input type="text" data-dlg="bank"
-        value="${bankValue}" maxlength="40" list="finance-bank-options" placeholder="Ex.: Nubank"
+        value="${bankValue}" maxlength="40" ${bankSuggestions(bankValue)} placeholder="Ex.: Nubank"
         autocomplete="off"><span class="bank-name-preview" data-bank-preview aria-hidden="true"><span
         class="bank-logo bank-preview-logo" data-bank-preview-logo ${initialBank ? '' : raw('hidden')}><img
         src="${initialBank ? initialBank[1].logo : ''}" alt=""></span><span
@@ -317,7 +321,9 @@ function dlgPermanentlyDeleteAccount() {
 
 function dlgBudget() {
   const d = ui.dlg.d;
-  const history = budgetHistory(S.finance.tx, d.cat, ui.finMonth, 3, shiftMonth, finStartDay());
+  const history = budgetHistory(S.finance.tx, d.cat, ui.finMonth, 3, shiftMonth, finStartDay(), {
+    [d.cat]: { subs: d.subs },
+  });
   const suggestion = suggestBudgetCents(history);
   const historyLine = history.some((entry) => entry.cents > 0)
     ? h`<p class="small muted budget-history">Últimos 3 meses: ${history.map((entry, index) => h`${index ? ' · ' : ''}${MESES[Number(entry.month.slice(5)) - 1]} ${money(entry.cents)}`)}</p>`
@@ -334,6 +340,12 @@ function dlgBudget() {
       value="${pct}" ${String(pct) === String(d.alertPct) ? raw('selected') : ''}>${pct}% do limite</option>`,
     )}</select>`,
   );
+  const firstSub = catNames('out').find((name) => name.startsWith(`${d.cat} > `));
+  const subsField = firstSub
+    ? h`<label class="row full form-choice-row"><input type="checkbox"
+    data-dlg="subs" ${d.subs ? raw('checked') : ''}><span class="small"><b>Incluir subcategorias</b><br><span
+    class="muted">Soma também o que está em “${firstSub}” e nas outras.</span></span></label>`
+    : '';
   const pinnedField = h`<label class="row full form-choice-row"><input type="checkbox"
     data-dlg="pinned" ${d.pinned ? raw('checked') : ''}><span class="small"><b>Mostrar na Visão geral</b><br><span
     class="muted">Fixa este limite lá, mesmo longe do alerta.</span></span></label>`;
@@ -354,7 +366,7 @@ function dlgBudget() {
       data-dlg="limit" value="${formatMoneyInput(d.limit)}"
       placeholder="00,00">`,
       'full',
-    )}${alertField}${pinnedField}</form>${historyLine}${suggestionLine}`,
+    )}${alertField}${subsField}${pinnedField}</form>${historyLine}${suggestionLine}`,
     h`${
       d.confirmClear
         ? h`<button type="button" class="btn back"

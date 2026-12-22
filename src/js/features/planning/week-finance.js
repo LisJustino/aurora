@@ -1,6 +1,7 @@
 // Gastos da semana para a revisão semanal: soma as saídas dos dias já passados
 // da semana atual e compara com a semana anterior no mesmo trecho.
 import { addDays, dayDiff } from '../../utils/dates.js';
+import { budgetSpent, countedBudgets } from '../finance/budget-scope.js';
 import { inFinanceMonth } from '../finance/period.js';
 
 // tx: lançamentos; weekStartKey: primeiro dia da semana atual; today: hoje.
@@ -21,7 +22,7 @@ export function weekSpending(tx, weekStartKey, today, countable = () => true) {
 
 // Limites do mês para a revisão semanal: soma o gasto só nas categorias que têm limite
 // e lista as que já passaram dele. month: 'AAAA-MM'. budgets: { categoria: { cents } }.
-export function monthBudgetProgress(tx, budgets, month, countable = () => true, startDay = 1) {
+export function monthBudgetProgress(tx, budgets, month, countable = () => true, startDay = 1, settings = {}) {
   const entries = Object.entries(budgets && typeof budgets === 'object' ? budgets : {}).filter(
     ([, budget]) => Number.isFinite(budget?.cents) && budget.cents > 0,
   );
@@ -32,13 +33,16 @@ export function monthBudgetProgress(tx, budgets, month, countable = () => true, 
     if (typeof item.date !== 'string' || !inFinanceMonth(item.date, month, startDay)) continue;
     spentBy.set(item.category, (spentBy.get(item.category) || 0) + item.cents);
   }
+  const counted = new Set(countedBudgets(budgets, settings).map(([category]) => category));
   let limit = 0;
   let spent = 0;
   const over = [];
   for (const [category, budget] of entries) {
-    const used = spentBy.get(category) || 0;
-    limit += budget.cents;
-    spent += used;
+    const used = budgetSpent(spentBy, settings, category);
+    if (counted.has(category)) {
+      limit += budget.cents;
+      spent += used;
+    }
     if (used > budget.cents) over.push(category);
   }
   return { limit, spent, over, categories: entries.length };

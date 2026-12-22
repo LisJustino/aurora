@@ -3,6 +3,7 @@
 // Cada ação chama uma função do banco que confere se a pessoa participa da lista.
 import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
+import { publicOrigin } from '../utils/platform.js';
 import {
   isListInviteCode,
   LIST_INVITE_STORAGE_KEY,
@@ -267,7 +268,7 @@ export const SHARED_LIST_ACTIONS = {
     const { name, role } = ui.dlg.d;
     const code = await run((cloud) => cloud.createListInvite(name, role || 'edit'));
     if (!code || ui.dlg?.type !== 'list-share') return;
-    const link = listInviteLink(location.origin, String(code));
+    const link = listInviteLink(publicOrigin(), String(code));
     const copied = link ? await copyText(link) : false;
     ui.dlg.d = { ...ui.dlg.d, link, copied };
     render();

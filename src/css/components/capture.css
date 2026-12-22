@@ -33,26 +33,13 @@
 ::view-transition-old(tab-bar) { display: none; }
 .capture-fab:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .capture-fab-label { display: none; font-weight: 600; }
-/* No Início o "+" não flutua: ele já existe como pílula "Adicionar" no topo (parte C).
+/* No Início o "+" não flutua: ele já existe como pílula "Adicionar" no topo.
    A rota vem na raiz (render.js, data-route); nas outras telas o "+" continua como está. */
-:root[data-route="inicio"] .capture-fab { display: none; }
 /* Com uma janela aberta, o "+" sai da frente. */
 :root:has(#dlg[open]) .capture-fab { visibility: hidden; }
 /* No celular, enquanto um campo da tela está em uso, o "+" sai da frente do campo e do botão de salvar. */
 @media (width < 900px) {
   :root:has(.main :is(input, select, textarea):focus) .capture-fab { visibility: hidden; }
-}
-
-@media (width >= 900px) {
-  .capture-fab {
-    bottom: var(--space-6, 32px);
-    right: var(--space-6, 32px);
-    width: auto;
-    height: 52px;
-    padding: 0 var(--space-5, var(--space-5)) 0 var(--space-4, var(--space-4));
-    border-radius: var(--r-pill);
-  }
-  .capture-fab-label { display: inline; }
 }
 
 .capture-head { align-items: center; }
@@ -131,20 +118,6 @@
 .header-search { display: inline-flex; }
 
 /* Novidades: faixa pequena no Início, uma vez depois de uma mudança. */
-.release-strip {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2, var(--space-2));
-  margin-bottom: var(--space-3, var(--space-3));
-  padding: var(--space-1, var(--space-1)) var(--space-1, var(--space-1)) var(--space-1, var(--space-1)) var(--space-3, var(--space-3));
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: var(--text-sm, .875rem);
-}
-.release-strip > svg { color: var(--pd); flex: none; }
-.release-strip > span { flex: 1; min-width: 0; }
 
 /* Tela vazia que ensina: frase curta, exemplos tocáveis e o botão de criar o primeiro item. */
 .teaching-empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-4); text-align: center; }

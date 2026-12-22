@@ -86,7 +86,6 @@ export const SETTINGS_ACTIONS = {
       'info',
     );
   },
-  'aj-scroll': (el) => document.getElementById(el.dataset.t)?.scrollIntoView({ block: 'start' }),
   'onboarding-reopen': () => {
     S.settings.onboardingComplete = false;
     openProfileSetup();
@@ -122,7 +121,6 @@ export const SETTINGS_ACTIONS = {
     if (!SETTINGS_SECTIONS.some(([id]) => id === tab)) return;
     event.preventDefault();
     ui.settingsTab = tab;
-    ui.settingsMenuOpen = false;
     const url = new URL(routePathFor(`config?section=${encodeURIComponent(tab)}`), location.origin);
     new URL(location.href).searchParams.forEach((value, key) => {
       if (key !== 'section' && key !== 'weight' && key !== 'tela') url.searchParams.append(key, value);
@@ -141,24 +139,6 @@ export const SETTINGS_ACTIONS = {
       selectedTab?.focus({ preventScroll: true });
     }
   },
-  // Volta para a lista dos Ajustes.
-  // Busca nos Ajustes: abre a seção da opção e leva o foco até ela, com um destaque rápido.
-  'settings-option': (el, event) => {
-    event?.preventDefault();
-    const tab = el.dataset.settingsTab;
-    if (!SETTINGS_SECTIONS.some(([id]) => id === tab)) return;
-    ui.settingsQuery = '';
-    SETTINGS_ACTIONS['settings-section'](el, event || { preventDefault() {} });
-    const target = el.dataset.target ? document.getElementById(el.dataset.target) : null;
-    if (!target) return;
-    requestAnimationFrame(() => {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      target.focus({ preventScroll: true });
-      const box = target.closest('.appearance-settings-option, .accessibility-option, section, label') || target;
-      box.classList.add('settings-found');
-      setTimeout(() => box.classList.remove('settings-found'), 1600);
-    });
-  },
   'settings-back': (el, event) => {
     event?.preventDefault();
     const previousTab = ui.settingsTab;
@@ -171,7 +151,7 @@ export const SETTINGS_ACTIONS = {
     setActiveRouteLocationKey(`config?${url.search.slice(1)}`);
     render();
     window.scrollTo({ top: 0 });
-    ($(`.settings-menu [data-settings-tab="${previousTab}"]`) || $('#settings-search'))?.focus({ preventScroll: true });
+    $(`.settings-menu [data-settings-tab="${previousTab}"]`)?.focus({ preventScroll: true });
   },
   'menu-move': (el) => {
     const direction = Number(el.dataset.direction);
@@ -390,5 +370,4 @@ export const SETTINGS_ACTIONS = {
     });
   },
   'look-cycle': cycleThemeMode,
-  'look-toggle': (el) => setThemeMode(el.dataset.v),
 };

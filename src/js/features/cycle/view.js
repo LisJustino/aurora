@@ -1,3 +1,4 @@
+import { routePathFor } from '../../core/router.js';
 import {
   addDays,
   dayDiff,
@@ -12,7 +13,8 @@ import {
 } from '../../utils/dates.js';
 import { h, raw } from '../../utils/dom.js';
 import { icon } from '../../utils/icons.js';
-import { viewPicker } from '../../utils/view-picker.js';
+import { areaLinks } from '../../utils/area-tabs.js';
+import { areaPage, areaPagePath } from '../area-pages.js';
 import { emptyState } from '../../utils/empty-state.js';
 import {
   averagePeriodLength,
@@ -25,6 +27,7 @@ import {
   periodDelay,
   predictedPeriodDaySet,
   symptomPhasePatterns,
+  nextFertileWindow,
   upcomingCycleForecasts,
 } from './calculations.js';
 import { cyclePhaseDetails, cycleWheelSegments } from './phases.js';
@@ -130,12 +133,7 @@ const FEEL_OPTIONS = Object.freeze({
   sleep: { category: 'sleep', single: true, values: ['great', 'short', 'woke', 'restless', 'insomnia'] },
 });
 const dayMonthLabel = (key) => `${Number(key.slice(8, 10))} de ${MESES_L[Number(key.slice(5, 7)) - 1]}`;
-// Previsão dentro do cartão do ciclo (etapa 12, igual ao protótipo): arco, legenda e previsão num
-// lugar só — "Próxima menstruação por volta de {data}" e, embaixo, a fase com a janela fértil.
-// O protótipo não mostra a faixa ("entre 3 e 9 de janeiro") nem o dia mais provável em separado,
-// e não traz o aviso dentro do cartão: a faixa continua nos cálculos e nas previsões do calendário,
-// e o aviso contraceptivo fica abaixo do calendário. A duração média do período e a variação dos
-// ciclos ficam no Histórico, não aqui.
+// Previsão dentro do cartão do ciclo: a data provável e, embaixo, a fase com a janela fértil.
 function cycleSunForecast({ forecast, hasPastEstimate, next, phaseLabel, fertileStart }) {
   const headline = hasPastEstimate
     ? 'A data estimada já passou'
@@ -153,21 +151,8 @@ function cycleSunForecast({ forecast, hasPastEstimate, next, phaseLabel, fertile
   return h`${headline ? h`<p class="cycle-sun-forecast"><b>${headline}</b></p>` : ''}
     ${sub.length ? h`<p class="cycle-sun-forecast-sub">${sub.join(' · ')}</p>` : ''}`;
 }
-function forecastFertileStart(stats, todayKey) {
-  if (!stats.next || !stats.avg) return '';
-  const segments = cycleWheelSegments(stats.avg, 5, true);
-  const fertile = segments.find((segment) => segment.key === 'fertile');
-  if (!fertile) return '';
-  const lastStart = stats.starts[stats.starts.length - 1];
-  if (!lastStart) return '';
-  let start = addDays(lastStart, fertile.startDay - 1);
-  if (start < todayKey) start = addDays(stats.next, fertile.startDay - 1);
-  return start;
-}
-// Meio sol do ciclo (etapa 12, igual ao protótipo): o arco dividido nas fases, sem ticks nem halo,
-// com o ponto no dia de hoje e o horizonte em traço. Geometria do protótipo: viewBox 120×66, raio
-// 52, traço 11, ponto r=7,5 com borda branca. Entre um segmento e o outro fica 1% sem cor, como no
-// protótipo; o último segmento vai até o fim do arco.
+// Meio sol do ciclo: o arco dividido nas fases, com o ponto no dia de hoje. Entre um segmento e o outro
+// fica 1% sem cor; o último vai até o fim do arco.
 function cycleHalfSun({ dn, avg, segments, isPeriod }) {
   const arc = 'M8 58 A52 52 0 0 1 112 58';
   const pct = avg ? Math.max(0, Math.min(100, ((dn - 0.5) / avg) * 100)) : 0;
@@ -299,26 +284,15 @@ export function renderCycleView({
       <button type="button" class="pill-btn primary" data-action="diary-save-now">Guardar nota</button>
     </div>
   </section>`;
-  // Escrever e Histórico: seletor ao lado do título, não uma segunda fileira de abas.
-  const diaryPicker = viewPicker({
-    label: 'Ver no Diário',
-    action: 'bem-diario-sub',
-    value: ui.bemDiarioSub === 'historico' ? 'historico' : 'escrever',
-    options: [
-      ['escrever', 'Escrever'],
-      ['historico', 'Histórico'],
-    ],
-  });
   const diaryPanel = h`
     ${
       ui.bemDiarioSub === 'historico'
         ? h`<section class="card bem-diary-history" aria-labelledby="bem-diary-history-title">
-      <div class="bem-diary-history-head"><h2 id="bem-diary-history-title">Seus registros</h2><button type="button" class="pill-btn"
-        data-action="bem-diario-sub" data-v="escrever">${icon('arrowLeft', 14)} Escrever</button></div>
+      <h2 class="sr" id="bem-diary-history-title">Seus registros</h2>
       ${
         diaryPastEntries.length
           ? h`<ul class="bem-diary-rows">${diaryPastEntries.map(diaryRow)}</ul>`
-          : h`<p class="bem-diary-empty">Nenhum registro ainda. Escreva o primeiro na aba Escrever.</p>`
+          : h`<p class="bem-diary-empty">Nenhum registro ainda. Escreva o primeiro no Diário.</p>`
       }
     </section>`
         : h`<div class="bem-diary-grid">
@@ -330,7 +304,7 @@ export function renderCycleView({
           ${
             diaryPastEntries.length
               ? h`<ul class="bem-diary-rows">${diaryPastEntries.slice(0, 3).map(diaryRow)}</ul>`
-              : h`<p class="bem-diary-empty">Nenhum registro ainda. Escreva o primeiro ao lado.</p>`
+              : h`<p class="bem-diary-empty">Nenhum registro ainda. Sua primeira nota aparece aqui.</p>`
           }
         </section>
       </div>
@@ -382,6 +356,7 @@ export function renderCycleView({
   const regularity = cycleRegularitySummary(st, avgPeriod);
   const hasPastEstimate = Boolean(st.next && st.next < tdy);
   // Na gravidez não há próximo período a prever.
+  const fertileWindow = pregnant ? null : nextFertileWindow(st, tdy);
   const forecasts = pregnant ? [] : upcomingCycleForecasts(st, avgPeriod?.avg || 5, tdy, 3);
   const predictedPeriodDays = hasPastEstimate ? new Set() : predictedPeriodDaySet(forecasts);
   const predictedStartDays = new Set(forecasts.map((item) => item.start));
@@ -558,13 +533,10 @@ export function renderCycleView({
 
   const cycleHeaderActions = h`<span class="cycle-page-actions">${privacyToggle}</span>`;
 
-  // Topo como na tela de exemplo: meio sol com as fases, a semana e "Como você está?".
-  // Previsão e fase dentro do cartão do ciclo (etapa 12): a janela fértil não aparece quando a fase
+  // Previsão e fase dentro do cartão do ciclo: a janela fértil não aparece quando a fase
   // do dia já é a janela fértil ou a ovulação — o nome da fase já diz isso.
   const sunFertileStart =
-    st.canEstimateFertility && !['fertile', 'ovulation'].includes(phaseDetails?.key)
-      ? forecastFertileStart(st, tdy)
-      : '';
+    st.canEstimateFertility && !['fertile', 'ovulation'].includes(phaseDetails?.key) ? fertileWindow?.start || '' : '';
   const sunForecast = cycleSunForecast({
     forecast: nextPeriodForecast(st),
     hasPastEstimate,
@@ -631,7 +603,6 @@ export function renderCycleView({
           <header class="cycle-overview-head"><div class="cycle-overview-copy"><h2 id="cycle-overview-title">${cycleMoment[0]}</h2><p>${cycleMoment[1]}</p></div>
           <div class="cycle-overview-actions"><button type="button" class="btn primary" data-action="cyc-start-today">${icon('plus', 16)}Começou hoje</button>
           <button type="button" class="btn" data-action="cyc-period-past">Período anterior</button></div></header></div></section>`;
-  // "Esta semana" fica abaixo do calendário (etapa 12): o calendário vem logo abaixo do cartão.
   // Só existe quando o cartão existe — no caso de gravidez o cartão não é renderizado.
   const weekSection =
     !pregnant && hasCycleHistory && dn
@@ -651,7 +622,7 @@ export function renderCycleView({
   // Objetivo do Ciclo: cartão próprio de cada objetivo, cartela da pílula e aviso de teste positivo.
   const positiveDay = pendingPositiveTest(goal, S.cycleLog, tdy);
   const todayPhase = cycleCalendarPhase(tdy, st);
-  const nextFertile = st.canEstimateFertility ? forecastFertileStart(st, tdy) : '';
+  const nextFertile = fertileWindow?.start || '';
   const fertileText = !st.canEstimateFertility
     ? 'Com mais ciclos registrados, o Ciclo estima a janela fértil. Enquanto isso, anote os testes do dia.'
     : todayPhase === 'ovulation'
@@ -1036,22 +1007,11 @@ export function renderCycleView({
   const bemTab = ui.bemTab === 'diario' ? 'diario' : 'ciclo';
   const cicloSub = ['resumo', 'calendario', 'registros'].includes(ui.bemCicloSub) ? ui.bemCicloSub : 'resumo';
   const bemHead = h`<header class="screen-head bem-head"><p class="bem-kicker">${fullDayLabel(tdy)}</p><div class="bem-head-row"><h1>Bem-estar</h1>${cycleHeaderActions}</div></header>`;
-  const cicloPicker = viewPicker({
-    label: 'Ver no Ciclo',
-    action: 'bem-ciclo-sub',
-    value: cicloSub,
-    options: [
-      ['resumo', 'Resumo'],
-      ['calendario', 'Calendário'],
-      ['registros', 'Registros'],
-    ],
-  });
-  const fertileInsight =
-    !st.canEstimateFertility || !forecasts[0]?.fertileStart
-      ? avgPeriod?.avg
-        ? h`<aside class="insight bem-ciclo-insight" style="--tint:var(--ciclo-soft);--tint-ink:var(--ciclo-ink)"><span aria-hidden="true">${icon('flower', 16)}</span><span>Suas últimas menstruações duraram em média <b>${avgPeriod.avg} dias</b>.</span></aside>`
-        : ''
-      : h`<aside class="insight bem-ciclo-insight" style="--tint:var(--ciclo-soft);--tint-ink:var(--ciclo-ink)"><span aria-hidden="true">${icon('flower', 16)}</span><span>Janela fértil prevista entre <b>${dayMonthLabel(forecasts[0].fertileStart)} e ${dayMonthLabel(forecasts[0].fertileEnd)}</b>. Suas últimas menstruações duraram em média <b>${avgPeriod?.avg || 5} dias</b>.</span></aside>`;
+  const fertileInsight = !fertileWindow
+    ? avgPeriod?.avg
+      ? h`<aside class="insight bem-ciclo-insight" style="--tint:var(--ciclo-soft);--tint-ink:var(--ciclo-ink)"><span aria-hidden="true">${icon('flower', 16)}</span><span>Suas últimas menstruações duraram em média <b>${avgPeriod.avg} dias</b>.</span></aside>`
+      : ''
+    : h`<aside class="insight bem-ciclo-insight" style="--tint:var(--ciclo-soft);--tint-ink:var(--ciclo-ink)"><span aria-hidden="true">${icon('flower', 16)}</span><span>Janela fértil prevista entre <b>${dayMonthLabel(fertileWindow.start)} e ${dayMonthLabel(fertileWindow.end)}</b>. Suas últimas menstruações duraram em média <b>${avgPeriod?.avg || 5} dias</b>. A janela é uma estimativa e não serve como método contraceptivo.</span></aside>`;
   const padraoCard =
     st.avg || avgPeriod?.avg
       ? h`<section class="card bem-padrao-card" aria-labelledby="bem-padrao-title">
@@ -1104,7 +1064,21 @@ export function renderCycleView({
             <div class="bem-resumo-main">${cycleMain}${pregnant ? '' : h`<section class="card bem-box">${feelSection}</section>`}</div>
             <div class="bem-resumo-side">${fertileInsight}${padraoCard}<section class="card bem-box bem-records"><div class="screen-sec"><h2>Registros recentes</h2></div>${recordsList(3)}</section></div>
           </div>
-          ${calendarSection}
+          ${
+            hasCycleHistory || hasCycleRecords
+              ? areaLinks(
+                  'Mais em Ciclo',
+                  [
+                    ['calendario', 'Ver e corrigir cada dia'],
+                    ['registros', 'Tudo o que você anotou'],
+                  ].map(([id, note]) => ({
+                    text: areaPage('ciclo', id).title,
+                    note,
+                    href: routePathFor(areaPagePath('ciclo', id)),
+                  })),
+                )
+              : ''
+          }
           ${cycleAlertsCard(alerts)}
           ${
             startSoon && !alerts.length
@@ -1114,11 +1088,7 @@ export function renderCycleView({
           ${cycleAheadCard(ahead)}${goalMain}${pillSection}${cycleCareCards({ goal })}${cycleGoalCard({ goal, ui })}`;
 
   return h`<div class="bem-wrap" data-bem="${bemTab}" data-bem-ciclo="${cicloSub}">
-    ${
-      pageHead
-        ? pageHead(bemTab, cycleHeaderActions, bemTab === 'diario' ? diaryPicker : cicloPicker)
-        : h`${bemHead}${bemSeg}${bemTab === 'diario' ? diaryPicker : cicloPicker}`
-    }
+    ${pageHead ? pageHead(bemTab, bemTab === 'diario' ? '' : cycleHeaderActions) : h`${bemHead}${bemSeg}`}
     ${
       discreet
         ? h`<p class="notice cycle-discreet-note"

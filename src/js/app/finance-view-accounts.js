@@ -1,5 +1,3 @@
-import { teachingEmptyState } from '../utils/empty-state.js';
-import { FIRST_ACCOUNT_EMPTY } from '../features/finance/first-account.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { pk, shortDate, today } from '../utils/dates.js';
@@ -18,9 +16,13 @@ import {
   accBalance,
   netBalance,
   cardInfo,
+  cardStatements,
   cardDueLabel,
 } from './finance-view-base.js';
 import { accountChip, finRow } from './finance-view-parts.js';
+import { areaLinks } from '../utils/area-tabs.js';
+import { routePathFor } from '../core/router.js';
+import { financePagePath } from '../features/finance/pages.js';
 import { cardBestDay, cardLimitByMonth } from './finance-tools.js';
 
 // Finanças: aba Contas e cartões
@@ -88,18 +90,6 @@ function creditCardCard(card, paymentAccounts) {
               : ''
           }
         </div>
-        ${
-          card.limitCents
-            ? h`<div class="cc-metric">
-                <span class="small muted">Limite usado</span>
-                <b>${money(info.used)}</b>
-              </div>
-              <div class="cc-metric">
-                <span class="small muted">${info.overLimitCents > 0 ? 'Acima do limite' : 'Disponível'}</span>
-                <b class="${info.overLimitCents > 0 ? 'neg' : 'fin-income'}">${money(info.overLimitCents > 0 ? info.overLimitCents : info.avail)}</b>
-              </div>`
-            : ''
-        }
       </div>
     </div>
     ${
@@ -116,20 +106,16 @@ function creditCardCard(card, paymentAccounts) {
                   ? h`<span class="cc-limit-seg cc-limit-seg--future" style="width:${futurePercent}%"></span>`
                   : ''
               }</div>
-            <div class="cc-limit-breakdown small muted">
-              <span>Limite total ${money(card.limitCents)} (${percent}%${info.overLimitCents > 0 ? h` · <b class="m-bad">ultrapassado em ${money(info.overLimitCents)}</b>` : ' comprometido'})</span>
-              ${
-                info.futureCommittedCents > 0
-                  ? h`<span class="cc-limit-split"><i class="cc-limit-dot cc-limit-dot--current" aria-hidden="true"></i>Ciclo atual ${money(info.currentDueCents)} <i class="cc-limit-dot cc-limit-dot--future" aria-hidden="true"></i>Parcelas futuras ${money(info.futureCommittedCents)} (${info.futureCount} ${plural(info.futureCount, 'parcela', 'parcelas')})</span>`
-                  : ''
-              }
-            </div>
+            <p class="cc-limit-line small muted">${money(info.used)} de ${money(card.limitCents)}${
+              info.overLimitCents > 0
+                ? h` · <b class="m-bad">${money(info.overLimitCents)} acima do limite</b>`
+                : h` · ${money(info.avail)} disponível`
+            }</p>
           </div>`
         : info.futureCommittedCents > 0
           ? h`<p class="small muted">Em aberto: ${money(info.used)} (${money(info.currentDueCents)} até este ciclo · ${money(info.futureCommittedCents)} em ${info.futureCount} ${plural(info.futureCount, 'parcela futura', 'parcelas futuras')}).</p>`
           : ''
     }
-    ${cardBestDay(card)}
     ${cardLimitByMonth(card)}
     <details class="cc-invoice" id="d-invoice-${card.id}" ${ui.openDetails[`invoice-${card.id}`] ? raw('open') : ''}>
       <summary><span>${
@@ -143,59 +129,108 @@ function creditCardCard(card, paymentAccounts) {
           : empty('Nenhuma compra nesta fatura', 'As compras feitas no cartão neste período aparecem aqui.', '', 'card')
       }
     </details>
-    ${
-      paymentAccount
-        ? h`<p class="small muted">Conta preferencial para pagamento: <span
-      class="user-value">${accountOptionLabel(paymentAccount)}</span></p>`
-        : ''
-    }
-    ${
-      scheduledInstallments.length
-        ? h`<p
-      class="small muted">${scheduledInstallments.length} ${plural(scheduledInstallments.length, 'parcela de fatura programada', 'parcelas de fatura programadas')} · ${money(scheduledTotal)} pendentes. Não descontadas do saldo da conta.</p>`
-        : ''
-    }
+    <details class="cc-invoice" id="d-more-${card.id}" ${ui.openDetails[`more-${card.id}`] ? raw('open') : ''}>
+      <summary><span>Melhor dia de compra e pagamento</span>${icon('chevDown', 14)}</summary>
+      ${cardBestDay(card)}
+      ${
+        paymentAccount
+          ? h`<p class="small muted">Conta preferencial para pagamento: <span
+        class="user-value">${accountOptionLabel(paymentAccount)}</span></p>`
+          : ''
+      }
+      ${
+        scheduledInstallments.length
+          ? h`<p
+        class="small muted">${scheduledInstallments.length} ${plural(scheduledInstallments.length, 'parcela de fatura programada', 'parcelas de fatura programadas')} · ${money(scheduledTotal)} pendentes. Não descontadas do saldo da conta.</p>`
+          : ''
+      }
+    </details>
     <div class="row cc-actions"><button type="button" class="btn sm primary" data-action="tx-new-card"
       data-id="${card.id}">${icon('plus', 15)}Nova compra</button><button type="button" class="btn sm"
       data-action="pay-inv" data-id="${card.id}" ${info.used > 0 && paymentAccounts.length ? '' : raw('disabled')}>Pagar fatura</button></div></li>`;
 }
-function finContas() {
-  const F = S.finance,
-    accs = F.accounts.filter((a) => !isCredit(a));
-  return h`<div class="head"><div><h2 class="sr">Contas</h2><p class="small muted">Toque em uma conta para ver o extrato filtrado.</p></div><button class="btn sm"
-      data-action="acct-new">${icon('plus', 16)}Nova conta</button></div>
-    ${
-      accs.length
-        ? h`<ul class="cards">${accs.map((a) => {
-            const balance = accBalance(a),
-              bankName =
-                a.bank === OTHER_BANK
-                  ? 'outro banco / não listado'
-                  : Object.hasOwn(BANKS, a.bank)
-                    ? BANKS[a.bank].name
-                    : a.bank,
-              name = accountDisplayName(a);
-            return h`<li class="acc-row"><button type="button" class="acc" data-action="acct-statement" data-id="${a.id}"
-              aria-label="Ver extrato da conta ${name}${bankName ? ', ' + bankName : ''}, ${balance < 0 ? 'saldo negativo de ' + brl(Math.abs(balance)) : 'saldo ' + brl(balance)}">${accountChip(a)}<span
-              class="grow"><span class="ttl">${name}</span><span
-              class="small muted">${ACCOUNT_TYPES[a.type] || a.type}${
-                bankName
-                  ? h` · <span
-              class="user-value">${bankName}</span>`
-                  : ''
-              } · ver extrato</span></span><b
-              class="${balance < 0 ? 'neg' : ''}">${money(balance)}</b></button><button type="button"
-              class="ibtn acc-edit-btn" data-action="acct-edit" data-id="${a.id}"
-              aria-label="Editar conta ${name}" title="Editar conta">${icon('pencil', 16)}</button></li>`;
-          })}</ul>`
-        : h`<div class="card">${teachingEmptyState(FIRST_ACCOUNT_EMPTY)}</div>`
-    }`;
+function accountRow(account) {
+  const balance = accBalance(account);
+  const bank =
+    account.bank === OTHER_BANK
+      ? 'outro banco / não listado'
+      : Object.hasOwn(BANKS, account.bank)
+        ? BANKS[account.bank].name
+        : account.bank;
+  const name = accountDisplayName(account);
+  return h`<li class="area-sum-line"><button type="button" class="area-sum-row" data-action="acct-statement"
+    data-id="${account.id}" aria-label="Ver extrato da conta ${name}${bank ? ', ' + bank : ''}, ${
+      balance < 0 ? 'saldo negativo de ' + brl(Math.abs(balance)) : 'saldo ' + brl(balance)
+    }">${accountChip(account)}<span class="grow">${name}<small>${ACCOUNT_TYPES[account.type] || account.type}${
+      bank ? h` · <span class="user-value">${bank}</span>` : ''
+    }</small></span><b class="${balance < 0 ? 'neg' : ''}">${money(balance)}</b></button><button type="button"
+    class="ibtn acc-edit-btn" data-action="acct-edit" data-id="${account.id}" aria-label="Editar conta ${name}"
+    title="Editar conta">${icon('pencil', 16)}</button></li>`;
+}
+function cardRow({ card, info }) {
+  // Primeira fatura ainda em aberto; o ciclo atual do cartão pode já ser o do mês seguinte.
+  const next = cardStatements(card).payable[0];
+  const due = next?.dueDate || info.due;
+  const dues = due ? `${due < today() ? 'Venceu' : 'Vence'} em ${shortDate(due)}` : 'Cartão de crédito';
+  const used = card.limitCents ? Math.max(0, Math.min(100, Math.round((info.used / card.limitCents) * 100))) : 0;
+  return h`<li class="area-sum-line"><button type="button" class="area-sum-row" data-action="fin-go" data-t="cartoes"
+    data-id="${card.id}">${accountChip(card)}<span class="grow">${accountDisplayName(card)}<small>${dues}</small>${
+      card.limitCents
+        ? h`<span class="bar" role="img" aria-label="${used}% do limite usado"><span style="width:${used}%"></span></span>`
+        : ''
+    }</span><b>${money(next?.cents || 0)}</b>${icon('chevRight', 16)}</button></li>`;
+}
+// Resumo: os cartões logo abaixo do mês, cada um com o que está em aberto. Tocar abre a tela Cartões.
+export function finCardsSummary() {
+  const cards = S.finance.accounts.filter(isCredit).map((card) => ({ card, info: cardInfo(card) }));
+  if (!cards.length) return '';
+  const outstanding = cards.reduce((sum, { info }) => sum + info.used, 0);
+  return h`<section class="card area-sum fin-cards-sum" aria-labelledby="fin-cards-title">
+      <div class="fin-cards-sum-head"><h2 id="fin-cards-title">Cartões</h2><span class="small muted">${money(outstanding)} em aberto</span></div>
+      <ul>${cards.map(cardRow)}</ul>
+    </section>`;
+}
+// Aba Contas: o saldo de cada conta e o caminho para Cartões.
+export function finContas() {
+  const accounts = S.finance.accounts.filter((account) => !isCredit(account));
+  const balance = netBalance();
+  return h`<section class="card area-sum" aria-labelledby="fin-accounts-title">
+      <h2 class="is-label" id="fin-accounts-title">Saldo em contas</h2>
+      <b class="area-sum-total ${balance < 0 ? 'neg' : ''}">${money(balance)}</b>
+      ${accounts.length ? h`<ul>${accounts.map(accountRow)}</ul>` : ''}
+      <button type="button" class="area-sum-action" data-action="acct-new"><span>Nova conta</span>${icon('plus', 16)}</button>
+      ${allAccounts().length ? h`<button type="button" class="area-sum-action" data-action="fin-import-open"><span>Trazer extrato do banco</span>${icon('upload', 16)}</button>` : ''}
+    </section>${areaLinks('Cartões e empresa', [
+      { text: 'Cartões', note: 'Faturas, limites e pagamentos', href: routePathFor(financePagePath('cartoes')) },
+      ...(hasMei(allAccounts()) ? [meiLink()] : []),
+    ])}${hasMei(allAccounts()) ? '' : finMeiEntry()}`;
+}
+// O MEI olha todas as contas, sem o filtro PF/PJ, para nunca sumir.
+const allAccounts = () => S.finance.everyAccount || S.finance.accounts;
+const hasMei = (accounts) => accounts.some((account) => Array.isArray(account.mei));
+const meiLink = () => ({
+  text: 'MEI',
+  note: 'Faturamento, DAS e declaração anual',
+  href: routePathFor(financePagePath('mei')),
+});
+// Atalho do MEI. Quem só marcou a conta como da empresa pode ligar o MEI por aqui.
+export function finMeiEntry(accounts = allAccounts()) {
+  if (hasMei(accounts)) return areaLinks('Empresa', [meiLink()]);
+  const business = accounts.find((account) => account.pj === true);
+  if (!business) return '';
+  return h`<section class="card area-sum area-links" aria-label="Empresa"><button type="button" class="area-sum-row"
+    data-action="acct-edit" data-id="${business.id}"><span class="grow">Acompanhar o MEI<small>Marque “MEI” na conta ${accountDisplayName(business)}</small></span>${icon('chevRight', 16)}</button></section>`;
 }
 export function finCartoes() {
   const cards = S.finance.accounts.filter(isCredit);
   const paymentAccounts = S.finance.accounts.filter((account) => !isCredit(account));
-  return h`<div class="head"><div><h2>Cartões de crédito</h2><p
-      class="small muted">Faturas, limites e pagamentos registrados manualmente.</p></div>${
+  const infos = cards.map((card) => cardInfo(card));
+  const outstanding = infos.reduce((sum, info) => sum + info.used, 0);
+  const future = infos.reduce((sum, info) => sum + info.futureCommittedCents, 0);
+  return h`<div class="head fin-cards-head"><div><h2 class="is-label">Em aberto nos cartões</h2><b
+      class="area-sum-total">${money(outstanding)}</b>${
+        future > 0 ? h`<p class="small muted">Inclui ${money(future)} em parcelas futuras.</p>` : ''
+      }</div>${
         cards.length
           ? h`<button
       class="btn sm" data-action="acct-new-card">${icon('plus', 16)}Novo cartão</button>`
@@ -216,28 +251,4 @@ export function finCartoes() {
         'h3',
       )}</section>`
     }`;
-}
-export function finContasCartoes() {
-  const active = ui.finAccountTab === 'cartoes' ? 'cartoes' : 'contas';
-  const accounts = S.finance.accounts.filter((account) => !isCredit(account));
-  const cards = S.finance.accounts.filter(isCredit);
-  const balance = netBalance();
-  const cardSummaries = cards.map((card) => cardInfo(card));
-  const outstanding = cardSummaries.reduce((sum, item) => sum + item.used, 0);
-  const futureOutstanding = cardSummaries.reduce((sum, item) => sum + item.futureCommittedCents, 0);
-  return h`<div class="finance-accounts-overview" role="group" aria-label="Resumo de contas e cartões">
-      <button type="button" class="card flat finance-account-summary-tile${active === 'contas' ? ' is-active' : ''}"
-        data-action="fin-account-tab" data-t="contas">
-        <span class="small muted">Saldo em contas</span>
-        <b class="fh-v ${balance < 0 ? 'neg' : ''}">${money(balance)}</b>
-        <small class="muted">${accounts.length} ${plural(accounts.length, 'conta ativa', 'contas ativas')} · sem cartões</small>
-      </button>
-      <button type="button" class="card flat finance-account-summary-tile${active === 'cartoes' ? ' is-active' : ''}"
-        data-action="fin-account-tab" data-t="cartoes">
-        <span class="small muted">Em aberto nos cartões</span>
-        <b class="fh-v">${money(outstanding)}</b>
-        <small class="muted">${cards.length} ${plural(cards.length, 'cartão', 'cartões')}${futureOutstanding > 0 ? h` · inclui ${money(futureOutstanding)} em parcelas futuras` : ' · fora do saldo em contas'}</small>
-      </button>
-    </div>
-    <div id="fin-account-panel">${active === 'cartoes' ? finCartoes() : finContas()}</div>`;
 }

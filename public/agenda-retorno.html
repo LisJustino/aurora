@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Voltar ao Aurora</title>
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    :root { color-scheme: light dark; --bg: #fbf8f6; --ink: #2b1a13; --muted: #6b574d; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #1a110e; --ink: #fbefe6; --muted: #c9b5a9; } }
+    body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px;
+      padding: 24px; box-sizing: border-box; text-align: center; background: var(--bg); color: var(--ink);
+      font-family: system-ui, sans-serif; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    p { margin: 0; color: var(--muted); max-width: 32ch; line-height: 1.5; }
+    a { margin-top: 12px; padding: 14px 28px; border-radius: 999px; background: var(--ink); color: var(--bg);
+      font-weight: 600; text-decoration: none; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Quase lá</h1>
+  <p id="message">Se o Aurora não abrir sozinho, toque no botão.</p>
+  <a id="open" href="/">Voltar ao Aurora</a>
+  <script src="/agenda-retorno.js"></script>
+</body>
+</html>

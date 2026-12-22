@@ -10,7 +10,6 @@ import {
   dlgCapture,
   dlgTomorrowPick,
   dlgHomeArrange,
-  dlgHomeMood,
   dlgDiaryList,
   dlgHabitsPause,
   dlgConfirmation,
@@ -27,13 +26,13 @@ import {
   dlgWipeComplete,
   dlgWrap,
 } from './dialogs.js';
-import { dlgRoutine } from './dialogs-my-day.js';
 import { dlgTx } from './finance-dialogs.js';
 import { dlgBodyWeight, dlgHabitDetail, dlgHabitOtherDay } from './habit-other-day.js';
 import { dlgListInvite, dlgListShare } from './shared-lists.js';
 import { recList } from './finance-extras.js';
 import { commit } from './persistence.js';
 import { toast } from './samples-backup.js';
+import { dlgNavMenu } from './nav-menu.js';
 import { areaAvailable, dlgAppMenu } from './shell.js';
 import { S, ui } from './state.js';
 import { SIGNUP_TRACKING_OPTIONS } from '../features/onboarding/signup-tracking.js';
@@ -350,9 +349,7 @@ export const DLG = {
   search: dlgSearch,
   capture: dlgCapture,
   'tomorrow-pick': dlgTomorrowPick,
-  routine: dlgRoutine,
   'home-arrange': dlgHomeArrange,
-  'home-mood': dlgHomeMood,
   'diary-list': dlgDiaryList,
   'habits-pause': dlgHabitsPause,
   'habit-detail': dlgHabitDetail,
@@ -370,6 +367,7 @@ export const DLG = {
   import: dlgImport,
   'backup-password': dlgBackupPassword,
   'app-menu': dlgAppMenu,
+  'nav-menu': dlgNavMenu,
 };
 DLG.discard = () =>
   dlgWrap(

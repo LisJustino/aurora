@@ -1,6 +1,6 @@
 // Itens do dia do Planejar: um único conjunto alimenta a lista do Hoje e todos os
 // contadores (frase do dia, selo do arco, células da semana), para a contagem nunca
-// contradizer a lista — inclusive os eventos da Agenda Google (etapa 23).
+// contradizer a lista — inclusive os eventos da Agenda Google.
 import { DEFAULT_DURATION, normalizeDuration, toMinutes } from './day-blocks.js';
 import { isDay } from '../../utils/dates.js';
 
@@ -94,26 +94,9 @@ export function dayItemCounts(items) {
   return { total, done, open: total - done };
 }
 
-// Duração compacta do retorno da captura ("3h30", "1h", "30 min"), como no protótipo.
-export function compactDurationLabel(minutes) {
-  if (!minutes) return '';
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest ? `${hours}h${String(rest).padStart(2, '0')}` : `${hours}h`;
-}
-
 // Carga do dia: soma das durações dos itens (tarefas + eventos). Trajeto ainda não existe como campo.
 export function dayLoad(items) {
   return items.reduce((sum, item) => sum + (item.duration || 0), 0);
-}
-
-// Pontos da célula da semana: até 3 — verde pelas feitas, vermelho pelas de prioridade
-// alta em aberto (nesta ordem). Definido por extensão: o protótipo só diz as cores.
-export function weekDayDots({ done = 0, high = 0 } = {}) {
-  const dots = Array(Math.min(done, 3)).fill('done');
-  while (dots.length < 3 && dots.length - Math.min(done, 3) < high) dots.push('high');
-  return dots;
 }
 
 // Estatística de um dia para a célula da semana: total, feitas, alta prioridade e carga.

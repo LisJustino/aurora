@@ -1,5 +1,4 @@
 import { say } from '../utils/voice.js';
-import { $ } from '../utils/dom.js';
 import { addDays, isDay, shiftMonth, shortDate, today } from '../utils/dates.js';
 import { newId } from '../utils/ids.js';
 import { taskIconKey } from '../features/planning/task-icons.js';
@@ -8,7 +7,7 @@ import { ANNUAL_PLAN_IDEA_CATEGORIES, ANNUAL_PLAN_IDEAS } from '../features/plan
 import { MAX_COUNT_TARGET } from '../features/planning/goal-progress.js';
 import { playMotion, prefersReducedMotion } from '../utils/motion.js';
 import { weekDays } from '../features/planning/week.js';
-import { nextDueOf } from '../features/planning/recurrence.js';
+import { nextRepeat } from '../features/planning/recurrence.js';
 import { ACTIONS } from './actions.js';
 import { plural } from './core.js';
 
@@ -41,11 +40,13 @@ import {
   snapshotSlices,
 } from './persistence.js';
 import { updateAnnualIdeaFilters } from './planning.js';
-import { nav, openFinanceQuickAction, render } from './render.js';
+import { nav, render } from './render.js';
 import { findTask, mkTask, openTaskDialog, toast } from './samples-backup.js';
 import { completionFeedback, vibrateFeedback } from './shell.js';
 import { S, settingsView, ui, weekStartDay } from './state.js';
 import { rescheduleTask } from './task-reschedule.js';
+
+const simpleMonthly = (rule) => rule?.kind === 'months' && rule.every === 1;
 
 export const PLANNING_ACTIONS = {
   'edit-task': (el) => {
@@ -58,7 +59,7 @@ export const PLANNING_ACTIONS = {
         title: task.title,
         due: task.dueDate || '',
         time: task.time || '',
-        repeat: task.repeatRule ? 'custom' : task.repeat || 'none',
+        repeat: simpleMonthly(task.repeatRule) ? 'month' : task.repeatRule ? 'custom' : task.repeat || 'none',
         repeatEvery: String(task.repeatRule?.every || task.repeatRule?.days || 2),
         repeatUnit: task.repeatRule?.kind || 'weeks',
         repeatDays: Array.isArray(task.repeatRule?.days) ? [...task.repeatRule.days] : [],
@@ -97,65 +98,20 @@ export const PLANNING_ACTIONS = {
     if (!saveSlicesWithRollback(['tasks'], snapshot, false, 'a conclusão do evento')) return;
     render();
     if (task.done) vibrateFeedback('light');
-    toast(task.done ? 'Evento marcado como concluído.' : 'Evento reaberto.', task.done ? 'success' : 'info');
-  },
-  'plan-capture-focus': () => {
-    // O botão Adicionar do topo foca a captura ("Adicionar num toque").
-    if (ui.planView !== 'hoje') ui.planView = 'hoje';
-    render();
-    requestAnimationFrame(() => {
-      document.querySelector('.plan-capture')?.scrollIntoView({ block: 'start' });
-      document.querySelector('#plan-capture-title')?.focus({ preventScroll: true });
+    if (!task.done) return toast('Compromisso reaberto.', 'info');
+    toast('Compromisso concluído.', 'action', () => {
+      const current = S.tasks.find((item) => item.groupId === key);
+      if (!current) return;
+      const undoSnapshot = snapshotSlices(['tasks']);
+      current.done = false;
+      delete current.doneAt;
+      saveSlicesWithRollback(['tasks'], undoSnapshot, true, 'a reabertura do compromisso');
     });
-  },
-  // Captura "Adicionar num toque": destino, com/sem hora, duração e empurrar.
-  'plan-capture-day': (el) => {
-    const day = el.dataset.v || '';
-    if (day !== 'algum-dia' && !isDay(day)) return;
-    ui.planCapture = { ...ui.planCapture, day };
-    render();
-  },
-  'plan-capture-time-mode': (el) => {
-    ui.planCapture = { ...ui.planCapture, withTime: el.dataset.v === 'with' };
-    render();
-  },
-  'plan-capture-duration': (el) => {
-    const duration = Number(el.dataset.v);
-    if (![5, 15, 30, 45, 60, 90, 120, 180].includes(duration)) return;
-    ui.planCapture = { ...ui.planCapture, duration };
-    render();
-  },
-  'plan-capture-push': (el) => {
-    const time = String(el.dataset.v || '');
-    if (!/^\d{2}:\d{2}$/.test(time)) return;
-    ui.planCapture = { ...ui.planCapture, withTime: true, time, timeTouched: true };
-    render();
-    requestAnimationFrame(() => document.querySelector('#plan-capture-title')?.focus({ preventScroll: true }));
-  },
-  // Filtro do dia (Com hora / Sem hora / Feitas): tocar de novo mostra tudo.
-  'plan-day-filter': (el) => {
-    const value = el.dataset.v || '';
-    if (!['timed', 'untimed', 'done'].includes(value)) return;
-    ui.planDayFilter = ui.planDayFilter === value ? '' : value;
-    render();
   },
   'quick-action-task': () => {
     ui.quickActionsOpen = false;
     openTaskDialog(today());
   },
-  'quick-action-list': () => {
-    ui.quickActionsOpen = false;
-    ui.planView = 'listas';
-    ui.listsTab = 'minhas';
-    ui.creatingTaskList = true;
-    if (ui.route === 'planejar') render();
-    else nav('planejar');
-    requestAnimationFrame(() => document.querySelector('#planning-new-list')?.focus({ preventScroll: true }));
-  },
-  'quick-action-bulk': () => {
-    openFinanceQuickAction(() => ACTIONS['tx-bulk']());
-  },
-  'focus-quick-task': () => openTaskDialog(today()),
   'task-bulk': () => dlgOpen('taskbulk', { step: 'edit', text: '', rows: [] }),
   'taskbulk-back': () => {
     if (ui.dlg?.type === 'taskbulk') {
@@ -164,7 +120,6 @@ export const PLANNING_ACTIONS = {
     }
   },
   'taskbulk-apply': () => applyBulkTasks(),
-  'focus-task-title': () => openTaskDialog(),
   'task-new': (el) => openTaskDialog(isDay(el.dataset.due) ? el.dataset.due : ''),
   toggle: (el) => {
     const task = findTask(el.dataset.id);
@@ -192,15 +147,12 @@ export const PLANNING_ACTIONS = {
     task.doneAt = task.done ? new Date().toISOString() : undefined;
     let nextTask = null;
     if (task.done && task.repeat && task.repeat !== 'none' && task.dueDate) {
-      let nextDate = nextDueOf(task, today()),
-        attempts = 0;
-      while (nextDate < today() && attempts++ < 800) nextDate = nextDueOf({ ...task, dueDate: nextDate }, today());
       nextTask = {
         ...task,
         id: newId(),
         done: false,
         doneAt: undefined,
-        dueDate: nextDate,
+        ...nextRepeat(task, today()),
         createdAt: Date.now(),
         subtasks: (task.subtasks || []).map((subtask) => ({ ...subtask, done: false })),
       };
@@ -319,11 +271,6 @@ export const PLANNING_ACTIONS = {
       if (staleAccounts.length) void loadGoogleCalendarEvents(staleAccounts);
     }
   },
-  // Lupa do topo: abre a busca global do Aurora.
-  'plan-search-toggle': (el) => {
-    el?.closest('details')?.removeAttribute('open');
-    dlgOpen('search', { query: '' });
-  },
   'annual-seg': (el) => {
     ui.annualSeg = el.dataset.v === 'exemplos' ? 'exemplos' : 'metas';
     render();
@@ -428,9 +375,7 @@ export const PLANNING_ACTIONS = {
     }
   },
   'annual-goal-finance': () => {
-    ui.finTab = 'metas';
-    ui.finPlanTab = 'objetivos';
-    nav('financas');
+    nav('financas?tela=objetivos');
   },
   'annual-goal-delete': (el) => {
     const plan = S.settings.prefs.annualPlans?.[ui.annualYear];
@@ -466,20 +411,6 @@ export const PLANNING_ACTIONS = {
   },
   'google-calendar-toggle': (el) => toggleGoogleCalendar(el.dataset.accountId, el.dataset.calendarId),
   'google-calendar-disconnect': (el) => disconnectGoogleCalendar(el.dataset.accountId),
-  'weekly-open-overdue': () => {
-    ui.planView = 'hoje';
-    ui.filters.f = 'atrasadas';
-    nav('planejar');
-  },
-  'home-weekly-review': () => {
-    ui.planView = 'historico';
-    nav('planejar');
-  },
-  'weekly-open-review': () => {
-    ui.planView = 'historico';
-    if (ui.route === 'planejar') render();
-    else nav('planejar');
-  },
   'weekly-reflection-save': (el) => {
     const choice = ['Menos tarefas', 'Mais pausas', 'Manter assim'].find((value) => value === el.dataset.v);
     if (!choice) return;
@@ -603,11 +534,6 @@ export const PLANNING_ACTIONS = {
       saveSlicesWithRollback(['tasks'], current, true, 'a restauração da tarefa');
     });
   },
-  'weekly-open-finances': () => {
-    ui.finTab = 'resumo';
-    nav('financas');
-  },
-  'weekly-open-habits': () => nav('habitos'),
   'tcal-month': (el) => {
     ui.taskCal = shiftMonth(ui.taskCal, Number(el.dataset.n));
     ui.googleCalendar.accounts.forEach((account) => {
@@ -617,16 +543,6 @@ export const PLANNING_ACTIONS = {
     ui.googleCalendar.requestId += 1;
     render();
     if (googleCalendar.isConnected()) void loadGoogleCalendarEvents();
-  },
-  // "Ver no calendário" do dia escolhido: abre o Mês já no mês e no dia.
-  'plan-day-calendar': (el) => {
-    const day = el.dataset.v || '';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
-    ui.taskDay = day;
-    ui.planView = 'mes';
-    ensureGoogleCalendarMonth(day.slice(0, 7));
-    render();
-    requestAnimationFrame(() => document.getElementById('plan-tab-mes')?.focus({ preventScroll: true }));
   },
   'tcal-day': (el) => {
     ui.taskDay = el.dataset.d;
@@ -678,23 +594,6 @@ export const PLANNING_ACTIONS = {
       `A tarefa "${task.title}" irá para a lixeira por 30 dias.`,
       'Excluir tarefa',
     );
-  },
-  'task-filters-clear': () => {
-    ui.filters.f = 'todas';
-    ui.filters.q = '';
-    const search = $('#q');
-    if (search) search.value = '';
-    render();
-  },
-  'filter-inbox': (_, event) => {
-    event.preventDefault();
-    ui.filters.f = 'caixa';
-    nav('planejar');
-  },
-  'filter-overdue': (_, event) => {
-    event.preventDefault();
-    ui.filters.f = 'atrasadas';
-    nav('planejar');
   },
 };
 

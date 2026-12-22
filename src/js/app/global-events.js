@@ -7,14 +7,7 @@ import { ACTIONS, focusQuickActionsTrigger } from './actions.js';
 import { dialogDraftSnapshot, dialogTracksDirty, dlgClose, dlgOpen, setPath } from './dialogs.js';
 import { CHANGES, FORMS, SETTINGS_INPUT_CHANGES } from './forms.js';
 import { loadAccountData, Persist } from './persistence.js';
-import {
-  describeDialogOpener,
-  isScrollStrip,
-  markScrollEdges,
-  render,
-  syncCaptureFabToNav,
-  updateScrollEdge,
-} from './render.js';
+import { describeDialogOpener, isScrollStrip, markScrollEdges, render, updateScrollEdge } from './render.js';
 import { applyProfileAvatarFile } from './settings.js';
 import { syncState, ui } from './state.js';
 import { registerDragEvents } from './global-events-drag.js';
@@ -47,7 +40,6 @@ export function registerGlobalEvents() {
     'resize',
     () => {
       markScrollEdges(document);
-      syncCaptureFabToNav();
     },
     { passive: true },
   );
@@ -97,7 +89,6 @@ export function registerGlobalEvents() {
     const el = e.target.closest('[data-action]');
     if (!el || el.disabled) return;
     if (!el.closest('.habit-menu') && e.target.closest('.habit-menu')) return;
-    if (ui.legacyImport.busy) return;
     const focusBeforeAction = !ui.dlg ? describeDialogOpener(el, { viaPointer: e.detail > 0 }) : null;
     if (focusBeforeAction) ui.lastFocus = focusBeforeAction;
     const taskToPop =
@@ -176,10 +167,6 @@ export function registerGlobalEvents() {
     document.querySelectorAll('.task-menu[open]').forEach((openMenu) => {
       if (openMenu !== clickedTaskMenu || clickedTaskItem) openMenu.open = false;
     });
-    if (ui.settingsMenuOpen && (!(e.target instanceof Element) || !e.target.closest('.settings-nav-shell'))) {
-      ui.settingsMenuOpen = false;
-      render();
-    }
   });
   document.addEventListener('submit', (e) => {
     const f = e.target.closest('[data-form]');
@@ -198,12 +185,6 @@ export function registerGlobalEvents() {
   document.addEventListener('change', (e) => {
     const el = e.target,
       key = el.dataset && el.dataset.change;
-    // Seletor ao lado do título (view-picker.js): chama a mesma ação das abas que ele substitui.
-    if (el instanceof HTMLSelectElement && el.dataset.pick) {
-      const value = el.value;
-      ACTIONS[el.dataset.pick]?.({ dataset: { v: value, t: value, tab: value }, getAttribute: () => null });
-      return;
-    }
     if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches('[data-list-item-field]')) {
       saveListItemField(el);
       return;
@@ -350,13 +331,6 @@ export function registerGlobalEvents() {
       return;
     }
     if (e.key === 'Escape') {
-      if (ui.settingsMenuOpen) {
-        e.preventDefault();
-        ui.settingsMenuOpen = false;
-        render();
-        requestAnimationFrame(() => document.querySelector('.settings-mobile-trigger')?.focus());
-        return;
-      }
       const openMenu = document.querySelector(
         '.look-menu-control[open], .profile-menu-control[open], .header-account-control[open], .habit-menu[open], .task-menu[open]',
       );

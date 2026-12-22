@@ -1,3 +1,4 @@
+import { finishWeekPrep } from './week-prep.js';
 import { today } from '../utils/dates.js';
 import { ACCOUNT_DELETE_WORD, accountDeletionReason, isAccountDeleteWord } from '../constants/account-deletion.js';
 import { newId } from '../utils/ids.js';
@@ -44,7 +45,6 @@ async function deleteAccountFromSettings(form) {
     if (ui.dlg?.type === 'account-delete') ui.dlg.d.pending = false;
   };
   if (!accountSession) return showError('Entre na conta que deseja apagar.');
-  if (ui.legacyImport.busy) return showError('Aguarde a importação terminar antes de apagar a conta.');
   if (!isAccountDeleteWord(new FormData(form).get('deleteConfirmation'))) {
     return showError(`Digite ${ACCOUNT_DELETE_WORD} para confirmar.`);
   }
@@ -130,6 +130,14 @@ export const FORMS = {
   'dlg-taskbulk': () => reviewBulkTasks(),
   'dlg-habitbulk': () => reviewBulkHabits(),
   'dlg-txbulk': () => reviewBulkEntry(),
+  'week-prep-finish': (form, data) => {
+    const other = String(data.get('other') || '')
+      .trim()
+      .slice(0, 200);
+    const focus = String(data.get('focus') || '');
+    if (focus === 'outra' && !other) return fieldError('Escreva o que mais importa.', '.week-prep-other');
+    finishWeekPrep(focus, other);
+  },
   'weekly-reflection-custom': (form, data) => {
     const text = String(data.get('text') || '')
       .trim()
@@ -266,10 +274,11 @@ const flushDirty = () => {
 };
 
 export function registerForms() {
-  registerHomeQuickWater((amount) =>
+  registerHomeQuickWater((amount, options) =>
     recordWaterEntry(
       amount,
       S.habits.find((habit) => isWaterHabit(habit) && habit.status === 'active'),
+      options,
     ),
   );
   document.addEventListener('click', () => setTimeout(flushDirty, 0));

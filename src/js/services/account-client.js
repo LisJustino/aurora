@@ -45,11 +45,6 @@ export async function requestAccountDeletionWithDetails(client, { reason = '' } 
   };
 }
 
-export async function requestAccountDeletion(client) {
-  const { deleted } = await requestAccountDeletionWithDetails(client);
-  return deleted;
-}
-
 export async function exportAccountSnapshotJson(client, { includeCycle = false } = {}) {
   if (typeof client?.rpc !== 'function') {
     throw new Error('A exportação dos dados não está disponível neste ambiente.');

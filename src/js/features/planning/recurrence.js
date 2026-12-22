@@ -42,14 +42,17 @@ const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sext
 const B = '(?<![\\p{L}\\p{N}])';
 const E = '(?![\\p{L}\\p{N}])';
 const TIME = '(?:\\s+(?:às?\\s+)?(\\d{1,2})(?:h(\\d{1,2})?|:(\\d{2}))(?![\\p{L}\\p{N}]))?';
+const DAY = '(?:segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)s?(?:-feiras?)?';
+const DAYS_PLURAL = '(?:segundas|terças|tercas|quartas|quintas|sextas|sábados|sabados|domingos)(?:-feiras)?';
+// "toda terça e quinta", "toda segunda, quarta e sexta"
+const MORE = `(?:(?:\\s*,\\s*(?:e\\s+)?|\\s+e\\s+)(?:(?:toda|todo|às|as|aos)\\s+)?${DAY}${E})`;
 const RULES = [
   ['month-day', `${B}todo\\s+dia\\s+(\\d{1,2})${E}`],
   ['day', `${B}(?:todos\\s+os\\s+dias|todo\\s+dia)${E}`],
   ['weekday', `${B}(?:dias\\s+[úu]teis|de\\s+segunda\\s+a\\s+sexta)${E}`],
-  [
-    'week-on',
-    `${B}(?:toda|todo|todas\\s+as|todos\\s+os)\\s+(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)s?(?:-feiras?)?${E}`,
-  ],
+  ['week-on', `${B}(?:toda|todo|todas\\s+as|todos\\s+os)\\s+(${DAY}${E}${MORE}*)`],
+  ['week-on', `${B}(?:(?:às|aos)\\s+(${DAYS_PLURAL}${E}${MORE}*))`],
+  ['week-on', `${B}(${DAYS_PLURAL}${E}${MORE}+)`],
   ['week', `${B}toda\\s+semana${E}`],
   ['month', `${B}todo\\s+m[êe]s${E}`],
   ['year', `${B}todo\\s+ano${E}`],
@@ -79,7 +82,7 @@ function nextWeekday(today, weekday) {
 
 /**
  * Repetir escrevendo: "todo dia 5", "toda segunda", "dias úteis", "todo dia 8h"...
- * Devolve o título sem a expressão, a repetição, o primeiro dia e a hora; ou null quando não há repetição.
+ * Devolve o título sem a expressão, a repetição, o primeiro dia e a hora (e a regra, com vários dias); ou null quando não há repetição.
  */
 export function parseQuickRepeat(input, today) {
   const text = String(input);
@@ -92,15 +95,19 @@ export function parseQuickRepeat(input, today) {
     if (hour !== null && (hour > 23 || minute > 59)) return null;
     let repeat = kind;
     let date = today;
+    let repeatRule = null;
     if (kind === 'month-day') {
       const n = Number(match[1]);
       if (n < 1 || n > 31) return null;
       repeat = 'month';
       date = nextMonthDay(today, n);
     } else if (kind === 'week-on') {
-      const word = match[1].toLocaleLowerCase('pt-BR');
+      const said = match[1].toLocaleLowerCase('pt-BR');
+      const days = [...new Set(WEEKDAY_WORDS.filter(([name]) => said.includes(name)).map(([, day]) => day))];
       repeat = 'week';
-      date = nextWeekday(today, WEEKDAY_WORDS.find(([name]) => name === word)[1]);
+      date = days.map((day) => nextWeekday(today, day)).sort()[0];
+      // Mais de um dia: vira a repetição personalizada que o formulário da tarefa já usa.
+      if (days.length > 1) repeatRule = normalizeRepeatRule({ kind: 'weeks', every: 1, days });
     } else if (kind === 'weekday') {
       const day = pk(today).getDay();
       date = day === 6 ? nextWeekday(today, 1) : day === 0 ? nextWeekday(today, 1) : today;
@@ -110,6 +117,7 @@ export function parseQuickRepeat(input, today) {
       repeat,
       date,
       time: hour === null ? '' : `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+      ...(repeatRule ? { repeatRule } : {}),
     };
   }
   return null;
@@ -133,6 +141,7 @@ export function repeatLabel(repeat, dueDate = '') {
 //   { kind: 'days', every: 3 }                   a cada 3 dias
 //   { kind: 'weeks', every: 2, days: [1, 3] }    a cada 2 semanas, na segunda e na quarta
 //   { kind: 'months', every: 2 }                 a cada 2 meses, no mesmo dia
+//   { kind: 'months', every: 1, day: 31 }        todo dia 31 (ou o último dia, nos meses curtos)
 //   { kind: 'after', days: 3 }                   3 dias depois de concluída
 export const REPEAT_UNITS = {
   days: 'dias',
@@ -156,7 +165,8 @@ export function normalizeRepeatRule(rule) {
     ].sort((a, b) => a - b);
     return { kind, every: amount, ...(days.length ? { days } : {}) };
   }
-  return { kind, every: amount };
+  const day = kind === 'months' && Number.isInteger(rule.day) && rule.day >= 29 && rule.day <= 31 ? rule.day : 0;
+  return { kind, every: amount, ...(day ? { day } : {}) };
 }
 
 // Base que vai para a coluna repeat_rule (que só aceita os valores antigos).
@@ -171,7 +181,7 @@ export function simplifyRepeatRule(rule) {
   const normalized = normalizeRepeatRule(rule);
   if (!normalized) return null;
   if (normalized.kind === 'days' && normalized.every === 1) return null;
-  if (normalized.kind === 'months' && normalized.every === 1) return null;
+  if (normalized.kind === 'months' && normalized.every === 1 && !normalized.day) return null;
   if (normalized.kind === 'weeks' && normalized.every === 1 && (normalized.days || []).length <= 1) return null;
   return normalized;
 }
@@ -190,7 +200,7 @@ export function nextDueByRule(dueDate, rule, doneDay = dueDate) {
   if (normalized.kind === 'days') return addDaysKey(dueDate, normalized.every);
   if (normalized.kind === 'months') {
     const date = pk(dueDate);
-    const day = date.getDate();
+    const day = normalized.day || date.getDate();
     date.setDate(1);
     date.setMonth(date.getMonth() + normalized.every);
     date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
@@ -215,13 +225,31 @@ export function nextDueOf(task, doneDay) {
   return nextDue(task.dueDate, task.repeat);
 }
 
+// Prazo e regra da próxima tarefa, nunca no passado. Dias 29 a 31 ficam na regra: sem isso, "todo dia 31"
+// viraria dia 28 em fevereiro e não voltaria mais.
+export function nextRepeat(task, todayKey) {
+  const day = Number(task.dueDate.slice(8, 10));
+  const rule = normalizeRepeatRule(task.repeatRule);
+  const monthly = rule ? rule.kind === 'months' : task.repeat === 'month';
+  const repeatRule =
+    monthly && (rule?.day || day) >= 29 ? { every: 1, ...rule, kind: 'months', day: rule?.day || day } : rule;
+  let dueDate = task.dueDate;
+  let attempts = 0;
+  do dueDate = nextDueOf({ ...task, repeatRule, dueDate }, todayKey);
+  while (dueDate < todayKey && attempts++ < 800);
+  return { dueDate, ...(repeatRule ? { repeatRule } : {}) };
+}
+
 export function repeatRuleLabel(rule) {
   const normalized = normalizeRepeatRule(rule);
   if (!normalized) return '';
   if (normalized.kind === 'after')
     return `${normalized.days} ${normalized.days === 1 ? 'dia' : 'dias'} depois de feita`;
   if (normalized.kind === 'days') return `A cada ${normalized.every} dias`;
-  if (normalized.kind === 'months') return `A cada ${normalized.every} meses`;
+  if (normalized.kind === 'months')
+    return normalized.every === 1
+      ? `Todo mês${normalized.day ? `, dia ${normalized.day}` : ''}`
+      : `A cada ${normalized.every} meses`;
   const days = (normalized.days || []).map((day) => SHORT_WEEKDAYS[day]);
   const which = days.length
     ? `, ${days.length > 1 ? `${days.slice(0, -1).join(', ')} e ${days.at(-1)}` : days[0]}`

@@ -1,3 +1,6 @@
+import { areaLinks } from '../../utils/area-tabs.js';
+import { areaPage, areaPagePath } from '../area-pages.js';
+import { routePathFor } from '../../core/router.js';
 import { DIAS, fullDayLabel, longDate, pk, shortDate, today } from '../../utils/dates.js';
 import { waterGoalForHabit, waterMlForDay } from './water-goal.js';
 import { dayArc } from '../../utils/day-arc.js';
@@ -37,6 +40,11 @@ import {
   HABIT_MOMENT_KEYS,
 } from './model.js';
 
+const habitPageLink = (id, note) => ({
+  text: areaPage('habitos', id).title,
+  note,
+  href: routePathFor(areaPagePath('habitos', id)),
+});
 export function renderHabitsView(dependencies) {
   const {
     S,
@@ -438,7 +446,7 @@ export function renderHabitsView(dependencies) {
         )}</ul></details>`.s
       : '',
   };
-  // Abas antigas (antes da Semana no céu) continuam abrindo a aba certa.
+  // Nomes antigos de aba continuam abrindo a aba certa.
   const legacyTab = { historico: 'constancia', gerenciar: 'hoje' }[ui.habitTab];
   const tab = HABIT_TABS.some(([key]) => key === (legacyTab || ui.habitTab)) ? legacyTab || ui.habitTab : 'hoje';
   const hasAny = S.habits.length > 0;
@@ -475,7 +483,7 @@ export function renderHabitsView(dependencies) {
             }`
           : ''
       }</div></details>`.s;
-  // Sol do dia (protótipo): progresso de hoje incluindo a água quando programada.
+  // Sol do dia: progresso de hoje incluindo a água quando programada.
   const waterGoal = waterHabit ? waterGoalForHabit(waterHabit, S.settings.prefs.waterGoalMl) : 0;
   const waterScheduled =
     Boolean(waterHabit) &&
@@ -495,21 +503,15 @@ export function renderHabitsView(dependencies) {
     <span class="sr" role="status">${heroDone} de ${heroTotal} hábitos concluídos hoje.</span>
     ${raw(streakInsight)}
   </section>`;
-  // Linha da água dentro da lista de hoje (protótipo): copos rápidos, outro tanto e o círculo da meta.
+  // Linha da água dentro da lista de hoje: copos rápidos, outro tanto e o círculo da meta.
   const waterRow = waterHabit
     ? h`<div class="row habit-water-row" data-habit-id="${waterHabit.id}">
     <button type="button" class="habit-line-icon dot sm" style="--bg:var(--hab)" data-action="habit-detail-open"
       data-id="${waterHabit.id}" aria-label="Abrir a ficha de ${waterHabit.name}">${icon('droplet', 14)}</button>
     <div class="habit-main row-body"><span class="habit-title row-title">${waterHabit.name}</span><span
-      class="habit-sub row-sub" id="water-val">${waterAmountLabel(waterTodayMl)} de ${waterAmountLabel(waterGoal)}, ${
+      class="habit-sub row-sub" id="water-val">${waterAmountLabel(waterTodayMl)} de ${waterAmountLabel(waterGoal)} · ${
         waterTodayMl >= waterGoal ? 'Meta atingida' : lastCupLabel()
       }</span></div>
-    <button type="button" class="pill-btn habit-water-pill" data-action="water-quick" data-id="${waterHabit.id}" data-ml="250"
-      aria-label="Registrar 250 mL de água">+250ml</button>
-    <button type="button" class="pill-btn habit-water-pill" data-action="water-quick" data-id="${waterHabit.id}" data-ml="500"
-      aria-label="Registrar 500 mL de água">+500ml</button>
-    <button type="button" class="pill-btn habit-water-pill" data-action="water-other"
-      aria-expanded="${String(Boolean(ui.waterOther))}" aria-label="Registrar outra quantidade de água">Outro</button>
     ${
       (waterHabit.status || 'active') === 'active'
         ? habitRowMenu(waterHabit, {
@@ -530,25 +532,33 @@ export function renderHabitsView(dependencies) {
             placeholder="Quantos mL?" required data-keep><button type="submit" class="pill-btn primary">Adicionar</button></form>`
         : ''
     }
-    ${
-      S.water.some((entry) => typeof entry?.at === 'string' && entry.at.startsWith(currentDay))
-        ? h`<button type="button" class="habit-water-undo" data-action="water-undo" data-id="${waterHabit.id}" aria-label="Desfazer o último copo"
+    <div class="habit-water-cups"><button type="button" class="pill-btn habit-water-pill" data-action="water-quick" data-id="${waterHabit.id}" data-ml="250"
+      aria-label="Registrar 250 mL de água">+250ml</button>
+    <button type="button" class="pill-btn habit-water-pill" data-action="water-quick" data-id="${waterHabit.id}" data-ml="500"
+      aria-label="Registrar 500 mL de água">+500ml</button>
+    <button type="button" class="pill-btn habit-water-pill" data-action="water-other"
+      aria-expanded="${String(Boolean(ui.waterOther))}" aria-label="Registrar outra quantidade de água">Outro</button>${
+        S.water.some((entry) => typeof entry?.at === 'string' && entry.at.startsWith(currentDay))
+          ? h`<button type="button" class="habit-water-undo" data-action="water-undo" data-id="${waterHabit.id}" aria-label="Desfazer o último copo"
             title="Desfazer o último copo">${icon('undo', 16)}</button>`
-        : ''
-    }
+          : ''
+      }</div>
   </div>`.s
     : '';
-  // "Hoje" (protótipo): sol à esquerda, lista de hoje à direita com a água na primeira linha.
+  // "Hoje": progresso, lista de hoje com a água na primeira linha e atalhos.
   const todaySection = h`<div class="habit-hoje-grid">
-    <div class="habit-col-main">${sunCard}</div>
-    <div class="habit-col-side">
+    <div>${sunCard}</div>
+    <div class="habit-col-day">
       ${raw(parts['day-complete'])}
       <section class="card habit-today" aria-labelledby="habit-today-title"><div class="screen-sec"><h2 id="habit-today-title">Hoje</h2>${raw(hojeSecActions)}</div>${raw(waterRow)}${raw(parts['todays-habits'])}</section>
-      <button type="button" class="btn ghost sm habit-ideas-link" data-action="habit-tab" data-t="explorar">${icon(
-        'sparkles',
-        16,
-      )}Ver sugestões de hábitos</button>
     </div>
+    <div class="habit-col-links">${areaLinks('Mais em Hábitos', [
+      habitPageLink('semana', 'Todos os hábitos, dia a dia'),
+      habitPageLink('constancia', 'O calendário de cada hábito'),
+      habitPageLink('conquistas', 'Sequências e marcos'),
+      habitPageLink('pausados', 'Em pausa e arquivados'),
+      habitPageLink('sugestoes', 'Ideias para começar'),
+    ])}</div>
   </div>`.s;
   // Pausados: pausar/retomar em massa, a lista de pausados e os arquivados no fim.
   const pausedSection = h`<div class="habit-paused-view">

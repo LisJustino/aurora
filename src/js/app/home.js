@@ -22,6 +22,8 @@ import { hoursRows, needsYouItems } from '../features/home/home-plus.js';
 import { habitInsights } from '../features/habits/insights.js';
 import { pillPackDay } from '../features/cycle/goal.js';
 import { dayModel } from './my-day.js';
+import { weekFocusTask } from '../features/planning/week-prep.js';
+import { weekInvite } from './week-prep.js';
 import { diaryEntryFor, diaryPromptFor } from '../features/home/diary.js';
 import { habitStartedOnOrBefore } from '../features/habits/dates.js';
 import { brl } from '../utils/currency.js';
@@ -208,6 +210,7 @@ export function viewInicio() {
     const key = calendarEventTaskKey(event);
     return {
       ...event,
+      key,
       done: Boolean(key && S.tasks.find((task) => task.groupId === key)?.done),
     };
   });
@@ -224,7 +227,7 @@ export function viewInicio() {
   const optionalAreas = areaTiles();
   const homePrefs = settingsView().prefs;
   const homeLayout = homePrefs.homeLayout;
-  const sundayReview = pk(todayKey).getDay() === 0;
+  const weekFocus = weekFocusTask(S.settings.prefs.weekPlan, plannedTasks());
   const showHomeBlock = (id) => homeLayout.visible.includes(id);
   const homeBlockOrder = homeLayout.order;
   const emptyWorkspace =
@@ -298,7 +301,14 @@ export function viewInicio() {
   if (ui.homeNotices.day !== todayKey) ui.homeNotices = { day: todayKey, dismissed: [], index: 0 };
   const month = finMonthOf(todayKey);
   const budget = showFinanceSummary
-    ? monthBudgetProgress(S.finance.tx, S.finance.budgets, month, undefined, finStartDay())
+    ? monthBudgetProgress(
+        S.finance.tx,
+        S.finance.budgets,
+        month,
+        undefined,
+        finStartDay(),
+        S.settings.prefs.financeBudgetSettings,
+      )
     : null;
   const usualCompletions = usualDailyCompletions(S.tasks, todayKey);
   const openTodayCount = overdue.length + dueToday.length;
@@ -350,7 +360,14 @@ export function viewInicio() {
 
   // Sóis pequenos das áreas ligadas; tocar abre a área.
   const budgetRoom = showFinanceSummary
-    ? dailyBudgetRoom(S.finance.budgets, S.finance.tx, month, todayKey, finStartDay())
+    ? dailyBudgetRoom(
+        S.finance.budgets,
+        S.finance.tx,
+        month,
+        todayKey,
+        finStartDay(),
+        S.settings.prefs.financeBudgetSettings,
+      )
     : null;
   // Fase do ciclo para a linha do Ciclo: a mesma fonte da tela do Ciclo (cyclePhaseDetails),
   // em minúsculo; sem fase estimada, a linha usa "dia do ciclo".
@@ -427,7 +444,7 @@ export function viewInicio() {
     hours = hoursRows(model.blocks);
   }
 
-  // Registro de um toque (parte C): humor, sintoma e gasto. Sem água aqui: a água
+  // Registro de um toque: humor, sintoma e gasto. Sem água aqui: a água
   // continua no hábito de água, com +250 mL.
   const quickLog = showHomeBlock('log')
     ? {
@@ -481,7 +498,8 @@ export function viewInicio() {
       pendingCalendarEvents,
       calendarLoading,
       tt,
-      sundayReview,
+      weekInvite: emptyWorkspace ? '' : weekInvite(),
+      weekFocus,
       optionalAreas,
       overdue,
       dueToday,

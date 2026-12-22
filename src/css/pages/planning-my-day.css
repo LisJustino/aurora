@@ -1,7 +1,4 @@
-/* Planejar · rotinas, revisão do mês e do ano e extras do formulário da tarefa.
-   As 3 do dia e o dia em blocos saíram na Parte 2 (o Hoje novo tem foco único,
-   captura e listas). */
-.routine-steps,
+/* Planejar: revisão do mês e do ano e extras do formulário da tarefa. */
 .period-rows,
 .period-bars {
   list-style: none;
@@ -10,56 +7,11 @@
   display: grid;
   gap: var(--space-2);
 }
-.routine-step {
-  width: 100%;
-  min-height: var(--target-size);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  text-align: left;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
 
 .routine {
   border-top: 1px solid var(--line);
   padding-top: var(--space-3);
   margin-top: var(--space-3);
-}
-.routine-step {
-  border-color: transparent;
-  background: transparent;
-  padding: var(--space-2) var(--space-1);
-}
-.routine-step[aria-checked="true"] span:last-child {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-.routine-form textarea {
-  min-height: 140px;
-  resize: vertical;
-}
-.routine-days {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-.routine-days legend {
-  font-weight: 600;
-  margin-bottom: var(--space-2);
-}
-.weekday-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.weekday-picker .chip {
-  min-width: 44px;
-  min-height: var(--target-size);
-  justify-content: center;
 }
 
 .review-kinds {
@@ -197,7 +149,7 @@
   min-height: var(--target-size);
 }
 
-/* ---------- Protótipo unificado: Planejar claro ----------
+/* Planejar claro
    Sem céu escuro: papel quente, duas fileiras de abas (Hoje/Plano anual/Listas;
    Foco/Mês/Um dia/Rotinas), semana em mini-sóis e listas limpas em cartões. */
 .main[data-route="planejar"] {
@@ -207,21 +159,6 @@
 :root[data-day-sky] .main[data-route="planejar"] {
   background: var(--bg);
   background-image: none;
-}
-.plan-head {
-  padding: var(--space-2) 0 20px;
-}
-.plan-kicker {
-  margin-bottom: var(--space-1);
-  color: var(--muted);
-  font-size: var(--text-meta);
-  font-weight: 500;
-}
-.main[data-route="planejar"] .plan-head .plan-title {
-  margin: 0;
-  color: var(--ink);
-  font: 650 30px/1.05 var(--font-editorial);
-  letter-spacing: -0.02em;
 }
 .plan-segs {
   display: grid;
@@ -388,44 +325,12 @@
   list-style: none;
 }
 /* Cartões de apoio do Foco: detalhe, timer e captura */
-.plan-capture {
-  padding: 20px;
-  margin-top: var(--space-4);
-}
-.plan-card-title {
-  font: 650 17px var(--font-sans);
-  letter-spacing: -0.01em;
-  margin-bottom: var(--space-2);
-}
-.plan-capture h2 {
-  font: 650 17px var(--font-sans);
-  letter-spacing: -0.01em;
-  margin-bottom: var(--space-3);
-}
 .plan-capture-title {
   border-radius: var(--r-md);
   border: 1.5px solid var(--line);
   background: var(--bg);
 }
-.plan-capture-day.is-selected,
-.plan-capture-duration.is-selected {
-  background: var(--cacau);
-  color: var(--on-btn);
-  border-color: transparent;
-}
-.plan-capture-day,
-.plan-capture-duration {
-  border-radius: var(--r-pill);
-  background: var(--surface-soft);
-  font-weight: 600;
-}
-.plan-day-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 var(--space-1);
-}
-/* Mês: calendário em cartão, como no protótipo */
+/* Mês: calendário em cartão */
 .tcal-layout {
   display: grid;
   gap: var(--space-4);
@@ -525,7 +430,7 @@
   font: 650 17px var(--font-sans);
   letter-spacing: -0.01em;
 }
-/* Plano anual e Listas: cabeçalhos de seção do protótipo */
+/* Plano anual e Listas: cabeçalhos de seção */
 .annual-sub {
   margin: 0 var(--space-half) var(--space-3);
   color: var(--muted);
@@ -557,10 +462,6 @@
   --plan-muted: var(--muted) !important;
   --plan-glass: var(--surface-soft) !important;
   --plan-glass-border: var(--line) !important;
-}
-.plan-head {
-  align-items: flex-start;
-  text-align: left;
 }
 .plan-segs .seg {
   border-radius: var(--r-pill);
@@ -598,9 +499,5 @@
 }
 .mnav b {
   white-space: nowrap;
-}
-.main[data-route="planejar"] .plan-head {
-  text-align: left !important;
-  align-items: flex-start !important;
 }
 

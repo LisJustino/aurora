@@ -69,8 +69,7 @@ p {
 
 
 /* Unify the editorial hierarchy for section titles. */
-.main[data-route] h2,
-.main[data-route] .section-title {
+.main[data-route] h2 {
   font-family: var(--font);
   font-size: var(--text-section);
   font-weight: var(--weight-semibold);

@@ -1,12 +1,12 @@
-// Arco do progresso do dia (cartão-herói do Início e do Planejar): o Meio-Sol do
-// protótipo — trilho claro, progresso na cor da área e bolinha vazada na ponta.
+// Arco do progresso do dia (cartão-herói do Início e do Planejar): trilho claro,
+// progresso na cor da área e bolinha vazada na ponta.
 // Funções puras: devolvem HTML, sem tocar no DOM. Não confundir com o meio sol de
 // progresso (half-sun.js), usado nos sóis das áreas e nos primeiros passos.
 
 import { h, raw } from './dom.js';
 import { halfSunProgress } from './half-sun.js';
 
-// Geometria do arco, como no protótipo: viewBox 0 0 340 200, arco de 146 de raio
+// Geometria do arco: viewBox 0 0 340 200, arco de 146 de raio
 // centrado em (170, 186), do ponto (24, 186) ao ponto (316, 186).
 const DAY_ARC = Object.freeze({
   width: 340,
@@ -23,12 +23,15 @@ const ARC_PATH = `M${DAY_ARC.startX} ${DAY_ARC.cy} A${DAY_ARC.r} ${DAY_ARC.r} 0 
 const round = (number) => Math.round(number * 100) / 100;
 const clamp01 = (value) => Math.min(1, Math.max(0, Number(value) || 0));
 
-// Dia completo: raios em volta do sol, no fim do arco (o leque da logo).
+// Raios do sol na ponta do arco: o leque abre para fora da curva, sem passar por cima dela.
 function sunRays(x, y) {
-  const rays = [-150, -120, -90, -60, -30]
+  // Perto do horizonte o leque para de deitar, para o sol não brilhar para baixo.
+  const lowest = (24 * Math.PI) / 180;
+  const outward = -Math.min(Math.PI - lowest, Math.max(lowest, Math.atan2(DAY_ARC.cy - y, x - DAY_ARC.cx)));
+  const rays = [-48, -24, 0, 24, 48]
     .map((deg) => {
-      const a = (deg * Math.PI) / 180;
-      const from = 20;
+      const a = outward + (deg * Math.PI) / 180;
+      const from = 24;
       const to = 38;
       return `<line x1="${round(x + from * Math.cos(a))}" y1="${round(y + from * Math.sin(a))}" x2="${round(
         x + to * Math.cos(a),

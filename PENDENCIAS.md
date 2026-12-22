@@ -12,13 +12,12 @@ Cada item diz o problema e, depois de **Pronto quando**, como saber que acabou.
 ## 3. Espaço e consistência
 
 - [ ] **Filtro PF/PJ:** ocupa uma faixa inteira com muito respiro. **Pronto quando** dividir a linha com o seletor de mês (computador) ou ficar rente às abas.
-- [ ] **Planejar › Dia:** semana e lista soltas, muito vazio no computador.
 - [ ] **Títulos de página e Ajustes:** tamanhos e larguras diferentes entre áreas.
 
 ## 5. Código visual
 
 - [x] Conferir o contraste do círculo marcado (`.check-circle.is-done`): medido em 19/12/2026, 5,13:1 no claro e 7,39:1 no escuro (texto via `--on-fill`).
-- [ ] Limpar o CSS antigo e remover os `:not(#_)` criados para vencer essas regras.
+- [ ] Limpar o CSS antigo: ainda há regras repetidas e 48 `!important`.
 
 ## 6. Conferir no site e no iPhone
 

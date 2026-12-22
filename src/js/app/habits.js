@@ -1,5 +1,3 @@
-import { viewPicker } from '../utils/view-picker.js';
-import { HABIT_TABS } from '../features/habits/model.js';
 import { voceHead } from './voce.js';
 import { halfSun } from '../utils/half-sun.js';
 import { h, raw } from '../utils/dom.js';
@@ -552,14 +550,7 @@ export function viewHabits() {
     pageHead: voceHead('habitos', {
       habits: true,
       cycle: areaOn('cycle'),
-      picker: S.habits.length
-        ? viewPicker({
-            label: 'Ver em Hábitos',
-            action: 'habit-tab',
-            value: HABIT_TABS.some(([key]) => key === ui.habitTab) ? ui.habitTab : 'hoje',
-            options: HABIT_TABS,
-          })
-        : '',
+      ui: S.habits.length ? ui : null,
     }),
     S,
     ui,

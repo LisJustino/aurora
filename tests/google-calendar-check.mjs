@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import {
   createGoogleCalendarService,
-  formatGoogleCalendarEventSource,
-  googleCalendarEventTaskKey,
   GOOGLE_CALENDAR_SCOPE,
 } from '../src/js/services/google-calendar.js';
 
@@ -90,12 +88,6 @@ assert.deepEqual(events.map((event) => event.day), ['2026-11-02', '2026-11-02', 
 assert.equal(events[0].title, 'Reunião <teste>');
 assert.equal(events[2].allDay, true);
 assert.equal(events[2].time, 'Dia inteiro');
-assert.equal(formatGoogleCalendarEventSource('elisa@wefit.com.br', 'elisa@wefit.com.br'), 'elisa@wefit.com.br');
-assert.equal(formatGoogleCalendarEventSource('Pessoal', 'elisa@wefit.com.br'), 'Pessoal · elisa@wefit.com.br');
-assert.equal(
-  googleCalendarEventTaskKey('elisa@wefit.com.br', { calendarId: 'primary', id: 'meeting-1' }),
-  'google-calendar:elisa@wefit.com.br:primary:meeting-1',
-);
 assert.equal(requests.every(({ options }) => options.method === 'GET'
   && options.credentials === 'omit'
   && options.cache === 'no-store'

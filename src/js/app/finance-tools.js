@@ -319,7 +319,7 @@ export function finSubscriptions() {
 }
 
 const RESERVE_NAME = /reserva/;
-const reserveGoal = () => (S.finance.goals || []).find((goal) => RESERVE_NAME.test(norm(goal.name)));
+export const reserveGoal = () => (S.finance.goals || []).find((goal) => RESERVE_NAME.test(norm(goal.name)));
 const reserveMonths = () => ([3, 6, 12].includes(ui.finReserveMonths) ? ui.finReserveMonths : 6);
 
 function reserveData() {

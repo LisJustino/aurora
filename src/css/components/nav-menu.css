@@ -1,0 +1,251 @@
+/* Menu ☰: painel que entra pela esquerda com todas as áreas. Só no celular; no computador há o menu lateral. */
+:root .app > .topbar > .nav-menu-open {
+  display: none;
+}
+@media (width < 900px) {
+  :root .app > .topbar > .nav-menu-open {
+    display: inline-grid;
+    width: var(--target-size);
+    height: var(--target-size);
+    flex: none;
+    place-items: center;
+    /* o traço do ☰ começa na mesma linha do conteúdo */
+    margin-inline: -5px calc(var(--space-2) * -1);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  :root .app > .topbar > .brand {
+    margin-right: auto;
+  }
+  /* A palavra fica no eixo do ☰ e dos ícones: sem hastes, a caixa do texto a deixava mais baixa. */
+  :root .app > .topbar > .brand .wordmark {
+    transform: translateY(-2.5px);
+  }
+  /* A foto termina na mesma linha do conteúdo. */
+  :root .app > .topbar > .header-actions {
+    margin-right: 6px;
+  }
+  /* O nome da tela entra ao lado do sol, agora depois do ☰. */
+  :root .app > .topbar > .header-actions > .content-head-title {
+    left: calc(var(--gut-l) + 30px + var(--target-size) + 3px);
+    max-width: 38%;
+  }
+  /* "Novidades" e a busca passaram para dentro do menu. */
+  :root .app > .topbar > .header-actions :is(.header-news, .header-search) {
+    display: none;
+  }
+}
+
+#dlg[data-dialog-type="nav-menu"] {
+  align-items: stretch;
+  justify-content: flex-start;
+  place-items: stretch start;
+  padding: 0;
+  border-radius: 0;
+}
+#dlg[data-dialog-type="nav-menu"] > .dlg {
+  width: min(326px, calc(100% - 56px));
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border-width: 0;
+  border-radius: 0;
+  background: var(--bg);
+}
+#dlg[data-dialog-type="nav-menu"] .dlg-handle {
+  display: none;
+}
+.dlg .nav-menu.dlg-body {
+  display: flex;
+  box-sizing: border-box;
+  height: 100%;
+  flex-direction: column;
+  gap: 0;
+  padding: max(var(--space-3), env(safe-area-inset-top, 0px)) var(--space-3)
+    max(var(--space-3), env(safe-area-inset-bottom, 0px))
+    max(var(--space-3), env(safe-area-inset-left, 0px));
+  overflow: hidden;
+}
+/* Só a lista rola: fechar, buscar e Ajustes ficam sempre à vista. */
+.nav-menu > nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.nav-menu > nav::-webkit-scrollbar {
+  display: none;
+}
+.nav-menu-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  justify-content: space-between;
+  padding: 0 0 var(--space-2) var(--space-3);
+}
+.dlg .nav-menu-head h2 {
+  margin: 0;
+  font: 700 var(--text-xl) / 1.2 var(--font-sans);
+}
+.dlg .nav-menu .nav-menu-search {
+  display: flex;
+  min-height: var(--target-size);
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--muted);
+  font: 500 var(--text-md) / 1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.nav-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-menu-foot {
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-1);
+}
+.dlg .nav-menu :is(.nav-menu-area, .nav-menu-page) {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-3);
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dlg .nav-menu .nav-menu-area {
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  font: 650 var(--text-md) / 1.3 var(--font-sans);
+}
+/* O nome e a seta dividem a mesma linha, cada um com o próprio toque. */
+.nav-menu-group {
+  position: relative;
+}
+.dlg .nav-menu .nav-menu-group > .nav-menu-area {
+  position: absolute;
+  inset: 0 56px auto 0;
+  width: auto;
+}
+.nav-menu-toggle {
+  display: grid;
+  width: 52px;
+  height: 48px;
+  margin-left: auto;
+  place-items: center;
+  border-radius: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.nav-menu-toggle::before {
+  position: absolute;
+  top: 14px;
+  right: 54px;
+  height: 20px;
+  border-left: 1px solid var(--line);
+  content: "";
+}
+.nav-menu-toggle::-webkit-details-marker {
+  display: none;
+}
+@media (hover: hover) {
+  .dlg .nav-menu :is(.nav-menu-area, .nav-menu-page, .nav-menu-toggle):hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+}
+.dlg .nav-menu .nav-menu-page {
+  min-height: 44px;
+  padding: 0 var(--space-3) 0 44px;
+  font: 500 var(--text-md) / 1.3 var(--font-sans);
+}
+.dlg .nav-menu [aria-current="page"] {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-weight: 650;
+}
+.nav-menu details > ul {
+  padding-bottom: var(--space-1);
+}
+/* Área aberta: o sol nascendo na cor dela, como no menu do computador. */
+.nav-menu-area.is-here::after {
+  width: 22px;
+  height: 11px;
+  flex: none;
+  background:
+    linear-gradient(var(--nav-area), var(--nav-area)) bottom / 100% 2px no-repeat,
+    radial-gradient(circle at 50% 9px, transparent 5.5px, var(--nav-area) 6px 7.5px, transparent 8px) top / 100% 9px
+      no-repeat;
+  content: "";
+}
+.nav-menu .grow {
+  flex: 1;
+}
+.nav-menu-note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.nav-menu-icon {
+  display: grid;
+  width: 20px;
+  flex: none;
+  place-items: center;
+}
+.nav-menu [data-area] {
+  --nav-area: var(--sun-ui);
+}
+.nav-menu [data-area="planejar"] {
+  --nav-area: var(--area-plan);
+}
+.nav-menu [data-area="financas"] {
+  --nav-area: var(--area-finances);
+}
+.nav-menu [data-area="cuidados"] {
+  --nav-area: var(--area-cycle);
+}
+.nav-menu [data-area] .nav-menu-icon {
+  color: var(--nav-area);
+}
+.nav-menu-chev {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+.nav-menu details[open] .nav-menu-chev {
+  transform: rotate(180deg);
+}
+.nav-menu :is(a, summary, button):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: -2px;
+}
+@media (width < 900px) and (prefers-reduced-motion: no-preference) {
+  #dlg.is-opening:has(.nav-menu) > .dlg {
+    animation: nav-menu-in 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  @keyframes nav-menu-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+}

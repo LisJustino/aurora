@@ -3,20 +3,20 @@
 :root {
   --glass-blur: 22px;
   --glass-saturate: 1.8;
-  --glass-fill: color-mix(in srgb, var(--surface) 58%, transparent);
+  --glass-fill: color-mix(in srgb, var(--surface) 86%, transparent);
   --glass-edge: color-mix(in srgb, var(--ink) 10%, transparent);
   --glass-shine: color-mix(in srgb, #fff 70%, transparent);
   --glass-shadow: 0 10px 30px -12px rgb(var(--shadow-ink) / 32%);
 }
 :root[data-theme="dark"] {
-  --glass-fill: color-mix(in srgb, var(--surface) 62%, transparent);
+  --glass-fill: color-mix(in srgb, var(--surface) 88%, transparent);
   --glass-edge: color-mix(in srgb, #fff 14%, transparent);
   --glass-shine: color-mix(in srgb, #fff 22%, transparent);
   --glass-shadow: 0 10px 30px -10px rgb(0 0 0 / 60%);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --glass-fill: color-mix(in srgb, var(--surface) 62%, transparent);
+    --glass-fill: color-mix(in srgb, var(--surface) 88%, transparent);
     --glass-edge: color-mix(in srgb, #fff 14%, transparent);
     --glass-shine: color-mix(in srgb, #fff 22%, transparent);
     --glass-shadow: 0 10px 30px -10px rgb(0 0 0 / 60%);
@@ -25,47 +25,8 @@
 
 /* Barra de baixo: cápsula solta da borda, com o conteúdo rolando por baixo. */
 @media (width < 900px) {
-  :root .app {
-    --nav-h: 76px;
-    --nav-gap: 10px;
-  }
-  :root .app > .topbar .nav {
-    inset: auto max(12px, env(safe-area-inset-right, 0px))
-      calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px))
-      max(12px, env(safe-area-inset-left, 0px));
-    width: auto;
-    height: 64px;
-    padding: 6px;
-    border: 1px solid var(--glass-edge);
-    border-radius: var(--r-pill);
-    background: var(--glass-fill);
-    box-shadow:
-      inset 0 1px 0 var(--glass-shine),
-      var(--glass-shadow);
-    -webkit-backdrop-filter: saturate(var(--glass-saturate))
-      blur(var(--glass-blur));
-    backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));
-  }
   /* O "+" fica ao lado da cápsula, não por cima das abas; em Ajustes ele some e a barra usa a largura toda. */
-  :root .app:not(:has(> .main[data-route="config"])) > .topbar .nav {
-    right: calc(
-      max(12px, env(safe-area-inset-right, 0px)) + var(--fab-size, 48px) + 8px
-    );
-  }
-  :root .app > .topbar .nav a {
-    min-height: 52px;
-    border-radius: var(--r-pill);
-  }
   /* A aba atual vira uma pílula de vidro mais clara dentro da cápsula. */
-  :root .app > .topbar .nav a[aria-current="page"] {
-    background: color-mix(in srgb, var(--surface) 55%, transparent);
-    box-shadow:
-      inset 0 1px 0 var(--glass-shine),
-      0 0 0 1px var(--glass-edge);
-  }
-  :root .app > .topbar .nav a[aria-current="page"] .tab-label::after {
-    display: none;
-  }
 }
 
 /* Menus que abrem por cima da tela (conta, ações rápidas, tarefa). */
@@ -92,7 +53,6 @@
   :root[data-theme="dark"] {
     --glass-fill: var(--surface);
   }
-  :root .app > .topbar .nav,
   :root :is(.quick-actions-menu, .profile-menu-panel, .header-account-panel, .task-menu-panel) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -102,15 +62,8 @@
   --glass-fill: var(--surface);
   --glass-edge: var(--line);
 }
-:root[data-contrast="high"] .app > .topbar .nav,
-:root[data-contrast="high"]
-  :is(.quick-actions-menu, .profile-menu-panel, .header-account-panel, .task-menu-panel) {
+:root[data-contrast="high"] :is(.quick-actions-menu, .profile-menu-panel, .header-account-panel, .task-menu-panel) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 /* Na troca de tela a barra precisa ficar sólida (ver screens.css). */
-:root.is-route-changing .app > .topbar .nav {
-  background: var(--surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}

@@ -1,10 +1,10 @@
-import { $ } from '../utils/dom.js';
 import { HOME_BLOCK_IDS, HOME_MESSAGE_MAX_LENGTH } from '../features/home/personalization.js';
 import { CUSTOM_PALETTE, hexOk, normalizeTextScale } from '../features/appearance/palettes.js';
 import { MENU_ITEMS, normalizeVisibleMenuItems } from '../features/navigation/menu.js';
 import { ACTIONS } from './actions.js';
 import { saveActiveHomeMode } from './core.js';
 import { updateHabitIdeaFilters } from './habits.js';
+import { REMINDER_CHANGES } from './reminders.js';
 import { render } from './render.js';
 import { importFile } from './samples-backup.js';
 import { setAreaEnabled } from './shell.js';
@@ -13,6 +13,7 @@ import { catNames, settingsView, ui, updateSettingsDraft } from './state.js';
 // Formuláriosimport { num } from './forms.js';
 
 export const CHANGES = {
+  ...REMINDER_CHANGES,
   'diary-text': (el) => ACTIONS['diary-text']?.(el),
   'diary-type': (el) => ACTIONS['diary-type']?.(el),
   'plan-view': (el) => ACTIONS['plan-view']({ dataset: { v: el.value } }),
@@ -37,11 +38,6 @@ export const CHANGES = {
   'habit-idea-context': (el) => {
     ui.habitIdeaTag = el.value || 'all';
     updateHabitIdeaFilters();
-  },
-  'legacy-import-cleanup-confirm': (el) => {
-    ui.legacyImport.cleanupConfirmed = el.checked;
-    const button = $('#legacy-import-clear');
-    if (button) button.disabled = !el.checked || ui.legacyImport.busy;
   },
   sort: (el) => {
     ui.filters.sort = el.value;
@@ -88,14 +84,6 @@ export const CHANGES = {
   'look-text-scale': (el) =>
     updateSettingsDraft((settings) => {
       settings.look.textScale = normalizeTextScale(el.value);
-    }),
-  'look-contrast': (el) =>
-    updateSettingsDraft((settings) => {
-      settings.look.contrast = el.checked;
-    }),
-  'look-motion': (el) =>
-    updateSettingsDraft((settings) => {
-      settings.look.reduceMotion = el.checked;
     }),
   import: (el) => {
     const f = el.files && el.files[0];

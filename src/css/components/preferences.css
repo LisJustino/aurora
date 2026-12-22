@@ -282,7 +282,7 @@
   .data-export-option > .btn { grid-column: 2; justify-self: start; }
 }
 /* Cada cor com o nome embaixo, sem cortar. */
-.appearance-settings .appearance-swatches .swatch > span:not(#_) {
+.appearance-settings .appearance-swatches .swatch > span {
   display: block;
   width: 100%;
   overflow: visible;
@@ -291,7 +291,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.appearance-settings .appearance-swatches .swatch:not(#_) {
+.appearance-settings .appearance-swatches .swatch {
   flex-direction: column;
   display: flex;
   align-items: center;

@@ -1,52 +1,9 @@
 // Rotinas prontas: uma lista de passos que se repete em dias da semana e é marcada de uma vez.
 // Guardadas nas preferências da conta: routines = [{ id, name, steps: [{ id, title }], days: [0..6], time? }]
 // e routineLog = { 'AAAA-MM-DD': { rotinaId: [passoId, ...] } }, só os últimos 120 dias.
-export const ROUTINE_LIMITS = { routines: 20, steps: 30, name: 40, step: 80 };
+const ROUTINE_LIMITS = { routines: 20, steps: 30, name: 40, step: 80 };
 const KEEP_DAYS = 120;
 const isPlain = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-export const ROUTINE_TEMPLATES = [
-  {
-    id: 'manha',
-    name: 'Rotina da manhã',
-    days: [1, 2, 3, 4, 5],
-    time: '07:00',
-    steps: ['Beber um copo de água', 'Arrumar a cama', 'Tomar café da manhã', 'Revisar as 3 do dia'],
-  },
-  {
-    id: 'noite',
-    name: 'Rotina da noite',
-    days: [0, 1, 2, 3, 4, 5, 6],
-    time: '22:00',
-    steps: ['Separar a roupa de amanhã', 'Deixar a cozinha em ordem', 'Desligar as telas', 'Ler um pouco'],
-  },
-  {
-    id: 'faxina',
-    name: 'Faxina da semana',
-    days: [6],
-    time: '',
-    steps: [
-      'Tirar o pó',
-      'Aspirar ou varrer',
-      'Passar pano no chão',
-      'Limpar o banheiro',
-      'Trocar a roupa de cama',
-      'Tirar o lixo',
-    ],
-  },
-  {
-    id: 'domingo',
-    name: 'Preparar a semana',
-    days: [0],
-    time: '19:00',
-    steps: [
-      'Olhar a agenda da semana',
-      'Planejar as refeições',
-      'Conferir contas a vencer',
-      'Escolher as 3 da segunda',
-    ],
-  },
-];
 
 export function normalizeRoutines(value) {
   if (!Array.isArray(value)) return [];
@@ -95,16 +52,6 @@ export function normalizeRoutineLog(value) {
       .sort(([a], [b]) => a.localeCompare(b))
       .slice(-KEEP_DAYS),
   );
-}
-
-// Passos que a pessoa escreveu, um por linha.
-export function parseRoutineSteps(text) {
-  return String(text || '')
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
-    .filter(Boolean)
-    .slice(0, ROUTINE_LIMITS.steps)
-    .map((line) => line.slice(0, ROUTINE_LIMITS.step));
 }
 
 export function routineProgress(routine, log, day) {

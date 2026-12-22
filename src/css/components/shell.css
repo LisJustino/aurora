@@ -1,0 +1,703 @@
+/* Casca do app: menu lateral e faixa do topo no computador; topo com ☰ e "+" solto no celular.
+   Fonte única da composição da casca. Carregada por último em main.css; só usa tokens (tokens.css e glass.css).
+   O HTML vem de shell() em src/js/app/shell.js: tudo mora dentro de <header class="topbar">, porque o JS
+   mede .app > .topbar, .app > .topbar > .nav e .topbar > .profile-menu-panel.
+
+   Identidade: o arco do dia (dayArc) aparece como um meio arco na cor da área sobre a aba ativa,
+   o mesmo desenho do sol do Início e da logo. Sem degradês, sem círculo pastel atrás dos ícones. */
+
+/* Peças comuns */
+
+/* Arco da área ativa: meia volta na cor da área, aberta para baixo, como o sol sobre o horizonte. */
+:root .app > .topbar .nav-item,
+:root .app > .topbar .rail-link {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+:root .app > .topbar .nav-item .ni {
+  position: relative;
+}
+:root .app > .topbar .nav-item[aria-current="page"] .ni::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 3px);
+  width: 26px;
+  height: 13px;
+  border: 2px solid var(--nav-area, var(--accent));
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+:root .app > .topbar .nav-item .dot {
+  z-index: 1;
+}
+
+/* Rótulo "Áreas" e "Ajustes" só existem no menu lateral. */
+.app > .topbar > .rail-label,
+.app > .topbar > .rail-link {
+  display: none;
+}
+
+/* Busca: no celular é só a lupa; no computador vira campo com o atalho. */
+:root .app > .topbar .header-search :is(.header-search-label, .header-search-key) {
+  display: none;
+}
+
+/* Título da tela no topo: aparece quando a tela rola e o título grande sai de vista. */
+:root .app > .topbar .content-head-title {
+  overflow: hidden;
+  color: var(--ink);
+  font: var(--weight-semibold) var(--text-md) / 1.2 var(--font-sans);
+  letter-spacing: var(--tracking-snug);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
+  pointer-events: none;
+}
+:root[data-scrolled="true"] .app > .topbar .content-head-title {
+  opacity: 1;
+  transform: none;
+}
+
+.app > .topbar > .header-actions > .header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Botões redondos do topo: sem caixa, só o círculo de toque que acende no hover e no toque.
+   Os botões de dentro dos painéis (ex.: A− e A+ em Tema e acessibilidade) ficam com o estilo deles. */
+:root .app > .topbar > .header-actions :is(.iconbtn, .header-account-trigger, .look-menu-trigger, .header-theme):where(:not([class*="-panel"] *)) {
+  display: grid;
+  width: var(--target-size);
+  height: var(--target-size);
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .app > .topbar > .header-actions :is(.iconbtn, .header-account-trigger, .look-menu-trigger, .header-theme):where(:not([class*="-panel"] *)):hover {
+    background: var(--surface-hover);
+  }
+}
+:root .app > .topbar > .header-actions :is(.iconbtn, .header-account-trigger, .look-menu-trigger, .header-theme):where(:not([class*="-panel"] *)):active,
+:root .app > .topbar > .header-actions details[open] > summary {
+  background: var(--surface-press);
+}
+
+/* A− e A+ do painel Tema e acessibilidade: círculos brancos com sombra leve, como já eram. */
+:root .app > .topbar .look-menu-panel .look-menu-steps .iconbtn {
+  width: 42px;
+  height: 42px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  color: var(--ink);
+}
+
+/* "Novidades": só texto, sem sino nem ponto (o aurora não manda notificações). */
+:root .app > .topbar .header-news {
+  position: relative;
+  min-height: var(--target-size);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .app > .topbar .header-news:hover {
+    background: var(--surface-hover);
+  }
+}
+
+/* "+": marrom (--btn), como manda o sistema de cores. */
+:root .app .capture-fab {
+  align-items: center;
+  border: 0;
+  background: var(--btn);
+  color: var(--on-btn);
+  font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+:root .app .capture-fab .capture-fab-ic {
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+:root .app .capture-fab .capture-fab-ic .ic,
+:root .app .capture-fab .capture-fab-ic .bi {
+  font-size: 20px;
+  line-height: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .app .capture-fab:hover {
+    background: color-mix(in srgb, var(--btn) 86%, var(--ink));
+  }
+}
+:root .app .capture-fab:focus-visible {
+  outline: var(--focus-ring-width, 3px) solid var(--focus, var(--ink));
+  outline-offset: 3px;
+}
+/* Em Ajustes não há o que criar. */
+:root .app:has(> .main[data-route="config"]) .capture-fab {
+  display: none;
+}
+
+/* Computador */
+@media (width >= 900px) {
+  :root .app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 0;
+    min-height: 100dvh;
+    padding-left: var(--rail-w);
+  }
+  :root .app > .main {
+    grid-column: 1;
+    grid-row: 1;
+    padding: calc(var(--shell-head-h) + var(--space-6)) var(--shell-gutter) var(--space-5);
+  }
+  :root .app > .app-footer {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  /* Menu lateral: mesma cor do fundo, separado por um fio; o conteúdo continua sendo a única superfície. */
+  :root .app > .topbar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--z-header);
+    display: flex;
+    width: var(--rail-w);
+    height: auto;
+    min-height: 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-4);
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transform: none;
+  }
+
+  /* Logo na altura da faixa do topo: o fio de baixo continua o da faixa, de ponta a ponta da tela. */
+  :root .app > .topbar > .brand {
+    position: static;
+    display: flex;
+    flex: none;
+    width: auto;
+    height: var(--shell-head-h);
+    min-height: 0;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 calc(-1 * var(--space-4));
+    padding: 0 var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+  :root .app > .topbar > .brand svg {
+    width: auto;
+    height: 28px;
+  }
+  :root .app > .topbar > .brand .wordmark {
+    display: inline;
+    font: 800 var(--text-2xl) / 1 var(--font-brand);
+    letter-spacing: -0.03em;
+  }
+
+  /* "+ Adicionar": botão cheio, em fluxo logo abaixo da logo (nada de posição fixa). */
+  :root .app > .topbar > .capture-fab {
+    position: static;
+    inset: auto;
+    display: inline-flex;
+    flex: none;
+    width: 100%;
+    height: var(--control-height);
+    min-height: 0;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    margin: var(--space-5) 0 0;
+    padding: 0 var(--space-4);
+    border-radius: var(--r-md);
+    box-shadow: none;
+    font-size: var(--text-md);
+    view-transition-name: none;
+  }
+  :root .app > .topbar > .capture-fab .capture-fab-label {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :root .app > .topbar > .capture-fab:active {
+    background: color-mix(in srgb, var(--btn) 78%, var(--ink));
+  }
+
+  :root .app > .topbar > .rail-label {
+    display: block;
+    margin: var(--space-6) 0 var(--space-2);
+    padding: 0 var(--space-3);
+    color: var(--muted);
+    font: var(--weight-semibold) var(--text-xs) / 1.2 var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  :root .app > .topbar > .nav {
+    position: static;
+    inset: auto;
+    order: 0;
+    display: flex;
+    width: auto;
+    max-width: none;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    mask-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root .app > .topbar > .nav > .profile-menu-control {
+    display: none;
+  }
+  :root .app > .topbar .nav :is(.nav-item, .nav-enable-areas),
+  :root .app > .topbar > .rail-link {
+    display: flex;
+    width: auto;
+    height: var(--target-size);
+    min-height: var(--target-size);
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--r-md);
+    background: transparent;
+    box-shadow: none;
+    color: var(--muted);
+    font: var(--weight-semibold) var(--text-md) / 1.2 var(--font-sans);
+    text-decoration: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+  :root .app > .topbar .nav .nav-item .ni {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    place-items: center;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  :root .app > .topbar .nav .nav-item .ni :is(.ic, .bi) {
+    font-size: 20px;
+  }
+  :root .app > .topbar .nav :is(.tab-label-group, .tab-label) {
+    display: inline;
+    font: inherit;
+  }
+  :root .app > .topbar .nav .tab-label::after {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root .app > .topbar .nav .nav-item:hover,
+    :root .app > .topbar > .rail-link:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+  }
+  :root .app > .topbar .nav .nav-item:active,
+  :root .app > .topbar > .rail-link:active {
+    background: var(--surface-press);
+  }
+  /* Aba ativa: cartão branco com fio, como os cartões do conteúdo, e o arco da área sobre o ícone. */
+  :root .app > .topbar .nav .nav-item[aria-current="page"],
+  :root .app > .topbar > .rail-link[aria-current="page"] {
+    border-color: var(--border-card, var(--line));
+    background: var(--surface);
+    box-shadow: var(--elev-1);
+    color: var(--ink);
+    font-weight: var(--weight-bold);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root .app > .topbar .nav .nav-item[aria-current="page"]:hover {
+      background: var(--surface);
+    }
+  }
+  /* No menu lateral a marca vai no fim da linha: um pequeno nascer do sol (arco sobre o horizonte),
+     o mesmo desenho da logo, na cor da área. */
+  :root .app > .topbar .nav .nav-item[aria-current="page"] .ni::after {
+    display: none;
+  }
+  :root .app > .topbar .nav .nav-item[aria-current="page"]::before,
+  :root .app > .topbar .nav .nav-item[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    right: var(--space-4);
+    pointer-events: none;
+  }
+  :root .app > .topbar .nav .nav-item[aria-current="page"]::after {
+    top: calc(50% - 8px);
+    width: 16px;
+    height: 8px;
+    border: 2px solid var(--nav-area, var(--accent));
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+  }
+  :root .app > .topbar .nav .nav-item[aria-current="page"]::before {
+    top: calc(50% + 1px);
+    right: calc(var(--space-4) - 3px);
+    width: 22px;
+    height: 2px;
+    border-radius: var(--r-pill);
+    background: var(--nav-area, var(--accent));
+  }
+
+  /* Navegação secundária: Ajustes fica no pé do menu, separado das áreas. */
+  :root .app > .topbar > .rail-link {
+    margin-top: auto;
+    border-top-color: transparent;
+  }
+  :root .app > .topbar > .rail-link::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * var(--space-3));
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--line);
+  }
+  :root .app > .topbar > .rail-link .bi {
+    color: var(--muted);
+    font-size: 20px;
+  }
+  :root .app > .topbar > .rail-link[aria-current="page"] .bi {
+    color: var(--ink);
+  }
+
+  /* Faixa do topo: título da tela (ao rolar), busca e ferramentas. Fica fixa sobre o conteúdo. */
+  :root .app > .topbar > .header-actions {
+    position: fixed;
+    inset: 0 0 auto var(--rail-w);
+    z-index: var(--z-header);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 400px) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    height: var(--shell-head-h);
+    margin: 0;
+    padding: 0 var(--shell-gutter);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    box-shadow: none;
+  }
+  :root[data-scrolled="true"] .app > .topbar > .header-actions {
+    box-shadow: var(--elev-1);
+  }
+  :root .app > .topbar > .header-actions > .content-head-title {
+    grid-column: 1;
+    font-size: var(--text-lg);
+  }
+  :root .app > .topbar > .header-actions > .header-tools {
+    grid-column: 3;
+    justify-self: end;
+  }
+  :root .app > .topbar > .header-actions > .header-search {
+    grid-column: 2;
+    display: flex;
+    width: 100%;
+    height: 40px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--muted);
+    font: var(--weight-medium) var(--text-sm) / 1 var(--font-sans);
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+  :root .app > .topbar > .header-actions > .header-search :is(.ic, .bi) {
+    font-size: 18px;
+  }
+  :root .app > .topbar > .header-actions > .header-search .header-search-label {
+    display: inline;
+    flex: 1;
+    text-align: left;
+  }
+  :root .app > .topbar > .header-actions > .header-search .header-search-key {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    background: var(--bg);
+    color: var(--muted);
+    font: var(--weight-semibold) var(--text-xs) / 1 var(--font-sans);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root .app > .topbar > .header-actions > .header-search:hover {
+      border-color: var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+    }
+  }
+  :root .app > .topbar > .header-actions > .header-search:active {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  /* No computador o avatar da faixa abre o painel de perfil; o do celular fica escondido. */
+  :root .app > .topbar > .header-actions .header-account-control {
+    display: none;
+  }
+  :root .app > .topbar .profile-menu-panel {
+    top: calc(var(--shell-head-h) + var(--space-2));
+    right: var(--shell-gutter);
+  }
+}
+
+/* Telas médias: a busca encolhe antes do resto. */
+@media (900px <= width < 1200px) {
+  :root .app > .topbar > .header-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 320px) auto;
+  }
+}
+
+/* Celular */
+@media (width < 900px) {
+  :root .app {
+    /* Altura que o "+" solto ocupa embaixo. */
+    --nav-h: 56px;
+    --nav-gap: 16px;
+    --fab-size: 56px;
+  }
+
+  /* Topo: logo à esquerda, busca e conta à direita. Some o fundo enquanto a tela está no início;
+     ao rolar, ganha o fundo e o fio, e o nome da tela entra no lugar da palavra "aurora". */
+  :root .app > .topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    display: flex;
+    height: auto;
+    min-height: calc(var(--shell-head-h-mobile) + env(safe-area-inset-top, 0px));
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--safe-top) var(--space-3) 0 var(--gut-l);
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: var(--bg);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: border-color var(--duration-base) var(--ease-standard);
+  }
+  :root[data-scrolled="true"] .app > .topbar {
+    border-bottom-color: var(--line);
+  }
+  :root .app > .topbar > .brand {
+    position: static;
+    display: inline-flex;
+    width: auto;
+    height: auto;
+    min-height: var(--target-size);
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0;
+    transition: opacity var(--duration-base) var(--ease-standard);
+  }
+  :root .app > .topbar > .brand svg {
+    width: auto;
+    height: 24px;
+  }
+  :root .app > .topbar > .brand .wordmark {
+    display: inline;
+    font: 800 var(--text-xl) / 1 var(--font-brand);
+    letter-spacing: -0.03em;
+    transition: opacity var(--duration-base) var(--ease-standard);
+  }
+  :root[data-scrolled="true"] .app > .topbar > .brand .wordmark {
+    opacity: 0;
+  }
+  /* O nome da tela ocupa o lugar da palavra "aurora", ao lado do sol. */
+  :root .app > .topbar > .header-actions > .content-head-title {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + var(--shell-head-h-mobile) / 2);
+    left: calc(var(--gut-l) + 30px + var(--space-2));
+    max-width: 45%;
+    font-size: var(--text-lg);
+    transform: translateY(calc(-50% + 4px));
+  }
+  :root[data-scrolled="true"] .app > .topbar > .header-actions > .content-head-title {
+    transform: translateY(-50%);
+  }
+  :root .app > .topbar > .header-actions {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  /* "Novidades" vem antes da lupa: ao rolar, dá lugar ao nome da tela sem os ícones mudarem de posição. */
+  :root .app > .topbar > .header-actions > .header-tools {
+    display: contents;
+  }
+  :root .app > .topbar > .header-actions .header-news {
+    order: -1;
+  }
+  :root[data-scrolled="true"] .app > .topbar > .header-actions .header-news {
+    visibility: hidden;
+  }
+  /* No celular o perfil abre pelo avatar da faixa (header-account); o do menu lateral fica escondido. */
+  :root .app > .topbar > .header-actions .profile-menu-control {
+    display: none;
+  }
+  :root .app > .topbar > .header-actions .header-account-control {
+    display: flex;
+  }
+
+  :root .app > .main {
+    padding-top: var(--space-2);
+    padding-inline: max(var(--shell-gutter-mobile), var(--safe-left)) max(var(--shell-gutter-mobile), var(--safe-right));
+    padding-bottom: calc(var(--nav-h) + var(--nav-gap) + var(--space-6) + var(--safe-bottom));
+  }
+
+  /* No celular as áreas ficam no menu ☰ (nav-menu.css); embaixo só existe o "+", solto. */
+  :root .app > .topbar > .nav {
+    display: none;
+  }
+
+  /* "+" redondo, solto no canto de cada tela. */
+  :root .app .capture-fab {
+    position: fixed;
+    inset: auto calc(var(--space-4) + env(safe-area-inset-right, 0px))
+      calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px)) auto;
+    z-index: calc(var(--z-nav) + 1);
+    display: inline-flex;
+    width: var(--fab-size);
+    height: var(--fab-size);
+    justify-content: center;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: var(--glass-shadow);
+  }
+  :root .app .capture-fab .capture-fab-label {
+    display: none;
+  }
+  :root .app .capture-fab .capture-fab-ic :is(.ic, .bi) {
+    font-size: 24px;
+  }
+  :root .app .capture-fab:active {
+    transform: scale(0.94);
+  }
+  :root .app .capture-fab {
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard);
+  }
+  /* Descendo a tela, o "+" desliza para fora; pelo teclado ele volta ao receber o foco. */
+  :root[data-fab-away] .app .capture-fab:not(:focus-visible) {
+    transform: translateY(calc(100% + var(--nav-gap) + env(safe-area-inset-bottom, 0px)));
+    visibility: hidden;
+    transition:
+      transform var(--duration-base) var(--ease-standard),
+      visibility 0s var(--duration-base);
+  }
+  /* Teclado aberto ou janela aberta: o "+" sai do caminho. */
+  :root:has(#dlg[open]) .app .capture-fab,
+  :root:has(.main :is(input, select, textarea):focus) .app .capture-fab {
+    visibility: hidden;
+  }
+}
+
+/* Telas estreitas: o sol sozinho é a marca (a palavra sai). */
+@media (width < 390px) {
+  :root .app > .topbar > .brand svg {
+    flex: none;
+  }
+  :root .app > .topbar > .brand .wordmark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Menos movimento: sem deslizar nem escalar; as trocas de cor ficam. */
+@media (prefers-reduced-motion: reduce) {
+  :root .app > .topbar .content-head-title,
+  :root .app > .topbar .nav .nav-item .ni,
+  :root .app .capture-fab {
+    transform: none;
+    transition-property: opacity, background-color, color, border-color;
+  }
+}
+:root[data-motion="reduce"] .app > .topbar .content-head-title,
+:root[data-motion="reduce"] .app > .topbar .nav .nav-item .ni,
+:root[data-motion="reduce"] .app .capture-fab {
+  transform: none;
+  transition-property: opacity, background-color, color, border-color;
+}
+
+@media print {
+  :root .app {
+    padding-left: 0;
+  }
+  :root .app > .main {
+    padding: 0;
+  }
+}

@@ -1538,5 +1538,453 @@
         "description": "Em Hábitos, cada linha de Hoje (inclusive a água) ganhou os três pontinhos ao lado do círculo, com Pular hoje, Ver histórico e Editar só daquele hábito. O menu do título ficou com Registrar outro dia e Acompanhar peso."
       }
     ]
+  },
+  {
+    "id": "novidades-20261221",
+    "at": "2026-12-21T16:45:00-03:00",
+    "intro": "Ajuste no celular.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Consultas no iPhone",
+        "description": "Em Cuidados, o campo Hora não passa mais da borda do cartão."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Listas no celular",
+        "description": "Os itens ganharam mais espaço, a quantidade não cobre mais o nome e o nome da lista aparece em uma linha própria."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a1",
+    "at": "2026-12-21T18:17:00-03:00",
+    "intro": "O botão + voltou a abrir na tela Hoje.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Botão + na tela Hoje",
+        "description": "Tocar no + em Hoje volta a abrir a janela para anotar tarefa, gasto, água ou o Diário."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a2",
+    "at": "2026-12-21T18:28:00-03:00",
+    "intro": "O + entende melhor o que você escreve.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Duas coisas de uma vez",
+        "description": "Escreva \"mercado 84,50 e dentista quinta 14h\" no + e entram o gasto e a tarefa. A prévia mostra tudo antes de salvar."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Parcelas e valor por extenso",
+        "description": "O + entende \"tênis 300 em 3x\", \"3x de 100\" e \"gastei trinta reais na padaria\"."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Repetir em vários dias",
+        "description": "\"Correr toda terça e quinta\" agora repete nos dois dias."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "check",
+        "title": "Sintomas pelo +",
+        "description": "Com o Ciclo ligado, \"cólica forte hoje\" vai direto para o registro do dia."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a3",
+    "at": "2026-12-21T18:41:00-03:00",
+    "intro": "Menu e topo mais arrumados no celular e no computador.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Menu e topo novos",
+        "description": "A área em que você está ganhou um pequeno arco de sol. No computador, a busca fica à vista no topo e Ajustes tem lugar fixo no fim do menu."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Topo no celular",
+        "description": "O sol da logo não some mais e, ao rolar, aparece o nome da tela em que você está."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a4",
+    "at": "2026-12-21T19:52:00-03:00",
+    "intro": "Planejar, Finanças e Cuidados mais simples de navegar.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "As mesmas abas em todas as áreas",
+        "description": "Planejar tem Semana, Mês, Ano e Listas. Finanças tem Resumo, Extrato, Orçamento e Contas. Cuidados tem Hábitos, Diário e Ciclo."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "O resto a um toque",
+        "description": "Rotinas, Revisão, Relatórios, Conquistas e outras páginas abrem por links dentro das abas, com um botão para voltar."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Dia de hoje no calendário",
+        "description": "No Mês, o número do dia escolhido voltou a aparecer com clareza."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Logo em celulares menores",
+        "description": "O sol da logo não aparece mais espremido em telas estreitas."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a5",
+    "at": "2026-12-21T20:15:00-03:00",
+    "intro": "Abas em uma ordem mais natural.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Nova ordem das abas",
+        "description": "Em Finanças, Contas agora é a última aba. Em Planejar, Semana, Mês e Ano ficam juntos, e Listas vem no fim."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a6",
+    "at": "2026-12-21T20:20:00-03:00",
+    "intro": "Um jeito leve de preparar a semana, e cartões e MEI de volta à vista.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sparkles",
+        "title": "Preparar a semana",
+        "description": "No domingo, o Início convida você a rever a semana, dar destino ao que ficou para trás e escolher o que mais importa. Nada muda até você fechar a semana."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Cartões e MEI no Resumo",
+        "description": "Em Finanças, os cartões aparecem logo abaixo do mês, com o que está em aberto em cada um. O MEI fica em seguida, e os dois também estão em Contas."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Listas, Ano e avisos alinhados",
+        "description": "O nome da lista e os botões ficam na mesma linha, o plano do ano começa na mesma margem e o aviso do Início ficou mais compacto."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Tarefa que sumia à noite",
+        "description": "À noite, a próxima tarefa do dia não aparecia na lista do Início. Agora ela continua lá até você concluir."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a7",
+    "at": "2026-12-21T20:41:00-03:00",
+    "intro": "Tudo num menu só.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "list",
+        "title": "Menu com todas as áreas",
+        "description": "No celular, o botão ☰ no alto abre um menu com todas as áreas. Toque em Planejar, Finanças ou Cuidados para ver as páginas de cada uma, como Cartões, MEI, Rotinas e Constância."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a8",
+    "at": "2026-12-21T21:12:00-03:00",
+    "intro": "Menos digitação e mais espaço na tela.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "upload",
+        "title": "Traga os gastos direto do extrato",
+        "description": "Em Finanças, toque em + e em Extrato do banco. O Aurora limpa os nomes, sugere a categoria, desmarca o que parece já lançado e trata o pagamento da fatura sem contar duas vezes."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "list",
+        "title": "Só o menu e o +",
+        "description": "No celular, a barra de baixo saiu. As áreas e a busca ficam no menu ☰ do alto. O + fica solto no canto, sai quando você desce a tela e volta quando sobe."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Menu com ícones e encaixado na tela",
+        "description": "Cada página do menu ganhou um ícone na cor da área, e o menu encosta na borda e no alto da tela, sem cantos soltos."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "pie",
+        "title": "Limite que soma as subcategorias",
+        "description": "Um limite em Alimentação pode contar também Mercado, Restaurante e as outras. Limites novos já vêm assim. Nos que você já tem, abra o limite e marque Incluir subcategorias."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Telas mais alinhadas",
+        "description": "A linha da água em Hábitos, os campos do Orçamento e os cartões de todas as telas ficaram com o mesmo acabamento."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261221a9",
+    "at": "2026-12-21T23:35:00-03:00",
+    "intro": "Criar conta ficou mais simples.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Criar conta de primeira",
+        "description": "Quem se cadastrava por e-mail via um pedido para aceitar os termos de novo, mesmo já tendo aceitado. Agora o cadastro segue no primeiro toque, e a tela diz o que ainda falta na senha."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261222a1",
+    "at": "2026-12-22T00:45:00-03:00",
+    "intro": "O Aurora agora pode lembrar você, se você quiser.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "bell",
+        "title": "Lembretes no celular",
+        "description": "Receba um aviso antes de uma conta vencer, de uma tarefa com hora, dos hábitos que faltam no dia e da previsão do ciclo. Eles vêm desligados: ligue em Ajustes > Preferências > Lembretes. No iPhone, primeiro adicione o Aurora à Tela de Início."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "shield",
+        "title": "Política de Privacidade 2.9",
+        "description": "Explica os lembretes, o que recebemos quando você entra com o Google e como pedir a exclusão da conta sem conseguir entrar. Por isso, pedimos o seu aceite de novo."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "user",
+        "title": "Apagar a conta voltou a funcionar",
+        "description": "A exclusão podia falhar no último passo. Agora a conta e os dados são apagados na hora."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "moon",
+        "title": "Política e guias legíveis no tema escuro",
+        "description": "O topo dessas páginas ficava com letra clara em fundo claro."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261222a2",
+    "at": "2026-12-22T01:05:00-03:00",
+    "intro": "Entrar e criar conta ficaram mais arrumados.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Criar conta sem nada grudado",
+        "description": "Ao se cadastrar com o Google, a confirmação de idade não fica mais colada no texto. Os Termos e a Política aparecem uma vez só, na própria frase do aceite."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "user",
+        "title": "Símbolo e cor do perfil",
+        "description": "As cores ocupam a largura toda no celular, e a xícara de café entrou no lugar de um símbolo repetido."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261222b",
+    "at": "2026-12-22T11:30:00-03:00",
+    "intro": "Finanças e Ciclo mais claros, e telas mais parecidas entre si.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "menuListCheck",
+        "title": "Menu com dois toques diferentes",
+        "description": "No celular, tocar no nome da área abre a tela principal dela. A seta ao lado mostra as outras páginas."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Valor certo ao lado do vencimento",
+        "description": "No Resumo de Finanças, cada cartão mostra o valor da fatura que vence naquela data. O total em aberto fica no alto do bloco."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Janela fértil deste ciclo",
+        "description": "O aviso do Ciclo mostrava a janela do ciclo seguinte. Agora mostra a que está mais perto."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "wallet",
+        "title": "Lançar ficou mais direto",
+        "description": "Contas e cartões aparecem separados, as etiquetas foram para o fim e dá para salvar e já lançar outro."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "receipt",
+        "title": "Extrato mais enxuto",
+        "description": "Conta e categoria ficam na mesma linha, e o botão de marcar como pago ficou mais fácil de tocar."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261222c",
+    "at": "2026-12-22T12:00:00-03:00",
+    "intro": "Tarefas mais práticas.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "menuListCheck",
+        "title": "Criar várias tarefas de uma vez",
+        "description": "Em Nova tarefa, toque em Criar várias e escreva uma por linha."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Tarefa de todo dia 29, 30 ou 31",
+        "description": "Depois de um mês curto, a tarefa volta para o dia certo no mês seguinte."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261222d",
+    "at": "2026-12-22T12:05:00-03:00",
+    "intro": "Agenda direto na tela Hoje.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendarCheck",
+        "title": "Marcar compromissos em Hoje",
+        "description": "Os compromissos da agenda ganharam o círculo de marcar, com Desfazer. A sua agenda do Google não muda."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261222e",
+    "at": "2026-12-22T12:50:00-03:00",
+    "intro": "Menu mais limpo no celular.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "menuListCheck",
+        "title": "Menu sempre à mão",
+        "description": "Fechar, buscar e Ajustes ficam fixos, e um sol mostra em que área você está."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendarCheck",
+        "title": "Nomes mais claros em Planejar",
+        "description": "Um dia agora se chama Sem data, e Revisão virou Retrospectiva."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261222f",
+    "at": "2026-12-22T14:10:00-03:00",
+    "intro": "Ajustes mais fáceis de achar.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "sliders",
+        "title": "Ajustes em grupos",
+        "description": "Cada item diz o que tem dentro, e seu perfil fica no alto com foto e e-mail."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "clock",
+        "title": "Lembretes e Agenda Google na lista",
+        "description": "Os dois têm lugar próprio, e dá para ver se os lembretes estão ligados sem abrir."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261222g",
+    "at": "2026-12-22T14:40:00-03:00",
+    "intro": "Hoje mais leve.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "sun",
+        "title": "O dia cabe na tela",
+        "description": "O sol nasce em cima do próximo passo, e a lista do dia aparece sem rolar tanto."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Marcar à esquerda",
+        "description": "O círculo de cada item mudou de lado, para o + não ficar por cima dele."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "menuListCheck",
+        "title": "Topo alinhado",
+        "description": "No celular, o menu, a marca e a foto seguem as margens da tela."
+      }
+    ]
   }
 ]

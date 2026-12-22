@@ -80,12 +80,3 @@ export function fitSlot(slots, duration, after = 0) {
   }
   return null;
 }
-
-// Se colocar a tarefa às `start` bate em algum compromisso ou tarefa com hora.
-export function clashesAt(blocks, start, duration, ignoreId = '') {
-  const end = start + (normalizeDuration(duration) || DEFAULT_DURATION);
-  return blocks.filter(
-    (block) =>
-      block.id !== ignoreId && !(block.kind === 'task' && block.done) && block.start < end && block.end > start,
-  );
-}

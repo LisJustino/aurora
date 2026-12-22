@@ -73,7 +73,7 @@ function showLegalDocumentFallback(dialog, names) {
   content.setAttribute('aria-busy', 'false');
 }
 
-export async function showLegalDocument(
+async function showLegalDocument(
   dialog,
   name,
   savedScrollPosition = { left: window.scrollX, top: window.scrollY },

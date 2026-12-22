@@ -95,7 +95,7 @@ export const FINANCE_ACCOUNT_FORMS = {
     });
     S.settings.prefs.financeBudgetSettings = normalizeBudgetSettings({
       ...S.settings.prefs.financeBudgetSettings,
-      [d.cat]: { alertPct: Number(d.alertPct), pinned: d.pinned === true },
+      [d.cat]: { alertPct: Number(d.alertPct), pinned: d.pinned === true, subs: d.subs === true },
     });
     ui.dlg = null;
     commit('finance', 'settings');

@@ -5,7 +5,7 @@ import {
   importEncryptionKey,
   revokeGoogleToken,
 } from '../_shared/google-calendar-tokens.js';
-import { parseAllowedOrigins } from './allowed-origins.js';
+import { isAllowedOrigin } from './allowed-origins.js';
 import { readDeletionReason, recordDeletionReason } from './deletion-reasons.js';
 
 const corsHeaders = (origin) => ({
@@ -23,9 +23,8 @@ function jsonResponse(body, status, origin) {
 }
 
 Deno.serve(async (request) => {
-  const allowedOrigins = parseAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
   const requestOrigin = request.headers.get('Origin') || '';
-  if (requestOrigin && !allowedOrigins.includes(requestOrigin)) {
+  if (requestOrigin && !isAllowedOrigin(requestOrigin, Deno.env.get('ALLOWED_ORIGINS'))) {
     return jsonResponse({ error: 'origin-not-allowed' }, 403);
   }
   if (request.method === 'OPTIONS') {

@@ -10,7 +10,7 @@ import {
   prepareTransactionDialogForAnother,
   recentTransactionDefaults,
 } from './finance-dialogs.js';
-import { recList, genRecurring, guessCategory } from './finance-extras.js';
+import { recList, genRecurring, guessCategory, guessCategoryInfo } from './finance-extras.js';
 import { isCredit, isPaid, accById, accountDisplayName } from './finance-view.js';
 import { resolveNew } from './onboarding.js';
 import { commit } from './persistence.js';
@@ -21,9 +21,18 @@ import { finMonthOf } from './finance-period.js';
 import { backFromDialog } from '../features/finance/extras.js';
 import { renumberInstallments, resizeInstallments } from '../features/finance/installment-resize.js';
 
+// O que o leitor do "+" (capture-read.js) precisa de Finanças para montar a prévia.
+export const CAPTURE_FINANCE_TOOLS = {
+  accountDisplayName: (account) => accountDisplayName(account),
+  guessCategory: (...args) => guessCategory(...args),
+  guessCategoryInfo: (...args) => guessCategoryInfo(...args),
+  isCredit: (account) => isCredit(account),
+  recentTransactionDefaults: (kind) => recentTransactionDefaults(kind),
+};
+
 export function saveQuickFinanceEntryText(
   rawText,
-  { focusSelector = '#finance-quick-input', silentInvalid = false } = {},
+  { focusSelector = '#finance-quick-input', silentInvalid = false, onSaved = null } = {},
 ) {
   const outDefaults = recentTransactionDefaults('out');
   const inDefaults = recentTransactionDefaults('in');
@@ -74,11 +83,14 @@ export function saveQuickFinanceEntryText(
   vibrateFeedback('success');
   const label = parsed.kind === 'in' ? 'Receita' : 'Despesa';
   const summary = `${label} registrada: ${parsed.cleanDesc} · ${brl(parsed.cents)}.`;
-  toast(summary, 'action', () => {
+  const undo = () => {
     const idSet = new Set(createdIds);
     S.finance.tx = S.finance.tx.filter((item) => !idSet.has(item.id));
     commit('finance');
-  });
+  };
+  // Quem registra várias coisas de uma vez mostra um aviso só e junta os desfazeres.
+  if (onSaved) onSaved(undo);
+  else toast(summary, 'action', undo);
   if (focusSelector) {
     requestAnimationFrame(() => document.querySelector(focusSelector)?.focus({ preventScroll: true }));
   }
@@ -129,12 +141,6 @@ export const FINANCE_TRANSACTION_FORMS = {
         commit('finance');
       },
     );
-  },
-  'finance-quick-add': (f) => {
-    const input = f.querySelector('#finance-quick-input');
-    const rawText = input?.value || '';
-    const saved = saveQuickFinanceEntryText(rawText, { focusSelector: '#finance-quick-input' });
-    if (!saved) input?.focus();
   },
   'dlg-tx': () => {
     const d = ui.dlg.d,

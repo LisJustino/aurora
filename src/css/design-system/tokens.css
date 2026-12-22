@@ -94,7 +94,7 @@
 :root {
   color-scheme: light;
 
-  /* Marca e paleta base — padrão Cacau do protótipo: botão #784836, base terracota #c9735d, sol rosé #d87b89 */
+  /* Marca e paleta base — padrão Cacau: botão #784836, base terracota #c9735d, sol rosé #d87b89 */
   --p: #c8703a;
   --pd: #a8582a;
   --accent: var(--pd);
@@ -120,7 +120,7 @@
   --on-area-finances: #2b1a13;
   --on-area-cycle: #2b1a13;
   --disabled-opacity: 0.55;
-  /* Protótipo: cacau (marca/botão), sol rosé (meio-sol, ciclo) e cores funcionais por área. */
+  /* Cacau (marca/botão), sol rosé (meio-sol, ciclo) e cores funcionais por área. */
   --cacau: var(--pd);
   --cacau-soft: #f3e4df;
   --terracota: var(--area-plan);
@@ -420,6 +420,17 @@
   --topbar-height: 68px;
   --header-blur: 16px;
   --nav-h: 72px;
+  /* Casca do app (components/shell.css): menu lateral e faixa do topo no computador, topo no celular. */
+  --rail-w: 248px;
+  --shell-head-h: 64px;
+  --shell-head-h-mobile: 60px;
+  --shell-gutter: 44px;
+  --shell-gutter-mobile: 20px;
+  --shell-nav-inset: 6px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   --gut-l: max(16px, env(safe-area-inset-left, 0px));
   --gut-r: max(16px, env(safe-area-inset-right, 0px));
   --duration-fast: 150ms;
@@ -441,7 +452,7 @@
   --z-topbar: 51;
   --z-skip: 100;
 
-  /* Raios do protótipo: controle, cartão (24px), destaque/folha (28px) + pílula */
+  /* Raios: controle, cartão (24px), destaque/folha (28px) + pílula */
   --r-sm: 10px;
   --r-card: 24px;
   --r-hero: 28px;

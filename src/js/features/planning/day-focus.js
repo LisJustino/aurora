@@ -2,7 +2,6 @@
 // Guardado nas preferências da conta: { 'AAAA-MM-DD': { ids: [...], closed?: true } }, só os últimos 60 dias.
 const DAY_FOCUS_LIMIT = 3;
 const KEEP_DAYS = 60;
-const EVENING_HOUR = 18;
 
 export function normalizeDayFocus(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
@@ -26,17 +25,10 @@ export function focusIds(dayFocus, day) {
   return normalizeDayFocus(dayFocus)[day]?.ids || [];
 }
 
-// Foco único do dia (protótipo "Dia em foco"): o primeiro id guardado é o foco. Os demais
+// Foco único do dia : o primeiro id guardado é o foco. Os demais
 // ids antigos continuam guardados, sem uso na tela — nada é apagado.
 export function singleFocusId(dayFocus, day) {
   return focusIds(dayFocus, day)[0] || '';
-}
-
-export function setSingleFocus(dayFocus, day, id) {
-  const all = normalizeDayFocus(dayFocus);
-  if (!id) delete all[day];
-  else all[day] = { ...(all[day] || {}), ids: [id] };
-  return { focus: normalizeDayFocus(all) };
 }
 
 export function focusTask(tasks, dayFocus, day) {
@@ -54,26 +46,4 @@ export function toggleFocus(dayFocus, day, id) {
   else entry.ids = [...entry.ids, id];
   all[day] = entry;
   return { focus: normalizeDayFocus(all), full: false };
-}
-
-// Tarefas do dia que podem entrar nas 3: abertas, com prazo até o dia (atrasadas contam) ou sem nada marcado.
-export function focusCandidates(tasks, day) {
-  return tasks.filter(
-    (task) =>
-      !task.done && task.dueDate && task.dueDate <= day && !String(task.groupId || '').startsWith('google-calendar:'),
-  );
-}
-
-// Fase do dia para o cartão: manhã (escolher), dia (acompanhar) ou noite (fechar o dia).
-export function focusPhase(hour, entry) {
-  if (entry?.closed) return 'closed';
-  return hour >= EVENING_HOUR ? 'evening' : entry?.ids?.length ? 'day' : 'morning';
-}
-
-// À noite: o que ficou aberto entre as 3 e entre as outras tarefas de hoje.
-export function eveningLeftovers(tasks, day, ids) {
-  const open = tasks.filter(
-    (task) => !task.done && task.dueDate === day && !String(task.groupId || '').startsWith('google-calendar:'),
-  );
-  return [...open.filter((task) => ids.includes(task.id)), ...open.filter((task) => !ids.includes(task.id))];
 }

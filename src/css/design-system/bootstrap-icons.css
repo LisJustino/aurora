@@ -58,6 +58,7 @@
 .bi-chat-dots::before { content: "\f24a"; }
 .bi-chat-heart::before { content: "\f714"; }
 .bi-check::before { content: "\f26e"; }
+.bi-megaphone::before { content: "\f484"; }
 .bi-check-circle::before { content: "\f26b"; }
 .bi-check-circle-fill::before { content: "\f26a"; }
 .bi-chevron-down::before { content: "\f282"; }

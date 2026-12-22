@@ -1,5 +1,5 @@
 import { landingHeader } from '../features/landing/view.js';
-import { renderPublicHeader } from '../features/appearance/public-controls.js';
+import { handlePublicControl, renderPublicHeader, syncPublicControls } from '../features/appearance/public-controls.js';
 import { renderFooterContent, renderLegalDialog } from '../features/footer/view.js';
 import { iconSvg } from '../utils/icons.js';
 import { brandArcSvg } from '../utils/brand-mark.js';
@@ -9,6 +9,7 @@ import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
   LEGACY_PASSWORD_MIN_LENGTH,
+  PASSWORD_REQUIREMENTS,
   validatePassword,
 } from './password-policy.js';
 import {
@@ -22,6 +23,17 @@ import { MINIMUM_ACCOUNT_AGE } from './account-consent.js';
 import { PROFILE_SEX_OPTIONS } from '../features/profile/model.js';
 import { landing } from '../features/landing/links.js';
 import { ACCOUNT_DELETE_WORD, isAccountDeleteWord } from '../constants/account-deletion.js';
+import { isNativeApp, platformName } from '../utils/platform.js';
+
+// Só no app do iPhone: a App Store pede uma opção como esta ao lado do Google.
+function appleButton() {
+  const button = create('button', 'btn account-oauth-button account-google-button');
+  button.type = 'button';
+  button.dataset.oauthProvider = 'apple';
+  button.innerHTML =
+    '<svg class="account-google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span>Continuar com a Apple</span>';
+  return button;
+}
 
 function passwordMissingReason(value) {
   if (!value) return 'Falta a senha.';
@@ -32,7 +44,9 @@ function passwordMissingReason(value) {
     }`;
   }
   if (value.length > PASSWORD_MAX_LENGTH) return `A senha pode ter no máximo ${PASSWORD_MAX_LENGTH} caracteres.`;
-  return '';
+  const { criteria } = validatePassword(value);
+  const missing = PASSWORD_REQUIREMENTS.find(([key]) => !criteria[key]);
+  return missing ? `Falta na senha: ${missing[1]}.` : '';
 }
 
 const SUCCESS_ART = `<svg class="account-success-svg" viewBox="0 0 120 96" role="presentation" focusable="false">
@@ -102,6 +116,8 @@ function createAccountIntro(mode = '', now = new Date()) {
     const back = create('a', 'au-back', '← Voltar para a página inicial');
     back.href = landing;
     back.dataset.publicAction = 'landing';
+    // Os apps não têm página inicial.
+    back.hidden = isNativeApp();
     const brand = create('p', 'account-intro-brand');
     brand.innerHTML = `${brandArcSvg()}<span>aurora</span>`;
     const heading = create('h2', 'account-intro-title');
@@ -210,30 +226,16 @@ function appendLegalConsent(form, { updatedDocuments = false } = {}) {
   accepted.name = 'termsAccepted';
   accepted.required = true;
   const consent = create('label', 'account-terms-consent');
-  const labelTermsLink = create('a', 'account-terms-doclink', 'Termos de Uso');
-  labelTermsLink.href = '/terms.html';
-  labelTermsLink.dataset.legalDocument = 'terms';
-  const labelPrivacyLink = create('a', 'account-terms-doclink', 'Política de Privacidade');
-  labelPrivacyLink.href = '/privacy.html';
-  labelPrivacyLink.dataset.legalDocument = 'privacy';
-  const labelSpan = create('span', 'account-terms-label');
-  labelSpan.append(
-    document.createTextNode('Li e aceito os '),
-    labelTermsLink,
-    document.createTextNode(' e a '),
-    labelPrivacyLink,
-    document.createTextNode('.'),
-  );
-  consent.append(accepted, labelSpan);
-
   // Os documentos abrem num painel por cima do formulário (ver legal-dialog.js),
   // sem sair da tela e sem perder o que já foi preenchido.
-  const termsLink = create('a', '', 'Termos de Uso');
+  const termsLink = create('a', 'account-terms-doclink', 'Termos de Uso');
   termsLink.href = '/terms.html';
   termsLink.dataset.legalDocument = 'terms';
-  const privacyLink = create('a', '', 'Política de Privacidade');
+  const privacyLink = create('a', 'account-terms-doclink', 'Política de Privacidade');
   privacyLink.href = '/privacy.html';
   privacyLink.dataset.legalDocument = 'privacy';
+  const labelSpan = create('span', 'account-terms-label');
+  consent.append(accepted, labelSpan);
   const group = create('div', 'account-terms-group');
   if (updatedDocuments) {
     group.classList.add('account-terms-group-updated');
@@ -249,17 +251,11 @@ function appendLegalConsent(form, { updatedDocuments = false } = {}) {
       create('span', 'account-legal-document-description', 'Como seus dados são tratados'),
     );
     documents.append(termsLink, privacyLink);
+    labelSpan.textContent = 'Li e aceito os Termos de Uso e a Política de Privacidade.';
     group.append(documents, consent);
   } else {
-    const links = create('p', 'account-terms-copy');
-    links.append(
-      document.createTextNode('Leia os '),
-      termsLink,
-      document.createTextNode(' e a '),
-      privacyLink,
-      document.createTextNode(' antes de aceitar.'),
-    );
-    group.append(consent, links);
+    labelSpan.append('Li e aceito os ', termsLink, ' e a ', privacyLink, '.');
+    group.append(consent);
   }
   const readState = { terms: false, privacy: false };
   accepted.disabled = true;
@@ -274,7 +270,7 @@ function appendLegalConsent(form, { updatedDocuments = false } = {}) {
         : 'Abra os dois documentos e leia até o fim para aceitar.';
   };
   consent.addEventListener('click', (event) => {
-    if (!accepted.disabled) return;
+    if (!accepted.disabled || event.target.closest('a')) return;
     event.preventDefault();
     (!readState.terms ? termsLink : privacyLink).click();
   });
@@ -302,16 +298,6 @@ function appendLegalConsent(form, { updatedDocuments = false } = {}) {
   };
   track('terms', termsLink);
   track('privacy', privacyLink);
-  for (const [labelLink, canonical] of [
-    [labelTermsLink, termsLink],
-    [labelPrivacyLink, privacyLink],
-  ]) {
-    labelLink.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      canonical.click();
-    });
-  }
   group.append(hint);
   refreshGate();
   form.append(group);
@@ -340,6 +326,15 @@ export function createAccountForm(
     page.classList.add('is-public-account');
     if (publicHeader) {
       publicHeader.classList.add('account-site-header', 'account-public-header');
+      if (isNativeApp()) {
+        const brandLink = publicHeader.querySelector('.lp-brand');
+        const plainBrand = create('span', brandLink.className);
+        plainBrand.append(...brandLink.childNodes);
+        brandLink.replaceWith(plainBrand);
+      }
+      publicHeader.addEventListener('click', (event) => {
+        if (handlePublicControl(event, root)) event.stopPropagation();
+      });
       layout.insertBefore(publicHeader, page);
     }
   }
@@ -615,6 +610,7 @@ export function createAccountForm(
     const googleLabel = create('span', '', mode === 'login' ? 'Entrar com Google' : 'Criar conta com Google');
     googleButton.append(googleIcon, googleLabel);
     googleButton.setAttribute('aria-label', googleLabel.textContent);
+    if (platformName() === 'ios') providers.append(appleButton());
     providers.append(googleButton);
     if (mode === 'login') {
       // Entrar com código fica junto do Google, como outro jeito de entrar, e não escondido no fim da tela.
@@ -630,7 +626,13 @@ export function createAccountForm(
     }
     if (mode === 'signup-profile') {
       providers.append(
-        create('p', 'account-oauth-note', 'Sua conta Google pode criar uma conta Aurora ou acessar uma já vinculada.'),
+        create(
+          'p',
+          'account-oauth-note',
+          platformName() === 'ios'
+            ? 'Sua conta Apple ou Google pode criar uma conta Aurora ou acessar uma já vinculada.'
+            : 'Sua conta Google pode criar uma conta Aurora ou acessar uma já vinculada.',
+        ),
       );
       providers.classList.add('account-oauth-signup');
       form.append(providers);
@@ -639,7 +641,7 @@ export function createAccountForm(
     }
   }
   if (singleSignup) {
-    // Ordem do protótipo: nome, e-mail, gênero, menstrua, idade, senha e termos.
+    // Ordem dos campos: nome, e-mail, gênero, menstrua, idade, senha e termos.
     const emailField = form.elements.email?.closest('.account-field');
     const sexField = form.elements.sex?.closest('.account-field');
     const ageField = form.querySelector('.account-age-confirmation');
@@ -735,6 +737,8 @@ export function createAccountForm(
     });
     const touchSignup = () => {
       formWasTouched = true;
+      // O aviso era da tentativa anterior: depois de mexer, vale o que o botão diz que falta.
+      message.textContent = '';
       updateSignupValidity();
     };
     form.addEventListener('input', touchSignup);
@@ -838,6 +842,7 @@ export function createAccountForm(
   }
   page.append(card);
   root.append(layout);
+  if (includePublicHeader) syncPublicControls();
   heading.focus({ preventScroll: true });
   return { form, message, submit };
 }

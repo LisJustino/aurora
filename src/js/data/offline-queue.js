@@ -10,7 +10,7 @@ let legacyCleanup = null;
 // Versões anteriores guardavam aqui uma cópia completa dos dados (Ciclo incluído) enquanto o aparelho ficava
 // sem internet. A Política de Privacidade promete que o app só mantém os dados em memória, então a cópia
 // antiga é apagada na primeira vez que a fila é usada.
-export function removeLegacyOfflineCopy() {
+function removeLegacyOfflineCopy() {
   if (legacyCleanup) return legacyCleanup;
   legacyCleanup = new Promise((resolve) => {
     if (typeof indexedDB === 'undefined' || typeof indexedDB.deleteDatabase !== 'function') {

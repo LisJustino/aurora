@@ -77,15 +77,6 @@ export const HOME_BLOCK_IDS = HOME_BLOCKS.map(([id]) => id);
 const HOME_SHORTCUT_IDS = HOME_SHORTCUTS.map(({ id }) => id);
 const HOME_AREA_COLOR_IDS = HOME_AREA_COLORS.map(({ id }) => id);
 
-export function homeFirstStepsProgress(value = {}) {
-  const { theme, tasks, habits } = value && typeof value === 'object' ? value : {};
-  return [
-    Array.isArray(tasks) && tasks.length > 0,
-    Array.isArray(habits) && habits.some((habit) => Array.isArray(habit?.completions) && habit.completions.length > 0),
-    typeof theme === 'string' && theme !== 'rose',
-  ];
-}
-
 export function defaultHomeLayout() {
   return { order: [...HOME_BLOCK_IDS], visible: [...HOME_BLOCK_IDS] };
 }
@@ -166,39 +157,4 @@ export function normalizeHomeAreaColors(value) {
   return Object.fromEntries(
     Object.entries(source).filter(([id, color]) => HOME_AREA_COLOR_IDS.includes(id) && Object.hasOwn(PALETTES, color)),
   );
-}
-
-function luminance(hex) {
-  const channels = [1, 3, 5]
-    .map((index) => parseInt(hex.slice(index, index + 2), 16) / 255)
-    .map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-}
-
-function contrastRatio(foreground, background) {
-  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
-  return (values[0] + 0.05) / (values[1] + 0.05);
-}
-
-export function homeAreaColorValue(paletteId, mode) {
-  const palette = PALETTES[paletteId];
-  if (!palette) return '';
-  if (mode !== 'dark') return palette[2];
-
-  const background = '#17151b';
-  const color = palette[1];
-  if (contrastRatio(color, background) >= 4.5) return color;
-
-  const rgb = [1, 3, 5].map((index) => parseInt(color.slice(index, index + 2), 16));
-  for (let amount = 0.08; amount <= 1; amount += 0.04) {
-    const candidate = `#${rgb
-      .map((channel) =>
-        Math.round(channel + (255 - channel) * amount)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')}`;
-    if (contrastRatio(candidate, background) >= 4.5) return candidate;
-  }
-  return '#ffffff';
 }

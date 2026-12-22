@@ -119,7 +119,7 @@ a { color: inherit; }
 .ic.bi { width: 1em; height: 1em; line-height: 1; text-align: center; }
 .num { font-variant-numeric: tabular-nums; }
 
-/* Peças do protótipo, iguais em todas as telas: bolinha de ícone da área, círculo de
+/* Peças, iguais em todas as telas: bolinha de ícone da área, círculo de
    concluir e botão-pílula. A cor da bolinha vem de --bg local (style="--bg:var(--terracota)"). */
 .dot {
   display: grid;
@@ -155,6 +155,7 @@ a { color: inherit; }
   gap: var(--space-2);
   min-height: var(--control-sm);
   padding: 0 var(--space-4);
+  border: 1px solid var(--line);
   border-radius: var(--r-pill);
   background: var(--surface);
   color: var(--ink);
@@ -165,6 +166,7 @@ a { color: inherit; }
   transition: filter var(--duration-fast) var(--ease-standard);
 }
 .pill-btn.primary {
+  border-color: transparent;
   background: var(--cacau);
   color: var(--on-fill);
 }

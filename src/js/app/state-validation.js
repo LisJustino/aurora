@@ -5,9 +5,11 @@ import { isValidFeedbackPromptNextAt, normalizeFeedbackPromptNextAt } from '../f
 import { isValidAreaTutorialsSeen, normalizeAreaTutorialsSeen } from '../features/area-guides.js';
 import { normalizeMonthBudgetCents, normalizeNotFixedKeys } from '../features/finance/month-plans.js';
 import { isTaskIconKey } from '../features/planning/task-icons.js';
+import { normalizeReminders } from '../features/reminders/plan.js';
 import { normalizeRemind } from '../features/planning/reminders.js';
 import { normalizeDuration } from '../features/planning/day-blocks.js';
 import { normalizeDayFocus } from '../features/planning/day-focus.js';
+import { normalizeWeekPlan } from '../features/planning/week-prep.js';
 import { normalizeRoutineLog, normalizeRoutines } from '../features/planning/routines.js';
 import { isValidAnnualPlans, normalizeAnnualPlans } from '../features/planning/annual-plan.js';
 import { normalizeCategoryRules } from '../features/finance/category-rules.js';
@@ -72,6 +74,7 @@ export function normalizeSettings(s) {
   o.prefs = { ...d.prefs, ...prefs };
   o.prefs.annualPlans = normalizeAnnualPlans(prefs.annualPlans);
   o.prefs.dayFocus = normalizeDayFocus(prefs.dayFocus);
+  o.prefs.weekPlan = normalizeWeekPlan(prefs.weekPlan);
   o.prefs.routines = normalizeRoutines(prefs.routines);
   o.prefs.routineLog = normalizeRoutineLog(prefs.routineLog);
   delete o.prefs.studyGoalMin;
@@ -134,6 +137,7 @@ export function normalizeSettings(s) {
   if (cycleGoal) o.prefs.cycleGoal = cycleGoal;
   else delete o.prefs.cycleGoal;
   o.prefs.sample = typeof prefs.sample === 'boolean' ? prefs.sample : d.prefs.sample;
+  o.prefs.reminders = normalizeReminders(prefs.reminders);
   o.prefs.weeklyReviewReminder = prefs.weeklyReviewReminder === true;
   o.prefs.lastBackup =
     typeof prefs.lastBackup === 'string' && Number.isFinite(Date.parse(prefs.lastBackup)) ? prefs.lastBackup : null;

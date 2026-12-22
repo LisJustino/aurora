@@ -1538,7 +1538,7 @@ button.tile {
   font-weight: var(--weight-semibold);
 }
 
-/* ---------- Protótipo unificado: folhas e toast ----------
+/* Folhas e toast
    Folhas em cantos de 28px (embaixo no celular, centradas no computador);
    toast em pílula escura sem ícone nem barrinha de tempo. */
 #dlg {
@@ -1612,10 +1612,10 @@ button.tile {
 }
 
 /* Novidades no desenho do aurora: botão em pílula e fechar sem quadrado de fundo. */
-.dlg:has(.release-notes-dialog) .btn.primary:not(#_) { border-radius: var(--r-pill); }
-.dlg:has(.release-notes-dialog) .release-notes-head .ibtn:not(#_) { background: none; border: 0; }
+.dlg:has(.release-notes-dialog) .btn.primary { border-radius: var(--r-pill); }
+.dlg-back .dlg:has(.release-notes-dialog) .release-notes-head .ibtn.dlg-close { background: none; border: 0; }
 
 /* Ícone de cada novidade, solto, alinhado ao começo do texto. */
-.release-notes-dialog .release-notes-item:not(#_) { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.release-notes-dialog .release-notes-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
 .release-notes-icon { display: inline-flex; color: var(--accent); margin-top: var(--space-half); }
-.release-notes-dialog .release-notes-item > div > :is(.release-notes-kind, strong):not(#_) { display: block; }
+.release-notes-dialog .release-notes-item > div > :is(.release-notes-kind, strong) { display: block; }

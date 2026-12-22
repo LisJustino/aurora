@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { parseAllowedOrigins } from '../delete-account/allowed-origins.js';
+import { isAllowedOrigin } from '../delete-account/allowed-origins.js';
 
 const corsHeaders = (origin) => ({
   'Access-Control-Allow-Origin': origin,
@@ -77,8 +77,7 @@ function extractClientIp(headers) {
 
 Deno.serve(async (request) => {
   const requestOrigin = request.headers.get('Origin') || '';
-  const allowedOrigins = parseAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
-  if (!requestOrigin || !allowedOrigins.includes(requestOrigin)) {
+  if (!requestOrigin || !isAllowedOrigin(requestOrigin, Deno.env.get('ALLOWED_ORIGINS'))) {
     return jsonResponse({ error: 'origin-not-allowed' }, 403);
   }
   if (request.method === 'OPTIONS') {

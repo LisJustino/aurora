@@ -13,14 +13,12 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
 }
 
 /* Destaques das rotas compartilham superfície e elevação; a área continua identificada pelos detalhes. */
-.fin-hero,
 .cycle-overview,
 .weekly-review-hero {
   border-radius: var(--r-hero);
   background: var(--surface-strong);
   box-shadow: var(--elev-1);
 }
-.fin-hero { border-inline-start-width: 1px; }
 
 /* Início: o plano de hoje é o foco; o resto fica mais leve */
 .home-today-card {
@@ -60,7 +58,7 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
   .dlg-foot { padding-inline: var(--dialog-padding-compact); }
 }
 
-/* ---- Diálogos nunca andam para os lados ----
+/* Diálogos nunca andam para os lados
    `overflow-x: clip` impede até a rolagem feita pelo navegador ao focar um campo (o iOS desloca o conteúdo
    para mostrar o campo); `touch-action: pan-y` impede arrastar de lado com o dedo. Os seletores escondidos
    (ícone, cor, dias) agora cobrem o próprio rótulo, então focar um deles não desloca nada. */
@@ -215,7 +213,7 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
   .dlg-back.is-keyboard-open .dlg:not(.intro-dialog) .dlg-foot .btn.primary {
     flex: 1 1 140px;
   }
-  /* Com três botões de texto (ex.: Cancelar, Continuar e salvar, Adicionar) a fonte e o espaçamento encolhem um
+  /* Com três botões de texto (ex.: Excluir, Cancelar, Salvar) a fonte e o espaçamento encolhem um
      pouco para eles caberem numa linha só. Se mesmo assim não couberem, o principal desce (flex-wrap). */
   .dlg-back.is-keyboard-open .dlg:not(.intro-dialog) .dlg-foot:has(> .btn:nth-child(3)) .btn:not(:has(> svg:only-child)) {
     padding-inline: var(--space-2);
@@ -270,7 +268,7 @@ button.habit-dot::after { content: ""; position: absolute; inset: -5px; }
   }
 }
 
-/* ---- Área de toque de 44 px no celular ----
+/* Área de toque de 44 px no celular
    Estes botões continuam com o desenho compacto, mas o dedo acerta numa área de pelo menos 44 × 44 px,
    como a Apple pede. O ::after só cresce para os lados que estão abaixo de 44 px e não aparece. */
 @media (pointer: coarse), (width <= 700px) {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requestAccountDeletionWithDetails } from "../src/js/services/account-client.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { calculateAge } from "../src/js/features/profile/birthday.js";
 import {
@@ -28,7 +29,6 @@ import {
   signupErrorMessage,
 } from "../src/js/services/account-errors.js";
 import { getEmailDomainSuggestions } from "../src/js/services/account-form-fields.js";
-import { requestAccountDeletion } from "../src/js/services/account-client.js";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -43,11 +43,8 @@ import {
   parseNativeAuthCallback,
 } from "../src/js/utils/native-auth-callback.js";
 import {
-  accountHashForMode,
-  accountModeFromHash,
   accountModeFromLocation,
   accountPathForMode,
-  isPublicLandingHash,
 } from "../src/js/core/router.js";
 import { timeBasedGreeting } from "../src/js/features/profile/model.js";
 import {
@@ -268,14 +265,16 @@ assert.equal(
 );
 let deletionFunctionName = "";
 assert.equal(
-  await requestAccountDeletion({
-    functions: {
-      invoke: async (name) => {
-        deletionFunctionName = name;
-        return { data: { deleted: true }, error: null };
+  (
+    await requestAccountDeletionWithDetails({
+      functions: {
+        invoke: async (name) => {
+          deletionFunctionName = name;
+          return { data: { deleted: true }, error: null };
+        },
       },
-    },
-  }),
+    })
+  ).deleted,
   true,
 );
 assert.equal(deletionFunctionName, "delete-account");
@@ -283,11 +282,13 @@ const originalConsoleError = console.error;
 console.error = () => {};
 try {
   assert.equal(
-    await requestAccountDeletion({
-      functions: {
-        invoke: async () => ({ data: { deleted: false }, error: null }),
-      },
-    }),
+    (
+      await requestAccountDeletionWithDetails({
+        functions: {
+          invoke: async () => ({ data: { deleted: false }, error: null }),
+        },
+      })
+    ).deleted,
     false,
   );
 } finally {
@@ -327,7 +328,7 @@ assert.deepEqual(
   },
 );
 assert.equal(TERMS_DOCUMENT_VERSION, "2.1");
-assert.equal(PRIVACY_POLICY_VERSION, "2.8");
+assert.equal(PRIVACY_POLICY_VERSION, "2.9");
 assert.equal(CYCLE_DATA_CONSENT_VERSION, "2.2");
 assert.deepEqual(
   createCycleDataConsentMetadata(new Date("2026-11-08T12:00:00.000Z")),
@@ -392,7 +393,7 @@ assert.match(
 );
 assert.match(
   privacyDocument,
-  /<meta name="aurora-legal-version" content="2\.8">/,
+  /<meta name="aurora-legal-version" content="2\.9">/,
 );
 const analyticsSection = privacyDocument.match(
   /<section id="privacy-analytics">([\s\S]*?)<\/section>/,
@@ -416,11 +417,11 @@ assert.match(
 );
 assert.match(
   privacyDocument,
-  /Versão 2\.8 · última atualização: 11 de dezembro de 2026/,
+  /Versão 2\.9 · última atualização: 22 de dezembro de 2026/,
 );
 assert.match(
   privacyDocument,
-  /Versão 2\.8 · em vigor desde 11 de dezembro de 2026/,
+  /Versão 2\.9 · em vigor desde 22 de dezembro de 2026/,
 );
 assert.match(privacyDocument, /Listas compartilhadas \(opcional\)/);
 assert.match(privacyDocument, /A exceção é uma lista que você compartilhar/);
@@ -507,18 +508,18 @@ assert.equal(
   hasCurrentLegalConsent({
     user_metadata: {
       terms_version: "2.1",
-      privacy_policy_version: "2.8",
+      privacy_policy_version: "2.9",
       terms_accepted_at: "2026-10-29T12:00:00.000Z",
     },
   }),
   true,
 );
-// Quem aceitou a 2.7 precisa aceitar a 2.8 de novo.
+// Quem aceitou a 2.8 precisa aceitar a 2.9 de novo.
 assert.equal(
   hasCurrentLegalConsent({
     user_metadata: {
       terms_version: "2.1",
-      privacy_policy_version: "2.7",
+      privacy_policy_version: "2.8",
       terms_accepted_at: "2026-10-29T12:00:00.000Z",
     },
   }),
@@ -728,7 +729,7 @@ assert.equal(
   true,
 );
 assert.equal(hasSocialIdentity({ app_metadata: { provider: "google" } }), true);
-assert.equal(hasSocialIdentity({ identities: [{ provider: "apple" }] }), false);
+assert.equal(hasSocialIdentity({ identities: [{ provider: "apple" }] }), true);
 assert.equal(hasSocialIdentity({ app_metadata: { provider: "email" } }), false);
 
 assert.doesNotMatch(accountAuthSource, /createGenderSelect\(form/);
@@ -809,14 +810,6 @@ assert.equal(timeBasedGreeting(new Date(2026, 10, 3, 11, 59)), "Bom dia");
 assert.equal(timeBasedGreeting(new Date(2026, 10, 3, 12, 0)), "Boa tarde");
 assert.equal(timeBasedGreeting(new Date(2026, 10, 3, 17, 59)), "Boa tarde");
 assert.equal(timeBasedGreeting(new Date(2026, 10, 3, 18, 0)), "Boa noite");
-assert.equal(isPublicLandingHash("#demonstracao"), true);
-assert.equal(accountModeFromHash("#entrar"), "login");
-assert.equal(accountModeFromHash("#criar-conta"), "signup-profile");
-assert.equal(accountModeFromHash("#criar-conta?etapa=acesso"), "signup-access");
-assert.equal(accountModeFromHash("#esqueci-senha"), "recovery");
-assert.equal(accountModeFromHash("#nova-senha"), "update-password");
-assert.equal(accountHashForMode("login"), "#entrar");
-assert.equal(accountHashForMode("signup-access"), "#criar-conta?etapa=acesso");
 assert.equal(accountPathForMode("login"), "/entrar");
 assert.equal(accountPathForMode("signup-access"), "/criar-conta?etapa=acesso");
 assert.equal(

@@ -5,6 +5,9 @@ import {
   revokeGoogleToken,
 } from '../_shared/google-calendar-tokens.js';
 
+// Os apps de Android e iPhone autorizam no navegador e voltam por esta página do site.
+const APP_REDIRECT_URI = 'https://aurora-rotinas.com.br/agenda-retorno';
+const CODE_VERIFIER_PATTERN = /^[A-Za-z0-9._~-]{43,128}$/;
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 const CALENDAR_LIST_URL = 'https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1';
@@ -117,7 +120,15 @@ export async function handleGoogleCalendarAction(input, {
     if (!code || code.length > 2048 || typeof origin !== 'string' || !origin) {
       throw new GoogleCalendarError('invalid-request', 400);
     }
-    const exchange = await postToken({ code, grant_type: 'authorization_code', redirect_uri: origin }, credentials);
+    const verifier = input.codeVerifier;
+    if (verifier !== undefined && (typeof verifier !== 'string' || !CODE_VERIFIER_PATTERN.test(verifier))) {
+      throw new GoogleCalendarError('invalid-request', 400);
+    }
+    const exchange = await postToken({
+      code,
+      grant_type: 'authorization_code',
+      ...(verifier ? { redirect_uri: APP_REDIRECT_URI, code_verifier: verifier } : { redirect_uri: origin }),
+    }, credentials);
     if (!exchange.ok || !exchange.body.access_token) throw new GoogleCalendarError('authorization-rejected', 400);
     await verifyCalendarReadAccess(exchange.body.access_token, fetchImpl);
     let infoResponse;

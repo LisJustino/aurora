@@ -1,3 +1,4 @@
+import { budgetSpent, countedBudgets } from './budget-scope.js';
 import { financeMonthDays, inFinanceMonth } from './period.js';
 
 export const isPaid = (transaction) => transaction.paid !== false;
@@ -33,15 +34,6 @@ export function installmentSummary(transactions, transactionId, accountForId, cu
     remainingCount: remaining.length,
     cardPurchase,
   };
-}
-
-export function recurringBillsDueOn(transactions, day) {
-  return transactions
-    .filter(
-      (transaction) =>
-        transaction.recId && transaction.type === 'out' && transaction.date === day && !isPaid(transaction),
-    )
-    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 
 export const signedAmount = (transaction, accountId) => {
@@ -86,38 +78,9 @@ export function netAccountBalance(accounts, transactions) {
     .reduce((sum, account) => sum + accountBalance(account, transactions), 0);
 }
 
-export function netAccountBalanceOn(accounts, transactions, date) {
-  return accounts
-    .filter((account) => !isCreditAccount(account))
-    .reduce((sum, account) => sum + accountBalanceOn(account, transactions, date), 0);
-}
-
 export function linkedGoalProgressCents(goal, accounts, transactions) {
   const account = accounts.find((item) => item.id === goal.linkedAccountId);
   return account && !isCreditAccount(account) ? Math.max(0, accountBalance(account, transactions)) : goal.savedCents;
-}
-
-export function projectedNetAccountBalance(accounts, transactions, throughDate, cardInvoices = []) {
-  const accountById = (id) => accounts.find((account) => account.id === id);
-  const netImpact = (transaction) => {
-    if (transaction.type === 'in') {
-      return isCreditAccount(accountById(transaction.accountId)) ? 0 : transaction.cents;
-    }
-    if (transaction.type === 'out') {
-      return isCreditAccount(accountById(transaction.accountId)) ? 0 : -transaction.cents;
-    }
-    return (
-      (isCreditAccount(accountById(transaction.toAccountId)) ? 0 : transaction.cents) -
-      (isCreditAccount(accountById(transaction.accountId)) ? 0 : transaction.cents)
-    );
-  };
-  const pendingImpact = transactions
-    .filter((transaction) => !isPaid(transaction) && transaction.date <= throughDate)
-    .reduce((sum, transaction) => sum + netImpact(transaction), 0);
-  const invoiceImpact = cardInvoices
-    .filter((invoice) => invoice.dueDate && invoice.dueDate <= throughDate)
-    .reduce((sum, invoice) => sum + Math.max(0, invoice.cents), 0);
-  return netAccountBalance(accounts, transactions) + pendingImpact - invoiceImpact;
 }
 
 export function accountForecastOn(account, transactions, date) {
@@ -243,11 +206,11 @@ export function expenseBudgetByCategory(transactions, month, asOfDate, startDay 
   };
 }
 
-export function dailyBudgetRoom(budgets, transactions, month, asOfDate, startDay = 1) {
-  const spentByCategory = new Map(expenseBudgetByCategory(transactions, month, asOfDate, startDay).total);
-  const limited = Object.entries(budgets || {}).filter(([, budget]) => budget?.cents > 0);
+export function dailyBudgetRoom(budgets, transactions, month, asOfDate, startDay = 1, settings = {}) {
+  const totals = expenseBudgetByCategory(transactions, month, asOfDate, startDay).total;
+  const limited = countedBudgets(budgets, settings);
   const limitCents = limited.reduce((sum, [, budget]) => sum + budget.cents, 0);
-  const spentCents = limited.reduce((sum, [category]) => sum + (spentByCategory.get(category) || 0), 0);
+  const spentCents = limited.reduce((sum, [category]) => sum + budgetSpent(totals, settings, category), 0);
   const daysLeft = financeMonthDays(month, startDay, asOfDate).left;
   return {
     hasLimits: limited.length > 0,

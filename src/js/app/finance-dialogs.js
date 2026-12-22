@@ -430,7 +430,8 @@ function dlgPayInv() {
   const d = ui.dlg.d,
     card = accById(d.cardId),
     srcs = S.finance.accounts.filter((a) => !isCredit(a));
-  const installments = d.mode === 'installments';
+  const installments = d.mode === 'installments',
+    partial = d.scope === 'part';
   return dlgWrap(
     h`<div class="head head-nowrap"><h2 id="dt">Pagar fatura</h2>${closeBtn}</div>
     <p class="small muted">${
@@ -447,11 +448,21 @@ function dlgPayInv() {
         value="installments" ${installments ? raw('selected') : ''}>Parcelar fatura</option></select>`,
         'full',
       )}
+      ${
+        installments
+          ? ''
+          : dlgField(
+              'Quanto pagar',
+              h`<select data-dlg="scope"><option value="all" ${!partial ? raw('selected') : ''}>Fatura toda · ${money(d.fullCents)}</option><option
+        value="part" ${partial ? raw('selected') : ''}>Outro valor</option></select>`,
+              'full',
+            )
+      }
       ${dlgField(
         h`${installments ? 'Valor da fatura a parcelar' : 'Valor'} (<span class="money">R$</span>)`,
         h`<input
         id="f0" class="amt-in money-input" type="text" inputmode="decimal" data-dlg="amount"
-        value="${formatMoneyInput(d.amount)}" required>`,
+        value="${formatMoneyInput(d.amount)}" ${!installments && !partial ? raw('readonly') : ''} required>`,
         'full',
       )}
       ${dlgField(

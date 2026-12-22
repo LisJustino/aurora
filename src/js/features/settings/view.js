@@ -81,49 +81,57 @@ function renderSettingsSectionContent(s, p, selectedTab, renderers) {
   }
 }
 
-// Ajustes: menu de seis seções; cada item abre a própria tela.
-// No celular, sem item escolhido aparece só o menu; com um item, só a tela dele, com "Ajustes" para voltar.
-// No computador, o menu fica ao lado e, sem item escolhido, abre a primeira seção.
+const GROUPS = [
+  ['', ['profile']],
+  ['App', ['personalizacao', 'preferencias', 'lembretes', 'categorias', 'calendars']],
+  ['Dados e ajuda', ['dados', 'ajuda']],
+];
 
-export function renderSettingsView({ S, ui, sections, settingsTabId, tabLabel, renderers }) {
+// No celular aparece só o menu ou só a seção, com "Voltar". No computador ficam lado a lado, e sem escolha abre a primeira.
+export function renderSettingsView({ S, ui, sections, settingsTabId, account, status, renderers }) {
   const s = S.settings;
-  const p = s.prefs;
   const requestedTab = settingsTabId(ui.settingsTab);
   const chosenSection = sections.find(([id]) => id === requestedTab);
-  // No computador o menu fica ao lado: sem escolha, já mostra a primeira seção em vez de um cartão vazio.
   const wide = Boolean(globalThis.matchMedia?.('(width >= 900px)').matches);
   const isRoot = !chosenSection && !wide;
-  const selectedSection = chosenSection || sections[0];
-  const selected = selectedSection[0];
-  const content = renderSettingsSectionContent(s, p, selected, renderers);
-  const menuItems = sections.map(([key, label, ic]) => {
-    const current = !isRoot && selected === key;
-    return h`<a class="settings-link" href="${routePathFor(`config?section=${encodeURIComponent(key)}`)}"
-      data-action="settings-section" data-settings-tab="${key}"
-      aria-controls="settings-content" ${current ? raw('aria-current="page"') : ''}><span
-      class="settings-link-icon">${icon(ic, 18)}</span><span
-      class="settings-link-copy"><b>${tabLabel(label)}</b></span>${icon('chevRight', 14, 'settings-link-chevron')}</a>`;
-  });
-  const placeholder = h`<section class="card aj-placeholder-card" aria-labelledby="aj-placeholder-title">
-      <span class="aj-placeholder-icon" aria-hidden="true">${icon('sliders', 34)}</span>
-      <h2 id="aj-placeholder-title">Escolha uma seção</h2>
-      <p>Perfil e Conta, Personalização, Preferências, Categorias, Dados ou Ajuda. Escolha uma opção no menu.</p>
-    </section>`;
+  const [selected, title] = chosenSection || sections[0];
+  const menuLink = (key) => {
+    const [, label, iconName, note] = sections.find(([id]) => id === key);
+    const isProfile = key === 'profile';
+    return h`<a class="settings-link${isProfile ? ' is-account' : ''}" href="${routePathFor(`config?section=${key}`)}"
+      data-action="settings-section" data-settings-tab="${key}" aria-controls="settings-content"
+      ${!isRoot && selected === key ? raw('aria-current="page"') : ''}>${
+        isProfile ? account.avatar : h`<span class="settings-link-icon" aria-hidden="true">${icon(iconName, 20)}</span>`
+      }<span class="settings-link-copy"><b>${isProfile ? account.name : label}</b><small>${
+        isProfile ? account.email || note : note
+      }</small></span>${status[key] ? h`<span class="settings-link-status">${status[key]}</span>` : ''}${icon(
+        'chevRight',
+        14,
+        'settings-link-chevron',
+      )}</a>`;
+  };
   return h`<header class="screen-head aj-head">
-      <div>
-        <p class="aj-kicker">Sua conta</p>
-        <h1>Ajustes</h1>
-      </div>
+      <h1>Ajustes</h1>
       <a class="pill-btn aj-head-back" href="${routePathFor('inicio')}">${icon('arrowLeft', 14)} Voltar</a>
     </header>
     <div class="settings-layout aj-layout${isRoot ? ' is-root' : ' has-section'}" data-aj-mode="${isRoot ? 'list' : 'detail'}">
       <div class="settings-nav-shell">
-        <nav class="settings-menu aj-menu" id="settings-menu" aria-label="Seções dos Ajustes">${menuItems}</nav>
+        <nav class="settings-menu" id="settings-menu" aria-label="Seções dos Ajustes">${GROUPS.map(
+          ([name, keys]) => h`<div class="settings-group-menu">${name ? h`<h2>${name}</h2>` : ''}<div
+          class="settings-group-links">${keys.map(menuLink)}</div></div>`,
+        )}</nav>
+        ${
+          account.canSignOut
+            ? h`<button type="button" class="settings-signout" data-account-signout>${icon('logout', 18)}Sair da conta</button>`
+            : ''
+        }
       </div>
       <div class="settings-content aj-content" id="settings-content" role="region"
-        aria-label="Seção de ajustes: ${selectedSection[1]}"><a class="settings-back aj-back-btn"
-        href="${routePathFor('config')}" data-action="settings-back">${icon('arrowLeft', 14)} Voltar</a>${
-          isRoot ? placeholder : h`<h1 class="settings-screen-title">${selectedSection[1]}</h1>${content}`
+        aria-label="Seção de ajustes: ${title}">${
+          isRoot
+            ? ''
+            : h`<a class="settings-back aj-back-btn" href="${routePathFor('config')}"
+        data-action="settings-back">${icon('arrowLeft', 14)} Voltar</a><h1 class="settings-screen-title">${title}</h1>${renderSettingsSectionContent(s, s.prefs, selected, renderers)}`
         }</div>
     </div>`;
 }

@@ -23,11 +23,15 @@ export function animateSheetExit(dialogEl) {
   copy.style.cssText = `top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;height:${rect.height}px;max-height:none;`;
   ghost.append(backdrop, copy);
   document.body.appendChild(ghost);
-  const distance = window.innerHeight - rect.top;
+  // O menu ☰ sai pelo lado por onde entrou; as folhas descem.
+  const away =
+    dialogEl.dataset.dialogType === 'nav-menu'
+      ? `translateX(${-rect.right}px)`
+      : `translateY(${window.innerHeight - rect.top}px)`;
   const timing = { duration: 220, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' };
   const startOpacity = Number.parseFloat(dialogEl.style.getPropertyValue('--sheet-progress')) || 1;
   backdrop.animate([{ opacity: startOpacity }, { opacity: 0 }], { ...timing, easing: 'ease' });
-  const slide = copy.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${distance}px)` }], timing);
+  const slide = copy.animate([{ transform: 'none' }, { transform: away }], timing);
   const cleanup = () => ghost.remove();
   slide.addEventListener('finish', cleanup);
   slide.addEventListener('cancel', cleanup);

@@ -25,9 +25,9 @@ for (const name of [
 const { S, ui, setFinancePanelViews } = await import("../src/js/app/state.js");
 const { finResumo } = await import("../src/js/app/finance-view-summary.js");
 const { finLanc } = await import("../src/js/app/finance-view-transactions.js");
-const { finContasCartoes } =
+const { finCartoes, finContas, finMeiEntry, finCardsSummary } =
   await import("../src/js/app/finance-view-accounts.js");
-const { finPlanejamento } =
+const { finOrcamento, finLimites, finObjetivos, finFixos } =
   await import("../src/js/app/finance-view-planning.js");
 const { finRel } = await import("../src/js/app/finance-view-reports.js");
 const { today, MESES_L } = await import("../src/js/utils/dates.js");
@@ -76,8 +76,14 @@ S.finance.tx = [
   },
 ];
 setFinancePanelViews({
-  contas: finContasCartoes,
-  planejamento: finPlanejamento,
+  contas: finContas,
+  cartoes: finCartoes,
+  cardsSummary: finCardsSummary,
+  meiEntry: finMeiEntry,
+  orcamento: finOrcamento,
+  limites: finLimites,
+  objetivos: finObjetivos,
+  fixos: finFixos,
   relatorios: finRel,
 });
 ui.finMonth = day.slice(0, 7);
@@ -95,68 +101,92 @@ assert.match(monthlySummary, /Próximos dias/);
 assert.doesNotMatch(monthlySummary, /Lembrete de vencimento|Te aviso/);
 assert.doesNotMatch(monthlySummary, /Lançar num toque/);
 assert.match(monthlySummary, /Vários de uma vez/);
-// O atalho do Resumo para os gastos por categoria aponta para Gastos.
+// O total abre os gastos; "Definir orçamento" abre o orçamento, não a lista de gastos.
 assert.match(monthlySummary, /data-action="fin-go" data-t="gastos"/);
-assert.doesNotMatch(monthlySummary, /Contas e cartões/);
+assert.match(monthlySummary, /data-t="limites">Definir orçamento/);
 assert.doesNotMatch(monthlySummary, /fin-wallet-list/);
 assert.doesNotMatch(monthlySummary, /Últimos lançamentos/);
 assert.doesNotMatch(monthlySummary, /Vai voltar/);
 assert.doesNotMatch(monthlySummary, /data-t="lancamentos"/);
 assert.doesNotMatch(monthlySummary, /data-t="planejamento"/);
-assert.doesNotMatch(monthlySummary, /data-t="relatorios"/);
-assert.doesNotMatch(monthlySummary, /data-t="orcamento"/);
+assert.match(monthlySummary, /tela=relatorios"/);
 ui.finResumoTab = "proximos";
 const proximosSummary = finResumo().s;
 assert.match(proximosSummary, /Próximo vencimento/);
 assert.match(proximosSummary, /Saldo previsto/);
 ui.finResumoTab = "geral";
-// O seletor tem as 4 abas do protótipo (Resumo, Gastos, Contas, Extrato) e marca a ativa.
-const { FIN_TABS, FIN_VIEWS, finSectionPicker } = await import(
-  "../src/js/app/finance-view-parts.js"
-);
+// Uma fileira de quatro abas; as outras páginas são detalhe e voltam para a aba de origem.
+const { financeTabs } = await import("../src/js/app/finance-view-parts.js");
+const {
+  financePage,
+  financePagePath,
+  financePageUsesMonth,
+  financeParent,
+  FINANCE_TABS,
+  FINANCE_DETAILS,
+} = await import("../src/js/features/finance/pages.js");
 assert.deepEqual(
-  FIN_TABS.map(([id]) => id),
-  ["resumo", "extrato", "contas", "metas"],
+  FINANCE_TABS.map(([, name]) => name),
+  ["Resumo", "Extrato", "Orçamento", "Contas"],
 );
-assert.deepEqual(
-  [...FIN_VIEWS].sort(),
-  ["contas", "extrato", "gastos", "metas", "resumo"],
-);
-for (const [id] of FIN_TABS) {
-  ui.finTab = id;
-  const picker = finSectionPicker().s;
-  assert.match(picker, new RegExp(`data-t="${id}"`));
-  assert.match(picker, new RegExp(`data-t="${id}"[^>]*aria-pressed="true"`));
+for (const [id] of FINANCE_TABS) {
+  const tabs = financeTabs(id).s;
+  assert.equal(financePage(id), id);
+  assert.equal(financeParent(id), null);
+  assert.equal(tabs.match(/data-area-tab/g).length, 4);
+  assert.equal(tabs.match(/aria-current/g).length, 1);
+  assert.match(tabs, new RegExp(`data-area-tab="${id}"\\s+aria-current="page"`));
 }
-ui.finTab = "resumo";
+for (const id of FINANCE_DETAILS) {
+  assert.equal(financePagePath(id), `financas?tela=${id}`);
+  assert.ok(FINANCE_TABS.some(([tab]) => tab === financeParent(id)[0]));
+}
+// Nomes antigos de aba continuam levando ao lugar certo; endereço desconhecido cai no Resumo.
+assert.equal(financePage("metas"), "objetivos");
+assert.equal(financePage("cartoes"), "cartoes");
+assert.equal(financePage("qualquer"), "resumo");
+assert.equal(financePagePath("resumo"), "financas");
+assert.equal(financePageUsesMonth("relatorios", "ano"), false);
+assert.equal(financePageUsesMonth("extrato"), true);
 assert.doesNotMatch(monthlySummary, /\[object Object\]/);
 for (const mode of ["lista", "calendario"]) {
   ui.finViewMode = mode;
   ui.finAcc = "b";
   renders(finLanc);
 }
-for (const tab of ["contas", "cartoes"]) {
-  ui.finAccountTab = tab;
-  renders(finContasCartoes);
-}
+renders(finContas);
+renders(finCartoes);
+// Cartões e MEI aparecem no Resumo e em Contas; a tela completa de Cartões abre a partir deles.
+assert.match(finCardsSummary().s, /data-t="cartoes"[\s\S]*Roxinho/);
+assert.match(monthlySummary, /fin-cards-title/);
+assert.match(finContas().s, /tela=cartoes/);
+assert.match(finContas().s, /Saldo em contas/);
+assert.match(finCartoes().s, /Em aberto nos cartões/);
+assert.equal(finMeiEntry([{ id: "x" }]), "");
+assert.match(finMeiEntry([{ id: "x", pj: true, name: "PJ" }]).s, /Acompanhar o MEI/);
+assert.match(finMeiEntry([{ id: "x", pj: true, mei: [] }]).s, /tela=mei/);
+assert.deepEqual(financeParent("mei"), ["resumo", "Resumo"]);
+assert.deepEqual(financeParent("cartoes"), ["resumo", "Resumo"]);
 assert.match(
-  finContasCartoes().s,
+  finCartoes().s,
   /cc-face fin-wallet-card" style="--cc-from:/,
 );
-for (const tab of ["limites", "objetivos", "compromissos", "simular"]) {
-  ui.finPlanTab = tab;
-  renders(finPlanejamento);
-}
-ui.finPlanTab = "relatorios";
-for (const tab of ["resumo", "projecao", "categorias", "comparar", "ano"]) {
+for (const page of [finOrcamento, finLimites, finObjetivos, finFixos]) renders(page);
+for (const tab of [
+  "resumo",
+  "projecao",
+  "categorias",
+  "comparar",
+  "ano",
+  "simular",
+]) {
   ui.finReportTab = tab;
-  renders(finPlanejamento);
+  renders(finRel);
 }
 // Simulações, reserva, assinaturas, ano e MEI montam com o que já existe, sem guardar nada.
-ui.finPlanTab = "simular";
-assert.match(finPlanejamento().s, /Parcelar a fatura ou rotativo/);
-ui.finPlanTab = "objetivos";
-assert.match(finPlanejamento().s, /Reserva de emergência/);
+ui.finReportTab = "simular";
+assert.match(finRel().s, /Parcelar a fatura ou rotativo/);
+assert.match(finObjetivos().s, /Reserva de emergência/);
 S.finance.accounts.push({
   id: "pj",
   name: "Empresa",
@@ -177,11 +207,9 @@ S.finance.recurring = [
     day: 5,
   },
 ];
-ui.finPlanTab = "compromissos";
-assert.match(finPlanejamento().s, /Assinaturas/);
-ui.finPlanTab = "relatorios";
+assert.match(finFixos().s, /Assinaturas/);
 ui.finReportTab = "ano";
-assert.match(finPlanejamento().s, /MEI/);
+assert.match(finRel().s, /MEI/);
 const { DLG } = await import("../src/js/app/onboarding.js");
 const { registerFinanceTools } = await import("../src/js/app/finance-tools.js");
 registerFinanceTools();
@@ -212,14 +240,26 @@ const { financeMonthOf } = await import("../src/js/features/finance/period.js");
 assert.equal(ui.finMonth, financeMonthOf(day, 5));
 ui.finTab = "resumo";
 ui.finResumoTab = "geral";
+// Sem limites e com mais saída do que entrada, o Resumo diz quanto falta; com a entrada, quanto está livre.
+const shortMonth = finResumo().s;
+assert.match(shortMonth, /Faltam para fechar o mês/);
+assert.doesNotMatch(shortMonth, /ivres até/);
+S.finance.tx.push({
+  id: "salary",
+  type: "in",
+  accountId: "b",
+  category: "Salário",
+  cents: 500000,
+  date: day,
+  paid: true,
+});
 const salaryMonth = finResumo().s;
-assert.match(salaryMonth, /ivres até/);
-ui.finPlanTab = "limites";
-assert.match(finPlanejamento().s, /Quando o seu mês começa/);
+assert.match(salaryMonth, /Livres até 4 de /);
+assert.doesNotMatch(salaryMonth, /Faltam para fechar o mês/);
+assert.match(finLimites().s, /Quando o seu mês começa/);
 for (const tab of ["resumo", "projecao", "categorias", "comparar"]) {
-  ui.finPlanTab = "relatorios";
   ui.finReportTab = tab;
-  renders(finPlanejamento);
+  renders(finRel);
 }
 S.settings.prefs.financeMonthStartDay = 1;
 // Código do boleto na fixa: aparece no Resumo, na linha do vencimento. "Vai voltar" saiu do

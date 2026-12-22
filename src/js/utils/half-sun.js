@@ -37,7 +37,7 @@ let fillCount = 0;
  * @param {string} [options.unit] Complemento menor ao lado do número grande (ex.: " de 3").
  * @param {string} [options.className]
  * @param {boolean} [options.fill] Enche o meio sol por dentro, de baixo para cima (usado na água).
- * @param {boolean} [options.disc] Disco inteiro atrás do arco (o sol cheio do protótipo de Finanças).
+ * @param {boolean} [options.disc] Disco inteiro atrás do arco (o sol cheio).
  * @param {number} [options.stroke] Largura do arco em unidades (padrão: a do tamanho).
  */
 export function halfSun({
@@ -79,7 +79,7 @@ export function halfSun({
   </figure>`;
 }
 
-// Disco inteiro do meio sol: gradiente do protótipo de Finanças (o sol cheio atrás do arco);
+// Disco inteiro do meio sol: gradiente (o sol cheio atrás do arco);
 // o progresso continua sendo só o arco colorido sobre o trilho claro.
 let discCount = 0;
 function discArt(arc) {

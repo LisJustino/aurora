@@ -32,6 +32,8 @@ export function renderHomeView(model, renderers) {
     hours = null,
     dayHabits = [],
     dayDues = [],
+    weekInvite = '',
+    weekFocus = null,
   } = model;
   const { empty, homeFirstSteps, homeHabitCheckins, sampleBanner, calendarEventsList } = renderers;
   const nextTaskInJourney = daySummary.tasks.next;
@@ -39,18 +41,18 @@ export function renderHomeView(model, renderers) {
   // Etapa 3: cada coisa uma vez só — a próxima tarefa vive no Próximo passo e não volta na lista de Hoje.
   const nextTaskId = nextTaskInJourney?.id || null;
   const todayOpen = [...overdue, ...dueToday].filter((task) => task.id !== nextTaskId);
-  // Parte B: à noite o herói mostra a primeira tarefa de amanhã, que então não volta na lista de Amanhã.
+  // À noite o herói mostra a primeira tarefa de amanhã, que então não volta na lista de Amanhã.
   const nightHeroTaskId = night ? tomorrow?.tasks?.[0]?.id || null : null;
-  // Etapa 3: o cartão Resumo do dia só existe quando tem algo próprio para dizer; a próxima tarefa e o
+  // O cartão Resumo do dia só existe quando tem algo próprio para dizer; a próxima tarefa e o
   // próximo compromisso já vivem no Próximo passo, e o resumo do dia vive sob a saudação.
   const summaryHasContent = Boolean(
     financeUpcoming ||
     (daySummary.tasks.total > 0 && daySummary.tasks.done === daySummary.tasks.total) ||
     (!nextTaskInJourney && !pendingCalendarEvents[0]),
   );
-  // Herói do próximo passo (parte B): de dia, a próxima tarefa (ou o próximo compromisso);
+  // Herói do próximo passo: de dia, a próxima tarefa (ou o próximo compromisso);
   // à noite, a primeira tarefa de amanhã. Sem próxima tarefa, sem compromisso pendente e sem
-  // ser noite, não há herói — o protótipo não cobre esse caso.
+  // ser noite, não há herói.
   const hero = night
     ? homeHeroNight(tomorrow, daySun)
     : nextTaskInJourney
@@ -58,7 +60,7 @@ export function renderHomeView(model, renderers) {
       : pendingCalendarEvents[0]
         ? homeHeroEvent(pendingCalendarEvents[0])
         : '';
-  // Fechamento do dia (parte B): de dia, o resumo só aparece à noite; à noite, o balanço do dia.
+  // Fechamento do dia: de dia, o resumo só aparece à noite; à noite, o balanço do dia.
   const moodLabel = diary?.entry?.mood ? diaryMood(diary.entry.mood)?.[2] || '' : '';
   const dayClose = homeDayClose({ night, daySun, habits: daySummary.habits, moodLabel, tomorrow });
 
@@ -136,7 +138,7 @@ export function renderHomeView(model, renderers) {
     habits: showHomeBlock('habits') ? h`<div class="home-habits-block">${homeHabitCheckins(false)}</div>` : '',
   };
 
-  // Composição do protótipo: saudação → aviso → primeiros passos → sol com o próximo
+  // Ordem da tela: saudação → aviso → primeiros passos → sol com o próximo
   // passo → Seu dia (áreas) → Hoje → check-in → Diário → Para fechar o dia (precisa
   // de você). Hábitos, dia em horas e resumo seguem a ordem configurada, logo abaixo.
   const rising = daySun ? sunJustRose(daySun) : false;
@@ -150,18 +152,30 @@ export function renderHomeView(model, renderers) {
       ${hero}
     </section>`
       : '';
+  // Quando o mais importante da semana já é o próximo passo, ele não se repete.
+  const showFocus = Boolean(weekFocus) && !(hero && !night && weekFocus.id === nextTaskId);
+  // À noite o cartão do alto fala de amanhã, então a próxima tarefa de hoje fica na lista.
   // Direção A: saudação → um aviso → primeiros passos → arco com o próximo passo → a linha do dia.
   return h`
     <header class="screen-head home-head" aria-labelledby="hi">
       <p class="home-date">${dateLabel}</p>
       <h1 id="hi">${greeting}${name ? h`, <span class="proper-name">${name}</span>` : ''}</h1>
     </header>
+    ${weekInvite}
+    ${
+      showFocus
+        ? h`<section class="hoje-group" aria-labelledby="hoje-foco"><h2 class="hoje-group-title" id="hoje-foco">O mais importante da semana</h2><ul
+      class="card home-rows hoje-rows">${homeTaskRow(weekFocus, overdueIds.has(weekFocus.id), focusDay(weekFocus))}</ul></section>`
+        : ''
+    }
     <div class="hoje-cols"><div class="hoje-side">${sunCard}
     ${primaryBlocks.notices}
     ${sampleBanner()}
     ${homeFirstSteps()}</div>
     <div class="hoje-main">${homeDayLine({
-      tasks: [...overdue, ...dueToday, ...completed].filter((task) => task.id !== nextTaskId),
+      tasks: [...overdue, ...dueToday, ...completed].filter(
+        (task) => (night || task.id !== nextTaskId) && !(showFocus && task.id === weekFocus.id),
+      ),
       overdueIds,
       events: calendarEvents,
       habits: dayHabits,
@@ -245,31 +259,46 @@ function homeDayLine({ tasks, overdueIds, events, habits, dues, emptyWorkspace, 
   }`;
 }
 
+// Marcar fica à esquerda, longe do "+" flutuante; o ícone da linha vai para o fim. Sem o que marcar, o ícone ocupa o começo.
+const rowIcon = (name, color) =>
+  h`<span class="home-row-dot dot sm" style="--bg:${color}" aria-hidden="true">${icon(name, 18)}</span>`;
+
+// O que o toque em marcar precisa saber do compromisso. Sem identificador da agenda, não dá para guardar a marcação.
+const eventToggleAttrs = (event) => h`data-action="google-calendar-event-toggle" data-event-key="${event.key}"
+  data-event-title="${event.title}" data-event-day="${event.day}" data-event-time="${event.allDay ? '' : event.time}"
+  data-calendar-name="${event.calendarName}" data-account-label="${event.accountLabel}"`;
+
 function homeEventRow(event) {
-  return h`<li class="home-row hoje-row${event.done ? ' done' : ''}"><span class="home-row-dot dot sm" style="--bg:var(--area-plan)"
-    aria-hidden="true">${icon('calendar', 14)}</span><span class="home-row-body row-body"><span class="home-row-title row-title">${event.title}</span><span
-    class="home-row-sub row-sub">${event.allDay ? 'Dia todo' : homeTaskTime(event.time)}, Agenda</span></span></li>`;
+  return h`<li class="home-row hoje-row${event.done ? ' done' : ''}">${
+    event.key
+      ? h`<button type="button" class="home-check check-circle${event.done ? ' is-done' : ''}" role="checkbox"
+      aria-checked="${String(event.done)}" aria-label="${event.done ? 'Reabrir' : 'Concluir'}: ${event.title}"
+      ${eventToggleAttrs(event)} style="--c:var(--area-plan)">${event.done ? icon('check', 14) : ''}</button>`
+      : rowIcon('calendar', 'var(--area-plan)')
+  }<span class="home-row-body row-body"><span class="home-row-title row-title">${event.title}</span><span
+    class="home-row-sub row-sub">${event.allDay ? 'Dia todo' : homeTaskTime(event.time)}, Agenda</span></span>${
+      event.key ? rowIcon('calendar', 'var(--area-plan)') : ''
+    }</li>`;
 }
 
 function homeHabitRow(habit) {
   const done = habit.done || habit.skipped;
-  const action =
-    habit.water && !done
-      ? h`<button type="button" class="btn sm hoje-water" data-action="water-quick" data-id="${habit.id}" data-ml="250"
-      aria-label="Registrar 250 mL de água">+250 ml</button>`
-      : h`<button type="button" class="home-check check-circle${done ? ' is-done' : ''}" role="checkbox"
-      aria-checked="${String(Boolean(habit.done))}" aria-label="${habit.done ? 'Desmarcar' : 'Marcar'}: ${habit.name}"
-      data-action="${habit.skipped ? 'habit-skip' : 'habit-check'}" data-id="${habit.id}" style="--c:${habit.color}">${done ? icon('check', 14) : ''}</button>`;
-  return h`<li class="home-row hoje-row${done ? ' done' : ''}"><span class="home-row-dot dot sm" style="--bg:${habit.color}"
-    aria-hidden="true">${icon(habit.iconKey, 14)}</span><a class="home-row-body row-body" href="/habitos"><span
-    class="home-row-title row-title">${habit.name}</span><span class="home-row-sub row-sub">${
+  const rowDot = rowIcon(habit.iconKey, habit.color);
+  const body = h`<a class="home-row-body row-body" href="/habitos"><span class="home-row-title row-title">${habit.name}</span><span
+    class="home-row-sub row-sub">${
       habit.skipped ? 'Dia pulado' : habit.water ? habit.waterLabel : habit.done ? 'Feito hoje' : 'Hábito'
-    }</span></a>${action}</li>`;
+    }</span></a>`;
+  if (habit.water && !done)
+    return h`<li class="home-row hoje-row">${rowDot}${body}<button type="button" class="btn sm hoje-water"
+      data-action="water-quick" data-id="${habit.id}" data-ml="250" aria-label="Registrar 250 mL de água">+250 ml</button></li>`;
+  return h`<li class="home-row hoje-row${done ? ' done' : ''}"><button type="button"
+    class="home-check check-circle${done ? ' is-done' : ''}" role="checkbox" aria-checked="${String(Boolean(habit.done))}"
+    aria-label="${habit.done ? 'Desmarcar' : 'Marcar'}: ${habit.name}" data-action="${habit.skipped ? 'habit-skip' : 'habit-check'}"
+    data-id="${habit.id}" style="--c:${habit.color}">${done ? icon('check', 14) : ''}</button>${body}${rowDot}</li>`;
 }
 
 function homeDueRow(due) {
-  return h`<li class="home-row hoje-row"><span class="home-row-dot dot sm" style="--bg:var(--area-finances)"
-    aria-hidden="true">${icon('wallet', 14)}</span><span class="home-row-body row-body"><span class="home-row-title row-title">${due.label}</span><span
+  return h`<li class="home-row hoje-row">${rowIcon('wallet', 'var(--area-finances)')}<span class="home-row-body row-body"><span class="home-row-title row-title">${due.label}</span><span
     class="home-row-sub row-sub${due.late ? ' is-late' : ''}">${due.late ? 'Atrasada' : 'Vence hoje'}, ${due.value}</span></span><a
     class="btn sm" href="/financas">Ver</a></li>`;
 }
@@ -296,14 +325,13 @@ function homeNoticeCard(notice, total) {
   </aside>`;
 }
 
-// Herói do próximo passo (parte B): cartão de vidro com rótulo, título, texto e o botão de concluir.
-// A hora do rótulo usa o formato do app ("9h", "9h30") — o protótipo mostra "09h00".
+// Herói do próximo passo: cartão de vidro com rótulo, título, texto e o botão de concluir.
+// A hora do rótulo usa o formato do app ("9h", "9h30").
 // A linha de texto só diz "Prioridade alta" quando for o caso; a tarefa não tem descrição no modelo.
 function homeHeroTask(task, isOverdue) {
   const when = isOverdue ? homeTaskSub(task, true) : task.time ? `Às ${homeTaskTime(task.time)}` : '';
   const sub = [when, task.priority === 'high' ? 'Prioridade alta' : ''].filter(Boolean).join(', ') || 'Próximo passo';
   return h`<section class="home-hero${isOverdue ? ' is-overdue' : ''}" aria-label="Próximo passo">
-    <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('check', 16)}</span>
     <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">${task.title}</h3>
     <p class="home-hero-sub row-sub">${sub}</p></div>
     <button type="button" class="home-hero-btn pill-btn primary" data-action="toggle" data-id="${task.id}"
@@ -315,10 +343,14 @@ function homeHeroTask(task, isOverdue) {
 function homeHeroEvent(event) {
   const label = event.time ? `Próximo compromisso, ${homeTaskTime(event.time)}` : 'Próximo compromisso';
   return h`<section class="home-hero" aria-label="Próximo compromisso">
-    <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('calendar', 16)}</span>
     <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">${event.title}</h3>
     <p class="home-hero-sub row-sub">${label}, Agenda Google</p></div>
-    <a class="home-hero-btn pill-btn primary" href="/planejar">Abrir agenda</a>
+    ${
+      event.key
+        ? h`<button type="button" class="home-hero-btn pill-btn primary" ${eventToggleAttrs(event)}
+      aria-label="Concluir: ${event.title}">Feito</button>`
+        : h`<a class="home-hero-btn pill-btn primary" href="/planejar">Abrir agenda</a>`
+    }
   </section>`;
 }
 
@@ -327,9 +359,8 @@ function homeHeroNight(tomorrow, daySun) {
   const first = tomorrow?.tasks?.[0] || null;
   if (!first) {
     return h`<section class="home-hero" aria-label="Amanhã">
-      <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('sun', 16)}</span>
       <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">Nada marcado para amanhã</h3>
-      <p class="home-hero-sub row-sub">Amanhã, primeira coisa, Um dia em branco também é bom.</p></div>
+      <p class="home-hero-sub row-sub">Um dia em branco também é bom.</p></div>
       <a class="home-hero-btn pill-btn primary" href="/planejar">Ver amanhã</a>
     </section>`;
   }
@@ -338,14 +369,13 @@ function homeHeroNight(tomorrow, daySun) {
     ? `Hoje fechou em ${daySun.done} de ${daySun.total}. Amanhã a gente recomeça, sem pressa.`
     : 'Hoje fechou. Amanhã a gente recomeça, sem pressa.';
   return h`<section class="home-hero" aria-label="Amanhã">
-    <span class="home-hero-dot dot" style="--bg:var(--terracota)" aria-hidden="true">${icon('sun', 16)}</span>
     <div class="home-hero-copy row-body"><h3 class="home-hero-title row-title">${first.title}</h3>
     <p class="home-hero-sub row-sub">${label}</p><p class="home-hero-sub row-sub">${text}</p></div>
     <a class="home-hero-btn pill-btn primary" href="/planejar">Ver amanhã</a>
   </section>`;
 }
 
-// Fechamento do dia (parte B), logo após as áreas. De dia, o resumo só aparece à noite;
+// Fechamento do dia, logo após as áreas. De dia, o resumo só aparece à noite;
 // à noite, o balanço com os números reais do dia. Não há fileira de estatísticas aqui.
 function homeDayClose({ night, daySun, habits, moodLabel, tomorrow }) {
   if (!night) return '';
@@ -355,7 +385,7 @@ function homeDayClose({ night, daySun, habits, moodLabel, tomorrow }) {
     ? 'Dia completo, bom descanso.'
     : daySun.complete
       ? `${done} de ${total}. Dia completo, bom descanso.`
-      : `${done} de ${total}. Ainda falta ${total - done}.`;
+      : `${done} de ${total}. ${total - done === 1 ? 'Ainda falta' : 'Ainda faltam'} ${total - done}.`;
   const parts = [];
   if (moodLabel) parts.push(`Humor ${moodLabel}`);
   if (habits && habits.total > 0) parts.push(`hábitos ${habits.done} de ${habits.total}`);
@@ -375,7 +405,7 @@ function homeDayClose({ night, daySun, habits, moodLabel, tomorrow }) {
 }
 
 // À noite: o que vem amanhã, tarefas com hora primeiro e os hábitos previstos.
-// A primeira tarefa some daqui quando o herói noturno já a mostra (mesmo padrão da etapa 3).
+// A primeira tarefa some daqui quando o herói noturno já a mostra.
 function homeTomorrow({ tasks, habits }, heroTaskId = null) {
   const shownTasks = heroTaskId ? tasks.filter((task) => task.id !== heroTaskId) : tasks;
   const empty = !shownTasks.length && !habits.length;
@@ -395,7 +425,7 @@ function homeTomorrow({ tasks, habits }, heroTaskId = null) {
   </section>`;
 }
 
-// Atalho do Diário no Início (protótipo): pergunta do dia e um botão para escrever em Bem-estar.
+// Atalho do Diário no Início: pergunta do dia e um botão para escrever em Bem-estar.
 // A escrita em si mora em Bem-estar › Diário, com o mesmo salvamento automático.
 function homeDiaryPrompt({ entry, prompt }) {
   const hasEntry = Boolean(entry?.text?.trim() || entry?.mood);
@@ -431,27 +461,26 @@ function homeTaskTime(time) {
   return minutes && minutes !== '00' ? `${Number(hours)}h${minutes}` : `${Number(hours)}h`;
 }
 
-// Linha simples do "Hoje" (protótipo): bolinha da área com o ícone da tarefa, título,
-// apoio e o círculo de marcar à direita. Hora entra no apoio, antes do atraso/prioridade.
-function homeTaskRow(task, isOverdue) {
-  const sub = homeTaskSub(task, isOverdue);
+// Linha simples do "Hoje": círculo de marcar, título, apoio e o ícone da tarefa. Hora entra no apoio, antes do atraso/prioridade.
+// O mais importante da semana diz o dia, porque aparece em Hoje antes dele.
+const focusDay = (task) =>
+  task.dueDate > today() ? fullDayLabel(task.dueDate, today()).split(', ')[0] || '' : task.dueDate ? '' : 'Sem data';
+function homeTaskRow(task, isOverdue, note = '') {
+  const sub = note || homeTaskSub(task, isOverdue);
   const time = task.done ? '' : homeTaskTime(task.time);
   const support = [time, sub].filter(Boolean).join(', ');
   const tone = task.done ? 'done' : isOverdue || task.priority === 'high' ? 'bad' : 'plan';
-  const dotBg = task.done ? 'var(--hab)' : 'var(--terracota)';
-  return h`<li class="task home-row is-${tone}${task.done ? ' done' : ''}" data-k="${task.id}"><span
-    class="home-row-dot dot sm" style="--bg:${dotBg}" aria-hidden="true">${icon(taskIconKey(task.icon) || 'list', 14)}</span><button
-    type="button" class="home-row-body row-body" data-action="edit-task" data-id="${task.id}"><span
-    class="home-row-title row-title">${task.title}</span>${
-      support ? h`<span class="home-row-sub row-sub${isOverdue && !task.done ? ' is-late' : ''}">${support}</span>` : ''
-    }</button><button type="button"
+  return h`<li class="task home-row is-${tone}${task.done ? ' done' : ''}" data-k="${task.id}"><button type="button"
     class="home-check check-circle${task.done ? ' is-done' : ''}" role="checkbox" aria-checked="${String(Boolean(task.done))}"
     aria-label="${task.done ? 'Desmarcar' : 'Concluir'}: ${task.title}" data-action="toggle" data-id="${task.id}">${
       task.done ? icon('check', 14) : ''
-    }</button></li>`;
+    }</button><button type="button" class="home-row-body row-body" data-action="edit-task" data-id="${task.id}"><span
+    class="home-row-title row-title">${task.title}</span>${
+      support ? h`<span class="home-row-sub row-sub${isOverdue && !task.done ? ' is-late' : ''}">${support}</span>` : ''
+    }</button>${rowIcon(taskIconKey(task.icon) || 'list', 'var(--terracota)')}</li>`;
 }
 
-// Seu dia em horas em lista (parte B): hora, título e o check de concluir. Eventos de agenda
+// Seu dia em horas em lista: hora, título e o check de concluir. Eventos de agenda
 // não têm check — mostram um íconezinho de calendário no lugar. Sem linhas, o estado vazio.
 function homeHoursList(rows) {
   return h`<div class="home-hours-block">

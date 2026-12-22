@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const touch = readFileSync('src/css/design-system/touch.css', 'utf8');
-const start = touch.indexOf('/* ---- Área de toque de 44 px no celular ----');
+const start = touch.indexOf('/* Área de toque de 44 px no celular');
 assert.ok(start >= 0, 'touch.css precisa do bloco da área de toque de 44 px');
 const block = touch.slice(start);
 assert.match(block, /inset:\s*min\(0px, calc\(\(100% - var\(--target-size\)\) \/ 2\)\)/);

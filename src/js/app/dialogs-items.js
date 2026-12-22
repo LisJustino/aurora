@@ -18,6 +18,7 @@ import {
   isWaterHabit,
   isWeightHabit,
 } from '../features/habits/model.js';
+import { habitCreatedOn } from '../features/habits/dates.js';
 import { HABIT_CHALLENGE_LENGTHS, habitChallenge } from '../features/habits/extras.js';
 import { estimateWaterGoal, parseWaterWeightKg, waterGoalForHabit } from '../features/habits/water-goal.js';
 import { REPEAT_UNITS, REPEATS } from '../features/planning/recurrence.js';
@@ -39,6 +40,11 @@ export function dlgTask() {
   return dlgWrap(
     h`<div class="head task-dialog-head"><div><h2
       id="dt">${creating ? 'Nova tarefa' : 'Editar tarefa'}</h2></div>${closeBtn}</div>
+    ${
+      creating
+        ? h`<button type="button" class="btn ghost sm" data-action="task-bulk">${icon('list', 15)}Criar várias</button>`
+        : ''
+    }
     <form id="dlgform" class="form task-form" data-form="dlg-task" novalidate>${dlgField(
       'Título',
       h`<input id="f0"
@@ -253,6 +259,9 @@ export function dlgHabitEdit() {
   const unit = d.unit ?? habit?.unit ?? '';
   const moment = d.moment ?? habit?.moment ?? '';
   const pausedUntil = d.pausedUntil ?? habit?.pausedUntil ?? '';
+  const createdOn = habit ? habitCreatedOn(habit) : '';
+  const notStarted = Boolean(createdOn) && createdOn > today();
+  const startDate = d.startDate ?? (notStarted ? createdOn : '');
   const currentChallenge = habit ? habitChallenge(habit, today()) : null;
   const challengeDays = Number(d.challengeDays ?? habit?.challenge?.days ?? 0) || 0;
   const waterGoal =
@@ -347,6 +356,13 @@ export function dlgHabitEdit() {
         value="${index}" ${d.days.includes(index) ? raw('checked') : ''}><span>${day}</span></label>`,
         )}</div></fieldset>
       <details class="habit-more full" id="d-habit-more" ${ui.openDetails['habit-more'] ? raw('open') : ''}><summary class="habit-more-summary"><span class="habit-more-title">Mais opções</span>${icon('chevDown', 16)}<span class="habit-more-hint small muted">Desafio, momento do dia, ícone, cor e mais</span></summary><div class="habit-more-body">
+      ${
+        !edit || notStarted
+          ? h`<label class="f full">Começa em (opcional)<input name="startDate" type="date"
+        data-dlg="startDate" min="${today()}" value="${startDate}"><span class="small muted">Deixe vazio para começar hoje.
+        Antes dessa data o hábito não aparece nem conta falta.</span></label>`
+          : ''
+      }
       <label class="f full">Desafio com fim<select name="challengeDays" data-dlg="challengeDays"><option
         value="" ${challengeDays ? '' : raw('selected')}>Sem fim</option>${HABIT_CHALLENGE_LENGTHS.map(
           (n) => h`<option value="${n}" ${challengeDays === n ? raw('selected') : ''}>${n} dias</option>`,

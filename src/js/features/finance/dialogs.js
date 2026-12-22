@@ -149,6 +149,10 @@ export function createFinanceDialogViews(dependencies) {
       ['in', 'Receita'],
       ['tr', 'Transferência'],
     ];
+    const cards = accs.filter(isCredit);
+    const wallets = accs.filter((account) => !isCredit(account));
+    const accountOption = (account) =>
+      h`<option class="user-value" value="${account.id}" ${account.id === d.accountId ? raw('selected') : ''}>${accountOptionLabel(account)}</option>`;
     const formSection = (label) => h`<h3 class="finance-form-section full">${label}</h3>`;
     return dlgWrap(
       h`<div class="head head-nowrap"><h2
@@ -202,24 +206,6 @@ export function createFinanceDialogViews(dependencies) {
         placeholder="${tr ? 'Ex.: Reserva do mês' : 'Ex.: Mercado'}" autocomplete="off">`,
         'full',
       )}
-      ${(() => {
-        const existingTags = [...new Set(S.finance.tx.flatMap((item) => extractFinanceTags(item.desc)))].slice(0, 8);
-        const currentTags = new Set(parseTagsInput(d.tags || ''));
-        return dlgField(
-          'Etiquetas (opcional)',
-          h`<input type="text" data-dlg="tags" value="${d.tags || ''}" maxlength="80"
-            placeholder="Ex.: #viagem #reembolso" autocomplete="off">${
-              existingTags.length
-                ? h`<div class="finance-tag-suggestions" role="group" aria-label="Etiquetas existentes">${existingTags.map(
-                    (tag) =>
-                      h`<button type="button" class="chip finance-tag-chip" data-action="tx-tag-toggle"
-                        data-tag="${tag}" aria-pressed="${String(currentTags.has(tag))}">#${tag}</button>`,
-                  )}</div>`
-                : ''
-            }`,
-          'full',
-        );
-      })()}
       ${
         tr
           ? ''
@@ -250,13 +236,14 @@ export function createFinanceDialogViews(dependencies) {
           ? h`<p class="small muted full">Use para mover dinheiro entre as suas próprias contas. Para pagar ou enviar a outra pessoa, escolha Despesa.</p>`
           : ''
       }
-      ${formSection(tr ? 'Suas contas' : 'Conta e período')}
+      ${formSection(tr ? 'Suas contas' : 'Onde e quando')}
       ${dlgField(
-        tr ? 'Sai de' : 'Conta',
-        h`<select data-dlg="accountId">${accs.map(
-          (a) => h`<option class="user-value"
-        value="${a.id}" ${a.id === d.accountId ? raw('selected') : ''}>${accountOptionLabel(a)}</option>`,
-        )}</select>`,
+        tr ? 'Sai de' : d.kind === 'in' ? 'Entra em' : cards.length ? 'Conta ou cartão' : 'Conta',
+        h`<select data-dlg="accountId">${
+          tr || !cards.length || !wallets.length
+            ? accs.map(accountOption)
+            : h`<optgroup label="Contas">${wallets.map(accountOption)}</optgroup><optgroup label="Cartões">${cards.map(accountOption)}</optgroup>`
+        }</select>`,
       )}
       ${
         tr
@@ -417,6 +404,24 @@ export function createFinanceDialogViews(dependencies) {
             }`
           : ''
       }
+      ${(() => {
+        const existingTags = [...new Set(S.finance.tx.flatMap((item) => extractFinanceTags(item.desc)))].slice(0, 8);
+        const currentTags = new Set(parseTagsInput(d.tags || ''));
+        return dlgField(
+          'Etiquetas (opcional)',
+          h`<input type="text" data-dlg="tags" value="${d.tags || ''}" maxlength="80"
+            placeholder="Ex.: #viagem #reembolso" autocomplete="off">${
+              existingTags.length
+                ? h`<div class="finance-tag-suggestions" role="group" aria-label="Etiquetas existentes">${existingTags.map(
+                    (tag) =>
+                      h`<button type="button" class="chip finance-tag-chip" data-action="tx-tag-toggle"
+                        data-tag="${tag}" aria-pressed="${String(currentTags.has(tag))}">#${tag}</button>`,
+                  )}</div>`
+                : ''
+            }`,
+          'full',
+        );
+      })()}
       ${
         !edit && !tr && isCredit(acc)
           ? h`<div id="tx-card-limit-slot" class="full">${renderCreditCardLimitPreview(acc, S.finance, d, {
@@ -429,13 +434,10 @@ export function createFinanceDialogViews(dependencies) {
       h`${
         edit
           ? h`<button class="btn danger back" data-action="tx-del-dlg">${icon('trash', 18)}Excluir</button>`
-          : h`<button
-        class="btn back" data-action="dlg-close">Cancelar</button>${
-          canContinue
-            ? h`<button class="btn ghost"
-        type="submit" form="dlgform" data-action="tx-save-and-another">Continuar e salvar</button>`
-            : ''
-        }`
+          : canContinue
+            ? h`<button class="btn"
+        type="submit" form="dlgform" data-action="tx-save-and-another">Salvar e lançar outro</button>`
+            : h`<button class="btn back" data-action="dlg-close">Cancelar</button>`
       }<button
         class="btn primary" type="submit" form="dlgform"
         data-action="tx-save">${edit ? 'Salvar' : 'Adicionar'}</button>`,

@@ -1,3 +1,4 @@
+import { budgetCovers, budgetSpent, groupBudgetTotals, isSubcategory } from './budget-scope.js';
 import { byCategory, monthStats } from './calculations.js';
 import { financeMonthRange, inFinanceMonth } from './period.js';
 
@@ -24,8 +25,9 @@ export function normalizeBudgetSettings(value) {
           ? raw.alertPct
           : BUDGET_ALERT_DEFAULT;
       const pinned = raw.pinned === true;
-      if (alertPct === BUDGET_ALERT_DEFAULT && !pinned) return;
-      setOwn(settings, category, { alertPct, pinned });
+      const subs = raw.subs === true && !isSubcategory(category);
+      if (alertPct === BUDGET_ALERT_DEFAULT && !pinned && !subs) return;
+      setOwn(settings, category, { alertPct, pinned, ...(subs ? { subs } : {}) });
     });
   return settings;
 }
@@ -38,14 +40,14 @@ export function budgetSettingsFor(settings, category) {
   };
 }
 
-export function budgetHistory(transactions, category, month, count, shiftMonth, startDay = 1) {
+export function budgetHistory(transactions, category, month, count, shiftMonth, startDay = 1, settings = {}) {
   return Array.from({ length: count }, (_, index) => {
     const target = shiftMonth(month, index - count);
     const cents = transactions
       .filter(
         (transaction) =>
           transaction.type === 'out' &&
-          transaction.category === category &&
+          budgetCovers(settings, category, transaction.category) &&
           inFinanceMonth(transaction.date, target, startDay),
       )
       .reduce((sum, transaction) => sum + transaction.cents, 0);
@@ -134,12 +136,12 @@ export function budgetReport({
     }
   }
 
-  const spentByCategory = new Map(byCategory(current.tx, 'out'));
+  const totals = byCategory(current.tx, 'out');
   const entries = Object.entries(budgets).filter(([, budget]) => budget?.cents > 0);
   const over = [];
   const near = [];
   entries.forEach(([category, budget]) => {
-    const spent = spentByCategory.get(category) || 0;
+    const spent = budgetSpent(totals, settings, category);
     if (spent > budget.cents) over.push(category);
     else if ((spent / budget.cents) * 100 >= budgetSettingsFor(settings, category).alertPct) near.push(category);
   });
@@ -151,7 +153,7 @@ export function budgetReport({
 
   if (current.outAll > 0 && shiftMonth) {
     const suggestions = [];
-    for (const [category, cents] of byCategory(current.tx, 'out')) {
+    for (const [category, cents] of groupBudgetTotals(totals, budgets, settings)) {
       if (suggestions.length >= 2) break;
       if (Object.hasOwn(budgets, category) || cents < current.outAll * 0.15) continue;
       const suggestion = suggestBudgetCents(budgetHistory(transactions, category, month, 3, shiftMonth, startDay));

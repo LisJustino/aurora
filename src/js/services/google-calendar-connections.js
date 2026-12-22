@@ -43,7 +43,8 @@ export function createGoogleConnections(client) {
       const data = await call({ action: 'list' });
       return Array.isArray(data?.accounts) ? data.accounts : [];
     },
-    connect: (code) => call({ action: 'connect', code }),
+    // Do navegador chega só o código; dos apps, também o verificador (google-calendar-native.js).
+    connect: (code) => call({ action: 'connect', ...(typeof code === 'string' ? { code } : code) }),
     token: (id) => call({ action: 'token', id }),
     select: (id, calendarIds) => call({ action: 'select', id, calendarIds }),
     disconnect: (id) => call({ action: 'disconnect', id }),
