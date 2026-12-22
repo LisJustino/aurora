@@ -96,14 +96,18 @@ export function renderSettingsView({ S, ui, sections, settingsTabId, tabLabel, r
   const selectedSection = chosenSection || sections[0];
   const selected = selectedSection[0];
   const content = renderSettingsSectionContent(s, p, selected, renderers);
-  const menuItems = sections.map(([key, label, ic]) => {
-    const current = !isRoot && selected === key;
-    return h`<a class="settings-link" href="${routePathFor(`config?section=${encodeURIComponent(key)}`)}"
+  // Tela dentro de outra seção: volta para ela e a deixa marcada no menu.
+  const parent = sections.find(([id]) => id === selectedSection[5]);
+  const menuItems = sections
+    .filter((section) => !section[5])
+    .map(([key, label, ic]) => {
+      const current = !isRoot && (parent ? parent[0] : selected) === key;
+      return h`<a class="settings-link" href="${routePathFor(`config?section=${encodeURIComponent(key)}`)}"
       data-action="settings-section" data-settings-tab="${key}"
       aria-controls="settings-content" ${current ? raw('aria-current="page"') : ''}><span
       class="settings-link-icon">${icon(ic, 18)}</span><span
       class="settings-link-copy"><b>${tabLabel(label)}</b></span>${icon('chevRight', 14, 'settings-link-chevron')}</a>`;
-  });
+    });
   const placeholder = h`<section class="card aj-placeholder-card" aria-labelledby="aj-placeholder-title">
       <span class="aj-placeholder-icon" aria-hidden="true">${icon('sliders', 34)}</span>
       <h2 id="aj-placeholder-title">Escolha uma seção</h2>
@@ -121,8 +125,10 @@ export function renderSettingsView({ S, ui, sections, settingsTabId, tabLabel, r
         <nav class="settings-menu aj-menu" id="settings-menu" aria-label="Seções dos Ajustes">${menuItems}</nav>
       </div>
       <div class="settings-content aj-content" id="settings-content" role="region"
-        aria-label="Seção de ajustes: ${selectedSection[1]}"><a class="settings-back aj-back-btn"
-        href="${routePathFor('config')}" data-action="settings-back">${icon('arrowLeft', 14)} Voltar</a>${
+        aria-label="Seção de ajustes: ${selectedSection[1]}"><a class="settings-back aj-back-btn${parent ? ' is-parent' : ''}"
+        href="${routePathFor(parent ? `config?section=${parent[0]}` : 'config')}" data-action="${
+          parent ? 'settings-section' : 'settings-back'
+        }" ${parent ? raw(`data-settings-tab="${parent[0]}"`) : ''}>${icon('arrowLeft', 14)} ${parent ? parent[1] : 'Voltar'}</a>${
           isRoot ? placeholder : h`<h1 class="settings-screen-title">${selectedSection[1]}</h1>${content}`
         }</div>
     </div>`;

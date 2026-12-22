@@ -47,6 +47,7 @@ import {
 } from './render.js';
 import { loadSample, toast } from './samples-backup.js';
 import { captureListInvite, openPendingListInvite } from './shared-lists.js';
+import { startReminders, stopReminders } from './reminders.js';
 import { ROUTES } from './settings.js';
 import {
   accountSession,
@@ -212,6 +213,7 @@ async function continueAuthenticatedAurora(root, user, googleCalendarRestore = n
   setInterval(tick, 1000);
   await registerPwaSupport();
   Persist.retryPending();
+  void startReminders();
 }
 
 const OPEN_FAILED_MESSAGE =
@@ -590,6 +592,7 @@ export function registerStartup() {
     }
     intentionalSignOut = true;
     try {
+      await stopReminders({ everywhere });
       const error = await signOutLocal(accountSession.client, everywhere ? 'global' : 'local');
       if (error) throw error;
     } catch (error) {
@@ -644,6 +647,7 @@ export function registerStartup() {
   initializeCustomSelects(document);
   initializeLegalDialogEvents();
   if (isNativeApp()) {
+    void import('../services/native-files.js').then(({ clearNativeFiles }) => clearNativeFiles());
     void import('../services/native-auth.js')
       .then(({ initializeNativeAuthBridge }) => initializeNativeAuthBridge())
       .catch((error) => console.error('O Aurora não conseguiu carregar a autenticação nativa.', error));

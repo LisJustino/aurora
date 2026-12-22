@@ -5,6 +5,7 @@ import { MENU_ITEMS, normalizeVisibleMenuItems } from '../features/navigation/me
 import { ACTIONS } from './actions.js';
 import { saveActiveHomeMode } from './core.js';
 import { updateHabitIdeaFilters } from './habits.js';
+import { REMINDER_CHANGES } from './reminders.js';
 import { render } from './render.js';
 import { importFile } from './samples-backup.js';
 import { setAreaEnabled } from './shell.js';
@@ -13,6 +14,7 @@ import { catNames, settingsView, ui, updateSettingsDraft } from './state.js';
 // Formuláriosimport { num } from './forms.js';
 
 export const CHANGES = {
+  ...REMINDER_CHANGES,
   'diary-text': (el) => ACTIONS['diary-text']?.(el),
   'diary-type': (el) => ACTIONS['diary-type']?.(el),
   'plan-view': (el) => ACTIONS['plan-view']({ dataset: { v: el.value } }),

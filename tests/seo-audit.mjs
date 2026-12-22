@@ -14,7 +14,7 @@ const meta = (html, attr, name) =>
 const countTags = (html, pattern) =>
   [...html.matchAll(pattern)].length;
 
-for (const page of ['index.html', '404.html', 'offline.html', 'privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html']) {
+for (const page of ['index.html', '404.html', 'offline.html', 'privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html', 'excluir-conta.html']) {
   const html = await readFile(resolve(dist, page), 'utf8');
   assert.equal(countTags(html, /<title(?:\s[^>]*)?>/gi), 1, `${page}: deve conter exatamente um title.`);
   for (const [attr, name] of [
@@ -49,7 +49,7 @@ async function assertNotRedirected(urlPath, label) {
   }
 }
 
-for (const page of ['index.html', 'privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html']) {
+for (const page of ['index.html', 'privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html', 'excluir-conta.html']) {
   const html = await readFile(resolve(dist, page), 'utf8');
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   const description = meta(html, 'name', 'description');
@@ -161,7 +161,7 @@ const lightBackground = tokens.match(/--canvas-initial:\s*(#[\da-f]{6})\s*;/i)?.
 assert.ok(lightBackground, 'O fundo inicial deve estar definido nos tokens.');
 assert.equal(manifest.background_color, lightBackground, 'A splash deve acompanhar o fundo inicial.');
 assert.equal(manifest.theme_color, lightBackground, 'O manifesto deve acompanhar o fundo inicial.');
-for (const page of ['index.html', 'privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html']) {
+for (const page of ['index.html', 'privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html', 'excluir-conta.html']) {
   const html = await readFile(resolve(dist, page), 'utf8');
   assert.ok(html.includes(`name="theme-color" content="${lightBackground}" media="(prefers-color-scheme: light)"`),
     `${page}: theme-color claro não corresponde ao fundo inicial.`)
@@ -200,12 +200,12 @@ assert.ok(robots.includes(`Sitemap: ${origin}/sitemap.xml`), 'robots.txt sem ref
 const sitemap = await readFile(resolve(dist, 'sitemap.xml'), 'utf8');
 const sitemapPaths = [...sitemap.matchAll(/<loc>https:\/\/aurora-rotinas\.com\.br([^<]*)<\/loc>/g)]
   .map((match) => match[1]);
-assert.deepEqual(sitemapPaths, ['/', '/privacy', '/terms', '/guia-mei', '/guia-rotina'],
+assert.deepEqual(sitemapPaths, ['/', '/privacy', '/terms', '/guia-mei', '/guia-rotina', '/excluir-conta'],
   'O sitemap deve conter somente URLs públicas canônicas, sem aliases ou redirecionamentos.');
 for (const path of sitemapPaths) {
   assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), `sitemap.xml sem ${path}.`);
 }
-for (const [path, page] of [['/privacy', 'privacy.html'], ['/terms', 'terms.html'], ['/guia-mei', 'guia-mei.html'], ['/guia-rotina', 'guia-rotina.html']]) {
+for (const [path, page] of [['/privacy', 'privacy.html'], ['/terms', 'terms.html'], ['/guia-mei', 'guia-mei.html'], ['/guia-rotina', 'guia-rotina.html'], ['/excluir-conta', 'excluir-conta.html']]) {
   const html = await readFile(resolve(dist, page), 'utf8');
   assert.ok(html.includes(`<link rel="canonical" href="${origin}${path}">`),
     `${path}: canonical deve apontar para a própria URL indexável.`);

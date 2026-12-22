@@ -1783,5 +1783,40 @@
         "description": "Quem se cadastrava por e-mail via um pedido para aceitar os termos de novo, mesmo já tendo aceitado. Agora o cadastro segue no primeiro toque, e a tela diz o que ainda falta na senha."
       }
     ]
+  },
+  {
+    "id": "novidades-20261222a1",
+    "at": "2026-12-22T00:45:00-03:00",
+    "intro": "O Aurora agora pode lembrar você, se você quiser.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "bell",
+        "title": "Lembretes no celular",
+        "description": "Receba um aviso antes de uma conta vencer, de uma tarefa com hora, dos hábitos que faltam no dia e da previsão do ciclo. Eles vêm desligados: ligue em Ajustes > Preferências > Lembretes. No iPhone, primeiro adicione o Aurora à Tela de Início."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "shield",
+        "title": "Política de Privacidade 2.9",
+        "description": "Explica os lembretes, o que recebemos quando você entra com o Google e como pedir a exclusão da conta sem conseguir entrar. Por isso, pedimos o seu aceite de novo."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "user",
+        "title": "Apagar a conta voltou a funcionar",
+        "description": "A exclusão podia falhar no último passo. Agora a conta e os dados são apagados na hora."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "moon",
+        "title": "Política e guias legíveis no tema escuro",
+        "description": "O topo dessas páginas ficava com letra clara em fundo claro."
+      }
+    ]
   }
 ]

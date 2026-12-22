@@ -339,6 +339,124 @@ for (const [device, viewport] of [['celular estreito', NARROW], ['celular pequen
 }
 
 // Roda dentro da página: compara a caixa de cada item visível do topo, usando o texto real, não o bloco.
+add('lembretes vêm desligados e abrem as opções ao ligar', PHONE, async (page) => {
+  await page.goto(`${BASE}/?preview#config?section=preferencias`);
+  await page.locator('.reminders-link').click();
+  const main = page.locator('#settings-reminders-on');
+  assert.equal(await main.getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('#settings-reminders-bills').count(), 0);
+  await main.click();
+  await page.locator('#settings-reminders-bills[aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('#settings-reminders-hide').getAttribute('aria-pressed'), 'true');
+  await page.locator('#settings-reminders-habits').click();
+  await page.locator('#settings-reminders-habits[aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('.reminder-time').count(), 3);
+  await page.locator('.settings-back').click();
+  assert.match(await page.locator('.reminders-link').innerText(), /Ligados/);
+});
+
+// Finge ser o app do celular: guarda o que o Aurora pede ao sistema e responde como ele.
+const fakeApp = (platform) => {
+  const plugins = {
+    Filesystem: ['rmdir', 'writeFile'],
+    Share: ['share'],
+    LocalNotifications: ['checkPermissions', 'requestPermissions', 'getPending', 'cancel', 'schedule', 'createChannel'],
+    AuroraAppleSignIn: ['authorize'],
+    App: ['getLaunchUrl'],
+    StatusBar: ['setStyle', 'setBackgroundColor'],
+  };
+  window.nativeCalls = [];
+  let pending = [];
+  if (platform === 'ios') window.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
+  else window.androidBridge = { postMessage() {} };
+  window.Capacitor = {
+    isNativePlatform: () => true,
+    PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
+      name,
+      methods: [
+        ...methods.map((method) => ({ name: method, rtype: 'promise' })),
+        { name: 'addListener' },
+        { name: 'removeListener' },
+      ],
+    })),
+    nativeCallback: () => '1',
+    nativePromise: async (plugin, method, options) => {
+      window.nativeCalls.push({ plugin, method, options: JSON.parse(JSON.stringify(options || {})) });
+      if (method === 'writeFile') return { uri: `file:///cache/${options.path}` };
+      if (/Permissions$/.test(method)) return { display: 'granted' };
+      if (method === 'getPending') return { notifications: pending };
+      if (method === 'schedule') pending = options.notifications;
+      if (method === 'share' && window.cancelShare) throw new Error('Share canceled');
+      return {};
+    },
+  };
+};
+
+add('no app do celular: salvar arquivo abre a janela do sistema', PHONE, async (page) => {
+  await page.addInitScript(fakeApp, 'android');
+  await page.goto(`${BASE}/?preview#inicio`);
+  const result = await page.evaluate(async () => {
+    const { downloadFile } = await import('/src/js/utils/download.js');
+    const saved = await downloadFile('backup.json', '{"nome":"João"}', 'application/json');
+    window.cancelShare = true;
+    return { saved, canceled: await downloadFile('b.json', '{}', 'application/json'), calls: window.nativeCalls };
+  });
+  assert.equal(result.saved, true);
+  assert.equal(result.canceled, false, 'fechar a janela não conta como salvo');
+  const write = result.calls.find((call) => call.method === 'writeFile').options;
+  assert.equal(Buffer.from(write.data, 'base64').toString('utf8'), '{"nome":"João"}');
+  assert.deepEqual(result.calls.find((call) => call.method === 'share').options.files, [`file:///cache/${write.path}`]);
+});
+
+add('no app Android: a lista de bancos só entra depois da primeira letra', PHONE, async (page) => {
+  await page.addInitScript(fakeApp, 'android');
+  await openPreview(page, 'financas');
+  await page.locator('.area-tab[data-area-tab="contas"]').click();
+  await page.locator('.main [data-action="acct-new"]').first().click();
+  const bank = page.locator('#dlg [data-dlg="bank"]');
+  await bank.waitFor();
+  assert.equal(await bank.getAttribute('list'), null, 'campo vazio não abre a lista inteira');
+  await bank.fill('Nu');
+  assert.equal(await bank.getAttribute('list'), 'finance-bank-options');
+  await bank.fill('');
+  assert.equal(await bank.getAttribute('list'), null);
+});
+
+add('no app do celular: os lembretes são trocados sem repetir', PHONE, async (page) => {
+  await page.addInitScript(fakeApp, 'android');
+  await page.goto(`${BASE}/?preview#inicio`);
+  const calls = await page.evaluate(async () => {
+    const { replaceNativeReminders } = await import('/src/js/services/reminder-local.js');
+    const item = (minutes) => ({
+      title: `Aviso ${minutes}`,
+      body: 'Texto',
+      url: '/financas',
+      fire_at: new Date(Date.now() + minutes * 60000).toISOString(),
+    });
+    window.nativeCalls = [];
+    await replaceNativeReminders([-5, ...Array.from({ length: 80 }, (_, index) => index + 1)].map(item));
+    await replaceNativeReminders([item(7)]);
+    return window.nativeCalls;
+  });
+  const [first, second] = calls.filter((call) => call.method === 'schedule').map((call) => call.options.notifications);
+  assert.equal(first.length, 60, 'o iPhone aceita no máximo 64');
+  assert.equal(first[0].title, 'Aviso 1', 'aviso que já passou fica de fora');
+  assert.equal(calls.find((call) => call.method === 'cancel').options.notifications.length, 60);
+  assert.deepEqual(second.map(({ title, extra }) => [title, extra.url]), [['Aviso 7', '/financas']]);
+});
+
+add('Entrar com Apple aparece só no app do iPhone', PHONE, async (page) => {
+  const count = async () => {
+    await page.goto(`${BASE}/entrar`);
+    await page.locator('[data-oauth-provider="google"]').waitFor();
+    return page.locator('[data-oauth-provider="apple"]').count();
+  };
+  assert.equal(await count(), 0);
+  await page.addInitScript(fakeApp, 'ios');
+  assert.equal(await count(), 1);
+  assert.equal(await page.locator('.au-back').isVisible(), false, 'o app não tem página inicial para voltar');
+});
+
 async function measureHeader(scrolled) {
   const main = document.querySelector('.main');
   main.style.minHeight = '2400px';
@@ -418,7 +536,8 @@ add('o "+" sai ao descer e volta ao subir', PHONE, async (page) => {
     const plus = document.querySelector('.capture-fab').getBoundingClientRect();
     return [...document.querySelectorAll('.main :is(button, a, input)')].filter((el) => {
       const box = el.getBoundingClientRect();
-      return box.width && box.bottom > plus.top && box.top < plus.bottom && box.right > plus.left && box.left < plus.right;
+      // Item dentro de uma parte fechada ("Feitas") tem medida, mas não aparece.
+      return el.checkVisibility() && box.width && box.bottom > plus.top && box.top < plus.bottom && box.right > plus.left && box.left < plus.right;
     }).map((el) => el.textContent.trim() || el.getAttribute('aria-label'));
   });
   assert.deepEqual(covered, [], 'no fim da página o + cobre algum botão');

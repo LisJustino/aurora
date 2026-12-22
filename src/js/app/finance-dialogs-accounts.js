@@ -1,6 +1,7 @@
 import { h, raw } from '../utils/dom.js';
 import { MEI_CONTROLS } from '../features/finance/insights.js';
 import { icon } from '../utils/icons.js';
+import { platformName } from '../utils/platform.js';
 import { formatMoneyInput } from '../utils/currency.js';
 import { MESES, MESES_L, today } from '../utils/dates.js';
 import { ACCOUNT_TYPES } from '../features/finance/accounts.js';
@@ -28,6 +29,9 @@ import { expenseTitle, money } from './shell.js';
 import { S, accountSession, catNames, ui } from './state.js';
 import { finStartDay } from './finance-period.js';
 import { balanceHistory } from '../features/finance/extras.js';
+
+// No app Android a lista abre inteira ao tocar no campo e cobre a tela: lá ela só entra depois da primeira letra.
+const bankSuggestions = (value) => (platformName() === 'android' && !value ? '' : raw('list="finance-bank-options"'));
 
 // Saldo do investimento mês a mês, com quanto mudou desde o mês guardado antes.
 function investmentHistory(d) {
@@ -130,7 +134,7 @@ function dlgAccount() {
           ? dlgField(
               'Banco ou instituição',
               h`<span class="bank-name-control"><input type="text" data-dlg="bank"
-        value="${bankValue}" maxlength="40" list="finance-bank-options" placeholder="Ex.: Nubank"
+        value="${bankValue}" maxlength="40" ${bankSuggestions(bankValue)} placeholder="Ex.: Nubank"
         autocomplete="off"><span class="bank-name-preview" data-bank-preview aria-hidden="true"><span
         class="bank-logo bank-preview-logo" data-bank-preview-logo ${initialBank ? '' : raw('hidden')}><img
         src="${initialBank ? initialBank[1].logo : ''}" alt=""></span><span

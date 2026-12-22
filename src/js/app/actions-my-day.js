@@ -71,8 +71,12 @@ export const MY_DAY_ACTIONS = {
     } catch (error) {
       if (error?.name === 'AbortError') return;
     }
-    downloadFile('resumo-aurora.png', blob, 'image/png');
-    toast('Imagem salva.');
+    try {
+      if (await downloadFile('resumo-aurora.png', blob, 'image/png')) toast('Imagem salva.');
+    } catch (error) {
+      console.error('Aurora: não foi possível salvar a imagem.', error);
+      toast('Não deu para salvar a imagem agora.', 'error');
+    }
   },
   'review-kind': (el) => {
     if (!REVIEW_KINDS.some(([value]) => value === el.dataset.v)) return;
@@ -166,7 +170,7 @@ export const MY_DAY_ACTIONS = {
     const url = googleCalendarTemplateUrl(task, Intl.DateTimeFormat().resolvedOptions().timeZone);
     openOutsideApp(url);
   },
-  'task-ics': () => {
+  'task-ics': async () => {
     const d = ui.dlg?.d;
     const task = d?.id ? findTask(d.id) : null;
     if (!task?.dueDate) return;
@@ -175,8 +179,13 @@ export const MY_DAY_ACTIONS = {
         .replace(/[\\/:*?"<>|]+/g, ' ')
         .trim()
         .slice(0, 60) || 'tarefa';
-    downloadFile(`${name}.ics`, taskIcs(task), 'text/calendar;charset=utf-8');
-    toast('Arquivo de agenda baixado. Abra para adicionar ao seu calendário.', 'info');
+    try {
+      if (await downloadFile(`${name}.ics`, taskIcs(task), 'text/calendar;charset=utf-8'))
+        toast('Arquivo de agenda baixado. Abra para adicionar ao seu calendário.', 'info');
+    } catch (error) {
+      console.error('Aurora: não foi possível salvar o arquivo de agenda.', error);
+      toast('Não foi possível montar o arquivo. Tente de novo.', 'error');
+    }
   },
 };
 

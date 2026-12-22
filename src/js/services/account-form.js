@@ -23,6 +23,17 @@ import { MINIMUM_ACCOUNT_AGE } from './account-consent.js';
 import { PROFILE_SEX_OPTIONS } from '../features/profile/model.js';
 import { landing } from '../features/landing/links.js';
 import { ACCOUNT_DELETE_WORD, isAccountDeleteWord } from '../constants/account-deletion.js';
+import { isNativeApp, platformName } from '../utils/platform.js';
+
+// Só no app do iPhone: a App Store pede uma opção como esta ao lado do Google.
+function appleButton() {
+  const button = create('button', 'btn account-oauth-button account-google-button');
+  button.type = 'button';
+  button.dataset.oauthProvider = 'apple';
+  button.innerHTML =
+    '<svg class="account-google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span>Continuar com a Apple</span>';
+  return button;
+}
 
 function passwordMissingReason(value) {
   if (!value) return 'Falta a senha.';
@@ -105,6 +116,8 @@ function createAccountIntro(mode = '', now = new Date()) {
     const back = create('a', 'au-back', '← Voltar para a página inicial');
     back.href = landing;
     back.dataset.publicAction = 'landing';
+    // Os apps não têm página inicial.
+    back.hidden = isNativeApp();
     const brand = create('p', 'account-intro-brand');
     brand.innerHTML = `${brandArcSvg()}<span>aurora</span>`;
     const heading = create('h2', 'account-intro-title');
@@ -618,6 +631,7 @@ export function createAccountForm(
     const googleLabel = create('span', '', mode === 'login' ? 'Entrar com Google' : 'Criar conta com Google');
     googleButton.append(googleIcon, googleLabel);
     googleButton.setAttribute('aria-label', googleLabel.textContent);
+    if (platformName() === 'ios') providers.append(appleButton());
     providers.append(googleButton);
     if (mode === 'login') {
       // Entrar com código fica junto do Google, como outro jeito de entrar, e não escondido no fim da tela.
@@ -633,7 +647,13 @@ export function createAccountForm(
     }
     if (mode === 'signup-profile') {
       providers.append(
-        create('p', 'account-oauth-note', 'Sua conta Google pode criar uma conta Aurora ou acessar uma já vinculada.'),
+        create(
+          'p',
+          'account-oauth-note',
+          platformName() === 'ios'
+            ? 'Sua conta Apple ou Google pode criar uma conta Aurora ou acessar uma já vinculada.'
+            : 'Sua conta Google pode criar uma conta Aurora ou acessar uma já vinculada.',
+        ),
       );
       providers.classList.add('account-oauth-signup');
       form.append(providers);

@@ -5,6 +5,7 @@ import { isValidFeedbackPromptNextAt, normalizeFeedbackPromptNextAt } from '../f
 import { isValidAreaTutorialsSeen, normalizeAreaTutorialsSeen } from '../features/area-guides.js';
 import { normalizeMonthBudgetCents, normalizeNotFixedKeys } from '../features/finance/month-plans.js';
 import { isTaskIconKey } from '../features/planning/task-icons.js';
+import { normalizeReminders } from '../features/reminders/plan.js';
 import { normalizeRemind } from '../features/planning/reminders.js';
 import { normalizeDuration } from '../features/planning/day-blocks.js';
 import { normalizeDayFocus } from '../features/planning/day-focus.js';
@@ -136,6 +137,7 @@ export function normalizeSettings(s) {
   if (cycleGoal) o.prefs.cycleGoal = cycleGoal;
   else delete o.prefs.cycleGoal;
   o.prefs.sample = typeof prefs.sample === 'boolean' ? prefs.sample : d.prefs.sample;
+  o.prefs.reminders = normalizeReminders(prefs.reminders);
   o.prefs.weeklyReviewReminder = prefs.weeklyReviewReminder === true;
   o.prefs.lastBackup =
     typeof prefs.lastBackup === 'string' && Number.isFinite(Date.parse(prefs.lastBackup)) ? prefs.lastBackup : null;

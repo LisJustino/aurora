@@ -41,10 +41,12 @@ const saved = [
 ];
 let tokenCalls = 0;
 let tokenFailures = 0;
+let listDown = false;
 let revoked = new Set();
 globalThis.__agendaConnections = () => ({
   async list() {
     await wait(30);
+    if (listDown) throw new Error("servidor fora");
     return saved;
   },
   async token(id) {
@@ -187,6 +189,17 @@ assert.equal(
   "Tentar de novo traz as contas de volta",
 );
 assert.equal(ui.googleCalendar.restoreFailed, false);
+
+// 5b. Sem resposta sobre quais contas existem, o app não afirma que há alguma conectada.
+agenda.resetGoogleCalendarState();
+listDown = true;
+await agenda.restoreGoogleCalendarAccounts(
+  agenda.prefetchGoogleCalendarRestore(),
+);
+while (ui.googleCalendar.retryPending || ui.googleCalendar.restoring) await wait(20);
+assert.equal(ui.googleCalendar.restoreFailed, true);
+assert.match(ui.googleCalendar.error, /Se você já conectou uma conta/);
+listDown = false;
 
 // 6. Só quando o Google encerrou o acesso de uma conta o app pede para adicionar aquela conta de novo.
 agenda.resetGoogleCalendarState();

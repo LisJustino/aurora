@@ -119,6 +119,8 @@ export function createGoogleCalendarService({
   fetchImpl = globalThis.fetch,
   loadIdentity = loadGoogleIdentity,
   now = () => Date.now(),
+  // Nos apps, a autorização sai da tela e acontece no navegador do celular.
+  authorizeOutside = null,
 } = {}) {
   let identity;
   let identityPromise;
@@ -227,10 +229,11 @@ export function createGoogleCalendarService({
       if (initial?.accessToken) setAccess(initial.accessToken, Number(initial.expiresIn) || 3600);
     },
     isPrepared() {
-      return Boolean(identity?.accounts?.oauth2);
+      return Boolean(authorizeOutside || identity?.accounts?.oauth2);
     },
     async prepare() {
       requireCalendarClientId(clientId);
+      if (authorizeOutside) return;
       if (!identityPromise) {
         identityPromise = Promise.resolve()
           .then(() => loadIdentity())
@@ -299,6 +302,7 @@ export function createGoogleCalendarService({
     // Pede ao Google um código de autorização (acesso offline), que o servidor troca por token.
     authorizeCode() {
       requireCalendarClientId(clientId);
+      if (authorizeOutside) return authorizeOutside({ clientId, scope: GOOGLE_CODE_SCOPE });
       if (!identity?.accounts?.oauth2?.initCodeClient)
         throw new Error('Prepare a conexão com o Google antes de autorizar.');
       return new Promise((resolve, reject) => {

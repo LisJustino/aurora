@@ -15,9 +15,10 @@ import { defaults, S, setS, SLICES, stamps, syncState, ui } from './state.js';
 
 // Baixar meus dados: os arquivos são montados no aparelho e entregues como download.
 // Ponto de entrada único: a ação "data-export-open", que abre a janela "data-export".
-function deliverFile(work, success) {
+// `work` devolve false quando a pessoa desiste na janela do celular.
+async function deliverFile(work, success) {
   try {
-    work();
+    if ((await work()) === false) return;
     toast(success, 'success');
   } catch (error) {
     console.error('Aurora: não foi possível montar o arquivo.', error);
@@ -31,16 +32,18 @@ export const DATA_ACTIONS = {
   'data-export-zip': () => {
     if (Object.keys(ui.integrityIssues).length)
       return toast('Baixe antes a cópia de recuperação, por causa dos dados com formato inválido.', 'warning');
-    deliverFile(() => {
-      downloadFile(`aurora-meus-dados-${today()}.zip`, buildExportZip(S, today(), buildBackup()), 'application/zip');
+    void deliverFile(async () => {
+      const name = `aurora-meus-dados-${today()}.zip`;
+      if (!(await downloadFile(name, buildExportZip(S, today(), buildBackup()), 'application/zip'))) return false;
       S.settings.prefs.lastBackup = new Date().toISOString();
       commit('settings');
+      return true;
     }, 'Arquivo .zip baixado.');
   },
   'data-export-csv': (el) => {
     const table = exportTables(S).find((item) => item.id === el.dataset.k);
     if (!table?.rows.length) return toast('Não há registros nesta área.', 'info');
-    deliverFile(
+    void deliverFile(
       () =>
         downloadFile(
           `aurora-${table.file.replace(/\.csv$/, '')}-${today()}.csv`,
@@ -52,7 +55,7 @@ export const DATA_ACTIONS = {
   },
   'data-export-cycle-pdf': () => {
     if (!hasCycleData(S)) return toast('Ainda não há registros do ciclo.', 'info');
-    deliverFile(
+    void deliverFile(
       () => downloadFile(cyclePdfName(), buildCyclePdf(S, today()), 'application/pdf'),
       'Resumo do ciclo baixado.',
     );
@@ -61,7 +64,7 @@ export const DATA_ACTIONS = {
   'cyc-report-pdf': () => {
     const d = ui.dlg?.type === 'cycle-report' ? ui.dlg.d : {};
     const options = { includeMedication: Boolean(d.includeMedication), includeNotes: Boolean(d.includeNotes) };
-    deliverFile(
+    void deliverFile(
       () => downloadFile(cyclePdfName(), buildCyclePdf(S, today(), options), 'application/pdf'),
       'Resumo do ciclo baixado.',
     );
@@ -106,14 +109,15 @@ export const DATA_ACTIONS = {
       null,
       2,
     );
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `aurora-conflito-offline-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('Suas alterações feitas sem internet foram baixadas num arquivo.', 'success');
+    void deliverFile(
+      () =>
+        downloadFile(
+          `aurora-conflito-offline-${new Date().toISOString().slice(0, 10)}.json`,
+          payload,
+          'application/json',
+        ),
+      'Suas alterações feitas sem internet foram baixadas num arquivo.',
+    );
   },
   'offline-conflict-discard': () => {
     ui.offlineConflict = null;

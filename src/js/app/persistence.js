@@ -233,6 +233,7 @@ export const Persist = {
           return false;
         }
       }
+      globalThis.dispatchEvent?.(new Event('aurora:saved'));
       if (hadOfflineQueue) {
         toast('Internet de volta. Suas alterações foram salvas.', 'success');
       }

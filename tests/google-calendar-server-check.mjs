@@ -108,6 +108,20 @@ assert.equal(db.rows.length, 1);
 assert.equal(JSON.stringify(db.rows).includes('refresh-1'), false);
 const id = connected.account.id;
 
+// apps de Android e iPhone: volta pela página do site, com o verificador que só o app conhece.
+let appExchange;
+const fromApp = (codeVerifier) => handleGoogleCalendarAction({ action: 'connect', code: 'app', codeVerifier }, base(createDb(), google({
+  'oauth2.googleapis.com/token': (options) => {
+    appExchange = new URLSearchParams(options.body);
+    return { status: 200, body: { access_token: 'access-app', refresh_token: 'refresh-app', expires_in: 3599 } };
+  },
+  'userinfo': () => ({ status: 200, body: { sub: 'g-app', email: 'pessoa@example.test' } }),
+})));
+await fromApp('v'.repeat(43));
+assert.equal(appExchange.get('redirect_uri'), 'https://aurora-rotinas.com.br/agenda-retorno');
+assert.equal(appExchange.get('code_verifier'), 'v'.repeat(43));
+await assert.rejects(fromApp('curto'), (error) => error.code === 'invalid-request');
+
 const scopeDeniedDb = createDb();
 await assert.rejects(handleGoogleCalendarAction({ action: 'connect', code: 'scope-denied' }, base(scopeDeniedDb, google({
   'oauth2.googleapis.com/token': () => ({ status: 200, body: { access_token: 'access-denied', refresh_token: 'refresh-denied', expires_in: 3599 } }),

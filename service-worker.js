@@ -6,7 +6,7 @@ const APP_ROUTE = new RegExp(
   'i',
 );
 const APP_DOCUMENT = new RegExp(
-  `^/(?:index\\.html|pages/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\\.html|terms\\.html|privacy\\.html|guia-mei\\.html|guia-rotina\\.html|(?:inicio|planejar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?)$`,
+  `^/(?:index\\.html|pages/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\\.html|terms\\.html|privacy\\.html|guia-mei\\.html|guia-rotina\\.html|excluir-conta\\.html|(?:inicio|planejar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?)$`,
   'i',
 );
 const APP_SHELL_ASSET =
@@ -135,6 +135,43 @@ self.addEventListener('fetch', (event) => {
         if (offlinePage) return offlinePage;
         throw networkError;
       }
+    })(),
+  );
+});
+
+// Lembretes: mostra o aviso que o servidor mandou e, no toque, abre a tela certa.
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data?.json() || {};
+  } catch {
+    message = {};
+  }
+  event.waitUntil(
+    self.registration.showNotification(String(message.title || 'Aurora'), {
+      body: String(message.body || 'Você tem um lembrete.'),
+      tag: String(message.tag || 'aurora'),
+      icon: '/icons/aurora-192.png',
+      badge: '/icons/aurora-192.png',
+      lang: 'pt-BR',
+      data: { url: typeof message.url === 'string' ? message.url : '/inicio' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      let target = new URL(event.notification.data?.url || '/inicio', self.location.origin);
+      if (target.origin !== self.location.origin) target = new URL('/inicio', self.location.origin);
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (!open) return self.clients.openWindow(target.href);
+      await open.focus();
+      // A tela aberta troca de página sozinha, sem recarregar o que a pessoa estava fazendo.
+      open.postMessage({ type: 'AURORA_OPEN', url: `${target.pathname}${target.search}` });
+      return undefined;
     })(),
   );
 });

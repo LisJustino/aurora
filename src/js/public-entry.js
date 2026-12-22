@@ -314,6 +314,16 @@ if (savedSessionLanding) {
   history.replaceState(null, '', `/inicio${location.search}`);
 }
 
+// No app das lojas não existe landing: quem não entrou começa no login.
+if (
+  isNativeApp() &&
+  !savedSessionLanding &&
+  !document.documentElement.dataset.auroraAuthCallback &&
+  isPublicLandingLocation(location)
+) {
+  history.replaceState(null, '', '/entrar');
+}
+
 const publicEntryRoute = routeMeta && (isPublicLandingLocation(location) || isPublicAccountLocation(location));
 
 if (
@@ -362,7 +372,7 @@ if (
     import('./account-entry.js')
       .then(({ startAccountEntry }) =>
         startAccountEntry(root, accountModeFromLocation(location) || 'login', {
-          allowPublicReturn: true,
+          allowPublicReturn: !isNativeApp(),
           onPublicReturn: returnToPublicLanding,
         }),
       )

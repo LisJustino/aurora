@@ -1,0 +1,163 @@
+// Agenda dos lembretes: o que avisar, quando e com que texto. Só contas, sem tela nem rede.
+import { addDays, dk } from '../../utils/dates.js';
+
+export const REMINDER_DEFAULTS = Object.freeze({
+  on: false,
+  bills: true,
+  tasks: true,
+  habits: false,
+  cycle: false,
+  quiet: true,
+  hide: true,
+  billsAt: '09:00',
+  tasksBefore: 10,
+  habitsAt: '20:00',
+});
+export const REMINDER_KINDS = Object.freeze(['bills', 'tasks', 'habits', 'cycle']);
+export const BILLS_TIMES = Object.freeze(['07:00', '08:00', '09:00', '12:00', '18:00', '20:00']);
+export const HABITS_TIMES = Object.freeze(['18:00', '19:00', '20:00', '21:00']);
+export const TASKS_BEFORE = Object.freeze([0, 10, 30, 60]);
+export const MAX_REMINDERS_PER_DAY = 3;
+
+const HORIZON_DAYS = 30;
+// Sem abrir o app por uma semana, o aviso de hábitos para: insistir todo dia vira incômodo.
+const HABITS_HORIZON_DAYS = 7;
+const MAX_ITEMS = 100;
+// Quando passa do limite do dia, estes entram primeiro.
+const PRIORITY = { bills: 0, cycle: 1, tasks: 2, habits: 3 };
+
+export function normalizeReminders(value) {
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const out = { ...REMINDER_DEFAULTS };
+  for (const key of ['on', ...REMINDER_KINDS, 'quiet', 'hide']) {
+    if (typeof source[key] === 'boolean') out[key] = source[key];
+  }
+  if (BILLS_TIMES.includes(source.billsAt)) out.billsAt = source.billsAt;
+  if (HABITS_TIMES.includes(source.habitsAt)) out.habitsAt = source.habitsAt;
+  if (TASKS_BEFORE.includes(source.tasksBefore)) out.tasksBefore = source.tasksBefore;
+  return out;
+}
+
+const at = (day, time) => new Date(`${day}T${time}:00`);
+const isQuiet = (date) => date.getHours() >= 22 || date.getHours() < 7;
+export const hourLabel = (time) => {
+  const [hour, minute] = time.split(':');
+  return `${Number(hour)}h${minute === '00' ? '' : minute}`;
+};
+const clip = (text, max) => {
+  const value = String(text || '').trim();
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+};
+
+function billsItem(day, bills, hide, formatMoney) {
+  const many = bills.length > 1;
+  const base = { key: `bills:${day}`, kind: 'bills', url: '/financas' };
+  if (hide || many) {
+    return {
+      ...base,
+      title: many ? `${bills.length} contas vencem amanhã` : 'Uma conta vence amanhã',
+      body: hide ? 'Toque para ver em Finanças.' : clip(bills.map((bill) => bill.label).join(', '), 160),
+    };
+  }
+  return { ...base, title: clip(`${bills[0].label} vence amanhã`, 110), body: formatMoney(bills[0].cents) };
+}
+
+function taskItem(task, before, hide) {
+  const hour = hourLabel(task.time);
+  const when = before === 0 ? 'Agora' : before === 60 ? 'Daqui a 1 hora' : `Daqui a ${before} minutos`;
+  return {
+    key: `tasks:${task.id}:${task.dueDate}:${task.time}`,
+    kind: 'tasks',
+    url: '/inicio',
+    title: hide ? `Você tem uma tarefa às ${hour}` : `${clip(task.title, 90)} às ${hour}`,
+    body: hide ? 'Toque para ver o seu dia.' : when,
+  };
+}
+
+/**
+ * @param {object} input
+ * @param {object} input.settings Preferências já normalizadas.
+ * @param {Date} input.now
+ * @param {{date: string, label: string, cents: number}[]} [input.bills] Contas e faturas a pagar.
+ * @param {{id: string, title: string, dueDate: string, time: string, done?: boolean}[]} [input.tasks]
+ * @param {(day: string) => number} [input.habitsMissing] Hábitos que faltam no dia.
+ * @param {string|null} [input.nextPeriod] Dia previsto da próxima menstruação.
+ * @param {boolean} [input.cycleDiscreet]
+ * @param {(cents: number) => string} [input.formatMoney]
+ */
+export function buildReminderPlan({
+  settings,
+  now,
+  bills = [],
+  tasks = [],
+  habitsMissing = () => 0,
+  nextPeriod = null,
+  cycleDiscreet = false,
+  formatMoney = String,
+}) {
+  if (!settings.on) return [];
+  const today = dk(now);
+  const lastDay = addDays(today, HORIZON_DAYS);
+  const items = [];
+  const push = (fireAt, item) => {
+    if (Number.isNaN(fireAt.getTime()) || fireAt <= now) return;
+    if (settings.quiet && isQuiet(fireAt)) return;
+    items.push({ ...item, day: dk(fireAt), fire_at: fireAt.toISOString() });
+  };
+
+  if (settings.bills) {
+    const byDay = new Map();
+    for (const bill of bills) {
+      if (bill.date > today && bill.date <= lastDay) byDay.set(bill.date, [...(byDay.get(bill.date) || []), bill]);
+    }
+    for (const [day, list] of byDay) {
+      push(at(addDays(day, -1), settings.billsAt), billsItem(day, list, settings.hide, formatMoney));
+    }
+  }
+  if (settings.tasks) {
+    for (const task of tasks) {
+      if (task.done || !task.time || !task.dueDate || task.dueDate < today || task.dueDate > lastDay) continue;
+      const fireAt = new Date(at(task.dueDate, task.time).getTime() - settings.tasksBefore * 60000);
+      push(fireAt, taskItem(task, settings.tasksBefore, settings.hide));
+    }
+  }
+  if (settings.habits) {
+    for (let offset = 0; offset < HABITS_HORIZON_DAYS; offset += 1) {
+      const day = addDays(today, offset);
+      const missing = habitsMissing(day);
+      if (!missing) continue;
+      push(at(day, settings.habitsAt), {
+        key: `habits:${day}`,
+        kind: 'habits',
+        url: '/habitos',
+        title: 'Seus hábitos de hoje',
+        // A contagem só é certa para hoje; nos outros dias ela ainda vai mudar.
+        body:
+          settings.hide || offset > 0
+            ? 'Ainda dá tempo de marcar.'
+            : `${missing === 1 ? 'Falta 1' : `Faltam ${missing}`} para fechar o dia.`,
+      });
+    }
+  }
+  if (settings.cycle && nextPeriod && nextPeriod > today && nextPeriod <= lastDay) {
+    const discreet = settings.hide || cycleDiscreet;
+    push(at(addDays(nextPeriod, -1), '09:00'), {
+      key: `cycle:${nextPeriod}`,
+      kind: 'cycle',
+      url: '/ciclo',
+      title: discreet ? 'Você tem um lembrete' : 'Menstruação prevista para amanhã',
+      body: discreet ? 'Toque para abrir o Aurora.' : 'É uma estimativa e pode variar.',
+    });
+  }
+
+  const perDay = new Map();
+  return items
+    .sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || a.fire_at.localeCompare(b.fire_at))
+    .filter((item) => {
+      const count = perDay.get(item.day) || 0;
+      perDay.set(item.day, count + 1);
+      return count < MAX_REMINDERS_PER_DAY;
+    })
+    .sort((a, b) => a.fire_at.localeCompare(b.fire_at))
+    .slice(0, MAX_ITEMS);
+}
