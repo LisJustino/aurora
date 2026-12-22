@@ -339,6 +339,22 @@ for (const [device, viewport] of [['celular estreito', NARROW], ['celular pequen
 }
 
 // Roda dentro da página: compara a caixa de cada item visível do topo, usando o texto real, não o bloco.
+add('lembretes vêm desligados e abrem as opções ao ligar', PHONE, async (page) => {
+  await page.goto(`${BASE}/?preview#config?section=preferencias`);
+  await page.locator('.reminders-link').click();
+  const main = page.locator('#settings-reminders-on');
+  assert.equal(await main.getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('#settings-reminders-bills').count(), 0);
+  await main.click();
+  await page.locator('#settings-reminders-bills[aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('#settings-reminders-hide').getAttribute('aria-pressed'), 'true');
+  await page.locator('#settings-reminders-habits').click();
+  await page.locator('#settings-reminders-habits[aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('.reminder-time').count(), 3);
+  await page.locator('.settings-back').click();
+  assert.match(await page.locator('.reminders-link').innerText(), /Ligados/);
+});
+
 async function measureHeader(scrolled) {
   const main = document.querySelector('.main');
   main.style.minHeight = '2400px';

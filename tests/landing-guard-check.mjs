@@ -9,7 +9,7 @@ function storage(keys) {
   return { get length() { return keys.length; }, key: (index) => keys[index] ?? null };
 }
 
-function run({ path = '/', search = '', hash = '', local = [], session = [], prerendered = true }) {
+function run({ path = '/', search = '', hash = '', local = [], session = [], prerendered = true, native = false }) {
   const appended = [];
   const app = {
     innerHTML: prerendered ? '<div data-prerendered>' : '<main class="app-skeleton">',
@@ -27,6 +27,7 @@ function run({ path = '/', search = '', hash = '', local = [], session = [], pre
     URLSearchParams,
     document: { documentElement: { dataset }, getElementById: (id) => elements[id] ?? null },
     window: {
+      Capacitor: { isNativePlatform: () => native },
       location: { pathname: path, search, hash },
       localStorage: storage(local),
       sessionStorage: storage(session),
@@ -45,6 +46,8 @@ assert.equal(run({ session: token }).shown, 'inicio', 'a sessão só desta aba t
 assert.equal(run({ path: '/planejar', local: token }).shown, 'carregamento', 'outras áreas continuam com o carregamento');
 assert.equal(run({ path: '/entrar' }).shown, 'carregamento');
 assert.equal(run({ path: '/inicio' }).shown, 'carregamento', 'sem sessão o Início não mostra a estrutura de quem entrou');
+assert.equal(run({ native: true }).shown, 'carregamento', 'o app instalado pela loja nunca mostra a landing');
+assert.equal(run({ native: true, local: token }).shown, 'inicio');
 assert.equal(run({ local: ['outra-chave'] }).shown, 'sem troca');
 const callback = run({ search: '?code=abc', local: token });
 assert.equal(callback.shown, 'carregamento', 'o retorno do login continua com o carregamento');

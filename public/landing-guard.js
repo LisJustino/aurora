@@ -3,6 +3,8 @@
 // carregamento, para a landing não piscar antes de a área logada abrir. Quem abre o Início com sessão salva
 // já vê a estrutura da tela; nenhum dado da conta é guardado no aparelho para isso.
 (function () {
+  // No app de Android e iPhone não existe landing: quem não entrou vai direto para o login.
+  var nativeApp = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   var path = window.location.pathname.replace(/index\.html$/, '');
   var query = new URLSearchParams(window.location.search);
   var hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -32,7 +34,7 @@
   if (homeTemplate && homePath && hasSession && !authCallback) {
     app.innerHTML = '';
     app.appendChild(homeTemplate.content.cloneNode(true));
-  } else if (prerendered && (authCallback || hasSession || (path !== '/' && path !== ''))) {
+  } else if (prerendered && (nativeApp || authCallback || hasSession || (path !== '/' && path !== ''))) {
     app.innerHTML = '';
     app.appendChild(template.content.cloneNode(true));
   }

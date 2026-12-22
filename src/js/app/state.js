@@ -8,6 +8,7 @@ import { defaultHomeModes, defaultHomeShortcuts } from '../features/home/persona
 import { LOOK_DEFAULT } from '../features/appearance/palettes.js';
 import { DEFAULT_MENU_ORDER, DEFAULT_VISIBLE_MENU_ITEMS } from '../features/navigation/menu.js';
 import { DEF_LISTS, defaultHomeLayout, defCats, preserveCopyTerms, SEX } from './core.js';
+import { REMINDER_DEFAULTS } from '../features/reminders/plan.js';
 import { normalizeSettings } from './state-validation.js';
 import { financeMonthOf } from '../features/finance/period.js';
 
@@ -96,6 +97,7 @@ export const defaults = () => ({
       feedbackPromptNextAt: null,
       sample: false,
       weeklyReviewReminder: false,
+      reminders: { ...REMINDER_DEFAULTS },
       weeklyReflection: null,
       weekPlan: null,
       trash: [],

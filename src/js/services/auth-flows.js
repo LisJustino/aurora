@@ -238,7 +238,7 @@ export async function runCredentialFlow(
         email,
         password: result.password,
         options: {
-          emailRedirectTo: `${location.origin}${location.pathname}`,
+          emailRedirectTo: isNativeApp() ? NATIVE_AUTH_REDIRECT_URL : `${location.origin}${location.pathname}`,
           data: {
             name: profileDraft.name.slice(0, 50),
             preferred_name: profileDraft.preferredName.slice(0, 50),

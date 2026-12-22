@@ -16,6 +16,7 @@ import { MY_DAY_ACTIONS } from './actions-my-day.js';
 import { WEEK_PREP_ACTIONS } from './week-prep.js';
 import { SHARED_LIST_ACTIONS } from './shared-lists.js';
 import { SETTINGS_ACTIONS } from './actions-settings.js';
+import { REMINDER_ACTIONS } from './reminders.js';
 import { DATA_ACTIONS } from './actions-data.js';
 import { ONBOARDING_ACTIONS } from './actions-onboarding.js';
 import { GENERAL_ACTIONS } from './actions-general.js';
@@ -105,6 +106,7 @@ export function registerActions() {
     WEEK_PREP_ACTIONS,
     SHARED_LIST_ACTIONS,
     SETTINGS_ACTIONS,
+    REMINDER_ACTIONS,
     DATA_ACTIONS,
     ONBOARDING_ACTIONS,
     GENERAL_ACTIONS,

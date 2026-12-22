@@ -10,7 +10,7 @@ Leia este arquivo e o `PENDENCIAS.md` no começo de cada sessão e atualize no f
 - Push só quando ela pedir. Branches: `main` e `develop`.
 - As checagens do GitHub Actions não rodam (problema de assinatura). Rode `npm test` e `npm run lint` localmente antes de cada push.
 - O aurora é gratuito e fica no nome dela como pessoa física (Elisa Justino, São Paulo - SP), sem CNPJ.
-- Nada de Pomodoro nem de notificações.
+- Nada de Pomodoro. Notificações só os Lembretes opcionais, desligados por padrão (decisão de 21/12/2026); nada de sino nem ponto vermelho.
 
 ## Visual
 
@@ -238,3 +238,5 @@ Arquivos: `src/css/design-system/tokens.css` (tokens e temas), `color.css` (cor 
 - 21/12/2026: extrato do banco (`features/finance/statement-read.js`): entra pelo "+" de Finanças, por Contas e pelos Lançamentos. Pagamento de fatura vira transferência para o cartão. O limite do mês vale para a categoria exata, então a sugestão segue o jeito de cada pessoa: subcategoria só para quem já separa assim e não tem limite na principal.
 - 21/12/2026: a busca saiu do topo do celular e foi para o menu ☰ (pedido dela). O "+" sai ao descer a tela e volta ao subir (`data-fab-away`, em `render.js`).
 - 21/12/2026: limite de categoria principal pode somar as subcategorias (`features/finance/budget-scope.js`). A escolha é de cada limite, em `financeBudgetSettings[categoria].subs`; limite novo já vem somando, o antigo fica como estava. Cartões das telas: contorno fino, sem sombra.
+- 21/12/2026: Lembretes em Ajustes > Preferências, como no desenho aprovado. O app calcula a agenda (`features/reminders/plan.js`), o banco guarda e dispara (`20261222090000_reminders.sql`) e a função `task-reminders` só envia. Aplicado e testado no aurora-dev; **o app não pode ir para a main antes de a migração e a função irem para o aurora-prod**.
+- 21/12/2026: projetos `android/` e `ios/` criados e montagem na nuvem em `codemagic.yaml` (sem Mac). Dentro do app: não existe landing, a escolha de ícone some e links para outras pessoas usam `publicOrigin()`. Ainda não foram compilados. Faltam salvar arquivos, avisos nativos e Entrar com Apple.

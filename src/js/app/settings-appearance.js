@@ -1,6 +1,7 @@
 import { h, raw } from '../utils/dom.js';
 import { brandMarkSvg, BRAND_ICON_COLORS } from '../utils/brand-mark.js';
 import { icon } from '../utils/icons.js';
+import { isNativeApp } from '../utils/platform.js';
 import {
   APP_ICONS,
   appIconOk,
@@ -89,20 +90,24 @@ export function aparencia(s) {
       <p class="small muted appearance-custom-note">Na cor personalizada, o Aurora escurece ou clareia o tom quando
         precisa, para o texto continuar fácil de ler no claro e no escuro.</p>`,
     )}
-    ${group(
-      'appearance-icon-title',
-      'Ícone do app',
-      `Ícone atual: ${APP_ICONS.find(([id]) => id === appIcon)[1]}. No iPhone, o ícone só muda quando o aurora é adicionado de novo à tela de início pelo Safari: o iPhone não deixa trocar o ícone de um app já instalado.`,
-      h`<div class="app-icon-options" role="radiogroup" aria-label="Cor do ícone do app">${APP_ICONS.map(
-        ([
-          id,
-          name,
-        ]) => h`<button type="button" class="app-icon-option" role="radio" aria-checked="${String(appIcon === id)}"
+    ${
+      isNativeApp()
+        ? ''
+        : group(
+            'appearance-icon-title',
+            'Ícone do app',
+            `Ícone atual: ${APP_ICONS.find(([id]) => id === appIcon)[1]}. No iPhone, o ícone só muda quando o aurora é adicionado de novo à tela de início pelo Safari: o iPhone não deixa trocar o ícone de um app já instalado.`,
+            h`<div class="app-icon-options" role="radiogroup" aria-label="Cor do ícone do app">${APP_ICONS.map(
+              ([
+                id,
+                name,
+              ]) => h`<button type="button" class="app-icon-option" role="radio" aria-checked="${String(appIcon === id)}"
           data-action="set-app-icon" data-v="${id}"><span class="app-icon-preview" aria-hidden="true">${raw(
             brandMarkSvg({ size: 56, shape: 'rounded', colors: BRAND_ICON_COLORS[id] }),
           )}</span><span>${name}</span></button>`,
-      )}</div>`,
-    )}
+            )}</div>`,
+          )
+    }
     ${group(
       'appearance-reading-title',
       'Tamanho do texto',

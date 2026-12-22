@@ -2,7 +2,6 @@
   "appId": "br.com.aurora.rotinas",
   "appName": "Aurora",
   "webDir": "dist",
-  "backgroundColor": "#ffffff",
-  "ios": { "contentInset": "always" },
+  "backgroundColor": "#fbf8f6",
   "android": { "allowMixedContent": false }
 }

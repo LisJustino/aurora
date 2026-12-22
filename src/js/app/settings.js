@@ -16,6 +16,7 @@ import {
 import { h } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { categoriesSettings, dataSettings } from './settings-data.js';
+import { remindersLink, remindersSettings } from './reminders.js';
 import { supportSettings } from './settings-support.js';
 
 // Ajustes: abas, rotas e montagem da tela. Cada aba fica no seu arquivo settings-*.js.
@@ -76,6 +77,15 @@ export const SETTINGS_SECTIONS = [
     'sliders',
     'Semana, menus, avisos e tela inicial',
     'semana segunda domingo sábado água meta vibração tátil revisão ocultar valores discreto ciclo tom mensagens menus áreas ordem início blocos notificações avisos',
+  ],
+  // Tela dentro de Preferências: a busca acha, mas ela não aparece no menu dos Ajustes.
+  [
+    'lembretes',
+    'Lembretes',
+    'clock',
+    'Avisos de contas, tarefas, hábitos e ciclo',
+    'lembretes lembrar avisos notificações notificação push alerta vencimento',
+    'preferencias',
   ],
   [
     'categorias',
@@ -162,7 +172,8 @@ function viewConfig() {
     renderers: {
       appearance: settingsViewBundle.aparencia,
       preferencias: (s) =>
-        h`${settingsViewBundle.rotina(s)}${settingsViewBundle.homeSettings(s)}${settingsViewBundle.areasNavigationSettings(s)}`,
+        h`${remindersLink()}${settingsViewBundle.rotina(s)}${settingsViewBundle.homeSettings(s)}${settingsViewBundle.areasNavigationSettings(s)}`,
+      lembretes: remindersSettings,
       categories: categoriesSettings,
       data: (p) =>
         h`${dataSettings(p)}${dataExportCard()}${accountSessionCard(S.settings)}${googleCalendarSettingsPanel()}`,

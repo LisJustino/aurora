@@ -1765,3 +1765,66 @@
 .aj-subhead--spaced {
   margin-top: var(--space-4);
 }
+
+/* Lembretes (dentro de Preferências) */
+.reminders-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--target-size);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.reminders-link .grow {
+  display: grid;
+  gap: var(--space-half);
+}
+.reminders-link small {
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.app .main .reminders-settings .accessibility-settings-options {
+  display: block;
+}
+.app .main .reminders-settings .accessibility-option,
+.app .main .reminder-time {
+  width: 100%;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.app .main .reminders-settings .accessibility-option + .accessibility-option,
+.app .main .reminder-time + .reminder-time {
+  border-top: 1px solid var(--line);
+}
+.app .main .reminder-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.app .main .reminder-time > span:first-child {
+  flex: none;
+}
+.app .main .reminder-time > :last-child {
+  width: 190px;
+  flex: none;
+}
+.reminder-note {
+  margin: 0;
+  line-height: 1.5;
+}
+.reminder-hint {
+  margin: 0;
+  padding-inline: var(--space-1);
+}
+.app .main .reminder-test {
+  align-self: flex-start;
+}

@@ -16,6 +16,8 @@
     "format:check": "prettier --check \"src/js/**/*.js\" package.json .prettierrc.json .github/workflows/tests.yml .github/dependabot.yml",
     "tutorials:generate": "node scripts/generate-area-tutorial-videos.mjs",
     "brand:generate": "node scripts/generate-brand-icons.mjs",
+    "app:icons": "node scripts/generate-app-icons.mjs",
+    "app:sync": "npm run build && cap sync",
     "visuals:generate": "node scripts/generate-visual-screenshots.mjs && node scripts/generate-social-image.mjs",
     "test": "node --test \"tests/run.js\" \"tests/*-check.mjs\"",
     "test:seo": "node tests/seo-audit.mjs",
