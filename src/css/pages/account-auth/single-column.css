@@ -80,6 +80,11 @@
     display: none;
   }
 }
+/* No app das lojas a página passa por baixo do relógio: o cabeçalho cobre essa faixa ao rolar. */
+.account-page > .account-site-header.lp-head {
+  margin-block-start: calc(-1 * env(safe-area-inset-top, 0px));
+  padding-block-start: calc(18px + env(safe-area-inset-top, 0px));
+}
 /* Cabecalho do auth: mesma coluna e mesmo respiro do header da landing. */
 .account-page > .account-site-header {
   margin-inline: 0;
@@ -291,14 +296,14 @@
 .account-gate.is-public-account .account-login-row {
   display: flex;
   flex-direction: row;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   width: 100%;
 }
 .account-gate.is-public-account .account-login-row .account-remember-session {
-  flex: 1 1 auto;
+  flex: 1 1 190px;
   min-width: 0;
 }
 .account-gate.is-public-account .account-login-row .account-remember-session > span {

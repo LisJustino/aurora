@@ -1818,5 +1818,26 @@
         "description": "O topo dessas páginas ficava com letra clara em fundo claro."
       }
     ]
+  },
+  {
+    "id": "novidades-20261222a2",
+    "at": "2026-12-22T01:05:00-03:00",
+    "intro": "Entrar e criar conta ficaram mais arrumados.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Criar conta sem nada grudado",
+        "description": "Ao se cadastrar com o Google, a confirmação de idade não fica mais colada no texto. Os Termos e a Política aparecem uma vez só, na própria frase do aceite."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "user",
+        "title": "Símbolo e cor do perfil",
+        "description": "As cores ocupam a largura toda no celular, e a xícara de café entrou no lugar de um símbolo repetido."
+      }
+    ]
   }
 ]

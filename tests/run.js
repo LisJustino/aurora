@@ -2492,6 +2492,7 @@ test('aparência de perfil valida opções sem descartar preferências futuras',
   }));
   const invalid = normalizeProfileAppearance({ avatar: 'missing', avatarColor: '#ffffff', greeting: 'unknown' });
   equal(invalid.avatar, PROFILE_APPEARANCE_DEFAULT.avatar);
+  equal(normalizeProfileAppearance({ avatar: 'leaf' }).avatar, 'flower');
   equal(invalid.avatarColor, PROFILE_APPEARANCE_DEFAULT.avatarColor);
   equal(invalid.greeting, PROFILE_APPEARANCE_DEFAULT.greeting);
   truthy(PROFILE_AVATARS.length >= 4);

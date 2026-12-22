@@ -18,8 +18,8 @@ export const PROFILE_AVATARS = Object.freeze([
   Object.freeze(['user', 'Pessoa']),
   Object.freeze(['sparkles', 'Brilhos']),
   Object.freeze(['heart', 'Coração']),
-  Object.freeze(['leaf', 'Folha']),
   Object.freeze(['flower', 'Flor']),
+  Object.freeze(['coffee', 'Café']),
   Object.freeze(['activity', 'Energia']),
   Object.freeze(['sun', 'Sol']),
   Object.freeze(['moon', 'Lua']),
@@ -57,10 +57,12 @@ export function normalizeProfileAppearance(value) {
   const avatars = new Set(PROFILE_AVATARS.map(([id]) => id));
   const colors = new Set(PROFILE_AVATAR_COLORS.map(([id]) => id));
   const greetings = new Set(PROFILE_GREETING_STYLES.map(([id]) => id));
+  // "Folha" saiu da lista porque tinha o mesmo desenho da flor.
+  const avatar = appearance.avatar === 'leaf' ? 'flower' : appearance.avatar;
   const normalized = {
     ...PROFILE_APPEARANCE_DEFAULT,
     ...appearance,
-    avatar: avatars.has(appearance.avatar) ? appearance.avatar : PROFILE_APPEARANCE_DEFAULT.avatar,
+    avatar: avatars.has(avatar) ? avatar : PROFILE_APPEARANCE_DEFAULT.avatar,
     avatarColor: colors.has(appearance.avatarColor)
       ? appearance.avatarColor
       : normalizePaletteId(appearance.avatarColor),

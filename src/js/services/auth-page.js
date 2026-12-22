@@ -4,6 +4,7 @@ import { createAccountForm } from './account-form.js';
 import { exportAccountSnapshotJson } from './account-client.js';
 import { hasCurrentCycleDataConsent } from './cycle-consent.js';
 import { isPasswordRecoveryCallback } from './account-errors.js';
+import { isNativeApp } from '../utils/platform.js';
 
 function navigateToAccountMode(mode, { replace = false } = {}) {
   const path = accountPathForMode(mode);
@@ -118,7 +119,8 @@ export async function showAuthPage(
     email,
     signupProfile,
     links,
-    includePublicHeader: allowPublicReturn && publicAuthMode,
+    // Os apps não voltam para a página de apresentação, mas usam o mesmo visual do site.
+    includePublicHeader: publicAuthMode && (allowPublicReturn || isNativeApp()),
     noticeTone,
   });
   message.textContent = notice;
