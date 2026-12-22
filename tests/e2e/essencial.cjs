@@ -536,7 +536,8 @@ add('o "+" sai ao descer e volta ao subir', PHONE, async (page) => {
     const plus = document.querySelector('.capture-fab').getBoundingClientRect();
     return [...document.querySelectorAll('.main :is(button, a, input)')].filter((el) => {
       const box = el.getBoundingClientRect();
-      return box.width && box.bottom > plus.top && box.top < plus.bottom && box.right > plus.left && box.left < plus.right;
+      // Item dentro de uma parte fechada ("Feitas") tem medida, mas não aparece.
+      return el.checkVisibility() && box.width && box.bottom > plus.top && box.top < plus.bottom && box.right > plus.left && box.left < plus.right;
     }).map((el) => el.textContent.trim() || el.getAttribute('aria-label'));
   });
   assert.deepEqual(covered, [], 'no fim da página o + cobre algum botão');

@@ -6,7 +6,7 @@ const APP_ROUTE = new RegExp(
   'i',
 );
 const APP_DOCUMENT = new RegExp(
-  `^/(?:index\\.html|pages/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\\.html|terms\\.html|privacy\\.html|guia-mei\\.html|guia-rotina\\.html|(?:inicio|planejar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?)$`,
+  `^/(?:index\\.html|pages/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\\.html|terms\\.html|privacy\\.html|guia-mei\\.html|guia-rotina\\.html|excluir-conta\\.html|(?:inicio|planejar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?)$`,
   'i',
 );
 const APP_SHELL_ASSET =

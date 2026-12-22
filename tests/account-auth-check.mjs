@@ -327,7 +327,7 @@ assert.deepEqual(
   },
 );
 assert.equal(TERMS_DOCUMENT_VERSION, "2.1");
-assert.equal(PRIVACY_POLICY_VERSION, "2.8");
+assert.equal(PRIVACY_POLICY_VERSION, "2.9");
 assert.equal(CYCLE_DATA_CONSENT_VERSION, "2.2");
 assert.deepEqual(
   createCycleDataConsentMetadata(new Date("2026-11-08T12:00:00.000Z")),
@@ -392,7 +392,7 @@ assert.match(
 );
 assert.match(
   privacyDocument,
-  /<meta name="aurora-legal-version" content="2\.8">/,
+  /<meta name="aurora-legal-version" content="2\.9">/,
 );
 const analyticsSection = privacyDocument.match(
   /<section id="privacy-analytics">([\s\S]*?)<\/section>/,
@@ -416,11 +416,11 @@ assert.match(
 );
 assert.match(
   privacyDocument,
-  /Versão 2\.8 · última atualização: 11 de dezembro de 2026/,
+  /Versão 2\.9 · última atualização: 22 de dezembro de 2026/,
 );
 assert.match(
   privacyDocument,
-  /Versão 2\.8 · em vigor desde 11 de dezembro de 2026/,
+  /Versão 2\.9 · em vigor desde 22 de dezembro de 2026/,
 );
 assert.match(privacyDocument, /Listas compartilhadas \(opcional\)/);
 assert.match(privacyDocument, /A exceção é uma lista que você compartilhar/);
@@ -507,18 +507,18 @@ assert.equal(
   hasCurrentLegalConsent({
     user_metadata: {
       terms_version: "2.1",
-      privacy_policy_version: "2.8",
+      privacy_policy_version: "2.9",
       terms_accepted_at: "2026-10-29T12:00:00.000Z",
     },
   }),
   true,
 );
-// Quem aceitou a 2.7 precisa aceitar a 2.8 de novo.
+// Quem aceitou a 2.8 precisa aceitar a 2.9 de novo.
 assert.equal(
   hasCurrentLegalConsent({
     user_metadata: {
       terms_version: "2.1",
-      privacy_policy_version: "2.7",
+      privacy_policy_version: "2.8",
       terms_accepted_at: "2026-10-29T12:00:00.000Z",
     },
   }),

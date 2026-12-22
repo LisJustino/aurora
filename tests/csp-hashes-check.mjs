@@ -19,7 +19,7 @@ for (const name of ['loading-appearance.js', 'landing-guard.js']) {
 }
 
 // Scripts inline escritos à mão nas páginas estáticas (JSON-LD e outros dados não executam).
-const pages = ['public/offline.html', '404.html', 'terms.html', 'privacy.html'];
+const pages = ['public/offline.html', '404.html', 'terms.html', 'privacy.html', 'excluir-conta.html'];
 for (const page of pages) {
   const html = normalize(await readFile(resolve(root, page), 'utf8'));
   for (const match of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi)) {
