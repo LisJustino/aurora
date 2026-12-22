@@ -1,5 +1,11 @@
 // Avisos deste aparelho: permissão, inscrição no navegador e conversa com o banco.
 import { isNativeApp } from '../utils/platform.js';
+import {
+  askNativeReminders,
+  checkNativeReminders,
+  clearNativeReminders,
+  nativeReminderPermission,
+} from './reminder-local.js';
 
 const DEVICE_KEY = 'aurora-reminders-device';
 
@@ -27,7 +33,11 @@ const isInstalled = () =>
 
 // 'on' | 'off' | 'blocked' (negado no aparelho) | 'install' (iPhone fora da Tela de Início) | 'unsupported'
 export function reminderDeviceState(userId) {
-  if (typeof window === 'undefined' || isNativeApp()) return 'unsupported';
+  if (typeof window === 'undefined') return 'unsupported';
+  if (isNativeApp()) {
+    if (nativeReminderPermission() === 'denied') return 'blocked';
+    return userId && readOwner() === userId && nativeReminderPermission() === 'granted' ? 'on' : 'off';
+  }
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   if (!supported) return isIos() && !isInstalled() ? 'install' : 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
@@ -66,6 +76,12 @@ async function register(client, registration) {
 
 // Chamar direto do toque: o iPhone só mostra o pedido de permissão assim.
 export async function turnOnReminderDevice({ client, userId, getRegistration }) {
+  if (isNativeApp()) {
+    const answer = await askNativeReminders();
+    if (answer !== 'granted') return answer === 'denied' ? 'blocked' : 'dismissed';
+    writeOwner(userId);
+    return 'on';
+  }
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'dismissed';
   const registration = await getRegistration();
@@ -79,6 +95,13 @@ export async function turnOnReminderDevice({ client, userId, getRegistration }) 
 
 // Ao abrir: renova o endereço deste aparelho; se a permissão saiu, esquece.
 export async function refreshReminderDevice({ client, userId, registration }) {
+  if (isNativeApp()) {
+    const permission = await checkNativeReminders();
+    if (!readOwner()) return false;
+    if (readOwner() === userId && permission === 'granted') return true;
+    await turnOffReminderDevice({ client });
+    return false;
+  }
   if (!registration?.pushManager || !readOwner()) return false;
   if (readOwner() !== userId || Notification.permission !== 'granted') {
     await turnOffReminderDevice({ client, registration });
@@ -91,6 +114,13 @@ export async function refreshReminderDevice({ client, userId, registration }) {
 // Devolve quantos aparelhos da conta ainda recebem avisos (null se o banco não respondeu).
 export async function turnOffReminderDevice({ client, registration, all = false }) {
   if (!all && !readOwner()) return null;
+  if (isNativeApp()) {
+    await clearNativeReminders();
+    writeOwner('');
+    // Sair de todos os aparelhos também solta os navegadores que recebem avisos desta conta.
+    if (all) await rpc(client, 'forget_reminder_device', { p_endpoint: null }).catch(() => {});
+    return null;
+  }
   let remaining = null;
   try {
     const subscription = await registration?.pushManager?.getSubscription();

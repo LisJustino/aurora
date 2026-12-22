@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseAllowedOrigins } from '../supabase/functions/delete-account/allowed-origins.js';
-import { NATIVE_AUTH_REDIRECT_URL } from '../src/js/utils/native-auth-callback.js';
+import { AGENDA_RETURN_URL, NATIVE_AUTH_REDIRECT_URL, parseAgendaCallback } from '../src/js/utils/native-auth-callback.js';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const { appId } = JSON.parse(await read('capacitor.config.json'));
@@ -37,5 +37,30 @@ assert.deepEqual(
   parseAllowedOrigins('https://localhost, capacitor://localhost, capacitor://outro, http://localhost'),
   ['https://localhost', 'capacitor://localhost'],
 );
+
+// Agenda Google: a volta é lida só no endereço certo, e o pedido leva o resumo do verificador, nunca ele mesmo.
+assert.deepEqual(parseAgendaCallback(`${appId}://agenda/callback?code=c1&state=s1`), { code: 'c1', state: 's1' });
+assert.equal(parseAgendaCallback(`${appId}://auth/callback?code=c1&state=s1`), null);
+assert.equal(parseAgendaCallback('https://agenda/callback?code=c1'), null);
+assert.ok(manifest.includes('android:host="agenda" android:path="/callback"'));
+assert.ok((await read('public/agenda-retorno.js')).includes(`'${appId}://agenda/callback?'`));
+assert.ok((await read('supabase/functions/google-calendar/logic.js')).includes(`'${AGENDA_RETURN_URL}'`));
+const { agendaAuthorizeUrl } = await import('../src/js/services/google-calendar-native.js');
+const request = new URL(
+  await agendaAuthorizeUrl({ clientId: 'id', scope: 'openid', state: 's1', verifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk' }),
+);
+// Par de exemplo da RFC 7636.
+assert.equal(request.searchParams.get('code_challenge'), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+assert.equal(request.searchParams.get('redirect_uri'), AGENDA_RETURN_URL);
+assert.equal(request.searchParams.get('access_type'), 'offline');
+assert.equal(request.href.includes('dBjftJeZ4CVP'), false);
+
+// Entrar com Apple: o plugin tem o mesmo nome dos dois lados e a permissão está no projeto.
+const swift = await read('ios/App/App/AppleSignInPlugin.swift');
+const appleJs = await read('src/js/services/apple-sign-in.js');
+assert.equal(swift.match(/jsName = "(\w+)"/)[1], appleJs.match(/registerPlugin\('(\w+)'\)/)[1]);
+assert.equal(xcode.split('CODE_SIGN_ENTITLEMENTS = App/App.entitlements;').length - 1, 2);
+assert.ok((await read('ios/App/App/App.entitlements')).includes('com.apple.developer.applesignin'));
+assert.ok((await read('ios/App/App/SceneDelegate.swift')).includes('AuroraViewController()'));
 
 console.log('native-apps: ok');

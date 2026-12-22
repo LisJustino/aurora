@@ -2,6 +2,9 @@ import { Capacitor } from '@capacitor/core';
 
 const SITE_ORIGIN = 'https://aurora-rotinas.com.br';
 
+// 'ios', 'android' ou 'web'.
+export const platformName = () => Capacitor.getPlatform();
+
 export function isNativeApp() {
   return Capacitor.isNativePlatform();
 }

@@ -30,6 +30,14 @@
                 <data android:scheme="@string/custom_url_scheme" android:host="auth" android:path="/callback" />
             </intent-filter>
 
+            <!-- Volta da autorização da Agenda Google: br.com.aurora.rotinas://agenda/callback -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="@string/custom_url_scheme" android:host="agenda" android:path="/callback" />
+            </intent-filter>
+
         </activity>
 
         <provider

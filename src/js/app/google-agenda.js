@@ -1,6 +1,7 @@
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { today } from '../utils/dates.js';
+import { isNativeApp } from '../utils/platform.js';
 import { norm } from './core.js';
 import { render } from './render.js';
 import { toast } from './samples-backup.js';
@@ -35,7 +36,10 @@ export const googleCalendar = {
   },
   prepare: async () => {
     const createService = await loadGoogleCalendarServiceFactory();
-    googleCalendarPendingService = createService();
+    const outside = isNativeApp()
+      ? { authorizeOutside: (await import('../services/google-calendar-native.js')).authorizeAgendaInBrowser }
+      : {};
+    googleCalendarPendingService = createService(outside);
     await googleCalendarPendingService.prepare();
   },
   authorize: () => {

@@ -15,10 +15,16 @@ import {
   turnOffReminderDevice,
   turnOnReminderDevice,
 } from '../services/reminder-device.js';
+import {
+  checkNativeReminders,
+  replaceNativeReminders,
+  startNativeReminders,
+  testNativeReminder,
+} from '../services/reminder-local.js';
 import { addDays, today } from '../utils/dates.js';
 import { h, raw } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
-import { isNativeApp } from '../utils/platform.js';
+import { isNativeApp, platformName } from '../utils/platform.js';
 import {
   accountSession,
   plannedTasks,
@@ -58,9 +64,8 @@ const OFF_NOTES = {
     'Para receber lembretes no iPhone, abra o Aurora no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois volte aqui pelo ícone.',
   blocked:
     'Os avisos do Aurora estão bloqueados neste aparelho. Libere nas configurações do navegador ou do celular e volte aqui.',
-  unsupported: isNativeApp()
-    ? 'Os lembretes ainda não chegaram a este app. Por enquanto, eles funcionam no Aurora aberto pelo navegador.'
-    : 'Este navegador não recebe lembretes. No celular, abra o Aurora pelo Chrome ou, no iPhone, pela Tela de Início.',
+  unsupported:
+    'Este navegador não recebe lembretes. No celular, abra o Aurora pelo Chrome ou, no iPhone, pela Tela de Início.',
 };
 
 function timeField(key, label, options, value) {
@@ -158,10 +163,23 @@ function currentPlan() {
 
 let syncTimer = null;
 let lastSynced = '';
+let lastScheduled = '';
+// Nos apps, a agenda fica no próprio celular e funciona sem internet.
+async function scheduleOnPhone(items, signature) {
+  if (!isNativeApp() || deviceState() !== 'on' || signature === lastScheduled) return;
+  try {
+    await replaceNativeReminders(items);
+    lastScheduled = signature;
+  } catch (error) {
+    console.warn('Aurora: os lembretes não foram agendados neste celular.', error);
+  }
+}
 async function syncReminders() {
-  if (ui.preview || !userId() || !S.settings.prefs.reminders.on || navigator.onLine === false) return;
+  if (ui.preview || !userId() || !S.settings.prefs.reminders.on) return;
   const items = currentPlan();
   const signature = JSON.stringify(items);
+  await scheduleOnPhone(items, signature);
+  if (navigator.onLine === false) return;
   if (signature === lastSynced) return;
   const { error } = await accountSession.client.rpc('sync_reminders', { p_items: items });
   if (error) {
@@ -181,13 +199,17 @@ export async function startReminders() {
   // Cada gravação confirmada refaz a agenda: conta paga ou hábito marcado sai dos avisos.
   window.addEventListener('aurora:saved', () => scheduleSync());
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') scheduleSync();
+    if (document.visibilityState !== 'visible') return;
+    scheduleSync();
+    // A permissão pode ter mudado nas configurações do celular.
+    if (isNativeApp()) void checkNativeReminders().then(requestRender, () => {});
   });
   // Toque no aviso com o Aurora já aberto: vai para a tela certa.
   navigator.serviceWorker?.addEventListener('message', (event) => {
     if (event.data?.type === 'AURORA_OPEN' && /^\/[a-z]/.test(event.data.url)) app.openPath(event.data.url);
   });
   try {
+    if (isNativeApp()) await startNativeReminders(app.openPath, platformName());
     const registration = await app.registerPwaSupport();
     await refreshReminderDevice({ client: accountSession.client, userId: userId(), registration });
   } catch (error) {
@@ -228,6 +250,7 @@ async function toggleDevice(el) {
       const result = await turnOnReminderDevice({ client, userId: userId(), getRegistration: app.registerPwaSupport });
       if (result === 'on') {
         lastSynced = '';
+        lastScheduled = '';
         if (S.settings.prefs.reminders.on) scheduleSync(0);
         else setReminders({ on: true });
       } else if (result === 'unsupported') showToast('Este navegador não conseguiu ligar os lembretes.', 'info');
@@ -256,6 +279,16 @@ export const REMINDER_ACTIONS = {
   ...Object.fromEntries([...REMINDER_KINDS, 'quiet', 'hide'].map((key) => [`reminders-${key}`, toggle(key)])),
   'reminders-test': async () => {
     if (ui.preview) return showToast('Na demonstração, nenhum aviso é enviado.', 'info');
+    if (isNativeApp()) {
+      try {
+        await testNativeReminder();
+        showToast('Pronto. O lembrete chega em alguns segundos.', 'success');
+      } catch (error) {
+        console.error('Aurora: não foi possível criar o lembrete de teste.', error);
+        showToast('Não foi possível enviar agora. Tente de novo em um minuto.', 'error');
+      }
+      return;
+    }
     const { error } = await accountSession.client.rpc('send_test_reminder');
     showToast(
       error

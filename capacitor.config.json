@@ -3,5 +3,8 @@
   "appName": "Aurora",
   "webDir": "dist",
   "backgroundColor": "#fbf8f6",
-  "android": { "allowMixedContent": false }
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_aurora", "iconColor": "#C8703A" }
+  }
 }

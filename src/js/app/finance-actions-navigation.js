@@ -4,7 +4,7 @@ import { ACTIONS } from './actions.js';
 import { filteredTx, accName, isPaid, FIN_REPORT_TABS, isCredit, shiftMonth } from './finance-view.js';
 import { nav, render } from './render.js';
 import { financePage, financePagePath } from '../features/finance/pages.js';
-import { toast, downloadFile } from './samples-backup.js';
+import { saveFile, toast } from './samples-backup.js';
 import { ui, S } from './state.js';
 
 // exportar CSV
@@ -54,7 +54,7 @@ async function finCsv(period = 'month') {
       period === 'year' ? `Não há lançamentos em ${year}.` : 'Não há lançamentos para exportar neste filtro.',
       'info',
     );
-  downloadFile(name, csv, 'text/csv;charset=utf-8');
+  if (!(await saveFile(name, csv, 'text/csv;charset=utf-8'))) return;
   toast(period === 'year' ? `Planilha de ${year} baixada.` : 'Planilha do mês baixada.', 'success');
 }
 

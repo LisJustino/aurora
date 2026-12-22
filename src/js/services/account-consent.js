@@ -59,7 +59,7 @@ export function hasSocialIdentity(user) {
     ...(Array.isArray(user?.app_metadata?.providers) ? user.app_metadata.providers : []),
     ...(Array.isArray(user?.identities) ? user.identities.map((identity) => identity?.provider) : []),
   ];
-  return providers.some((provider) => provider === 'google');
+  return providers.some((provider) => provider === 'google' || provider === 'apple');
 }
 
 export function getOAuthRedirectUrl(origin) {

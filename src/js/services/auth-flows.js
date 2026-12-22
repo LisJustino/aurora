@@ -1,5 +1,5 @@
 import { setRememberSession } from '../data/supabase-client.js';
-import { isNativeApp } from '../utils/platform.js';
+import { isNativeApp, platformName } from '../utils/platform.js';
 import { NATIVE_AUTH_REDIRECT_URL } from '../utils/native-auth-callback.js';
 import { validatePassword, PASSWORD_REQUIREMENTS_MESSAGE, PASSWORD_REJECTED_MESSAGE } from './password-policy.js';
 import {
@@ -117,7 +117,8 @@ export async function runCredentialFlow(
     }
     email = result.email || email;
     if (result.oauthProvider) {
-      if (result.oauthProvider !== 'google') {
+      const apple = result.oauthProvider === 'apple' && platformName() === 'ios';
+      if (result.oauthProvider !== 'google' && !apple) {
         throw new Error('Provedor de acesso não permitido.');
       }
       setRememberSession(result.rememberSession);
@@ -127,7 +128,17 @@ export async function runCredentialFlow(
       });
       let oauthError;
       try {
-        if (isNativeApp()) {
+        if (apple) {
+          const { signInWithApple } = await import('./apple-sign-in.js');
+          if (await signInWithApple(client)) {
+            // Mesmo caminho da volta do Google: a tela recarrega já com a sessão.
+            history.replaceState(null, '', '/entrar');
+            location.reload();
+            return null;
+          }
+          setSubmitPending(result.submit, false);
+          continue;
+        } else if (isNativeApp()) {
           const { startNativeOAuth } = await import('./native-auth.js');
           await startNativeOAuth(client, result.oauthProvider);
         } else {

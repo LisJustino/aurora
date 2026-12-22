@@ -647,6 +647,7 @@ export function registerStartup() {
   initializeCustomSelects(document);
   initializeLegalDialogEvents();
   if (isNativeApp()) {
+    void import('../services/native-files.js').then(({ clearNativeFiles }) => clearNativeFiles());
     void import('../services/native-auth.js')
       .then(({ initializeNativeAuthBridge }) => initializeNativeAuthBridge())
       .catch((error) => console.error('O Aurora não conseguiu carregar a autenticação nativa.', error));
