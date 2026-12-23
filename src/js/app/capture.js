@@ -1,0 +1,128 @@
+// A barra de baixo. Cada tela diz o que ela guarda; sem isso, a barra não aparece.
+import { $ } from '../utils/dom.js';
+import { hideToast } from './toast.js';
+
+/**
+ * @typedef {object} Capture
+ * @property {string} placeholder
+ * @property {string[]} [examples] frases que aparecem ao tocar no campo vazio; tocar numa preenche o campo
+ * @property {number} [maxLength]
+ * @property {(text: string) => string[]} [preview] o que foi entendido, em pedaços curtos
+ * @property {(text: string) => boolean | void} add falso quando não deu para guardar: o texto fica no campo
+ * @property {boolean} [isSeries] quem escreve um costuma escrever outro, então o campo continua ativo
+ * @property {boolean} [takesLines] várias linhas coladas entram de uma vez
+ */
+
+const MAX_LENGTH = 200;
+
+/** @param {AbortSignal} signal */
+export function createCapture(signal) {
+  const form = $('#capture');
+  const input = $('#capture-text');
+  const preview = $('#capture-preview');
+  const fade = $('#bottom-fade');
+  /** O que ficou pela metade em cada tela. */
+  const drafts = new Map();
+  let screen = '';
+  /** @type {Capture | null} */
+  let current = null;
+
+  function drawExamples() {
+    const examples = !input.value && form.contains(document.activeElement) ? current?.examples || [] : [];
+    preview.replaceChildren(
+      ...examples.map((text) => {
+        const example = document.createElement('button');
+        example.type = 'button';
+        example.className = 'btn btn-light btn-sm';
+        example.textContent = text;
+        // Sem isso o toque tira o foco do campo, e o exemplo some antes do clique.
+        example.addEventListener('pointerdown', (event) => event.preventDefault());
+        example.addEventListener('click', () => {
+          input.value = text;
+          input.focus();
+          drawPreview();
+        });
+        return example;
+      }),
+    );
+    fade.classList.toggle('is-tall', examples.length > 0);
+  }
+
+  function drawPreview() {
+    if (!input.value) return drawExamples();
+    const chips = (input.value.trim() && current?.preview?.(input.value)) || [];
+    preview.replaceChildren(
+      ...chips.map((text) => {
+        const chip = document.createElement('span');
+        chip.textContent = text;
+        return chip;
+      }),
+    );
+    fade.classList.toggle('is-tall', chips.length > 0);
+  }
+
+  function add(text) {
+    if (!text.trim()) return input.focus();
+    if (current?.add(text) === false) return;
+    input.value = '';
+    drawPreview();
+    if (current?.isSeries) input.focus();
+  }
+
+  form.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault();
+      add(input.value);
+    },
+    { signal },
+  );
+  input.addEventListener(
+    'input',
+    () => {
+      hideToast();
+      drawPreview();
+    },
+    { signal },
+  );
+  form.addEventListener('focusin', drawPreview, { signal });
+  form.addEventListener(
+    'focusout',
+    (event) => {
+      if (!input.value && !form.contains(/** @type {Node | null} */ (event.relatedTarget))) preview.replaceChildren();
+    },
+    { signal },
+  );
+  // Um campo de uma linha junta tudo o que é colado. A lista de compras precisa das linhas.
+  input.addEventListener(
+    'paste',
+    (event) => {
+      const text = event.clipboardData?.getData('text') || '';
+      if (!current?.takesLines || !/\n\s*\S/.test(text.trim())) return;
+      event.preventDefault();
+      add(`${input.value}${text}`);
+    },
+    { signal },
+  );
+
+  return {
+    /** @param {string} id @param {Capture | null} [capture] */
+    use(id, capture = null) {
+      if (id !== screen) {
+        drafts.set(screen, input.value);
+        input.value = drafts.get(id) || '';
+        screen = id;
+      }
+      current = capture;
+      form.hidden = !capture;
+      fade.hidden = !capture;
+      if (!capture) return;
+      input.placeholder = capture.placeholder;
+      input.ariaLabel = capture.placeholder;
+      input.maxLength = capture.maxLength || MAX_LENGTH;
+      drawPreview();
+    },
+    focus: () => input.focus(),
+    hasText: () => Boolean(input.value),
+  };
+}

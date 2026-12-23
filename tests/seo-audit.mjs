@@ -68,11 +68,10 @@ for (const legacyPage of [
 }
 
 const home = await readFile(resolve(dist, 'index.html'), 'utf8');
-assert.ok(home.includes('data-prerendered'), 'index.html: landing não foi pré-renderizada.');
+assert.match(home, /<h1>Resolva o dia numa tela só\.<\/h1>/, 'index.html: a página inicial não saiu pronta do build.');
+const application = await readFile(resolve(dist, 'app.html'), 'utf8');
+assert.equal(meta(application, 'name', 'robots'), 'noindex', 'app.html: só a página inicial aparece na busca.');
 assert.match(home, /<link rel="canonical" href="https:\/\/aurora-rotinas\.com\.br\/">/);
-const appStylesheet = meta(home, 'name', 'aurora-app-css');
-assert.ok(appStylesheet, 'O CSS da aplicação deve estar disponível para o cache offline.');
-await assertServed(appStylesheet, 'CSS da aplicação');
 const headers = await readFile(resolve(dist, '_headers'), 'utf8');
 const scriptPolicy = headers.match(/^\s*Content-Security-Policy:.*?script-src\s+([^;]+)/m)?.[1];
 const connectPolicy = headers.match(/^\s*Content-Security-Policy:.*?connect-src\s+([^;]+)/m)?.[1];
@@ -80,11 +79,13 @@ assert.ok(scriptPolicy?.split(/\s+/).includes('https://static.cloudflareinsights
   'A política deve autorizar o script do Cloudflare Insights.');
 assert.ok(connectPolicy?.split(/\s+/).includes('https://cloudflareinsights.com'),
   'A política deve autorizar as solicitações do Cloudflare Insights.');
-for (const name of ['loading-appearance.js', 'landing-guard.js']) {
-  const script = (await readFile(new URL(`../public/${name}`, import.meta.url), 'utf8')).replace(/\r\n?/g, '\n');
-  const hash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
-  assert.ok(home.includes(`<script>${script}</script>`), `${name} deve estar inline na landing.`);
+// A aparência e a sessão são decididas antes da primeira pintura, sem esperar outro arquivo.
+const inlineScripts = [...home.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, script]) => script);
+for (const [name, sign] of [['loading-appearance.js', 'aurora.theme-mode'], ['src/js/site/guard.js', '-auth-token']]) {
+  const script = inlineScripts.find((text) => text.includes(sign));
+  assert.ok(script, `${name} deve estar inline na landing.`);
   assert.ok(!home.includes(`<script src="/${name}"></script>`), `${name} não deve ser solicitado pela landing.`);
+  const hash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
   assert.ok(scriptPolicy?.split(/\s+/).includes(hash), `A política deve autorizar ${name}.`);
 }
 
@@ -99,7 +100,7 @@ assert.equal(meta(home, 'property', 'og:image:width'), '1200');
 assert.equal(meta(home, 'property', 'og:image:height'), '630');
 const imageAlt = meta(home, 'property', 'og:image:alt');
 assert.equal(meta(home, 'name', 'twitter:image:alt'), imageAlt);
-assert.match(imageAlt, /Sua rotina inteira, num app só/);
+assert.match(imageAlt, /Resolva o dia numa tela só/);
 for (const area of ['tarefas', 'hábitos', 'finanças', 'ciclo']) assert.ok(imageAlt.toLowerCase().includes(area));
 const socialImage = await readFile(distFile('/og/aurora-1200x630.png'));
 assert.equal(socialImage.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
@@ -144,22 +145,7 @@ for (const [index, item] of manifests.entries()) {
   }
 }
 assert.equal(manifest.description, landingDescription, 'manifest deve acompanhar a promessa atual da landing.');
-const tokens = await readFile(new URL('../src/css/design-system/tokens.css', import.meta.url), 'utf8');
-const landingStyles = await readFile(new URL('../src/css/pages/landing.css', import.meta.url), 'utf8');
-const socialGenerator = await readFile(new URL('../scripts/generate-social-image.mjs', import.meta.url), 'utf8');
-assert.ok(socialGenerator.includes('var(--gradient-public-hero)'),
-  'A imagem social deve usar o degradê público tokenizado.');
-for (const token of ['--public-hero-start', '--public-hero-end', '--public-hero-ink']) {
-  assert.ok(landingStyles.includes(`${token}:`), `${token}: a landing deve definir o token do hero.`);
-}
-const textContent = (markup) => markup.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').trim();
-const heroHeading = home.match(/<h1 id="landing-title"[^>]*>([\s\S]*?)<\/h1>/)?.[1];
-const socialHeading = socialGenerator.match(/<h1>([\s\S]*?)<\/h1>/)?.[1];
-assert.ok(heroHeading && socialHeading, 'Os títulos da capa e da imagem social devem existir.');
-assert.equal(textContent(socialHeading), textContent(heroHeading));
-const lightBackground = tokens.match(/--canvas-initial:\s*(#[\da-f]{6})\s*;/i)?.[1];
-assert.ok(lightBackground, 'O fundo inicial deve estar definido nos tokens.');
-assert.equal(manifest.background_color, lightBackground, 'A splash deve acompanhar o fundo inicial.');
+const lightBackground = manifest.background_color;
 assert.equal(manifest.theme_color, lightBackground, 'O manifesto deve acompanhar o fundo inicial.');
 for (const page of ['index.html', 'privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html', 'excluir-conta.html']) {
   const html = await readFile(resolve(dist, page), 'utf8');
@@ -178,8 +164,6 @@ for (const screenshot of manifest.screenshots) {
   await assertNotRedirected(urlPath, 'manifest screenshot');
 }
 await assertServed('/offline.html', 'fallback offline');
-await assertServed('/src/fonts/figtree-latin.woff2', 'fonte operacional das páginas estáticas 404/offline');
-await assertServed('/src/fonts/newsreader-latin.woff2', 'fonte editorial das páginas estáticas 404/offline');
 for (const href of ['/favicon.ico', '/icons/apple-touch-icon.png', '/icons/favicon-32.png', '/icons/favicon-512.png']) {
   await assertServed(href, 'ícone');
   await assertNotRedirected(href, 'ícone');

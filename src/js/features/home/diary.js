@@ -5,7 +5,7 @@
 // na tela, cada humor usa o ícone do mesmo traço (DIARY_MOOD_ICONS), sem emoji.
 export const DIARY_MOODS = Object.freeze([
   [1, '☁', 'Difícil'],
-  [2, '◔', 'Pesado'],
+  [2, '◔', 'Puxado'],
   [3, '◑', 'Normal'],
   [4, '◕', 'Bom'],
   [5, '☀', 'Ótimo'],

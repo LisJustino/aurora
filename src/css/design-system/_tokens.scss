@@ -1,0 +1,169 @@
+// Tons de marrom. O feriado é a única outra cor, fora a de erro. As faixas do sol vão do miolo (0) para fora (5).
+@mixin light {
+  color-scheme: light;
+
+  --good: #1e7a3c;
+  --c-blue: #2f6fd0;
+  --c-purple: #7b4bc4;
+  --c-pink: #d03a72;
+  --c-red: #c93a36;
+  --c-orange: #d96c1f;
+  --c-yellow: #b98a00;
+  --c-green: #2f8a48;
+  --c-teal: #13808e;
+
+  --bg: #fff;
+  --ink: #2a1910;
+  --muted: #766357;
+  --line: #e9ddd2;
+  --tint: #f7f2ed;
+  --tint-strong: #f1e8df;
+  --brand: #5d3c27;
+  --brand-strong: #452b1b;
+  --on-brand: #fff;
+  --ring: #ad8e77;
+  --bad: #b3261e;
+  --bad-fill: #b3261e;
+  --holiday: #b0482a;
+  --holiday-tint: #fbe9e1;
+  --track: var(--tint-strong);
+  --thumb: var(--bg);
+
+  --sun-0: #452b1b;
+  --sun-1: #5d3c27;
+  --sun-2: #774f36;
+  --sun-3: #94694c;
+  --sun-4: #b38c6f;
+  --sun-5: #cfb49d;
+  --sun-off: #f3ece5;
+
+  --shadow: 0 1px 2px rgb(42 25 16 / 0.08), 0 10px 34px rgb(42 25 16 / 0.14);
+  --shadow-small: 0 1px 3px rgb(42 25 16 / 0.14);
+}
+
+@mixin dark {
+  color-scheme: dark;
+
+  --good: #72c98a;
+  --c-blue: #7fb0f5;
+  --c-purple: #b99af0;
+  --c-pink: #f58cb2;
+  --c-red: #f5908c;
+  --c-orange: #f5a56b;
+  --c-yellow: #e8c04a;
+  --c-green: #72c98a;
+  --c-teal: #5fc7d3;
+
+  --bg: #17100c;
+  --ink: #f7eee6;
+  --muted: #b7a396;
+  --line: #372920;
+  --tint: #221813;
+  --tint-strong: #33261e;
+  --brand: #ecd6c4;
+  --brand-strong: #fff;
+  --on-brand: #2a1910;
+  --ring: #8d7262;
+  --bad: #ff9b91;
+  --bad-fill: #a8322a;
+  --holiday: #f3a183;
+  --holiday-tint: #41231a;
+  --track: var(--tint);
+  --thumb: var(--tint-strong);
+
+  --sun-0: #fbeadd;
+  --sun-1: #e8ccb7;
+  --sun-2: #cda78d;
+  --sun-3: #aa8267;
+  --sun-4: #825e48;
+  --sun-5: #5c4233;
+  --sun-off: #281c16;
+
+  --shadow: 0 0 0 1px var(--line), 0 14px 40px rgb(0 0 0 / 0.5);
+}
+
+@mixin light-contrast {
+  --muted: #4f4037;
+  --line: #b9a493;
+  --ring: #5d3c27;
+  --bad: #98160f;
+  --bad-fill: #98160f;
+  --holiday: #8a2f14;
+  --sun-off: #e6d9cd;
+}
+
+@mixin dark-contrast {
+  --muted: #e0d0c5;
+  --line: #6b5546;
+  --ring: #e0c8b5;
+  --bad: #ffb9b2;
+  --bad-fill: #8c1d17;
+  --holiday: #ffc3ad;
+  --sun-off: #3b2b21;
+}
+
+:root {
+  @include light;
+
+  --on-bad: #fff;
+
+  // O cartão do banco é o mesmo no claro e no escuro.
+  --card: #452b1b;
+  --card-ink: #fff;
+  --card-muted: #f1e0d2;
+  --card-sun-0: #cfb49d;
+  --card-sun-1: #a98468;
+  --card-sun-2: #8b6549;
+  --card-sun-3: #724d36;
+  --card-sun-4: #603f2a;
+  --card-sun-5: #523423;
+
+  --font-display: "Funnel Display Variable", system-ui, sans-serif;
+  --font-text: "Funnel Sans Variable", system-ui, sans-serif;
+
+  // O que se toca é uma pílula. Os outros cantos servem ao que não tem altura fixa.
+  --radius-pill: 99px;
+  --radius-sheet: 28px;
+  --radius-float: 26px;
+  --radius-card: 22px;
+  --radius-tap: 14px;
+  --radius-bar: 8px;
+  --radius-mark: 4px;
+
+  --gutter: clamp(20px, 5vw, 72px);
+  --column-gap: clamp(40px, 7vw, 104px);
+  --side: 272px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-bs-theme="dark"] {
+  @include dark;
+}
+
+:root[data-contrast="high"] {
+  @include light-contrast;
+}
+
+[data-bs-theme="dark"][data-contrast="high"] {
+  @include dark-contrast;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    @include light-contrast;
+  }
+
+  [data-bs-theme="dark"] {
+    @include dark-contrast;
+  }
+}
+
+:root,
+[data-bs-theme="dark"] {
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--ink);
+  --bs-border-color: var(--line);
+  --bs-secondary-color: var(--muted);
+  --bs-heading-color: var(--ink);
+}

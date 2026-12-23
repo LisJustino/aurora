@@ -13,11 +13,6 @@ import { MAX_QUESTIONS, normalizeCycleGoal, withoutQuestion, withQuestion } from
 import { buildCycleReport, cycleReportHtml } from '../src/js/features/cycle/report.js';
 import { cycleReportPdf } from '../src/js/features/export/cycle-pdf.js';
 import { cyclePhaseCalendar } from '../src/js/features/cycle/ahead.js';
-import {
-  dayStripLabel,
-  renderWeekSuns,
-  weekStripDays,
-} from '../src/js/features/planning/week-strip.js';
 
 const label = (category, value) => `${category}-${value}`;
 const periods = [
@@ -231,14 +226,3 @@ const calendar = cyclePhaseCalendar({ cycleLog: log, cycle: periods, asOfDate: '
 assert.equal(cyclePhaseCalendar({ cycleLog: log, cycle: periods, asOfDate: '2026-12-16', onPill: true }), null);
 assert.equal(cyclePhaseCalendar({ cycleLog: log, cycle: periods, asOfDate: '2026-12-16', goalKind: 'pregnant' }), null);
 assert.equal(cyclePhaseCalendar({ cycleLog: {}, cycle: [], asOfDate: '2026-12-16' }), null);
-const week = weekStripDays({ anchor: '2026-12-16', today: '2026-12-16', weekStart: 1, phaseOf: calendar.phaseOf });
-assert.equal(week[0].day, '2026-12-14');
-assert.equal(week[0].phase.key, 'luteal');
-assert.equal(week[5].phase.key, 'menstruation');
-assert.equal(week[5].phase.label, 'Menstruação prevista');
-assert.match(dayStripLabel(week[5]), /Ciclo: Menstruação prevista$/);
-assert.ok(renderWeekSuns(week).s.includes('plan-week-sun'));
-const plainWeek = weekStripDays({ anchor: '2026-12-16', today: '2026-12-16', weekStart: 1 });
-assert.ok(plainWeek.every((item) => item.phase === null));
-
-console.log('cycle-ahead-check: ok');

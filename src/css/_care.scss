@@ -1,0 +1,106 @@
+.care-title {
+  margin: 4px 0 2px;
+  font-size: 1.75rem;
+}
+
+.care-note {
+  color: var(--muted);
+}
+
+.habit-days {
+  margin-top: 20px;
+}
+
+.diary-title {
+  margin: 28px 0 20px;
+  font-size: 1.75rem;
+}
+
+.journal-label {
+  display: block;
+  margin: 28px 0 10px;
+  font-weight: 600;
+}
+
+.journal-label + .journal-field {
+  field-sizing: content;
+}
+
+.journal-save {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.journal-more {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 44px;
+}
+
+.mood-mark .sun {
+  width: 44px;
+}
+
+.cycle-hero {
+  margin-bottom: 36px;
+  text-align: center;
+
+  .cycle-arc + p {
+    margin-top: 18px;
+  }
+
+  .legend {
+    margin-block: 18px;
+  }
+
+  .lead {
+    margin-bottom: 4px;
+  }
+
+  .column-chart {
+    max-width: 400px;
+    margin-block: 24px;
+  }
+
+  .actions {
+    justify-content: center;
+    margin-top: 20px;
+  }
+}
+
+.cycle-sun .sun {
+  width: min(100%, 300px);
+  margin-bottom: 20px;
+}
+
+.cycle-topics {
+  margin-block: 12px 24px;
+}
+
+.facts {
+  margin: 0;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.sheet .muted + .block {
+  margin-top: 28px;
+}

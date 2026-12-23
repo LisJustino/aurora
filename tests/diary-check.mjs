@@ -46,7 +46,7 @@ assert.deepEqual(
   ["2026-12-09", "2026-12-08"],
 );
 assert.equal(history[0].preview, "");
-assert.equal(history[0].mood[2], "Pesado");
+assert.equal(history[0].mood[2], "Puxado");
 
 // Começo do texto: uma linha só e sem cortar palavra no meio.
 assert.equal(diaryPreview("Hoje\n\nfoi   um dia"), "Hoje foi um dia");

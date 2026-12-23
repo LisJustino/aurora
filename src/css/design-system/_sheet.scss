@@ -1,0 +1,134 @@
+// A folha que sobe com os detalhes. No computador ela flutua no mesmo lugar.
+.sheet {
+  --bs-offcanvas-bg: var(--bg);
+  --bs-offcanvas-color: var(--ink);
+  --bs-offcanvas-height: auto;
+
+  &.offcanvas {
+    bottom: var(--keyboard, 0);
+    max-width: 560px;
+    max-height: min(94svh - var(--keyboard, 0px), 820px);
+    margin-inline: auto;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    overscroll-behavior: contain;
+
+    @media (min-width: 992px) {
+      bottom: 28px;
+      max-height: min(88svh, 820px);
+      border-radius: var(--radius-sheet);
+    }
+  }
+}
+
+.sheet-body {
+  padding: 12px 20px max(20px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 0 auto 8px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+  }
+
+  &:has(> .sheet-foot) {
+    padding-bottom: 0;
+  }
+
+  @media (min-width: 992px) {
+    padding-top: 20px;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  h2 {
+    margin: 4px 0 20px;
+    font-size: 1.75rem;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+
+  .block {
+    margin-bottom: 28px;
+
+    h2 {
+      margin: 0 0 4px;
+      font-size: 1.1875rem;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  .title-field {
+    margin: -6px 0 10px;
+  }
+
+  .amount-field,
+  .title-field + .actions {
+    margin-bottom: 16px;
+  }
+
+  .choice {
+    min-height: 60px;
+  }
+
+  .segmented {
+    max-width: none;
+  }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--muted);
+
+  .segmented {
+    flex: 1;
+  }
+
+  .icon-button {
+    margin: 0 -10px 0 auto;
+    color: var(--ink);
+  }
+
+  &:has(.segmented) {
+    gap: 6px;
+    margin: 8px 0 20px;
+  }
+}
+
+.sheet-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 14px 0 max(20px, env(safe-area-inset-bottom));
+  background: var(--bg);
+
+  .field-error {
+    margin: 0 0 12px;
+    text-align: center;
+  }
+}
+
+// Com o teclado aberto sobra pouca altura: o botão desce para o fim, em vez de cobrir o que se escolhe.
+.sheet.has-keyboard .sheet-foot {
+  position: static;
+}
+
+.sheet-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+
+  + .form-text {
+    margin-top: 14px;
+    text-align: center;
+  }
+}

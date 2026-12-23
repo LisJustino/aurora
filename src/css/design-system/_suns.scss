@@ -1,0 +1,346 @@
+// O sol pequeno conta o dia. Vazio, meio ou cheio, sempre do mesmo jeito.
+.week-suns,
+.month-suns {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+
+  small {
+    display: block;
+    margin-top: 6px;
+
+    @include large-text {
+      font-size: min(0.9375rem, 4.2vw);
+    }
+  }
+
+  .is-today small {
+    color: var(--ink);
+    font-weight: 700;
+  }
+}
+
+.week-suns {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.month-suns {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 18px 10px;
+
+  button {
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+
+  &.is-checkable {
+    gap: 16px 10px;
+
+    @media (min-width: 481px) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 6px;
+    }
+  }
+}
+
+// Dia que ainda espera a marca: só o contorno.
+[role="checkbox"].is-pending .sun path {
+  fill: var(--bg);
+  stroke: var(--ring);
+  stroke-width: 5;
+}
+
+.habit {
+  padding-block: 18px 22px;
+  border-top: 1px solid var(--line);
+
+  &:first-of-type {
+    border-top: 0;
+  }
+
+  .week-suns {
+    align-items: end;
+  }
+
+  .week-suns button,
+  .week-suns span {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .week-suns button {
+    position: relative;
+    border: 0;
+    border-radius: var(--radius-tap);
+    background: none;
+
+    // Fecha o vão entre os dias para o toque.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 -3px;
+    }
+
+    @include hover {
+      background: var(--tint-strong);
+    }
+  }
+
+  .sun {
+    width: min(100%, 40px);
+  }
+}
+
+.habit-head {
+  @include plain-button;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0;
+
+  b {
+    font-size: 1.0938rem;
+    font-weight: 600;
+  }
+
+  small {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  @include large-text {
+    flex-wrap: wrap;
+    row-gap: 0;
+
+    b {
+      flex: 1;
+      min-width: 0;
+    }
+
+    small {
+      flex: 1 0 calc(100% - 1.5rem - 14px);
+      margin-left: calc(1.5rem + 14px);
+      text-align: left;
+    }
+  }
+}
+
+// As últimas quatro semanas de um hábito.
+.day-suns {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  max-width: 360px;
+  text-align: center;
+
+  small {
+    padding-bottom: 2px;
+  }
+
+  button,
+  span {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: var(--radius-tap);
+    background: none;
+  }
+
+  button {
+    @include hover {
+      background: var(--tint-strong);
+    }
+  }
+
+  .sun {
+    width: min(100%, 38px);
+  }
+}
+
+// O dia que passou, visto de perto.
+.day-sun {
+  margin: 10px 0 20px;
+
+  .sun {
+    width: 148px;
+    margin-bottom: 14px;
+  }
+
+  p {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+}
+
+// O feriado tem a mesma cor no mês, na lista de nomes e no dia aberto.
+@mixin holiday {
+  color: var(--holiday);
+  font-weight: 700;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 2px;
+
+  small {
+    padding-bottom: 6px;
+    text-align: center;
+
+    @include large-text {
+      font-size: min(0.9375rem, 4.6vw);
+    }
+  }
+
+  button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-tap);
+    background: none;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+
+  b {
+    display: grid;
+    place-items: center;
+    width: min(40px, 100% - 4px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(
+      in srgb,
+      var(--sun-5) calc(var(--share, 0) * 80%),
+      transparent
+    );
+    font-weight: 500;
+  }
+
+  // Há algo marcado.
+  i {
+    position: absolute;
+    bottom: calc(50% - 15px);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--sun-3);
+  }
+
+  .is-holiday b {
+    background: var(--holiday-tint);
+
+    @include holiday;
+  }
+
+  .is-holiday i {
+    background: var(--holiday);
+  }
+
+  [aria-pressed="true"] b {
+    box-shadow: inset 0 0 0 2px var(--brand);
+    font-weight: 700;
+  }
+
+  .is-holiday[aria-pressed="true"] b {
+    box-shadow: inset 0 0 0 2px var(--holiday);
+  }
+
+  [aria-current="date"] b {
+    background: var(--brand);
+    color: var(--on-brand);
+    font-weight: 700;
+  }
+
+  @include large-text {
+    font-size: min(1rem, 5vw);
+
+    button {
+      height: 54px;
+    }
+  }
+}
+
+.holidays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 14px 0 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  list-style: none;
+
+  li {
+    @include holiday;
+
+    font-weight: 600;
+  }
+}
+
+.holiday {
+  margin: -4px 0 12px;
+
+  @include holiday;
+
+  font-weight: 600;
+}
+
+.goal {
+  display: grid;
+  grid-template-columns: clamp(76px, 22vw, 104px) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  min-height: 96px;
+  padding-block: 8px;
+
+  b {
+    display: block;
+    margin-bottom: 3px;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+
+    @include display(1.25rem, 1.15, -0.025em);
+  }
+
+  small {
+    display: block;
+  }
+
+  .icon-button {
+    font-size: 1.25rem;
+  }
+
+  @include large-text {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    padding-block: 12px;
+
+    > :last-child:not(.goal-text) {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+}
+
+.goal-text {
+  @include plain-button;
+
+  min-height: 44px;
+  padding: 0;
+}

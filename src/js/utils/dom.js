@@ -38,3 +38,12 @@ export const h = (strings, ...values) =>
       '',
     ),
   );
+
+/** `{ action: 'theme', value: 'dark' }` vira ` data-action="theme" data-value="dark"`. */
+export const dataset = (values = {}) => Object.entries(values).map(([name, value]) => h` data-${name}="${value}"`);
+
+/** `{ type: 'email', required: true }` vira ` type="email" required`. O que for falso fica de fora. */
+export const attributes = (values = {}) =>
+  Object.entries(values)
+    .filter(([, value]) => value !== false && value != null)
+    .map(([name, value]) => (value === true ? raw(` ${name}`) : h` ${raw(name)}="${value}"`));

@@ -1,0 +1,218 @@
+import Offcanvas from 'bootstrap/js/dist/offcanvas';
+import { iconButton } from '../ui/controls.js';
+import { $, h } from '../utils/dom.js';
+import { patch } from '../utils/patch.js';
+
+const frame = `<div class="offcanvas offcanvas-bottom sheet" tabindex="-1" aria-labelledby="sheet-title">
+  <div class="sheet-body"></div></div>`;
+
+/**
+ * @typedef {object} SheetContent
+ * @property {() => any} draw HTML da folha, com um título de id `sheet-title`. Vazio fecha a folha
+ * @property {Record<string, (data: DOMStringMap, button: HTMLElement) => void>} [actions] toques, por `data-action`
+ * @property {Record<string, (input: HTMLInputElement) => void>} [changes] campos que mudaram, pelo `name`
+ * @property {Record<string, (input: HTMLInputElement) => void>} [inputs] campos enquanto a pessoa escreve
+ * @property {(body: HTMLElement, signal: AbortSignal) => void} [onOpen] para o que não é toque nem campo
+ * @property {(href: string) => void} [onLink]
+ * @property {() => void} [onClose]
+ *
+ * @typedef {object} Sheet
+ * @property {() => void} redraw
+ * @property {() => Promise<void>} close
+ * @property {(selector: string) => void} focus
+ */
+
+/** O começo de toda folha: o que ela é e o botão de fechar. */
+export const sheetHead = (label, className = '') =>
+  h`<div class="sheet-head"><p class="${className}">${label}</p>${iconButton({ title: 'Fechar', icon: 'x-lg', data: { action: 'close-sheet' } })}</div>`;
+
+const KEYBOARD = 100;
+const GRAB = 72;
+const DROP = 90;
+
+/** Puxar a folha pelo topo, onde está o traço, fecha. */
+function closeOnPull(sheet, offcanvas, signal) {
+  let start = null;
+  let distance = 0;
+  sheet.addEventListener(
+    'touchstart',
+    (event) => {
+      const [touch] = event.touches;
+      const isTop = touch.clientY - sheet.getBoundingClientRect().top < GRAB;
+      start = isTop && !event.target.closest('button, a, input, select') ? touch.clientY : null;
+      distance = 0;
+    },
+    { signal, passive: true },
+  );
+  sheet.addEventListener(
+    'touchmove',
+    (event) => {
+      if (start === null) return;
+      event.preventDefault();
+      distance = Math.max(0, event.touches[0].clientY - start);
+      sheet.style.translate = `0 ${distance}px`;
+    },
+    { signal, passive: false },
+  );
+  const finish = () => {
+    if (start === null) return;
+    start = null;
+    if (distance > DROP) offcanvas.hide();
+    else sheet.style.translate = '';
+  };
+  sheet.addEventListener('touchend', finish, { signal });
+  sheet.addEventListener('touchcancel', finish, { signal });
+}
+
+/** Com o teclado aberto, a folha sobe junto com ele. */
+function followKeyboard(sheet, signal) {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const place = () => {
+    const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    sheet.style.setProperty('--keyboard', `${Math.round(covered)}px`);
+    sheet.classList.toggle('has-keyboard', covered > KEYBOARD);
+  };
+  viewport.addEventListener('resize', place, { signal });
+  viewport.addEventListener('scroll', place, { signal });
+}
+
+/** No Android, o gesto de voltar fecha a folha em vez de sair da tela. */
+function closeOnBack(offcanvas, signal) {
+  if (!('CloseWatcher' in window)) return;
+  const watcher = new window.CloseWatcher();
+  watcher.addEventListener('close', () => offcanvas.hide());
+  signal.addEventListener('abort', () => watcher.destroy());
+}
+
+/** Onde o campo não cresce sozinho, como em Safari mais antigo, o nome comprido apareceria cortado. */
+function fitTitle(body) {
+  const field = $('.title-field', body);
+  if (!field || window.CSS.supports('field-sizing', 'content')) return;
+  field.style.height = 'auto';
+  field.style.height = `${field.scrollHeight}px`;
+}
+
+/** O valor fica todo marcado: quem começa a digitar troca o que havia, em vez de acrescentar números no fim. */
+function selectAmount({ target }) {
+  if (target.matches('.amount-field input')) target.select();
+}
+
+/** Depois de fechar, o foco volta para onde estava ou, se aquilo saiu da tela, para o título. */
+function giveFocusBack(opener) {
+  if (document.activeElement !== document.body) return;
+  const isVisible = opener?.isConnected && opener.getClientRects().length > 0;
+  (isVisible ? opener : $('main h1'))?.focus({ preventScroll: true });
+}
+
+/**
+ * Abre uma folha. O que muda nela já vale, então fechar não pergunta nada.
+ * @param {SheetContent} content
+ * @returns {Sheet}
+ */
+export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpen, onLink, onClose }) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const opener = document.activeElement;
+  const holder = document.createElement('div');
+  holder.innerHTML = frame;
+  const sheet = holder.firstElementChild;
+  const body = sheet.firstElementChild;
+  document.body.append(sheet);
+  const offcanvas = new Offcanvas(sheet);
+  const closed = new Promise((resolve) => {
+    sheet.addEventListener('hidden.bs.offcanvas', () => {
+      controller.abort();
+      offcanvas.dispose();
+      sheet.remove();
+      giveFocusBack(opener);
+      onClose?.();
+      resolve();
+    });
+  });
+
+  function redraw() {
+    if (signal.aborted) return;
+    const html = draw();
+    if (!html) return offcanvas.hide();
+    const hadFocus = body.contains(document.activeElement);
+    patch(body, html);
+    fitTitle(body);
+    if (hadFocus && !body.contains(document.activeElement)) sheet.focus({ preventScroll: true });
+  }
+  const commit = (input) => {
+    const { pick, key = 'value' } = input.dataset;
+    if (pick) actions[pick]?.({ ...input.dataset, [key]: input.value }, input);
+    else changes[input.name]?.(input);
+  };
+
+  sheet.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-link]');
+    if (link && onLink) {
+      event.preventDefault();
+      return onLink(link.href);
+    }
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    if (button.dataset.action === 'close-sheet') offcanvas.hide();
+    else actions[button.dataset.action]?.(button.dataset, button);
+  });
+  sheet.addEventListener('change', (event) => commit(event.target));
+  sheet.addEventListener('input', (event) => {
+    inputs[event.target.name]?.(event.target);
+    fitTitle(body);
+  });
+  sheet.addEventListener('focusin', selectAmount);
+  sheet.addEventListener('click', selectAmount);
+  sheet.addEventListener('keydown', (event) => {
+    // Num texto comprido, Enter pula a linha. No nome, que é de uma linha só, ele confirma.
+    if (event.key !== 'Enter' || event.isComposing || !event.target.matches('input, .title-field')) return;
+    event.preventDefault();
+    if (event.target.matches('.title-field')) event.target.blur();
+    else commit(event.target);
+  });
+  // No iPhone, tocar fora não tira o foco do campo. Sem isto, o que foi escrito por último se perderia.
+  sheet.addEventListener('hide.bs.offcanvas', () => {
+    if (sheet.contains(document.activeElement)) document.activeElement.blur();
+  });
+  followKeyboard(sheet, signal);
+  onOpen?.(body, signal);
+
+  redraw();
+  offcanvas.show();
+  closeOnBack(offcanvas, signal);
+  closeOnPull(sheet, offcanvas, signal);
+  return {
+    redraw,
+    close() {
+      if (!signal.aborted) offcanvas.hide();
+      return closed;
+    },
+    focus: (selector) => $(selector, body)?.focus({ preventScroll: true }),
+  };
+}
+
+/**
+ * Folha com uma pergunta. Devolve o `value` do botão tocado, ou vazio se ela foi fechada.
+ * @param {{ label: string, title: string, text: string, options: { value: string, title: string, kind?: string }[] }} question
+ * @returns {Promise<string>}
+ */
+export function askInSheet({ label, title, text, options }) {
+  return new Promise((resolve) => {
+    let answer = '';
+    const sheet = openSheet({
+      draw: () => h`${sheetHead(label)}<h2 id="sheet-title">${title}</h2><p class="lead">${text}</p>
+        <div class="sheet-options">${options.map(
+          ({ value, title: name, kind = 'light' }) =>
+            h`<button class="btn btn-${kind} btn-lg btn-block" type="button" data-action="answer" data-value="${value}">${name}</button>`,
+        )}</div>`,
+      actions: {
+        answer({ value }) {
+          answer = value;
+          sheet.close();
+        },
+      },
+      onClose: () => resolve(answer),
+    });
+  });
+}

@@ -2,9 +2,9 @@ import { isValidBirthdayReference } from '../features/profile/birthday.js';
 
 export const TERMS_DOCUMENT_VERSION = '2.1';
 
-export const PRIVACY_POLICY_VERSION = '2.9';
+export const PRIVACY_POLICY_VERSION = '3.0';
 
-export const MINIMUM_ACCOUNT_AGE = 16;
+export { MINIMUM_AGE as MINIMUM_ACCOUNT_AGE } from '../features/account/access.js';
 
 export function createLegalConsentMetadata(acceptedAt = new Date()) {
   if (!(acceptedAt instanceof Date) || Number.isNaN(acceptedAt.getTime())) {
@@ -17,7 +17,7 @@ export function createLegalConsentMetadata(acceptedAt = new Date()) {
   };
 }
 
-export function hasCurrentLegalConsent(user) {
+function hasCurrentLegalConsent(user) {
   const metadata = user?.user_metadata;
   return Boolean(
     metadata &&
@@ -28,7 +28,7 @@ export function hasCurrentLegalConsent(user) {
   );
 }
 
-export function hasCompleteProfile(user) {
+function hasCompleteProfile(user) {
   const metadata = user?.user_metadata;
   return Boolean(
     metadata &&
@@ -46,7 +46,7 @@ export function hasCompleteProfile(user) {
   );
 }
 
-export function hasSocialIdentity(user) {
+function hasSocialIdentity(user) {
   const providers = [
     user?.app_metadata?.provider,
     ...(Array.isArray(user?.app_metadata?.providers) ? user.app_metadata.providers : []),
@@ -54,6 +54,28 @@ export function hasSocialIdentity(user) {
   ];
   return providers.some((provider) => provider === 'google' || provider === 'apple');
 }
+
+/**
+ * O que ainda falta aceitar ou contar antes de abrir a conta. Nulo quando não falta nada.
+ * @returns {{ isUpdate: boolean, needsProfile: boolean, name: string } | null}
+ */
+export function pendingConsent(user) {
+  const needsProfile = hasSocialIdentity(user) && !hasCompleteProfile(user);
+  if (!needsProfile && hasCurrentLegalConsent(user)) return null;
+  const metadata = user?.user_metadata || {};
+  return {
+    isUpdate: Boolean(metadata.terms_version),
+    needsProfile,
+    name: metadata.preferred_name || metadata.name || metadata.full_name || '',
+  };
+}
+
+/** Guarda no histórico o aceite dos documentos atuais. */
+export const recordCurrentConsent = (client) =>
+  recordLegalConsentEvents(client, [
+    { documentType: 'terms', documentVersion: TERMS_DOCUMENT_VERSION },
+    { documentType: 'privacy', documentVersion: PRIVACY_POLICY_VERSION },
+  ]);
 
 export function getOAuthRedirectUrl(origin) {
   return new URL('/', origin).href;

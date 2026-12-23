@@ -228,7 +228,7 @@ export function recurringSignals({ cycleLog, stats, asOfDate, getLabel }) {
 }
 
 const SUBJECTS = { energy: 'Energia', sleep: 'Sono', mood: 'Humor' };
-function signalName(item) {
+export function signalName(item) {
   if (SUBJECTS[item.category] && item.category !== 'mood')
     return `${SUBJECTS[item.category]} ${item.label.toLowerCase()}`;
   return item.label;

@@ -1,0 +1,117 @@
+// Lembretes: ligar neste aparelho e escolher o que avisar.
+import { isAreaOn } from '../../features/cycle/access.js';
+import {
+  BILLS_TIMES,
+  HABITS_TIMES,
+  hourLabel,
+  normalizeReminders,
+  TASKS_BEFORE,
+} from '../../features/reminders/plan.js';
+import { selectRow, switchRow } from '../../ui/controls.js';
+import { block } from '../../ui/lists.js';
+import { h } from '../../utils/dom.js';
+import { NOTICE_PROBLEMS, noticeHint } from '../sheets/notice.js';
+import { settingsPage, toggleRow } from './settings-page.js';
+
+const beforeLabel = (minutes) => (minutes === 0 ? 'Na hora' : minutes === 60 ? '1 hora antes' : `${minutes} min antes`);
+
+/** @param {import('../app.js').App} app */
+export function remindersScreen(app) {
+  const chosen = () => normalizeReminders(app.account.settings.prefs.reminders);
+  const isReady = () => !app.reminders || app.reminders.state() === 'on';
+
+  function save(change) {
+    app.change(({ settings: { prefs } }) => {
+      prefs.reminders = { ...normalizeReminders(prefs.reminders), ...change };
+    });
+    app.draw();
+  }
+
+  async function turn(isOn) {
+    if (isOn) {
+      const result = app.reminders ? await app.reminders.turnOn() : 'on';
+      if (result === 'on') return save({ on: true });
+      app.say(NOTICE_PROBLEMS[result]);
+      return app.draw();
+    }
+    // Os outros aparelhos da conta continuam avisando.
+    try {
+      await app.reminders?.stop();
+      if (!app.reminders) save({ on: false });
+    } catch (error) {
+      console.error('aurora: os lembretes deste aparelho não foram desligados.', error);
+      app.say('Não deu para desligar agora. Tente de novo.');
+    }
+    app.draw();
+  }
+
+  const pick = (label, key, options, current, nameOf) =>
+    h`<div class="setting-options">${selectRow({
+      label,
+      hideLabel: true,
+      selected: current,
+      options: options.map((value) => [value, nameOf(value)]),
+      pick: 'pick',
+      data: { setting: key },
+    })}</div>`;
+
+  function kinds(reminders, { areas, profile }) {
+    const row = (key, title, note, icon, options) =>
+      h`${toggleRow({ title, note, icon, key, checked: reminders[key] })}${reminders[key] && options}`;
+    return h`${
+      areas.finances &&
+      row(
+        'bills',
+        'Contas a vencer',
+        `Um dia antes, às ${hourLabel(reminders.billsAt)}`,
+        'file-earmark-text',
+        pick('Hora do aviso de contas', 'billsAt', BILLS_TIMES, reminders.billsAt, hourLabel),
+      )
+    }${row(
+      'tasks',
+      'Tarefas com hora',
+      beforeLabel(reminders.tasksBefore),
+      'clipboard-check',
+      pick('Quando avisar das tarefas', 'tasksBefore', TASKS_BEFORE, reminders.tasksBefore, beforeLabel),
+    )}${
+      areas.habits &&
+      row(
+        'habits',
+        'Hábitos do dia',
+        `Às ${hourLabel(reminders.habitsAt)}, só se faltar algum`,
+        'heart',
+        pick('Hora do aviso de hábitos', 'habitsAt', HABITS_TIMES, reminders.habitsAt, hourLabel),
+      )
+    }${isAreaOn(areas, 'cycle', profile) && row('cycle', 'Ciclo', 'Um dia antes da previsão', 'droplet')}`;
+  }
+
+  return {
+    draw() {
+      const reminders = chosen();
+      const isOn = reminders.on && isReady();
+      return settingsPage(
+        'Lembretes',
+        h`${switchRow({
+          title: 'Lembretes neste aparelho',
+          note: isOn ? 'Ligados' : 'Desligados',
+          icon: 'bell',
+          checked: isOn,
+          data: { action: 'turn' },
+        })}${
+          isOn
+            ? h`<div class="settings-group">${block('O que avisar', kinds(reminders, app.account.settings))}${block(
+                'Silêncio',
+                h`${toggleRow({ title: 'Não avisar à noite', note: 'Das 22h às 7h', icon: 'moon-stars', key: 'quiet', checked: reminders.quiet })}
+                  ${toggleRow({ title: 'Esconder detalhes', note: 'Sem nomes nem valores na tela bloqueada', icon: 'eye-slash', key: 'hide', checked: reminders.hide })}`,
+              )}</div>`
+            : h`<p class="muted settings-note">${noticeHint(app)}</p>`
+        }`,
+      );
+    },
+    actions: {
+      turn: (_data, input) => void turn(/** @type {HTMLInputElement} */ (input).checked),
+      toggle: ({ value }) => save({ [value]: !chosen()[value] }),
+      pick: ({ setting, value }) => save({ [setting]: setting === 'tasksBefore' ? Number(value) : value }),
+    },
+  };
+}

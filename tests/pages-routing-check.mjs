@@ -1,26 +1,73 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { OWN_PATHS, screenFromLocation } from '../src/js/app/navigation.js';
 
 const redirects = await readFile(new URL('../_redirects', import.meta.url), 'utf8');
-const rules = redirects.split('\n').map((line) => line.trim())
+const rules = redirects
+  .split('\n')
+  .map((line) => line.trim())
   .filter((line) => line && !line.startsWith('#'))
   .map((line) => line.split(/\s+/));
-const canonicalRoutes = ['inicio', 'planejar', 'financas', 'habitos', 'ciclo', 'ajustes', 'entrar', 'criar-conta', 'esqueci-senha', 'nova-senha'];
+// Cada endereço é de um dos apps, e o servidor concorda com o que este diz que é dele.
+const canonicalRoutes = [
+  'inicio',
+  'planejar',
+  'buscar',
+  'financas',
+  'habitos',
+  'ciclo',
+  'ajustes',
+  'entrar',
+  'criar-conta',
+  'esqueci-senha',
+  'nova-senha',
+];
+assert.deepEqual(
+  rules
+    .filter(([, to]) => to === '/app')
+    .map(([from, , status]) => `${from} ${status}`)
+    .sort(),
+  OWN_PATHS.map((path) => `${path} 200`).sort(),
+);
 for (const route of canonicalRoutes) {
-  assert.ok(rules.some(([from, to, status]) => from === `/${route}` && to === '/' && status === '200'),
-    `/${route}: a rota precisa servir a entrada da SPA no Cloudflare Pages.`);
-  assert.ok(rules.some(([from, to, status]) => from === `/${route}/` && to === `/${route}` && status === '301'),
-    `/${route}/: a barra final deve redirecionar para a URL canônica.`);
+  const page = OWN_PATHS.includes(`/${route}`) ? '/app' : '/';
+  assert.ok(
+    rules.some(([from, to, status]) => from === `/${route}` && to === page && status === '200'),
+    `/${route}: a rota precisa servir a entrada da SPA no Cloudflare Pages.`,
+  );
+  assert.ok(
+    rules.some(([from, to, status]) => from === `/${route}/` && to === `/${route}` && status === '301'),
+    `/${route}/: a barra final deve redirecionar para a URL canônica.`,
+  );
 }
-for (const section of ['perfil', 'aparencia', 'inicio', 'areas', 'dados', 'agendas', 'apoio', 'conta']) {
-  assert.ok(rules.some(([from, to, status]) => from === `/ajustes/${section}` && to === '/' && status === '200'),
-    `/ajustes/${section}: a seção precisa servir a entrada da SPA no Cloudflare Pages.`);
-  assert.ok(rules.some(([from, to, status]) => from === `/ajustes/${section}/` && to === `/ajustes/${section}` && status === '301'),
-    `/ajustes/${section}/: a barra final deve redirecionar para a URL canônica.`);
+for (const section of [
+  'perfil',
+  'aparencia',
+  'rotina',
+  'inicio',
+  'areas',
+  'dados',
+  'privacidade',
+  'agendas',
+  'ajuda',
+  'apoio',
+  'conta',
+]) {
+  assert.ok(
+    rules.some(([from, to, status]) => from === `/ajustes/${section}` && to === '/app' && status === '200'),
+    `/ajustes/${section}: a seção precisa servir a entrada da SPA no Cloudflare Pages.`,
+  );
+  assert.ok(
+    rules.some(
+      ([from, to, status]) => from === `/ajustes/${section}/` && to === `/ajustes/${section}` && status === '301',
+    ),
+    `/ajustes/${section}/: a barra final deve redirecionar para a URL canônica.`,
+  );
 }
 
 const redirectTargets = {
   '/agua': '/habitos',
+  '/listas': '/planejar?tela=listas',
   '/config': '/ajustes',
   '/perfil': '/ajustes/perfil',
   '/pessoal': '/inicio',
@@ -38,19 +85,44 @@ const redirectTargets = {
   '/demonstracao/': '/',
 };
 for (const [from, to] of Object.entries(redirectTargets)) {
-  assert.ok(rules.some(([ruleFrom, ruleTo, status]) => ruleFrom === from && ruleTo === to && status === '301'),
-    `${from}: rota legada deve redirecionar 301 para ${to}.`);
+  assert.ok(
+    rules.some(([ruleFrom, ruleTo, status]) => ruleFrom === from && ruleTo === to && status === '301'),
+    `${from}: rota legada deve redirecionar 301 para ${to}.`,
+  );
 }
 for (const route of ['/privacy', '/terms', '/guia-mei', '/guia-rotina', '/excluir-conta']) {
-  assert.ok(!rules.some(([from]) => from === route),
-    `${route}: a rota limpa de documento não deve redirecionar para o arquivo .html.`);
-  assert.ok(rules.some(([from, to, status]) => from === `${route}/` && to === route && status === '301'),
-    `${route}/: a barra final deve redirecionar para a URL canônica sem .html.`);
+  assert.ok(
+    !rules.some(([from]) => from === route),
+    `${route}: a rota limpa de documento não deve redirecionar para o arquivo .html.`,
+  );
+  assert.ok(
+    rules.some(([from, to, status]) => from === `${route}/` && to === route && status === '301'),
+    `${route}/: a barra final deve redirecionar para a URL canônica sem .html.`,
+  );
 }
-assert.ok(rules.some(([from, to, status]) => from === '/*' && to === '/404.html' && status === '404'),
-  'URLs desconhecidas devem usar a página 404 com status HTTP 404.');
-assert.ok(rules.filter(([from]) => from.includes('*')).every(([from, to, status]) =>
-  from === '/*' && to === '/404.html' && status === '404'),
-  'Não deve haver wildcard da SPA que torne recursos ou páginas desconhecidas em 200.');
+assert.ok(
+  rules.some(([from, to, status]) => from === '/*' && to === '/404.html' && status === '404'),
+  'URLs desconhecidas devem usar a página 404 com status HTTP 404.',
+);
+assert.ok(
+  rules
+    .filter(([from]) => from.includes('*'))
+    .every(([from, to, status]) => from === '/*' && to === '/404.html' && status === '404'),
+  'Não deve haver wildcard da SPA que torne recursos ou páginas desconhecidas em 200.',
+);
 
-console.log('Cloudflare Pages: rotas conhecidas usam proxy 200 para a raiz; recursos inexistentes não são reescritos.');
+// Link salvo de uma página do Planejar anterior abre a tela que ficou no lugar dela.
+const screenAt = (address) => screenFromLocation(new URL(address, 'https://exemplo.com')).id;
+for (const [address, screen] of Object.entries({
+  '/planejar': 'calendario',
+  '/planejar?tela=mes': 'calendario',
+  '/planejar?tela=rotinas': 'calendario',
+  '/planejar?tela=listas': 'listas',
+  '/planejar?tela=compartilhadas': 'listas',
+  '/planejar?tela=modelos': 'listas',
+  '/planejar?tela=ano': 'ano',
+  '/planejar?tela=preparar': 'semana',
+}))
+  assert.equal(screenAt(address), screen, address);
+
+console.log('Cloudflare Pages: cada rota conhecida abre o app dela; recursos inexistentes não são reescritos.');

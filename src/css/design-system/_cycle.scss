@@ -1,0 +1,66 @@
+.cycle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -12px -10px 4px -12px;
+
+  .btn {
+    font-size: 1.0625rem;
+  }
+
+  .btn .icon {
+    font-size: 0.8125rem;
+  }
+}
+
+// O mês em riscos: período, janela fértil e o dia de hoje.
+.cycle-arc {
+  position: relative;
+  max-width: 460px;
+
+  svg {
+    display: block;
+    width: 100%;
+  }
+
+  > div {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    text-align: center;
+  }
+
+  b {
+    display: block;
+  }
+}
+
+.cycle-arc b,
+.cycle-figure {
+  @include display(clamp(2.5rem, 11vw, 3.75rem), 1, -0.05em, 700);
+}
+
+// O número não cresce mais que o arco em volta dele.
+.cycle-arc b {
+  @include large-text {
+    font-size: min(60px, 11vw);
+  }
+}
+
+.cycle-figure {
+  display: block;
+  margin: 4px 0 8px;
+}
+
+.bar-row.is-cycle i {
+  background: linear-gradient(
+    90deg,
+    var(--sun-0) var(--period),
+    var(--sun-4) 0
+  );
+}
+
+.bar-row.is-open i {
+  opacity: 0.55;
+}

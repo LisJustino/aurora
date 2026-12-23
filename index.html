@@ -12,16 +12,16 @@
   <meta property="og:description" content="Organize sua rotina num só lugar: tarefas, hábitos, finanças e ciclo. Grátis, sem cartão e funciona no celular.">
   <meta property="og:url" content="https://aurora-rotinas.com.br/">
   <meta property="og:image" content="https://aurora-rotinas.com.br/og/aurora-1200x630.png">
-  <meta property="og:image:alt" content="Aurora — Sua rotina inteira, num app só. Tarefas, hábitos, finanças e ciclo em um só lugar.">
+  <meta property="og:image:alt" content="aurora. Resolva o dia numa tela só. Tarefas, hábitos, finanças e ciclo juntos.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Aurora — tarefas, hábitos, finanças e ciclo num app só">
   <meta name="twitter:description" content="Organize sua rotina num só lugar: tarefas, hábitos, finanças e ciclo. Grátis, sem cartão e funciona no celular.">
   <meta name="twitter:image" content="https://aurora-rotinas.com.br/og/aurora-1200x630.png">
-  <meta name="twitter:image:alt" content="Aurora — Sua rotina inteira, num app só. Tarefas, hábitos, finanças e ciclo em um só lugar.">
+  <meta name="twitter:image:alt" content="aurora. Resolva o dia numa tela só. Tarefas, hábitos, finanças e ciclo juntos.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#221713" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#17100c" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Aurora">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -31,10 +31,8 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="%BASE_URL%manifest.webmanifest">
   <title>Aurora — tarefas, hábitos, finanças e ciclo num app só</title>
-  <meta name="aurora-route" content="landing">
-  <script src="%BASE_URL%loading-appearance.js"></script>
-  <link rel="preload" href="./src/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./src/css/public.css">
+  <script src="/loading-appearance.js"></script>
+  <script src="/src/js/site/guard.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -50,42 +48,8 @@
   </script>
 </head>
 <body>
-  <template id="app-home-skeleton"><main class="app-skeleton home-skeleton" role="status" aria-busy="true">
-    <span class="sr">Carregando o In&#237;cio&#8230;</span>
-    <div class="home-skeleton-top" aria-hidden="true">
-      <span class="home-skeleton-brand"><img src="%BASE_URL%icons/favicon.svg" alt="" width="36" height="36"><span class="wordmark">aurora</span></span>
-      <span class="skeleton home-skeleton-add"></span>
-      <span class="home-skeleton-actions"><span class="skeleton"></span><span class="skeleton"></span></span>
-    </div>
-    <div class="home-skeleton-page" aria-hidden="true">
-      <div class="home-skeleton-head"><span class="home-skeleton-head-copy"><span class="skeleton home-skeleton-kicker"></span><span class="skeleton home-skeleton-title"></span></span><span class="skeleton home-skeleton-avatar"></span></div>
-      <div class="skeleton-card home-skeleton-sun"><span class="skeleton home-skeleton-arc"></span><span class="skeleton skeleton-line-md"></span></div>
-      <span class="skeleton home-skeleton-section"></span>
-      <div class="skeleton-card home-skeleton-list">
-        <span class="home-skeleton-row"><span class="skeleton home-skeleton-check"></span><span class="skeleton skeleton-line-lg"></span></span>
-        <span class="home-skeleton-row"><span class="skeleton home-skeleton-check"></span><span class="skeleton skeleton-line-md"></span></span>
-        <span class="home-skeleton-row"><span class="skeleton home-skeleton-check"></span><span class="skeleton skeleton-line-lg"></span></span>
-      </div>
-    </div>
-    <div class="home-skeleton-nav" aria-hidden="true">
-      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
-      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
-      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
-      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
-      <span class="home-skeleton-tab"><span class="skeleton"></span><span class="skeleton"></span></span>
-    </div>
-  </main></template>
-  <div id="app"><main class="app-skeleton" role="status" aria-busy="true">
-    <div class="account-loading-content">
-      <span class="account-loading-brand" aria-hidden="true"><img src="%BASE_URL%icons/favicon.svg" alt="" width="40" height="40"><span class="wordmark">aurora</span></span>
-      <div class="account-loading-status">
-        <span class="account-loading-indicator" aria-hidden="true"></span>
-        <span class="account-loading-message">Preparando seu espa&#231;o&#8230;</span>
-      </div>
-    </div>
-  </main></div>
-  <script src="/landing-guard.js"></script>
-  <noscript>Para autenticar sua conta e salvar seus dados com segurança, é necessário ativar o JavaScript.</noscript>
-  <script type="module" src="./src/js/public-entry.js"></script>
+  <!--site:icons-->
+  <div id="app" data-prerendered><!--site:landing--></div>
+  <script type="module" src="/src/js/site/main.js"></script>
 </body>
 </html>

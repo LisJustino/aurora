@@ -1,0 +1,60 @@
+// Marcar, somar, adiar e abrir uma coisa do dia. Vale em Hoje, no Calendário e na folha do item.
+import { doneMessage } from '../features/day/labels.js';
+import { addAmount, postponeItem, toggleItem, toggleStep } from '../features/day/resolve.js';
+import { $$ } from '../utils/dom.js';
+
+const CHECK_TIME = 230;
+const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
+
+/** @param {import('./app.js').App} app */
+export function dayActions(app) {
+  const checking = new Set();
+
+  async function toggle({ key }) {
+    const item = app.itemOf(key);
+    if (!item || checking.has(key)) return;
+    // Guarda antes de animar: quem troca de tela nesse meio-tempo não perde a marcação.
+    const undo = app.change((draft) => toggleItem(draft, item, app.context()));
+    if (item.done) return app.drawSmoothly();
+    app.resolved.add(item.id);
+    if (app.account.settings.prefs.vibrationEnabled !== false) navigator.vibrate?.(12);
+    if (!app.isCalm()) {
+      checking.add(key);
+      $$(`#page .check[data-key="${CSS.escape(key)}"]:not([data-step])`).forEach((mark) => {
+        mark.className = 'check is-on';
+      });
+      await wait(CHECK_TIME);
+      checking.delete(key);
+      if (app.signal.aborted) return;
+    }
+    app.drawSmoothly({ fresh: true });
+    app.announce(doneMessage(item), undo);
+  }
+
+  return {
+    toggle,
+    add({ key }) {
+      const item = app.itemOf(key);
+      if (!item) return;
+      if (item.amount.done + 1 >= item.amount.total) return void toggle({ key });
+      app.change((draft) => addAmount(draft, item, 1, app.context()));
+      app.draw();
+    },
+    step({ key, step }) {
+      const item = app.itemOf(key);
+      let isLast = false;
+      app.change((draft) => {
+        isLast = toggleStep(draft, item.id, step);
+      });
+      app.draw();
+      if (isLast && !item.done) toggle({ key });
+    },
+    later({ key }) {
+      const item = app.itemOf(key);
+      const undo = app.change((draft) => postponeItem(draft, item, app.context()));
+      app.drawSmoothly();
+      app.announce(item.kind === 'habit' ? 'Pulado hoje' : 'Ficou para amanhã', undo);
+    },
+    open: ({ key }) => app.openItem(key),
+  };
+}

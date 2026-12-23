@@ -1,156 +1,97 @@
-import { PASSWORD_REJECTED_MESSAGE } from './password-policy.js';
-import { MINIMUM_ACCOUNT_AGE } from './account-consent.js';
+// @ts-check
+// O que dizer quando o acesso falha: curto, sem código de erro e com o próximo passo.
 
-export function passwordRecoveryErrorMessage(error) {
-  const code = typeof error?.code === 'string' ? error.code.toLowerCase() : '';
-  if (code === 'over_email_send_rate_limit' || error?.status === 429) {
-    return 'Muitas solicitações foram feitas recentemente. Aguarde alguns minutos antes de tentar novamente.';
-  }
-  return genericAuthError();
-}
+export const OFFLINE_MESSAGE = 'Sem internet. Tente de novo quando voltar.';
+const TOO_MANY_TRIES = 'Muitas tentativas seguidas. Espere alguns minutos.';
+const ENDED_SESSION = [
+  'session_not_found',
+  'session_expired',
+  'refresh_token_not_found',
+  'refresh_token_already_used',
+  'user_not_found',
+  'bad_jwt',
+];
 
+const codeOf = (error) => String(error?.code || '').toLowerCase();
+
+export const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+/** O pedido nem chegou ao servidor. Servidor fora do ar vem com o número do erro (502 a 504). */
+export const isConnectionError = (error) =>
+  isOffline() || (error?.name === 'AuthRetryableFetchError' && !error.status) || error instanceof TypeError;
+
+/** A sessão guardada não vale mais: só resta entrar de novo. */
+export const isRejectedAccountSession = (error) =>
+  [401, 403].includes(error?.status) ||
+  error?.name === 'AuthSessionMissingError' ||
+  ENDED_SESSION.includes(codeOf(error));
+
+/** O servidor não diz se errou o e-mail ou a senha, de propósito. */
 export function loginErrorMessage(error) {
-  const code = typeof error?.code === 'string' ? error.code.toLowerCase() : '';
-  const name = typeof error?.name === 'string' ? error.name : '';
-  const providerMessage = [error?.message, error?.msg]
-    .filter((value) => typeof value === 'string')
-    .join(' ')
-    .toLowerCase();
-  if (
-    (typeof navigator !== 'undefined' && navigator.onLine === false) ||
-    name === 'AuthRetryableFetchError' ||
-    error instanceof TypeError
-  ) {
-    return 'Sem conexão com a internet. Confira sua conexão e tente entrar novamente.';
-  }
-  if (['user_not_found', 'email_not_found'].includes(code) || /(?:user|email) not found/.test(providerMessage)) {
-    return 'Não encontramos uma conta com esse e-mail. Confira o endereço ou crie uma conta.';
-  }
-  if (
-    ['invalid_password', 'password_incorrect'].includes(code) ||
-    /(?:invalid|incorrect) password/.test(providerMessage)
-  ) {
-    return 'A senha está incorreta. Confira e tente novamente.';
-  }
-  if (code === 'invalid_credentials' || /invalid login credentials|invalid credentials/.test(providerMessage)) {
-    return 'E-mail ou senha incorretos. Confira os dados e tente novamente.';
-  }
-  return genericAuthError();
-}
-
-export function isPasswordRecoveryCallback(locationLike) {
-  const queryType = new URLSearchParams(locationLike?.search || '').get('type');
-  const hashType = new URLSearchParams((locationLike?.hash || '').replace(/^#/, '')).get('type');
-  return queryType === 'recovery' || hashType === 'recovery';
-}
-
-export function authCallbackErrorMessage(locationLike) {
-  const params = new URLSearchParams(locationLike?.search || '');
-  const error = params.get('error');
-  const code = params.get('error_code');
-  if (!error && !code) return '';
-  if (code === 'otp_expired') {
-    return 'Esse link expirou ou já foi usado. Volte para entrar ou solicite novas instruções para recuperar o acesso.';
-  }
-  return 'Não foi possível concluir o link de acesso. Ele pode ter expirado ou já ter sido usado. Volte para entrar ou solicite novas instruções.';
-}
-
-export function genericAuthError() {
-  return 'Não foi possível concluir a solicitação. Confira os dados e tente novamente.';
-}
-
-export function isRejectedAccountSession(error) {
-  const code = typeof error?.code === 'string' ? error.code.toLowerCase() : '';
-  return error?.status === 401 || ['session_not_found', 'refresh_token_not_found', 'user_not_found'].includes(code);
-}
-
-export function isExistingAccountSignup(error, data = {}) {
-  const code = typeof error?.code === 'string' ? error.code.toLowerCase() : '';
-  const message = typeof error?.message === 'string' ? error.message : '';
-  const identities = data.user?.identities;
-  return Boolean(
-    ['email_exists', 'user_already_exists'].includes(code) ||
-    /\b(?:user|email)(?: address)?\s+(?:already\s+)?(?:registered|exists)\b/i.test(message) ||
-    (!data.session && data.user && Array.isArray(identities) && identities.length === 0),
-  );
-}
-
-export function isAccountDeletionConfirmed(error, data) {
-  return !error && data?.deleted === true;
-}
-
-export function signupErrorMessage(error, data = {}) {
-  if (isExistingAccountSignup(error, data)) {
-    return 'Este e-mail já está vinculado a uma conta, então não criamos outra. Para manter a conta, entre ou recupere o acesso. Se quiser começar de novo, entre na conta e use Ajustes → Privacidade e dados → Apagar conta. Depois que a exclusão permanente for confirmada, você poderá se cadastrar novamente com esse e-mail; os dados apagados não podem ser recuperados.';
-  }
-  const code = typeof error?.code === 'string' ? error.code.toLowerCase() : '';
-  if (code === 'p0001' && /signup_minimum_age/i.test(error?.message || '')) {
-    return `É necessário ter pelo menos ${MINIMUM_ACCOUNT_AGE} anos para criar uma conta.`;
-  }
-  if (code === 'weak_password') {
-    return PASSWORD_REJECTED_MESSAGE;
-  }
-  if (code === 'invalid_email') {
-    return 'Confira se o e-mail foi digitado corretamente e tente novamente.';
-  }
-  if (code === 'over_email_send_rate_limit' || error?.status === 429) {
-    return 'Muitas tentativas de cadastro em pouco tempo. Aguarde alguns minutos e tente novamente.';
-  }
-  return genericAuthError();
-}
-
-function isOfflineAuthError(error) {
-  const name = typeof error?.name === 'string' ? error.name : '';
-  return (
-    (typeof navigator !== 'undefined' && navigator.onLine === false) ||
-    name === 'AuthRetryableFetchError' ||
-    error instanceof TypeError
-  );
-}
-
-function authErrorCode(error) {
-  return typeof error?.code === 'string' ? error.code.toLowerCase() : '';
-}
-
-export function isPendingEmailConfirmationSignup(error, data = {}) {
-  const identities = data?.user?.identities;
-  return Boolean(!error && data?.user && !data.session && Array.isArray(identities) && identities.length > 0);
+  if (isConnectionError(error)) return OFFLINE_MESSAGE;
+  if (error?.status === 429) return TOO_MANY_TRIES;
+  if (codeOf(error) === 'invalid_credentials')
+    return 'E-mail ou senha não conferem. Tente de novo ou entre com código.';
+  return 'Não deu para entrar agora. Tente de novo em instantes.';
 }
 
 export function loginCodeRequestErrorMessage(error) {
-  const code = authErrorCode(error);
-  const providerMessage = [error?.message, error?.msg]
-    .filter((value) => typeof value === 'string')
-    .join(' ')
-    .toLowerCase();
-  if (isOfflineAuthError(error)) {
-    return 'Sem conexão com a internet. Confira sua conexão e peça o código novamente.';
-  }
-  if (['over_email_send_rate_limit', 'over_request_rate_limit'].includes(code) || error?.status === 429) {
-    return 'Um código acabou de ser pedido. Aguarde um minuto antes de pedir outro.';
-  }
-  if (
-    ['otp_disabled', 'signup_disabled', 'user_not_found', 'email_not_found'].includes(code) ||
-    /signups not allowed for otp|user not found/.test(providerMessage)
-  ) {
-    return 'Não encontramos uma conta com esse e-mail. Confira o endereço ou crie uma conta.';
-  }
-  if (code === 'email_address_invalid' || code === 'invalid_email') {
-    return 'Confira se o e-mail foi digitado corretamente e tente novamente.';
-  }
-  return 'Não foi possível enviar o código agora. Tente novamente em instantes.';
+  const code = codeOf(error);
+  if (isConnectionError(error)) return OFFLINE_MESSAGE;
+  if (error?.status === 429 || code.startsWith('over_'))
+    return 'Acabamos de mandar um código. Espere um minuto para pedir outro.';
+  if (['otp_disabled', 'signup_disabled', 'user_not_found'].includes(code))
+    return 'Não achamos uma conta com esse e-mail.';
+  if (['email_address_invalid', 'validation_failed'].includes(code)) return 'Confira o e-mail. Ex.: nome@exemplo.com';
+  return 'Não deu para mandar o código agora. Tente de novo em instantes.';
 }
 
 export function loginCodeVerifyErrorMessage(error) {
-  const code = authErrorCode(error);
-  if (isOfflineAuthError(error)) {
-    return 'Sem conexão com a internet. Confira sua conexão e tente novamente.';
+  if (isConnectionError(error)) return OFFLINE_MESSAGE;
+  if (error?.status === 429) return TOO_MANY_TRIES;
+  return 'Esse código não vale mais ou está errado. Confira os números ou peça outro.';
+}
+
+/** Sem erro, o e-mail já tem conta. @returns {{ field: string, message: string }} */
+export function signUpProblem(error) {
+  const code = codeOf(error);
+  if (!error || ['email_exists', 'user_already_exists'].includes(code))
+    return { field: 'email', message: 'Esse e-mail já tem conta. Toque em Entrar.' };
+  if (code === 'weak_password') return { field: 'password', message: newPasswordErrorMessage(error) };
+  if (isConnectionError(error)) return { field: '', message: OFFLINE_MESSAGE };
+  if (error.status === 429 || code.startsWith('over_')) return { field: '', message: TOO_MANY_TRIES };
+  if (['email_address_invalid', 'validation_failed'].includes(code))
+    return { field: 'email', message: 'Confira o e-mail. Ex.: nome@exemplo.com' };
+  return { field: '', message: 'Não deu para criar a conta agora. Tente de novo em instantes.' };
+}
+
+export function newPasswordErrorMessage(error) {
+  const code = codeOf(error);
+  if (isConnectionError(error)) return OFFLINE_MESSAGE;
+  if (code === 'same_password') return 'Essa já é a sua senha. Escolha outra.';
+  if (code === 'weak_password') {
+    const reasons = error.reasons || [];
+    if (reasons.includes('pwned')) return 'Essa senha já vazou em outro site. Escolha outra.';
+    if (reasons.includes('characters')) return 'Misture letra maiúscula, minúscula, número e símbolo.';
+    return 'Essa senha é fraca. Escolha uma mais longa.';
   }
-  if (code === 'over_request_rate_limit' || error?.status === 429) {
-    return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
-  }
-  if (['otp_expired', 'invalid_credentials', 'validation_failed'].includes(code) || error?.status === 403) {
-    return 'Esse código não vale mais ou foi digitado errado. Confira os números ou peça um novo código.';
-  }
-  return genericAuthError();
+  if (isRejectedAccountSession(error)) return 'O tempo para trocar a senha acabou. Volte e peça outro código.';
+  return 'Não deu para salvar a senha agora. Tente de novo em instantes.';
+}
+
+/** Volta do Google, da Apple ou de um link do e-mail com erro no endereço. Vazio quando não houve erro. */
+export function authCallbackErrorMessage(locationLike) {
+  const params = new URLSearchParams(locationLike?.search || '');
+  if (!params.get('error') && !params.get('error_code')) return '';
+  if (params.get('error_code') === 'otp_expired')
+    return 'Esse link não vale mais. Entre com código para receber outro.';
+  return 'Não deu para concluir a entrada. Tente de novo.';
+}
+
+/** Link de trocar a senha mandado pelo app antigo ou pelo painel do Supabase. */
+export function isPasswordRecoveryCallback(locationLike) {
+  const typeOf = (text) => new URLSearchParams(text).get('type');
+  return [locationLike?.search, locationLike?.hash?.replace(/^#/, '')].some(
+    (text) => typeOf(text || '') === 'recovery',
+  );
 }

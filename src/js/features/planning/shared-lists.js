@@ -1,75 +1,89 @@
-// Listas compartilhadas por convite: regras puras (link, código e limpeza do que vem da nuvem).
-const LIST_INVITE_PARAM = 'convite';
-export const LIST_INVITE_STORAGE_KEY = 'aurora-list-invite';
+// @ts-check
+// Listas divididas por convite: o link, o código e o que vem do banco, conferido campo a campo.
+import { isPlainObject } from '../../core/data-integrity.js';
+import { listsOf } from './lists.js';
+
+const INVITE_PARAM = 'convite';
 const CODE = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const MOST = { lists: 100, items: 500, people: 20 };
+const LENGTH = { list: 30, item: 500, person: 60 };
 
-export const isListInviteCode = (value) => typeof value === 'string' && CODE.test(value);
+/**
+ * @typedef {{ id: string, name: string, canEdit: boolean }} ListPerson
+ * @typedef {import('./lists.js').List & { owner: string, canEdit: boolean, people: ListPerson[] }} ShownList
+ *   `owner` é o nome de quem dividiu, vazio nas suas
+ * @typedef {{ people: Map<string, ListPerson[]>, theirs: ShownList[] }} Sharing `people` é pelo id das suas listas
+ */
 
-export function listInviteLink(origin, code) {
-  if (!isListInviteCode(code)) return '';
-  return `${String(origin || '').replace(/\/+$/, '')}/planejar?${LIST_INVITE_PARAM}=${code}`;
+/** @param {unknown} value */
+export const isInviteCode = (value) => typeof value === 'string' && CODE.test(value);
+
+/** @param {string} origin @param {string} code */
+export const inviteLink = (origin, code) => `${origin}/planejar?${INVITE_PARAM}=${code}`;
+
+/** O endereço sem o convite e, separado, o código dele. Código que não vale vira vazio. */
+export function splitInvite(href) {
+  const url = new URL(href);
+  const code = (url.searchParams.get(INVITE_PARAM) || '').toLowerCase();
+  const hasInvite = url.searchParams.has(INVITE_PARAM);
+  url.searchParams.delete(INVITE_PARAM);
+  return { hasInvite, code: isInviteCode(code) ? code : '', path: `${url.pathname}${url.search}` };
 }
 
-// Lê o código do convite de um endereço (?convite=...). Devolve '' quando não há um código válido.
-export function listInviteFromSearch(search) {
-  try {
-    const code = new URLSearchParams(String(search || '')).get(LIST_INVITE_PARAM) || '';
-    return isListInviteCode(code.toLowerCase()) ? code.toLowerCase() : '';
-  } catch {
-    return '';
-  }
+const text = (value, max, fallback) => (typeof value === 'string' && value.trim().slice(0, max)) || fallback;
+const records = (value, idField, most) =>
+  (Array.isArray(value) ? value : [])
+    .filter((record) => isPlainObject(record) && UUID.test(String(record[idField])))
+    .slice(0, most);
+const canEdit = (role) => role !== 'view';
+
+/** @returns {ShownList} */
+function readTheirs({ list_id: id, name, role, owner_name: owner, items: rows }) {
+  const items = records(rows, 'id', MOST.items).map((item) => ({
+    id: String(item.id),
+    title: text(item.title, LENGTH.item, 'Sem nome'),
+    done: item.done === true,
+  }));
+  return {
+    id: String(id),
+    name: text(name, LENGTH.list, 'Lista'),
+    items,
+    done: items.filter(({ done }) => done).length,
+    owner: text(owner, LENGTH.person, 'Alguém'),
+    canEdit: canEdit(role),
+    people: [],
+  };
 }
 
-const cleanText = (value, max, fallback = '') => {
-  const text = typeof value === 'string' ? value.trim().slice(0, max) : '';
-  return text || fallback;
-};
-const role = (value) => (value === 'view' ? 'view' : 'edit');
-
-// O que vem de load_shared_lists, conferido campo a campo (nada estranho chega à tela).
-export function normalizeSharedLists(data) {
-  const source = data && typeof data === 'object' ? data : {};
-  const memberOf = (Array.isArray(source.member_of) ? source.member_of : [])
-    .filter((list) => list && UUID.test(String(list.list_id)))
-    .slice(0, 100)
-    .map((list) => ({
-      listId: String(list.list_id),
-      name: cleanText(list.name, 30, 'Lista'),
-      color: HEX_COLOR.test(String(list.color)) ? list.color : '#c97994',
-      role: role(list.role),
-      ownerName: cleanText(list.owner_name, 60, 'Alguém'),
-      items: (Array.isArray(list.items) ? list.items : [])
-        .filter((item) => item && UUID.test(String(item.id)))
-        .slice(0, 500)
-        .map((item) => ({ id: String(item.id), title: cleanText(item.title, 500, '—'), done: item.done === true })),
-    }));
-  const owned = new Map();
-  (Array.isArray(source.owned) ? source.owned : [])
-    .filter((list) => list && UUID.test(String(list.list_id)))
-    .forEach((list) => {
-      owned.set(cleanText(list.name, 30), {
-        listId: String(list.list_id),
-        members: (Array.isArray(list.members) ? list.members : [])
-          .filter((member) => member && UUID.test(String(member.member_id)))
-          .slice(0, 20)
-          .map((member) => ({
-            memberId: String(member.member_id),
-            role: role(member.role),
-            name: cleanText(member.name, 60, 'Pessoa convidada'),
-          })),
-      });
-    });
-  return { memberOf, owned };
+/** @param {any} data o que `load_shared_lists` devolve @returns {Sharing} */
+export function readSharing(data) {
+  const { member_of: memberOf, owned } = isPlainObject(data) ? data : {};
+  return {
+    theirs: records(memberOf, 'list_id', MOST.lists).map(readTheirs),
+    people: new Map(
+      records(owned, 'list_id', MOST.lists).map((list) => [
+        String(list.list_id),
+        records(list.members, 'member_id', MOST.people).map((person) => ({
+          id: String(person.member_id),
+          name: text(person.name, LENGTH.person, 'Pessoa convidada'),
+          canEdit: canEdit(person.role),
+        })),
+      ]),
+    ),
+  };
 }
 
-// "Com Ana e Bia", "Com Ana, Bia e mais 2".
-export function sharedWithLabel(members) {
-  const names = (members || []).map((member) => member.name).filter(Boolean);
-  if (!names.length) return '';
-  if (names.length === 1) return `Com ${names[0]}`;
-  if (names.length === 2) return `Com ${names[0]} e ${names[1]}`;
-  if (names.length === 3) return `Com ${names[0]}, ${names[1]} e ${names[2]}`;
-  return `Com ${names[0]}, ${names[1]} e mais ${names.length - 2}`;
-}
+/** As suas listas e, depois, as que outras pessoas dividiram. @param {any} account @param {Sharing} sharing @returns {ShownList[]} */
+export const shownLists = (account, { people, theirs }) => [
+  ...listsOf(account).map((list) => ({ ...list, owner: '', canEdit: true, people: people.get(list.id) || [] })),
+  ...theirs,
+];
+
+/** Troca a lista de alguém por outra versão dela, com a conta de feitos em dia. */
+export const withItems = (lists, id, change) =>
+  lists.map((list) => {
+    if (list.id !== id) return list;
+    const items = change(list.items);
+    return { ...list, items, done: items.filter(({ done }) => done).length };
+  });

@@ -3,26 +3,27 @@ import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { readReleaseMetadata } from './scripts/release-metadata.mjs';
+import { sitePages } from './scripts/site-pages.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const releaseMetadata = readReleaseMetadata(root);
-const pageEntries = ['privacy.html', 'terms.html', 'guia-mei.html', 'guia-rotina.html', 'excluir-conta.html'];
-
-// Expõe o chunk de autenticação para aquecer o formulário sem baixar o app.
-function accountChunkHint() {
-  return {
-    name: 'aurora-account-chunk-hint',
-    transformIndexHtml: {
-      order: 'post',
-      handler(html, ctx) {
-        if (!ctx.bundle || !ctx.filename?.endsWith('index.html')) return html;
-        const chunk = Object.values(ctx.bundle).find((item) => item.type === 'chunk' && item.name === 'account-entry');
-        if (!chunk) return html;
-        const tag = `<meta name="aurora-account-chunk" content="/${chunk.fileName}">`;
-        return html.replace('</head>', `${tag}\n</head>`);
-      },
-    },
-  };
+const releases = JSON.parse(readFileSync(resolve(root, 'src/js/data/release-history.json'), 'utf8'));
+process.env.VITE_LATEST_NEWS = releases.at(-1).at;
+const pageEntries = [
+  'index.html',
+  'app.html',
+  '404.html',
+  'terms.html',
+  'privacy.html',
+  'guia-mei.html',
+  'guia-rotina.html',
+  'excluir-conta.html',
+];
+// O endereço de teste de cada branch mostra o design system e só conversa com o banco de desenvolvimento.
+const branch = process.env.CF_PAGES_BRANCH;
+if (branch && branch !== 'main') {
+  pageEntries.push('design-system.html');
+  process.env.VITE_SUPABASE_TARGET = 'development';
 }
 
 function pagesPreviewNotFound() {
@@ -114,42 +115,21 @@ export default defineConfig({
   define: {
     __AURORA_RELEASE_METADATA__: JSON.stringify(releaseMetadata),
   },
-  plugins: [accountChunkHint(), cloudflareHeadersForLocalTests(), pagesPreviewNotFound()],
+  plugins: [sitePages({ root }), cloudflareHeadersForLocalTests(), pagesPreviewNotFound()],
+  css: {
+    preprocessorOptions: {
+      // O Bootstrap 5 ainda usa @import e as funções antigas do Sass.
+      scss: { quietDeps: true, silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'if-function'] },
+    },
+  },
   build: {
     chunkSizeWarningLimit: 550,
     // A CSP só aceita fontes do próprio site (font-src 'self'): fonte nunca vira data: URL, mesmo pequena.
     assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rollupOptions: {
-      input: ['index.html', ...pageEntries].map((path) => resolve(root, path)),
+      input: pageEntries.map((path) => resolve(root, path)),
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/@supabase/')) return 'vendor-supabase';
-          if (
-            id.includes('/src/js/features/finance/view.js') ||
-            id.includes('/src/js/features/finance/dialogs.js') ||
-            id.includes('/src/js/features/finance/cashflow-forecast.js') ||
-            id.includes('/src/js/features/finance/budget-insights.js')
-          )
-            return 'feature-finance';
-          if (id.includes('/src/js/features/planning/view.js')) return 'feature-planning';
-          if (id.includes('/src/js/features/settings/view.js')) return 'feature-settings';
-          if (
-            id.includes('/src/js/features/cycle/view.js') ||
-            id.includes('/src/js/features/cycle/dialogs.js') ||
-            id.includes('/src/js/features/cycle/phases.js')
-          )
-            return 'feature-cycle';
-          if (id.includes('/src/js/features/habits/view.js') || id.includes('/src/js/features/habits/template.js'))
-            return 'feature-habits';
-          if (
-            (id.includes('/src/js/features/') &&
-              !id.includes('/src/js/features/landing/') &&
-              !id.includes('/src/js/features/backup/')) ||
-            id.includes('/src/js/utils/motion.js')
-          )
-            return 'aurora-features';
-          return undefined;
-        },
+        manualChunks: (id) => (id.includes('node_modules/@supabase/') ? 'vendor-supabase' : undefined),
       },
     },
   },

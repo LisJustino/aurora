@@ -1,0 +1,20 @@
+import { meiAccounts } from '../../features/finance/mei.js';
+import { segmented } from '../../ui/controls.js';
+import { h } from '../../utils/dom.js';
+import { hrefOf, inMenuOrder, screenOf } from '../navigation.js';
+import { areaIntro } from '../area-help.js';
+
+/** Título e abas de Finanças. @param {string} current @param {{ finance: any, detail?: any }} options `detail` fica abaixo das abas, para elas não mudarem de lugar */
+export const financeHeader = (current, { finance, detail, prefs }) =>
+  h`<div class="page-title"><h1 tabindex="-1">Finanças</h1></div>${segmented(
+    'Finanças',
+    inMenuOrder(
+      prefs,
+      ['mes', 'contas', 'planos', ...(meiAccounts(finance).length || current === 'mei' ? ['mei'] : [])],
+      (id) => id,
+    ).map((id) => ({
+      title: screenOf(id).title,
+      href: hrefOf(id),
+      selected: id === current,
+    })),
+  )}${detail && h`<div class="period-row">${detail}</div>`}${areaIntro(current)}`;

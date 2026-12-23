@@ -2,36 +2,43 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { addList, addListItems } from '../src/js/features/planning/lists.js';
 import {
-  isListInviteCode,
-  listInviteFromSearch,
-  listInviteLink,
-  normalizeSharedLists,
-  sharedWithLabel,
+  inviteLink,
+  isInviteCode,
+  readSharing,
+  shownLists,
+  splitInvite,
+  withItems,
 } from '../src/js/features/planning/shared-lists.js';
 
 const code = 'a'.repeat(32) + '0123456789abcdef0123456789abcdef';
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-test('link e código do convite', () => {
-  assert.equal(isListInviteCode(code), true);
-  assert.equal(isListInviteCode('abc'), false);
-  assert.equal(isListInviteCode(`${code}x`), false);
-  assert.equal(listInviteLink('https://aurora.app/', code), `https://aurora.app/planejar?convite=${code}`);
-  assert.equal(listInviteLink('https://aurora.app', 'ruim'), '');
-  assert.equal(listInviteFromSearch(`?convite=${code}`), code);
-  assert.equal(listInviteFromSearch(`?convite=${code.toUpperCase()}`), code);
-  assert.equal(listInviteFromSearch('?convite=<script>'), '');
-  assert.equal(listInviteFromSearch(''), '');
+test('o convite vai no endereço de Planejar e sai dele ao abrir', () => {
+  assert.deepEqual([code, 'abc', `${code}x`, null].map(isInviteCode), [true, false, false, false]);
+  const link = inviteLink('https://aurora.app', code);
+  assert.equal(link, `https://aurora.app/planejar?convite=${code}`);
+  assert.deepEqual(splitInvite(link), { hasInvite: true, code, path: '/planejar' });
+  assert.deepEqual(splitInvite(`https://aurora.app/planejar?tela=ano&convite=${code.toUpperCase()}`), {
+    hasInvite: true,
+    code,
+    path: '/planejar?tela=ano',
+  });
+  assert.deepEqual(splitInvite('https://aurora.app/planejar?convite=<script>'), {
+    hasInvite: true,
+    code: '',
+    path: '/planejar',
+  });
+  assert.equal(splitInvite('https://aurora.app/inicio').hasInvite, false);
 });
 
-test('o que vem da nuvem é conferido antes de chegar à tela', () => {
-  const data = normalizeSharedLists({
+test('o que vem do banco é conferido antes de chegar à tela', () => {
+  const { theirs, people } = readSharing({
     member_of: [
       {
         list_id: uuid(1),
         name: '  Mercado da casa  ',
-        color: 'red;background:url(x)',
         role: 'admin',
         owner_name: '',
         items: [
@@ -40,33 +47,51 @@ test('o que vem da nuvem é conferido antes de chegar à tela', () => {
           { id: uuid(3), title: '', done: 'sim' },
         ],
       },
+      { list_id: uuid(6), name: 'Só olhar', role: 'view', owner_name: 'Bia' },
       { list_id: 'x', name: 'Sem id' },
     ],
     owned: [{ list_id: uuid(4), name: 'Viagem', members: [{ member_id: uuid(5), role: 'view', name: 'Ana' }] }],
   });
-  assert.equal(data.memberOf.length, 1);
-  const [list] = data.memberOf;
-  assert.equal(list.name, 'Mercado da casa');
-  assert.equal(list.color, '#c97994');
-  assert.equal(list.role, 'edit');
-  assert.equal(list.ownerName, 'Alguém');
-  assert.deepEqual(
-    list.items.map((item) => [item.title, item.done]),
-    [
-      ['Leite', true],
-      ['—', false],
-    ],
-  );
-  assert.equal(data.owned.get('Viagem').members[0].role, 'view');
-  assert.deepEqual(normalizeSharedLists(null), { memberOf: [], owned: new Map() });
+  assert.deepEqual(theirs, [
+    {
+      id: uuid(1),
+      name: 'Mercado da casa',
+      owner: 'Alguém',
+      canEdit: true,
+      people: [],
+      done: 1,
+      items: [
+        { id: uuid(2), title: 'Leite', done: true },
+        { id: uuid(3), title: 'Sem nome', done: false },
+      ],
+    },
+    { id: uuid(6), name: 'Só olhar', owner: 'Bia', canEdit: false, people: [], done: 0, items: [] },
+  ]);
+  assert.deepEqual([...people], [[uuid(4), [{ id: uuid(5), name: 'Ana', canEdit: false }]]]);
+  assert.deepEqual(readSharing(null), { theirs: [], people: new Map() });
 });
 
-test('frase de quem está na lista', () => {
-  const people = (...names) => names.map((name) => ({ name }));
-  assert.equal(sharedWithLabel([]), '');
-  assert.equal(sharedWithLabel(people('Ana')), 'Com Ana');
-  assert.equal(sharedWithLabel(people('Ana', 'Bia')), 'Com Ana e Bia');
-  assert.equal(sharedWithLabel(people('Ana', 'Bia', 'Cris', 'Duda')), 'Com Ana, Bia e mais 2');
+test('as suas vêm antes, com quem está nelas, e as dos outros depois', () => {
+  const account = { tasks: [], settings: { lists: [], prefs: {} } };
+  const { id } = addList(account, 'Mercado');
+  addListItems(account, id, 'Café', new Date());
+  addList(account, 'Viagem');
+  const sharing = {
+    people: new Map([[id, [{ id: uuid(5), name: 'Ana', canEdit: true }]]]),
+    theirs: [{ id: uuid(1), name: 'Festa', items: [], done: 0, owner: 'Bia', canEdit: true, people: [] }],
+  };
+  assert.deepEqual(
+    shownLists(account, sharing).map(({ name, owner, people }) => [name, owner, people.length]),
+    [
+      ['Mercado', '', 1],
+      ['Viagem', '', 0],
+      ['Festa', 'Bia', 0],
+    ],
+  );
+  const [changed, same] = withItems([sharing.theirs[0], { id: 'outra' }], uuid(1), () => [
+    { id: 'a', title: 'Bolo', done: true },
+  ]);
+  assert.deepEqual([changed.done, changed.items.length, same], [1, 1, { id: 'outra' }]);
 });
 
 test('migração: membros só acessam por funções que conferem a participação', () => {
@@ -75,7 +100,10 @@ test('migração: membros só acessam por funções que conferem a participaçã
   // lê tudo o que o RLS deixa ver e regravaria a lista de outra pessoa como desta conta).
   assert.doesNotMatch(sql, /create policy [^;]*on public\.(task_lists|tasks)\b/i);
   // Toda função security definer fixa o search_path.
-  const definers = sql.split(/create or replace function/i).slice(1).filter((body) => /security definer/i.test(body));
+  const definers = sql
+    .split(/create or replace function/i)
+    .slice(1)
+    .filter((body) => /security definer/i.test(body));
   assert.ok(definers.length >= 8);
   for (const body of definers) assert.match(body, /set search_path = ''/);
   // Papel ausente nunca libera escrita (comparação com nulo).

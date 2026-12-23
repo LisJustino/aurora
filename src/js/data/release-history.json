@@ -1986,5 +1986,446 @@
         "description": "No celular, o menu, a marca e a foto seguem as margens da tela."
       }
     ]
+  },
+  {
+    "id": "novidades-20261223a",
+    "at": "2026-12-23T12:00:00-03:00",
+    "intro": "Hoje e a entrada mudaram por inteiro. As outras telas vêm aos poucos.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sun",
+        "title": "O dia numa lista só",
+        "description": "Tarefas, contas, entradas, hábitos e compromissos ficam juntos em Hoje, com o que falta no alto. A cada coisa resolvida, o sol acende uma faixa."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "note",
+        "title": "Escreva e já entra no dia certo",
+        "description": "No campo de baixo, “dentista amanhã 14h” vira tarefa e “luz 142,30” vira conta. Se errar, é só desfazer."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "lock",
+        "title": "Entrar ficou mais simples",
+        "description": "Senha, código por e-mail e Google na mesma tela. Quem esquece a senha recebe um código e cria outra."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223b",
+    "at": "2026-12-23T12:30:00-03:00",
+    "intro": "Planejar e Buscar mudaram por inteiro, e o dia agora muda ali mesmo.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "pencil",
+        "title": "Toque no nome para mudar",
+        "description": "Dia, hora, prioridade, repetição, passos e aviso de uma tarefa. Na conta e na entrada, também o valor. O que você muda já vale, e dá para desfazer o que apagou."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "O mês num calendário",
+        "description": "Cada dia que passou mostra o sol que teve, e os próximos, o que está marcado. Os feriados nacionais já vêm com o nome, sem conectar nada."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "list",
+        "title": "Listas mais diretas",
+        "description": "Abra, marque e escreva o próximo item embaixo. Dá para colar várias linhas, mudar a ordem e dividir com alguém. Mudar o nome não tira mais quem você convidou."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "flag",
+        "title": "O que você prometeu para o ano",
+        "description": "Escreva “ler 12 livros” e some de um em um. No domingo dá para fechar a semana e, em dezembro, o ano. Cada um tem três passos curtos."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "search",
+        "title": "Uma busca só",
+        "description": "A lupa do menu acha tarefas, contas, hábitos, listas, metas, páginas do Diário e ajustes."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "sun",
+        "title": "A logo nova em tudo",
+        "description": "O sol em faixas agora está em todas as telas e no ícone. No iPhone, o ícone só muda ao adicionar o aurora de novo à tela de início."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "repeat",
+        "title": "Adiar vale só desta vez",
+        "description": "“Amanhã” numa tarefa que se repete toda semana ou todo mês não muda mais o dia das próximas."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223c",
+    "at": "2026-12-23T13:00:00-03:00",
+    "intro": "Dois acertos pequenos no que chegou hoje.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Um toque para voltar a hoje",
+        "description": "No Calendário, em outro dia ou mês, o botão Hoje aparece antes das setas."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "repeat",
+        "title": "Abre inteiro depois de uma atualização",
+        "description": "Logo que saía uma versão nova, o aurora podia abrir em branco por cerca de um minuto. Agora ele avisa, espera e abre sozinho."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223d",
+    "at": "2026-12-23T13:24:00-03:00",
+    "intro": "Um gesto que faltava nas telas novas.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "repeat",
+        "title": "Puxe a tela para atualizar",
+        "description": "No celular, puxe para baixo a partir do topo. O sol acende e, quando estiver cheio, é só soltar."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223e",
+    "at": "2026-12-23T13:50:00-03:00",
+    "intro": "Finanças chegou ao aurora novo.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "pie",
+        "title": "Finanças em três telas",
+        "description": "Mês mostra quanto sobra, Contas mostra onde está o dinheiro e Planos junta objetivos e o que se repete."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "wallet",
+        "title": "Gastei, Recebi, Transferi",
+        "description": "Três botões embaixo da tela. A categoria já vem escolhida pelo nome."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "list",
+        "title": "Menu que cabe na tela",
+        "description": "Todas as áreas aparecem de uma vez no celular, sem rolar."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223f",
+    "at": "2026-12-23T14:50:00-03:00",
+    "intro": "Cuidados mudou por inteiro: Hábitos, Diário e Ciclo.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "heart",
+        "title": "Esqueceu de marcar? Toque no dia",
+        "description": "Cada hábito mostra os últimos sete dias, e dentro dele, quatro semanas. Dá para marcar ou desmarcar qualquer um que passou."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "droplet",
+        "title": "O Ciclo numa tela só",
+        "description": "O que vem a seguir, como você está hoje, a próxima consulta e os seus ciclos. A pílula e a consulta também aparecem em Hoje."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "note",
+        "title": "O Diário fica guardado na conta",
+        "description": "O que você escrevia sumia ao abrir o aurora de novo. Agora fica guardado, assim como a cor do sangramento, os coágulos e a libido no Ciclo."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223g",
+    "at": "2026-12-23T15:50:00-03:00",
+    "intro": "Ajustes e o primeiro acesso chegaram ao aurora novo.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "activity",
+        "title": "Leitura do seu jeito",
+        "description": "Em Acessibilidade: letra mais legível, mais espaço no texto, contraste, avisos que esperam você fechar e uma coisa de cada vez em Hoje. Também na tela de entrada."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "list",
+        "title": "Ajustes numa lista só",
+        "description": "Ligue ou desligue Finanças, Hábitos, Diário e Ciclo. O que você já registrou continua guardado."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Perfil salva todas as opções de gênero",
+        "description": "Três delas impediam a conta de salvar."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223h",
+    "at": "2026-12-23T16:45:00-03:00",
+    "intro": "O site ganhou o visual novo.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "star",
+        "title": "Página inicial que dá para tocar",
+        "description": "O celular de exemplo resolve o dia de verdade, antes de criar a conta."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Ajustes mais certos no celular",
+        "description": "O QR code do Pix fica no meio, o \"kg\" volta para dentro do campo e as telas acabam no último item."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "wallet",
+        "title": "Hoje entende gasto de ontem",
+        "description": "Escreva \"mercado 54,90 ontem\": entra pago, no dia certo e já com a categoria."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223i",
+    "at": "2026-12-23T17:10:00-03:00",
+    "intro": "Calendário, Listas e Ajustes ficaram mais simples.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Calendário mais limpo",
+        "description": "Quanto mais escuro o dia, mais você resolveu. O ponto mostra que há algo marcado, e os feriados nacionais ganharam cor."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Cada lista na sua tela",
+        "description": "\"Nova lista\" pede o nome ou começa por uma pronta. Dentro da lista, o que falta fica em cima e o que já foi marcado desce."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "sliders",
+        "title": "Ajustes em ordem",
+        "description": "São dois grupos curtos. Para abrir, toque na sua foto. Ligar e desligar partes do app fica em \"O que aparece\"."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223j",
+    "at": "2026-12-23T18:00:00-03:00",
+    "intro": "Ficou mais fácil escrever e achar o que você lançou.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Exemplos na caixa de escrever",
+        "description": "Toque na caixa vazia e veja como escrever uma tarefa ou um gasto do seu jeito."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "wallet",
+        "title": "Lançamentos por mês, com busca",
+        "description": "Cada mês mostra quanto entrou e saiu. Busque pelo nome, categoria ou conta."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "wallet",
+        "title": "Gastei mais curto",
+        "description": "As parcelas aparecem só quando você toca em \"Parcelar\"."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223k",
+    "at": "2026-12-23T19:00:00-03:00",
+    "intro": "Listas com ícone, ano por mês e telas mais arrumadas.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "list",
+        "title": "Ícone nas listas",
+        "description": "Escolha um ao criar a lista, ou depois, no lápis."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Ano separado por mês",
+        "description": "Escreva \"viajar em julho\" ou escolha o mês tocando na meta."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "pencil",
+        "title": "Diário com botão de salvar",
+        "description": "Um campo maior para o que aconteceu e o que você sentiu."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "flag",
+        "title": "Ícones nas Novidades",
+        "description": "Cada mudança agora mostra do que trata."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "list",
+        "title": "Itens da lista com dia e ícone",
+        "description": "Toque no nome para editar. A alça à direita muda a ordem."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "palette",
+        "title": "Gráficos coloridos",
+        "description": "Cada categoria tem uma cor. Toque nela para trocar ou criar a sua."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "card",
+        "title": "Cores dos bancos",
+        "description": "Escolha o banco da conta ou do cartão."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "calendar",
+        "title": "Ano e mês",
+        "description": "Dá para planejar até cinco anos à frente, e o mês em Finanças ganhou linha própria."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "help",
+        "title": "O que dá para fazer",
+        "description": "Cada área explica para que serve. O botão (?) mostra tudo o que dá para fazer nela."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "menuListCheck",
+        "title": "Exemplos de listas",
+        "description": "Listas prontas com um toque: farmácia, casa, mercado, viagem e mais."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sliders",
+        "title": "Menu na sua ordem",
+        "description": "Em O que aparece, arraste para ordenar o menu e as abas."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "menuListCheck",
+        "title": "Escolhas em lista",
+        "description": "Conta, categoria e dia agora são listas, e dá para criar categoria na hora de lançar."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "chart",
+        "title": "Mais cor",
+        "description": "Ícones coloridos e sinal de mais e menos no que entra e sai."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "O ano em linha",
+        "description": "Cada mês tem a sua cor. Nos meses vazios há uma ideia para usar com um toque."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223l",
+    "at": "2026-12-23T21:30:00-03:00",
+    "intro": "O Como usar ficou mais arrumado.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "menuListCheck",
+        "title": "Como usar alinhado",
+        "description": "Título e explicação na mesma margem da lista, com mais respiro."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223m",
+    "at": "2026-12-23T22:05:00-03:00",
+    "intro": "As ideias do Ano agora ficam juntas.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Ver ideias no Ano",
+        "description": "Escolha um assunto e toque numa ideia para ela entrar no mês certo."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261223n",
+    "at": "2026-12-23T22:40:00-03:00",
+    "intro": "Sem internet, o que você muda não se perde mais.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "menuListCheck",
+        "title": "Guardado no aparelho",
+        "description": "Com “Manter conectado”, o que falta salvar espera no aparelho, menos o que é do Ciclo."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Telas mais arrumadas",
+        "description": "Calendário, Finanças e Hábitos com tudo no lugar."
+      }
+    ]
   }
 ]

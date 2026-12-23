@@ -1,62 +1,80 @@
-# Pendências do aurora
+# Pendências do aurora novo
 
-O que falta fazer, por prioridade. Apague o item quando terminar. Regras e visual ficam no `NOTAS.md`.
+Uma parte por vez, na ordem. Cada parte atravessa tudo: dado, regra, tela e teste. Quando fica pronta, entra no site no lugar da tela antiga. Risque quando terminar.
 
-Origem: revisão de 17/12/2026, com dados de exemplo, em 1366 px e 390 px.
-Cada item diz o problema e, depois de **Pronto quando**, como saber que acabou.
+## No site desde 23/12/2026: Entrar, Hoje, Planejar e Buscar
 
-## 2. Organização
+- [x] Contar os registros do banco de produção antes e depois, só leitura. Igual nas duas vezes.
+- [x] Levar para a `main` e conferir o site no ar, sem entrar em nenhuma conta.
+- [ ] Testar no iPhone: entrar com senha, receber o código por e-mail, voltar do Google, resolver algo em Hoje, ir para Finanças e voltar. Apagar os dados só com conta de teste: não dá para recuperar.
+- [x] Troca de versão: se falta um arquivo logo depois de um envio, a página avisa e abre sozinha, e cada envio leva junto os arquivos da versão no ar.
+- [x] No próximo envio, abrir o site no primeiro minuto e ver no registro do build quantos arquivos vieram junto.
 
-- [ ] **Metas e filtro PF/PJ:** o filtro vale só em Resumo, Extrato e Contas. Decidir se Hoje e Metas também entram.
+O Hoje novo ainda não tem o que o antigo tinha. Entra com a parte indicada:
 
-## 3. Espaço e consistência
+- Diário do dia, humor e sintoma sem sair de Hoje (5).
 
-- [ ] **Filtro PF/PJ:** ocupa uma faixa inteira com muito respiro. **Pronto quando** dividir a linha com o seletor de mês (computador) ou ficar rente às abas.
-- [ ] **Títulos de página e Ajustes:** tamanhos e larguras diferentes entre áreas.
+Saíram de propósito, porque o Hoje novo não tem blocos: modo da tela inicial, mensagem pessoal e escolher quais blocos aparecem. O que cada pessoa escolheu continua na conta.
 
-## 5. Código visual
+## Partes
 
-- [x] Conferir o contraste do círculo marcado (`.check-circle.is-done`): medido em 19/12/2026, 5,13:1 no claro e 7,39:1 no escuro (texto via `--on-fill`).
-- [ ] Limpar o CSS antigo: ainda há regras repetidas e 48 `!important`.
+- [x] **1. Base e Hoje**
+  - Entrega: abrir o dia, marcar, adiar, desfazer e escrever o que falta, com dados de exemplo no formato do banco.
+- [x] **2. Entrar e salvar**
+  - Entrega: entrar com e-mail e senha, código ou Google, trocar a senha, manter conectado e usar Hoje com os dados da conta. Sem internet ou com erro ao salvar, avisa e tenta de novo. Dois aparelhos se juntam sozinhos.
+  - Veio junto, para Hoje servir sozinho: compromissos da Agenda Google, contas fixas do mês que chegou, lembretes e ponto de novidade no menu.
+- [x] **3. Editar e planejar**
+  - Entrega: tocar num item e mudar nome, dia, hora, repetição, passos, prioridade e aviso; Calendário, Listas e Ano; Buscar.
+  - Veio junto: fechar a semana e fechar o ano, que estão no protótipo e não estavam em nenhuma parte. Ficam no lugar de preparar a semana e da retrospectiva.
+  - Os feriados nacionais aparecem no Calendário sem conectar nada, e "Hoje" volta de qualquer dia ou mês.
+  - Falta testar no iPhone: teclado aberto na folha, arrastar item da lista, convite por mensagem e aviso numa tarefa.
+- [x] **4. Finanças**
+  - Entrega: Mês, Contas, Fatura, Planos, lançar gasto, entrada e transferência, extrato do banco e simulações.
+  - Fora do mês de agora, um botão antes das setas volta para ele, como no app anterior e no Calendário.
+  - A folha de uma conta ou entrada já muda nome, dia e valor só daquela vez. Mudar a conta fixa inteira entra aqui.
+  - Pronto quando: saldos e faturas batem com o app anterior na mesma conta; conta fixa editada vale para os meses seguintes.
+  - Veio junto o MEI, que estava na parte 6: ele divide o endereço de Finanças. Voltaram o filtro de pessoal e empresa, o saldo previsto e o código Pix.
+  - Falta comparar saldos e faturas com o app anterior numa conta de verdade e testar no iPhone.
+- [x] **5. Cuidados**
+  - Entrega: Hábitos, Diário e Ciclo completos, com a pílula e a consulta em Hoje.
+  - `20261223170000_diary_and_cycle_columns.sql` já está nos dois bancos. Sem ela, o Diário, as três opções de intimidade, a cor do sangramento e os coágulos não são gravados.
+  - Falta testar no iPhone: escrever no Diário com o teclado aberto, os seletores de data do Ciclo e baixar o resumo em PDF.
+- [x] **6. Primeiro acesso e Ajustes**
+  - Entrega: criar conta, quatro passos, perfil com foto, acessibilidade, lembretes, agenda, categorias, dados, lixeira, novidades, ajuda e apagar conta.
+  - `20261223184000_new_account_profile.sql` já está nos dois bancos. Sem ela, escolher "Mulher trans", "Homem trans" ou "Travesti" impede salvar a conta.
+  - Falta testar no iPhone: ligar lembretes, trocar a foto, baixar o .zip e conectar a Agenda Google.
+- [x] **7. Site**
+  - Entrega: página inicial, termos, privacidade, guias, página que não existe e página sem internet com o visual novo.
+  - Falta testar no iPhone: abrir o site sem estar na conta e tocar no exemplo.
+- [x] **8. Tirar o app anterior**
+  - Entrega: o build não monta mais o app anterior. Todas as telas são deste.
+  - Falta conferir no iPhone se quem tem o app instalado recebe a versão nova.
 
-## 6. Conferir no site e no iPhone
+## Decidir
 
-- [ ] Alinhamento em Hoje, Planejar, Dinheiro, Cuidados e o topo fixo.
-- [ ] Editar a Nubank PJ e marcar "Sou MEI"; conferir o cartão e o que foi escolhido.
-- [ ] Filtro PF/PJ no Extrato com lançamentos reais.
-- [ ] Transferência para a conta de investimento pelo botão Lançar.
-- [ ] Plano anual começando em 2027, conquista, "Ver todos" de janeiro e Novidades.
-- [ ] Consultas e pílula à vista, nomes das cores, tempo do aviso do ícone.
+- Feriado: mostrar o nome também em Hoje, e incluir Carnaval e Corpus Christi, que são ponto facultativo.
 
-## 7. Fora do código
+Existe no app anterior e não está no protótipo. Nada disso foi apagado da conta; falta dizer se volta.
 
-- [ ] Reescrever os testes de tela (`tests/e2e`): quase todos esperam o visual antigo.
-- [ ] MEI: avaliar relatório mensal de receitas e lembrete da declaração anual.
-- [ ] Supabase: ligar a proteção contra senha vazada.
-- [ ] Google Cloud: trocar a logo da tela de consentimento (120×120).
-- [ ] Capturas e vídeos da landing no tema escuro.
+- Hábitos: conquistas, desafio de dias, foto como prova, anotação do dia, hábito de "evitar", vários lembretes.
+- Planejar: rotinas prontas, semana com a carga de cada dia, retrospectiva, vários itens de uma vez.
+- Tarefa: etiqueta, anotação, duração e montar uma repetição personalizada (escrita, como "toda terça e quinta", funciona). O ícone escolhido continua aparecendo.
+- Listas: pasta, cor, fixar, duplicar, mover item, quantidade, buscar dentro, 17 dos 21 modelos e convite só para ver (os já feitos continuam valendo).
+- Ano: intenção, trimestre, 21 das 24 ideias de meta e ligar a meta a um hábito ou objetivo (as já ligadas continuam andando).
+- Check-in da manhã.
+- Ajustes: a cor do ícone do app e a ordem do menu.
+
+## Falta no banco
+
+- "Importante" em conta: só tarefa tem prioridade.
+
+## Fora do código
+
+- [ ] Política de Privacidade: rever o texto sobre gênero e peso, com o motivo de cada um. Idade e se menstrua não são guardados.
+- [ ] Google Cloud: logo nova na tela de consentimento (120×120).
+- [ ] Supabase: ligar a proteção contra senha vazada. Só existe no plano pago; a conta está no gratuito.
+- [ ] Supabase: ver se o servidor exige maiúscula, minúscula, número e símbolo na senha. A tela nova pede só 12 caracteres e avisa quando ele recusa.
+- [ ] Supabase de desenvolvimento: liberar a volta do Google para o endereço de teste e conferir se o e-mail de entrada leva o código.
 - [ ] Revisão de Privacidade e Termos por advogado.
-- [ ] Apagar no GitHub as branches do Dependabot.
-
-## 8. Lançamento nas lojas
-
-Ficha pronta em `docs/lojas.md` (fica fora do repositório).
-
-- [ ] Gerar `android` e `ios` (`npx cap add`), `npm run build`, `npx cap sync`. iOS precisa de Mac ou build na nuvem.
-- [ ] Contas de desenvolvedor Apple e Google; teste fechado no Google Play antes de produção.
-- [ ] Decidir o login para a Apple (Entrar com Apple ou equivalente, guideline 4.8).
-- [ ] Capturas reais para as lojas (iPhone 6,7" e Android), com tema escuro; ícone 1024×1024; imagem de destaque 1024×500.
-- [ ] Preencher Privacidade do App (Apple) e Segurança dos dados (Google) com as respostas de `docs/lojas.md`.
-- [ ] Conta de teste e instruções de login para os revisores.
-- [ ] Landing: usar o app real nas imagens.
-- [ ] Lista de espera e primeiros 20 a 50 testadores (também cumprem o teste fechado do Google).
-
-## Cores (etapa 5)
-
-- [ ] Rever no iPhone: Início (sol 3,1:1), barras de Dinheiro e a letra do avatar com cada uma das 11 paletas.
-- [ ] `.unsynced-dot` (#c99a3a, aviso) e o banner rosa de `.home-notice.is-banner` seguem com cor própria, fora dos tokens.
-- [ ] Landing, conta e carregamento têm cores próprias (literais de sombra e de fundo); migrar para tokens só junto com a revisão da landing.
-- [ ] Alto contraste junta o menu de baixo numa cor só (de propósito).
-- [ ] `--rosa` e `--area-cycle` ainda são dois valores no escuro; unificar só se ela aprovar a mudança de tom.
-- [ ] Quatro usos do `#a3434e` literal em `areas.css` (linhas ~575, 607, 625 e 652): passar para token (o cartão do Ciclo já fixa `--cyc-period` nessa cor em screens.css).
-- [ ] `--on-btn` do alto contraste escuro vale `#2b1912` e o do escuro normal vale `#1a120f`: investigar se é intencional antes de mexer.
+- [x] Apagar no GitHub as branches do Dependabot.
+- [ ] Lojas: gerar `android` e `ios`, contas de desenvolvedor, capturas novas, conta de teste para os revisores.

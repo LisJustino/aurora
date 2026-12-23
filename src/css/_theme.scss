@@ -1,0 +1,86 @@
+// Ajustes do Bootstrap. Cor nunca entra aqui: ela vem de design-system/_tokens.scss e muda com o tema.
+$enable-smooth-scroll: false;
+$enable-rfs: false;
+$prefix: bs-;
+
+$grid-breakpoints: (
+  xs: 0,
+  sm: 480px,
+  md: 768px,
+  lg: 992px,
+  xl: 1200px,
+);
+
+$font-family-sans-serif: var(--font-text);
+$line-height-base: 1.4;
+$headings-margin-bottom: 0;
+$paragraph-margin-bottom: 0;
+
+$input-btn-line-height: 1.5;
+
+$btn-font-weight: 600;
+$btn-padding-x: 1.5rem;
+$btn-border-width: 0;
+$btn-border-radius: var(--radius-pill);
+$btn-border-radius-lg: var(--radius-pill);
+$btn-padding-y-sm: 0;
+$btn-padding-x-sm: 1.1rem;
+$btn-font-size-sm: 1rem;
+$btn-border-radius-sm: var(--radius-pill);
+$btn-focus-width: 0;
+$btn-transition:
+  background-color 0.15s,
+  color 0.15s;
+
+$form-label-margin-bottom: 8px;
+$form-label-font-size: 0.9375rem;
+$form-label-font-weight: 600;
+$form-label-color: var(--muted);
+$form-text-margin-top: 10px;
+$form-text-font-size: 0.9375rem;
+$form-text-color: var(--muted);
+
+$input-padding-x: 22px;
+$input-font-size: 1.0625rem;
+$input-border-color: var(--ring);
+$input-border-radius: var(--radius-sheet);
+$input-placeholder-color: var(--muted);
+$input-focus-border-color: var(--brand);
+$input-focus-box-shadow: 0 0 0 3px
+  color-mix(in srgb, var(--brand) 18%, transparent);
+
+$form-check-input-border: 2px solid var(--ring);
+$form-check-input-active-filter: none;
+$form-check-input-focus-box-shadow: none;
+$form-check-input-checked-bg-color: var(--brand);
+$form-switch-width: 54px;
+$form-switch-padding-start: 0;
+$form-switch-border-radius: var(--radius-pill);
+$form-switch-bg-image: none;
+$form-switch-bg-image-dark: none;
+$form-switch-focus-bg-image: none;
+$form-switch-checked-bg-image: none;
+$form-switch-transition:
+  background-color 0.18s,
+  border-color 0.18s;
+
+$accordion-bg: transparent;
+$accordion-padding-x: 0;
+$accordion-padding-y: 1.375rem;
+$accordion-border-color: var(--line);
+$accordion-button-active-bg: transparent;
+$accordion-button-active-color: var(--ink);
+$accordion-button-focus-box-shadow: none;
+$accordion-button-icon: none;
+$accordion-button-active-icon: none;
+$accordion-button-icon-dark: none;
+$accordion-button-active-icon-dark: none;
+
+$offcanvas-horizontal-width: min(320px, 86vw);
+$offcanvas-border-width: 0;
+$offcanvas-padding-x: 0;
+$offcanvas-padding-y: 0;
+
+$toast-max-width: calc(100vw - 32px);
+$toast-border-width: 0;
+$toast-border-radius: var(--radius-float);

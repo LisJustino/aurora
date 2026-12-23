@@ -84,6 +84,9 @@ const { url: supabaseUrl, anonKey: supabaseAnonKey } = resolveSupabaseConfig({
       : import.meta.env?.VITE_SUPABASE_PRODUCTION_ANON_KEY,
 });
 const supabaseEnvironment = isDevelopment ? 'development' : import.meta.env?.VITE_SUPABASE_TARGET;
+/** Em `npm run dev` e no endereço de teste, as contas são outras. */
+export const usesTestDatabase = () => supabaseEnvironment === 'development';
+
 const isSafeSupabaseConfig = () => {
   if (!supabaseUrl || !supabaseAnonKey || isSecretSupabaseKey(supabaseAnonKey)) return false;
   try {
@@ -98,7 +101,7 @@ let clientPromise;
 let rememberSession = false;
 let preconnected = false;
 
-export function preconnectSupabase() {
+function preconnectSupabase() {
   if (preconnected || typeof document === 'undefined' || !isSafeSupabaseConfig()) return;
   try {
     const { origin } = new URL(supabaseUrl);

@@ -2,47 +2,38 @@
 
 App web para organizar a rotina num lugar só: tarefas, hábitos, finanças e ciclo menstrual. Funciona no celular como PWA, em português, e o site público fica em [aurora-rotinas.com.br](https://aurora-rotinas.com.br).
 
-## O que tem
+## A ideia
 
-- **Início**: o resumo do dia, com tarefas, hábitos, água e o que vence na semana. Os blocos podem ser reordenados.
-- **Planejar**: tarefas (inclusive várias de uma vez), eventos do Google Agenda, revisão semanal e plano anual com balanço no fim do ano.
-- **Hábitos**: três abas (Hoje, Histórico e Gerenciar). Hoje tem a marcação diária e a água; Histórico, o calendário mensal e anual de cada hábito e a análise dos últimos 28 dias; Gerenciar, edição, pausa, ordem e criação em lote. Um botão abre a janela para registrar outro dia, marcando vários hábitos de uma vez.
-- **Finanças**: contas, cartões e faturas, lançamentos (inclusive em lote), orçamentos, metas, parcelas e relatórios do mês.
-- **Ciclo**: calendário, previsão em faixa, padrões e registros diários, com modo discreto. A área só aparece para perfis elegíveis.
-- **Ajustes**: perfil e foto, aparência, preferências, backup e exportação dos dados, lixeira e exclusão da conta.
-- **Demonstração**: dá para experimentar o app em `/demonstracao`, sem criar conta, com dados de exemplo.
+O seu dia resolvido: abrir, ver o que precisa de você hoje, resolver ali e fechar.
+
+**Hoje** junta tarefas, compromissos, contas, entradas e hábitos num caminho só, na ordem do relógio. Um sol em faixas mostra quanto do dia já foi.
 
 ## Como é feito
 
-- JavaScript puro com módulos ES, sem framework. O HTML das telas é montado por funções em `src/js`.
-- [Vite](https://vite.dev) para desenvolvimento e build. A landing é pré-renderizada no build.
-- [Supabase](https://supabase.com) para login, banco Postgres com políticas de acesso por conta (RLS) e funções de borda (`delete-account`, `google-calendar`, `submit-suggestion`).
-- Hospedagem estática no Cloudflare Pages. As regras de cabeçalho e de CSP estão em `_headers`, e os redirecionamentos em `_redirects`.
-- PWA com service worker próprio (`service-worker.js`) e página offline.
-- O projeto tem dependências do Capacitor, mas as pastas `android` e `ios` não estão no repositório.
+- JavaScript puro com módulos ES, sem framework. O HTML das telas é montado por funções.
+- [Vite](https://vite.dev) para desenvolvimento e build.
+- [Bootstrap 5](https://getbootstrap.com) pelo Sass, só com as partes usadas.
+- [Supabase](https://supabase.com) para login, banco Postgres com acesso por conta (RLS) e funções de borda.
+- Hospedagem estática no Cloudflare Pages. Cabeçalhos e CSP em `_headers`; `_redirects` diz quais endereços abrem o app.
 
 ## Estrutura
 
 ```
 src/js/
-  main.js          ponto de entrada do app logado
-  public-entry.js  landing e demonstração
-  account-entry.js login, cadastro e recuperação de senha
-  app/             o app, dividido por área (estado, telas, ações, diálogos, Finanças...)
-  core/            roteamento e verificação de integridade dos dados
-  data/            cliente do Supabase, persistência relacional, importação antiga
-  features/        regras e telas de cada área (finance, habits, cycle, planning...)
-  services/        autenticação, Google Agenda, PWA
-pages/             uma página HTML por rota, para o app abrir direto em cada área
-supabase/
-  migrations/      esquema do banco, em ordem
-  functions/       funções de borda
-  tests/           testes de isolamento entre contas (RLS)
-scripts/           build, geração de imagens e vídeos dos tutoriais
-tests/             testes em Node e testes de navegador (tests/e2e)
+  main.js         ponto de entrada
+  site/           página inicial e o que os documentos têm em comum
+  app/            telas, menu, ações e a conta aberta
+  ui/             peças da tela: sol, ícones, listas, campos, gráficos
+  design-system/  página com um exemplo de cada peça
+  features/       regras de cada área, sem tela
+  data/           cliente do Supabase, gravação da conta e junção de dois aparelhos
+  services/       login, Agenda Google, lembretes
+  utils/          datas, dinheiro, HTML seguro
+src/css/          estilos em Sass; cores, letras e peças em design-system/
+supabase/         esquema do banco, funções de borda e testes de acesso
+scripts/          ícones, páginas do site, service worker e arquivos da versão no ar
+tests/            testes em Node e, em tests/e2e, no navegador; tests/support faz o papel do Supabase
 ```
-
-O estado do app fica em `src/js/app/state.js`. As ações de clique estão registradas em `src/js/app/actions.js`, agrupadas por área nos arquivos `actions-*.js`.
 
 ## Rodando
 
@@ -54,7 +45,7 @@ npm run hooks:install
 npm run dev
 ```
 
-O `npm run dev` conversa com o projeto Supabase de desenvolvimento. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_LOCAL_URL` e `VITE_SUPABASE_LOCAL_ANON_KEY`. Sem isso o login não carrega, mas a demonstração funciona.
+Abra `/inicio?preview` para ver o app com dados de exemplo, sem login, e `/design-system.html` para ver todas as peças. Para entrar com uma conta, copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_LOCAL_URL` e `VITE_SUPABASE_LOCAL_ANON_KEY` com o projeto Supabase de desenvolvimento.
 
 O `hooks:install` ativa o hook de `pre-push`, que roda `npm run build` antes de cada push.
 
@@ -63,17 +54,18 @@ O `hooks:install` ativa o hook de `pre-push`, que roda `npm run build` antes de 
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | servidor de desenvolvimento |
-| `npm run build` | build de produção em `dist/` |
+| `npm run build` | monta o site em `dist/` |
 | `npm run preview` | serve o `dist/` |
 | `npm run lint` | ESLint em `src/js` |
-| `npm run format` | formata `src/js` com o Prettier |
-| `npm run format:check` | confere a formatação de `src/js` e dos arquivos de configuração |
+| `npm run types` | confere os tipos escritos em JSDoc |
+| `npm run format` | formata o código com o Prettier |
+| `npm run format:check` | confere a formatação |
 | `npm test` | testes em Node (lógica, textos, service worker, Supabase) |
 | `npm run test:seo` | confere metadados e arquivos públicos no `dist/` |
-| `npm run test:e2e:ci` | testes de navegador com Playwright |
+| `npm run test:tela` | as telas e as peças do design system no navegador, com Playwright |
+| `npm run test:site` | monta o site e passa de um app para o outro no navegador |
+| `npm run brand:generate` | refaz a logo, os ícones, a imagem de compartilhar e as fotos do app instalado |
 | `npm run test:supabase:concurrency` | escritas simultâneas no banco local |
-| `npm run tutorials:generate` | gera os vídeos dos tutoriais |
-| `npm run visuals:generate` | gera capturas de tela e imagem de compartilhamento |
 
 Os testes `test:seo` e `test:supabase:concurrency` precisam, respectivamente, do build feito e de um Postgres local na porta 54322. O fluxo completo está em `.github/workflows/tests.yml`.
 
@@ -83,7 +75,7 @@ O `npm test` usa o `node --test` e roda em paralelo o `tests/run.js` e todo arqu
 
 Usadas no build de produção e de pré-visualização:
 
-- `VITE_SUPABASE_TARGET`: `development` ou `production`.
+- `VITE_SUPABASE_TARGET`: `development` ou `production`. Fora da `main`, o Cloudflare usa sempre `development`.
 - `VITE_SUPABASE_PREVIEW_URL` e `VITE_SUPABASE_PREVIEW_ANON_KEY`
 - `VITE_SUPABASE_PRODUCTION_URL` e `VITE_SUPABASE_PRODUCTION_ANON_KEY`
 - `VITE_GOOGLE_CALENDAR_CLIENT_ID`: client ID do Google para a integração com a Agenda.

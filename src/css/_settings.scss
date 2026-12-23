@@ -1,0 +1,137 @@
+.settings {
+  max-width: 620px;
+
+  > h1 {
+    margin-bottom: 20px;
+  }
+
+  .segmented {
+    margin-block: 12px;
+  }
+
+  > .block:last-child,
+  > .settings-group:last-child > .block:last-child {
+    margin-bottom: 0;
+  }
+
+  > .segmented {
+    margin-block: 16px 0;
+  }
+
+  > .segmented + .block {
+    margin-top: 36px;
+  }
+
+  > .block {
+    margin-bottom: 28px;
+  }
+
+  > .muted {
+    margin-bottom: 12px;
+  }
+
+  .muted + .list,
+  .block > .muted {
+    margin-bottom: 8px;
+  }
+}
+
+.settings-group {
+  margin-top: 44px;
+}
+
+.settings-note {
+  margin-top: 24px;
+}
+
+.setting-options {
+  margin: 0 0 16px 44px;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+
+  .avatar {
+    margin-right: 8px;
+  }
+}
+
+// O campo com unidade já existe no design system. Aqui ele só não ocupa a linha toda.
+.settings .unit-field {
+  display: block;
+  width: min(100%, 10rem);
+}
+
+.news-latest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 12px;
+
+  h2 {
+    margin: 0;
+  }
+
+  .sun {
+    width: 96px;
+  }
+}
+
+.pix-code {
+  width: 220px;
+  margin: 20px auto 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+
+  // A margem branca em volta faz parte do código: sem ela, a câmera não lê.
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  + .actions {
+    justify-content: center;
+    margin-top: 0;
+  }
+}
+
+.suggestion-field {
+  min-height: 140px;
+}
+
+.step-question {
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+
+  + .form-text {
+    margin: -12px 0 24px;
+  }
+
+  .lead + & {
+    margin-top: 20px;
+  }
+}
+
+.icon-list + .field {
+  margin-top: 28px;
+}
+
+.steps-foot .btn-link {
+  margin-top: 6px;
+}

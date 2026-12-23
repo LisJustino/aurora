@@ -1,0 +1,300 @@
+.amount-label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+}
+
+// O número que responde a pergunta da tela. Um por tela.
+.amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  @include display(clamp(3.25rem, 2rem + 6vw, 5.25rem), 0.95, -0.042em, 700);
+
+  small {
+    color: inherit;
+    font-size: 0.42em;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+
+    &:first-child {
+      margin-right: 0.22em;
+      color: var(--muted);
+    }
+  }
+
+  @include large-text {
+    font-size: min(5rem, 15vw);
+  }
+}
+
+[data-hide-money] :is(.amount, .num) {
+  filter: blur(0.42em);
+  user-select: none;
+}
+
+.share-bar {
+  display: flex;
+  gap: 3px;
+  height: 16px;
+
+  i {
+    border-radius: var(--radius-mark);
+    background: var(--tone, var(--sun-off));
+
+    &:first-child {
+      border-radius: var(--radius-bar) var(--radius-mark) var(--radius-mark)
+        var(--radius-bar);
+    }
+
+    &:last-child {
+      border-radius: var(--radius-mark) var(--radius-bar) var(--radius-bar)
+        var(--radius-mark);
+    }
+  }
+}
+
+.figure-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 16px;
+
+  > :last-child {
+    text-align: right;
+
+    @include large-text {
+      text-align: left;
+    }
+  }
+
+  b {
+    display: block;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  // Riscos, como os do arco do ciclo.
+  &.is-ticks {
+    gap: 8px 22px;
+    font-size: 1rem;
+
+    > span {
+      gap: 9px;
+    }
+
+    .swatch {
+      width: 5px;
+      height: 13px;
+      border-radius: var(--radius-pill);
+    }
+
+    .swatch.is-now {
+      height: 22px;
+    }
+  }
+}
+
+.category-row {
+  @include plain-button;
+
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 0;
+
+  .swatch {
+    width: 14px;
+    height: 14px;
+  }
+
+  b {
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  > .num {
+    font-weight: 600;
+  }
+
+  @include large-text {
+    align-items: start;
+    padding-block: 12px;
+
+    .swatch {
+      margin-top: 0.4rem;
+    }
+
+    > .num {
+      @media (max-width: 480px) {
+        grid-column: 2 / -1;
+        margin-top: -12px;
+      }
+    }
+  }
+}
+
+.column-chart {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+
+  > * {
+    display: grid;
+    align-content: end;
+    justify-items: center;
+    gap: 8px;
+    height: 158px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 0.9375rem;
+
+    @include large-text {
+      font-size: min(0.9375rem, 4.2vw);
+    }
+  }
+
+  i {
+    display: block;
+    width: min(100%, 44px);
+    height: var(--height);
+    border-radius: var(--radius-bar) var(--radius-bar) var(--radius-mark)
+      var(--radius-mark);
+    background: var(--sun-5);
+  }
+
+  .is-current,
+  [aria-pressed="true"] {
+    color: var(--ink);
+    font-weight: 650;
+
+    i {
+      background: var(--brand);
+    }
+  }
+
+  @media (hover: hover) {
+    [aria-pressed="false"]:hover i {
+      background: var(--sun-4);
+    }
+  }
+
+  &.is-short {
+    max-width: 420px;
+
+    > * {
+      height: 104px;
+    }
+  }
+}
+
+.bar-row {
+  @include plain-button;
+
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+
+  i {
+    display: block;
+    width: var(--share);
+    height: 14px;
+    border-radius: var(--radius-mark);
+    background: var(--sun-4);
+  }
+
+  b {
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+button.bar-row {
+  min-height: 44px;
+  border-radius: var(--radius-tap);
+}
+
+.bank-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  max-width: 380px;
+  aspect-ratio: 1.586;
+  padding: 22px 24px;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-ink);
+
+  // Fica no canto: mais para o meio, as faixas claras passam atrás da data.
+  .sun {
+    position: absolute;
+    right: -70%;
+    bottom: -6%;
+    width: 130%;
+  }
+
+  > div,
+  > span {
+    position: relative;
+  }
+
+  > span {
+    font-weight: 600;
+  }
+
+  b {
+    display: block;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    @include display(1.75rem, 1);
+  }
+
+  small {
+    color: var(--card-muted);
+  }
+
+  @include large-text {
+    gap: 20px;
+    min-height: 230px;
+    aspect-ratio: auto;
+  }
+}
+
+a:has(> .bank-card) {
+  display: block;
+  max-width: 380px;
+  border-radius: var(--radius-card);
+  text-decoration: none;
+}

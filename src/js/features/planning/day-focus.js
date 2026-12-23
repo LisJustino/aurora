@@ -1,49 +1,27 @@
-// "As 3 do dia": de manhã a pessoa escolhe as principais; à noite o app mostra o que ficou.
-// Guardado nas preferências da conta: { 'AAAA-MM-DD': { ids: [...], closed?: true } }, só os últimos 60 dias.
-const DAY_FOCUS_LIMIT = 3;
+// @ts-check
+// A principal de cada dia, guardada nas preferências: { 'AAAA-MM-DD': { ids: [id] } }, só os últimos 60 dias.
+// Contas antigas podem ter até três ids num dia. Vale o primeiro.
+import { isDay } from '../../utils/dates.js';
+
 const KEEP_DAYS = 60;
 
+/** @typedef {Record<string, { ids: string[], closed?: boolean }>} DayFocus */
+
+/** @returns {DayFocus} */
 export function normalizeDayFocus(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  const entries = Object.entries(value)
-    .filter(([day, entry]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && entry && typeof entry === 'object')
-    .map(([day, entry]) => [
-      day,
-      {
-        ids: [
-          ...new Set((Array.isArray(entry.ids) ? entry.ids : []).filter((id) => typeof id === 'string' && id)),
-        ].slice(0, DAY_FOCUS_LIMIT),
-        ...(entry.closed === true ? { closed: true } : {}),
-      },
-    ])
-    .sort(([a], [b]) => a.localeCompare(b))
-    .slice(-KEEP_DAYS);
-  return Object.fromEntries(entries);
+  const days = Object.entries(value)
+    .filter(([day, entry]) => isDay(day) && Array.isArray(entry?.ids) && typeof entry.ids[0] === 'string')
+    .sort(([a], [b]) => a.localeCompare(b));
+  return Object.fromEntries(days.slice(-KEEP_DAYS));
 }
 
-export function focusIds(dayFocus, day) {
-  return normalizeDayFocus(dayFocus)[day]?.ids || [];
-}
+/** @param {unknown} dayFocus @param {string} day */
+export const singleFocusId = (dayFocus, day) => normalizeDayFocus(dayFocus)[day]?.ids[0] || '';
 
-// Foco único do dia : o primeiro id guardado é o foco. Os demais
-// ids antigos continuam guardados, sem uso na tela — nada é apagado.
-export function singleFocusId(dayFocus, day) {
-  return focusIds(dayFocus, day)[0] || '';
-}
+/** @param {unknown} dayFocus @param {string} day @param {string} id */
+export const focusOn = (dayFocus, day, id) => ({ ...normalizeDayFocus(dayFocus), [day]: { ids: [id] } });
 
-export function focusTask(tasks, dayFocus, day) {
-  const id = singleFocusId(dayFocus, day);
-  if (!id) return null;
-  return (tasks || []).find((task) => task.id === id) || null;
-}
-
-// Liga ou desliga uma tarefa entre as 3 do dia. Devolve { focus, full } (full quando já há 3).
-export function toggleFocus(dayFocus, day, id) {
-  const all = normalizeDayFocus(dayFocus);
-  const entry = all[day] || { ids: [] };
-  if (entry.ids.includes(id)) entry.ids = entry.ids.filter((item) => item !== id);
-  else if (entry.ids.length >= DAY_FOCUS_LIMIT) return { focus: all, full: true };
-  else entry.ids = [...entry.ids, id];
-  all[day] = entry;
-  return { focus: normalizeDayFocus(all), full: false };
-}
+/** @param {unknown} dayFocus @param {string} id @returns {DayFocus} */
+export const withoutFocus = (dayFocus, id) =>
+  Object.fromEntries(Object.entries(normalizeDayFocus(dayFocus)).filter(([, { ids }]) => ids[0] !== id));

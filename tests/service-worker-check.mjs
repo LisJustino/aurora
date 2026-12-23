@@ -150,16 +150,17 @@ assert.equal(await dispatchFetch(appearanceRequest), assetResponse, 'loading app
 const rootRequest = request('/', 'navigate');
 assert.equal(await dispatchFetch(rootRequest), htmlResponse);
 assert.equal(fetchCalls.at(-1).options.cache, 'no-cache', 'HTML navigations must prefer the network');
-const indexFallback = stored.get('https://aurora.test/index.html');
-assert.equal(indexFallback, htmlResponse, 'the HTML shell should be available as an offline fallback');
-assert.equal(await dispatchFetch(request('/pages/inicio.html', 'navigate')), htmlResponse, 'offline routes should fall back to the HTML shell');
+assert.equal(stored.has('https://aurora.test/app.html'), false, 'the public home must not stand in for the app');
+assert.equal(await dispatchFetch(request('/inicio', 'navigate')), assetResponse);
+stored.set('https://aurora.test/app.html', htmlResponse);
 assert.equal(await dispatchFetch(request('/config?section=data', 'navigate')), htmlResponse, 'offline path routes with query state should fall back to the HTML shell');
 assert.equal(stored.has('https://aurora.test/config?section=data'), false, 'query-specific route state must not be cached');
 assert.equal(await dispatchFetch(request('/ajustes/dados', 'navigate')), htmlResponse, 'nested settings routes should fall back to the HTML shell offline');
-stored.delete('https://aurora.test/index.html');
-assert.equal(await dispatchFetch(request('/pages/inicio.html', 'navigate')), offlineResponse, 'uncached offline routes should show the branded offline page');
+assert.equal(await dispatchFetch(request('/pages/inicio.html', 'navigate')), offlineResponse, 'other pages should show the branded offline page');
+stored.delete('https://aurora.test/app.html');
+assert.equal(await dispatchFetch(request('/ajustes/dados', 'navigate')), offlineResponse, 'uncached offline routes should show the branded offline page');
 
-assert.match(source, /^const CACHE_NAME = 'aurora-static-v16';$/m);
+assert.match(source, /^const CACHE_NAME = 'aurora-static-v17';$/m);
 
 // Cada build com conteúdo novo precisa publicar um service worker diferente.
 const buildDir = await mkdtemp(join(tmpdir(), 'aurora-sw-'));
@@ -177,7 +178,7 @@ try {
   const secondVersion = await buildVersion(buildDir, source);
   assert.notEqual(secondVersion, firstVersion, 'a new deploy must change the worker version');
   const stamped = stampServiceWorker(source, firstVersion);
-  assert.match(stamped, new RegExp(`^const CACHE_NAME = 'aurora-static-v16-${firstVersion}';$`, 'm'));
+  assert.match(stamped, new RegExp(`^const CACHE_NAME = 'aurora-static-v17-${firstVersion}';$`, 'm'));
   assert.equal(stamped.replace(`-${firstVersion}'`, "'"), source, 'stamping must only change the cache name');
   assert.notEqual(stampServiceWorker(source, secondVersion), stamped);
   assert.throws(() => stampServiceWorker(source, 'x/../y'));

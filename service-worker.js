@@ -1,12 +1,12 @@
-const CACHE_NAME = 'aurora-static-v16';
+const CACHE_NAME = 'aurora-static-v17';
 const API_PATH = /\/(?:api|auth|functions|rest|rpc|storage)(?:\/|$)/i;
-const SETTINGS_ROUTE = 'ajustes(?:/(?:perfil|aparencia|inicio|areas|dados|agendas|apoio|conta))?';
+const SETTINGS_ROUTE = 'ajustes(?:/(?:perfil|aparencia|rotina|inicio|areas|dados|privacidade|ajuda|agendas|apoio|conta))?';
 const APP_ROUTE = new RegExp(
-  `^/(?:inicio|planejar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?$`,
+  `^/(?:inicio|planejar|buscar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?$`,
   'i',
 );
 const APP_DOCUMENT = new RegExp(
-  `^/(?:index\\.html|pages/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\\.html|terms\\.html|privacy\\.html|guia-mei\\.html|guia-rotina\\.html|excluir-conta\\.html|(?:inicio|planejar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?)$`,
+  `^/(?:index\\.html|pages/(?:agua|ajustes|ciclo|financas|habitos|inicio|perfil|planejar)\\.html|terms\\.html|privacy\\.html|guia-mei\\.html|guia-rotina\\.html|excluir-conta\\.html|(?:inicio|planejar|buscar|financas|habitos|agua|ciclo|config|${SETTINGS_ROUTE}|perfil|pessoal|academia|entrar|criar-conta|esqueci-senha|nova-senha|demonstracao)/?)$`,
   'i',
 );
 const APP_SHELL_ASSET =
@@ -20,7 +20,7 @@ self.addEventListener('message', (event) => {
         const url = new URL(event.data.url, self.location.origin);
         if (
           url.origin !== self.location.origin ||
-          !/^\/assets\/(?:[a-zA-Z0-9_-]+\.css|landing-demo-[a-zA-Z0-9_-]+\.js)$/.test(url.pathname) ||
+          !/^\/assets\/[a-zA-Z0-9_-]+\.css$/.test(url.pathname) ||
           url.search ||
           url.hash
         ) {
@@ -121,15 +121,16 @@ self.addEventListener('fetch', (event) => {
         const response = await fetch(request, { cache: 'no-cache' });
         if (response.ok && response.type === 'basic' && response.headers.get('Content-Type')?.startsWith('text/html')) {
           if (!url.search) await cache.put(request, response.clone());
-          if (url.pathname === '/' || url.pathname.startsWith('/pages/') || APP_ROUTE.test(url.pathname)) {
-            await cache.put(new URL('./index.html', self.registration.scope).href, response.clone());
-          }
+          if (APP_ROUTE.test(url.pathname))
+            await cache.put(new URL('./app.html', self.registration.scope).href, response.clone());
         }
         return response;
       } catch (networkError) {
         const cached = await cache.match(request);
         if (cached) return cached;
-        const fallback = await cache.match(new URL('./index.html', self.registration.scope).href);
+        // Sem internet, qualquer endereço do app abre a mesma página. A inicial e os documentos, só se já foram vistos.
+        const fallback =
+          APP_ROUTE.test(url.pathname) && (await cache.match(new URL('./app.html', self.registration.scope).href));
         if (fallback) return fallback;
         const offlinePage = await cache.match(new URL('./offline.html', self.registration.scope).href);
         if (offlinePage) return offlinePage;

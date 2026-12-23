@@ -1,0 +1,15 @@
+import { isAreaOn } from '../../features/cycle/access.js';
+import { segmented } from '../../ui/controls.js';
+import { h } from '../../utils/dom.js';
+import { hrefOf, inMenuOrder, screenOf } from '../navigation.js';
+import { areaIntro } from '../area-help.js';
+
+/** Título e abas de Cuidados. @param {string} current @param {{ areas: any, profile: any }} settings */
+export const careHeader = (current, { areas, profile, prefs }) =>
+  h`<div class="page-title"><h1 tabindex="-1">Cuidados</h1></div>${segmented(
+    'Cuidados',
+    inMenuOrder(prefs, ['habitos', 'diario', 'ciclo'], (id) => id)
+      .map(screenOf)
+      .filter(({ id, area }) => id === current || !area || isAreaOn(areas, area, profile))
+      .map(({ id, title }) => ({ title, href: hrefOf(id), selected: id === current })),
+  )}${areaIntro(current)}`;

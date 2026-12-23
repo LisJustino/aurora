@@ -1,3 +1,5 @@
+import { recordLegalConsentEvents } from './account-consent.js';
+
 export const CYCLE_DATA_CONSENT_VERSION = '2.2';
 
 export function createCycleDataConsentMetadata(acceptedAt = new Date()) {
@@ -27,4 +29,31 @@ export function hasCurrentCycleDataConsent(user) {
     Number.isFinite(Date.parse(metadata.cycle_data_consent_at)) &&
     !metadata.cycle_data_consent_revoked_at,
   );
+}
+
+async function saveConsent(client, user, metadata, isAllowed) {
+  const { data, error } = await client.auth.updateUser({ data: metadata });
+  if (error) throw error;
+  if (data?.user?.id !== user.id || hasCurrentCycleDataConsent(data.user) !== isAllowed)
+    throw new Error('A autorização do Ciclo não foi confirmada.');
+  await recordLegalConsentEvents(client, [
+    {
+      documentType: 'cycle',
+      documentVersion: CYCLE_DATA_CONSENT_VERSION,
+      action: isAllowed ? 'accepted' : 'revoked',
+    },
+  ]);
+  return data.user;
+}
+
+/** @returns {Promise<any>} a pessoa, com a autorização gravada */
+export const allowCycle = (client, user) => saveConsent(client, user, createCycleDataConsentMetadata(), true);
+
+/** Com `erase`, apaga de vez o que o Ciclo guardou antes de retirar a autorização. */
+export async function revokeCycle(client, user, { erase }) {
+  if (erase) {
+    const { error } = await client.rpc('purge_cycle_data');
+    if (error) throw error;
+  }
+  return saveConsent(client, user, createCycleDataConsentRevocationMetadata(), false);
 }

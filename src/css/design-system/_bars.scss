@@ -1,0 +1,188 @@
+// As barras fixas embaixo: escrever o que falta e lançar dinheiro.
+@mixin bottom-bar {
+  position: fixed;
+  bottom: 28px;
+  left: calc(var(--side) + var(--gutter));
+  z-index: 6;
+  width: min(620px, 100vw - var(--side) - 2 * var(--gutter));
+
+  @media (max-width: 991px) {
+    right: 16px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 16px;
+    width: auto;
+  }
+}
+
+// Esconde aos poucos o fim da página atrás da barra.
+.bottom-fade {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  height: 128px;
+  background: linear-gradient(transparent, var(--bg) 62%);
+  pointer-events: none;
+
+  &.is-tall {
+    height: 220px;
+  }
+
+  @media (min-width: 992px) {
+    right: 15px;
+    left: calc(var(--side) + 1px);
+  }
+}
+
+.capture {
+  @include bottom-bar;
+}
+
+.capture-box {
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding: 0 8px 0 24px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+
+  &:focus-within {
+    outline: 2px solid var(--brand);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font-size: 1.0625rem;
+    text-overflow: ellipsis;
+
+    &::placeholder {
+      color: var(--muted);
+      opacity: 1;
+    }
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 1.25rem;
+  }
+
+  @media (max-width: 359px) {
+    padding-left: 18px;
+
+    input {
+      font-size: 1rem;
+    }
+  }
+}
+
+.capture-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px 10px;
+
+  &:empty {
+    display: none;
+  }
+
+  > span {
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+}
+
+.action-dock {
+  @include bottom-bar;
+
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: 60px;
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+
+  button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--ink);
+    font-size: 1.0313rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+
+    &:active {
+      background: var(--tint-strong);
+    }
+
+    @include hover {
+      background: var(--tint-strong);
+    }
+  }
+
+  button + button::before {
+    content: "";
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 0;
+    width: 1px;
+    background: var(--line);
+  }
+
+  .icon {
+    color: var(--sun-2);
+    font-size: 1.0625rem;
+    stroke: currentcolor;
+    stroke-width: 0.5;
+  }
+
+  @media (max-width: 359px) {
+    button {
+      gap: 5px;
+      font-size: 0.9375rem;
+    }
+
+    .icon {
+      font-size: 0.9375rem;
+    }
+  }
+
+  @include large-text {
+    height: auto;
+
+    button {
+      flex-direction: column;
+      gap: 2px;
+      padding: 9px 0;
+      font-size: min(1.0313rem, 5.2vw);
+    }
+  }
+}

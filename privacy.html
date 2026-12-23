@@ -7,17 +7,17 @@
   <meta name="aurora-legal-version" content="2.9">
   <link rel="canonical" href="https://aurora-rotinas.com.br/privacy">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#221713" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#17100c" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" sizes="512x512" href="/icons/favicon-512.png">
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="icon" type="image/svg+xml" media="(prefers-color-scheme: dark)" href="/icons/favicon-dark.svg">
-  <link rel="stylesheet" href="/src/css/legal-page.css">
+  <script src="/loading-appearance.js"></script>
   <title>Política de Privacidade | aurora</title>
 </head>
 <body class="legal-page">
   <a class="legal-skip-link" href="#conteudo">Pular para o conteúdo</a>
   <header class="legal-header">
-    <a class="legal-brand" href="/" aria-label="aurora., página inicial"><img src="/icons/favicon.svg" alt="" width="36" height="36">aurora<span>.</span></a>
+    <a class="word" href="/" aria-label="aurora, página inicial"><!--site:logo--></a>
     <nav class="legal-switch" aria-label="Documentos legais">
       <a href="/terms.html">Termos de Uso</a>
       <a href="/privacy.html" aria-current="page">Privacidade</a>
@@ -25,7 +25,7 @@
   </header>
   <main class="legal-document" id="conteudo">
     <header class="legal-hero">
-      <p class="legal-eyebrow">Versão 2.9 · em vigor desde 22 de dezembro de 2026</p>
+      <p class="legal-eyebrow">Versão 3.0 · em vigor desde 23 de dezembro de 2026</p>
       <h1>Política de Privacidade</h1>
       <p class="legal-lead">O que o Aurora guarda, por que guarda e como você controla seus dados, de acordo com a Lei Geral de Proteção de Dados (LGPD).</p>
     </header>
@@ -95,6 +95,7 @@
         <li><strong>Sessão de acesso.</strong> Mantém sua conta conectada. Fica no armazenamento de sessão e só passa para o armazenamento local se você marcar “Manter conectado”. É essencial e some quando você sai.</li>
         <li><strong>Preferências de aparência.</strong> Tema, densidade e tamanho da letra, guardados no armazenamento local para a tela não piscar ao abrir.</li>
         <li><strong>Convite de lista compartilhada.</strong> Se você abrir o link de um convite para uma lista, o app guarda só o código desse convite no armazenamento local, para ele continuar valendo depois que você entrar na conta. Nenhum dado pessoal vai junto. O código é apagado quando você entra na lista ou toca em “Agora não”. Se não for usado em 7 dias, deixa de valer e é apagado na próxima vez que você entrar.</li>
+        <li><strong>Mudanças por salvar.</strong> Se você marcou “Manter conectado” e a conexão cair ou o salvamento falhar, as partes da conta que mudaram ficam no armazenamento local, sem criptografia, até serem salvas. Elas podem incluir tarefas, finanças, hábitos, diário e perfil. Nada do Ciclo é guardado. São apagadas quando tudo é salvo ou quando você sai da conta; depois de 7 dias, são apagadas na próxima vez que o app abrir.</li>
         <li><strong>Cache do app (service worker).</strong> Guarda arquivos estáticos para o app abrir mais rápido e mostrar uma página quando não há conexão. Não guarda seus registros.</li>
         <li><strong>Medição de acessos.</strong> O Cloudflare Web Analytics não usa cookies nem identifica pessoas. Cookies de segurança que a Cloudflare possa definir servem para proteger o site contra abusos.</li>
         <li><strong>Google (opcional).</strong> O script do Google só é carregado quando você decide conectar o Google Agenda. Nos apps, essa autorização abre no navegador do celular.</li>
@@ -121,8 +122,8 @@
       <h3>Fornecedores e transferência internacional</h3>
       <p>O Aurora usa a infraestrutura do Supabase e da Cloudflare; os e-mails com os códigos de confirmação e de entrada são enviados pelo Resend; o recurso opcional de calendário envolve o Google. Esses fornecedores podem processar dados fora do Brasil, sob garantias contratuais e termos de proteção de dados (DPA) aplicáveis à transferência internacional (LGPD, art. 33, e Resolução CD/ANPD nº 19/2024). A localização pode variar conforme o serviço e a configuração, e o Aurora não fixa uma região única para todos. Você pode pedir mais informações sobre essas garantias pelo contato desta Política.</p>
       <h3>No seu dispositivo e nas suas cópias</h3>
-      <p>A sessão fica no armazenamento de sessão do navegador e, se você marcar “Manter conectado”, no armazenamento local deste dispositivo. Também ficam ali o código de um convite de lista ainda não usado como explicado na seção 4. Versões antigas do app podem ter deixado cópias locais, que você pode revisar em Ajustes → Dados e recuperação. Os backups que você exporta ficam sob seu controle e nunca são enviados automaticamente; os backups comuns podem ter senha, mas as cópias de recuperação não são criptografadas.</p>
-      <p>Para gravar registros é preciso estar conectado. Se a conexão cair, o app bloqueia novas gravações; nada fica esperando para ser sincronizado depois.</p>
+      <p>A sessão fica no armazenamento de sessão do navegador e, se você marcar “Manter conectado”, no armazenamento local deste dispositivo. Também ficam ali o código de um convite de lista ainda não usado e as mudanças por salvar, como explicado na seção 4. Versões antigas do app podem ter deixado cópias locais, que você pode revisar em Ajustes → Dados e recuperação. Os backups que você exporta ficam sob seu controle e nunca são enviados automaticamente; os backups comuns podem ter senha, mas as cópias de recuperação não são criptografadas.</p>
+      <p>Para gravar registros é preciso estar conectado. Se a conexão cair, o que você mudar é gravado quando ela voltar. Com “Manter conectado”, essas mudanças ficam guardadas neste dispositivo mesmo que você feche o app; o que for do Ciclo, ou tudo, se você não marcou essa opção, fica só na memória e se perde se o app for fechado antes.</p>
       <details class="legal-technical-details">
         <summary>Detalhes técnicos: Google Agenda e cópias antigas</summary>
         <div>
@@ -168,8 +169,10 @@
 
     <footer class="legal-document-footer">
       <a href="/">Voltar ao Aurora</a>
-      <span>Versão 2.9 · última atualização: 22 de dezembro de 2026</span>
+      <span>Versão 3.0 · última atualização: 23 de dezembro de 2026</span>
     </footer>
   </main>
+  <!--site:footer-->
+  <script type="module" src="/src/js/site/document.js"></script>
 </body>
 </html>

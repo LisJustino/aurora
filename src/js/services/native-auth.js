@@ -1,7 +1,6 @@
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
-import { hasSupabaseConfig } from '../data/supabase-client.js';
-import { getAccountClient } from './account-client.js';
+import { getSupabaseClient } from '../data/supabase-client.js';
 import { NATIVE_AUTH_REDIRECT_URL, parseNativeAuthCallback } from '../utils/native-auth-callback.js';
 import { isNativeApp } from '../utils/platform.js';
 
@@ -34,8 +33,7 @@ async function handleNativeAuthCallback(value) {
     }
 
     try {
-      if (!hasSupabaseConfig()) throw new Error('O projeto de contas não está configurado.');
-      const client = await getAccountClient();
+      const client = await getSupabaseClient();
       const { error } = await client.auth.exchangeCodeForSession(callback.code);
       if (error) throw error;
     } catch (error) {

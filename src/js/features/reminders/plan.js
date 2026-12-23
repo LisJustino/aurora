@@ -1,5 +1,6 @@
 // Agenda dos lembretes: o que avisar, quando e com que texto. Só contas, sem tela nem rede.
 import { addDays, dk } from '../../utils/dates.js';
+import { isOwnNotice, NO_NOTICE, noticeAt, noticeOf } from './notices.js';
 
 export const REMINDER_DEFAULTS = Object.freeze({
   on: false,
@@ -23,8 +24,9 @@ const HORIZON_DAYS = 30;
 // Sem abrir o app por uma semana, o aviso de hábitos para: insistir todo dia vira incômodo.
 const HABITS_HORIZON_DAYS = 7;
 const MAX_ITEMS = 100;
-// Quando passa do limite do dia, estes entram primeiro.
+// Quando passa do limite do dia, estes entram primeiro. Antes de todos, o que a pessoa pediu na própria tarefa.
 const PRIORITY = { bills: 0, cycle: 1, tasks: 2, habits: 3 };
+const ASKED = -1;
 
 export function normalizeReminders(value) {
   const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -62,24 +64,41 @@ function billsItem(day, bills, hide, formatMoney) {
   return { ...base, title: clip(`${bills[0].label} vence amanhã`, 110), body: formatMoney(bills[0].cents) };
 }
 
-function taskItem(task, before, hide) {
-  const hour = hourLabel(task.time);
-  const when = before === 0 ? 'Agora' : before === 60 ? 'Daqui a 1 hora' : `Daqui a ${before} minutos`;
+const NOTICE_TEXT = {
+  0: { body: 'Agora' },
+  60: { body: 'Daqui a 1 hora' },
+  '0d': { body: 'Para hoje', when: ' hoje' },
+  '1d': { body: 'Amanhã', when: ' amanhã' },
+  '3d': { body: 'Daqui a três dias', when: ' em três dias' },
+};
+
+function taskItem(task, notice, isAsked, hide) {
+  const at = task.time ? ` às ${hourLabel(task.time)}` : '';
+  const { body, when = '' } = NOTICE_TEXT[notice] || { body: `Daqui a ${notice} minutos` };
   return {
-    key: `tasks:${task.id}:${task.dueDate}:${task.time}`,
+    key: ['tasks', task.id, task.dueDate, task.time || '', ...(isAsked ? [notice] : [])].join(':'),
     kind: 'tasks',
     url: '/inicio',
-    title: hide ? `Você tem uma tarefa às ${hour}` : `${clip(task.title, 90)} às ${hour}`,
-    body: hide ? 'Toque para ver o seu dia.' : when,
+    title: hide ? `Você tem uma tarefa${when}${at}` : `${clip(task.title, 90)}${at}`,
+    body: hide ? 'Toque para ver o seu dia.' : body,
   };
 }
+
+const habitItem = ({ id, name, time }, day, hide) => ({
+  key: ['habits', id, day, time].join(':'),
+  kind: 'habits',
+  url: '/habitos',
+  title: hide ? 'Hora de um hábito seu' : clip(name, 110),
+  body: hide ? 'Toque para marcar.' : 'Agora',
+});
 
 /**
  * @param {object} input
  * @param {object} input.settings Preferências já normalizadas.
  * @param {Date} input.now
  * @param {{date: string, label: string, cents: number}[]} [input.bills] Contas e faturas a pagar.
- * @param {{id: string, title: string, dueDate: string, time: string, done?: boolean}[]} [input.tasks]
+ * @param {{id: string, title: string, dueDate: string, time?: string, notice?: string, done?: boolean}[]} [input.tasks]
+ * @param {(day: string) => { id: string, name: string, time: string }[]} [input.habitNotices] Hábitos do dia, ainda por fazer, com hora própria.
  * @param {(day: string) => number} [input.habitsMissing] Hábitos que faltam no dia.
  * @param {string|null} [input.nextPeriod] Dia previsto da próxima menstruação.
  * @param {boolean} [input.cycleDiscreet]
@@ -91,6 +110,7 @@ export function buildReminderPlan({
   bills = [],
   tasks = [],
   habitsMissing = () => 0,
+  habitNotices = () => [],
   nextPeriod = null,
   cycleDiscreet = false,
   formatMoney = String,
@@ -99,10 +119,10 @@ export function buildReminderPlan({
   const today = dk(now);
   const lastDay = addDays(today, HORIZON_DAYS);
   const items = [];
-  const push = (fireAt, item) => {
+  const push = (fireAt, item, isAsked = false) => {
     if (Number.isNaN(fireAt.getTime()) || fireAt <= now) return;
-    if (settings.quiet && isQuiet(fireAt)) return;
-    items.push({ ...item, day: dk(fireAt), fire_at: fireAt.toISOString() });
+    if (settings.quiet && !isAsked && isQuiet(fireAt)) return;
+    items.push({ rank: isAsked ? ASKED : PRIORITY[item.kind], item, day: dk(fireAt), fireAt: fireAt.toISOString() });
   };
 
   if (settings.bills) {
@@ -114,12 +134,15 @@ export function buildReminderPlan({
       push(at(addDays(day, -1), settings.billsAt), billsItem(day, list, settings.hide, formatMoney));
     }
   }
-  if (settings.tasks) {
-    for (const task of tasks) {
-      if (task.done || !task.time || !task.dueDate || task.dueDate < today || task.dueDate > lastDay) continue;
-      const fireAt = new Date(at(task.dueDate, task.time).getTime() - settings.tasksBefore * 60000);
-      push(fireAt, taskItem(task, settings.tasksBefore, settings.hide));
-    }
+  for (const task of tasks) {
+    if (task.done || !task.dueDate || task.dueDate < today || task.dueDate > lastDay) continue;
+    const notice = noticeOf(task, settings);
+    const isAsked = isOwnNotice(task, settings);
+    if (notice !== NO_NOTICE) push(noticeAt(task, notice), taskItem(task, notice, isAsked, settings.hide), isAsked);
+  }
+  for (let offset = 0; offset < HABITS_HORIZON_DAYS; offset += 1) {
+    const day = addDays(today, offset);
+    for (const habit of habitNotices(day)) push(at(day, habit.time), habitItem(habit, day, settings.hide), true);
   }
   if (settings.habits) {
     for (let offset = 0; offset < HABITS_HORIZON_DAYS; offset += 1) {
@@ -152,12 +175,13 @@ export function buildReminderPlan({
 
   const perDay = new Map();
   return items
-    .sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || a.fire_at.localeCompare(b.fire_at))
-    .filter((item) => {
-      const count = perDay.get(item.day) || 0;
-      perDay.set(item.day, count + 1);
+    .sort((a, b) => a.rank - b.rank || a.fireAt.localeCompare(b.fireAt))
+    .filter(({ day }) => {
+      const count = perDay.get(day) || 0;
+      perDay.set(day, count + 1);
       return count < MAX_REMINDERS_PER_DAY;
     })
-    .sort((a, b) => a.fire_at.localeCompare(b.fire_at))
-    .slice(0, MAX_ITEMS);
+    .sort((a, b) => a.fireAt.localeCompare(b.fireAt))
+    .slice(0, MAX_ITEMS)
+    .map(({ item, day, fireAt }) => ({ ...item, day, fire_at: fireAt }));
 }

@@ -46,6 +46,7 @@ function normalizeAppointments(list) {
       date: item.date,
       ...(TIME.test(item.time) ? { time: item.time } : {}),
       title: cleanText(item.title, 80) || 'Consulta',
+      ...(item.done === true ? { done: true } : {}),
     }))
     .filter((item) => (seen.has(item.id) ? false : seen.add(item.id)))
     .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))
@@ -90,7 +91,13 @@ function normalizePill(pill) {
   if (!isPlainObject(pill) || !isDay(pill.start)) return null;
   const active = PILL_ACTIVE_OPTIONS.includes(pill.active) ? pill.active : 21;
   const pause = active === 28 ? 0 : PILL_PAUSE_OPTIONS.includes(pill.pause) ? pill.pause : 7;
-  return { start: pill.start, active, pause };
+  return {
+    start: pill.start,
+    active,
+    pause,
+    ...(TIME.test(pill.time) ? { time: pill.time } : {}),
+    ...(pill.onToday === true ? { onToday: true } : {}),
+  };
 }
 
 // Devolve um objetivo válido, ou null quando não há nada para guardar.

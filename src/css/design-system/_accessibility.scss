@@ -1,0 +1,89 @@
+// Cada escolha de Acessibilidade é um atributo na raiz. O tamanho do texto é a variável --text-scale.
+@mixin still {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-motion="reduce"] {
+  @include still;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    @include still;
+  }
+}
+
+:root[data-contrast="high"] {
+  :focus-visible {
+    outline-width: 4px;
+  }
+
+  .year-path h2 {
+    color: var(--ink);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :focus-visible {
+    outline-width: 4px;
+  }
+
+  .year-path h2 {
+    color: var(--ink);
+  }
+}
+
+:root[data-font="legible"] {
+  --font-display: "Atkinson Hyperlegible Next Variable", verdana, sans-serif;
+  --font-text: "Atkinson Hyperlegible Next Variable", verdana, sans-serif;
+
+  :is(
+    h1,
+    h2,
+    h3,
+    .word,
+    .amount,
+    .amount-field,
+    .title-field,
+    .journal-field,
+    .goal b,
+    .bank-card b,
+    .cycle-arc b
+  ) {
+    letter-spacing: -0.02em;
+  }
+}
+
+:where(:root[data-spacing="wide"])
+  :is(p, small, b, li, label, button, a, input, textarea, em, time) {
+  line-height: 1.6;
+  word-spacing: 0.1em;
+}
+
+:root[data-spacing="wide"]
+  :is(p, small, b, li, label, button, a, input, textarea, em, time) {
+  letter-spacing: 0.03em;
+}
+
+:root[data-links="underline"] {
+  a:not(
+    .btn,
+    .side-link,
+    .word,
+    .avatar,
+    .list-row,
+    .icon-button,
+    .dropdown-item,
+    :has(> .bank-card)
+  ),
+  .btn-link,
+  a.list-row b {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}

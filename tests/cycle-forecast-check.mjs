@@ -54,17 +54,3 @@ test("padrões viram frases que dizem de quê", () => {
   assert.equal(patternSentence(null), "");
 });
 
-test("o cartão do ciclo não traz faixa nem aviso: previsão numa frase, aviso abaixo do calendário", () => {
-  const view = readFileSync(
-    new URL("../src/js/features/cycle/view.js", import.meta.url),
-    "utf8",
-  );
-  assert.match(view, /cycleSunForecast/);
-  assert.doesNotMatch(view, /cycle-sun-forecast-note/);
-  assert.doesNotMatch(view, /CYCLE_FORECAST_NOTICE/);
-  assert.doesNotMatch(view, /Previsões são estimativas pelo seu histórico/);
-  assert.doesNotMatch(view, /Mais provável por volta do dia/);
-  assert.match(view, /cycle-calendar-disclaimer/);
-  assert.match(view, /não servem como método contraceptivo/);
-  assert.doesNotMatch(view, /cycleForecastCard/);
-});

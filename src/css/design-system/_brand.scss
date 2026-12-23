@@ -1,0 +1,90 @@
+.sun {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+
+  .sun {
+    flex: none;
+    width: 1.5em;
+  }
+}
+
+.icon {
+  width: 1em;
+  height: 1em;
+  fill: currentcolor;
+  flex: none;
+}
+
+// Contorno por cima do preenchimento claro.
+.duo {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 1.3125rem;
+  color: var(--duo, var(--sun-2));
+
+  .icon {
+    grid-area: 1 / 1;
+  }
+
+  .fill {
+    color: var(--duo, var(--sun-5));
+    opacity: 0.25;
+  }
+}
+
+@each $tone in blue, purple, pink, red, orange, yellow, green, teal {
+  .duo[data-tone="#{$tone}"] {
+    --duo: var(--c-#{$tone});
+  }
+}
+
+.sun .is-new,
+.solved .sun path,
+.news-hero .sun path {
+  transform-origin: 50% 100%;
+  animation: sun-rise 0.32s var(--ease) backwards;
+  animation-delay: calc(var(--band) * 45ms);
+}
+
+@keyframes sun-rise {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+// Conta de um banco escolhido: o desenho dentro da cor dele.
+.bank-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bank);
+
+  .duo {
+    color: var(--bank-ink);
+    font-size: 1.125rem;
+
+    .fill {
+      opacity: 0;
+    }
+  }
+}

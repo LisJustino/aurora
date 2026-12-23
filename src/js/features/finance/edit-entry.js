@@ -1,0 +1,28 @@
+// @ts-check
+// O que a folha de uma conta ou entrada muda. Vale só para ela: a conta fixa e os outros meses continuam iguais.
+import { moveToTrash } from '../trash/move.js';
+
+export const ENTRY_NAME_LENGTH = 100;
+
+/** Nome apagado por inteiro não vale. */
+export function renameEntry(tx, name) {
+  const next = String(name || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (next) tx.desc = next.slice(0, ENTRY_NAME_LENGTH);
+}
+
+/** @param {any} tx @param {number} cents valor que não se entende, ou zero, não vale */
+export function setEntryAmount(tx, cents) {
+  if (Number.isSafeInteger(cents) && cents > 0) tx.cents = cents;
+}
+
+/** O mês da conta fixa já foi lançado, então ela não volta sozinha. */
+export function removeEntry(account, tx, now) {
+  moveToTrash(account, {
+    label: `Lançamento: ${tx.desc || tx.category || 'Finanças'}`,
+    collection: 'finance.tx',
+    ids: [tx.id],
+    now,
+  });
+}

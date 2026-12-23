@@ -13,9 +13,11 @@ const hashOf = (text) => `'sha256-${createHash('sha256').update(text).digest('ba
 const normalize = (text) => text.replace(/\r\n?/g, '\n');
 
 // Scripts que o build coloca inline nas páginas: o hash precisa estar em _headers.
-for (const name of ['loading-appearance.js', 'landing-guard.js']) {
-  const script = normalize(await readFile(resolve(root, 'public', name), 'utf8'));
-  assert.ok(allowed.has(hashOf(script)), `O hash de public/${name} não está em _headers. Atualize a CSP.`);
+const inlined = ['public/loading-appearance.js', 'src/js/reopen.js', 'src/js/site/guard.js'];
+for (const path of inlined) {
+  const script = normalize(await readFile(resolve(root, path), 'utf8'));
+  assert.ok(allowed.has(hashOf(script)), `O hash de ${path} não está em _headers. Atualize a CSP.`);
+  assert.doesNotMatch(script, /<\/script/i, `${path} fecharia a própria tag.`);
 }
 
 // Scripts inline escritos à mão nas páginas estáticas (JSON-LD e outros dados não executam).
@@ -30,9 +32,7 @@ for (const page of pages) {
 
 // Todo hash listado em _headers precisa ter origem conhecida, para não acumular hashes velhos.
 const known = new Set();
-for (const name of ['loading-appearance.js', 'landing-guard.js']) {
-  known.add(hashOf(normalize(await readFile(resolve(root, 'public', name), 'utf8'))));
-}
+for (const path of inlined) known.add(hashOf(normalize(await readFile(resolve(root, path), 'utf8'))));
 const offline = normalize(await readFile(resolve(root, 'public/offline.html'), 'utf8'));
 for (const match of offline.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) known.add(hashOf(match[1]));
 for (const hash of allowed) {

@@ -1,0 +1,118 @@
+// O caminho principal de Hoje, com cliques de verdade.
+const assert = require('node:assert/strict');
+const runCases = require('./run-cases.cjs');
+
+const title = async (page) => (await page.locator('#page h1').innerText()).replace(/\s+/g, ' ');
+const waitTitle = (page, text) =>
+  page.waitForFunction(
+    (expected) => document.querySelector('#page h1')?.innerText.replace(/\s+/g, ' ') === expected,
+    text,
+    { timeout: 4000 },
+  );
+const row = (page, name) => page.locator('.path-item', { hasText: name });
+
+const cases = {
+  async 'gasto de ontem entra pago, no dia certo'(page) {
+    await page.locator('#capture-text').fill('mercado 54,90 ontem');
+    await page.locator('#capture-preview', { hasText: 'Gasto de' }).waitFor();
+    await page.keyboard.press('Enter');
+    await page.locator('#toast.show', { hasText: 'Lançado ontem' }).waitFor();
+    assert.equal(await page.locator('.path-item', { hasText: 'Mercado' }).count(), 0);
+  },
+  async 'marcar e desfazer'(page) {
+    assert.equal(await title(page), 'Faltam 7 coisas');
+    await page.locator('.path-now .btn-primary').click();
+    await waitTitle(page, 'Faltam 6 coisas');
+    await page.locator('#toast-button').click();
+    await waitTitle(page, 'Faltam 7 coisas');
+  },
+  async 'toques rápidos em dois itens valem os dois, e repetir no mesmo não desfaz'(page) {
+    await page.evaluate(() => {
+      const [first, second] = document.querySelectorAll('.path-item .check[data-action=toggle]');
+      for (const mark of [first, first, second]) mark.click();
+    });
+    await waitTitle(page, 'Faltam 5 coisas');
+    await page.waitForTimeout(400);
+    assert.equal(await title(page), 'Faltam 5 coisas');
+  },
+  async 'tocar enquanto a lista desliza também vale'(page) {
+    await page.locator('.path-now').evaluate((now) => now.scrollIntoView({ block: 'center' }));
+    await page.locator('.path-now .btn-primary').click();
+    await page.waitForFunction(() => {
+      const moves = document.getAnimations().filter(({ effect }) => effect.target.matches('.path-item'));
+      // Parada no começo do caminho, a lista ainda está longe do lugar final.
+      for (const move of moves) {
+        move.pause();
+        move.currentTime = 20;
+      }
+      return moves.length > 0;
+    });
+    const mark = await page.locator('.path-now .check').first().boundingBox();
+    await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    await waitTitle(page, 'Faltam 5 coisas');
+  },
+  async 'deixar para amanhã'(page) {
+    await page.locator('.path-now .btn-light').click();
+    await waitTitle(page, 'Faltam 6 coisas');
+    assert.equal(await page.locator('.path-next', { hasText: 'Enviar o relatório' }).count(), 1);
+  },
+  async 'cada copo soma até fechar'(page) {
+    const add = row(page, 'Beber água').locator('.check');
+    await add.click();
+    await row(page, '6 de 8 copos').waitFor();
+    await add.click();
+    await row(page, '7 de 8 copos').waitFor();
+    await add.click();
+    await waitTitle(page, 'Faltam 6 coisas');
+  },
+  async 'escrever entra na hora certa'(page) {
+    await page.locator('#capture-text').fill('dentista às 17h !');
+    assert.deepEqual(await page.locator('#capture-preview span').allInnerTexts(), ['Hoje', '17h', 'Importante']);
+    await page.keyboard.press('Enter');
+    await waitTitle(page, 'Faltam 8 coisas');
+    const names = await page.locator('.path-item b').allInnerTexts();
+    assert.ok(names.indexOf('Dentista') < names.indexOf('Arrumar a casa'));
+    assert.ok(names.indexOf('Dentista') > names.indexOf('Consulta'));
+  },
+  async 'o último passo fecha a tarefa'(page) {
+    for (const left of [6, 5, 4]) {
+      await page.locator('.path-now .btn-primary').click();
+      await waitTitle(page, `Faltam ${left} coisas`);
+    }
+    await page.getByRole('checkbox', { name: 'Varrer a sala' }).click();
+    await page.getByRole('checkbox', { name: 'Tirar o lixo' }).click();
+    await waitTitle(page, 'Faltam 3 coisas');
+  },
+  async 'resolver tudo só com o teclado'(page) {
+    for (let count = 0; count < 12 && (await title(page)) !== 'Dia resolvido'; count++) {
+      const before = await page.locator('#page').innerText();
+      await page.locator('.path-now .btn-primary').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction((old) => document.querySelector('#page').innerText !== old, before);
+      assert.ok(
+        await page.evaluate(() => document.querySelector('#page').contains(document.activeElement)),
+        'o foco se perdeu',
+      );
+    }
+    assert.equal(await title(page), 'Dia resolvido');
+  },
+  async 'menu abre a tela e o voltar retorna'(page, { width }) {
+    if (width < 992) await page.locator('.menu-button').click();
+    await page.locator('#menu-links a', { hasText: 'Listas' }).click();
+    await waitTitle(page, 'Planejar');
+    assert.equal(new URL(page.url()).pathname, '/planejar');
+    await page.goBack();
+    await waitTitle(page, 'Faltam 7 coisas');
+  },
+  async 'nada passa da largura'(page, { width }) {
+    await page
+      .locator('#capture-text')
+      .fill('comprar um presente de aniversário bem bonito para a minha avó 1.250,00 reais sexta');
+    await page.keyboard.press('Enter');
+    await page.locator('[data-action=done-group]').click();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  },
+};
+
+// Uma terça-feira: no domingo entra mais uma coisa no dia, fechar a semana.
+runCases({ url: '/inicio?preview', ready: '.path-now', now: '2026-12-22T09:41:00', cases });

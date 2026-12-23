@@ -1,0 +1,453 @@
+.block {
+  margin-bottom: 32px;
+
+  > h2 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+
+    span {
+      color: var(--muted);
+      font: 500 1rem/1 var(--font-text);
+      letter-spacing: 0;
+    }
+  }
+}
+
+// Título com botões ao lado. Eles ficam fora do título, para o leitor de tela não juntar tudo num nome só.
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin-bottom: 8px;
+
+  // Falta de espaço quebra o título em duas linhas. Os botões só descem se nem assim couber.
+  h2 {
+    flex: 1;
+    min-width: min-content;
+    margin: 0;
+  }
+
+  .month-nav {
+    margin-left: auto;
+  }
+}
+
+// Bloco sem nada ainda.
+.block-empty {
+  padding-block: 1rem;
+  color: var(--muted);
+}
+
+.group-label {
+  margin: 22px 0 8px;
+
+  @include label;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  min-height: 68px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+
+  .list > :first-child > &,
+  .list > &:first-child {
+    border-top: 0;
+  }
+
+  b {
+    display: block;
+    overflow-wrap: anywhere;
+
+    @include item-title;
+  }
+
+  small {
+    display: block;
+    margin-top: 1px;
+  }
+
+  > div,
+  > span {
+    min-width: 0;
+  }
+
+  > .num {
+    font-weight: 600;
+  }
+
+  > .check {
+    margin-left: -7px;
+  }
+
+  > time {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  > .icon {
+    color: var(--muted);
+  }
+
+  &.has-date {
+    grid-template-columns: 5.625rem minmax(0, 1fr) auto;
+
+    @media (max-width: 359px) {
+      grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+      column-gap: 10px;
+    }
+
+    @include large-text {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 2px;
+
+      > time {
+        grid-column: 1 / -1;
+
+        &:empty {
+          display: none;
+        }
+      }
+    }
+  }
+
+  &.is-danger b {
+    color: var(--bad);
+  }
+
+  &.is-done b {
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  // Item de lista de compras: mais junto e sem linha.
+  &.is-compact {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    min-height: 52px;
+    padding-block: 4px;
+    border: 0;
+  }
+
+  &.is-editable {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    transition: transform 0.16s var(--ease);
+
+    &.is-dragging {
+      position: relative;
+      z-index: 1;
+      background: var(--bg);
+      box-shadow: var(--shadow);
+      transition: none;
+    }
+  }
+
+  &.is-top {
+    align-items: start;
+  }
+
+  // No celular com letra grande, o valor e o botão descem para o nome não partir no meio.
+  @media (max-width: 480px) {
+    @include large-text {
+      > .num,
+      > .btn {
+        grid-column: 2 / -1;
+        justify-self: start;
+      }
+
+      > .btn {
+        margin-top: 6px;
+      }
+    }
+  }
+}
+
+// O nome abre o item, numa linha que tem outro botão ao lado.
+.row-title {
+  @include plain-button;
+  @include item-title;
+
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  overflow-wrap: anywhere;
+
+  @include hover {
+    color: var(--brand);
+  }
+}
+
+a.list-row,
+button.list-row {
+  width: 100%;
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+
+  @include hover {
+    b {
+      color: var(--brand);
+    }
+  }
+}
+
+.icon-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+  }
+}
+
+.summary-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  li > span {
+    color: var(--muted);
+  }
+
+  b {
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .is-bad b {
+    color: var(--bad);
+  }
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 10px 12px 10px 0;
+    border-top: 1px solid var(--line);
+    font-weight: 400;
+    text-align: left;
+
+    &:last-child {
+      padding-right: 0;
+      text-align: right;
+    }
+  }
+
+  th {
+    padding-top: 0;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+}
+
+.disclosure {
+  border-top: 1px solid var(--line);
+
+  &:first-of-type {
+    border-top: 0;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 54px;
+    padding-block: 8px;
+    font-weight: 600;
+    line-height: 1.3;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    .icon {
+      color: var(--muted);
+      font-size: 0.8125rem;
+      transition: transform 0.2s;
+    }
+  }
+
+  &[open] summary .icon {
+    transform: rotate(180deg);
+  }
+}
+
+.disclosure-body {
+  padding-bottom: 18px;
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  > * + * {
+    margin-top: 12px;
+  }
+
+  a,
+  strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+.accordion-button {
+  font: 600 1.1875rem/1.3 var(--font-text);
+  letter-spacing: -0.01em;
+
+  &::after {
+    content: none;
+  }
+
+  > .icon {
+    flex: none;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 1rem;
+    transition: transform 0.2s;
+  }
+
+  &[aria-expanded="true"] {
+    box-shadow: none;
+
+    > .icon {
+      transform: rotate(180deg);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+
+  > .sun {
+    flex: none;
+    width: 56px;
+    margin-right: 18px;
+
+    @include large-text {
+      width: 44px;
+      margin-right: 14px;
+    }
+  }
+
+  small {
+    display: block;
+    font-weight: 400;
+  }
+
+  .avatar-group {
+    margin: 0 18px 0 auto;
+
+    + .icon {
+      margin-left: 0;
+    }
+  }
+}
+
+// A lista aberta ganha uma linha em cima. A resposta de uma pergunta, não.
+.accordion-header + .list {
+  border-top: 1px solid var(--line);
+}
+
+.accordion-body {
+  max-width: 52ch;
+  padding-top: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.item-open {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+
+  > span {
+    min-width: 0;
+  }
+
+  .duo {
+    flex: none;
+    font-size: 1.25rem;
+  }
+
+  // Tela estreita com letra grande: sem o desenho, o nome não parte no meio.
+  @media (max-width: 359px) {
+    @include large-text {
+      .duo {
+        display: none;
+      }
+    }
+  }
+}
+.block-actions + section {
+  margin-top: 32px;
+}
+
+.list-row.is-order {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  > span:not(.duo) {
+    flex: 1;
+  }
+}
+
+.settings .list + section,
+.settings .switch-row + section {
+  margin-top: 32px;
+}

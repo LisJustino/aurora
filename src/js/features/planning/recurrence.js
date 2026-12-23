@@ -123,15 +123,14 @@ export function parseQuickRepeat(input, today) {
   return null;
 }
 
+const everyWeekday = (day) => `${day === 0 || day === 6 ? 'Todo' : 'Toda'} ${WEEKDAY_NAMES[day]}`;
+
 // Texto do chip "↻": "Todo mês, dia 5", "Toda segunda", "Todo sábado", "Todo ano, 5 de março".
 export function repeatLabel(repeat, dueDate = '') {
   if (!repeat || repeat === 'none') return '';
   if (!dueDate || !['week', 'month', 'year'].includes(repeat)) return REPEATS[repeat] || '';
   const date = pk(dueDate);
-  if (repeat === 'week') {
-    const day = date.getDay();
-    return `${day === 0 || day === 6 ? 'Todo' : 'Toda'} ${WEEKDAY_NAMES[day]}`;
-  }
+  if (repeat === 'week') return everyWeekday(date.getDay());
   if (repeat === 'month') return `Todo mês, dia ${date.getDate()}`;
   return `Todo ano, ${date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}`;
 }
@@ -142,6 +141,7 @@ export function repeatLabel(repeat, dueDate = '') {
 //   { kind: 'weeks', every: 2, days: [1, 3] }    a cada 2 semanas, na segunda e na quarta
 //   { kind: 'months', every: 2 }                 a cada 2 meses, no mesmo dia
 //   { kind: 'months', every: 1, day: 31 }        todo dia 31 (ou o último dia, nos meses curtos)
+//   { kind: 'weeks', every: 1, days: [1] }       toda segunda, mesmo que desta vez caia em outro dia
 //   { kind: 'after', days: 3 }                   3 dias depois de concluída
 export const REPEAT_UNITS = {
   days: 'dias',
@@ -165,7 +165,7 @@ export function normalizeRepeatRule(rule) {
     ].sort((a, b) => a - b);
     return { kind, every: amount, ...(days.length ? { days } : {}) };
   }
-  const day = kind === 'months' && Number.isInteger(rule.day) && rule.day >= 29 && rule.day <= 31 ? rule.day : 0;
+  const day = kind === 'months' && Number.isInteger(rule.day) && rule.day >= 1 && rule.day <= 31 ? rule.day : 0;
   return { kind, every: amount, ...(day ? { day } : {}) };
 }
 
@@ -201,10 +201,13 @@ export function nextDueByRule(dueDate, rule, doneDay = dueDate) {
   if (normalized.kind === 'months') {
     const date = pk(dueDate);
     const day = normalized.day || date.getDate();
-    date.setDate(1);
-    date.setMonth(date.getMonth() + normalized.every);
-    date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
-    return dk(date);
+    const inMonth = (step) => {
+      const month = new Date(date.getFullYear(), date.getMonth() + step, 1);
+      month.setDate(Math.min(day, lastDayOf(month.getFullYear(), month.getMonth())));
+      return dk(month);
+    };
+    // Adiada para o começo do mês seguinte, a próxima ainda é deste mês.
+    return normalized.every === 1 && inMonth(0) > dueDate ? inMonth(0) : inMonth(normalized.every);
   }
   const base = pk(dueDate);
   const days = normalized.days?.length ? normalized.days : [base.getDay()];
@@ -220,7 +223,7 @@ export function nextDueByRule(dueDate, rule, doneDay = dueDate) {
 }
 
 // Próximo prazo de qualquer tarefa repetida, com ou sem regra personalizada.
-export function nextDueOf(task, doneDay) {
+function nextDueOf(task, doneDay) {
   if (task.repeatRule) return nextDueByRule(task.dueDate, task.repeatRule, doneDay);
   return nextDue(task.dueDate, task.repeat);
 }
@@ -255,4 +258,31 @@ export function repeatRuleLabel(rule) {
     ? `, ${days.length > 1 ? `${days.slice(0, -1).join(', ')} e ${days.at(-1)}` : days[0]}`
     : '';
   return `${normalized.every === 1 ? 'Toda semana' : `A cada ${normalized.every} semanas`}${which}`;
+}
+
+const isSingleWeekday = (rule) => rule?.kind === 'weeks' && rule.every === 1 && rule.days?.length === 1;
+
+/** Texto da repetição de uma tarefa: "Toda segunda", "Todo mês, dia 5", "A cada 2 semanas, seg e qua". */
+export function repeatText({ repeat, repeatRule, dueDate }) {
+  const rule = normalizeRepeatRule(repeatRule);
+  if (!rule) return repeatLabel(repeat, dueDate);
+  return isSingleWeekday(rule) ? everyWeekday(rule.days[0]) : repeatRuleLabel(rule);
+}
+
+/** Prende a repetição ao dia de agora. A tarefa pode mudar de dia uma vez sem levar as próximas junto. */
+export function holdRepeat(task) {
+  if (task.repeatRule || !task.dueDate) return;
+  const date = pk(task.dueDate);
+  if (task.repeat === 'week') task.repeatRule = { kind: 'weeks', every: 1, days: [date.getDay()] };
+  if (task.repeat === 'month') task.repeatRule = { kind: 'months', every: 1, day: date.getDate() };
+}
+
+/** De volta ao dia de sempre, a repetição simples já diz tudo. */
+export function releaseRepeat(task) {
+  const rule = normalizeRepeatRule(task.repeatRule);
+  const date = pk(task.dueDate);
+  const isUsual = isSingleWeekday(rule)
+    ? rule.days[0] === date.getDay()
+    : rule?.kind === 'months' && rule.every === 1 && (rule.day || date.getDate()) === date.getDate();
+  if (isUsual) delete task.repeatRule;
 }

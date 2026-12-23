@@ -1,0 +1,218 @@
+// Cuidados com cliques de verdade: Hábitos, Diário e Ciclo, numa conta que grava.
+const assert = require('node:assert/strict');
+const { DATABASE_URL, DATABASE_KEY, prepare, enter, waitTitle, press } = require('../support/fake-account.cjs');
+const runCases = require('./run-cases.cjs');
+
+process.env.VITE_SUPABASE_LOCAL_URL = DATABASE_URL;
+process.env.VITE_SUPABASE_LOCAL_ANON_KEY = DATABASE_KEY;
+
+/** O dia de hoje mais `offset`, no fuso de quem roda. */
+const day = (offset = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
+};
+const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const weekday = (offset) => WEEKDAYS[new Date(`${day(offset)}T12:00:00`).getDay()];
+const sheet = (page) => page.locator('.sheet.show:not(.hiding)');
+const toast = (page, text) => page.locator('#toast.show', { hasText: text }).waitFor();
+const undo = (page) => page.locator('#toast-button').click();
+const close = async (page) => {
+  await page.locator('.sheet [data-action=close-sheet]').click();
+  await page.locator('.sheet').waitFor({ state: 'detached' });
+};
+const open = async (page, base, path) => {
+  await page.goto(base + path);
+  await enter(page, 'Cuidados');
+};
+const again = async (page) => {
+  await page.reload();
+  await waitTitle(page, 'Cuidados');
+};
+const saved = async (user, check) => {
+  for (let tries = 0; !check(user.database); tries++) {
+    assert.ok(tries < 100, `esperei à toa: ${check}`);
+    await new Promise((done) => setTimeout(done, 50));
+  }
+};
+const habit = (page, name) => page.locator('.habit', { hasText: name });
+const row = (page, name) => page.locator('.option-button', { hasText: name });
+const pickDate = (page, name, value) => page.locator(`[name=${name}]`).fill(value);
+const allowCycle = async (page) => {
+  await press(page, 'Autorizar e abrir');
+  await page.getByRole('heading', { name: 'O que você quer acompanhar?' }).waitFor();
+};
+const startCycle = async (page, day) => {
+  await allowCycle(page);
+  await page.locator('.list-row', { hasText: 'Meu ciclo' }).click();
+  await pickDate(page, 'first-date', day);
+  await page.locator('.cycle-arc b').waitFor();
+};
+
+const cases = {
+  async 'marcar um dia esquecido grava, e desfazer volta'(page, { base }) {
+    await open(page, base, '/habitos');
+    const name = `Dormir antes das 23h, ${weekday(-2)}`;
+    const mark = habit(page, 'Dormir').getByRole('checkbox', { name });
+    const before = await mark.getAttribute('aria-checked');
+    await mark.click();
+    await toast(page, before === 'true' ? 'desmarcado' : 'marcado');
+    const after = before === 'true' ? 'false' : 'true';
+    assert.equal(await mark.getAttribute('aria-checked'), after);
+    await undo(page);
+    await page.waitForFunction(
+      ([label, value]) => document.querySelector(`[aria-label="${label}"]`).ariaChecked === value,
+      [name, before],
+    );
+    await mark.click();
+    await page.waitForTimeout(400);
+    await again(page);
+    assert.equal(await mark.getAttribute('aria-checked'), after);
+  },
+  async 'criar pela barra, mudar a meta, pausar e voltar'(page, { base }) {
+    await open(page, base, '/habitos');
+    await page.locator('#capture-text').fill('caminhar de manhã');
+    await page.keyboard.press('Enter');
+    await habit(page, 'Caminhar').locator('.habit-head').click();
+    await sheet(page).waitFor();
+    assert.match(await row(page, 'Momento').innerText(), /Manhã/);
+    await row(page, 'Meta').click();
+    await sheet(page).getByRole('combobox', { name: 'Tipo de meta' }).selectOption({ label: 'Com número' });
+    await sheet(page).getByRole('combobox', { name: 'Unidade' }).selectOption('km');
+    await press(page, 'Diminuir a meta');
+    await sheet(page).getByText('9 km').first().waitFor();
+    await row(page, 'Dias').click();
+    await sheet(page).getByRole('button', { name: 'dom', exact: true }).click();
+    assert.match(await row(page, 'Dias').innerText(), /6 por semana/);
+    await close(page);
+    await habit(page, 'Caminhar').getByText('0 de 9 km').waitFor();
+    await habit(page, 'Caminhar').getByRole('button', { name: 'Mais um, Caminhar' }).click();
+    await habit(page, 'Caminhar').getByText('1 de 9 km').waitFor();
+    await habit(page, 'Caminhar').locator('.habit-head').click();
+    await row(page, 'Pausar').click();
+    await page.getByRole('heading', { name: 'Pausados' }).waitFor();
+    await press(page, 'Voltar');
+    await habit(page, 'Caminhar').waitFor();
+  },
+  async 'ideias acrescentam um hábito e saem da lista'(page, { base }) {
+    await open(page, base, '/habitos');
+    await press(page, 'Ver ideias');
+    await sheet(page).getByRole('button', { name: 'Usar fio dental' }).click();
+    await sheet(page).getByRole('button', { name: 'Usar fio dental' }).waitFor({ state: 'detached' });
+    await close(page);
+    await habit(page, 'Usar fio dental').waitFor();
+  },
+  async 'o Diário guarda o texto e o humor na conta'(page, { base, user }) {
+    await open(page, base, '/ciclo?tela=diario');
+    await page.getByRole('button', { name: 'Bom', exact: true }).click();
+    await page.locator('.journal-field').fill('Dia comprido.\nMas bom.');
+    await saved(user, ({ rows }) => rows('diary_entries').some(({ body }) => body?.includes('Mas bom.')));
+    await again(page);
+    assert.equal(await page.locator('.journal-field').inputValue(), 'Dia comprido.\nMas bom.');
+    assert.equal(await page.getByRole('button', { name: 'Bom', exact: true }).getAttribute('aria-pressed'), 'true');
+    await pickDate(page, 'other-day', day(-12));
+    await sheet(page).locator('.journal-field').click();
+    await page.keyboard.type('Primeira linha');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Segunda linha');
+    await close(page);
+    await page.locator('.list-row', { hasText: 'Primeira linha Segunda linha' }).click();
+    assert.equal(await sheet(page).locator('.journal-field').inputValue(), 'Primeira linha\nSegunda linha');
+    await row(page, 'Apagar a página').click();
+    await toast(page, 'Página apagada');
+    assert.equal(await page.locator('.list-row', { hasText: 'Primeira linha' }).count(), 0);
+  },
+  async 'o Ciclo só abre depois da autorização, e guarda o que foi anotado'(page, { base, user }) {
+    await open(page, base, '/ciclo');
+    await page.getByRole('heading', { name: 'O Ciclo guarda dados de saúde' }).waitFor();
+    await startCycle(page, day(-10));
+    assert.equal(await page.locator('.cycle-arc b').innerText(), 'em 18 dias');
+    await row(page, 'Dor e corpo').click();
+    await press(page, 'Cólica');
+    await row(page, 'Tudo do dia').click();
+    await sheet(page).locator('[name=search]').fill('insonia');
+    await press(page, 'Insônia');
+    await sheet(page).locator('[name=search]').fill('');
+    await sheet(page).locator('[name=note]').fill('Dormi mal');
+    await sheet(page).getByRole('button', { name: 'Anterior' }).click();
+    await sheet(page).getByRole('heading', { name: 'Ontem' }).waitFor();
+    assert.equal(await sheet(page).locator('[name=note]').inputValue(), '');
+    await close(page);
+    await saved(user, ({ rows }) => rows('cycle_days').some(({ note }) => note === 'Dormi mal'));
+    await again(page);
+    assert.match(await row(page, 'Dor e corpo').innerText(), /Cólica/);
+    assert.match(await row(page, 'Sono').innerText(), /Insônia/);
+    assert.match(await row(page, 'Tudo do dia').innerText(), /3 registros/);
+  },
+  async 'começar, terminar e apagar um período'(page, { base }) {
+    await open(page, base, '/ciclo');
+    await allowCycle(page);
+    await page.locator('.list-row', { hasText: 'Meu ciclo' }).click();
+    await press(page, 'Não lembro');
+    await press(page, 'Começou hoje');
+    await page.locator('.cycle-arc b', { hasText: 'dia 1' }).waitFor();
+    await press(page, 'O período terminou');
+    await press(page, 'Começou hoje');
+    await toast(page, 'Já existe um período perto dessa data');
+    await page.locator('.bar-row').click();
+    await press(page, 'Apagar este período');
+    await page.locator('.cycle-arc b', { hasText: 'sem data' }).waitFor();
+    await undo(page);
+    await page.locator('.bar-row').waitFor();
+  },
+  async 'pílula e consulta aparecem em Hoje, e somem com o Ciclo retirado'(page, { base, user }) {
+    await open(page, base, '/ciclo');
+    await startCycle(page, day(-10));
+    await page.locator('.list-row', { hasText: 'Usar cartela da pílula' }).click();
+    await press(page, 'Salvar');
+    await page.getByText('Comprimido 1 de 21').waitFor();
+    await page.locator('.list-row', { hasText: 'Nova consulta' }).click();
+    await sheet(page).locator('[name=title]').fill('Ginecologista');
+    await sheet(page).locator('[name=date]').fill(day());
+    await sheet(page).locator('[name=time]').fill('16:00');
+    await press(page, 'Marcar');
+    await page.locator('.list-row', { hasText: 'Ginecologista' }).waitFor();
+    await saved(user, ({ rows }) => rows('user_settings')[0].preferences.cycleGoal?.appointments?.length === 1);
+    await page.goto(`${base}/inicio`);
+    await page.locator('.path-item', { hasText: 'Tomar a pílula' }).waitFor();
+    await page.locator('.path-item', { hasText: 'Ginecologista' }).waitFor();
+    await page.goto(`${base}/ciclo`);
+    await page.locator('.list-row', { hasText: 'Retirar a autorização' }).click();
+    await press(page, 'Apagar tudo e fechar');
+    await page.getByRole('heading', { name: 'O Ciclo guarda dados de saúde' }).waitFor();
+    assert.equal(user.database.rows('user_settings')[0].preferences.cycleGoal, undefined);
+    assert.equal(user.database.rows('cycle_periods').filter((period) => !period.deleted_at).length, 0);
+    await page.goto(`${base}/inicio`);
+    await page.locator('.path').waitFor();
+    assert.equal(await page.locator('.path-item', { hasText: 'pílula' }).count(), 0);
+  },
+  async 'gravidez conta as semanas, e a menopausa conta as ondas de calor'(page, { base }) {
+    await open(page, base, '/ciclo');
+    await allowCycle(page);
+    await page.locator('.list-row', { hasText: 'Gravidez' }).click();
+    await pickDate(page, 'first-date', day(140));
+    await page.locator('.cycle-figure', { hasText: '20 semanas' }).waitFor();
+    await page.locator('[data-action=goal]').click();
+    await sheet(page).getByText('Transição para a menopausa').click();
+    await press(page, 'Tive uma agora');
+    await page.locator('.cycle-figure', { hasText: '1' }).waitFor();
+    assert.match(await row(page, 'Dor e corpo').innerText(), /Ondas de calor/);
+  },
+  async 'esconder tira o conteúdo da tela, e nada passa da largura'(page, { base, width }) {
+    await open(page, base, '/ciclo');
+    await startCycle(page, day(-10));
+    const over = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok((await over()) <= 0, `Ciclo passa da largura em ${width}`);
+    await press(page, 'Esconder o Ciclo');
+    await page.getByRole('heading', { name: 'Ciclo escondido' }).waitFor();
+    assert.equal(await page.locator('.cycle-arc').count(), 0);
+    await press(page, 'Mostrar o Ciclo');
+    await page.locator('.cycle-arc').waitFor();
+    await page.locator('.segmented a', { hasText: 'Hábitos' }).click();
+    assert.ok((await over()) <= 0, `Hábitos passa da largura em ${width}`);
+  },
+};
+
+runCases({ url: '/entrar', ready: '#email', cases, prepare });

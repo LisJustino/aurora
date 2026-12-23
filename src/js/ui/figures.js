@@ -1,0 +1,63 @@
+// @ts-check
+import { brl } from '../utils/currency.js';
+import { dataset, h } from '../utils/dom.js';
+import { sun } from './sun.js';
+
+/** Número é um tom do sol; texto, uma cor escolhida. */
+const toneColor = (value) => (typeof value === 'number' ? `var(--sun-${value})` : value);
+const tone = (value) => (value === null ? '' : `;--tone:${toneColor(value)}`);
+
+/** O número que responde a pergunta da tela. @param {number} cents */
+export function amount(cents) {
+  const text = brl(Math.abs(cents)).replace(/\s/g, ' ');
+  const [, whole, decimals] = text.match(/^R\$ (.+),(\d{2})$/) || [];
+  return h`<p class="amount"><span class="visually-hidden">${cents < 0 && 'menos '}${text}</span>
+    <span aria-hidden="true"><small>${cents < 0 && '− '}R$</small>${whole}<small>,${decimals}</small></span></p>`;
+}
+
+/**
+ * Barra dividida em partes. `tone` é o tom do sol; nulo deixa a parte apagada (o que sobra).
+ * @param {string} label
+ * @param {{ value: number, tone: number | string | null }[]} parts
+ */
+export const shareBar = (label, parts) =>
+  h`<div class="share-bar" role="img" aria-label="${label}">${parts
+    .filter((part) => part.value > 0)
+    .map((part) => h`<i style="flex:${part.value}${tone(part.tone)}"></i>`)}</div>`;
+
+const TALLEST = 112;
+
+/**
+ * Colunas de vários meses. Tocar em uma mostra aquele mês.
+ * @param {{ name: string, label: string, value: number, selected?: boolean, data: Record<string, string | number> }[]} columns
+ */
+export function columnChart(columns) {
+  const highest = Math.max(...columns.map((column) => column.value), 1);
+  return h`<div class="column-chart">${columns.map(
+    ({ name, label, value, selected = false, data }) =>
+      h`<button type="button" aria-pressed="${String(selected)}" aria-label="${label}"${dataset(data)}><i
+        style="--height:${Math.round((value / highest) * TALLEST)}px"></i>${name}</button>`,
+  )}</div>`;
+}
+
+/**
+ * Categoria com o tom dela e o total.
+ * @param {{ title: string, note?: any, cents: number, tone: number | string, data: Record<string, string | number> }} category
+ */
+export const categoryRow = ({ title, note, cents, tone: color, data }) =>
+  h`<button class="category-row" type="button"${dataset(data)}><span class="swatch" style="--tone:${toneColor(color)}"></span>
+    <span><b>${title}</b>${note && h`<small>${note}</small>`}</span><span class="num">${brl(cents)}</span></button>`;
+
+const CARD_SUN = [0, 1, 2, 3, 4, 5].map((band) => `var(--card-sun-${band})`);
+
+const BANK_SUN = [72, 58, 46, 34, 24, 16].map((share) => `color-mix(in srgb, currentColor ${share}%, transparent)`);
+
+/**
+ * @param {{ title: string, label: string, cents: number, note: string, bank?: { color: string, ink: string } }} card
+ *   sem `bank`, o cartão fica no marrom do app
+ */
+export const bankCard = ({ title, label, cents, note, bank }) =>
+  h`<div class="bank-card" style="${bank ? `--card:${bank.color};--card-ink:${bank.ink}` : ''}">${sun(6, 6, {
+    colors: bank ? BANK_SUN : CARD_SUN,
+  })}<span>${title}</span>
+    <div><small>${label}</small><b>${brl(cents)}</b><small>${note}</small></div></div>`;

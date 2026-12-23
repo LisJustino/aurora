@@ -8,22 +8,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/copy-static-assets.mjs && node scripts/prerender-landing.mjs",
+    "build": "vite build && node scripts/copy-static-assets.mjs",
     "preview": "vite preview",
     "hooks:install": "node scripts/install-git-hooks.mjs",
     "lint": "eslint src/js",
-    "format": "prettier --write \"src/js/**/*.js\"",
-    "format:check": "prettier --check \"src/js/**/*.js\" package.json .prettierrc.json .github/workflows/tests.yml .github/dependabot.yml",
-    "tutorials:generate": "node scripts/generate-area-tutorial-videos.mjs",
-    "brand:generate": "node scripts/generate-brand-icons.mjs",
-    "visuals:generate": "node scripts/generate-visual-screenshots.mjs && node scripts/generate-social-image.mjs",
+    "format": "prettier --write \"src/js/**/*.js\" \"src/css/**/*.scss\" \"tests/{account,agenda,backup-file,calendar,categories,close,cloud,cycle-edit,day,design,finance-month,find,goals,habit-days,holidays,list,live,merge,notices,pages,recurrence,save,shared,sign,supabase-config,task,today,trash}*-check.mjs\" \"tests/support/*.{mjs,cjs}\" \"tests/e2e/*.cjs\"",
+    "format:check": "prettier --check \"src/js/**/*.js\" \"src/css/**/*.scss\" \"tests/{account,agenda,backup-file,calendar,categories,close,cloud,cycle-edit,day,design,finance-month,find,goals,habit-days,holidays,list,live,merge,notices,pages,recurrence,save,shared,sign,supabase-config,task,today,trash}*-check.mjs\" \"tests/support/*.{mjs,cjs}\" \"tests/e2e/*.cjs\" package.json .prettierrc.json .github/workflows/tests.yml .github/dependabot.yml",
+    "brand:generate": "node scripts/generate-brand-icons.mjs && node scripts/generate-screenshots.mjs",
     "test": "node --test \"tests/run.js\" \"tests/*-check.mjs\"",
     "test:seo": "node tests/seo-audit.mjs",
-    "test:tela": "node tests/e2e/essencial.cjs",
-    "test:e2e": "node tests/e2e/run-all.cjs",
-    "test:e2e:ci": "node tests/e2e/ci-smoke.cjs",
+    "test:tela": "node tests/e2e/hoje.cjs && node tests/e2e/planejar.cjs && node tests/e2e/financas.cjs && node tests/e2e/cuidados.cjs && node tests/e2e/ajustes.cjs && node tests/e2e/entrar.cjs && node tests/e2e/dividir.cjs && node tests/e2e/design-system.cjs",
+    "test:site": "node tests/e2e/site.cjs",
     "test:supabase:concurrency": "node tests/supabase-concurrency.mjs",
-    "test:e2e:google-calendar": "node tests/e2e/google-calendar.cjs"
+    "types": "tsc -p jsconfig.json"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",
@@ -37,7 +34,13 @@
     "@capacitor/share": "^8.0.4",
     "@capacitor/status-bar": "^8.0.4",
     "@capawesome/capacitor-badge": "^8.0.4",
-    "@supabase/supabase-js": "2.57.4"
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
+    "@fontsource-variable/funnel-display": "5.3.1",
+    "@fontsource-variable/funnel-sans": "5.3.1",
+    "@popperjs/core": "2.11.8",
+    "@supabase/supabase-js": "2.57.4",
+    "bootstrap": "5.3.9",
+    "bootstrap-icons": "1.13.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.0",
@@ -45,6 +48,8 @@
     "globals": "^17.14.0",
     "playwright": "^1.64.1",
     "prettier": "^3.10.0",
+    "sass": "1.109.0",
+    "typescript": "7.1.2",
     "vite": "^6.4.1"
   },
   "overrides": {

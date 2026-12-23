@@ -1,0 +1,86 @@
+// Finanças com cliques de verdade: lançar, transferir, pagar, conta fixa e o filtro do mês.
+const assert = require('node:assert/strict');
+const runCases = require('./run-cases.cjs');
+
+const open = (page, tab) => page.locator('.segmented a', { hasText: tab }).click();
+const sheet = (page) => page.locator('.sheet.show');
+const save = async (page) => {
+  await sheet(page).locator('[data-action=save]').click();
+  await page.waitForFunction(() => !document.querySelector('.offcanvas.show, .offcanvas-backdrop'));
+};
+const launch = async (page, name) => {
+  await page.locator('#dock').getByRole('button', { name }).click();
+  await sheet(page).waitFor();
+};
+const left = (page) => page.locator('.amount .visually-hidden').first().innerText();
+
+const cases = {
+  async 'gasto novo muda o mês, e desfazer volta'(page) {
+    const before = await left(page);
+    await launch(page, 'Gastei');
+    await save(page).catch(() => {});
+    await sheet(page).getByText('Falta o valor.').waitFor();
+    await sheet(page).locator('[name=amount]').fill('3290');
+    await sheet(page).locator('[name=title]').fill('farmácia');
+    await sheet(page).getByRole('combobox', { name: 'Pagou com' }).selectOption({ label: 'Conta do dia a dia' });
+    await save(page);
+    assert.notEqual(await left(page), before);
+    await page.locator('.list-row', { hasText: 'Farmácia' }).first().waitFor();
+    await page.locator('#toast-button').click();
+    await page.waitForFunction((text) => document.querySelector('.amount .visually-hidden').innerText === text, before);
+  },
+  async 'transferir muda os dois saldos'(page) {
+    await launch(page, 'Transferi');
+    await sheet(page).locator('[name=amount]').fill('10000');
+    await save(page);
+    await open(page, 'Contas');
+    await page.locator('.list-row', { hasText: 'Reserva' }).getByText('500,00').waitFor();
+  },
+  async 'pagar a fatura zera o que estava em aberto'(page) {
+    await open(page, 'Contas');
+    await page.locator('.card-link').click();
+    await page.getByRole('button', { name: 'Pagar fatura' }).click();
+    await sheet(page).waitFor();
+    await save(page);
+    await page.locator('.bank-card', { hasText: 'Fatura paga' }).waitFor();
+  },
+  async 'cartão novo aparece em Contas'(page) {
+    await open(page, 'Contas');
+    await page.locator('[data-action=new-account]').click();
+    await sheet(page).getByRole('button', { name: 'Cartão', exact: true }).click();
+    await sheet(page).locator('[name=name]').fill('Roxinho');
+    await sheet(page).locator('[name=closingDay]').fill('10');
+    await save(page);
+    await page.locator('.bank-card', { hasText: 'Roxinho' }).waitFor();
+  },
+  async 'conta fixa muda o valor'(page) {
+    await open(page, 'Planos');
+    await page.locator('.list-row', { hasText: 'Academia' }).click();
+    await sheet(page).locator('[name=cents]').fill('12000');
+    await save(page);
+    await page.locator('.list-row', { hasText: 'Academia' }).getByText('120,00').waitFor();
+  },
+  async 'outro mês e o botão de voltar'(page) {
+    await page.getByRole('button', { name: 'Anterior' }).click();
+    await page.getByText('Sobrou').waitFor();
+    await page.getByRole('button', { name: 'Voltar para este mês' }).click();
+    await page.getByText('Sobra este mês').waitFor();
+  },
+  async 'extrato: escolher o arquivo, conferir e trazer'(page) {
+    await open(page, 'Contas');
+    await page.getByText('Trazer extrato do banco').click();
+    const text = 'Data;Descrição;Valor\n22/12/2026;Livraria;-45,00\n21/12/2026;Pix recebido;30,00';
+    await page.locator('[name=file]').setInputFiles({ name: 'e.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+    await page.getByRole('button', { name: 'Trazer 2 lançamentos' }).click();
+    await page.locator('.list-row', { hasText: 'Livraria' }).waitFor();
+  },
+  async 'nada passa da largura'(page, { width }) {
+    for (const tab of ['', 'contas', 'planos', 'mei', 'lancamentos', 'fatura', 'trazer-extrato']) {
+      await page.goto(`${new URL(page.url()).origin}/financas?preview${tab && `&tela=${tab}`}`);
+      await page.locator('#page h1').waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, tab);
+    }
+  },
+};
+
+runCases({ url: '/financas?preview', ready: '.amount', now: '2026-12-22T09:41:00', cases });

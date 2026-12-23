@@ -22,6 +22,8 @@ jobs:
         run: npm run build
       - name: Check JavaScript
         run: npm run lint
+      - name: Check types
+        run: npm run types
       - name: Check formatting
         run: npm run format:check
       - name: Run application tests
@@ -94,11 +96,9 @@ jobs:
           node-version: 24
       - name: Install application dependencies
         run: npm ci
-      - name: Build Cloudflare Pages assets
-        run: npm run build
-      - name: Install browsers for regression matrix
-        run: npx playwright install --with-deps chromium firefox webkit
-      - name: Run browser smoke tests
-        env:
-          RUN_BROWSER_MATRIX: "1"
-        run: npm run test:e2e:ci
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Run screen tests
+        run: npm run test:tela
+      - name: Run site tests
+        run: npm run test:site

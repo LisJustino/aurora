@@ -2,7 +2,7 @@ import { collectFinanceExtras, withFinanceExtras } from '../features/finance/ext
 import { normalizeAccountType } from '../features/finance/accounts.js';
 import { isValidHabit } from '../features/habits/model.js';
 import { isTaskIconKey, taskIconKey } from '../features/planning/task-icons.js';
-import { collectTaskExtras, taskExtrasFor } from '../features/planning/task-extras.js';
+import { collectTaskExtras, collectTaskPlan, taskExtrasFor, taskPlanFor } from '../features/planning/task-extras.js';
 import { normalizeRemind } from '../features/planning/reminders.js';
 
 const TABLES = [
@@ -303,33 +303,32 @@ function buildRows(userId, state, idMap) {
   indexForTrash(settings, 'habits').forEach((record) => {
     if (!habits.some((item) => item.id === record.value.id)) habits.push(record.value);
   });
-  const taskSources = [
-    ...(state.tasks || []),
-    ...[...indexForTrash(settings, 'tasks').values()].map((record) => record.value),
-  ];
-  const taskLists = [...(settings.lists || [])];
-  for (const task of taskSources) {
-    if (task.list && !taskLists.some((list) => list.name === task.list)) {
-      taskLists.push({ name: task.list, color: '#c97994' });
-    }
-  }
+  const trashedTaskRecords = [...indexForTrash(settings, 'tasks').values()];
+  const allTasks = [...(state.tasks || []), ...trashedTaskRecords.map((record) => record.value)];
   const listIds = new Map();
-  taskLists.forEach((list, index) => {
-    const listId = idFor(idMap, 'task_lists', list.name);
-    listIds.set(list.name, listId);
-    pushRow(
-      rows,
-      'task_lists',
-      rowId(idMap, 'task_lists', userId, list.name, {
-        name: list.name,
-        color: list.color || '#c97994',
-        folder: list.folder || null,
-        sort_order: index,
+  const pushList = ({ id, name, color, folder }, deletedAt = null) => {
+    if (id) idMap.get('task_lists').set(name, id);
+    const listId = id || idFor(idMap, 'task_lists', name);
+    const isNew = ![...listIds.values()].includes(listId);
+    listIds.set(name, listId);
+    if (!isNew) return;
+    pushRow(rows, 'task_lists', {
+      ...rowId(idMap, 'task_lists', userId, name, {
+        name,
+        color: color || '#c97994',
+        folder: folder || null,
+        sort_order: listIds.size - 1,
         is_test_data: false,
-        deleted_at: null,
+        deleted_at: deletedAt,
       }),
-    );
-  });
+      id: listId,
+    });
+  };
+  (settings.lists || []).forEach((list) => pushList(list));
+  for (const { list } of state.tasks || []) if (list && !listIds.has(list)) pushList({ name: list });
+  // A lista que só existe na lixeira continua apagada. Os itens apagados ainda apontam para ela.
+  for (const { key, value } of trashedTaskRecords)
+    if (value.list && !listIds.has(value.list)) pushList({ name: value.list }, deletedAtFor(settings, 'tasks', key));
 
   const profile = settings.profile || {};
   pushRow(rows, 'profiles', {
@@ -380,10 +379,8 @@ function buildRows(userId, state, idMap) {
       ...prefs,
       habitWaterGoals,
       habitExtras,
-      taskExtras: collectTaskExtras([
-        ...(state.tasks || []),
-        ...[...indexForTrash(settings, 'tasks').values()].map((r) => r.value),
-      ]),
+      taskExtras: collectTaskExtras(allTasks),
+      taskPlan: collectTaskPlan(allTasks),
       financeExtras: collectFinanceExtras({
         tx: [...(state.finance?.tx || []), ...[...indexForTrash(settings, 'finance.tx').values()].map((r) => r.value)],
         recurring: [
@@ -805,6 +802,8 @@ function buildRows(userId, state, idMap) {
       rowId(idMap, 'cycle_days', userId, day, {
         log_date: day,
         flow: log.flow || null,
+        flow_color: log.color || null,
+        clots: log.clots || null,
         energy: log.energy || null,
         sleep: log.sleep || null,
         discharge: log.discharge || null,
@@ -886,6 +885,7 @@ function taskFromRow(row, tables, idMap, includeDeleted = false) {
     ...(row.repeat_rule && row.repeat_rule !== 'none' ? { repeat: row.repeat_rule } : {}),
     ...(normalizeRemind(row.remind_minutes) !== null ? { remind: normalizeRemind(row.remind_minutes) } : {}),
     ...taskExtrasFor(tables.user_settings?.[0]?.preferences?.taskExtras?.[taskId], row),
+    ...taskPlanFor(tables.user_settings?.[0]?.preferences?.taskPlan?.[taskId]),
     ...(row.notes ? { notes: row.notes } : {}),
     order: Number(row.sort_order) || 0,
     focusSeconds: row.focus_seconds,
@@ -1075,6 +1075,8 @@ function habitFromRow(row, tables, idMap, includeDeleted = false) {
 function cycleLogFromRow(row) {
   return {
     ...(row.flow ? { flow: row.flow } : {}),
+    ...(row.flow_color ? { color: row.flow_color } : {}),
+    ...(row.clots ? { clots: row.clots } : {}),
     ...(row.energy ? { energy: row.energy } : {}),
     ...(row.sleep ? { sleep: row.sleep } : {}),
     ...(row.discharge ? { discharge: row.discharge } : {}),
@@ -1120,6 +1122,7 @@ function buildState(tables, idMap) {
     lists: active('task_lists')
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((row) => ({
+        id: row.id,
         name: row.name,
         color: row.color,
         ...(row.folder ? { folder: row.folder } : {}),
@@ -1143,6 +1146,7 @@ function buildState(tables, idMap) {
   delete settings.prefs.introSeen;
   delete settings.prefs.financeExtras;
   delete settings.prefs.taskExtras;
+  delete settings.prefs.taskPlan;
 
   const financeExtras = preferences.financeExtras;
   const financeAccounts = active('finance_accounts').map((row) =>
@@ -1235,6 +1239,7 @@ export class RelationalAccountStore {
     this.prefetchedAccountLoad = prefetchedAccountLoad;
     this.idMap = getIdMap();
     this.rowVersions = new Map(TABLES.map((table) => [table, new Map()]));
+    this.listRows = new Map();
   }
 
   async load({ includeCycle = true } = {}) {
@@ -1259,7 +1264,34 @@ export class RelationalAccountStore {
         if (row.updated_at) this.rowVersions.get(table).set(versionId(table, row), row.updated_at);
       }
     }
+    this.listRows = new Map(tables.task_lists.map((row) => [row.id, row]));
     return buildState(tables, this.idMap);
+  }
+
+  /**
+   * O banco aceita um nome por conta, e a lista apagada continua com o dela. Quem vai usar o nome entra depois de ele
+   * ficar livre.
+   */
+  inNameOrder(changed) {
+    const rows = new Map(changed.map((row) => [row.id, row]));
+    const heldBy = (id) => this.listRows.get(id)?.legacy_id;
+    for (const { id, legacy_id: name, deleted_at: deletedAt } of changed) {
+      const holder = !deletedAt && [...this.listRows.values()].find((row) => row.legacy_id === name);
+      if (!holder || holder.id === id) continue;
+      const current = rows.get(holder.id) || holder;
+      if (current.legacy_id === name) rows.set(holder.id, { ...current, legacy_id: null });
+    }
+    const waiting = [...rows.values()];
+    const ordered = [];
+    while (waiting.length) {
+      const isFree = ({ id, legacy_id: name }) =>
+        !name || !waiting.some((other) => other.id !== id && heldBy(other.id) === name);
+      const index = waiting.findIndex(isFree);
+      const [row] = waiting.splice(Math.max(0, index), 1);
+      // Duas listas trocando de nome entre si: uma fica sem o nome antigo até a próxima mudança.
+      ordered.push(index < 0 ? { ...row, legacy_id: null } : row);
+    }
+    return ordered;
   }
 
   async save(state, previousState = null, { signal } = {}) {
@@ -1275,7 +1307,8 @@ export class RelationalAccountStore {
       const nextRows = rows.get(table) || [];
       const previousTableRows = previousRows?.get(table) || [];
       const replaceMissing = previousRows === null;
-      const changedRows = previousRows ? diffTableRows(previousTableRows, nextRows) : nextRows;
+      const changed = previousRows ? diffTableRows(previousTableRows, nextRows) : nextRows;
+      const changedRows = table === 'task_lists' ? this.inNameOrder(changed) : changed;
       const versions = this.rowVersions.get(table);
       return {
         table,
@@ -1312,9 +1345,10 @@ export class RelationalAccountStore {
     }
     if (error) {
       const conflictMessage = typeof error.message === 'string' ? error.message : '';
+      // 23505: outro aparelho já criou o mesmo registro (o hábito daquele dia, por exemplo).
       const isVersionConflict =
         /version_conflict|recarregue os dados da conta|atualizada em outro dispositivo/i.test(conflictMessage) ||
-        String(error.code || '').toLowerCase() === 'version_conflict';
+        ['version_conflict', '23505'].includes(String(error.code || '').toLowerCase());
       if (isVersionConflict) {
         const friendlyMessage =
           conflictMessage ||
@@ -1354,6 +1388,8 @@ export class RelationalAccountStore {
         }
       }
     }
+    const savedLists = changes.find(({ table }) => table === 'task_lists')?.rows || [];
+    savedLists.forEach((row) => this.listRows.set(row.id, row));
     for (const result of data) {
       if (!result || !Array.isArray(result.rows) || !this.rowVersions.has(result.table)) continue;
       const versions = this.rowVersions.get(result.table);
@@ -1377,62 +1413,6 @@ export class RelationalAccountStore {
     }
     this.rawTables = null;
     this.rowVersions = new Map(TABLES.map((table) => [table, new Map()]));
-  }
-
-  // Listas compartilhadas por convite. Tudo passa por funções do banco que conferem a participação;
-  // as listas de outras pessoas nunca entram no estado salvo desta conta.
-  sharedListCloudId(name) {
-    return this.idMap.get('task_lists')?.get(String(name)) || null;
-  }
-
-  async sharedListCall(fn, args = {}) {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      throw new Error('Sem conexão. Listas compartilhadas precisam de internet.');
-    }
-    const { data, error } = await this.client.rpc(fn, args);
-    if (error) {
-      const missing = error.code === 'PGRST202' || /Could not find the function/i.test(error.message || '');
-      if (missing) {
-        const unavailable = new Error('O compartilhamento de listas ainda não está ativo nesta conta.');
-        unavailable.code = 'shared-lists-unavailable';
-        throw unavailable;
-      }
-      throw new Error(error.message || 'Não foi possível falar com a nuvem agora.');
-    }
-    return data;
-  }
-
-  loadSharedLists() {
-    return this.sharedListCall('load_shared_lists');
-  }
-
-  createListInvite(listName, role = 'edit') {
-    const listId = this.sharedListCloudId(listName);
-    if (!listId) return Promise.reject(new Error('Espere a lista ser salva na nuvem e tente de novo.'));
-    return this.sharedListCall('create_list_invite', { p_list_id: listId, p_role: role });
-  }
-
-  acceptListInvite(code) {
-    return this.sharedListCall('accept_list_invite', { p_code: code });
-  }
-
-  addSharedListItem(listId, title) {
-    return this.sharedListCall('shared_list_add_item', { p_list_id: listId, p_title: title });
-  }
-
-  setSharedListItem(taskId, done) {
-    return this.sharedListCall('shared_list_set_item', { p_task_id: taskId, p_done: Boolean(done) });
-  }
-
-  removeSharedListItem(taskId) {
-    return this.sharedListCall('shared_list_remove_item', { p_task_id: taskId });
-  }
-
-  leaveSharedList(listId) {
-    return this.sharedListCall('leave_shared_list', { p_list_id: listId });
-  }
-
-  removeListMember(listId, memberId) {
-    return this.sharedListCall('remove_list_member', { p_list_id: listId, p_member_id: memberId });
+    this.listRows = new Map();
   }
 }

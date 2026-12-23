@@ -2,7 +2,7 @@
 // que existem, nomes importados que o outro arquivo realmente exporta e nenhum ciclo novo.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -149,8 +149,6 @@ for (const file of files) {
 }
 
 // Ciclo entre imports estáticos pode deixar um export indefinido na hora da carga.
-// Os ciclos que já existiam ficam em known-cycles.json; um import novo que feche ciclo falha.
-// Para regravar a lista: node tests/modules-check.mjs --update-cycles
 const posix = (file) => show(file).replaceAll("\\", "/");
 const graph = new Map(
   files.map((file) => [
@@ -180,12 +178,7 @@ const cycleImports = [
     ),
   ),
 ].sort();
-const knownFile = resolve(root, "tests/known-cycles.json");
-if (process.argv.includes("--update-cycles"))
-  writeFileSync(knownFile, `${JSON.stringify(cycleImports, null, 2)}\n`);
-const known = new Set(JSON.parse(readFileSync(knownFile, "utf8")));
-for (const edge of cycleImports)
-  if (!known.has(edge)) problems.push(`import novo fecha um ciclo: ${edge}`);
+for (const edge of cycleImports) problems.push(`import fecha um ciclo: ${edge}`);
 
 assert.ok(files.length > 0, "Nenhum módulo encontrado em src/js.");
 assert.deepEqual(problems, [], `Módulos com problema:\n${problems.join("\n")}`);

@@ -1,0 +1,114 @@
+// Ajustes: a conta, o tema e o caminho para o resto.
+import { areasOf } from '../../features/account/areas.js';
+import { choiceCount, setLook, THEMES } from '../../features/account/look.js';
+import { photoOf } from '../../features/account/photo.js';
+import { joinWords, plural } from '../../features/day/labels.js';
+import { hasNews } from '../../features/latest-news.js';
+import { normalizeReminders } from '../../features/reminders/plan.js';
+import { trashItems } from '../../features/trash/restore.js';
+import { avatar } from '../../ui/avatar.js';
+import { segmented } from '../../ui/controls.js';
+import { block, list, listRow } from '../../ui/lists.js';
+import { h } from '../../utils/dom.js';
+import { hrefOf } from '../navigation.js';
+import { areaIntro } from '../area-help.js';
+import { settingRow } from './settings-page.js';
+
+const OPENING = { on: 'Ligados', off: 'Desligados' };
+
+function partsNote(settings) {
+  const names = areasOf(settings).flatMap(({ isOn, title }) => (isOn ? [title] : []));
+  return names.length ? joinWords(names) : 'Só o seu dia e o Planejar';
+}
+
+/** @param {import('../app.js').App} app */
+export function settingsScreen(app) {
+  function reminderNote(prefs) {
+    const isOn = normalizeReminders(prefs.reminders).on && (!app.reminders || app.reminders.state() === 'on');
+    return OPENING[isOn ? 'on' : 'off'];
+  }
+
+  return {
+    draw() {
+      const { account } = app;
+      const { settings } = account;
+      const { profile, look = {}, prefs } = settings;
+      const name = profile.preferredName || profile.name || 'Você';
+      const choices = choiceCount(settings);
+      const kept = trashItems(account, { now: new Date(), hasCycle: app.hasCycle }).length;
+      return h`<div class="settings"><h1 tabindex="-1">Ajustes</h1>${areaIntro('ajustes')}
+        ${list([
+          listRow({
+            title: name,
+            note: 'Nome, foto e conta',
+            lead: avatar({ name, photo: photoOf(settings) }),
+            href: hrefOf('perfil'),
+          }),
+        ])}
+        ${block(
+          'Aparência',
+          h`${segmented(
+            'Tema',
+            THEMES.map(({ value, title }) => ({
+              title,
+              selected: value === (look.mode || 'light'),
+              data: { action: 'theme', value },
+            })),
+          )}${list([
+            settingRow({
+              id: 'acessibilidade',
+              icon: 'universal-access',
+              title: 'Texto, contraste e movimento',
+              note: choices > 0 && plural(choices, 'ajuste ligado', 'ajustes ligados'),
+            }),
+          ])}`,
+        )}
+        ${block(
+          'Organização',
+          list([
+            settingRow({ id: 'partes', icon: 'eye', title: 'O que aparece', note: partsNote(settings) }),
+            settingRow({ id: 'preferencias', icon: 'house-door', title: 'Preferências', note: 'Semana e valores' }),
+            settings.areas.finances &&
+              settingRow({ id: 'categorias', icon: 'tag', title: 'Categorias', note: 'Nomes, cores e limites' }),
+          ]),
+        )}
+        ${block(
+          'Avisos e agenda',
+          list([
+            settingRow({ id: 'lembretes', icon: 'bell', title: 'Lembretes', note: reminderNote(prefs) }),
+            settingRow({ id: 'agenda', icon: 'calendar3', title: 'Agenda Google' }),
+          ]),
+        )}
+        ${block(
+          'Seus dados',
+          list([
+            settingRow({ id: 'dados', icon: 'cloud-arrow-down', title: 'Baixar ou restaurar' }),
+            settingRow({
+              id: 'lixeira',
+              icon: 'trash3',
+              title: 'Lixeira',
+              note: kept ? plural(kept, 'item', 'itens') : 'Vazia',
+            }),
+          ]),
+        )}
+        ${block(
+          'Ajuda',
+          list([
+            settingRow({
+              id: 'novidades',
+              icon: 'megaphone',
+              title: 'Novidades',
+              note: hasNews(settings) && 'Tem coisa nova',
+            }),
+            settingRow({ id: 'ajuda', icon: 'chat-dots', title: 'Ajuda e sugestões', note: 'Contato, termos e apoio' }),
+          ]),
+        )}</div>`;
+    },
+    actions: {
+      theme({ value }) {
+        app.change((draft) => setLook(draft, { mode: value }));
+        app.draw();
+      },
+    },
+  };
+}

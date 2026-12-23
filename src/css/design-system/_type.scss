@@ -1,0 +1,40 @@
+// Título e número usam a letra de destaque. O resto usa a de texto.
+@mixin display($size, $line: 1.1, $tracking: -0.035em, $weight: 650) {
+  font: #{$weight} #{$size}/#{$line} var(--font-display);
+  letter-spacing: $tracking;
+}
+
+@mixin item-title {
+  font-size: 1.0938rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+@mixin label {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+@mixin plain-button {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+// Texto a partir de 130%: a coluna da hora sobe e o que era lado a lado quebra a linha.
+@mixin large-text {
+  :root[data-text="large"] & {
+    @content;
+  }
+}
+
+@mixin hover {
+  @media (hover: hover) {
+    &:hover {
+      @content;
+    }
+  }
+}
