@@ -6,7 +6,10 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 // Nada sai da máquina: só o servidor do próprio teste responde.
-const OFFLINE_ARGS = ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'];
+const OFFLINE_ARGS = [
+  '--no-proxy-server',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+];
 const SIZES = {
   celular: { width: 390, height: 844 },
   estreito: { width: 320, height: 640 },

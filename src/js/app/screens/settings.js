@@ -6,12 +6,15 @@ import { joinWords, plural } from '../../features/day/labels.js';
 import { hasNews } from '../../features/latest-news.js';
 import { normalizeReminders } from '../../features/reminders/plan.js';
 import { trashItems } from '../../features/trash/restore.js';
+import { canInstall } from '../../services/pwa-install.js';
 import { avatar } from '../../ui/avatar.js';
-import { segmented } from '../../ui/controls.js';
+import { segmented, switchRow } from '../../ui/controls.js';
 import { block, list, listRow } from '../../ui/lists.js';
+import { duo } from '../../ui/icons.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
 import { areaIntro } from '../area-help.js';
+import { openInstallSheet } from '../sheets/install.js';
 import { settingRow } from './settings-page.js';
 
 const OPENING = { on: 'Ligados', off: 'Desligados' };
@@ -26,6 +29,45 @@ export function settingsScreen(app) {
   function reminderNote(prefs) {
     const isOn = normalizeReminders(prefs.reminders).on && (!app.reminders || app.reminders.state() === 'on');
     return OPENING[isOn ? 'on' : 'off'];
+  }
+
+  async function setLock(isOn) {
+    try {
+      await (isOn ? app.lock.turnOn() : app.lock.turnOff());
+      app.say(isOn ? 'O app vai pedir para desbloquear' : 'Bloqueio desligado');
+    } catch (error) {
+      console.warn('aurora: o bloqueio não mudou.', error);
+      app.say('Não deu para confirmar neste aparelho.');
+    }
+    app.draw();
+  }
+
+  function deviceBlock() {
+    const install = canInstall();
+    if (!install && !app.lock) return false;
+    return block(
+      'Neste aparelho',
+      h`${
+        install &&
+        list([
+          listRow({
+            lead: duo('phone'),
+            title: 'Colocar na tela de início',
+            note: 'Abre como um aplicativo',
+            data: { action: 'install' },
+          }),
+        ])
+      }${
+        app.lock &&
+        switchRow({
+          title: 'Bloquear o app',
+          note: 'Pede Face ID, digital ou a senha da tela',
+          icon: 'lock',
+          checked: app.lock.isOn(),
+          data: { action: 'lock' },
+        })
+      }`,
+    );
   }
 
   return {
@@ -79,6 +121,7 @@ export function settingsScreen(app) {
             settingRow({ id: 'agenda', icon: 'calendar3', title: 'Agenda Google' }),
           ]),
         )}
+        ${deviceBlock()}
         ${block(
           'Seus dados',
           list([
@@ -109,6 +152,8 @@ export function settingsScreen(app) {
         app.change((draft) => setLook(draft, { mode: value }));
         app.draw();
       },
+      install: () => openInstallSheet(app),
+      lock: (_data, input) => void setLock(/** @type {HTMLInputElement} */ (input).checked),
     },
   };
 }

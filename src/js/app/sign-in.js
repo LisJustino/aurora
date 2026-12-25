@@ -22,6 +22,7 @@ import { icon } from '../ui/icons.js';
 import { $ } from '../utils/dom.js';
 import { isHere, onHistory } from './navigation.js';
 import { codeScreen, enterScreen, newPasswordScreen, signUpScreen } from './screens/sign-in.js';
+import { openLegalLinks } from './sheets/legal.js';
 import { openReadingSheet } from './sheets/reading.js';
 import { hideToast, showToast } from './toast.js';
 
@@ -71,6 +72,7 @@ export function openSignIn(root, { getClient, onSignedIn, user = null, message =
   const controller = new AbortController();
   const { signal } = controller;
   const answers = { email: user?.email || '', remember: true };
+  openLegalLinks(root, signal);
 
   const form = () => $('form', root);
   const isBusy = () => form().hasAttribute('aria-busy');

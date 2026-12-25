@@ -177,6 +177,12 @@ const cases = {
     await page.locator('#password').fill(password);
     await press(page, 'Entrar');
     await waitTitle(page, 'Os termos mudaram.');
+    await page.getByRole('link', { name: 'Política de Privacidade' }).click();
+    const sheet = page.locator('.sheet.show');
+    await sheet.getByText('Quem cuida dos seus dados').first().waitFor();
+    assert.equal(page.context().pages().length, 1);
+    await sheet.getByRole('button', { name: 'Fechar' }).click();
+    await sheet.waitFor({ state: 'detached' });
     await page.locator('[name=terms]').check();
     await press(page, 'Continuar');
     await waitTitle(page, 'Faltam 6 coisas');

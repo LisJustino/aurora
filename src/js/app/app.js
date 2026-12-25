@@ -120,6 +120,7 @@ const SCREENS = {
  * @property {ReturnType<typeof import('../data/pending-changes.js').createPendingChanges> | null} [pending]
  * @property {import('./reminders.js').Reminders | null} [reminders] avisos deste aparelho
  * @property {import('./list-sharing.js').Service | null} [sharedLists] listas divididas por convite
+ * @property {ReturnType<typeof import('./lock.js').createLock> | null} [lock] trava do aparelho
  * @property {CycleAccess | null} [cycle] a autorização para guardar dados de saúde. Sem ela, é exemplo
  * @property {import('../services/account.js').AccountService} service o que a pessoa faz com a própria conta
  * @property {string} [detail] linha embaixo do nome, no menu da conta
@@ -141,6 +142,7 @@ const SCREENS = {
  * @property {import('../services/account.js').AccountService} service
  * @property {(options?: { everywhere?: boolean }) => Promise<boolean>} leave sai da conta, avisando se algo não foi salvo
  * @property {import('./reminders.js').Reminders | null} reminders
+ * @property {ReturnType<typeof import('./lock.js').createLock> | null} lock
  * @property {import('./list-sharing.js').ListSharing} sharing
  * @property {() => { today: string, now: Date }} context
  * @property {(key: string) => import('../features/day/describe.js').DayItem | undefined} itemOf
@@ -226,6 +228,7 @@ export function openApp(root, source) {
     service: source.service,
     leave: leaveAccount,
     reminders: source.reminders || null,
+    lock: source.lock || null,
     sharing,
     context,
     itemOf: (key) =>

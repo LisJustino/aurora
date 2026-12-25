@@ -1,7 +1,16 @@
 // Ajustes com cliques de verdade: aparência, dados, perfil, apagar conta, criar conta e primeiro acesso.
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
-const { DATABASE_URL, DATABASE_KEY, prepare, enter, waitTitle, press, path } = require('../support/fake-account.cjs');
+const {
+  DATABASE_URL,
+  DATABASE_KEY,
+  prepare,
+  enter,
+  waitTitle,
+  press,
+  path,
+  comeBack,
+} = require('../support/fake-account.cjs');
 const runCases = require('./run-cases.cjs');
 
 process.env.VITE_SUPABASE_LOCAL_URL = DATABASE_URL;
@@ -33,7 +42,35 @@ const download = async (page, click) => {
 };
 const menuNames = (page) => page.locator('#menu-links .side-link').allInnerTexts();
 
+/** Um aparelho com Face ID que sempre reconhece, ou não, conforme `setUserVerified`. */
+async function addFaceId(page) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('WebAuthn.enable');
+  const { authenticatorId } = await session.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasUserVerification: true, isUserVerified: true },
+  });
+  return (isUserVerified) => session.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified });
+}
+
 const cases = {
+  async 'o bloqueio cobre o app ao abrir e só sai quando o aparelho reconhece'(page, { base }) {
+    const setRecognized = await addFaceId(page);
+    const local = base.replace('127.0.0.1', 'localhost');
+    await open(page, local, '/ajustes', 'Ajustes');
+    await toggle(page, 'Bloquear o app');
+    await toast(page, 'O app vai pedir para desbloquear');
+    await page.reload();
+    const locked = page.locator('dialog.lock[open]');
+    await locked.waitFor();
+    await setRecognized(false);
+    await press(page, 'Desbloquear');
+    await locked.getByText('Não deu para confirmar').waitFor();
+    await setRecognized(true);
+    await press(page, 'Desbloquear');
+    await locked.waitFor({ state: 'detached' });
+    await comeBack(page, 2);
+    await locked.waitFor();
+  },
   async 'desligar uma parte tira do menu, e o que foi registrado continua'(page, { base, user }) {
     await open(page, base, '/ajustes', 'Ajustes');
     await row(page, 'O que aparece').click();

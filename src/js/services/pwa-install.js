@@ -1,129 +1,28 @@
 import { isNativeApp } from '../utils/platform.js';
 
-function isAppInstalled() {
-  return (
-    navigator.standalone === true ||
-    (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)
-  );
-}
+let prompt = null;
 
-function isIosSafari() {
-  const userAgent = navigator.userAgent || '';
-  const isAppleMobile =
-    /iPhone|iPad|iPod/.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  return isAppleMobile && /Safari/.test(userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(userAgent);
-}
-
-function createNotice(messageText, actionText, onAction, onDismiss) {
-  const notice = document.createElement('section');
-  notice.id = 'pwa-install-notice';
-  notice.className = 'pwa-update-notice';
-  notice.setAttribute('role', 'status');
-  notice.setAttribute('aria-label', 'Instalar Aurora');
-
-  const message = document.createElement('p');
-  message.textContent = messageText;
-
-  const actions = document.createElement('div');
-  actions.className = 'pwa-update-actions';
-  const dismiss = document.createElement('button');
-  dismiss.type = 'button';
-  dismiss.className = 'btn back';
-  dismiss.textContent = 'Agora não';
-  dismiss.addEventListener(
-    'click',
-    () => {
-      notice.remove();
-      onDismiss();
-    },
-    { once: true },
-  );
-
-  actions.append(dismiss);
-  if (actionText && onAction) {
-    const action = document.createElement('button');
-    action.type = 'button';
-    action.className = 'btn primary';
-    action.textContent = actionText;
-    action.addEventListener('click', onAction);
-    actions.append(action);
-  }
-  notice.append(message, actions);
-  document.body.append(notice);
-  return notice;
-}
-
-let installPromptStarted = false;
-let deferredPrompt = null;
-let installNotice = null;
-
-function showInstallNotice(messageText, canInstall) {
-  if (installNotice?.isConnected || document.getElementById('pwa-update-notice')) return;
-  const onAction = canInstall
-    ? async () => {
-        if (!deferredPrompt) return;
-        const prompt = deferredPrompt;
-        deferredPrompt = null;
-        const button = notice.querySelector('button.btn.primary');
-        if (button) {
-          button.disabled = true;
-          button.setAttribute('aria-busy', 'true');
-        }
-        try {
-          await prompt.prompt();
-          await prompt.userChoice;
-        } catch (error) {
-          console.warn('O Aurora não conseguiu iniciar a instalação.', error);
-        } finally {
-          notice.remove();
-          if (installNotice === notice) installNotice = null;
-        }
-      }
-    : null;
-  const notice = createNotice(messageText, canInstall ? 'Instalar' : null, onAction, () => {
-    if (installNotice === notice) installNotice = null;
-  });
-  installNotice = notice;
-}
-
-export function startPwaInstallPrompt() {
-  if (installPromptStarted) return;
-  installPromptStarted = true;
-  if (isNativeApp() || isAppInstalled()) return;
-
-  const onBeforeInstallPrompt = (event) => {
+/** O Android avisa uma vez só, cedo, que o app pode ser instalado. */
+export function listenForInstall() {
+  window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
-    deferredPrompt = event;
-    const requestedNotice = installNotice?.isConnected && !installNotice.querySelector('button.btn.primary');
-    if (requestedNotice) {
-      installNotice.remove();
-      installNotice = null;
-    }
-    if (requestedNotice) {
-      showInstallNotice('Instale o Aurora para abrir como um aplicativo.', true);
-    }
-  };
-  const onAppInstalled = () => {
-    deferredPrompt = null;
-    installNotice?.remove();
-    installNotice = null;
-  };
-
-  window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-  window.addEventListener('appinstalled', onAppInstalled);
+    prompt = event;
+  });
+  window.addEventListener('appinstalled', () => (prompt = null));
 }
 
-export function showPwaInstallPrompt() {
-  if (isNativeApp() || isAppInstalled()) return;
-  startPwaInstallPrompt();
-  if (isIosSafari()) {
-    showInstallNotice('No Safari, toque em Compartilhar > Adicionar à Tela de Início para instalar o Aurora.', false);
-    return;
-  }
-  showInstallNotice(
-    deferredPrompt
-      ? 'Instale o Aurora para abrir como um aplicativo.'
-      : 'Abra o menu do navegador e escolha Adicionar à Tela de Início para instalar o Aurora.',
-    Boolean(deferredPrompt),
-  );
+const isInstalled = () => navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+export const canInstall = () => !isNativeApp() && !isInstalled();
+
+export const hasInstallPrompt = () => Boolean(prompt);
+
+export const isApplePhone = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** A janela do navegador só abre uma vez para cada aviso. */
+export async function install() {
+  const event = prompt;
+  prompt = null;
+  await event?.prompt();
 }

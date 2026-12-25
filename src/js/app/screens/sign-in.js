@@ -19,7 +19,8 @@ const page = (content) =>
 const submit = (text) => h`<button class="btn btn-primary btn-lg btn-block">${text}</button>`;
 const linkButton = (text, action) =>
   h`<button class="link-button" type="button" data-action="${action}">${text}</button>`;
-const doc = (text, href) => h`<a class="link-button" href="${href}" target="_blank" rel="noopener">${text}</a>`;
+const doc = (text, href) =>
+  h`<a class="link-button" href="${href}" target="_blank" rel="noopener" data-legal>${text}</a>`;
 
 const PROVIDERS = {
   google: { name: 'Google', mark: googleMark },

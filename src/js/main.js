@@ -9,6 +9,7 @@ import { sampleAccount } from './app/sample-account.js';
 import { sampleService } from './app/sample-service.js';
 import { sampleSharedLists } from './app/sample-shared-lists.js';
 import { startSession } from './app/session.js';
+import { listenForInstall } from './services/pwa-install.js';
 import { prepareToast } from './app/toast.js';
 import { iconSheet } from './ui/icons.js';
 import { today } from './utils/dates.js';
@@ -18,6 +19,7 @@ const root = document.getElementById('app');
 
 document.body.insertAdjacentHTML('afterbegin', iconSheet().s);
 prepareToast();
+listenForInstall();
 if (isNativeApp())
   import('./services/native-auth.js').then(({ initializeNativeAuthBridge }) => initializeNativeAuthBridge());
 

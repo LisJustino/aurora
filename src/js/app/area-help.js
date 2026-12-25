@@ -123,6 +123,8 @@ const AREAS = {
       ['palette', 'Tema', 'Claro, escuro ou automático.'],
       ['eye', 'O que aparece', 'Esconda o que você não usa.'],
       ['bell', 'Lembretes', 'Escolha o que avisar.'],
+      ['lock', 'Proteger o app', 'Ligue o bloqueio do aparelho.'],
+      ['phone', 'Usar como aplicativo', 'Coloque na tela de início.'],
       ['universal-access', 'Leitura', 'Texto, contraste e movimento.'],
       ['tag', 'Categorias', 'Nomes, cores, ícones e limites.'],
       ['cloud-arrow-down', 'Seus dados', 'Baixe, restaure ou abra a lixeira.'],

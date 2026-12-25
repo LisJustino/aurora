@@ -2427,5 +2427,33 @@
         "description": "Calendário, Finanças e Hábitos com tudo no lugar."
       }
     ]
+  },
+  {
+    "id": "novidades-20261225",
+    "at": "2026-12-25T18:00:00-03:00",
+    "intro": "O aurora ficou mais protegido e mais fácil de instalar.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "lock",
+        "title": "Bloquear o app",
+        "description": "Em Ajustes, peça Face ID, digital ou a senha da tela para abrir."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "phone",
+        "title": "Colocar na tela de início",
+        "description": "Ajustes mostra o passo a passo do seu aparelho."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "lock",
+        "title": "Termos sem sair da entrada",
+        "description": "Os Termos e a Privacidade abrem por cima, e você continua de onde parou."
+      }
+    ]
   }
 ]

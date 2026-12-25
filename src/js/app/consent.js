@@ -3,6 +3,7 @@ import { createLegalConsentMetadata, recordCurrentConsent } from '../services/ac
 import { isConnectionError, isOffline, OFFLINE_MESSAGE } from '../services/account-errors.js';
 import { $ } from '../utils/dom.js';
 import { consentScreen } from './screens/sign-in.js';
+import { openLegalLinks } from './sheets/legal.js';
 import { openReadingSheet } from './sheets/reading.js';
 import { showProblem, whileBusy } from './sign-in.js';
 
@@ -31,7 +32,12 @@ export function openConsent(root, { client, pending, onAccepted, onLeave }) {
   $('h1', root).focus({ preventScroll: true });
 
   const form = $('form', root);
-  $('[data-action=leave]', form).addEventListener('click', onLeave);
+  const links = new AbortController();
+  openLegalLinks(root, links.signal);
+  $('[data-action=leave]', form).addEventListener('click', () => {
+    links.abort();
+    onLeave();
+  });
   $('[data-action=reading]', root).addEventListener('click', openReadingSheet);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -41,7 +47,9 @@ export function openConsent(root, { client, pending, onAccepted, onLeave }) {
     if (problem) return showProblem(form, problem);
     const name = pending.needsProfile ? answers.name.trim() : '';
     try {
-      onAccepted(await whileBusy(form, 'Guardando…', () => accept(client, name)), name);
+      const user = await whileBusy(form, 'Guardando…', () => accept(client, name));
+      links.abort();
+      onAccepted(user, name);
     } catch (error) {
       console.error('aurora: o aceite não foi gravado.', error);
       const message = isConnectionError(error) ? OFFLINE_MESSAGE : 'Não deu para guardar o seu aceite. Tente de novo.';

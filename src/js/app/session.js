@@ -24,11 +24,13 @@ import { sharedListsService } from '../services/shared-lists.js';
 import { readCallback, signOut } from '../services/sign-in.js';
 import { today } from '../utils/dates.js';
 import { $ } from '../utils/dom.js';
+import { isNativeApp } from '../utils/platform.js';
 import { agendaReader } from './agenda.js';
 import { openApp } from './app.js';
 import { openConsent } from './consent.js';
 import { readDeviceLook, useDeviceLook } from './device-look.js';
 import { keepInvite } from './invite.js';
+import { createLock } from './lock.js';
 import { hrefOf, screenFromLocation } from './navigation.js';
 import { createReminders } from './reminders.js';
 import { goneScreen, loadingScreen, problemScreen } from './screens/messages.js';
@@ -62,6 +64,10 @@ export function startSession(root) {
   /** @type {ReturnType<typeof createReminders> | null} */
   let reminders = null;
   let leaving = false;
+  /** @type {ReturnType<typeof createLock> | null} trava deste aparelho, uma por conta aberta */
+  let lock = null;
+  /** Quem acabou de digitar a senha não precisa desbloquear em seguida. */
+  let justSignedIn = false;
   /** @type {{ userId: string, base: any, mine: any } | null} mudanças que uma sessão vencida deixou por gravar */
   let unsaved = null;
 
@@ -82,6 +88,7 @@ export function startSession(root) {
     if (!app) return;
     const rest = app.close();
     app = null;
+    closeLock();
     unsaved = rest && { ...rest, userId };
     next = returnPath(`${window.location.pathname}${window.location.search}`);
     showSignIn({
@@ -134,8 +141,29 @@ export function startSession(root) {
       user,
       testing: usesTestDatabase(),
       message: hasSupabaseConfig() ? message : 'O acesso à conta está fora do ar. Tente mais tarde.',
-      onSignedIn: (account) => enter(account),
+      onSignedIn(account) {
+        justSignedIn = true;
+        enter(account);
+      },
     });
+  }
+
+  function closeLock() {
+    lock?.close();
+    lock = null;
+  }
+
+  /** A trava aparece junto com a conta, antes de a tela ser pintada. */
+  function lockAccount(user) {
+    if (lock || isNativeApp() || !window.PublicKeyCredential) return;
+    lock = createLock({
+      userId: user.id,
+      label: user.email,
+      hasPending: () => Boolean(createPendingChanges(user.id).read()),
+      onLeave: leave,
+    });
+    if (!justSignedIn) lock.show();
+    justSignedIn = false;
   }
 
   /** @param {{ everywhere?: boolean }} [options] */
@@ -162,6 +190,8 @@ export function startSession(root) {
     }
     app?.close();
     app = null;
+    lock?.forget();
+    closeLock();
     reminders = null;
     unsaved = null;
     createPendingChanges(userId).clear();
@@ -176,6 +206,8 @@ export function startSession(root) {
     leaving = true;
     app?.close();
     app = null;
+    lock?.forget();
+    closeLock();
     await reminders?.stop().catch(() => {});
     await signOut(client);
     reminders = null;
@@ -250,7 +282,9 @@ export function startSession(root) {
     const kept = unsaved?.userId === user.id ? unsaved : pendingChanges.read();
     reminders = createReminders({ client, user });
     reminders.start();
+    lockAccount(user);
     app = openApp(root, {
+      lock,
       account,
       save: cloud.save,
       refresh: cloud.refresh,
