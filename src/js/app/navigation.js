@@ -97,7 +97,7 @@ const SCREENS = [
   { id: 'apagar', path: '/ajustes/perfil?tela=apagar', title: 'Apagar conta', icon: 'trash3' },
   { id: 'partes', path: '/ajustes/areas', title: 'O que aparece', icon: 'eye' },
   { id: 'acessibilidade', path: '/ajustes/aparencia', title: 'Acessibilidade', icon: 'universal-access' },
-  { id: 'preferencias', path: '/ajustes/rotina', title: 'Preferências', icon: 'house-door' },
+  { id: 'preferencias', path: '/ajustes/rotina', title: 'Preferências', icon: 'sliders' },
   { id: 'agenda', path: '/ajustes/agendas', title: 'Agenda Google', icon: 'calendar3' },
   { id: 'lembretes', path: '/ajustes?tela=lembretes', title: 'Lembretes', icon: 'bell' },
   { id: 'categorias', path: '/ajustes?tela=categorias', title: 'Categorias', icon: 'tag', area: 'finances' },

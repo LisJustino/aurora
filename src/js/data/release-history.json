@@ -2455,5 +2455,54 @@
         "description": "Os Termos e a Privacidade abrem por cima, e você continua de onde parou."
       }
     ]
+  },
+  {
+    "id": "novidades-20261226",
+    "at": "2026-12-26T12:00:00-03:00",
+    "intro": "Comece o dia sabendo o que ele pede.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sunrise",
+        "title": "Resumo da manhã",
+        "description": "Em Ajustes, Lembretes: um aviso com as contas, tarefas e hábitos do dia."
+      }
+    ]
+  },
+  {
+    "id": "novidades-20261226-telas",
+    "at": "2026-12-26T14:00:00-03:00",
+    "intro": "Telas mais leves e contas mais claras.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "card",
+        "title": "Fatura que vence primeiro",
+        "description": "Contas mostra a próxima fatura a pagar, não a que ainda está aberta."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "wallet",
+        "title": "Saldo de hoje e previsto",
+        "description": "Em Finanças, os dois aparecem lado a lado."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "monitor",
+        "title": "Menos repetição",
+        "description": "Telas sem texto sobrando, ícones em uma cor e mais espaço no computador."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "wallet",
+        "title": "Palavras mais claras",
+        "description": "O mês que não acabou diz o que sai e o que entra, e o saldo mostra quanto está guardado."
+      }
+    ]
   }
 ]

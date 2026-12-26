@@ -67,7 +67,7 @@ export function calendarScreen(app) {
     if (day === today) {
       const { items } = app;
       if (!items.length) return quiet('Dia livre', 'Escreva aqui embaixo o que precisa fazer.');
-      return h`${dayPath({ items, today, doneOpen })}${
+      return h`${dayPath({ items, today, doneOpen, compact: true })}${
         items.every(({ done }) => done) && quiet('Dia resolvido', 'Nada mais precisa de você hoje.')
       }`;
     }

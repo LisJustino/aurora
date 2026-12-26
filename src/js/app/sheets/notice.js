@@ -19,7 +19,7 @@ export const NOTICE_PROBLEMS = {
   unsupported: 'Este navegador não mostra avisos',
   failed: 'Não deu para ligar o aviso. Tente de novo.',
 };
-const ONLY_THIS = { on: true, bills: false, tasks: false, habits: false, cycle: false };
+const ONLY_THIS = { on: true, summary: false, bills: false, tasks: false, habits: false, cycle: false };
 const FIRST_NOTICE = '10';
 
 /** @param {import('../app.js').App} app */

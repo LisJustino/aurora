@@ -1,5 +1,5 @@
 // A fatura de um cartão, mês a mês, e o limite.
-import { cardsOf, cardStatus, invoiceOf, laterInvoices, owedCents } from '../../features/finance/card.js';
+import { cardsOf, cardStatus, dueMonth, invoiceOf, laterInvoices, owedCents } from '../../features/finance/card.js';
 import { monthTitle } from '../../features/finance/month.js';
 import { backLink, periodNav } from '../../ui/controls.js';
 import { shareBar } from '../../ui/figures.js';
@@ -76,7 +76,7 @@ export function invoiceScreen(app) {
           actions: h`<button class="btn btn-primary" type="button" data-action="new-card">Novo cartão</button>`,
         })}`;
       const { ym } = cardStatus(finance, card, app.today);
-      const shown = month || ym;
+      const shown = month || dueMonth(finance, card, app.today);
       const invoice = invoiceOf(finance, card, shown);
       const later = laterInvoices(finance, card, app.today);
       const owed = owedCents(finance, card, app.today);
@@ -111,11 +111,10 @@ export function invoiceScreen(app) {
       },
       pay() {
         const card = cardOf(app.account);
-        const invoice = invoiceOf(
-          app.account.finance,
-          card,
-          month || cardStatus(app.account.finance, card, app.today).ym,
-        );
+        const { finance } = app.account;
+        const invoice = invoiceOf(finance, card, month || dueMonth(finance, card, app.today));
+        // Continua na fatura paga: sem isso a tela pularia para a próxima.
+        month = invoice.month;
         app.money.pay(card.id, invoice.remainingCents);
       },
       simulate: () =>

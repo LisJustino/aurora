@@ -6,8 +6,28 @@
     margin: 22px 0 14px;
   }
 
-  > .muted {
-    margin-top: 16px;
+  .balances {
+    small {
+      display: block;
+      font-size: 0.8125rem;
+    }
+
+    margin: 16px 0 0;
+    color: var(--muted);
+
+    div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    dt {
+      font-weight: 400;
+    }
+
+    dd {
+      margin: 0;
+    }
   }
 }
 

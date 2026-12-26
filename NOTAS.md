@@ -49,7 +49,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Bootstrap 5.3 pelo Sass, só as partes usadas (`src/css/app.scss`). Fontes Funnel Display (títulos) e Funnel Sans (texto).
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.
 - O caminho: quando, ponto, o quê. Vale para o dia, a transferência e as novidades. A primeira coisa que falta fica aberta, com os botões à vista.
-- Ícones do Bootstrap em dois tons. Nas Novidades, cada item mostra o do campo `icon` do histórico.
+- Ícones do Bootstrap em dois tons de marrom; só apagar e atenção em vermelho. Nas Novidades, cada item mostra o do campo `icon` do histórico.
 - Vermelho só para atraso, limite estourado e apagar, sempre com texto junto.
 - Movimento curto, desligado com "menos movimento".
 - Recusado: laranja, rosa, creme de fundo, tela só em preto e branco, contornos em tudo, menu inferior, escolher a cor do app.
@@ -91,7 +91,11 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Cor de categoria, em `preferences.categoryColors`, e cor de banco, em `features/finance/banks.js`, são as cores fora do marrom, junto com feriado e erro. Sem escolha, a categoria pega a da paleta e a conta, o banco escrito no nome.
 - Escolha de um entre vários em formulário é lista suspensa (`selectRow`, com `data-pick`). Abas e filtros continuam abas.
 - A ordem do menu e das abas é da pessoa (`preferences.menuOrder`), mudada em O que aparece.
-- Cada área tem uma frase e um botão (?) com tudo o que dá para fazer (`app/area-help.js`). Função nova entra lá.
+- Cada área tem um botão (?) ao lado do título com a frase dela e tudo o que dá para fazer (`app/area-help.js`). A frase solta na tela foi tirada: só empurrava o conteúdo.
+- No computador, as abas de Planejar, Finanças e Cuidados somem: o menu ao lado já as mostra.
+- No mês que não acabou, Finanças diz "Sai" e "Entra", porque os totais contam o que ainda vai acontecer.
+- No Calendário, o dia de hoje vem em lista simples: o passo em destaque é só da tela Hoje.
+- Cartão abre na fatura que vence primeiro (`dueMonth`, em `features/finance/card.js`). Função nova entra lá.
 - Ano: linha de janeiro a dezembro (`ui/year-path.js`), cada mês com uma cor da paleta. As ideias ficam atrás de "Ver ideias", numa folha por assunto, como em Hábitos. Mês que já passou só aparece com meta. Recusados: ideia solta em cada mês, grade de 12 meses e ano separado por área.
 - O Ano é separado por mês (`month` na meta, sem mês no fim). "em julho" no texto já põe em julho, e a folha muda o mês.
 - O item guarda o nome da lista, e o app anterior também acha a lista por ele. Mudar o nome troca os itens junto e mantém o id, que é o que os convidados têm.
@@ -131,6 +135,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - O que a pessoa faz com a conta passa por `app.service` (`services/account.js`). Na conta de exemplo, `app/sample-service.js` responde.
 - O backup tem o mesmo formato do app anterior (`features/backup/backup-file.js`). Cada registro é conferido antes de entrar (`records.js`), e a lixeira não vai no arquivo.
 - A lixeira vencida sai em `catchUp`, quando a conta abre.
+- O resumo da manhã (`summary`, em `reminders/plan.js`) só leva quantidades e vem desligado. Precisa de `20261226150000_reminder_summary.sql` no banco antes de ir ao ar: sem ela, a agenda de quem ligar não é gravada. Já está nos dois bancos.
 - Saíram da tela, sem apagar nada: cor de destaque, cor do ícone, símbolo e cor do perfil, modos e blocos da tela inicial, ordem do menu, tom das mensagens, "Confirmar antes de apagar", "Revisão semanal", semana no sábado, altura, "Como funciona" e perguntas comuns.
 
 ## Código

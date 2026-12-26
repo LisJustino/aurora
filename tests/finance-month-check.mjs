@@ -54,8 +54,8 @@ test('saldo previsto: o de hoje, menos o que falta pagar até o fim do mês', ()
   const account = openAccount();
   launch(account, { cents: 3000, date: '2026-12-30' });
   launch(account, { cents: 9000, date: '2027-01-02' });
-  const { forecastCents, toPayCents } = monthOverview(account, '2026-12', { today });
-  assert.deepEqual([forecastCents, toPayCents], [7000, 3000]);
+  const { balance, toPayCents } = monthOverview(account, '2026-12', { today });
+  assert.deepEqual([balance.atEnd, toPayCents], [7000, 3000]);
   assert.equal(monthOverview(account, '2027-01', { today }).toPayCents, 9000);
 });
 

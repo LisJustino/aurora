@@ -1,4 +1,4 @@
-import { areaIntro } from '../area-help.js';
+import { areaHelpButton } from '../area-help.js';
 import { dayShare, pastDayShare, plannedItems, upcomingBills } from '../../features/day/items.js';
 import { fullDay } from '../../features/day/labels.js';
 import { list, listRow } from '../../ui/lists.js';
@@ -47,8 +47,9 @@ export function todayScreen(app) {
     draw({ fresh = false } = {}) {
       const { account, events, today, items } = app;
       const [next, ...others] = items.filter((item) => !item.done);
+      const head = dayHead(items, { date: fullDay(today), help: areaHelpButton('hoje'), fresh });
       if (account.settings.prefs.oneAtATime && next && !showsAll)
-        return h`${dayHead(items, { date: fullDay(today), fresh })}${areaIntro('hoje')}<div class="narrow">${dayPath({ items: [next], today, doneOpen: false })}${
+        return h`${head}<div class="narrow">${dayPath({ items: [next], today, doneOpen: false })}${
           others.length > 0 &&
           h`<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="show-all">Ver o dia todo</button></div>`
         }</div>`;
@@ -57,7 +58,7 @@ export function todayScreen(app) {
       const after =
         planned.length > 0 &&
         h`<li class="path-item path-label" data-item="amanha"><h2>Amanhã</h2></li>${planned.map((item) => comingRow(item, tomorrow))}`;
-      return h`${dayHead(items, { date: fullDay(today), fresh })}${areaIntro('hoje')}
+      return h`${head}
         ${!items.length && h`<p class="muted today-empty">Escreva aqui embaixo o que precisa fazer.</p>`}
         <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}</div>
         <aside>${week(account, items, today)}${nextBills(account, today)}</aside></div>`;

@@ -122,7 +122,7 @@ const AREAS = {
     items: [
       ['palette', 'Tema', 'Claro, escuro ou automático.'],
       ['eye', 'O que aparece', 'Esconda o que você não usa.'],
-      ['bell', 'Lembretes', 'Escolha o que avisar.'],
+      ['bell', 'Lembretes', 'Resumo da manhã e o que mais avisar.'],
       ['lock', 'Proteger o app', 'Ligue o bloqueio do aparelho.'],
       ['phone', 'Usar como aplicativo', 'Coloque na tela de início.'],
       ['universal-access', 'Leitura', 'Texto, contraste e movimento.'],
@@ -132,13 +132,14 @@ const AREAS = {
   },
 };
 
-export const areaIntro = (id) =>
+export const areaHelpButton = (id) =>
   AREAS[id] &&
-  h`<div class="area-intro"><p>${AREAS[id].intro}</p>${iconButton({
+  iconButton({
     title: 'O que dá para fazer aqui',
     icon: 'question-circle',
+    quiet: true,
     data: { action: 'about', area: id },
-  })}</div>`;
+  });
 
 const helpRow = ([drawing, title, how]) => h`<li>${duo(drawing)}<div><b>${title}</b><p>${how}</p></div></li>`;
 

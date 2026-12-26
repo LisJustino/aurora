@@ -2,7 +2,7 @@
 // Cartões: a fatura de cada mês, o limite e o pagamento.
 import { addMonths, pk, shiftMonth } from '../../utils/dates.js';
 import { newId } from '../../utils/ids.js';
-import { accountBalance, cardInfo, cardInvoice, isCreditAccount, isPaid } from './calculations.js';
+import { accountBalance, cardInfo, cardInvoice, cardStatements, isCreditAccount, isPaid } from './calculations.js';
 import { futureLimitByMonth } from './insights.js';
 
 const HELPERS = { shiftMonth, parseDate: pk };
@@ -14,6 +14,11 @@ export const cardStatus = (finance, card, today) =>
   cardInfo(finance, card, today, { ...HELPERS, accountBalance: (account) => accountBalance(account, finance.tx) });
 
 export const invoiceOf = (finance, card, month) => cardInvoice(finance, card, month, HELPERS);
+
+/** O mês da fatura que vence primeiro. Sem nada a pagar, o da que está aberta. */
+export const dueMonth = (finance, card, today) =>
+  cardStatements(finance, card, today, HELPERS).payable.find(({ dueDate }) => dueDate)?.month ??
+  cardStatus(finance, card, today).ym;
 
 /** O que já está nas próximas faturas, sem a que está aberta. */
 export const laterInvoices = (finance, card, today) =>
