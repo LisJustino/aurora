@@ -57,11 +57,12 @@ export function yearScreen(app) {
         name,
         color: CATEGORY_COLORS[index % CATEGORY_COLORS.length][0],
         goals: found,
+        hint: !found && year === thisYear() && month === firstOpen && 'Nada marcado para este mês.',
         isOpen: month >= firstOpen,
       };
     }).filter(({ goals: found, isOpen }) => found || isOpen);
     const loose = goalsIn(0);
-    return yearPath(loose ? [...months, { name: 'Sem mês marcado', goals: loose }] : months);
+    return yearPath(loose ? [...months, { name: 'O ano todo', goals: loose }] : months);
   }
 
   function empty(year) {

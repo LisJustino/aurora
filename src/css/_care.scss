@@ -32,9 +32,16 @@
 }
 
 .journal-more {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
   margin: 10px 0 44px;
+
+  .btn.chip {
+    border-color: transparent;
+    background: transparent;
+  }
 }
 
 .mood-mark .sun {

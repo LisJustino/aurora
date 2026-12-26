@@ -57,7 +57,7 @@ function currentItem(item, today) {
     .filter(Boolean)
     .join(', ');
   return h`<li class="path-item path-now" data-item="${item.key}">
-    <time>${whenLabel(item, today)}</time>${checkOf(item)}
+    <time>${whenLabel(item, today, '')}</time>${checkOf(item)}
     <div class="path-now-body">
       <p class="${item.late ? 'bad' : 'muted'}">${flag(item)}${line || 'Agora'}</p>
       <h2 class="${item.title.length > LONG_TITLE && 'is-long'}">${openTitle(item, item.title)}</h2>
@@ -66,11 +66,11 @@ function currentItem(item, today) {
 }
 
 /** Uma coisa do dia numa linha, com o círculo de marcar. */
-export function itemRow(item, today) {
+export function itemRow(item, today, empty) {
   const note = [priorityLabel(item), noteOf(item)].filter(Boolean).join(', ');
   const classes = ['path-item', item.done && 'is-done', !item.done && item.priority && 'is-important'];
   return h`<li class="${classes.filter(Boolean).join(' ')}" data-item="${item.key}">
-    <time>${whenLabel(item, today)}</time>${checkOf(item)}${titleWithNote(item, note)}${itemIcon(item)}</li>`;
+    <time>${whenLabel(item, today, empty)}</time>${checkOf(item)}${titleWithNote(item, note)}${itemIcon(item)}</li>`;
 }
 
 /**
@@ -101,32 +101,33 @@ const doneGroup = (done, open, today) =>
       done.length,
       'resolvida',
       'resolvidas',
-    )}${icon('chevron-down')}</button></li>${open && done.map((item) => itemRow(item, today))}`;
+    )}${icon('chevron-down')}</button></li>${open && done.map((item) => itemRow(item, today, ''))}`;
 
 /**
  * Quanto falta, com o sol do dia ao lado.
  * @param {any[]} items
  * @param {{ date?: string, fresh?: boolean, tag?: 'h1' | 'h2' }} [options]
  */
-export function dayHead(items, { date = '', fresh = false, tag = 'h1' } = {}) {
+export function dayHead(items, { date = '', help = '', fresh = false, tag = 'h1' } = {}) {
   const { total, done, left } = daySummary(items);
   const title = (text) => h`${raw(`<${tag} tabindex="-1">`)}${text}${raw(`</${tag}>`)}`;
   if (total && !left)
     return h`<header class="solved">${sun(Math.max(total, 4), Math.max(total, 4))}${title('Dia resolvido')}
       <p>Nada mais precisa de você hoje.</p></header>`;
   const text = total ? h`${left === 1 ? 'Falta' : 'Faltam'}<br>${plural(left, 'coisa', 'coisas')}` : h`Dia<br>livre`;
-  return h`<header class="page-head"><div>${date && h`<p>${date}</p>`}${title(text)}</div>
+  return h`<header class="page-head"><div>${date && h`<div class="day-date"><p>${date}</p>${help}</div>`}${title(text)}</div>
     ${sun(total || 5, done, { fresh })}</header>`;
 }
 
 /**
  * @param {{ items: any[], today: string, doneOpen: boolean, after?: any }} view `after` são linhas depois do dia
  */
-export function dayPath({ items, today, doneOpen, after }) {
-  const [current, ...others] = items.filter((item) => !item.done);
+export function dayPath({ items, today, doneOpen, after, compact = false }) {
+  const pending = items.filter((item) => !item.done);
+  const [current, others] = compact ? [null, pending] : [pending[0], pending.slice(1)];
   return h`<ol class="path">${doneGroup(
     items.filter((item) => item.done),
     doneOpen,
     today,
-  )}${current && currentItem(current, today)}${others.map((item) => itemRow(item, today))}${after}</ol>`;
+  )}${current && currentItem(current, today)}${others.map((item) => itemRow(item, today, ''))}${after}</ol>`;
 }

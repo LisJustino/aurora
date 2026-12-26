@@ -27,7 +27,7 @@ export function openCategoryEditor(app, type, name) {
   const sheet = app.openSheet({
     draw: () => h`${sheetHead(type === 'out' ? 'Categoria de gasto' : 'Categoria de entrada', 'muted')}
       <h2 id="sheet-title" class="visually-hidden">${current}</h2>
-      <textarea class="title-field" name="name" rows="1" maxlength="${CATEGORY_LENGTH}" aria-label="Nome">${current}</textarea>
+      <textarea class="title-field" name="name" rows="1" maxlength="${CATEGORY_LENGTH}" aria-label="Nome">${current.split(' > ').at(-1)}</textarea>
       <h3 class="sheet-label">Ícone</h3>${iconPicker({ label: 'Ícone', icons: CATEGORY_ICONS, selected: categoryIcon(app.account, current) })}
       ${type === 'out' && h`<h3 class="sheet-label">Cor</h3>${colorPicker({ colors: CATEGORY_COLORS, selected: categoryColor(app.account, current) })}`}
       ${type === 'out' && labeledAmount('limit', 'Limite do mês', app.account.finance.budgets?.[current]?.cents || 0)}
@@ -57,14 +57,18 @@ export function openCategoryEditor(app, type, name) {
       color: ({ value }) => paint(value),
       name(input) {
         const wanted = input.value.replace(/\s+/g, ' ').trim();
-        if (!wanted || wanted === current) return void (input.value = current);
+        const [parent, child] = current.split(' > ');
+        const label = child || parent;
+        if (!wanted || wanted === label) return void (input.value = label);
         let isRenamed = false;
         app.change((draft) => {
           isRenamed = renameCategory(draft, type, current, wanted);
         });
-        if (isRenamed) current = categoryNames(app.account.settings, type).find((other) => other === wanted) || current;
+        const renamed = child ? `${parent} > ${wanted}` : wanted;
+        if (isRenamed)
+          current = categoryNames(app.account.settings, type).find((other) => other === renamed) || current;
         else {
-          input.value = current;
+          input.value = label;
           app.say('Essa já existe');
         }
         app.draw();

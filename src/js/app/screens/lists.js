@@ -4,6 +4,7 @@ import {
   LIST_LIMITS,
   LIST_STARTERS,
   listNameProblem,
+  listsOf,
   moveListItem,
   readItems,
   STARTER_ICONS,
@@ -99,7 +100,10 @@ const exampleRow = (name) =>
 
 /** As prontas que a pessoa ainda não tem. */
 function examples(account) {
-  const names = Object.keys(LIST_STARTERS).filter((name) => !listNameProblem(account, name));
+  const taken = listsOf(account).flatMap(({ name }) => name.toLocaleLowerCase('pt-BR').split(' '));
+  const names = Object.keys(LIST_STARTERS).filter(
+    (name) => !listNameProblem(account, name) && !taken.includes(name.toLocaleLowerCase('pt-BR')),
+  );
   return names.length > 0 && block('Exemplos', list(names.map(exampleRow)));
 }
 

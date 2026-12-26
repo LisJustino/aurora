@@ -31,12 +31,12 @@ export function diaryScreen(app) {
     draw() {
       const { diary, settings } = app.account;
       const past = diaryHistory(diary, app.today);
-      return h`${careHeader('diario', settings)}<div class="narrow"><h2 class="diary-title">Como foi o seu dia?</h2>
+      return h`${careHeader('diario', settings)}<div class="two-columns"><div><h2 class="diary-title">Como foi o seu dia?</h2>
         ${page.draw(asked ? diaryPromptFor(app.today, asked - 1) : QUIET)}
         <button class="btn btn-primary journal-save" type="button" data-action="save">Salvar no diário</button>
         <div class="journal-more"><button class="btn chip" type="button" data-action="ask">${asked ? 'Outra pergunta' : 'Me faça uma pergunta'}</button>${pickerChip(
           { type: 'date', name: 'other-day', title: 'Escrever em outro dia' },
-        )}</div>${
+        )}</div></div><div>${
           past.length > 0 &&
           block(
             'Antes',
@@ -45,7 +45,7 @@ export function diaryScreen(app) {
               h`<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="more">Mostrar mais</button></div>`
             }`,
           )
-        }</div>`;
+        }</div></div>`;
     },
     actions: {
       ...page.actions,

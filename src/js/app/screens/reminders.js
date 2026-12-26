@@ -5,6 +5,7 @@ import {
   HABITS_TIMES,
   hourLabel,
   normalizeReminders,
+  SUMMARY_TIMES,
   TASKS_BEFORE,
 } from '../../features/reminders/plan.js';
 import { selectRow, switchRow } from '../../ui/controls.js';
@@ -58,7 +59,13 @@ export function remindersScreen(app) {
   function kinds(reminders, { areas, profile }) {
     const row = (key, title, note, icon, options) =>
       h`${toggleRow({ title, note, icon, key, checked: reminders[key] })}${reminders[key] && options}`;
-    return h`${
+    return h`${row(
+      'summary',
+      'Resumo da manhã',
+      `Às ${hourLabel(reminders.summaryAt)}, só se houver algo no dia`,
+      'sunrise',
+      pick('Hora do resumo da manhã', 'summaryAt', SUMMARY_TIMES, reminders.summaryAt, hourLabel),
+    )}${
       areas.finances &&
       row(
         'bills',

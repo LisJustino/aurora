@@ -12,7 +12,11 @@ export const smallButton = (title, data) =>
   h`<button class="btn btn-light btn-sm" type="button" data-action="${data.action}" data-value="${data.value}">${title}</button>`;
 
 /** @param {{ title: string, note?: any, icon: string, id?: string, href?: string, data?: any, trail?: any, danger?: boolean }} row */
-export const settingRow = ({ icon, id, href, ...row }) =>
-  listRow({ lead: duo(icon), href: id ? hrefOf(id) : href, ...row });
+export const settingRow = ({ icon, color, id, href, ...row }) =>
+  listRow({
+    lead: color ? h`<span style="--duo:${color}">${duo(icon)}</span>` : duo(icon),
+    href: id ? hrefOf(id) : href,
+    ...row,
+  });
 
 export const toggleRow = ({ action = 'toggle', key, ...row }) => switchRow({ ...row, data: { action, value: key } });

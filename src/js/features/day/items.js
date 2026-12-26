@@ -182,6 +182,18 @@ export function pastDayShare(account, day) {
   return total ? (marks.filter(Boolean).length + completed) / total : null;
 }
 
+/** Tudo o que falta pagar, com o que já venceu. @returns {DayItem[]} */
+export function openBills({ finance, settings }, today) {
+  if (!settings.areas.finances) return [];
+  return [
+    ...finance.tx
+      .filter((tx) => tx.type === 'out' && !isPaid(tx) && isDatedMoney(finance, tx))
+      .map((tx) => moneyItem(tx, today)),
+    ...invoiceItems(finance, today).filter((invoice) => !invoice.done),
+    ...comingInvoices(finance, today),
+  ];
+}
+
 /** Próximas contas e faturas, da mais perto para a mais longe. */
 export function upcomingBills({ finance, settings }, today, limit = 4) {
   if (!settings.areas.finances) return [];

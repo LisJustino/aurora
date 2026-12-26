@@ -21,6 +21,8 @@ const SCOPES = [
 ];
 
 const num = (cents, sign = '') => h`<span class="num">${sign}${brl(cents)}</span>`;
+const balanceRow = (label, cents, note) =>
+  h`<div><dt>${label}${note && h`<small>${note}</small>`}</dt><dd class="${cents < 0 && 'bad'}">${num(cents)}</dd></div>`;
 const percent = (part, total) => (total ? Math.round((part / total) * 100) : 0);
 
 /** @param {import('../app.js').App} app */
@@ -34,27 +36,34 @@ export function monthScreen(app) {
     followed = current;
   }
 
-  function summary({ isCurrent, isAhead, inCents, outCents, leftCents, forecastCents, range }) {
+  function summary({ isCurrent, isAhead, inCents, outCents, leftCents, balance, range }) {
     const isHidden = app.account.settings.prefs.financeValuesHidden === true;
     const used = Math.min(100, percent(outCents, inCents) || (outCents ? 100 : 0));
     const label = isCurrent ? 'Sobra este mês' : isAhead ? 'Deve sobrar' : 'Sobrou';
+    // No mês que não acabou, os totais contam o que ainda vai sair e entrar.
+    const isOpen = isCurrent || isAhead;
+    const [out, income] = isOpen ? ['Sai no mês', 'Entra no mês'] : ['Saiu', 'Entrou'];
     return h`<div class="month-summary"><p class="amount-label">${label}${iconButton({
       title: isHidden ? 'Mostrar valores' : 'Esconder valores',
       icon: isHidden ? 'eye-slash' : 'eye',
       quiet: true,
       data: { action: 'hide-values' },
     })}</p>${amount(leftCents)}${shareBar(
-      inCents ? `Saiu ${percent(outCents, inCents)}% do que entrou` : 'Nada entrou',
+      inCents
+        ? `${isOpen ? 'Sai' : 'Saiu'} ${percent(outCents, inCents)}% do que ${isOpen ? 'entra' : 'entrou'}`
+        : 'Nenhuma entrada',
       [
         { value: used, tone: 1 },
         { value: 100 - used, tone: null },
       ],
-    )}<div class="figure-pair"><div><small>Saiu</small><b class="bad">− ${num(outCents)}</b></div>
-      <div><small>Entrou</small><b class="good">+ ${num(inCents)}</b></div></div>${
-        forecastCents !== null &&
-        h`<p class="muted">Saldo previsto em ${shortDate(range.to)}: <span class="${forecastCents < 0 && 'bad'}">${num(
-          forecastCents,
-        )}</span></p>`
+    )}<div class="figure-pair"><div><small>${out}</small><b class="bad">− ${num(outCents)}</b></div>
+      <div><small>${income}</small><b class="good">+ ${num(inCents)}</b></div></div>${
+        balance &&
+        h`<dl class="balances">${balanceRow(
+          'Nas contas hoje',
+          balance.today,
+          balance.saved > 0 && h`inclui ${num(balance.saved)} guardados`,
+        )}${balanceRow(`Previsto para ${shortDate(range.to)}`, balance.atEnd)}</dl>`
       }</div>`;
   }
 
@@ -68,11 +77,11 @@ export function monthScreen(app) {
       num(cents),
     );
 
-  function categories({ categories: list_, outCents }) {
+  function categories({ categories: list_, outCents, isCurrent, isAhead }) {
     if (!list_.length) return '';
     const label = list_.map(({ name, cents }) => `${name} ${percent(cents, outCents)}%`).join(', ');
     return block(
-      'Para onde foi',
+      isCurrent || isAhead ? 'Para onde vai' : 'Para onde foi',
       h`${shareBar(
         label,
         list_.map(({ name, cents }) => ({ value: cents, tone: categoryColor(app.account, name) })),

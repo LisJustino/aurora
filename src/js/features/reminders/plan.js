@@ -4,17 +4,20 @@ import { isOwnNotice, NO_NOTICE, noticeAt, noticeOf } from './notices.js';
 
 export const REMINDER_DEFAULTS = Object.freeze({
   on: false,
+  summary: false,
   bills: true,
   tasks: true,
   habits: false,
   cycle: false,
   quiet: true,
   hide: true,
+  summaryAt: '08:00',
   billsAt: '09:00',
   tasksBefore: 10,
   habitsAt: '20:00',
 });
-export const REMINDER_KINDS = Object.freeze(['bills', 'tasks', 'habits', 'cycle']);
+export const REMINDER_KINDS = Object.freeze(['summary', 'bills', 'tasks', 'habits', 'cycle']);
+export const SUMMARY_TIMES = Object.freeze(['07:00', '08:00', '09:00']);
 export const BILLS_TIMES = Object.freeze(['07:00', '08:00', '09:00', '12:00', '18:00', '20:00']);
 export const HABITS_TIMES = Object.freeze(['18:00', '19:00', '20:00', '21:00']);
 export const TASKS_BEFORE = Object.freeze([0, 10, 30, 60]);
@@ -23,9 +26,10 @@ const MAX_REMINDERS_PER_DAY = 3;
 const HORIZON_DAYS = 30;
 // Sem abrir o app por uma semana, o aviso de hábitos para: insistir todo dia vira incômodo.
 const HABITS_HORIZON_DAYS = 7;
+const SUMMARY_HORIZON_DAYS = 7;
 const MAX_ITEMS = 100;
 // Quando passa do limite do dia, estes entram primeiro. Antes de todos, o que a pessoa pediu na própria tarefa.
-const PRIORITY = { bills: 0, cycle: 1, tasks: 2, habits: 3 };
+const PRIORITY = { summary: 0, bills: 1, cycle: 2, tasks: 3, habits: 4 };
 const ASKED = -1;
 
 export function normalizeReminders(value) {
@@ -34,6 +38,7 @@ export function normalizeReminders(value) {
   for (const key of ['on', ...REMINDER_KINDS, 'quiet', 'hide']) {
     if (typeof source[key] === 'boolean') out[key] = source[key];
   }
+  if (SUMMARY_TIMES.includes(source.summaryAt)) out.summaryAt = source.summaryAt;
   if (BILLS_TIMES.includes(source.billsAt)) out.billsAt = source.billsAt;
   if (HABITS_TIMES.includes(source.habitsAt)) out.habitsAt = source.habitsAt;
   if (TASKS_BEFORE.includes(source.tasksBefore)) out.tasksBefore = source.tasksBefore;
@@ -50,6 +55,26 @@ const clip = (text, max) => {
   const value = String(text || '').trim();
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 };
+
+const counted = (count, one, many) => (count ? `${count} ${count === 1 ? one : many}` : '');
+
+// Só quantidades: nada de nome ou valor, mesmo com os detalhes à mostra.
+function summaryItem(day, { bills, tasks, habits }) {
+  const parts = [
+    counted(bills, 'conta', 'contas'),
+    counted(tasks, 'tarefa', 'tarefas'),
+    counted(habits, 'hábito', 'hábitos'),
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  const last = parts.pop();
+  return {
+    key: `summary:${day}`,
+    kind: 'summary',
+    url: '/inicio',
+    title: `Hoje: ${parts.length ? `${parts.join(', ')} e ${last}` : last}`,
+    body: 'Toque para ver o seu dia.',
+  };
+}
 
 function billsItem(day, bills, hide, formatMoney) {
   const many = bills.length > 1;
@@ -97,6 +122,7 @@ const habitItem = ({ id, name, time }, day, hide) => ({
  * @param {object} input.settings Preferências já normalizadas.
  * @param {Date} input.now
  * @param {{date: string, label: string, cents: number}[]} [input.bills] Contas e faturas a pagar.
+ * @param {(day: string) => number} [input.billsDue] Contas que vencem no dia ou estão atrasadas nele.
  * @param {{id: string, title: string, dueDate: string, time?: string, notice?: string, done?: boolean}[]} [input.tasks]
  * @param {(day: string) => { id: string, name: string, time: string }[]} [input.habitNotices] Hábitos do dia, ainda por fazer, com hora própria.
  * @param {(day: string) => number} [input.habitsMissing] Hábitos que faltam no dia.
@@ -108,6 +134,7 @@ export function buildReminderPlan({
   settings,
   now,
   bills = [],
+  billsDue = () => 0,
   tasks = [],
   habitsMissing = () => 0,
   habitNotices = () => [],
@@ -125,6 +152,17 @@ export function buildReminderPlan({
     items.push({ rank: isAsked ? ASKED : PRIORITY[item.kind], item, day: dk(fireAt), fireAt: fireAt.toISOString() });
   };
 
+  if (settings.summary) {
+    for (let offset = 0; offset < SUMMARY_HORIZON_DAYS; offset += 1) {
+      const day = addDays(today, offset);
+      const item = summaryItem(day, {
+        bills: billsDue(day),
+        tasks: tasks.filter((task) => !task.done && task.dueDate && task.dueDate <= day).length,
+        habits: habitsMissing(day),
+      });
+      if (item) push(at(day, settings.summaryAt), item);
+    }
+  }
   if (settings.bills) {
     const byDay = new Map();
     for (const bill of bills) {

@@ -6,7 +6,7 @@ const files = import.meta.glob(
     '/node_modules/bootstrap-icons/icons/{check-lg,plus-lg,dash-lg,x-lg,search,share,grip-vertical,chevron-down,chevron-left,chevron-right,chevron-expand,arrow-left,arrow-up-right,arrow-down-left,arrow-left-right,arrow-down-up,arrow-repeat,arrow-counterclockwise}.svg',
     '/node_modules/bootstrap-icons/icons/{apple,google,bank,bank2,bicycle,body-text,bullseye,capsule,cash-coin,circle-half,moisture,eyedropper,flower1,fonts,hourglass-split,journal-text,link-45deg,list-check,person-walking,thermometer-half,universal-access,wifi-off,wind,bar-chart,copy,display,download,receipt,sliders,three-dots,upload,box-arrow-up,plus-square,three-dots-vertical}.svg',
     '/node_modules/bootstrap-icons/icons/{calendar3,calendar-check,calendar-heart,calendar-week,clipboard-check,clipboard2-check,clipboard2-pulse,flag,pie-chart,credit-card,piggy-bank,heart,chat-square-text,chat-dots,droplet,megaphone,gear,person,person-plus,people,door-open}{,-fill}.svg',
-    '/node_modules/bootstrap-icons/icons/{file-earmark-text,file-earmark-arrow-down,basket,gift,lightbulb,arrow-down-left-circle,house-door,moon-stars,book,heart-pulse,bag,sun,clock,alarm,folder,sticky,pencil,wallet,car-front,cup-hot,palette,phone,phone-vibrate,lightning-charge,tree,check-circle,music-player,emoji-smile,brush,fire,lock,star}{,-fill}.svg',
+    '/node_modules/bootstrap-icons/icons/{file-earmark-text,file-earmark-arrow-down,basket,gift,lightbulb,arrow-down-left-circle,house-door,moon-stars,book,heart-pulse,bag,sun,clock,alarm,folder,sticky,pencil,wallet,car-front,cup-hot,palette,phone,phone-vibrate,lightning-charge,tree,check-circle,music-player,emoji-smile,brush,fire,lock,star,sunrise}{,-fill}.svg',
     '/node_modules/bootstrap-icons/icons/{airplane,archive,balloon-heart,bandaid,bell,briefcase,cloud-arrow-down,envelope,exclamation-circle,file-earmark-pdf,question-circle,eye,eye-slash,info-circle,shield-check,tag,trash3}{,-fill}.svg',
   ],
   { eager: true, query: '?raw', import: 'default' },
@@ -30,44 +30,12 @@ export const icon = (name, className = '') =>
 
 const fillOf = (name) => (name === 'bank' ? 'bank2' : `${name}-fill`);
 
-// A cor de cada desenho, pelo que ele diz. O que não está aqui fica no marrom.
-const TONES = {
-  blue: [
-    'universal-access',
-    'cloud-arrow-down',
-    'airplane',
-    'briefcase',
-    'droplet',
-    'calendar3',
-    'clock',
-    'moon-stars',
-    'book',
-    'phone',
-    'display',
-  ],
-  purple: [
-    'chat-dots',
-    'flower1',
-    'palette',
-    'music-player',
-    'emoji-smile',
-    'chat-square-text',
-    'brush',
-    'gift',
-    'star',
-  ],
-  pink: ['heart', 'heart-pulse', 'balloon-heart', 'bandaid', 'calendar-heart'],
-  red: ['trash3', 'capsule', 'bell', 'alarm', 'exclamation-circle', 'fire'],
-  orange: ['megaphone', 'cup-hot', 'basket', 'bag', 'car-front', 'bicycle', 'lightning-charge'],
-  yellow: ['sun', 'lightbulb', 'flag', 'tag'],
-  green: ['wallet', 'piggy-bank', 'tree', 'check-circle', 'clipboard2-check', 'clipboard-check', 'cash-coin'],
-  teal: ['eye', 'house-door', 'people', 'person', 'bank2', 'credit-card', 'pie-chart', 'bullseye'],
-};
-const toneOf = new Map(Object.entries(TONES).flatMap(([tone, names]) => names.map((name) => [name, tone])));
+// Fora o marrom, só o vermelho de apagar e de atenção.
+const DANGER = new Set(['trash3', 'exclamation-circle']);
 
 /** Dois tons: preenchimento claro embaixo do contorno. Desenho sem versão cheia fica só no contorno. */
 export const duo = (name) =>
-  h`<span class="duo" data-tone="${toneOf.get(name) || ''}" aria-hidden="true">${symbols.has(fillOf(name)) && icon(fillOf(name), 'fill')}${icon(name)}</span>`;
+  h`<span class="duo" data-tone="${DANGER.has(name) ? 'red' : ''}" aria-hidden="true">${symbols.has(fillOf(name)) && icon(fillOf(name), 'fill')}${icon(name)}</span>`;
 
 // A marca do Google não pode mudar de cor nem de forma. É a única cor de fora do app.
 export const googleMark = raw(

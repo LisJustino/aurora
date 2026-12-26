@@ -32,6 +32,25 @@ export const chip = ({ title, selected = false, tone, data }) =>
   }${title}</button>`;
 
 /**
+ * Uma escolha com todas as opções à vista, cada uma com o desenho e a cor dela. `pick` recebe o valor em `data-value`.
+ * @param {object} row
+ * @param {string} row.label
+ * @param {{ value: string, title: string, icon?: string, color?: string }[]} row.options
+ * @param {string} row.selected
+ * @param {string} row.pick
+ * @param {Data} [row.data]
+ */
+export const chipRow = ({ label, options, selected, pick, data }) =>
+  h`<h3 class="sheet-label">${label}</h3><div class="chips" role="group" aria-label="${label}">${options.map(
+    ({ value, title, icon: drawing, color }) =>
+      h`<button class="btn chip" type="button" aria-pressed="${String(value === selected)}"${dataset({
+        action: pick,
+        value,
+        ...data,
+      })}>${drawing && h`<span style="${color && `--duo:${color}`}">${duo(drawing)}</span>`}${title}</button>`,
+  )}</div>`;
+
+/**
  * Uma escolha numa lista suspensa. `pick` chama a ação de mesmo nome, com o valor em `data-key`.
  * @param {object} row
  * @param {string} row.label

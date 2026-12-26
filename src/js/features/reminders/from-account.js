@@ -4,8 +4,8 @@ import { brl } from '../../utils/currency.js';
 import { dk } from '../../utils/dates.js';
 import { isAreaOn } from '../cycle/access.js';
 import { cycleStats } from '../cycle/calculations.js';
-import { isListItem } from '../day/describe.js';
-import { upcomingBills } from '../day/items.js';
+import { isEventMirror, isListItem } from '../day/describe.js';
+import { openBills } from '../day/items.js';
 import { habitNotice } from '../habits/edit-habit.js';
 import { habitDayOverview, habitIsComplete, habitIsSkipped } from '../habits/model.js';
 import { buildReminderPlan, normalizeReminders } from './plan.js';
@@ -20,11 +20,13 @@ export function accountReminders(account, { now, cycleConsent }) {
   if (!reminders.on) return [];
   const today = dk(now);
   const readsCycle = reminders.cycle && cycleConsent && isAreaOn(settings.areas, 'cycle', settings.profile);
+  const bills = openBills(account, today);
   return buildReminderPlan({
     settings: reminders,
     now,
-    bills: upcomingBills(account, today, Infinity).map(({ day, title, cents }) => ({ date: day, label: title, cents })),
-    tasks: tasks.filter((task) => !isListItem(task)),
+    bills: bills.map(({ day, title, cents = 0 }) => ({ date: day, label: title, cents })),
+    billsDue: (day) => bills.filter((bill) => bill.day <= day).length,
+    tasks: tasks.filter((task) => !isListItem(task) && !isEventMirror(task)),
     habitsMissing(day) {
       if (!settings.areas.habits) return 0;
       const { planned, completed } = habitDayOverview(habits, day);

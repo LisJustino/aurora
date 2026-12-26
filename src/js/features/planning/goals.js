@@ -213,7 +213,7 @@ export const goalsByMonth = (goals) =>
     .concat(0)
     .map((month) => ({
       month,
-      name: MONTH_NAMES[month - 1] || 'Sem mês marcado',
+      name: MONTH_NAMES[month - 1] || 'O ano todo',
       goals: goals.filter((goal) => goal.month === month),
     }))
     .filter((group) => group.goals.length);

@@ -1,7 +1,7 @@
 // Onde está o dinheiro: contas, o que está guardado, a empresa e os cartões.
 import { dateLabel } from '../../features/day/labels.js';
 import { BANKS, bankOf, cardBankOf } from '../../features/finance/banks.js';
-import { cardsOf, cardStatus, invoiceOf } from '../../features/finance/card.js';
+import { cardsOf, cardStatus, dueMonth, invoiceOf } from '../../features/finance/card.js';
 import { accountGroups } from '../../features/finance/wallet.js';
 import { bankCard } from '../../ui/figures.js';
 import { duo } from '../../ui/icons.js';
@@ -18,7 +18,7 @@ export const withQuery = (href, name, value) => `${href}${href.includes('?') ? '
 /** @param {any} finance @param {any} card @param {string} today @param {string} [month] */
 export function cardFace(finance, card, today, month) {
   const { ym } = cardStatus(finance, card, today);
-  const invoice = invoiceOf(finance, card, month || ym);
+  const invoice = invoiceOf(finance, card, month || dueMonth(finance, card, today));
   const isPaid = invoice.total > 0 && !invoice.remainingCents;
   const isClosed = invoice.closingDate && invoice.closingDate < today;
   return bankCard({
@@ -72,7 +72,7 @@ export function accountsScreen(app) {
         })}`;
       const { everyday, saved, business } = accountGroups(finance);
       const cards = cardsOf(finance);
-      return h`${header}<div class="two-columns"><div>${group('Contas', everyday)}${group('Guardado', saved)}${group(
+      return h`${header}<div class="two-columns"><div>${group('Disponível', everyday)}${group('Guardado', saved)}${group(
         'Empresa',
         business,
       )}</div><div>${

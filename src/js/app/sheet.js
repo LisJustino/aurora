@@ -64,7 +64,7 @@ function closeOnPull(sheet, offcanvas, signal) {
   sheet.addEventListener('touchcancel', finish, { signal });
 }
 
-/** Com o teclado aberto, a folha sobe junto com ele. */
+/** Com o teclado aberto, o que há na folha fica acima dele. */
 function followKeyboard(sheet, signal) {
   const viewport = window.visualViewport;
   if (!viewport) return;

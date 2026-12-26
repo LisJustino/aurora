@@ -7,6 +7,7 @@ import { groupBudgetTotals } from './budget-scope.js';
 import { byCategory, isCreditAccount, isPaid, monthStats } from './calculations.js';
 import { buildCashflowForecast } from './cashflow-forecast.js';
 import { financeMonthOf, financeMonthRange, normalizeFinanceMonthStartDay } from './period.js';
+import { accountGroups } from './wallet.js';
 
 /** @typedef {'all' | 'pf' | 'pj'} Scope */
 
@@ -73,7 +74,7 @@ function waitingItems(finance, { from, to }, isCurrent, today) {
   };
 }
 
-function balanceAt(finance, day, today) {
+function balances(finance, day, today) {
   const forecast = buildCashflowForecast(
     /** @type {any} */ ({
       accounts: finance.accounts,
@@ -83,7 +84,11 @@ function balanceAt(finance, day, today) {
       horizonDays: FORECAST_DAYS,
     }),
   );
-  return forecast.points.find(({ date }) => date === day)?.balanceCents ?? forecast.endBalanceCents;
+  return {
+    today: forecast.startBalanceCents,
+    saved: accountGroups(finance).saved.cents,
+    atEnd: forecast.points.find(({ date }) => date === day)?.balanceCents ?? forecast.endBalanceCents,
+  };
 }
 
 /**
@@ -125,9 +130,9 @@ export function monthOverview({ finance, settings: { prefs } }, month, { today, 
     })),
     history: closed.length ? history : [],
     averageCents: closed.length ? Math.round(sum(closed) / closed.length) : 0,
-    forecastCents:
+    balance:
       month === current && own.accounts.some((account) => !isCreditAccount(account))
-        ? balanceAt(own, range.to, today)
+        ? balances(own, range.to, today)
         : null,
   };
 }

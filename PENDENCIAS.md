@@ -42,7 +42,8 @@ Saíram de propósito, porque o Hoje novo não tem blocos: modo da tela inicial,
 - [x] **6. Primeiro acesso e Ajustes**
   - Entrega: criar conta, quatro passos, perfil com foto, acessibilidade, lembretes, agenda, categorias, dados, lixeira, novidades, ajuda e apagar conta.
   - `20261223184000_new_account_profile.sql` já está nos dois bancos. Sem ela, escolher "Mulher trans", "Homem trans" ou "Travesti" impede salvar a conta.
-  - Falta testar no iPhone: ligar lembretes, trocar a foto, baixar o .zip e conectar a Agenda Google.
+  - Falta testar no iPhone: ligar lembretes e o resumo da manhã, trocar a foto, baixar o .zip e conectar a Agenda Google.
+  - Falta conferir no iPhone as telas novas: cartão em Contas, saldo em Finanças, botão "?" e Diário.
 - [x] **7. Site**
   - Entrega: página inicial, termos, privacidade, guias, página que não existe e página sem internet com o visual novo.
   - Falta testar no iPhone: abrir o site sem estar na conta e tocar no exemplo.

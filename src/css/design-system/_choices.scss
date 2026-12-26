@@ -64,6 +64,15 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
     font-size: 0.9375rem;
   }
 
+  .duo {
+    width: 1.25rem;
+    height: 1.25rem;
+
+    .icon {
+      font-size: 1.125rem;
+    }
+  }
+
   // O sinal de escolhido só aparece quando está escolhido.
   .is-mark {
     display: none;

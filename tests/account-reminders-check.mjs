@@ -64,3 +64,15 @@ test('Ciclo só avisa com a área ligada e a autorização em dia', () => {
   };
   assert.deepEqual(remindersOf({ cycle: true }, off), []);
 });
+
+test('resumo da manhã conta o que o dia pede, com o que atrasou, sem nomes', () => {
+  const summary = remindersOf({ summary: true });
+  assert.equal(summary[0], '23/12 8h Hoje: 1 conta, 3 tarefas e 3 hábitos | Toque para ver o seu dia.');
+  assert.equal(summary.length, 6, 'o de hoje já passou das 8h');
+  const empty = (account) => {
+    account.tasks = [];
+    account.habits = [];
+    account.finance.tx = [];
+  };
+  assert.deepEqual(remindersOf({ summary: true }, empty), []);
+});

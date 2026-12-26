@@ -13,7 +13,7 @@ import { block, list, listRow } from '../../ui/lists.js';
 import { duo } from '../../ui/icons.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
-import { areaIntro } from '../area-help.js';
+import { areaHelpButton } from '../area-help.js';
 import { openInstallSheet } from '../sheets/install.js';
 import { settingRow } from './settings-page.js';
 
@@ -78,7 +78,7 @@ export function settingsScreen(app) {
       const name = profile.preferredName || profile.name || 'Você';
       const choices = choiceCount(settings);
       const kept = trashItems(account, { now: new Date(), hasCycle: app.hasCycle }).length;
-      return h`<div class="settings"><h1 tabindex="-1">Ajustes</h1>${areaIntro('ajustes')}
+      return h`<div class="settings settings-home"><div class="page-title"><div class="title-help"><h1 tabindex="-1">Ajustes</h1>${areaHelpButton('ajustes')}</div></div>
         ${list([
           listRow({
             title: name,
@@ -87,7 +87,7 @@ export function settingsScreen(app) {
             href: hrefOf('perfil'),
           }),
         ])}
-        ${block(
+        <div class="settings-columns">${block(
           'Aparência',
           h`${segmented(
             'Tema',
@@ -109,7 +109,7 @@ export function settingsScreen(app) {
           'Organização',
           list([
             settingRow({ id: 'partes', icon: 'eye', title: 'O que aparece', note: partsNote(settings) }),
-            settingRow({ id: 'preferencias', icon: 'house-door', title: 'Preferências', note: 'Semana e valores' }),
+            settingRow({ id: 'preferencias', icon: 'sliders', title: 'Preferências', note: 'Semana e valores' }),
             settings.areas.finances &&
               settingRow({ id: 'categorias', icon: 'tag', title: 'Categorias', note: 'Nomes, cores e limites' }),
           ]),
@@ -145,7 +145,7 @@ export function settingsScreen(app) {
             }),
             settingRow({ id: 'ajuda', icon: 'chat-dots', title: 'Ajuda e sugestões', note: 'Contato, termos e apoio' }),
           ]),
-        )}</div>`;
+        )}</div></div>`;
     },
     actions: {
       theme({ value }) {

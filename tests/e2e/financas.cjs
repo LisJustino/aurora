@@ -2,7 +2,8 @@
 const assert = require('node:assert/strict');
 const runCases = require('./run-cases.cjs');
 
-const open = (page, tab) => page.locator('.segmented a', { hasText: tab }).click();
+const open = (page, tab) =>
+  page.locator('.segmented a:visible, #menu-links a:visible', { hasText: tab }).first().click();
 const sheet = (page) => page.locator('.sheet.show');
 const save = async (page) => {
   await sheet(page).locator('[data-action=save]').click();
@@ -22,7 +23,10 @@ const cases = {
     await sheet(page).getByText('Falta o valor.').waitFor();
     await sheet(page).locator('[name=amount]').fill('3290');
     await sheet(page).locator('[name=title]').fill('farmácia');
-    await sheet(page).getByRole('combobox', { name: 'Pagou com' }).selectOption({ label: 'Conta do dia a dia' });
+    await sheet(page)
+      .getByRole('group', { name: 'Pagou com' })
+      .getByRole('button', { name: 'Conta do dia a dia' })
+      .click();
     await save(page);
     assert.notEqual(await left(page), before);
     await page.locator('.list-row', { hasText: 'Farmácia' }).first().waitFor();

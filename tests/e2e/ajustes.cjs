@@ -197,8 +197,9 @@ const cases = {
   },
   async 'categoria nova, com limite e com outro nome'(page, { base }) {
     await open(page, base, '/ajustes?tela=categorias', 'Categorias');
-    await page.locator('#capture-text').fill('Pets');
-    await page.keyboard.press('Enter');
+    await row(page, 'Nova categoria').click();
+    await sheet(page).locator('[name=label]').fill('Pets');
+    await press(page, 'Criar categoria');
     await row(page, 'Pets').click();
     await page.locator('[name=limit]').fill('15000');
     await page.keyboard.press('Enter');

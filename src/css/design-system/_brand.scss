@@ -49,10 +49,8 @@
   }
 }
 
-@each $tone in blue, purple, pink, red, orange, yellow, green, teal {
-  .duo[data-tone="#{$tone}"] {
-    --duo: var(--c-#{$tone});
-  }
+.duo[data-tone="red"] {
+  --duo: var(--c-red);
 }
 
 .sun .is-new,

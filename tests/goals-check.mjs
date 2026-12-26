@@ -288,10 +288,10 @@ test('"em julho" põe a meta em julho, o mês muda à mão e as sem mês ficam n
   addGoal(account, '2027', 'ler 12 livros');
   addGoal(account, '2027', 'viajar em julho');
   const groups = () => goalsByMonth(goalsOf(account, '2027', '2026-12-23')).map(({ name }) => name);
-  assert.deepEqual(groups(), ['Julho', 'Sem mês marcado']);
+  assert.deepEqual(groups(), ['Julho', 'O ano todo']);
   const [books] = goalsOf(account, '2027', '2026-12-23');
   setGoalMonth(account, '2027', books.id, 3);
   assert.deepEqual(groups(), ['Março', 'Julho']);
   setGoalMonth(account, '2027', books.id, 0);
-  assert.deepEqual(groups(), ['Julho', 'Sem mês marcado']);
+  assert.deepEqual(groups(), ['Julho', 'O ano todo']);
 });

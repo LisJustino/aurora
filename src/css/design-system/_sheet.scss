@@ -5,15 +5,18 @@
   --bs-offcanvas-height: auto;
 
   &.offcanvas {
-    bottom: var(--keyboard, 0);
+    // O fundo desce por trás do teclado, que é translúcido: parada em cima dele, a página de trás aparecia no vão.
+    bottom: 0;
+    padding-bottom: var(--keyboard, 0);
     max-width: 560px;
-    max-height: min(94svh - var(--keyboard, 0px), 820px);
+    max-height: min(94svh, 820px + var(--keyboard, 0px));
     margin-inline: auto;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     overscroll-behavior: contain;
 
     @media (min-width: 992px) {
       bottom: 28px;
+      padding-bottom: 0;
       max-height: min(88svh, 820px);
       border-radius: var(--radius-sheet);
     }
