@@ -2,7 +2,7 @@
 import { capitalize, relativeDay } from '../../features/day/labels.js';
 import {
   addEntry,
-  categoryNames,
+  categoryChoices,
   entryProblem,
   everydayAccounts,
   guessCategory,
@@ -109,14 +109,12 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
   }
 
   function categoryRow() {
-    const names = categoryNames(settings, draft.type);
-    const all = draft.category && !names.includes(draft.category) ? [draft.category, ...names] : names;
     return chipRow({
       label: 'Categoria',
       selected: draft.category,
       pick: 'category',
       options: [
-        ...all.map((name) => ({
+        ...categoryChoices(settings, draft.type, draft.category).map((name) => ({
           value: name,
           title: name.replace(' > ', ', '),
           icon: categoryIcon(app.account, name),

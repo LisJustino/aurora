@@ -1,8 +1,16 @@
 // O mês, o filtro de pessoal e empresa, lançar, cartão, contas fixas e MEI. Os valores esperados foram feitos à mão.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { sampleAccount } from '../src/js/app/sample-account.js';
 import { laterInvoices, owedCents, payInvoice, splitInvoice } from '../src/js/features/finance/card.js';
-import { addEntry, guessCategory, removeEntries, updateEntry } from '../src/js/features/finance/entry.js';
+import {
+  addEntry,
+  categoryChoices,
+  guessCategory,
+  removeEntries,
+  setEntryCategory,
+  updateEntry,
+} from '../src/js/features/finance/entry.js';
 import { meiOverview, toggleDas } from '../src/js/features/finance/mei.js';
 import { monthLimits, monthOverview, scopedFinance, setCategoryLimit } from '../src/js/features/finance/month.js';
 import { chooseCategory, importStatement, readStatement } from '../src/js/features/finance/statement-import.js';
@@ -200,4 +208,19 @@ test('a categoria repete a última escolha para o mesmo nome', () => {
   assert.equal(guessCategory(account, 'mercado', 'out'), 'Alimentação');
   launch(account, { title: 'Mercado', cents: 100, category: 'Lazer' });
   assert.equal(guessCategory(account, 'mercado', 'out'), 'Lazer');
+});
+
+test('a categoria muda sozinha, sem mexer no resto, e transferência não tem', () => {
+  const { account } = sampleAccount('2026-12-22', { withPast: true });
+  const own = (id) => account.finance.tx.find((tx) => tx.id === id);
+  const before = structuredClone(own('mercado'));
+  setEntryCategory(account, 'mercado', 'Lazer');
+  assert.deepEqual(own('mercado'), { ...before, category: 'Lazer' });
+  setEntryCategory(account, 'mercado', '');
+  assert.equal(own('mercado').category, 'Lazer');
+  account.finance.tx.push({ id: 'tr', type: 'tr', category: 'Transferência' });
+  setEntryCategory(account, 'tr', 'Lazer');
+  assert.equal(own('tr').category, 'Transferência');
+  assert.equal(categoryChoices(account.settings, 'out', 'Antiga')[0], 'Antiga');
+  assert.ok(!categoryChoices(account.settings, 'out', 'Lazer').slice(1).includes(undefined));
 });

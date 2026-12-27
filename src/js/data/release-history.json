@@ -2609,5 +2609,19 @@
         "description": "No computador, a lista aberta fica ao lado das outras. Dá para trocar de uma para outra sem voltar."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-lancamentos-computador",
+    "at": "2026-12-27T00:50:00-03:00",
+    "intro": "Lançamentos em tabela no computador.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "wallet",
+        "title": "Categoria na própria linha",
+        "description": "No computador, os lançamentos viraram uma tabela. Dá para trocar a categoria sem abrir um por um."
+      }
+    ]
   }
 ]

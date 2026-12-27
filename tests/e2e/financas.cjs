@@ -76,7 +76,42 @@ const cases = {
     const text = 'Data;Descrição;Valor\n22/12/2026;Livraria;-45,00\n21/12/2026;Pix recebido;30,00';
     await page.locator('[name=file]').setInputFiles({ name: 'e.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
     await page.getByRole('button', { name: 'Trazer 2 lançamentos' }).click();
-    await page.locator('.list-row', { hasText: 'Livraria' }).waitFor();
+    await page.locator('.list-row, .entry-table tr', { hasText: 'Livraria' }).waitFor();
+  },
+  async 'lançamentos: na tela larga é uma tabela, e a categoria muda na linha'(page, { width }) {
+    await page.goto(`${new URL(page.url()).origin}/financas?preview&tela=lancamentos`);
+    await page.locator('#page h1').waitFor();
+    if (width < 1100) {
+      assert.equal(await page.locator('.entry-table').count(), 0);
+      return page.locator('.list-row', { hasText: 'Streaming' }).waitFor();
+    }
+    const row = page.locator('.entry-table tr', { hasText: 'Streaming' }).first();
+    const category = row.getByRole('combobox', { name: 'Categoria de Streaming' });
+    const now = () => category.evaluate((select) => select.selectedOptions[0].text);
+    assert.equal(await now(), 'Lazer');
+    await category.focus();
+    await category.selectOption('Compras');
+    await page.locator('#toast.show', { hasText: 'Agora em Compras' }).waitFor();
+    assert.equal(await now(), 'Compras');
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'SELECT', 'o foco fica na linha');
+    await page.locator('#toast-button').click();
+    await page.waitForFunction(() => document.querySelector('[aria-label="Categoria de Streaming"]').value === 'Lazer');
+    // Desistir da nova deixa como estava. Criar já usa.
+    await category.selectOption({ label: 'Nova categoria…' });
+    await sheet(page).waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+    assert.equal(await now(), 'Lazer');
+    await category.selectOption({ label: 'Nova categoria…' });
+    await sheet(page).locator('[name=label]').fill('Assinaturas');
+    await save(page);
+    await page.locator('#toast.show', { hasText: 'Agora em Assinaturas' }).waitFor();
+    assert.equal(await now(), 'Assinaturas');
+    await row.getByRole('button', { name: 'Streaming' }).click();
+    assert.equal(await sheet(page).locator('[name=title]').inputValue(), 'Streaming');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.locator('.list-row', { hasText: 'Streaming' }).waitFor();
   },
   async 'nada passa da largura'(page, { width }) {
     for (const tab of ['', 'contas', 'planos', 'mei', 'lancamentos', 'fatura', 'trazer-extrato']) {

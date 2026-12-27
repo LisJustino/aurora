@@ -1,17 +1,20 @@
 // Todos os lançamentos, de tudo ou de uma conta só, um mês de cada vez.
 import { relativeDay } from '../../features/day/labels.js';
 import { accountBalance, monthStats } from '../../features/finance/calculations.js';
-import { listEntries } from '../../features/finance/entry.js';
+import { categoryColor } from '../../features/finance/colors.js';
+import { categoryChoices, listEntries, setEntryCategory } from '../../features/finance/entry.js';
 import { monthStart, monthTitle } from '../../features/finance/month.js';
 import { financeMonthOf } from '../../features/finance/period.js';
 import { plain } from '../../features/search/find.js';
-import { backLink, segmented } from '../../ui/controls.js';
+import { backLink, segmented, selectRow } from '../../ui/controls.js';
 import { icon } from '../../ui/icons.js';
 import { amount } from '../../ui/figures.js';
 import { block, list, listRow } from '../../ui/lists.js';
 import { brl } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
+import { openNewCategorySheet } from '../sheets/category-new.js';
+import { wide } from '../wide.js';
 
 const FILTERS = [
   ['', 'Tudo'],
@@ -20,6 +23,7 @@ const FILTERS = [
   ['tr', 'Transferi'],
 ];
 const PAGE = 60;
+const NEW = '+';
 
 const SIGNS = { in: ['good', '+ '], out: ['out', '− '] };
 const num = (cents, type) => {
@@ -27,24 +31,61 @@ const num = (cents, type) => {
   return h`<span class="num ${tone}">${sign}${brl(cents)}</span>`;
 };
 
+const nameIn = (accounts, id) => accounts.find((account) => account.id === id)?.name || '';
+const titleOf = ({ type, desc, category }) => desc || (type === 'tr' ? 'Transferência' : category);
+const waitingNote = (entry, today) =>
+  entry.paid === false &&
+  h`<span class="${entry.date < today && 'bad'}">${entry.type === 'in' ? 'Falta receber' : 'Falta pagar'}</span>`;
+
 /** Uma linha de lançamento. Tocar abre a folha dele. @param {any} finance @param {any} entry @param {string} today */
 export function entryRow({ accounts }, entry, today) {
-  const nameOf = (id) => accounts.find((account) => account.id === id)?.name || '';
+  const nameOf = (id) => nameIn(accounts, id);
   const isTransfer = entry.type === 'tr';
   return listRow({
     date: relativeDay(entry.date, today),
-    title: entry.desc || (isTransfer ? 'Transferência' : entry.category),
+    title: titleOf(entry),
     note:
-      entry.paid === false
-        ? h`<span class="${entry.date < today && 'bad'}">${entry.type === 'in' ? 'Falta receber' : 'Falta pagar'}</span>`
-        : isTransfer
-          ? [nameOf(entry.accountId), nameOf(entry.toAccountId)].filter(Boolean).join(' para ')
-          : entry.type === 'out'
-            ? (entry.category || '').replace(' > ', ', ')
-            : nameOf(entry.accountId),
+      waitingNote(entry, today) ||
+      (isTransfer
+        ? [nameOf(entry.accountId), nameOf(entry.toAccountId)].filter(Boolean).join(' para ')
+        : entry.type === 'out'
+          ? (entry.category || '').replace(' > ', ', ')
+          : nameOf(entry.accountId)),
     trail: num(entry.cents, entry.type),
     data: { action: 'entry', id: entry.id },
   });
+}
+
+/** O mês em tabela, para a tela larga. O nome abre a folha, e a categoria muda na própria linha. */
+function entryTable(account, rows, today) {
+  const { finance, settings } = account;
+  const categoryOf = (entry) =>
+    entry.type === 'tr'
+      ? h`<span class="muted">Transferência</span>`
+      : selectRow({
+          label: `Categoria de ${titleOf(entry)}`,
+          hideLabel: true,
+          selected: entry.category || '',
+          pick: 'category',
+          data: { id: entry.id },
+          lead: h`<span class="swatch"${entry.category && h` style="--tone:${categoryColor(account, entry.category)}"`}></span>`,
+          options: [
+            ...(entry.category ? [] : [['', 'Sem categoria']]),
+            ...categoryChoices(settings, entry.type, entry.category).map((name) => [name, name.replace(' > ', ', ')]),
+            [NEW, 'Nova categoria…'],
+          ],
+        });
+  return h`<table class="entry-table"><thead><tr><th scope="col">Dia</th><th scope="col">Nome</th>
+    <th scope="col">Categoria</th><th scope="col">Conta</th><th scope="col">Valor</th></tr></thead><tbody>${rows.map(
+      (entry) => h`<tr data-item="${entry.id}"><td>${relativeDay(entry.date, today)}</td>
+        <td><button type="button" data-action="entry" data-id="${entry.id}"><b>${titleOf(entry)}</b>${
+          entry.paid === false && h`<small>${waitingNote(entry, today)}</small>`
+        }</button></td><td>${categoryOf(entry)}</td>
+        <td>${[entry.accountId, entry.toAccountId]
+          .map((id) => nameIn(finance.accounts, id))
+          .filter(Boolean)
+          .join(' para ')}</td><td>${num(entry.cents, entry.type)}</td></tr>`,
+    )}</tbody></table>`;
 }
 
 const searchable = ({ accounts }, { desc, category, accountId, toAccountId }) =>
@@ -81,6 +122,12 @@ export function entriesScreen(app) {
   let category = '';
   let shown = PAGE;
   let query = '';
+  function changeCategory(id, name) {
+    const undo = app.change((draft) => setEntryCategory(draft, id, name));
+    app.draw();
+    app.say(`Agora em ${name.replace(' > ', ', ')}`, undo);
+  }
+
   const accountId = () => new URLSearchParams(window.location.search).get('conta') || '';
 
   return {
@@ -104,7 +151,7 @@ export function entriesScreen(app) {
       const start = monthStart(app.account.settings.prefs);
       const hasTotals = !account && !category && !words.length && type !== 'tr';
       const total = entries.reduce((sum, { cents }) => sum + cents, 0);
-      return h`<div class="narrow">${
+      return h`<div class="${wide.matches ? 'entries-wide' : 'narrow'}">${
         account
           ? backLink({ title: 'Contas', href: hrefOf('contas') })
           : backLink({ title: 'Mês', href: hrefOf('mes') })
@@ -112,7 +159,7 @@ export function entriesScreen(app) {
         account &&
         h`<p class="amount-label">Saldo<button class="btn btn-link" type="button" data-action="edit-account">Editar</button></p>
           ${amount(accountBalance(account, finance.tx))}`
-      }<div class="search-field entries-search">${icon('search')}<input class="form-control" name="entry-search" type="search"
+      }<div class="entries-tools"><div class="search-field entries-search">${icon('search')}<input class="form-control" name="entry-search" type="search"
         enterkeyhint="search" autocomplete="off" aria-label="Buscar nos lançamentos" placeholder="Buscar nos lançamentos"
         value="${query}"></div>${segmented(
           'Filtrar',
@@ -121,7 +168,7 @@ export function entriesScreen(app) {
             selected: type === value,
             data: { action: 'filter', type: value },
           })),
-        )}${
+        )}</div>${
           category &&
           h`<p class="list-total"><button class="btn btn-light btn-sm" type="button" data-action="clear-category"
           aria-label="Tirar o filtro ${category}">${category}${icon('x-lg')}</button> ${num(total)}</p>`
@@ -130,9 +177,11 @@ export function entriesScreen(app) {
             ? h`${byMonth(entries.slice(0, shown), start).map(([month, rows]) =>
                 block(
                   monthTitle(month, app.today),
-                  h`${hasTotals && monthTotals(finance, month, start, type)}${list(
-                    rows.map((entry) => entryRow(finance, entry, app.today)),
-                  )}`,
+                  h`${hasTotals && monthTotals(finance, month, start, type)}${
+                    wide.matches
+                      ? entryTable(app.account, rows, app.today)
+                      : list(rows.map((entry) => entryRow(finance, entry, app.today)))
+                  }`,
                 ),
               )}${
                 entries.length > shown &&
@@ -154,6 +203,13 @@ export function entriesScreen(app) {
         category = '';
         shown = PAGE;
         app.draw();
+      },
+      category({ id, value }) {
+        if (value !== NEW) return changeCategory(id, value);
+        // A lista volta a mostrar a de agora, e só muda se a nova for criada.
+        app.draw();
+        const { type: kind } = app.account.finance.tx.find((entry) => entry.id === id);
+        openNewCategorySheet(app, kind, (name) => name && changeCategory(id, name));
       },
       'clear-category'() {
         category = '';

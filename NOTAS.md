@@ -83,7 +83,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Sem coluna no banco, em `preferences`: `taskPlan` (momento e aviso de cada tarefa), `weekPlan` e `closedYears` (o que já foi fechado), `noticeOffered` (a pergunta sobre avisos aparece uma vez só).
 - No mês, o fundo do dia escurece com o que foi resolvido, e o que vem ganha um ponto se há algo marcado. O sol embaixo de cada número foi recusado: poluía.
 - Cada lista tem endereço próprio (`&lista=`). A barra de baixo só escreve item, e a lista nova é criada na folha. Usar a mesma barra para os dois confundia.
-- Com 1100 px ou mais, as listas ficam à esquerda e a aberta, à direita, com a barra de escrever embaixo dela. Sem `&lista=`, a primeira já vem aberta; um id que não existe não vira outra, para ninguém escrever na lista errada. A medida está em `screens/lists.js` e em `_planning.scss`.
+- Com 1100 px ou mais, as listas ficam à esquerda e a aberta, à direita, com a barra de escrever embaixo dela. Sem `&lista=`, a primeira já vem aberta; um id que não existe não vira outra, para ninguém escrever na lista errada. A medida está em `app/wide.js` e em `_planning.scss`.
 - Fora de hoje, o Calendário mostra "Hoje" antes das setas (`back`, em `periodNav`). Finanças usa a mesma peça para voltar ao mês.
 - Com 1280 px ou mais, o mês mostra o nome de até três coisas em cada dia, sem hábitos, e a tarefa pode ser arrastada para outro dia (`app/drag-to-day.js`), do mês ou da lista ao lado. Só vale com o mouse: no toque e no teclado, o dia muda na folha. Não se arrasta conta, tarefa feita nem a próxima vez de uma que repete (`canMoveFrom`), e nada vai para um dia que passou. O leitor de tela não lê os nomes no mês: o botão do dia diz quantas coisas há.
 - Os feriados nacionais são calculados em `planning/holidays.js`, sem Agenda Google nem outro serviço. Ponto facultativo (Carnaval, Corpus Christi) fica de fora. Fechar a semana não põe nada em feriado.
@@ -109,6 +109,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 
 - Mês, Contas e Planos são as abas. MEI só aparece para quem ligou "Sou MEI" na conta. Lançamentos, Fatura e Trazer extrato abrem de dentro delas. Os endereços do app anterior continuam valendo (`RENAMED`, em `app/navigation.js`).
 - A barra de lançar é o `dock` da tela. O que abre dela e das listas passa por `app.money` (`app/money.js`).
+- Com 1100 px ou mais (`app/wide.js`), Lançamentos é uma tabela, e a categoria muda na própria linha, numa lista suspensa, só daquele lançamento. O nome abre a folha. Mês e Fatura continuam em lista.
 - Lançamentos vem um mês de cada vez, com busca. Os totais do mês são os da aba Mês e somem quando há busca, categoria ou conta.
 - No Gastei, as parcelas ficam atrás de "Parcelar", e conta guardada não aparece em "Pagou com".
 - Sem nenhuma conta, o Mês pede a primeira conta antes de qualquer lançamento.

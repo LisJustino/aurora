@@ -18,14 +18,12 @@ import { sun } from '../../ui/sun.js';
 import { $, h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
 import { reorder } from '../reorder.js';
+import { wide } from '../wide.js';
 import { openListItemSheet } from '../sheets/list-item.js';
 import { openListSheet } from '../sheets/list.js';
 import { createList, openNewListSheet } from '../sheets/new-list.js';
 import { openShareSheet } from '../sheets/share.js';
 import { planHeader } from './plan-header.js';
-
-// Daqui para cima, as listas ficam à esquerda e a aberta, à direita. É a mesma medida de _planning.scss.
-const wide = window.matchMedia('(min-width: 1100px)');
 
 const letterOf = (name) => (name.trim()[0] || '?').toLocaleUpperCase('pt-BR');
 const listHref = (id) => `${hrefOf('listas')}&lista=${encodeURIComponent(id)}`;
@@ -131,7 +129,6 @@ export function listsScreen(app) {
     if (id) return lists().find((list) => list.id === id);
     return wide.matches ? lists()[0] : undefined;
   };
-  wide.addEventListener('change', () => app.draw(), { signal: app.signal });
 
   /** `to` conta só os que faltam, que são os que se arrastam. */
   function move(itemId, to) {

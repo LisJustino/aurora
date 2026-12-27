@@ -41,6 +41,12 @@ export function categoryNames(settings, type) {
   return saved.length ? saved : STARTING_CATEGORIES[type];
 }
 
+/** As categorias para escolher, com a de agora junto mesmo que tenha saído da lista. */
+export function categoryChoices(settings, type, current) {
+  const names = categoryNames(settings, type);
+  return current && !names.includes(current) ? [current, ...names] : names;
+}
+
 /** A regra que a pessoa criou, a última escolha para o mesmo nome ou o que o nome sugere. */
 export function guessCategory({ finance, settings }, title, type) {
   const names = categoryNames(settings, type);
@@ -144,6 +150,12 @@ export function updateEntry({ finance }, id, draft, { today }) {
     tx.paid = false;
     delete tx.settledDate;
   } else if (isPaid(tx)) tx.settledDate = draft.date;
+}
+
+/** Muda só a categoria. Transferência não tem. @param {any} account @param {string} id @param {string} category */
+export function setEntryCategory({ finance }, id, category) {
+  const tx = finance.tx.find((entry) => entry.id === id);
+  if (tx && tx.type !== 'tr' && category) tx.category = category;
 }
 
 /** Parcela seguinte à parcela aberta, da mesma compra. */
