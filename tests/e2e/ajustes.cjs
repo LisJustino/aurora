@@ -288,7 +288,7 @@ const cases = {
     await waitTitle(page, 'Entre no seu dia.');
     assert.ok(supabase.requests.includes('POST functions/v1/delete-account'));
   },
-  async 'criar conta, confirmar o código e responder aos quatro passos'(page, { base, supabase }) {
+  async 'criar conta, confirmar o código e responder aos três passos'(page, { base, supabase }) {
     await page.goto(`${base}/criar-conta`);
     await waitTitle(page, 'Comece por hoje.');
     await page.getByRole('button', { name: 'Acessibilidade' }).click();
@@ -310,15 +310,8 @@ const cases = {
     await page.getByText('Falta o seu nome ou apelido.').waitFor();
     await page.locator('#first-name').fill('Jo');
     await press(page, 'Continuar');
-    await waitTitle(page, 'Um pouco sobre você');
-    await press(page, 'Mulher');
-    await press(page, 'Sim');
-    await press(page, 'Continuar');
-    await page.getByText('Falta autorizar').waitFor();
-    await page.locator('.choice', { hasText: 'Autorizo guardar' }).click();
-    await press(page, 'Continuar');
     await waitTitle(page, 'O que entra no seu dia?');
-    assert.equal(await page.locator('[name=area][value=cycle]').isChecked(), true);
+    assert.equal(await page.locator('[name=area][value=cycle]').isChecked(), false);
     await page.locator('.choice', { hasText: 'Diário' }).click();
     await press(page, 'Continuar');
     await waitTitle(page, 'O que falta fazer hoje?');
@@ -333,6 +326,56 @@ const cases = {
     await waitTitle(page, 'Falta 1 coisa');
     assert.equal(await root(page, 'contrast'), 'high');
     assert.ok(!(await menuNames(page)).some((name) => name.startsWith('Diário')));
+  },
+  async 'conta nova e vazia: por onde começar, e o gasto escrito antes da conta não se perde'(
+    page,
+    { base, supabase },
+  ) {
+    const jo = supabase.addUser({ email: 'jo@exemplo.com', name: '', provider: 'google' });
+    supabase.google = jo;
+    await page.goto(`${base}/entrar`);
+    await press(page, 'Continuar com Google');
+    await waitTitle(page, 'Falta pouco.');
+    await page.locator('#name').fill('Jo');
+    await page.locator('[name=age]').check();
+    await page.locator('[name=terms]').check();
+    await press(page, 'Continuar');
+    await waitTitle(page, 'O que entra no seu dia?');
+    await press(page, 'Continuar');
+    await waitTitle(page, 'O que falta fazer hoje?');
+    // Fechar a folha sem criar a conta não guarda nada pela metade.
+    await page.getByRole('button', { name: 'Pagar a internet' }).click();
+    await sheet(page).getByRole('heading', { name: 'De onde vai sair?' }).waitFor();
+    await sheet(page).locator('[data-action=close-sheet]').click();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+    await press(page, 'Ver o meu dia');
+    await waitTitle(page, 'Dia livre');
+    assert.deepEqual(jo.database.rows('tasks'), []);
+    assert.equal(await page.locator('.new-dot:visible').count(), 0, 'conta nova não tem novidade por ver');
+
+    assert.equal(await page.locator('#page .list-row').count(), 3);
+    await row(page, 'Escrever o que falta hoje').click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'capture-text');
+    await page.locator('#capture-text').fill('mercado 54,90 ontem');
+    await page.keyboard.press('Enter');
+    await sheet(page).getByRole('heading', { name: 'De onde saiu?' }).waitFor();
+    await sheet(page).locator('[data-action=close-sheet]').click();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+    assert.equal(await page.locator('#capture-text').inputValue(), 'mercado 54,90 ontem');
+    await page.locator('#capture-text').press('Enter');
+    await sheet(page).locator('[name=name]').fill('Nubank');
+    await sheet(page).locator('[name=cents]').fill('50000');
+    await press(page, 'Criar conta e lançar');
+    await toast(page, 'Lançado ontem');
+    assert.equal(await page.locator('#capture-text').inputValue(), '');
+    await waitUntil(() => jo.database.rows('finance_transactions').length === 1);
+    assert.deepEqual(jo.database.rows('tasks'), []);
+    assert.equal(await page.locator('#page .list-row').count(), 2, 'a conta já foi criada e sai da lista');
+    await row(page, 'Escolher um hábito').click();
+    await page.getByRole('heading', { name: 'Comece com um só' }).waitFor();
+    await page.goto(`${base}/financas?tela=contas`);
+    // O saldo é o que a pessoa disse ter agora: o gasto de ontem não sai dele outra vez.
+    await page.locator('#page', { hasText: 'R$ 500,00' }).waitFor();
   },
   async 'e-mail que já tem conta diz para entrar'(page, { base }) {
     await page.goto(`${base}/criar-conta`);

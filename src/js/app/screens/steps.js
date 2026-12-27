@@ -19,18 +19,18 @@ export function stepHref(id, step) {
 
 /**
  * @param {{ label: string, title: any, step: number, total: number, back: string, content: any, button: string,
- *   isSetting?: boolean, skip?: any }} view
+ *   isSetting?: boolean }} view
  *   `back` é o endereço da seta, vazio quando não há para onde voltar. `title` pode ter quebra de linha. Com `isSetting`, o sol se põe
  *   e o botão é de perigo no último passo
  */
-export const stepScreen = ({ label, title, step, total, back, content, button, isSetting, skip }) => {
+export const stepScreen = ({ label, title, step, total, back, content, button, isSetting }) => {
   const lit = isSetting ? total - step : step;
   const isDanger = isSetting && step === total;
   return h`<div class="split steps"><form novalidate>
     <div class="steps-top">${back && h`<a class="icon-button" href="${back}" data-link aria-label="Voltar">${icon('arrow-left')}</a>`}</div>
     <header class="page-head"><div><p>${label}, ${step} de ${total}</p><h1 tabindex="-1">${title}</h1></div>${sun(total, lit, { fresh: !isSetting })}</header>
     ${content}
-    <div class="steps-foot"><button class="btn btn-${isDanger ? 'danger' : 'primary'} btn-lg btn-block" type="submit">${button}</button>${skip}</div>
+    <div class="steps-foot"><button class="btn btn-${isDanger ? 'danger' : 'primary'} btn-lg btn-block" type="submit">${button}</button></div>
   </form><div class="split-sun" aria-hidden="true">${sun(total * 2, lit * 2)}</div></div>`;
 };
 

@@ -39,7 +39,7 @@ async function openFromMenu(page, name) {
     .getByRole('link', { name, exact: typeof name === 'string' })
     .click();
 }
-/** Conta nova do Google: aceite, os quatro passos e o dia. */
+/** Conta nova do Google: aceite, que já pede o nome, os passos que faltam e o dia. */
 async function firstAccess(page) {
   await press(page, 'Continuar com Google');
   await waitTitle(page, 'Falta pouco.');
@@ -47,10 +47,8 @@ async function firstAccess(page) {
   await page.locator('[name=age]').check();
   await page.locator('[name=terms]').check();
   await press(page, 'Continuar');
-  for (const step of ['Como te chamamos?', 'Um pouco sobre você', 'O que entra no seu dia?']) {
-    await waitTitle(page, step);
-    await press(page, 'Continuar');
-  }
+  await waitTitle(page, 'O que entra no seu dia?');
+  await press(page, 'Continuar');
   await waitTitle(page, 'O que falta fazer hoje?');
   await press(page, 'Ver o meu dia');
 }

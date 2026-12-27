@@ -11,7 +11,9 @@ import {
   relativeDay,
   whenLabel,
 } from '../src/js/features/day/labels.js';
-import { addDayEntry, readDayEntry } from '../src/js/features/day/write.js';
+import { accountBalance } from '../src/js/features/finance/calculations.js';
+import { firstMoves } from '../src/js/features/day/first-moves.js';
+import { addDayEntry, addWithAccount, needsAccount, readDayEntry } from '../src/js/features/day/write.js';
 
 const today = '2026-12-22';
 const read = (text, options) => readDayEntry(text, { today, ...options });
@@ -147,4 +149,50 @@ test('a categoria vem da regra, do último gasto igual ou do nome', () => {
   assert.equal(categoryOf('coisa qualquer R$ 20'), 'Outros');
   account.finance.tx.at(-1).category = 'Lazer';
   assert.equal(categoryOf('coisa qualquer R$ 30'), 'Lazer');
+});
+
+test('o primeiro gasto cria a conta junto, e o saldo continua o que a pessoa disse', () => {
+  const read = (text) => readDayEntry(text, { today });
+  const context = { today, now: new Date(`${today}T10:00:00`) };
+  const draft = { name: 'Nubank', type: 'checking', cents: 50000, bank: 'nubank' };
+  for (const [text, type, paid] of [
+    ['mercado 54,90 ontem', 'out', true],
+    ['pagar a internet R$ 119,90', 'out', false],
+    ['freela 300 reais', 'in', false],
+  ]) {
+    const { account } = sampleAccount(today);
+    Object.assign(account.finance, {
+      tx: [],
+      accounts: account.finance.accounts.filter((one) => one.type === 'credit'),
+    });
+    const tasks = account.tasks.length;
+    const entry = read(text);
+    assert.equal(needsAccount(account, entry), true);
+    const id = addWithAccount(account, entry, draft, context);
+    const bank = account.finance.accounts.at(-1);
+    const [tx] = account.finance.tx;
+    assert.deepEqual([tx.id, tx.accountId, tx.cents, tx.type, tx.paid], [id, bank.id, entry.cents, type, paid]);
+    assert.equal(accountBalance(bank, account.finance.tx), 50000);
+    assert.equal(account.tasks.length, tasks);
+    assert.equal(needsAccount(account, entry), false);
+  }
+  const { account } = sampleAccount(today);
+  account.finance.accounts = [];
+  assert.equal(needsAccount(account, read('dentista às 17h')), false);
+});
+
+test('por onde começar: só o que falta, e nada depois da primeira tarefa', () => {
+  const empty = () => ({
+    tasks: [],
+    habits: [],
+    finance: { accounts: [] },
+    settings: { areas: { finances: true, habits: true } },
+  });
+  assert.deepEqual(firstMoves(empty()), ['write', 'habit', 'account']);
+  assert.deepEqual(firstMoves({ ...empty(), habits: [{}] }), ['write', 'account']);
+  assert.deepEqual(firstMoves({ ...empty(), settings: { areas: { habits: true, finances: false } } }), [
+    'write',
+    'habit',
+  ]);
+  assert.deepEqual(firstMoves({ ...empty(), tasks: [{}] }), []);
 });

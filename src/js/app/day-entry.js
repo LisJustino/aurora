@@ -1,6 +1,6 @@
 // Escrever do seu jeito: "dentista amanhã às 15h" vira tarefa, conta ou entrada. Vale em Hoje e no Calendário.
 import { entryChips, onDay, relativeDay } from '../features/day/labels.js';
-import { addDayEntry, readDayEntry } from '../features/day/write.js';
+import { addDayEntry, needsAccount, readDayEntry } from '../features/day/write.js';
 import { repeatLabel, repeatRuleLabel } from '../features/planning/recurrence.js';
 import { hasLargeText } from './look.js';
 import { offerNotice } from './sheets/notice.js';
@@ -27,18 +27,33 @@ export function dayCapture(app, day) {
     add(text) {
       const entry = read(text);
       if (!entry) return false;
+      if (needsAccount(app.account, entry)) {
+        // O texto espera na barra: quem fechar a folha sem criar a conta não perde o que escreveu.
+        app.money.account({
+          entry,
+          onSaved(id, undo) {
+            app.clearCapture();
+            tell(entry, id, undo);
+          },
+        });
+        return false;
+      }
       let id = '';
       const undo = app.change((draft) => {
         id = addDayEntry(draft, entry, app.context().now);
       });
       app.drawSmoothly();
-      const when = relativeDay(entry.day, app.today);
-      const message = entry.happened
-        ? `Lançado ${onDay(entry.day, app.today)}`
-        : entry.day > app.today
-          ? `Guardado para ${when}`
-          : 'Entrou em hoje';
-      if (!offerNotice(app, id, message)) app.say(message, undo);
+      tell(entry, id, undo);
     },
   };
+
+  function tell(entry, id, undo) {
+    const when = relativeDay(entry.day, app.today);
+    const message = entry.happened
+      ? `Lançado ${onDay(entry.day, app.today)}`
+      : entry.day > app.today
+        ? `Guardado para ${when}`
+        : 'Entrou em hoje';
+    if (!offerNotice(app, id, message)) app.say(message, undo);
+  }
 }

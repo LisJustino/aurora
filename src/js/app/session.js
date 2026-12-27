@@ -31,8 +31,9 @@ import { openConsent } from './consent.js';
 import { readDeviceLook, useDeviceLook } from './device-look.js';
 import { keepInvite } from './invite.js';
 import { createLock } from './lock.js';
-import { hrefOf, screenFromLocation } from './navigation.js';
+import { screenFromLocation } from './navigation.js';
 import { createReminders } from './reminders.js';
+import { stepHref } from './screens/steps.js';
 import { goneScreen, loadingScreen, problemScreen } from './screens/messages.js';
 import { appShell, drawMenu } from './shell.js';
 import { openSignIn } from './sign-in.js';
@@ -276,7 +277,8 @@ export function startSession(root) {
       return showProblem(error);
     }
     if (SIGN_IN_PATHS.includes(window.location.pathname)) window.history.replaceState(null, '', next);
-    if (!account.settings.onboardingComplete) window.history.replaceState(null, '', hrefOf('comeco'));
+    // Quem acabou de dizer o nome no aceite não diz de novo.
+    if (!account.settings.onboardingComplete) window.history.replaceState(null, '', stepHref('comeco', name ? 2 : 1));
     userId = user.id;
     const pendingChanges = createPendingChanges(user.id);
     const kept = unsaved?.userId === user.id ? unsaved : pendingChanges.read();

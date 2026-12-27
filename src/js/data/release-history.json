@@ -2686,5 +2686,33 @@
         "description": "Diário, Listas e Hábitos têm um desenho enquanto não há nada neles."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-primeiros-passos",
+    "at": "2026-12-27T02:30:00-03:00",
+    "intro": "Ficou mais fácil começar.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "wallet",
+        "title": "O gasto não se perde",
+        "description": "Escreveu um gasto sem ter conta? O aurora pergunta de onde saiu e guarda os dois juntos."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sun",
+        "title": "Por onde começar",
+        "description": "Hoje vazio mostra os primeiros passos: uma tarefa, um hábito e a sua conta."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "check",
+        "title": "Entrada mais curta",
+        "description": "São três passos para começar. Gênero e peso ficam no Perfil, para quem quiser."
+      }
+    ]
   }
 ]

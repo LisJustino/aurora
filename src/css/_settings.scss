@@ -137,24 +137,6 @@
   min-height: 140px;
 }
 
-.step-question {
-  margin: 0 0 24px;
-  padding: 0;
-  border: 0;
-
-  + .form-text {
-    margin: -12px 0 24px;
-  }
-
-  .lead + & {
-    margin-top: 20px;
-  }
-}
-
 .icon-list + .field {
   margin-top: 28px;
-}
-
-.steps-foot .btn-link {
-  margin-top: 6px;
 }

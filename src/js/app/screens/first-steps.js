@@ -1,9 +1,9 @@
-// O primeiro acesso em quatro passos: nome, sobre você, o que entra no dia e a primeira tarefa.
-import { GENDERS, readWeight, setAbout, WEIGHT_LIMITS } from '../../features/account/about.js';
+// O primeiro acesso em três passos: nome, o que entra no dia e a primeira tarefa.
 import { AREAS, setArea } from '../../features/account/areas.js';
-import { addDayEntry, readDayEntry } from '../../features/day/write.js';
+import { markNewsSeen } from '../../features/latest-news.js';
+import { addDayEntry, needsAccount, readDayEntry } from '../../features/day/write.js';
 import { noteOf, whenLabel } from '../../features/day/labels.js';
-import { chip, choice } from '../../ui/controls.js';
+import { choice } from '../../ui/controls.js';
 import { field, textInput } from '../../ui/fields.js';
 import { itemIcon } from '../../ui/icons.js';
 import { list, listRow } from '../../ui/lists.js';
@@ -12,32 +12,22 @@ import { offerInvite } from '../invite.js';
 import { addField, stepFromLocation, stepHref, stepScreen } from './steps.js';
 
 const ID = 'comeco';
-const STEPS = 4;
+const STEPS = 3;
 const NAME_LENGTH = 50;
-const BLEEDS = [
-  { value: 'yes', title: 'Sim' },
-  { value: 'no', title: 'Não' },
-  { value: '', title: 'Prefiro não dizer' },
-];
 const IDEAS = ['Beber água de manhã', 'Ligar para a família às 19h'];
 const BILL_IDEA = 'Pagar a internet R$ 119,90';
 
 /** @param {import('../app.js').App} app */
 export function firstStepsScreen(app) {
-  const answers = { sex: '', bleeds: '', weight: '', allowed: false };
   /** @type {Set<string> | null} */
   let areas = null;
   let problem = '';
 
+  /** O Ciclo é o único que começa desligado. */
   const chosenAreas = () => {
-    areas ||= new Set(AREAS.filter(({ id }) => id !== 'cycle' || answers.bleeds === 'yes').map(({ id }) => id));
+    areas ||= new Set(AREAS.filter(({ id }) => id !== 'cycle').map(({ id }) => id));
     return areas;
   };
-
-  const chips = (label, name, options) =>
-    h`<fieldset class="step-question"><legend class="form-label">${label}</legend><div class="chips">${options.map(
-      ({ value, title }) => chip({ title, selected: answers[name] === value, data: { action: 'answer', name, value } }),
-    )}</div></fieldset>`;
 
   function nameStep() {
     const { preferredName, name } = app.account.settings.profile;
@@ -52,29 +42,6 @@ export function firstStepsScreen(app) {
       }),
     );
   }
-
-  const aboutStep = () =>
-    h`<p class="lead">Responda só o que quiser. Dá para mudar no Perfil.</p>${chips('Gênero', 'sex', GENDERS)}
-      ${chips('Você menstrua?', 'bleeds', BLEEDS)}<p class="form-text">Decide se o Ciclo aparece. A resposta não fica guardada.</p>
-      <div class="step-question">${field(
-        'first-weight',
-        'Peso, em quilos',
-        textInput('first-weight', {
-          name: 'weight',
-          value: answers.weight,
-          inputmode: 'decimal',
-          maxlength: 5,
-          autocomplete: 'off',
-        }),
-        h`<p class="form-text">Serve só para sugerir a sua meta de água.</p>`,
-      )}</div>${choice({
-        type: 'checkbox',
-        name: 'allowed',
-        value: '1',
-        title: 'Autorizo guardar estes dados na minha conta',
-        note: 'Só aparecem para você',
-        checked: answers.allowed,
-      })}`;
 
   const areasStep = () =>
     h`<p class="lead">Tarefas e agenda já vêm. O resto você liga e desliga quando quiser.</p>${AREAS.map(
@@ -107,18 +74,29 @@ export function firstStepsScreen(app) {
       }`;
   }
 
+  /** Falso quando o que foi escrito ainda espera a primeira conta. */
   function add(text) {
     const entry = readDayEntry(text, { today: app.today, finances: app.account.settings.areas.finances === true });
-    if (!entry) return;
+    if (!entry) return true;
+    if (needsAccount(app.account, entry)) {
+      app.money.account({
+        entry,
+        onSaved() {
+          if ($('#step-text')?.value === text) $('#step-text').value = '';
+        },
+      });
+      return false;
+    }
     app.change((draft) => {
       addDayEntry(draft, entry, app.context().now);
     });
     app.draw();
+    return true;
   }
 
   function addOne() {
     const input = $('#step-text');
-    add(input.value);
+    if (!add(input.value)) return;
     input.value = '';
     input.focus();
   }
@@ -141,28 +119,20 @@ export function firstStepsScreen(app) {
     go(2);
   }
 
-  function saveAbout() {
-    const weightKg = readWeight(answers.weight);
-    if (weightKg === undefined)
-      return complain(`Confira o peso. De ${WEIGHT_LIMITS.min} a ${WEIGHT_LIMITS.max} quilos.`, '#first-weight');
-    if ((answers.sex || weightKg) && !answers.allowed)
-      return complain('Falta autorizar. Se não quiser, toque em Pular.', '[name=allowed]');
-    if (answers.sex || weightKg) app.change((draft) => setAbout(draft, { sex: answers.sex, weightKg }));
-    go(3);
-  }
-
   function saveAreas() {
     const chosen = chosenAreas();
     app.change((draft) => {
       for (const { id } of AREAS) setArea(draft, id, chosen.has(id));
     });
-    go(4);
+    go(3);
   }
 
   function finish() {
     app.change(({ settings }) => {
       settings.onboardingComplete = true;
       settings.introSeen = true;
+      // O que mudou antes de a pessoa chegar não é novidade para ela.
+      markNewsSeen({ settings }, new Date());
     });
     app.openScreen('hoje');
     offerInvite(app);
@@ -170,15 +140,6 @@ export function firstStepsScreen(app) {
 
   const steps = [
     { title: h`Como te<br>chamamos?`, content: nameStep, next: saveName },
-    {
-      title: h`Um pouco<br>sobre você`,
-      content: aboutStep,
-      next: saveAbout,
-      skip() {
-        Object.assign(answers, { sex: '', weight: '', allowed: false });
-        go(3);
-      },
-    },
     { title: h`O que entra<br>no seu dia?`, content: areasStep, next: saveAreas },
     { title: h`O que falta<br>fazer hoje?`, content: tasksStep, next: finish },
   ];
@@ -191,7 +152,7 @@ export function firstStepsScreen(app) {
     },
     draw() {
       const step = stepFromLocation(STEPS);
-      const { title, content, skip } = current();
+      const { title, content } = current();
       return stepScreen({
         label: 'Começo',
         title,
@@ -200,31 +161,15 @@ export function firstStepsScreen(app) {
         back: step > 1 ? stepHref(ID, step - 1) : '',
         content: h`${content()}<p class="field-error" role="alert">${problem}</p>`,
         button: step === STEPS ? 'Ver o meu dia' : 'Continuar',
-        skip: skip && h`<button class="btn btn-link btn-block" type="button" data-action="skip">Pular</button>`,
       });
     },
-    inputs: {
-      weight({ value }) {
-        answers.weight = value;
-      },
-    },
     changes: {
-      allowed({ checked }) {
-        answers.allowed = checked;
-      },
       area({ value, checked }) {
         if (checked) chosenAreas().add(value);
         else chosenAreas().delete(value);
       },
     },
     actions: {
-      answer({ name, value }) {
-        answers[name] = value;
-        // A resposta muda a sugestão do Ciclo no passo seguinte.
-        if (name === 'bleeds') areas = null;
-        app.draw();
-      },
-      skip: () => current().skip?.(),
       'add-one': addOne,
       'add-idea': ({ value }) => add(value),
     },

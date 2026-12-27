@@ -6,6 +6,7 @@ import { newId } from '../../utils/ids.js';
 import { amountWordsToDigits } from '../finance/amount-words.js';
 import { isCreditAccount } from '../finance/calculations.js';
 import { guessCategory } from '../finance/entry.js';
+import { saveAccount } from '../finance/wallet.js';
 import { parseQuickDate } from '../planning/quick-date.js';
 import { parseQuickRepeat } from '../planning/recurrence.js';
 
@@ -113,7 +114,10 @@ export function readDayEntry(input, { today, day = today, finances = true }) {
 
 const everydayAccount = (finance) => finance.accounts.find((account) => !isCreditAccount(account));
 
-/** Guarda a entrada na conta e devolve o id criado. Sem conta em Finanças, dinheiro vira tarefa. */
+/** Dinheiro escrito por quem ainda não disse onde ele fica. @param {any} account @param {DayEntry} entry */
+export const needsAccount = ({ finance }, entry) => entry.cents > 0 && !everydayAccount(finance);
+
+/** Guarda a entrada na conta e devolve o id criado. Sem conta em Finanças, dinheiro vira tarefa: veja `needsAccount`. */
 export function addDayEntry(account, entry, now) {
   const { finance, tasks } = account;
   const id = newId();
@@ -149,5 +153,22 @@ export function addDayEntry(account, entry, now) {
     ...(entry.repeat ? { repeat: entry.repeat } : {}),
     ...(entry.repeatRule ? { repeatRule: entry.repeatRule } : {}),
   });
+  return id;
+}
+
+/**
+ * Cria a primeira conta e já guarda nela o que foi escrito. O saldo digitado é o de agora, então um gasto que já
+ * aconteceu não sai dele outra vez.
+ * @param {any} account
+ * @param {DayEntry} entry
+ * @param {import('../finance/wallet.js').AccountDraft} draft
+ * @param {{ today: string, now: Date }} context
+ * @returns {string} o id do que foi escrito
+ */
+export function addWithAccount(account, entry, draft, context) {
+  saveAccount(account, '', draft, context);
+  const { id: accountId } = account.finance.accounts.at(-1);
+  const id = addDayEntry(account, entry, context.now);
+  saveAccount(account, accountId, draft, context);
   return id;
 }

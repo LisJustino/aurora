@@ -123,6 +123,10 @@ export function createCapture(signal) {
       drawPreview();
     },
     focus: () => input.focus(),
+    clear() {
+      input.value = '';
+      drawPreview();
+    },
     hasText: () => Boolean(input.value),
   };
 }

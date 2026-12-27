@@ -1,9 +1,12 @@
 // Criar e mudar uma conta ou um cartão.
+import { relativeDay } from '../../features/day/labels.js';
+import { addWithAccount } from '../../features/day/write.js';
 import { BANKS, bankOf } from '../../features/finance/banks.js';
 import { accountBalance } from '../../features/finance/calculations.js';
 import { everydayAccounts } from '../../features/finance/entry.js';
 import { accountInUse, entriesOf, NAME_LENGTH, removeAccount, saveAccount } from '../../features/finance/wallet.js';
 import { option, segmented, selectRow, switchRow } from '../../ui/controls.js';
+import { brl } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
 import { askInSheet, sheetHead } from '../sheet.js';
 import { accountSelect, draftInputs, labeledAmount, sheetFoot, textField } from './form.js';
@@ -20,8 +23,17 @@ const EXAMPLES = {
   credit: 'Ex.: Nubank',
 };
 
-/** @param {import('../app.js').App} app @param {{ id?: string, type?: string }} [options] sem `id`, cria */
-export function openAccountSheet(app, { id = '', type = 'checking' } = {}) {
+/** @param {import('../../features/day/write.js').DayEntry} entry */
+const entryQuestion = ({ kind, happened }) =>
+  kind === 'income' ? 'Onde vai entrar?' : happened ? 'De onde saiu?' : 'De onde vai sair?';
+
+/**
+ * @param {import('../app.js').App} app
+ * @param {{ id?: string, type?: string, entry?: import('../../features/day/write.js').DayEntry,
+ *   onSaved?: (entryId: string, undo: () => void) => void }} [options] sem `id`, cria. `entry` é o dinheiro escrito
+ *   antes de existir uma conta: a folha pede só o essencial, guarda os dois juntos e avisa por `onSaved`
+ */
+export function openAccountSheet(app, { id = '', type = 'checking', entry, onSaved } = {}) {
   const { finance } = app.account;
   const saved = finance.accounts.find((account) => account.id === id);
   const draft = {
@@ -76,8 +88,10 @@ export function openAccountSheet(app, { id = '', type = 'checking' } = {}) {
       const isCard = draft.type === 'credit';
       const title = saved ? saved.name : isCard ? 'Novo cartão' : 'Nova conta';
       const choice = draft.type === 'investment' ? 'savings' : draft.type;
-      return h`${sheetHead('Contas', 'muted')}<h2 id="sheet-title">${title}</h2>${
+      const about = entry && [entry.title, brl(entry.cents), relativeDay(entry.day, app.today)].join(', ');
+      return h`${sheetHead(about || 'Contas', 'muted')}<h2 id="sheet-title">${entry ? entryQuestion(entry) : title}</h2>${
         !saved &&
+        !entry &&
         segmented(
           'Tipo',
           TYPES.map(([value, name]) => ({
@@ -103,7 +117,8 @@ export function openAccountSheet(app, { id = '', type = 'checking' } = {}) {
               everydayAccounts(finance).length > 0 &&
               accountSelect('A fatura sai de', everydayAccounts(finance), draft.linkedAccountId, 'linkedAccountId')
             }`
-          : h`${switchRow({
+          : !entry &&
+            h`${switchRow({
               title: 'Saldo negativo',
               note: 'A conta está no vermelho',
               icon: 'exclamation-circle',
@@ -119,13 +134,16 @@ export function openAccountSheet(app, { id = '', type = 'checking' } = {}) {
                 data: { action: 'investment' },
               })
             }`
-      }${switchRow({
-        title: 'É da empresa',
-        note: 'Separa do que é pessoal',
-        icon: 'briefcase',
-        checked: draft.business,
-        data: { action: 'toggle-option', name: 'business' },
-      })}${
+      }${
+        !entry &&
+        switchRow({
+          title: 'É da empresa',
+          note: 'Separa do que é pessoal',
+          icon: 'briefcase',
+          checked: draft.business,
+          data: { action: 'toggle-option', name: 'business' },
+        })
+      }${
         draft.business &&
         !isCard &&
         switchRow({
@@ -137,7 +155,7 @@ export function openAccountSheet(app, { id = '', type = 'checking' } = {}) {
           data: { action: 'toggle-option', name: 'mei' },
         })
       }${saved && h`<div>${option({ title: 'Apagar', icon: 'trash3', danger: true, data: { action: 'remove' } })}</div>`}
-      ${sheetFoot(problem, saved ? 'Salvar' : 'Criar')}`;
+      ${sheetFoot(problem, saved ? 'Salvar' : entry ? 'Criar conta e lançar' : 'Criar')}`;
     },
     actions: {
       set({ name, value }) {
@@ -158,6 +176,14 @@ export function openAccountSheet(app, { id = '', type = 'checking' } = {}) {
         problem = findProblem();
         if (problem) return sheet.redraw();
         await sheet.close();
+        if (entry) {
+          let entryId = '';
+          const undo = app.change((account) => {
+            entryId = addWithAccount(account, entry, draft, app.context());
+          });
+          app.draw();
+          return onSaved?.(entryId, undo);
+        }
         const cents = draft.isNegative ? -draft.cents : draft.cents;
         const undo = app.change((account) => saveAccount(account, id, { ...draft, cents }, app.context()));
         app.draw();

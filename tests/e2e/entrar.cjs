@@ -167,7 +167,8 @@ const cases = {
     assert.equal(await error(page), 'Falta aceitar os termos.');
     await page.locator('[name=terms]').check();
     await press(page, 'Continuar');
-    await waitTitle(page, 'Como te chamamos?');
+    // O nome acabou de ser dito: o começo já abre no passo seguinte.
+    await waitTitle(page, 'O que entra no seu dia?');
     assert.equal(supabase.google.metadata.age_confirmed, true);
     const profile = () => supabase.google.database.rows('profiles')[0];
     await waitUntil(() => profile().preferred_name === 'Jo');

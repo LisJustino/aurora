@@ -161,6 +161,7 @@ const SCREENS = {
  * @property {(href: string) => void} openPath
  * @property {(id: string, target?: string) => void} openScreen `target` é o que abrir nela: uma lista, um ano
  * @property {() => void} focusCapture
+ * @property {() => void} clearCapture o que estava na barra já foi guardado por outro caminho
  * @property {() => Promise<void>} save espera tudo chegar à nuvem, ou falha
  * @property {() => Promise<void>} refresh lê a conta de novo
  * @property {ReturnType<typeof createMoney>} money o que as telas de Finanças abrem
@@ -274,6 +275,7 @@ export function openApp(root, source) {
       openPath((target && screens[id].show?.(target)) || hrefOf(id));
     },
     focusCapture: () => capture.focus(),
+    clearCapture: () => capture.clear(),
     async save() {
       await state.retry();
       if (state.status().waiting) throw new Error('Ainda falta salvar.');

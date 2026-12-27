@@ -1,13 +1,16 @@
 import { areaHelpButton } from '../area-help.js';
 import { dayShare, pastDayShare, plannedItems, upcomingBills } from '../../features/day/items.js';
+import { firstMoves } from '../../features/day/first-moves.js';
 import { fullDay } from '../../features/day/labels.js';
 import { dayPart, farewell, greeting } from '../../features/day/mood-of-day.js';
-import { list, listRow } from '../../ui/lists.js';
+import { duo } from '../../ui/icons.js';
+import { block, list, listRow } from '../../ui/lists.js';
 import { sun } from '../../ui/sun.js';
 import { brl } from '../../utils/currency.js';
 import { addDays, pk, shortDate, weekStart } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
 import { dayCapture } from '../day-entry.js';
+import { hrefOf } from '../navigation.js';
 import { comingRow, dayHead, dayPath } from '../path.js';
 
 const WEEK_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -38,6 +41,22 @@ const nextBills = (account, today) => {
   );
 };
 
+const FIRST_MOVES = {
+  write: {
+    title: 'Escrever o que falta hoje',
+    note: 'Como “dentista às 17h”',
+    lead: duo('pencil'),
+    data: { action: 'write' },
+  },
+  habit: { title: 'Escolher um hábito', note: 'Um só, para começar', lead: duo('heart'), href: hrefOf('habitos') },
+  account: {
+    title: 'Dizer onde fica o seu dinheiro',
+    note: 'O nome da conta e quanto tem nela',
+    lead: duo('bank2'),
+    data: { action: 'new-account' },
+  },
+};
+
 /** @param {import('../app.js').App} app */
 export function todayScreen(app) {
   let doneOpen = false;
@@ -53,11 +72,16 @@ export function todayScreen(app) {
       const [name] = (profile.preferredName || profile.name || '').trim().split(/\s+/);
       const tomorrow = addDays(today, 1);
       const planned = plannedItems(account, tomorrow, { today, events, hasCycle: app.hasCycle });
+      const moves = items.length + planned.length ? [] : firstMoves(account);
       const head = dayHead(items, {
         date: fullDay(today),
         help: areaHelpButton('hoje'),
         fresh,
-        around: { part: dayPart(now), hello: greeting(items, now, name), goodbye: farewell(now, name, planned) },
+        around: {
+          part: dayPart(now),
+          hello: greeting(items, now, name, { isStarting: moves.length > 0 }),
+          goodbye: farewell(now, name, planned),
+        },
       });
       if (account.settings.prefs.oneAtATime && next && !showsAll)
         return h`${head}<div class="narrow">${dayPath({ items: [next], today, doneOpen: false })}${
@@ -68,7 +92,7 @@ export function todayScreen(app) {
         planned.length > 0 &&
         h`<li class="path-item path-label" data-item="amanha"><h2>Amanhã</h2></li>${planned.map((item) => comingRow(item, tomorrow))}`;
       return h`${head}
-        <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}</div>
+        <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}${moves.length > 0 && block('Por onde começar', list(moves.map((move) => listRow(FIRST_MOVES[move]))))}</div>
         <aside>${week(account, items, today)}${nextBills(account, today)}</aside></div>`;
     },
     capture: () => dayCapture(app, app.today),
@@ -76,6 +100,8 @@ export function todayScreen(app) {
       showsAll = false;
     },
     actions: {
+      write: () => app.focusCapture(),
+      'new-account': () => app.money.account({}),
       'show-all'() {
         showsAll = true;
         app.drawSmoothly();

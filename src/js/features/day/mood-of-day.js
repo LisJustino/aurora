@@ -37,10 +37,12 @@ const comesAt = (item) => `${atHour(item.hour)} tem ${item.title}.`;
 /**
  * A frase embaixo do título de Hoje. Nunca diz que pode esperar o que vence hoje.
  * @param {DayItem[]} items @param {Date} now @param {string} [name]
+ * @param {{ isStarting?: boolean }} [options] `isStarting` quando a tela já mostra por onde começar
  */
-export function greeting(items, now, name = '') {
+export function greeting(items, now, name = '', { isStarting = false } = {}) {
   const pending = items.filter((item) => !item.done);
   const hello = withName(hail(now), name);
+  if (!pending.length && isStarting) return `${hello} O seu dia começa por aqui.`;
   if (!pending.length) return `${hello} Escreva aqui embaixo o que precisa fazer.`;
   if (isDawn(now)) return `${hello} O dia ainda nem começou.`;
 

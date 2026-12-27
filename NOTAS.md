@@ -145,7 +145,10 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Ajustes abre pela foto, não pelo menu lateral. Cada linha é uma tela própria. O endereço de cada uma está em `app/navigation.js`; os do app anterior que não têm tela caem em Ajustes.
 - Leitura e atenção são uma lista só (`features/account/look.js`). O que é aparência vai em `settings.look`; `slowNotices`, `oneAtATime` e `vibrationEnabled` vão em `preferences`. Na tela de entrada a escolha fica no aparelho (`app/device-look.js`) e passa para a conta nova.
 - Ligar o Ciclo à mão grava `areas.cycleChosen`, que vale mais que o gênero do perfil. O Diário aparece até alguém desligar.
-- Conta nova passa por `comeco`, quatro passos, até `onboardingComplete`. "Você menstrua?" só decide se o Ciclo vem ligado: a resposta não é guardada. Idade não é pedida, só a confirmação dos 16 anos. A Política de Privacidade não prevê guardar nenhuma das duas.
+- Conta nova passa por `comeco`, três passos, até `onboardingComplete`: nome, o que aparece e a primeira tarefa. Quem entrou com Google já disse o nome no aceite e começa no segundo. Gênero e peso só no Perfil; o Ciclo começa desligado e se liga no segundo passo. Idade não é pedida, só a confirmação dos 16 anos.
+- Hoje vazio, para quem nunca escreveu uma tarefa, mostra "Por onde começar" (`features/day/first-moves.js`). Cada coisa sai da lista quando é feita.
+- Dinheiro escrito em Hoje, no Calendário ou no começo sem nenhuma conta abre a folha de criar a conta e guarda os dois juntos (`addWithAccount`). Antes virava tarefa e o valor sumia. O saldo digitado é o de agora, já sem o gasto.
+- As novidades de antes de a conta existir contam como vistas.
 - O que a pessoa faz com a conta passa por `app.service` (`services/account.js`). Na conta de exemplo, `app/sample-service.js` responde.
 - O backup tem o mesmo formato do app anterior (`features/backup/backup-file.js`). Cada registro é conferido antes de entrar (`records.js`), e a lixeira não vai no arquivo.
 - A lixeira vencida sai em `catchUp`, quando a conta abre.

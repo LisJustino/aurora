@@ -924,11 +924,11 @@ const GROUPS = [
         frame: 'screen',
         html: h`<div class="split steps"><form><div class="steps-top"><a class="icon-button" href="#voltar" aria-label="Voltar">${icon('arrow-left')}</a>
           ${iconButton({ title: 'Acessibilidade', icon: 'universal-access' })}</div>
-          <header class="page-head"><div><p>Passo 2 de 4</p><h1>Um pouco<br>sobre você</h1></div>${sun(4, 2)}</header>
-          <fieldset><legend class="group-label">Menstrua?</legend><div class="chips">${[
-            'Sim',
-            'Não',
-            'Prefiro não dizer',
+          <header class="page-head"><div><p>Passo 2 de 4</p><h1>O que sobrou<br>da semana</h1></div>${sun(4, 2)}</header>
+          <fieldset><legend class="group-label">Comprar o presente</legend><div class="chips">${[
+            'Esta semana',
+            'Sem data',
+            'Apagar',
           ].map(
             (
               title,
