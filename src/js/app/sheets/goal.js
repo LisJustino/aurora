@@ -14,6 +14,7 @@ import { iconButton, option, selectRow } from '../../ui/controls.js';
 import { goalSun } from '../../ui/goal.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
+import { celebrateGoal } from './milestone.js';
 
 const stepper = (
   goal,
@@ -34,11 +35,12 @@ export function openGoalSheet(app, year, id) {
     app.draw();
     return undo;
   }
-  const step = (delta) => () => edit((draft) => stepGoal(draft, year, id, delta));
+  const goalNow = () => goalsOf(app.account, year, app.today).find((goal) => goal.id === id);
+  const step = (delta) => edit((draft) => stepGoal(draft, year, id, delta));
 
   const sheet = app.openSheet({
     draw() {
-      const goal = goalsOf(app.account, year, app.today).find((other) => other.id === id);
+      const goal = goalNow();
       if (!goal) return '';
       const { action, track } = recordsOf(app.account, year).find((record) => record.id === id);
       const isAhead = year > app.today.slice(0, 4);
@@ -61,8 +63,14 @@ export function openGoalSheet(app, year, id) {
         edit((draft) => setGoalMonth(draft, year, id, Number(month)));
         sheet.redraw();
       },
-      less: step(-1),
-      more: step(1),
+      less: () => step(-1),
+      async more() {
+        const wasDone = goalNow().done;
+        const undo = step(1);
+        if (wasDone || !goalNow().done) return;
+        await sheet.close();
+        celebrateGoal(app, year, id, undo);
+      },
       async remove() {
         await sheet.close();
         const undo = app.change((draft) => removeGoal(draft, year, id));

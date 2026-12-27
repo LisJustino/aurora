@@ -1,7 +1,5 @@
-// Fechar o ano em três passos: como foi, o que vai para o próximo e o que mais.
-import { capitalize, joinWords } from '../../features/day/labels.js';
+// Fechar o ano: primeiro como ele foi, uma coisa por vez, e depois o que vai para o próximo e o que mais.
 import { isYearClosed } from '../../features/day/reviews.js';
-import { dayState } from '../../features/planning/calendar.js';
 import { goalsOf } from '../../features/planning/goals.js';
 import {
   canCloseYear,
@@ -10,19 +8,15 @@ import {
   closeYear,
   goalsToCarry,
   nextYear,
-  yearRecap,
+  yearStory,
 } from '../../features/planning/year.js';
-import { yearSuns } from '../../ui/calendar.js';
 import { iconButton } from '../../ui/controls.js';
 import { goalRow } from '../../ui/goal.js';
-import { duo } from '../../ui/icons.js';
-import { list, listRow } from '../../ui/lists.js';
-import { brl } from '../../utils/currency.js';
 import { $, h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
-import { addField, question, stepFromLocation, stepHref, stepNotice, stepScreen } from './steps.js';
+import { addField, question, stepFromLocation, stepHref, stepNotice, stepScreen, storyScreen } from './steps.js';
+import { yearChapters } from './year-story.js';
 
-const STEPS = 3;
 const ID = 'virada';
 const IDEAS = ['Ler 12 livros', 'Guardar dinheiro 12 meses', 'Fazer 3 viagens'];
 
@@ -37,24 +31,6 @@ export function closeYearScreen(app) {
     const current = app.today.slice(0, 4);
     const last = String(Number(current) - 1);
     return app.today < `${current}-12-01` && canCloseYear(app.account, last, app.today) ? last : current;
-  }
-
-  function recapStep(year) {
-    const { months, done, perDay, best, saved } = yearRecap(app.account, year, app.today);
-    return h`${yearSuns(months, dayState)}${list([
-      listRow({
-        lead: duo('clipboard-check'),
-        title: `${done.toLocaleString('pt-BR')} ${done === 1 ? 'coisa resolvida' : 'coisas resolvidas'}`,
-        note: perDay > 1 && `Umas ${perDay} por dia`,
-      }),
-      best.length > 0 &&
-        listRow({
-          lead: duo('sun'),
-          title: capitalize(joinWords(best)),
-          note: best.length > 1 ? 'Os meses com mais sol' : 'O mês com mais sol',
-        }),
-      saved && listRow({ lead: duo('piggy-bank'), title: `${brl(saved.cents)} guardados`, note: `Em ${saved.names}` }),
-    ])}`;
   }
 
   function carryStep(year) {
@@ -102,8 +78,7 @@ export function closeYearScreen(app) {
       )}`;
   }
 
-  const steps = [
-    { title: (year) => h`Como foi<br>${year}?`, content: recapStep, button: () => 'Continuar' },
+  const questions = [
     { title: (year) => h`O que vai<br>para ${nextYear(year)}?`, content: carryStep, button: () => 'Continuar' },
     {
       title: (year) => h`O que mais<br>para ${nextYear(year)}?`,
@@ -125,6 +100,26 @@ export function closeYearScreen(app) {
     field.focus();
   }
 
+  /** O ano que passou não muda enquanto a pessoa responde, e contar os 365 dias a cada toque pesaria. */
+  let story = { key: '', chapters: [] };
+  function chaptersOf(year) {
+    const key = `${year} ${app.today}`;
+    if (story.key !== key) story = { key, chapters: yearChapters(app.account, year, app.today) };
+    return story.chapters;
+  }
+  const countSteps = (year) => chaptersOf(year).length + questions.length;
+
+  async function keepImage() {
+    const { saveYearImage } = await import('../year-image.js');
+    const year = yearToClose();
+    try {
+      if (await saveYearImage(year, yearStory(app.account, year, app.today))) app.say('Imagem pronta');
+    } catch (error) {
+      console.error('aurora: a imagem do ano não foi montada.', error);
+      app.say('Não deu para montar a imagem. Tente de novo.');
+    }
+  }
+
   function finish() {
     const year = yearToClose();
     const undo = app.change((draft) => closeYear(draft, year, answers, app.today));
@@ -136,7 +131,8 @@ export function closeYearScreen(app) {
   return {
     isWhole: true,
     onOpen() {
-      if (stepFromLocation(STEPS) === 1) answers = empty();
+      story.key = '';
+      if (stepFromLocation(countSteps(yearToClose())) === 1) answers = empty();
     },
     draw() {
       const year = yearToClose();
@@ -152,14 +148,15 @@ export function closeYearScreen(app) {
           back,
         });
       }
-      const step = stepFromLocation(STEPS);
-      const { title, content, button } = steps[step - 1];
+      const chapters = chaptersOf(year);
+      const total = countSteps(year);
+      const step = stepFromLocation(total);
+      const place = { label: `Fechar ${year}`, step, total, back: step > 1 ? stepHref(ID, step - 1) : back };
+      if (step <= chapters.length) return storyScreen({ ...place, ...chapters[step - 1] });
+      const { title, content, button } = questions[step - chapters.length - 1];
       return stepScreen({
-        label: `Fechar ${year}`,
+        ...place,
         title: title(year),
-        step,
-        total: STEPS,
-        back: step > 1 ? stepHref(ID, step - 1) : back,
         content: content(year),
         button: button(year),
       });
@@ -169,6 +166,7 @@ export function closeYearScreen(app) {
         answers.choices = { ...answers.choices, [id]: value };
         app.draw();
       },
+      'keep-image': keepImage,
       'add-one': addOne,
       'add-idea': ({ value }) => add(value),
       'remove-added'({ index }) {
@@ -178,8 +176,9 @@ export function closeYearScreen(app) {
     },
     submit() {
       if ($('#step-text')?.value.trim()) return addOne();
-      const step = stepFromLocation(STEPS);
-      if (step === STEPS) finish();
+      const total = countSteps(yearToClose());
+      const step = stepFromLocation(total);
+      if (step === total) finish();
       else app.openPath(stepHref(ID, step + 1));
     },
   };

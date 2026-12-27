@@ -51,6 +51,37 @@
   animation: ray-in 0.4s calc(400ms + var(--ray) * 50ms) var(--ease) backwards;
 }
 
+.open-sun.is-still .rays path {
+  animation: none;
+}
+
+// A folha que comemora: só o sol, o que foi alcançado e um botão.
+.milestone {
+  padding-top: 20px;
+  text-align: center;
+
+  .sun {
+    width: min(76%, 270px);
+    margin: 0 auto 24px;
+  }
+
+  h2 {
+    margin: 0 0 8px;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 32ch;
+    margin: 0 auto 24px;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  .btn + .btn {
+    margin-top: 8px;
+  }
+}
+
 @keyframes ray-flash {
   40% {
     opacity: 1;

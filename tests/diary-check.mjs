@@ -4,8 +4,11 @@ import {
   diaryDayLabel,
   diaryEntryFor,
   diaryHistory,
+  diaryMemory,
+  diaryMonth,
   diaryMood,
   diaryPreview,
+  hideMemory,
   upsertDiaryEntry,
 } from "../src/js/features/home/diary.js";
 
@@ -67,3 +70,28 @@ assert.equal(
 );
 
 console.log("diary: ok");
+
+// Lembrança: o mesmo dia de um ano atrás e, sem ele, o de um mês atrás. Dia ruim ou sem humor nunca volta.
+const memories = [
+  { date: "2025-12-27", text: "Praia.", mood: 5 },
+  { date: "2026-11-27", text: "Cerâmica.", mood: 3 },
+];
+const memoryOf = (list, hidden) => {
+  const found = diaryMemory(list, "2026-12-27", hidden);
+  return found && [found.title, found.entry.text];
+};
+assert.deepEqual(memoryOf(memories), ["Há um ano", "Praia."]);
+assert.deepEqual(memoryOf(memories, hideMemory(undefined, "2025-12-27")), [
+  "Há um mês",
+  "Cerâmica.",
+]);
+for (const mood of [1, 2, null])
+  assert.equal(memoryOf([{ ...memories[1], mood }]), null);
+assert.equal(memoryOf([{ ...memories[1], text: " " }]), null);
+assert.deepEqual(hideMemory(["a", "b"], "a"), ["b", "a"]);
+
+// O mês do Diário tem todos os dias, com ou sem página.
+const month = diaryMonth(memories, "2026-11");
+assert.equal(month.length, 30);
+assert.deepEqual(month[26], { day: "2026-11-27", hasPage: true, mood: 3 });
+assert.deepEqual(month[0], { day: "2026-11-01", hasPage: false, mood: null });

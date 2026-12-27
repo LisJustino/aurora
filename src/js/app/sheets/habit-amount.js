@@ -53,7 +53,7 @@ export function openHabitAmount(app, id) {
     const undo = setTotal(next);
     const item = itemIn(app.account);
     if (item?.done && app.account.settings.prefs.vibrationEnabled !== false) navigator.vibrate?.(12);
-    app.drawSmoothly();
+    app.drawSmoothly({ fresh: Boolean(item?.done) });
     if (item?.amount) app.say(amountLabel(item.amount), undo);
   }
 

@@ -6,10 +6,14 @@ import { isDatedMoney, isListItem } from '../day/describe.js';
 import { pastDayShare } from '../day/items.js';
 import { joinWords } from '../day/labels.js';
 import { isYearClosed, markYear } from '../day/reviews.js';
+import { isAvoid } from '../habits/days.js';
+import { habitBestStreak } from '../habits/insights.js';
 import { isPaid, linkedGoalProgressCents } from '../finance/calculations.js';
 import { appendGoals, goalsOf, newGoal, plannedYears, recordsOf } from './goals.js';
 
 const MOST_MONTHS = 3;
+/** Menos que uma semana ainda não é um hábito firme. */
+const FIRM_STREAK = 7;
 const YEARS_AHEAD = 5;
 
 /** @param {string} year */
@@ -92,6 +96,52 @@ export function yearRecap(account, year, today) {
     perDay: days.length ? Math.round(days.length / (dayDiff(last, days[0]) + 1)) : 0,
     best: bestMonths(months),
     saved: savedIn(account),
+  };
+}
+
+/**
+ * Quanto foi resolvido em cada dia, mês a mês, de 0 a 1. Nulo no dia sem nada marcado e no que ainda não chegou.
+ * @returns {(number | null)[][]}
+ */
+export const yearDays = (account, year, today) =>
+  Array.from({ length: 12 }, (_, index) => {
+    const month = `${year}-${pad(index + 1)}`;
+    const days = [];
+    for (let day = `${month}-01`; day.startsWith(month); day = addDays(day, 1))
+      days.push(day <= today ? pastDayShare(account, day) : null);
+    return days;
+  });
+
+/** O hábito com mais dias seguidos dentro do ano. O de evitar fica de fora: ele se cumpre sem fazer nada. */
+function firmestHabit({ habits, settings }, year, last) {
+  if (!settings.areas.habits) return null;
+  const [best] = habits
+    .filter((habit) => !isAvoid(habit))
+    .map((habit) => {
+      const completions = habit.completions.filter((day) => day.startsWith(year));
+      return {
+        name: habit.name,
+        isDaily: habit.days.length === 7,
+        count: habitBestStreak({ ...habit, completions }, last),
+      };
+    })
+    .sort((a, b) => b.count - a.count);
+  return best?.count >= FIRM_STREAK ? best : null;
+}
+
+/** O ano para contar como história. `best` são as posições dos meses com mais sol. */
+export function yearStory(account, year, today) {
+  const last = today < `${year}-12-31` ? today : `${year}-12-31`;
+  const { done, perDay, best, saved } = yearRecap(account, year, today);
+  const days = yearDays(account, year, today);
+  return {
+    days,
+    sunny: days.flat().filter(Boolean).length,
+    best: best.map((name) => MESES_L.indexOf(name)),
+    done,
+    perDay,
+    habit: firmestHabit(account, year, last),
+    saved,
   };
 }
 

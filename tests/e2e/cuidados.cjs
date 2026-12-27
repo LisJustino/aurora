@@ -178,6 +178,8 @@ const cases = {
     await page.keyboard.press('Enter');
     await page.keyboard.type('Segunda linha');
     await close(page);
+    // O mês do dia escrito fica à vista, com o dia marcado e a página na lista.
+    await page.locator(`.mood-month [data-day="${day(-12)}"][aria-label*="com página"]`).waitFor();
     await page.locator('.list-row', { hasText: 'Primeira linha Segunda linha' }).click();
     assert.equal(await sheet(page).locator('.journal-field').inputValue(), 'Primeira linha\nSegunda linha');
     await row(page, 'Apagar a página').click();

@@ -23,6 +23,7 @@ import {
   yearLimits,
   yearMonths,
   yearRecap,
+  yearStory,
 } from '../src/js/features/planning/year.js';
 
 const today = '2026-12-22';
@@ -226,6 +227,25 @@ test('o ano em números: quanto foi resolvido, o melhor mês e o que foi guardad
   account.settings.areas.finances = false;
   assert.equal(yearRecap(account, YEAR, today).saved, null);
   assert.deepEqual(yearRecap(open().account, '2025', today).best, []);
+});
+
+test('a história do ano: dias com sol, melhor mês e hábito mais firme', () => {
+  const { account } = open();
+  const story = yearStory(account, YEAR, today);
+  assert.deepEqual([story.days.length, story.days[1].length, story.days[11].length], [12, 28, 31]);
+  assert.equal(story.days[11][30], null, 'o dia que não chegou fica sem nada');
+  assert.equal(story.sunny, story.days.flat().filter((share) => share > 0).length);
+  assert.ok(story.best.every((month) => month >= 0 && month < 12));
+  const [habit] = account.habits;
+  account.habits = [
+    { ...habit, name: 'Virada', completions: ['2025-12-30', '2025-12-31', '2026-01-01'], createdAt: 0 },
+    { ...habit, name: 'Ler', completions: Array.from({ length: 9 }, (_, index) => `2026-12-1${index}`), createdAt: 0 },
+  ];
+  assert.deepEqual(yearStory(account, YEAR, today).habit, { name: 'Ler', isDaily: true, count: 9 });
+  account.habits.pop();
+  assert.equal(yearStory(account, YEAR, today).habit, null, 'menos de uma semana não conta, nem dia de outro ano');
+  account.settings.areas.habits = false;
+  assert.equal(yearStory(account, YEAR, today).habit, null);
 });
 
 test('vai do primeiro ano com metas até cinco à frente', () => {

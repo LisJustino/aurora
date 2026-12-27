@@ -22,6 +22,28 @@ export const yearSuns = (shares, describe) =>
       <span class="visually-hidden">${MESES_L[index]}, ${share === null ? 'sem registro' : describe(share)}</span></small></li>`,
   )}</ol>`;
 
+const DAY_TONES = 5;
+/** Meio sol pequeno, um a cada 10 de largura. */
+const dot = (index) => `M${index * 10 + 0.6} 8a4.4 4.4 0 0 1 8.8 0Z`;
+
+/** De 0, apagado, a 5, o tom mais forte. @param {number | null} share */
+export const dayTone = (share) => Math.ceil((share || 0) * DAY_TONES);
+
+/**
+ * O ano dia por dia, um mês em cada linha. O leitor de tela não passa por aqui: o texto ao lado diz os números.
+ * @param {(number | null)[][]} months quanto de cada dia, de 0 a 1
+ * @param {number[]} [best] posições dos meses em destaque. Os outros ficam mais claros
+ */
+export const yearDots = (months, best = []) =>
+  h`<ol class="year-dots" aria-hidden="true">${months.map((days, month) => {
+    const tones = Array.from({ length: DAY_TONES + 1 }, () => '');
+    days.forEach((share, index) => (tones[dayTone(share)] += dot(index)));
+    const paths = tones.map(
+      (path, tone) => path && `<path d="${path}" fill="var(--sun-${tone ? DAY_TONES - tone : 'off'})"/>`,
+    );
+    return h`<li class="${best.length > 0 && (best.includes(month) ? 'is-best' : 'is-dim')}" style="--row:${month}"><small>${MESES[month]}</small>${raw(`<svg viewBox="0 0 310 9">${paths.join('')}</svg>`)}</li>`;
+  })}</ol>`;
+
 /**
  * O que há em cada dia, para a tela larga. O leitor de tela não passa por aqui: o botão do dia já conta quantas
  * coisas há, e a lista ao lado do mês abre cada uma.

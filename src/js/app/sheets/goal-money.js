@@ -5,6 +5,7 @@ import { goalSun } from '../../ui/goal.js';
 import { brl } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
+import { celebrateMoneyGoal, moneyGoalShare } from './milestone.js';
 import { amountInput, draftInputs, labeledAmount, sheetFoot, textField } from './form.js';
 
 const find = (app, id) => goalsWithProgress(app.account.finance).find(({ goal }) => goal.id === id);
@@ -79,8 +80,10 @@ export function openSaveSheet(app, id) {
         problem = draft.cents ? '' : 'Falta o valor.';
         if (problem) return sheet.redraw();
         await sheet.close();
+        const before = moneyGoalShare(app, id);
         const undo = app.change((account) => addToGoal(account, id, draft.mode === 'in' ? draft.cents : -draft.cents));
         app.draw();
+        if (before < 1 && moneyGoalShare(app, id) >= 1) return celebrateMoneyGoal(app, id, undo);
         app.say(draft.mode === 'in' ? 'Guardado' : 'Retirado', undo);
       },
     },

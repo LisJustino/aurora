@@ -37,11 +37,11 @@ assert.equal(withTrash.settings.prefs.trash.length, 1);
 // Só entra a parte escolhida.
 const onlyDiary = structuredClone({ ...account, diary: [], tasks: [] });
 restoreBackup(onlyDiary, parts, { areas: ['diary'], mode: 'merge' });
-assert.deepEqual([onlyDiary.diary.length, onlyDiary.tasks.length], [2, 0]);
+assert.deepEqual([onlyDiary.diary.length, onlyDiary.tasks.length], [5, 0]);
 
 assert.deepEqual(
   backupContents(parts).find(({ id }) => id === 'diary'),
-  { id: 'diary', title: 'Diário e check-ins', count: 2 },
+  { id: 'diary', title: 'Diário e check-ins', count: 5 },
 );
 
 for (const wrong of ['', 'oi', '[]', '{"app":"outro"}', JSON.stringify({ app: 'aurora', version: 9, data: {} })])

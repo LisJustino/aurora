@@ -18,7 +18,7 @@ import {
   socialButtons,
   switchRow,
 } from '../ui/controls.js';
-import { monthGrid } from '../ui/calendar.js';
+import { monthGrid, yearDots } from '../ui/calendar.js';
 import { cycleArc } from '../ui/cycle-arc.js';
 import { codeField, emailField, field, passwordField, textInput } from '../ui/fields.js';
 import { amount, bankCard, categoryRow, columnChart, shareBar } from '../ui/figures.js';
@@ -27,11 +27,11 @@ import { yearPath } from '../ui/year-path.js';
 import { habitMonth, habitWeek } from '../ui/habit.js';
 import { duo, googleMark, icon, newsIcon } from '../ui/icons.js';
 import { block, emptyState, list, listItemRow, listRow } from '../ui/lists.js';
-import { journalPage, moodPicker } from '../ui/mood.js';
+import { journalPage, memoryPage, moodMonth, moodPicker } from '../ui/mood.js';
 import { pullNotice } from '../ui/pull-notice.js';
 import { statusBar } from '../ui/status-bar.js';
 import { DRAWINGS } from '../ui/drawings.js';
-import { sky } from '../ui/sky.js';
+import { openSun, sky } from '../ui/sky.js';
 import { logo, markSun, risingSun, sun } from '../ui/sun.js';
 import { LIST_ICONS } from '../features/planning/lists.js';
 import { brl } from '../utils/currency.js';
@@ -119,6 +119,24 @@ const GROUPS = [
           ([part, name, done]) =>
             h`<figure>${sky(/** @type {any} */ (part), 6, Number(done))}<figcaption>${name}</figcaption></figure>`,
         )}</div>`,
+      },
+      {
+        id: 'OpenSun',
+        title: 'Sol aberto',
+        use: 'Comemora o que é raro: objetivo completo, meta do ano cumprida e todos os hábitos do dia. O movimento é só na hora. Nada de medalha nem de pontos.',
+        html: h`<div class="demo-suns"><figure>${openSun(6)}<figcaption>Na hora</figcaption></figure>
+          <figure>${openSun(3, { isStill: true, id: 'open-sun-still' })}<figcaption>Depois</figcaption></figure></div>`,
+      },
+      {
+        id: 'YearDots',
+        title: 'O ano dia por dia',
+        use: 'Só ao fechar o ano. Um sol por dia, mais forte quanto mais foi resolvido. O texto ao lado diz os números.',
+        html: yearDots(
+          Array.from({ length: 12 }, (_, month) =>
+            Array.from({ length: 30 }, (_day, index) => ((index * 7 + month * 5) % 6) / 5),
+          ),
+          [9],
+        ),
       },
       {
         id: 'Icon',
@@ -748,6 +766,36 @@ const GROUPS = [
         title: 'Página do Diário guardada',
         use: 'Depois de salvar, no lugar do campo. Sem fundo, para não parecer que ainda dá para escrever ali.',
         html: journalPage({ mood: { value: 4, title: 'Bom' }, text: 'Dia comprido.\nMas bom.' }),
+      },
+      {
+        id: 'MoodMonth',
+        title: 'O mês do Diário',
+        use: 'O sol do humor em cima do dia. Dia sem página fica só com o número, e tocar nele começa uma.',
+        html: moodMonth({
+          label: 'Exemplo de mês',
+          letters: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'],
+          blanks: 1,
+          days: [4, 0, 2, 5, 0, 3, 4, 0, 1, 5, 4, 0].map((mood, index) => ({
+            day: String(index + 1),
+            number: index + 1,
+            hasPage: mood > 0,
+            mood: mood || null,
+            label: `Dia ${index + 1}`,
+            isToday: index === 11,
+            opens: index < 11,
+          })),
+        }),
+      },
+      {
+        id: 'Memory',
+        title: 'Lembrança do Diário',
+        use: 'A página deste mesmo dia, há um ano ou há um mês. Dia difícil, puxado ou sem humor nunca volta, e dá para esconder.',
+        html: memoryPage({
+          title: 'Há um mês',
+          text: 'Primeira aula de cerâmica. Saiu uma tigela torta, e eu adorei.',
+          note: '27 de novembro, ótimo',
+          day: 'demo',
+        }),
       },
       {
         id: 'CycleArc',

@@ -9,6 +9,7 @@ Uma parte por vez, na ordem. Cada parte atravessa tudo: dado, regra, tela e test
 - [ ] Testar no iPhone: entrar com senha, receber o código por e-mail, voltar do Google, resolver algo em Hoje, ir para Finanças e voltar. Apagar os dados só com conta de teste: não dá para recuperar.
 - [x] Troca de versão: se falta um arquivo logo depois de um envio, a página avisa e abre sozinha, e cada envio leva junto os arquivos da versão no ar.
 - [x] No próximo envio, abrir o site no primeiro minuto e ver no registro do build quantos arquivos vieram junto.
+- [ ] Testar no iPhone: guardar a imagem do ano pela janela de compartilhar, a folha de objetivo completo e o mês do Diário.
 
 O Hoje novo ainda não tem o que o antigo tinha. Entra com a parte indicada:
 

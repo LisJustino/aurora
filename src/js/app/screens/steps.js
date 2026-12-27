@@ -35,6 +35,19 @@ export const stepScreen = ({ label, title, step, total, back, content, button, i
 };
 
 /**
+ * Uma coisa para ver por vez, antes das perguntas. O desenho e o número mandam na tela.
+ * @param {{ label: string, step: number, total: number, back: string, content: any, button: string, more?: any }} view
+ *   `content` traz o próprio `h1`. `more` é outro botão, em cima do principal
+ */
+export const storyScreen = ({ label, step, total, back, content, button, more }) =>
+  h`<div class="split steps"><form novalidate>
+    <div class="steps-top"><a class="icon-button" href="${back}" data-link aria-label="Voltar">${icon('arrow-left')}</a>
+      <span class="visually-hidden">${label}, ${step} de ${total}</span>${sun(total, step)}</div>
+    <section class="story" data-item="passo-${step}">${content}</section>
+    <div class="steps-foot">${more}<button class="btn btn-primary btn-lg btn-block" type="submit">${button}</button></div>
+  </form><div class="split-sun" aria-hidden="true">${sun(total * 2, step * 2)}</div></div>`;
+
+/**
  * No lugar das perguntas, quando ainda não há o que fechar.
  * @param {{ icon: string, title: string, text: string, href: string, button: string, back: string }} view
  */

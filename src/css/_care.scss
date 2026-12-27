@@ -7,6 +7,37 @@
   color: var(--muted);
 }
 
+.care-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+
+  .sun {
+    flex: none;
+    width: 112px;
+    margin-bottom: 0.4rem;
+  }
+
+  // Os raios saem do quadro do sol: com eles, o desenho cresce sem empurrar a lista.
+  .open-sun {
+    width: 152px;
+    margin: 0 -20px 0.4rem 0;
+  }
+
+  @media (max-width: 359px) {
+    .sun {
+      width: 80px;
+    }
+
+    .open-sun {
+      width: 110px;
+      margin-right: -10px;
+    }
+  }
+}
+
 .habit-days {
   margin-top: 20px;
 }

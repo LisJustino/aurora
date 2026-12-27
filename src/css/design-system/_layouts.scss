@@ -403,6 +403,103 @@
   }
 }
 
+// O ano contado uma coisa por vez: o número ou o desenho grande, e uma frase.
+.steps-top .sun {
+  width: 56px;
+  margin-right: 12px;
+
+  @media (min-width: 900px) {
+    display: none;
+  }
+}
+
+.story {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px 0;
+  animation: story-in 0.3s var(--ease);
+
+  h1:focus {
+    outline: 0;
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 1.0625rem;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 900px) {
+    flex: none;
+  }
+}
+
+.story-number {
+  display: block;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+
+  @include display(clamp(3.5rem, 20vw, 5rem), 1);
+
+  &.is-long {
+    font-size: clamp(2.25rem, 12vw, 3.5rem);
+  }
+}
+
+.story-streak {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+  gap: 14px 8px;
+}
+
+.story-image {
+  display: grid;
+  gap: 18px;
+  padding: 22px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+
+  dt {
+    @include display(1.625rem, 1);
+  }
+
+  dd {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 .steps-foot {
   position: sticky;
   bottom: 0;
@@ -410,6 +507,10 @@
   margin-top: auto;
   padding: 14px 0 max(20px, env(safe-area-inset-bottom));
   background: var(--bg);
+
+  .btn + .btn {
+    margin-top: 8px;
+  }
 
   @media (min-width: 900px) {
     position: static;

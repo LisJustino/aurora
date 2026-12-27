@@ -4,6 +4,8 @@ import { addHabit, HABIT_NAME_LENGTH, readHabit, resumeHabit } from '../../featu
 import { itemIcon } from '../../ui/icons.js';
 import { habitWeek } from '../../ui/habit.js';
 import { DRAWINGS } from '../../ui/drawings.js';
+import { openSun } from '../../ui/sky.js';
+import { sun } from '../../ui/sun.js';
 import { block, emptyState, list, listRow } from '../../ui/lists.js';
 import { addDays } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
@@ -79,11 +81,13 @@ export function habitsScreen(app) {
         h`<small class="${day === app.today && 'is-today'}">${day === app.today ? 'hoje' : initialOf(day)}</small>`,
     )}</div>`;
 
-  function welcome(active) {
+  /** Com tudo feito, o sol abre os raios. O movimento é só na hora em que a pessoa marca o último. */
+  function welcome(active, fresh) {
     const done = active.filter((habit) => habitDays(habit, app.account, app.today, 1)[0].share === 1).length;
     const title = done === active.length ? 'Tudo feito hoje' : 'Um passo de cada vez';
     const note = done === active.length ? 'Você cuidou de você.' : `${done} de ${active.length} feitos hoje.`;
-    return h`<h2 class="care-title">${title}</h2><p class="care-note">${note}</p>`;
+    const drawing = done === active.length ? openSun(done, { isStill: !fresh }) : sun(active.length, done, { fresh });
+    return h`<header class="care-head"><div><h2 class="care-title">${title}</h2><p class="care-note">${note}</p></div>${drawing}</header>`;
   }
 
   const habitRow = (habit) =>
@@ -100,7 +104,7 @@ export function habitsScreen(app) {
     });
 
   return {
-    draw() {
+    draw({ fresh = false } = {}) {
       const { habits, settings } = app.account;
       const active = habits.filter(({ status = 'active' }) => status === 'active');
       const stopped = habits.filter(({ status = 'active' }) => status !== 'active');
@@ -108,7 +112,7 @@ export function habitsScreen(app) {
       const paused = stopped.length > 0 && block('Pausados', list(stopped.map(stoppedRow)));
       return h`${careHeader('habitos', settings)}<div class="${active.length ? 'habits' : 'narrow'}">${
         active.length
-          ? h`<div>${welcome(active)}</div><div class="habit-table">${weekdays()}${active.map(habitRow)}<p class="form-text habit-hint">Esqueceu de marcar? Toque no dia.</p></div>${ideas}`
+          ? h`<div>${welcome(active, fresh)}</div><div class="habit-table">${weekdays()}${active.map(habitRow)}<p class="form-text habit-hint">Esqueceu de marcar? Toque no dia.</p></div>${ideas}`
           : emptyState({
               drawing: DRAWINGS.habits,
               title: 'Comece com um só',

@@ -574,3 +574,68 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
 .chips + .icon-picker {
   margin-top: 16px;
 }
+
+// O mês do Diário: o sol do humor em cima do número.
+.mood-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 4px;
+  margin-bottom: 20px;
+  text-align: center;
+
+  small {
+    padding-bottom: 2px;
+  }
+
+  button,
+  span {
+    display: grid;
+    align-content: end;
+    justify-items: center;
+    gap: 5px;
+    min-height: 50px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: var(--radius-tap);
+    background: none;
+    color: var(--muted);
+  }
+
+  button {
+    @include hover {
+      background: var(--tint-strong);
+    }
+  }
+
+  b {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .is-today b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .sun {
+    width: min(100%, 34px);
+  }
+}
+
+.memory {
+  margin-bottom: 44px;
+
+  blockquote {
+    margin: 10px 0 6px;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  .actions {
+    margin-top: 12px;
+  }
+}

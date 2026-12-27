@@ -225,6 +225,13 @@ export function sampleAccount(today, { withPast = false } = {}) {
       checkins: [],
       diary: withPast
         ? [
+            {
+              date: addMonths(today, -1),
+              text: 'Primeira aula de cerâmica. Saiu uma tigela torta, e eu adorei.',
+              mood: 5,
+            },
+            { date: day(-9), text: 'Caminhada no parque com a Bia.', mood: 4 },
+            { date: day(-6), text: 'Muita coisa para um dia só.', mood: 2 },
             { date: day(-3), text: 'Dormi tarde, mas o dia rendeu.', mood: 3 },
             { date: day(-1), text: 'Almoço demorado com a Bia. Rimos muito.', mood: 5 },
           ]

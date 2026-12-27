@@ -1,6 +1,8 @@
 // Diário de hoje (rodada 33): página em branco no fim do Início, humor opcional em 5 sóis
 // e uma pergunta só quando a pessoa pede. Funções puras.
 
+import { addDays, addMonths } from '../../utils/dates.js';
+
 // Humor de 1 (Difícil) a 5 (Ótimo). O símbolo de texto serve onde não há desenho (lista de dias, exportação);
 // na tela, cada humor usa o ícone do mesmo traço (DIARY_MOOD_ICONS), sem emoji.
 export const DIARY_MOODS = Object.freeze([
@@ -81,6 +83,44 @@ export function diaryHistory(diary, today) {
       mood: diaryMood(entry.mood),
       photo: Boolean(entry.photo),
     }));
+}
+
+// Só volta como lembrança um dia normal, bom ou ótimo. Sem humor anotado, não dá para saber: fica de fora.
+const KIND_MOOD = 3;
+const LOOK_BACK = Object.freeze([
+  [12, 'Há um ano'],
+  [1, 'Há um mês'],
+]);
+const HIDDEN_MAX = 200;
+
+const isMemory = (entry) => Boolean(String(entry?.text || '').trim()) && entry.mood >= KIND_MOOD;
+
+// A página deste mesmo dia, um ano ou um mês atrás. `hidden` são os dias que a pessoa escondeu.
+export function diaryMemory(diary, today, hidden = []) {
+  for (const [months, title] of LOOK_BACK) {
+    const day = addMonths(today, -months);
+    const entry = diaryEntryFor(diary, day);
+    if (isMemory(entry) && !hidden.includes(day)) return { title, entry };
+  }
+  return null;
+}
+
+export const hideMemory = (hidden, day) =>
+  [...(Array.isArray(hidden) ? hidden : []).filter((other) => other !== day), day].slice(-HIDDEN_MAX);
+
+// Os dias de um mês, com a página de cada um, se houver.
+export function diaryMonth(diary, month) {
+  const pages = new Map((Array.isArray(diary) ? diary : []).map((entry) => [entry?.date, entry]));
+  const days = [];
+  for (let day = `${month}-01`; day.startsWith(month); day = addDays(day, 1)) {
+    const entry = pages.get(day);
+    days.push({
+      day,
+      hasPage: Boolean(entry && (String(entry.text || '').trim() || entry.mood)),
+      mood: entry?.mood || null,
+    });
+  }
+  return days;
 }
 
 // "Quinta, 10 de dezembro" (com o ano quando não é o ano de hoje).

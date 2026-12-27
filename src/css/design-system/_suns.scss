@@ -483,3 +483,36 @@ body:has(.is-dragging-day) :is(.capture, .bottom-fade) {
   min-height: 44px;
   padding: 0;
 }
+
+// O ano dia por dia: uma linha por mês, um sol pequeno por dia.
+.year-dots {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  small {
+    font-size: 0.8125rem;
+    line-height: 1.1;
+  }
+
+  .is-dim svg {
+    opacity: 0.22;
+  }
+
+  .is-best small {
+    color: var(--ink);
+    font-weight: 700;
+  }
+}
+
+.story .year-dots li {
+  animation: story-in 0.3s calc(var(--row) * 40ms) var(--ease) backwards;
+}

@@ -2749,5 +2749,40 @@
         "description": "Ela explica essas cópias e por quanto tempo ficam guardadas. Por isso, pedimos o seu aceite de novo."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-seu-ano",
+    "at": "2026-12-27T13:51:00-03:00",
+    "intro": "O seu ano, as suas conquistas e as suas lembranças.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sunrise",
+        "title": "O seu ano, dia por dia",
+        "description": "Ao fechar o ano, veja um sol para cada dia, o melhor mês e o hábito mais firme. No fim, guarde uma imagem."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sun",
+        "title": "O sol abre para o que é grande",
+        "description": "Completar um objetivo, cumprir uma meta do ano ou fazer todos os hábitos do dia agora tem comemoração."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "note",
+        "title": "O mês no Diário",
+        "description": "Cada dia mostra o seu humor. Toque nele para ler a página ou escrever uma."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "heart",
+        "title": "Lembranças",
+        "description": "Uma página de um mês ou de um ano atrás volta para você. Dias difíceis ficam de fora, e dá para esconder."
+      }
+    ]
   }
 ]

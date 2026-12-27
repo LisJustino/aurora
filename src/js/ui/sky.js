@@ -68,3 +68,12 @@ export function sky(part, total, done, { fresh = false } = {}) {
     <rect class="house-window ${isLit ? 'is-lit' : ''}" x="187" y="74" width="6" height="6" rx="1"/>
     ${line('M2 100H222')}</svg>`);
 }
+
+/**
+ * O sol completo com os raios abertos, para comemorar fora de Hoje.
+ * @param {number} bands
+ * @param {{ isStill?: boolean, id?: string }} [options] `isStill` já aparece aberto, sem o movimento
+ */
+export const openSun = (bands, { isStill = false, id = 'open-sun' } = {}) =>
+  raw(`<svg class="sun open-sun ${isStill ? 'is-still' : ''}" id="${id}" viewBox="30 26 164 75" aria-hidden="true">${rays(`${id}-rays`, true)}
+    <g class="sky-sun" transform="translate(58 46) scale(.9)">${sunBands(bands, bands, { fresh: !isStill })}</g></svg>`);

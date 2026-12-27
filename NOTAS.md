@@ -54,6 +54,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Movimento curto, desligado com "menos movimento".
 - Em Hoje, o sol fica numa paisagem que muda com a hora (`ui/sky.js`): manhã, tarde, fim do dia e noite. As faixas continuam contando o dia. Aprovado em 27/12/2026. A página inicial do site fica com o sol sozinho.
 - A comemoração é curta: um brilho em volta do sol a cada coisa resolvida e os raios abertos no dia resolvido.
+- Fora de Hoje, o sol abre os raios (`openSun`, em `ui/sky.js`) no que é raro: objetivo completo e meta do ano cumprida, numa folha (`sheets/milestone.js`), e todos os hábitos do dia, na própria tela. Sem medalha, coleção nem pontos. Aprovado em 27/12/2026.
 - A frase de Hoje e a do dia resolvido saem de `features/day/mood-of-day.js`. Ela não cobra e nunca diz que pode esperar o que vence hoje.
 - Diário, Listas e Hábitos vazios têm desenho (`ui/drawings.js`), com o mesmo traço da paisagem. As outras telas vazias ficam com o ícone.
 - Recusado: laranja, rosa, creme de fundo, tela só em preto e branco, contornos em tudo, menu inferior, escolher a cor do app.
@@ -107,6 +108,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Categoria e subcategoria novas têm folha própria (`sheets/category-new.js`). Subcategoria é guardada como "Mãe > Filha".
 - Cartão abre na fatura que vence primeiro (`dueMonth`, em `features/finance/card.js`). Função nova entra lá.
 - Ano: linha de janeiro a dezembro (`ui/year-path.js`), cada mês com uma cor da paleta. As ideias ficam atrás de "Ver ideias", numa folha por assunto, como em Hábitos. Mês que já passou só aparece com meta. Recusados: ideia solta em cada mês, grade de 12 meses e ano separado por área.
+- Fechar o ano começa como história, uma coisa por vez (`screens/year-story.js`), e depois vêm as perguntas. Capítulo sem dado não aparece: hábito só com sete dias seguidos ou mais. A imagem (`app/year-image.js`) é desenhada no aparelho e não leva dinheiro nem nome de tarefa, hábito ou coisa do Ciclo.
 - O Ano é separado por mês (`month` na meta, sem mês no fim). "em julho" no texto já põe em julho, e a folha muda o mês.
 - O item guarda o nome da lista, e o app anterior também acha a lista por ele. Mudar o nome troca os itens junto e mantém o id, que é o que os convidados têm.
 - Listas de outras pessoas nunca entram na conta: cada mudança vai direto para o banco (`app/list-sharing.js`). O convite é guardado antes de a pessoa entrar e perguntado depois (`app/invite.js`).
@@ -134,6 +136,8 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - O aviso de cada hábito sai na hora dele e fica em `reminders`, com uma hora só.
 - O texto do Diário é guardado quando a pessoa para de escrever, sai do campo ou sai do app. O campo é visível e há "Salvar no diário", porque sem eles parecia que não dava para escrever.
 - Depois de salvar, a página de hoje aparece pronta para ler (`journalPage`, em `ui/mood.js`), com "Continuar escrevendo". Com o campo ainda aberto, parecia que não tinha salvado. Quem volta ao Diário no mesmo dia também a vê assim.
+- O Diário mostra o mês pelo humor, com as páginas daquele mês embaixo. Tocar num dia que passou abre a página ou começa uma.
+- A lembrança do Diário é a página do mesmo dia, há um ano ou há um mês, só com humor normal, bom ou ótimo. As escondidas ficam em `preferences.hiddenMemories`.
 - O Ciclo só é lido do banco com a autorização (`services/cycle-consent.js`). Dar ou retirar abre a conta de novo. Em Hoje e no Calendário, nada dele entra sem `app.hasCycle`.
 - Previsões, avisos e padrões são os de `features/cycle/calculations.js` e `ahead.js`, iguais aos do app anterior. Com um período só, a próxima data é estimada com 28 dias, a tela diz isso, e a janela fértil não aparece.
 - Objetivo, cartela, consultas, perguntas e ondas de calor ficam em `preferences.cycleGoal`.

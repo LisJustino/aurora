@@ -10,6 +10,7 @@ import { yearPath } from '../../ui/year-path.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
 import { openGoalSheet } from '../sheets/goal.js';
+import { celebrateGoal } from '../sheets/milestone.js';
 import { openYearIdeas } from '../sheets/year-ideas.js';
 import { planHeader } from './plan-header.js';
 
@@ -127,8 +128,10 @@ export function yearScreen(app) {
       },
       ideas: () => openYearIdeas(app, yearShown(), firstOpenMonth(yearShown())),
       'step-goal'({ id }) {
-        app.change((draft) => stepGoal(draft, yearShown(), id, 1));
+        const year = yearShown();
+        const undo = app.change((draft) => stepGoal(draft, year, id, 1));
         app.draw({ fresh: true });
+        celebrateGoal(app, year, id, undo);
       },
       goal: ({ id }) => openGoalSheet(app, yearShown(), id),
     },

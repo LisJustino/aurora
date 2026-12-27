@@ -43,7 +43,7 @@ const write = async (page, text) => {
   await page.locator('#capture-text').fill(text);
   await page.keyboard.press('Enter');
 };
-const next = (page) => page.locator('.steps-foot button').click();
+const next = (page) => page.locator('.steps-foot [type=submit]').click();
 const names = (page) => page.locator('.open-list .list-row b').allInnerTexts();
 const listLink = (page, name) => page.locator('[aria-label="Suas listas"] .list-row', { hasText: name });
 const openList = async (page, name) => {
@@ -526,11 +526,44 @@ const cases = {
     await undo(page);
     await row(page, 'Enviar o relatório').waitFor();
   },
+  async 'cumprir uma meta comemora, e dá para desfazer'(page) {
+    await open(page, '/planejar?tela=ano');
+    await write(page, 'fazer 2 viagens');
+    const trips = page.locator('.goal', { hasText: 'Fazer 2 viagens' });
+    const more = trips.getByRole('button', { name: 'Mais um em Fazer 2 viagens' });
+    await more.click();
+    await trips.getByText('1 de 2 viagens').waitFor();
+    assert.equal(await page.locator('.sheet').count(), 0);
+    await more.click();
+    await sheet(page).getByText('Meta de 2026 cumprida, com 9 dias de sobra.').waitFor();
+    await sheet(page).getByRole('button', { name: 'Desfazer' }).click();
+    await trips.getByText('1 de 2 viagens').waitFor();
+    await trips.locator('.goal-text').click();
+    await sheet(page).getByRole('button', { name: 'Mais um' }).click();
+    await sheet(page).getByText('Meta de 2026 cumprida').waitFor();
+    await sheet(page).getByRole('button', { name: 'Fechar' }).click();
+    await closed(page);
+    await trips.getByText('Cumprido').waitFor();
+  },
   async 'fechar o ano abre o próximo com o que foi escolhido'(page) {
     await open(page, '/planejar?tela=ano');
     await page.getByRole('link', { name: 'Fechar 2026' }).click();
-    await page.getByText('Fechar 2026, 1 de 3').waitFor();
+    const see = (name) => page.getByRole('heading', { level: 1, name }).waitFor();
+    await see('O seu 2026 está quase completo');
     await next(page);
+    await see(/dias com algo resolvido/);
+    assert.equal(await page.locator('.year-dots li').count(), 12);
+    await next(page);
+    await see(/mês com mais sol/);
+    await next(page);
+    await see(/dias seguidos/);
+    await next(page);
+    await see(/guardados/);
+    await next(page);
+    await see('Meu 2026');
+    assert.doesNotMatch(await page.locator('.story-image').innerText(), /R\$|Ler 10/);
+    await next(page);
+    await see(/O que vai/);
     await page.locator('.question', { hasText: 'curso' }).getByRole('button', { name: 'Não levar' }).click();
     await next(page);
     await page.getByRole('button', { name: 'Fazer 3 viagens' }).click();
@@ -552,6 +585,7 @@ const cases = {
       '/planejar?tela=ano',
       '/buscar',
       '/planejar?tela=fechar-semana',
+      ...[1, 2, 3, 4, 5, 6].map((step) => `/planejar?tela=fechar-ano&passo=${step}`),
     ];
     for (const path of paths) {
       await open(page, path);
