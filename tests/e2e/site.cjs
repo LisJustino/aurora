@@ -7,6 +7,7 @@ const {
   DATABASE_KEY,
   prepare,
   waitTitle,
+  areaTitle,
   press,
   enter,
   comeBack,
@@ -171,7 +172,7 @@ const cases = {
   async 'quem chega em Finanças sem entrar volta para Finanças'(page, { base }) {
     await page.goto(`${base}/financas?tela=contas`);
     await waitTitle(page, 'Entre no seu dia.');
-    await enter(page, 'Finanças');
+    await enter(page, areaTitle(page, 'Finanças', 'Contas'));
     assert.equal(path(page), '/financas?tela=contas');
   },
   async 'conta nova do Google responde às primeiras perguntas e cai em Hoje'(page, { base, supabase }) {

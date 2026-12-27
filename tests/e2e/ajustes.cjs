@@ -7,6 +7,7 @@ const {
   prepare,
   enter,
   waitTitle,
+  areaTitle,
   press,
   path,
   comeBack,
@@ -135,7 +136,7 @@ const cases = {
     await waitUntil(() => settingsOf(user).preferences.financeValuesHidden === true);
     assert.ok(await page.evaluate(() => document.documentElement.hasAttribute('data-hide-money')));
     await page.goto(`${base}/planejar`);
-    await waitTitle(page, 'Planejar');
+    await waitTitle(page, areaTitle(page, 'Planejar', 'Calendário'));
     assert.match(await page.locator('.calendar').innerText(), /^D/);
   },
   async 'baixar tudo, uma planilha e o backup com senha que volta'(page, { base, user }) {

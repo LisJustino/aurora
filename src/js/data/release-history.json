@@ -2623,5 +2623,33 @@
         "description": "No computador, os lançamentos viraram uma tabela. Dá para trocar a categoria sem abrir um por um."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-ajustes-computador",
+    "at": "2026-12-27T01:30:00-03:00",
+    "intro": "Três ajustes para usar o aurora no computador.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "O nome da tela no título",
+        "description": "No computador, Calendário, Contas e Hábitos aparecem com o próprio nome, igual ao menu."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "search",
+        "title": "Buscar pelo teclado",
+        "description": "Aperte / ou Ctrl+K em qualquer tela para buscar. A tecla aparece ao lado da lupa."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "list",
+        "title": "Barra de baixo sem cobrir nada",
+        "description": "No computador, o conteúdo termina antes da barra de escrever e da barra de lançar."
+      }
+    ]
   }
 ]

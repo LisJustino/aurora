@@ -11,6 +11,8 @@ const AT_FIRST = 5;
 const IN_DAY = ['task', 'event', 'habit'];
 const DRAWINGS = { list: 'clipboard2-check', goal: 'flag', diary: 'chat-square-text' };
 
+const COMMAND = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl';
+
 /** O que abre no toque. Gasto comum e página do app anterior ainda são um endereço. */
 function targetOf({ kind, id, href, isIncome }) {
   if (IN_DAY.includes(kind)) return { data: { action: 'open', key: `${kind}:${id}` } };
@@ -63,7 +65,8 @@ export function searchScreen(app) {
   function results() {
     const { account, today, events } = app;
     if (!query.trim())
-      return h`<div class="actions">${searchIdeas(account, today).map((idea) => button(idea, { action: 'idea', value: idea }))}</div>`;
+      return h`<div class="actions">${searchIdeas(account, today).map((idea) => button(idea, { action: 'idea', value: idea }))}</div>
+        <p class="key-hint">Para buscar de qualquer tela, aperte <kbd>/</kbd> ou <kbd>${COMMAND} K</kbd></p>`;
     const groups = findAll(account, query, {
       today,
       events,

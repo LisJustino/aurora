@@ -798,7 +798,7 @@ const GROUPS = [
       {
         id: 'PageHead',
         title: 'Começo da tela',
-        use: 'Em Hoje, o título responde quanto falta. Nas outras, é o nome da área com o período ao lado. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
+        use: 'Em Hoje, o título responde quanto falta. Nas outras, é o nome da área, com o período ao lado. No computador, sem as abas, é o nome da tela. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
         html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Faltam<br>7 coisas</h1></div>${sun(9, 2)}</header>
           <div><div class="page-title"><h1>Finanças</h1>${periodNav({ title: 'Dezembro', previous: { action: 'month' }, next: null })}</div></div>
           <div class="block-head"><h2>Fevereiro de 2027</h2>${periodNav({
@@ -808,6 +808,12 @@ const GROUPS = [
             back: { title: 'Hoje', data: { action: 'back-to-today' }, isHere: false },
           })}</div>
           <div>${backLink({ title: 'Ajustes', href: '#ajustes' })}<h1>Perfil</h1></div>`,
+      },
+      {
+        id: 'KeyHint',
+        title: 'Tecla de atalho',
+        use: 'Mostra o atalho junto do que ele abre. Só aparece no computador.',
+        html: h`<p class="key-hint">Para buscar, aperte <kbd>/</kbd> ou <kbd>Ctrl K</kbd></p>`,
       },
       {
         id: 'Columns',

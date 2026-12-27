@@ -1,7 +1,7 @@
 // As barras fixas embaixo: escrever o que falta e lançar dinheiro.
 @mixin bottom-bar {
   position: fixed;
-  bottom: 28px;
+  bottom: 20px;
   left: calc(var(--side) + var(--gutter));
   z-index: 6;
   width: min(620px, 100vw - var(--side) - 2 * var(--gutter));
@@ -29,9 +29,16 @@
     height: 220px;
   }
 
+  // No computador a barra tem uma faixa só dela: o conteúdo acaba antes, sem passar por trás.
   @media (min-width: 992px) {
     right: 15px;
     left: calc(var(--side) + 1px);
+    height: 108px;
+    background: linear-gradient(transparent, var(--bg) 20px);
+
+    &.is-tall {
+      height: 156px;
+    }
   }
 }
 

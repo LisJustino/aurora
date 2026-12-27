@@ -8,6 +8,7 @@ const {
   prepare,
   title,
   waitTitle,
+  areaTitle,
   press,
   enter,
   setOnline,
@@ -377,7 +378,7 @@ const cases = {
     assert.equal(await page.evaluate(() => Object.keys({ ...localStorage, ...sessionStorage }).length), 0);
     await page.goto(`${base}/planejar?tela=listas`);
     await waitTitle(page, 'Entre no seu dia.');
-    await enter(page, 'Planejar');
+    await enter(page, areaTitle(page, 'Planejar', 'Listas'));
     assert.equal(path(page), '/planejar?tela=listas');
   },
   async 'servidor fora do ar deixa tentar de novo e sair'(page, { supabase, base }) {

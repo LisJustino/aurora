@@ -94,7 +94,9 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Escolha de um entre vários em formulário é lista suspensa (`selectRow`, com `data-pick`). Abas e filtros continuam abas.
 - A ordem do menu e das abas é da pessoa (`preferences.menuOrder`), mudada em O que aparece.
 - Cada área tem um botão (?) ao lado do título com a frase dela e tudo o que dá para fazer (`app/area-help.js`). A frase solta na tela foi tirada: só empurrava o conteúdo.
-- No computador, as abas de Planejar, Finanças e Cuidados somem: o menu ao lado já as mostra.
+- No computador, as abas de Planejar, Finanças e Cuidados somem: o menu ao lado já as mostra. O título vira o nome da tela (`screens/area-title.js`).
+- No computador, a barra de baixo tem uma faixa só dela: o conteúdo acaba antes e não passa por trás. No celular ele some aos poucos.
+- Atalho de teclado aparece na tela com `<kbd>`, só onde há teclado. Buscar abre com `/` ou Ctrl+K.
 - No mês que não acabou, Finanças diz "Sai" e "Entra", porque os totais contam o que ainda vai acontecer.
 - No Calendário, o dia de hoje vem em lista simples: o passo em destaque é só da tela Hoje.
 - No lançamento, conta, parcelas, categoria e dia são botões à vista, sem lista suspensa; o dia usa o calendário do app.

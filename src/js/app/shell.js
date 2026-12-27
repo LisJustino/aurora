@@ -72,9 +72,10 @@ export function drawMenu({ items, settings, current, isMei }) {
   $('.menu-button .new-dot').hidden = !isNew;
   $('#menu-links').innerHTML = h`
     <div class="side-head"><a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a>
-      <a class="icon-button" href="${hrefOf('buscar')}" data-link aria-label="Buscar"${
-        current === 'buscar' && raw(' aria-current="page"')
-      }>${icon('search')}</a></div>
+      <a class="icon-button side-search" href="${hrefOf('buscar')}" data-link aria-label="Buscar" title="Buscar, tecla /"
+        aria-keyshortcuts="/ Control+K Meta+K"${
+          current === 'buscar' && raw(' aria-current="page"')
+        }>${icon('search')}<kbd>/</kbd></a></div>
     <a class="side-link side-today" href="${hrefOf('hoje')}" data-link${active}>${sun(4, total ? Math.round(dayShare(items) * 4) : 4)}Hoje${
       left > 0 && h`<em aria-label="${left} para resolver">${left}</em>`
     }</a>

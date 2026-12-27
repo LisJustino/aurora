@@ -97,6 +97,20 @@
   }
 }
 
+.title-screen {
+  display: none;
+}
+
+@media (min-width: 992px) {
+  .title-area {
+    display: none;
+  }
+
+  .title-screen {
+    display: inline;
+  }
+}
+
 .title-help {
   display: flex;
   align-items: center;

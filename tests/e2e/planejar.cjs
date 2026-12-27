@@ -485,6 +485,7 @@ const cases = {
       await page.getByRole('link', { name: 'Buscar' }).click();
     } else await page.keyboard.press('/');
     await page.waitForFunction(() => document.activeElement?.name === 'search');
+    assert.equal(await page.locator('.key-hint').isVisible(), width >= 992, 'o atalho só aparece no computador');
     await page.keyboard.type('CAFÉ');
     await page.locator('mark', { hasText: 'Café' }).first().click();
     await page.locator('.open-list-title', { hasText: 'Mercado' }).waitFor();

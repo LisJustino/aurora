@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const account = require('../support/fake-account.cjs');
 
-const { DATABASE_URL, DATABASE_KEY, password, press, enter, path, setOnline } = account;
+const { DATABASE_URL, DATABASE_KEY, password, press, enter, areaTitle, path, setOnline } = account;
 process.env.VITE_SUPABASE_LOCAL_URL = DATABASE_URL;
 process.env.VITE_SUPABASE_LOCAL_ANON_KEY = DATABASE_KEY;
 const runCases = require('./run-cases.cjs');
@@ -109,7 +109,7 @@ const cases = {
   },
   async 'convite: entra na conta, responde e cai na lista certa'(page, { base, joana, party, invite }) {
     await page.goto(`${base}/planejar?convite=${invite()}`);
-    await enter(page, 'Planejar');
+    await enter(page, areaTitle(page, 'Planejar', 'Listas'));
     assert.equal(path(page), '/planejar?tela=listas', 'o código sai do endereço');
     await sheet(page).getByText('Entrar na lista?').waitFor();
     await press(page, 'Entrar na lista');

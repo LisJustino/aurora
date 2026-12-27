@@ -1,6 +1,14 @@
 // Cuidados com cliques de verdade: Hábitos, Diário e Ciclo, numa conta que grava.
 const assert = require('node:assert/strict');
-const { DATABASE_URL, DATABASE_KEY, prepare, enter, waitTitle, press } = require('../support/fake-account.cjs');
+const {
+  DATABASE_URL,
+  DATABASE_KEY,
+  prepare,
+  enter,
+  waitTitle,
+  areaTitle,
+  press,
+} = require('../support/fake-account.cjs');
 const runCases = require('./run-cases.cjs');
 
 process.env.VITE_SUPABASE_LOCAL_URL = DATABASE_URL;
@@ -23,13 +31,16 @@ const close = async (page) => {
   await page.locator('.sheet [data-action=close-sheet]').click();
   await page.locator('.sheet').waitFor({ state: 'detached' });
 };
+const CARE = { '/habitos': 'Hábitos', '/ciclo?tela=diario': 'Diário', '/ciclo': 'Ciclo' };
+const careTitle = (page, path) => areaTitle(page, 'Cuidados', CARE[path]);
 const open = async (page, base, path) => {
   await page.goto(base + path);
-  await enter(page, 'Cuidados');
+  await enter(page, careTitle(page, path));
 };
 const again = async (page) => {
+  const { pathname, search } = new URL(page.url());
   await page.reload();
-  await waitTitle(page, 'Cuidados');
+  await waitTitle(page, careTitle(page, pathname + search));
 };
 const saved = async (user, check) => {
   for (let tries = 0; !check(user.database); tries++) {

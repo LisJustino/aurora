@@ -25,6 +25,15 @@
 }
 
 // Texto a partir de 130%: a coluna da hora sobe e o que era lado a lado quebra a linha.
+// A tecla de um atalho. Só aparece onde há teclado.
+@mixin key-hint {
+  display: none;
+
+  @media (min-width: 992px) and (hover: hover) {
+    @content;
+  }
+}
+
 @mixin large-text {
   :root[data-text="large"] & {
     @content;

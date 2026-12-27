@@ -1,6 +1,7 @@
 // O caminho principal de Hoje, com cliques de verdade.
 const assert = require('node:assert/strict');
 const runCases = require('./run-cases.cjs');
+const { areaTitle } = require('../support/fake-account.cjs');
 
 const title = async (page) => (await page.locator('#page h1').innerText()).replace(/\s+/g, ' ');
 const waitTitle = (page, text) =>
@@ -99,7 +100,7 @@ const cases = {
   async 'menu abre a tela e o voltar retorna'(page, { width }) {
     if (width < 992) await page.locator('.menu-button').click();
     await page.locator('#menu-links a', { hasText: 'Listas' }).click();
-    await waitTitle(page, 'Planejar');
+    await waitTitle(page, areaTitle(page, 'Planejar', 'Listas'));
     assert.equal(new URL(page.url()).pathname, '/planejar');
     await page.goBack();
     await waitTitle(page, 'Faltam 7 coisas');
