@@ -2875,5 +2875,26 @@
         "description": "O histórico e as previsões agora têm uma tela própria."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-menu",
+    "at": "2026-12-27T18:31:00-03:00",
+    "intro": "O menu ficou mais fácil de ler.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "menuListCheck",
+        "title": "Menu em caminho",
+        "description": "As telas de cada área ficam juntas numa linha, e o ponto cheio mostra onde você está."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "search",
+        "title": "Busca e conta no menu",
+        "description": "A busca virou um campo no alto do menu. No celular, a sua conta também aparece nele."
+      }
+    ]
   }
 ]

@@ -14,6 +14,7 @@ export const colors = [
       { name: 'tint-strong', use: 'Item escolhido, botão claro e avisos no topo.' },
       { name: 'track', use: 'Fundo das abas.' },
       { name: 'thumb', use: 'Aba escolhida.' },
+      { name: 'scrim', use: 'O que escurece a tela atrás do menu e das folhas.' },
     ],
   },
   {

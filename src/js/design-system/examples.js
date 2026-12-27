@@ -834,14 +834,14 @@ const GROUPS = [
       {
         id: 'Menu',
         title: 'Menu',
-        use: 'Todas as telas à vista, sem abrir e fechar grupos. Só aparecem as áreas ligadas.',
+        use: 'Todas as telas à vista, sem abrir e fechar grupos. As telas de cada área ficam num caminho, e o ponto cheio é a tela aberta. Só aparecem as áreas ligadas.',
         html: h`<nav class="demo-menu" aria-label="Exemplo de menu"><div class="side-scroll">
-          <a class="side-link side-today" href="#hoje" aria-current="page">${sun(4, 1)}Hoje<em>6</em></a>
-          <h2>Planejar</h2>${[
-            ['calendar3', 'Calendário'],
-            ['clipboard2-check', 'Listas'],
-          ].map(([drawing, title]) => h`<a class="side-link" href="#${drawing}">${duo(drawing)}${title}</a>`)}
-          <h2>Finanças</h2><a class="side-link" href="#mes">${duo('pie-chart')}Mês</a>
+          <a class="side-link side-search" href="#buscar">${icon('search')}Buscar<kbd aria-hidden="true">/</kbd></a>
+          <a class="side-link side-today" href="#hoje">${sun(4, 1)}Hoje<em>6</em></a>
+          <h2>${duo('calendar3')}Planejar</h2><div class="side-path"><a class="side-link side-step" href="#calendario">Calendário</a>
+            <a class="side-link side-step" href="#listas" aria-current="page">Listas</a></div>
+          <h2>${duo('pie-chart')}Finanças</h2><div class="side-path"><a class="side-link side-step" href="#mes">Mês</a>
+            <a class="side-link side-step" href="#contas">Contas</a></div>
           <a class="side-link" href="#novidades">${duo('megaphone')}Novidades<i class="new-dot" role="img" aria-label="Tem novidade"></i></a></div></nav>`,
       },
       {

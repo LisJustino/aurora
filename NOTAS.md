@@ -48,6 +48,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Fundo único. Sem contorno em volta de bloco, sem cartão dentro de cartão, sem fundo colorido.
 - Bootstrap 5.3 pelo Sass, só as partes usadas (`src/css/app.scss`). As cores de botão dele não são geradas, e só existe a medida `lg`: botão de outra cor entra em `_buttons.scss`, com a cor de desligado junto. Fontes Funnel Display (títulos) e Funnel Sans (texto).
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.
+- No menu, cada área é um título com ícone, e as telas dela ficam num caminho de pontos; o ponto cheio é a tela aberta. A busca é um campo, e a conta fica no fim, também no celular. Aprovado em 27/12/2026, no lugar da lista com um ícone por tela. Resumo ao lado de cada tela não foi escolhido.
 - O caminho: quando, ponto, o quê. Vale para o dia, a transferência e as novidades. A primeira coisa que falta fica aberta, com os botões à vista.
 - Ícones do Bootstrap em dois tons de marrom; só apagar e atenção em vermelho. Nas Novidades, cada item mostra o do campo `icon` do histórico.
 - Vermelho só para atraso, limite estourado, saldo negativo e apagar, sempre com texto junto. O que sai vai na cor do texto, com o sinal de menos; o que entra fica verde.

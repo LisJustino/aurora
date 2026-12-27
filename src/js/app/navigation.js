@@ -164,6 +164,9 @@ export const hrefOf = (id) => {
   return isPreview() ? withPreview(path) : path;
 };
 
+/** O desenho de cada grupo do menu. É fixo, porque a ordem das telas é da pessoa. */
+export const GROUP_ICONS = { Planejar: 'calendar3', Finanças: 'pie-chart', Cuidados: 'heart' };
+
 /** Grupos do menu, só com as áreas ligadas. */
 /**
  * A ordem que a pessoa escolheu. O que ela nunca moveu fica onde nasceu, no fim.

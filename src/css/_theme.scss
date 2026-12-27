@@ -69,6 +69,7 @@ $offcanvas-horizontal-width: min(320px, 86vw);
 $offcanvas-border-width: 0;
 $offcanvas-padding-x: 0;
 $offcanvas-padding-y: 0;
+$offcanvas-backdrop-bg: var(--scrim);
 
 $toast-max-width: calc(100vw - 32px);
 $toast-border-width: 0;

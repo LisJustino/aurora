@@ -4,7 +4,7 @@ import { hasNews } from '../features/latest-news.js';
 import { duo, icon } from '../ui/icons.js';
 import { logo, sun } from '../ui/sun.js';
 import { $, $$, h, raw } from '../utils/dom.js';
-import { hrefOf, menuGroups, screenOf } from './navigation.js';
+import { GROUP_ICONS, hrefOf, menuGroups, screenOf } from './navigation.js';
 
 /** @param {{ content?: any, idle?: boolean }} [options] `idle` é a casca sem conta: nada nela responde ao toque */
 export const appShell = ({ content = '', idle = false } = {}) => h`
@@ -58,30 +58,34 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
 </div>
 <main id="whole" hidden></main>`;
 
+const whenCurrent = (id, current) => (id === current ? raw(' aria-current="page"') : '');
+
+/** Uma área do menu: o nome e as telas dela, num caminho de pontos. */
+const menuGroup = (group, screens, current) => h`<h2>${duo(GROUP_ICONS[group])}${group}</h2>
+  <div class="side-path">${screens.map(
+    ({ id, title }) =>
+      h`<a class="side-link side-step" href="${hrefOf(id)}" data-link${whenCurrent(id, current)}>${title}</a>`,
+  )}</div>`;
+
 const menuLink = (screen, current, content = '') => {
-  const active = screen.id === current ? raw(' aria-current="page"') : '';
+  const active = whenCurrent(screen.id, current);
   return h`<a class="side-link" href="${hrefOf(screen.id)}" data-link${active}>${screen.icon && duo(screen.icon)}${screen.title}${content}</a>`;
 };
 
 export function drawMenu({ items, settings, current, isMei }) {
   const { left, total } = daySummary(items);
   const today = screenOf('hoje');
-  const active = current === today.id ? raw(' aria-current="page"') : '';
   const isNew = hasNews(settings);
   $('.menu-button').ariaLabel = isNew ? 'Abrir menu, tem novidade' : 'Abrir menu';
   $('.menu-button .new-dot').hidden = !isNew;
   $('#menu-links').innerHTML = h`
-    <div class="side-head"><a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a>
-      <a class="icon-button side-search" href="${hrefOf('buscar')}" data-link aria-label="Buscar" title="Buscar, tecla /"
-        aria-keyshortcuts="/ Control+K Meta+K"${
-          current === 'buscar' && raw(' aria-current="page"')
-        }>${icon('search')}<kbd>/</kbd></a></div>
-    <a class="side-link side-today" href="${hrefOf('hoje')}" data-link${active}>${sun(4, total ? Math.round(dayShare(items) * 4) : 4)}Hoje${
+    <div class="side-head"><a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a></div>
+    <a class="side-link side-search" href="${hrefOf('buscar')}" data-link
+      aria-keyshortcuts="/ Control+K Meta+K"${whenCurrent('buscar', current)}>${icon('search')}Buscar<kbd aria-hidden="true">/</kbd></a>
+    <a class="side-link side-today" href="${hrefOf('hoje')}" data-link${whenCurrent(today.id, current)}>${sun(4, total ? Math.round(dayShare(items) * 4) : 4)}Hoje${
       left > 0 && h`<em aria-label="${left} para resolver">${left}</em>`
     }</a>
-    ${menuGroups(settings, { isMei }).map(
-      ([group, screens]) => h`<h2>${group}</h2>${screens.map((screen) => menuLink(screen, current))}`,
-    )}
+    ${menuGroups(settings, { isMei }).map(([group, screens]) => menuGroup(group, screens, current))}
     <div class="side-foot">${menuLink(
       screenOf('novidades'),
       current,
