@@ -503,6 +503,11 @@ body:has(.is-dragging-day) :is(.capture, .bottom-fade) {
     line-height: 1.1;
   }
 
+  // Sem a largura, o Safari usa a da linha inteira e os sóis passam da borda.
+  svg {
+    width: 100%;
+  }
+
   .is-dim svg {
     opacity: 0.22;
   }
