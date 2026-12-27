@@ -29,6 +29,8 @@
   --bs-btn-hover-color: var(--on-brand);
   --bs-btn-active-bg: var(--brand-strong);
   --bs-btn-active-color: var(--on-brand);
+  --bs-btn-disabled-bg: var(--brand);
+  --bs-btn-disabled-color: var(--on-brand);
 }
 
 .btn-light {
@@ -38,6 +40,8 @@
   --bs-btn-hover-color: var(--ink);
   --bs-btn-active-bg: var(--line);
   --bs-btn-active-color: var(--ink);
+  --bs-btn-disabled-bg: var(--tint-strong);
+  --bs-btn-disabled-color: var(--ink);
 }
 
 .btn-danger {
@@ -47,6 +51,8 @@
   --bs-btn-hover-color: var(--on-bad);
   --bs-btn-active-bg: color-mix(in oklab, var(--bad-fill) 80%, black);
   --bs-btn-active-color: var(--on-bad);
+  --bs-btn-disabled-bg: var(--bad-fill);
+  --bs-btn-disabled-color: var(--on-bad);
 }
 
 .btn-link {

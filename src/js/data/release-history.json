@@ -2714,5 +2714,19 @@
         "description": "São três passos para começar. Gênero e peso ficam no Perfil, para quem quiser."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-botao-desligado",
+    "at": "2026-12-27T02:45:00-03:00",
+    "intro": "Um acerto no visual.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Botão desligado na cor certa",
+        "description": "Quando falta escolher algo, o botão fica em marrom claro. Antes, aparecia em azul."
+      }
+    ]
   }
 ]

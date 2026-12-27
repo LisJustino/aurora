@@ -35,7 +35,7 @@ import { sky } from '../ui/sky.js';
 import { logo, markSun, risingSun, sun } from '../ui/sun.js';
 import { LIST_ICONS } from '../features/planning/lists.js';
 import { brl } from '../utils/currency.js';
-import { h, raw } from '../utils/dom.js';
+import { h } from '../utils/dom.js';
 
 const money = (cents, sign = '') => h`<span class="num">${sign}${brl(cents)}</span>`;
 const button = (text, kind = 'primary', extra = '') =>
@@ -460,18 +460,15 @@ const GROUPS = [
         id: 'Checklist',
         title: 'Lista de itens',
         use: 'Listas de compras e de coisas para levar. Item marcado apaga um pouco, mas não some.',
-        html: h`<div class="accordion accordion-flush"><div class="accordion-item"><h2 class="accordion-header">
-          <button class="accordion-button" type="button" aria-expanded="true">${sun(4, 2)}<span>Mercado<small>2 de 4</small></span>
-            <span class="avatar-group" role="img" aria-label="Com Ana"><span class="avatar">M</span><span class="avatar">A</span></span>${icon('chevron-down')}</button></h2>
-          <ul class="list">${[
-            ['Café', true],
-            ['Ovos', true],
-            ['Arroz', false],
-            ['Banana', false],
-          ].map(
-            ([title, done]) =>
-              h`<li class="list-row is-compact ${done && 'is-done'}">${check({ title: String(title), done: Boolean(done) })}<b>${title}</b></li>`,
-          )}</ul></div></div>`,
+        html: h`<ul class="list">${[
+          ['Café', true],
+          ['Ovos', true],
+          ['Arroz', false],
+          ['Banana', false],
+        ].map(
+          ([title, done]) =>
+            h`<li class="list-row is-compact ${done && 'is-done'}">${check({ title: String(title), done: Boolean(done) })}<b>${title}</b></li>`,
+        )}</ul>`,
       },
       {
         id: 'YearPath',
@@ -555,9 +552,7 @@ const GROUPS = [
         use: 'Termos e privacidade abrem no toque. As perguntas do site usam a letra maior.',
         html: h`<div><details class="disclosure" open><summary>Quem cuida dos seus dados${icon('chevron-down')}</summary>
           <div class="disclosure-body"><p>O aurora é mantido por uma pessoa e não vende nem cede dados.</p></div></details>
-          <details class="disclosure"><summary>Como apagar tudo${icon('chevron-down')}</summary><div class="disclosure-body"><p>Em Ajustes, Perfil, Apagar conta.</p></div></details></div>
-          <div class="accordion accordion-flush"><div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" type="button" aria-expanded="true">Quanto custa?${icon('chevron-down')}</button></h2>
-            <div class="accordion-body">Nada. O aurora é gratuito.</div></div></div>`,
+          <details class="disclosure"><summary>Como apagar tudo${icon('chevron-down')}</summary><div class="disclosure-body"><p>Em Ajustes, Perfil, Apagar conta.</p></div></details></div>`,
       },
       {
         id: 'Summary',
@@ -930,11 +925,8 @@ const GROUPS = [
             'Sem data',
             'Apagar',
           ].map(
-            (
-              title,
-              index,
-            ) => h`<input class="btn-check" type="radio" name="demo-period" id="demo-period-${index}"${index === 0 && raw(' checked')}><label
-              class="btn chip" for="demo-period-${index}">${icon('check-lg', 'is-mark')}${title}</label>`,
+            (title, index) =>
+              h`<button class="btn chip" type="button" aria-pressed="${index === 0}">${icon('check-lg', 'is-mark')}${title}</button>`,
           )}</div></fieldset>
           <div class="steps-foot">${button('Continuar', 'primary', 'btn-lg btn-block')}</div></form><div class="split-sun" aria-hidden="true">${sun(4, 2)}</div></div>`,
       },

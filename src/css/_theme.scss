@@ -3,13 +3,14 @@ $enable-smooth-scroll: false;
 $enable-rfs: false;
 $prefix: bs-;
 
+// Só a medida em que o menu passa a ficar ao lado: cada uma a mais repete o menu e a folha no arquivo.
 $grid-breakpoints: (
   xs: 0,
-  sm: 480px,
-  md: 768px,
   lg: 992px,
-  xl: 1200px,
 );
+
+// As cores dos botões estão em design-system/_buttons.scss. Vazio, o Bootstrap não gera as dele.
+$theme-colors: ();
 
 $font-family-sans-serif: var(--font-text);
 $line-height-base: 1.4;
@@ -63,18 +64,6 @@ $form-switch-checked-bg-image: none;
 $form-switch-transition:
   background-color 0.18s,
   border-color 0.18s;
-
-$accordion-bg: transparent;
-$accordion-padding-x: 0;
-$accordion-padding-y: 1.375rem;
-$accordion-border-color: var(--line);
-$accordion-button-active-bg: transparent;
-$accordion-button-active-color: var(--ink);
-$accordion-button-focus-box-shadow: none;
-$accordion-button-icon: none;
-$accordion-button-active-icon: none;
-$accordion-button-icon-dark: none;
-$accordion-button-active-icon-dark: none;
 
 $offcanvas-horizontal-width: min(320px, 86vw);
 $offcanvas-border-width: 0;

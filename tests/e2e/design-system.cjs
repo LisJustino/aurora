@@ -39,7 +39,7 @@ const cutTexts = (page, { width }) =>
 const smallTargets = (page, least) =>
   page.evaluate((goal) => {
     const small = [];
-    const controls = document.querySelectorAll('.demo :is(button, a, summary, input:not(.btn-check), label.btn)');
+    const controls = document.querySelectorAll('.demo :is(button, a, summary, input, label.btn)');
     for (const control of controls) {
       if (!control.checkVisibility() || control.disabled) continue;
       control.scrollIntoView({ block: 'center', behavior: 'instant' });
