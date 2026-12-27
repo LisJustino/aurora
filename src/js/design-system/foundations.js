@@ -23,7 +23,7 @@ export const colors = [
       { name: 'brand-strong', use: 'Botão principal pressionado.' },
       { name: 'on-brand', use: 'Texto e sinal em cima de brand.' },
       { name: 'ring', use: 'Contorno de campo, de círculo e de chave desligada.' },
-      { name: 'bad', use: 'Atraso, limite estourado e erro. Sempre com texto junto.' },
+      { name: 'bad', use: 'Atraso, limite estourado, saldo negativo e erro. Sempre com texto junto.' },
       { name: 'good', use: 'Dinheiro que entrou. Sempre com o sinal de mais.' },
       { name: 'holiday', use: 'Feriado nacional: o número no mês e o nome.' },
       { name: 'holiday-tint', use: 'Fundo do feriado no mês.' },

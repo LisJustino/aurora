@@ -21,7 +21,7 @@ const FILTERS = [
 ];
 const PAGE = 60;
 
-const SIGNS = { in: ['good', '+ '], out: ['bad', '− '] };
+const SIGNS = { in: ['good', '+ '], out: ['out', '− '] };
 const num = (cents, type) => {
   const [tone, sign] = SIGNS[type] || ['', ''];
   return h`<span class="num ${tone}">${sign}${brl(cents)}</span>`;

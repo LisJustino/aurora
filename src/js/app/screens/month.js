@@ -56,7 +56,7 @@ export function monthScreen(app) {
         { value: used, tone: 1 },
         { value: 100 - used, tone: null },
       ],
-    )}<div class="figure-pair"><div><small>${out}</small><b class="bad">− ${num(outCents)}</b></div>
+    )}<div class="figure-pair"><div><small>${out}</small><b>− ${num(outCents)}</b></div>
       <div><small>${income}</small><b class="good">+ ${num(inCents)}</b></div></div>${
         balance &&
         h`<dl class="balances">${balanceRow(

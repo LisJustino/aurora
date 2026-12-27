@@ -11,6 +11,51 @@
   margin-top: 20px;
 }
 
+// Com largura, cada hábito cabe em uma linha: o nome de um lado e os sete dias do outro.
+@media (min-width: 1100px) {
+  .habits {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 24px;
+    align-items: start;
+
+    > .habit-table,
+    > .block {
+      grid-column: 1 / -1;
+    }
+
+    > .block-actions {
+      grid-area: 1 / 2;
+      margin: 0;
+    }
+
+    > .block {
+      max-width: 680px;
+    }
+  }
+
+  .habit-table {
+    --habit-name: 340px;
+    --habit-gap: 56px;
+
+    .habit-days {
+      margin-left: calc(var(--habit-name) + var(--habit-gap));
+    }
+
+    .habit {
+      display: grid;
+      grid-template-columns: var(--habit-name) minmax(0, 1fr);
+      gap: 0 var(--habit-gap);
+      align-items: center;
+      padding-block: 18px;
+    }
+
+    .habit-head {
+      margin-bottom: 0;
+    }
+  }
+}
+
 .diary-title {
   margin: 28px 0 20px;
   font-size: 1.75rem;

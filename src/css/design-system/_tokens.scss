@@ -35,7 +35,7 @@
   --sun-3: #94694c;
   --sun-4: #b38c6f;
   --sun-5: #cfb49d;
-  --sun-off: #f3ece5;
+  --sun-off: #e2d2c3;
 
   --shadow: 0 1px 2px rgb(42 25 16 / 0.08), 0 10px 34px rgb(42 25 16 / 0.14);
   --shadow-small: 0 1px 3px rgb(42 25 16 / 0.14);
@@ -77,7 +77,7 @@
   --sun-3: #aa8267;
   --sun-4: #825e48;
   --sun-5: #5c4233;
-  --sun-off: #281c16;
+  --sun-off: #463527;
 
   --shadow: 0 0 0 1px var(--line), 0 14px 40px rgb(0 0 0 / 0.5);
 }
@@ -89,7 +89,7 @@
   --bad: #98160f;
   --bad-fill: #98160f;
   --holiday: #8a2f14;
-  --sun-off: #e6d9cd;
+  --sun-off: #c9b29f;
 }
 
 @mixin dark-contrast {
@@ -99,7 +99,7 @@
   --bad: #ffb9b2;
   --bad-fill: #8c1d17;
   --holiday: #ffc3ad;
-  --sun-off: #3b2b21;
+  --sun-off: #6b5546;
 }
 
 :root {

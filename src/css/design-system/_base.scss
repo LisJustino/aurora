@@ -70,6 +70,12 @@ small,
   font-weight: 600;
 }
 
+// Dinheiro que saiu. O vermelho fica só para o que pede atenção.
+.out {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

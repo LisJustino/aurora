@@ -2567,5 +2567,33 @@
         "description": "Com o mouse, leve uma tarefa para outro dia do Calendário. Dá para desfazer."
       }
     ]
+  },
+  {
+    "id": "novidades-20261226-visual",
+    "at": "2026-12-26T23:50:00-03:00",
+    "intro": "Telas mais claras de ler, no computador e no celular.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "chart",
+        "title": "Vermelho só para alerta",
+        "description": "O que você gasta aparece na cor do texto, com o sinal de menos. Vermelho agora é atraso, limite que passou ou saldo negativo."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "heart",
+        "title": "Hábitos no computador",
+        "description": "Cada hábito cabe em uma linha, com os sete dias ao lado."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "sun",
+        "title": "Dá para ver o que falta",
+        "description": "As faixas apagadas do sol ficaram mais visíveis, no claro e no escuro."
+      }
+    ]
   }
 ]

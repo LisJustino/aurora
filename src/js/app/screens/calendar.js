@@ -158,7 +158,7 @@ export function calendarScreen(app) {
       return h`${planHeader('calendario', undefined, app.account.settings.prefs)}
         <div class="month-columns"><section class="block">
           <div class="block-head"><h2>${monthTitle(month, today)}</h2>${nav}</div>${grid}
-          <p class="form-text">Quanto mais escuro o dia, mais você resolveu.</p></section>
+          <p class="form-text">Quanto mais forte a cor do dia, mais você resolveu.</p></section>
         <div>${block(
           dayTitle(day, today),
           h`${holiday && h`<p class="holiday">${holiday}, feriado nacional</p>`}${dayContent(account, share)}`,

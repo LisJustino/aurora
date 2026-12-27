@@ -439,10 +439,6 @@ button.avatar::after {
 }
 
 .action-dock {
-  [data-type="out"] .icon {
-    color: var(--bad);
-  }
-
   [data-type="in"] .icon {
     color: var(--good);
   }

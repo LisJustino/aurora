@@ -50,7 +50,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.
 - O caminho: quando, ponto, o quê. Vale para o dia, a transferência e as novidades. A primeira coisa que falta fica aberta, com os botões à vista.
 - Ícones do Bootstrap em dois tons de marrom; só apagar e atenção em vermelho. Nas Novidades, cada item mostra o do campo `icon` do histórico.
-- Vermelho só para atraso, limite estourado e apagar, sempre com texto junto.
+- Vermelho só para atraso, limite estourado, saldo negativo e apagar, sempre com texto junto. O que sai vai na cor do texto, com o sinal de menos; o que entra fica verde.
 - Movimento curto, desligado com "menos movimento".
 - Recusado: laranja, rosa, creme de fundo, tela só em preto e branco, contornos em tudo, menu inferior, escolher a cor do app.
 
@@ -120,6 +120,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 ## Cuidados
 
 - Hábitos, Diário e Ciclo são as abas. `/ciclo` é o Ciclo, e o Diário fica em `/ciclo?tela=diario`.
+- No computador, cada hábito é uma linha: o nome de um lado e os sete dias do outro.
 - Tocar num dia que passou marca ou desmarca (`features/habits/days.js`). No hábito de evitar, o dia já vale e o toque anota a recaída.
 - Hábito com número: em Hábitos, o sol de hoje abre a escolha do total (`sheets/habit-amount.js`), porque somar de um em um pedia toques demais. Água é em ml, como já era guardada: a folha soma medidas prontas, aceita o total escrito e completa a meta. Em Hoje, o botão soma um, ou 250 ml.
 - O aviso de cada hábito sai na hora dele e fica em `reminders`, com uma hora só.
