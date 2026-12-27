@@ -1,9 +1,11 @@
+# Só correção de segurança abre branch: o limite zero desliga as propostas de versão nova.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     ignore:
       # O Sass 2 não compila o Bootstrap 5.3.
       - dependency-name: sass
@@ -15,3 +17,4 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
