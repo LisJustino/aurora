@@ -30,11 +30,11 @@ test('hoje junta tudo na ordem do relógio, com o atrasado antes', () => {
   assert.equal(items[0].late, true);
 });
 
-test('água conta em copos e tarefa com passos mostra o quanto falta', () => {
+test('água conta em ml e tarefa com passos mostra o quanto falta', () => {
   const { account } = sample();
   const items = todayItems(account, { today });
   const water = items.find((item) => item.id === 'agua');
-  assert.deepEqual(water.amount, { done: 5, total: 8, unit: 'copos' });
+  assert.deepEqual(water.amount, { done: 1250, total: 2000, unit: 'ml', step: 250 });
   assert.equal(itemProgress(water), 0.625);
   assert.equal(itemProgress(items.find((item) => item.id === 'casa')).toFixed(2), '0.33');
   assert.equal(itemProgress(items.find((item) => item.id === 'internet')), null);

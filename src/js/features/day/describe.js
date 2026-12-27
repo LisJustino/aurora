@@ -22,7 +22,7 @@ import { waterGoalForHabit, waterMlForDay } from '../habits/water-goal.js';
  * @property {0 | 1 | 2} priority 1 é importante e 2 é a principal do dia
  * @property {number} [cents]
  * @property {{ id: string, title: string, done: boolean }[]} [steps]
- * @property {{ done: number, total: number, unit: string }} [amount]
+ * @property {{ done: number, total: number, unit: string, step?: number }} [amount] `step` é quanto o botão soma, quando não é um
  * @property {{ streak: number, lastDays: number }} [rhythm]
  * @property {string} [icon]
  * @property {string} [note]
@@ -149,8 +149,7 @@ export function invoiceItems(finance, today) {
 
 function habitAmount(habit, water, day, waterGoalMl) {
   if (isWaterHabit(habit)) {
-    const goal = Math.max(1, Math.round(waterGoalForHabit(habit, waterGoalMl) / CUP_ML));
-    return { done: Math.min(goal, Math.floor(waterMlForDay(water, day) / CUP_ML)), total: goal, unit: 'copos' };
+    return { done: waterMlForDay(water, day), total: waterGoalForHabit(habit, waterGoalMl), unit: 'ml', step: CUP_ML };
   }
   if (habitKind(habit) !== 'count') return null;
   return { done: habitAmountFor(habit, day), total: habit.target || 1, unit: habit.unit || 'vezes' };

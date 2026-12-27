@@ -2,6 +2,7 @@
 // Os dias de um hábito: quanto foi feito em cada um e como corrigir um que passou.
 import { addDays, dayDiff } from '../../utils/dates.js';
 import { habitItem } from '../day/describe.js';
+import { amountLabel } from '../day/labels.js';
 import { addAmount, toggleItem } from '../day/resolve.js';
 import { habitStartedOnOrBefore } from './dates.js';
 import { habitAvoidRun, toggleHabitSlip } from './extras.js';
@@ -28,14 +29,27 @@ export const habitDays = (habit, account, today, count) =>
     return { day, share: shareOf(habit, account, day) };
   });
 
-/** "5 de 8 copos", "12 dias seguidos", "4 de 7" ou "12 dias sem". */
+const MAX_CHOICES = 20;
+const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+
+/**
+ * Os totais que dá para escolher de uma vez, de zero até a meta. Meta grande vai de 5 em 5, de 10 em 10.
+ * @param {number} total @param {number} done o que já foi, que aparece mesmo fora do passo
+ */
+export function amountChoices(total, done) {
+  const step = STEPS.find((size) => total / size <= MAX_CHOICES) || STEPS[STEPS.length - 1];
+  const values = Array.from({ length: Math.floor(total / step) + 1 }, (_, index) => index * step);
+  return [...new Set([...values, done, total])].sort((a, b) => a - b);
+}
+
+/** "1.250 de 2.000 ml", "12 dias seguidos", "4 de 7" ou "12 dias sem". */
 export function habitNote(habit, account, today) {
   if (isAvoid(habit)) {
     const { current } = habitAvoidRun(habit, today);
     return `${current} ${current === 1 ? 'dia' : 'dias'} sem`;
   }
   const { amount, rhythm } = habitItem(habit, account, today);
-  if (amount) return `${amount.done} de ${amount.total} ${amount.unit}`;
+  if (amount) return amountLabel(amount);
   const { streak = 0, lastDays = 0 } = rhythm || {};
   if (streak > 6) return `${streak} dias seguidos`;
   return lastDays ? `${lastDays} de 7` : 'começa hoje';
@@ -51,7 +65,8 @@ export function toggleHabitDay(account, id, day, { today, now }) {
   if (!habit || dayDiff(day, today) > 0) return false;
   if (isAvoid(habit)) return !toggleHabitSlip(habit, day);
   const item = habitItem(habit, account, day);
-  if (item.done && item.amount) addAmount(account, item, -item.amount.done, { today: day, now });
+  const { amount } = item;
+  if (amount) addAmount(account, item, item.done ? -amount.done : amount.total - amount.done, { today: day, now });
   else toggleItem(account, item, { today: day, now });
   return !item.done;
 }

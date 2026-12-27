@@ -9,7 +9,6 @@ import { addHabitAmount, isWaterHabit } from '../habits/model.js';
 import { waterGoalForHabit, waterGoalReached, waterMlForDay } from '../habits/water-goal.js';
 import { setDay, setTime } from '../planning/edit-task.js';
 import { nextRepeat, releaseRepeat, repeatText } from '../planning/recurrence.js';
-import { CUP_ML } from './describe.js';
 import { toggleReview } from './reviews.js';
 
 /** @typedef {import('./describe.js').DayItem} DayItem */
@@ -116,9 +115,29 @@ const sameHour = (day, now) => {
   return date;
 };
 
-function setCups(account, habit, cups, { today, now }) {
-  const at = sameHour(today, now).toISOString();
-  for (let index = 0; index < cups; index++) account.water.push({ id: newId(), ml: CUP_ML, at });
+const MAX_ENTRY_ML = 10000;
+
+/** Tira do registro mais novo para o mais antigo. O último a mudar pode ficar só com uma parte. */
+function takeWater(account, ml, day) {
+  let left = ml;
+  const newestFirst = account.water
+    .filter((entry) => waterMlForDay([entry], day))
+    .sort((a, b) => b.at.localeCompare(a.at));
+  for (const entry of newestFirst) {
+    if (left <= 0) return;
+    if (entry.ml > left) {
+      entry.ml -= left;
+      return;
+    }
+    left -= entry.ml;
+    account.water = account.water.filter((other) => other !== entry);
+  }
+}
+
+function addWater(account, habit, ml, { today, now }) {
+  if (ml > 0)
+    account.water.push({ id: newId(), ml: Math.min(MAX_ENTRY_ML, ml), at: sameHour(today, now).toISOString() });
+  else takeWater(account, -ml, today);
   const goal = waterGoalForHabit(habit, account.settings.prefs.waterGoalMl);
   setCompletion(habit, today, waterGoalReached(waterMlForDay(account.water, today), goal));
 }
@@ -127,24 +146,17 @@ function toggleHabit(account, item, context) {
   const habit = byId(account.habits, item.id);
   if (!habit) return;
   if (!item.amount) return setCompletion(habit, context.today, !item.done);
-  const missing = item.done ? -1 : Math.max(1, item.amount.total - item.amount.done);
-  addAmount(account, item, missing, context);
+  const { done, total, step = 1 } = item.amount;
+  // Quem passou da meta volta para logo abaixo dela.
+  addAmount(account, item, item.done ? total - step - done : Math.max(step, total - done), context);
 }
 
-/** Soma um copo, uma página ou o que o hábito contar. Negativo tira. */
+/** Soma ml de água, páginas ou o que o hábito contar. Negativo tira. */
 export function addAmount(account, item, delta, context) {
   const habit = byId(account.habits, item.id);
   if (!habit) return;
-  if (!isWaterHabit(habit)) return void addHabitAmount(habit, context.today, delta);
-  if (delta > 0) return setCups(account, habit, delta, context);
-  for (let index = 0; index < -delta; index++) {
-    const last = account.water
-      .filter((entry) => waterMlForDay([entry], context.today))
-      .sort((a, b) => a.at.localeCompare(b.at))
-      .at(-1);
-    account.water = account.water.filter((entry) => entry !== last);
-  }
-  setCups(account, habit, 0, context);
+  if (isWaterHabit(habit)) addWater(account, habit, delta, context);
+  else addHabitAmount(habit, context.today, delta);
 }
 
 /**

@@ -73,7 +73,7 @@ export function addSuggestion(account, id) {
 export function renameHabit(habit, text) {
   const name = text.replace(/\s+/g, ' ').trim().slice(0, HABIT_NAME_LENGTH);
   if (!name) return;
-  // O app reconhece o hábito de água pelo nome quando ele é antigo. Com outro nome, ele continua contando copos.
+  // O app reconhece o hábito de água pelo nome quando ele é antigo. Com outro nome, ele continua contando ml.
   if (isWaterHabit(habit)) habit.tracking = 'water';
   habit.name = name;
 }
@@ -107,7 +107,7 @@ export function setHabitKind(habit, kind) {
 /** @param {number} value @param {[number, number]} limits */
 const clamp = (value, [min, max]) => Math.min(max, Math.max(min, value));
 
-/** Sobe ou desce a meta do dia. Água anda de copo em copo e minuto, de cinco em cinco. */
+/** Sobe ou desce a meta do dia. Água anda de 250 em 250 ml e minuto, de cinco em cinco. */
 export function stepHabitTarget(habit, delta, waterGoalMl) {
   if (isWaterHabit(habit)) {
     habit.waterGoalMl = clamp(waterGoalForHabit(habit, waterGoalMl) + delta * CUP, WATER_LIMITS);

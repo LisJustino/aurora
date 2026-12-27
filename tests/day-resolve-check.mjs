@@ -66,14 +66,28 @@ test('pagar a fatura transfere da conta para o cartão', () => {
 
 test('cada copo soma, e o último fecha o hábito', () => {
   const account = open();
-  const cup = () => addAmount(account, find(account, 'agua'), 1, context);
+  const cup = () => addAmount(account, find(account, 'agua'), 250, context);
   cup();
   cup();
-  assert.deepEqual([find(account, 'agua').amount.done, find(account, 'agua').done], [7, false]);
+  assert.deepEqual([find(account, 'agua').amount.done, find(account, 'agua').done], [1750, false]);
   cup();
   assert.equal(find(account, 'agua').done, true);
   toggle(account, 'agua');
-  assert.deepEqual([find(account, 'agua').amount.done, find(account, 'agua').done], [7, false]);
+  assert.deepEqual([find(account, 'agua').amount.done, find(account, 'agua').done], [1750, false]);
+});
+
+test('água tira do mais novo, guarda a parte que sobra e volta de quem passou da meta', () => {
+  const account = open();
+  const water = () => find(account, 'agua');
+  addAmount(account, water(), -300, context);
+  assert.equal(water().amount.done, 950);
+  assert.deepEqual(account.water.filter(({ at }) => at).slice(-1)[0].ml, 200);
+  addAmount(account, water(), 1500, context);
+  assert.deepEqual([water().amount.done, water().done], [2450, true]);
+  toggle(account, 'agua');
+  assert.deepEqual([water().amount.done, water().done], [1750, false]);
+  addAmount(account, water(), -9999, context);
+  assert.equal(water().amount.done, 0);
 });
 
 test('hábito marca e desmarca, e pular tira só de hoje', () => {

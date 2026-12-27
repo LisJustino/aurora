@@ -21,7 +21,7 @@ test('dia que passou mostra quanto foi resolvido, e o que não tinha nada fica s
 
 test('hoje conta pela metade o que está pela metade', () => {
   const { account, events } = sample();
-  // 9 coisas: 2 feitas, a casa com 1 de 3 passos e a água com 5 de 8 copos.
+  // 9 coisas: 2 feitas, a casa com 1 de 3 passos e a água com 1.250 de 2.000 ml.
   const expected = (2 + 1 / 3 + 5 / 8) / 9;
   assert.equal(share(monthDays(account, '2026-12', { today, events }).get(today).share), share(expected));
 });

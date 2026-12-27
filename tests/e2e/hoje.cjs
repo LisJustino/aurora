@@ -56,12 +56,12 @@ const cases = {
     await waitTitle(page, 'Faltam 6 coisas');
     assert.equal(await page.locator('.path-next', { hasText: 'Enviar o relatório' }).count(), 1);
   },
-  async 'cada copo soma até fechar'(page) {
+  async 'cada toque soma 250 ml até fechar'(page) {
     const add = row(page, 'Beber água').locator('.check');
     await add.click();
-    await row(page, '6 de 8 copos').waitFor();
+    await row(page, '1.500 de 2.000 ml').waitFor();
     await add.click();
-    await row(page, '7 de 8 copos').waitFor();
+    await row(page, '1.750 de 2.000 ml').waitFor();
     await add.click();
     await waitTitle(page, 'Faltam 6 coisas');
   },

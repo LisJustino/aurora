@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sampleAccount } from '../src/js/app/sample-account.js';
 import { accountReminders } from '../src/js/features/reminders/from-account.js';
-import { habitDays, habitNote, toggleHabitDay } from '../src/js/features/habits/days.js';
+import { amountChoices, habitDays, habitNote, toggleHabitDay } from '../src/js/features/habits/days.js';
 import {
   addHabit,
   readHabit,
@@ -15,6 +15,7 @@ import {
   stepHabitTarget,
   toggleHabitWeekday,
 } from '../src/js/features/habits/edit-habit.js';
+import { waterMlForDay } from '../src/js/features/habits/water-goal.js';
 import { isValidHabit } from '../src/js/features/habits/model.js';
 
 const TODAY = '2026-12-23';
@@ -25,7 +26,7 @@ const shares = (account, id) => habitDays(find(account, id), account, TODAY, 7).
 
 test('os sete dias terminam hoje, e a água mostra quanto falta', () => {
   assert.deepEqual(shares(open(), 'agua'), [0, 1, 0, 1, 1, 1, 5 / 8]);
-  assert.equal(habitNote(find(open(), 'agua'), open(), TODAY), '5 de 8 copos');
+  assert.equal(habitNote(find(open(), 'agua'), open(), TODAY), '1.250 de 2.000 ml');
   assert.equal(habitNote(find(open(), 'dormir'), open(), TODAY), '4 de 7');
 });
 
@@ -38,11 +39,11 @@ test('marcar um dia esquecido vale para aquele dia, e tocar de novo desfaz', () 
   assert.equal(shares(account, 'dormir')[4], 0);
 });
 
-test('completar a água de um dia guarda os copos naquele dia', () => {
+test('completar a água de um dia guarda a meta naquele dia', () => {
   const account = open();
   toggleHabitDay(account, 'agua', '2026-12-19', context);
   assert.equal(shares(account, 'agua')[2], 1);
-  assert.equal(account.water.filter(({ at }) => at.startsWith('2026-12-19')).length, 8);
+  assert.equal(waterMlForDay(account.water, '2026-12-19'), 2000);
   assert.equal(shares(account, 'agua')[6], 5 / 8);
   toggleHabitDay(account, 'agua', '2026-12-19', context);
   assert.equal(shares(account, 'agua')[2], 0);
@@ -102,7 +103,7 @@ test('mudar o hábito nunca deixa um registro inválido', () => {
   renameHabit(water, 'Hidratar');
   stepHabitTarget(water, 1, 2000);
   assert.equal(water.waterGoalMl, 2250);
-  assert.equal(habitNote(water, account, TODAY), '5 de 9 copos');
+  assert.equal(habitNote(water, account, TODAY), '1.250 de 2.250 ml');
 });
 
 test('pausar, voltar e apagar', () => {
@@ -135,4 +136,11 @@ test('o aviso do hábito sai na hora dele, e some depois de feito', () => {
   assert.equal(plan()[0].day, TODAY);
   toggleHabitDay(account, 'dormir', TODAY, context);
   assert.equal(plan()[0].day, '2026-12-24');
+});
+
+test('os totais para escolher vão de zero à meta e incluem o que já foi', () => {
+  assert.deepEqual(amountChoices(8, 5), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(amountChoices(30, 7), [0, 2, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]);
+  assert.deepEqual(amountChoices(8, 11).slice(-2), [8, 11]);
+  assert.ok(amountChoices(9999, 0).length <= 22);
 });

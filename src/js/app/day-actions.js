@@ -36,8 +36,9 @@ export function dayActions(app) {
     add({ key }) {
       const item = app.itemOf(key);
       if (!item) return;
-      if (item.amount.done + 1 >= item.amount.total) return void toggle({ key });
-      app.change((draft) => addAmount(draft, item, 1, app.context()));
+      const { done, total, step = 1 } = item.amount;
+      if (done + step >= total) return void toggle({ key });
+      app.change((draft) => addAmount(draft, item, step, app.context()));
       app.draw();
     },
     step({ key, step }) {

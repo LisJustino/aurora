@@ -6,6 +6,7 @@ import { habitWeek } from '../../ui/habit.js';
 import { block, emptyState, list, listRow } from '../../ui/lists.js';
 import { addDays } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
+import { openHabitAmount } from '../sheets/habit-amount.js';
 import { openHabitIdeas } from '../sheets/habit-ideas.js';
 import { careHeader } from './care-header.js';
 
@@ -21,15 +22,21 @@ const iconOf = (habit) => itemIcon({ kind: 'habit', icon: habit.icon });
 const small = (title, action, id) =>
   h`<button class="btn btn-light btn-sm" type="button" data-action="${action}" data-id="${id}">${title}</button>`;
 
-/** O que um toque num dia faz. Hoje, com número, soma um. */
-export function dayMarks(app, habit, count) {
+/**
+ * O que um toque num dia faz. Hoje, com número, soma um ou, com `picks`, abre a escolha do total.
+ * @param {import('../app.js').App} app @param {any} habit @param {number} count @param {{ picks?: boolean }} [options]
+ */
+export function dayMarks(app, habit, count, { picks = false } = {}) {
   const { account, today } = app;
   const key = `habit:${habit.id}`;
   return habitDays(habit, account, today, count).map(({ day, share }) => {
     const isToday = day === today;
     const label = `${habit.name}, ${relativeDay(day, today)}`;
     if (!isToday || isAvoid(habit)) return { share, label, data: { action: 'habit-day', id: habit.id, day } };
-    const counts = Boolean(app.itemOf(key).amount) && share < 1;
+    const hasAmount = Boolean(app.itemOf(key).amount);
+    if (hasAmount && picks)
+      return { share, label: `Quanto foi hoje, ${habit.name}`, counts: true, data: { action: 'amount', id: habit.id } };
+    const counts = hasAmount && share < 1;
     return {
       share,
       label: counts ? `Mais um, ${habit.name}` : label,
@@ -81,7 +88,7 @@ export function habitsScreen(app) {
   const habitRow = (habit) =>
     h`<section class="habit" data-item="${habit.id}"><button class="habit-head" type="button" data-action="open"
       data-key="habit:${habit.id}">${iconOf(habit)}<b>${habit.name}</b><small>${habitNote(habit, app.account, app.today)}</small></button>
-      ${habitWeek(dayMarks(app, habit, WEEK))}</section>`;
+      ${habitWeek(dayMarks(app, habit, WEEK, { picks: true }))}</section>`;
 
   const stoppedRow = (habit) =>
     listRow({
@@ -120,6 +127,7 @@ export function habitsScreen(app) {
     }),
     actions: {
       'habit-day': (data) => markDay(app, data),
+      amount: ({ id }) => openHabitAmount(app, id),
       'add-habit': ({ value }) => add(value),
       ideas: () => openHabitIdeas(app),
       resume({ id }) {

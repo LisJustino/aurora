@@ -102,12 +102,12 @@ test('textos do dia', () => {
   assert.equal(whenLabel(items['Reunião do time'], today), '10h15');
   assert.equal(whenLabel(items['Dormir antes das 23h'], today), 'noite');
   assert.equal(nbsp(noteOf(items['Freela do site'])), 'Entra R$ 500,00');
-  assert.equal(noteOf(items['Beber água']), '5 de 8 copos');
+  assert.equal(noteOf(items['Beber água']), '1.250 de 2.000 ml');
   assert.equal(noteOf(items['Arrumar a casa']), '1 de 3 passos');
   assert.equal(noteOf(items['Dormir antes das 23h']), '4 dos últimos 7 dias');
   assert.equal(noteOf(items['Ler 10 páginas']), '7 dias seguidos');
   assert.equal(noteOf(items.Consulta), 'Até as 14h30');
-  assert.equal(doLabel(items['Beber água']), 'Mais um copo');
+  assert.equal(doLabel(items['Beber água']), 'Mais 250 ml');
   assert.deepEqual([doLabel(items.Internet), doneMessage(items.Internet)], ['Paguei', 'Internet paga']);
   assert.deepEqual([relativeDay('2026-12-26', today), relativeDay('2027-01-14', today)], ['sábado', '14 jan']);
   assert.deepEqual(entryChips(read('dentista sexta às 17h30'), today), ['Sexta', '17h30']);

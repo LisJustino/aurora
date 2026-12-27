@@ -2525,5 +2525,26 @@
         "description": "A janela não deixa mais um vão acima do teclado."
       }
     ]
+  },
+  {
+    "id": "novidades-20261226-diario-agua",
+    "at": "2026-12-26T22:50:00-03:00",
+    "intro": "Diário mais claro e água com menos toques.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "pencil",
+        "title": "A página do dia, pronta para ler",
+        "description": "Depois de salvar, o texto e o humor aparecem prontos. Para mudar, toque em Continuar escrevendo."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "water",
+        "title": "Água em ml",
+        "description": "Em Hábitos, toque no sol de hoje e diga quanto bebeu, ou complete a meta de uma vez."
+      }
+    ]
   }
 ]

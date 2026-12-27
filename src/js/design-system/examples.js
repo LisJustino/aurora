@@ -27,7 +27,7 @@ import { yearPath } from '../ui/year-path.js';
 import { habitMonth, habitWeek } from '../ui/habit.js';
 import { duo, googleMark, icon, newsIcon } from '../ui/icons.js';
 import { block, emptyState, list, listItemRow, listRow } from '../ui/lists.js';
-import { moodPicker } from '../ui/mood.js';
+import { journalPage, moodPicker } from '../ui/mood.js';
 import { pullNotice } from '../ui/pull-notice.js';
 import { statusBar } from '../ui/status-bar.js';
 import { logo, markSun, risingSun, sun } from '../ui/sun.js';
@@ -148,7 +148,7 @@ const GROUPS = [
         use: 'Resolve a coisa no próprio lugar. O contorno mostra os passos já feitos. Com o sinal de mais, cada toque soma um. Contorno grosso é prioridade.',
         html: h`<div class="demo-row">${check({ title: 'Internet' })}${check({ title: 'Ler no Kindle', done: true })}
           ${check({ title: 'Arrumar a casa', progress: 1 / 3 })}
-          ${check({ title: 'Mais um copo, Beber água', progress: 5 / 8, counts: true })}</div>`,
+          ${check({ title: 'Mais 250 ml, Beber água', progress: 5 / 8, counts: true })}</div>`,
       },
       {
         id: 'Segmented',
@@ -672,7 +672,7 @@ const GROUPS = [
         title: 'Hábito',
         use: 'Os últimos sete dias, com hoje no fim. O contorno vazio é o que falta hoje. Esquecer um dia não zera nada. Dentro do hábito aparecem quatro semanas.',
         html: h`<div>${[
-          ['droplet', 'Beber água', '5 de 8 copos', [1, 0.75, 1, 1, 0.5, 1, 5 / 8]],
+          ['droplet', 'Beber água', '1.250 de 2.000 ml', [1, 0.75, 1, 1, 0.5, 1, 5 / 8]],
           ['moon-stars', 'Dormir antes das 23h', '4 de 7', [1, 0, 1, 1, 0, 1, 0]],
         ].map(
           ([drawing, title, note, days]) =>
@@ -712,6 +712,12 @@ const GROUPS = [
           4,
           'demo',
         ),
+      },
+      {
+        id: 'JournalPage',
+        title: 'Página do Diário guardada',
+        use: 'Depois de salvar, no lugar do campo. Sem fundo, para não parecer que ainda dá para escrever ali.',
+        html: journalPage({ mood: { value: 4, title: 'Bom' }, text: 'Dia comprido.\nMas bom.' }),
       },
       {
         id: 'CycleArc',

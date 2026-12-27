@@ -1,5 +1,5 @@
 // O que dá para mudar num hábito: momento, dias, meta e aviso. Nome e apagar são de `item.js`.
-import { hourLabel, momentLabel } from '../../features/day/labels.js';
+import { hourLabel, momentLabel, quantity } from '../../features/day/labels.js';
 import { addAmount } from '../../features/day/resolve.js';
 import { habitItem } from '../../features/day/describe.js';
 import { isAvoid } from '../../features/habits/days.js';
@@ -62,7 +62,7 @@ const weekdayChips = ({ days }) =>
 
 const stepper = ({ total, unit }) =>
   h`<div class="stepper">${iconButton({ title: 'Diminuir a meta', icon: 'dash-lg', data: { action: 'target', value: -1 } })}
-    <b aria-live="polite">${total} ${unit}</b>${iconButton({ title: 'Aumentar a meta', icon: 'plus-lg', data: { action: 'target', value: 1 } })}</div>`;
+    <b aria-live="polite">${quantity(total, unit)}</b>${iconButton({ title: 'Aumentar a meta', icon: 'plus-lg', data: { action: 'target', value: 1 } })}</div>`;
 
 function targetContent({ amount }, habit) {
   if (isWaterHabit(habit)) return stepper(amount);
@@ -153,7 +153,7 @@ export const habitEditor = {
         title: 'Meta',
         icon: 'flag',
         value: item.amount
-          ? `${item.amount.total} ${item.amount.unit}`
+          ? quantity(item.amount.total, item.amount.unit)
           : KINDS.find(([kind]) => kind === habitKind(habit))[1],
         content: () => targetContent(item, habit),
       }),

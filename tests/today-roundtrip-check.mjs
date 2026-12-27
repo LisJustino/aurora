@@ -78,7 +78,7 @@ test('o que foi resolvido continua resolvido depois de reabrir', async () => {
   act('Arrumar a casa', toggleItem);
   act('Consulta', toggleItem);
   act('Enviar o relatório do mês', postponeItem);
-  act('Beber água', (state, item) => addAmount(state, item, 3, context));
+  act('Beber água', (state, item) => addAmount(state, item, 750, context));
   addDayEntry(next, readDayEntry('dentista às 17h', { today }), context.now);
   await store.save(next, before);
 

@@ -88,13 +88,49 @@ const cases = {
     assert.match(await row(page, 'Dias').innerText(), /6 por semana/);
     await close(page);
     await habit(page, 'Caminhar').getByText('0 de 9 km').waitFor();
-    await habit(page, 'Caminhar').getByRole('button', { name: 'Mais um, Caminhar' }).click();
+    await habit(page, 'Caminhar').getByRole('button', { name: 'Quanto foi hoje, Caminhar' }).click();
+    await press(page, 'Mais um');
     await habit(page, 'Caminhar').getByText('1 de 9 km').waitFor();
     await habit(page, 'Caminhar').locator('.habit-head').click();
     await row(page, 'Pausar').click();
     await page.getByRole('heading', { name: 'Pausados' }).waitFor();
     await press(page, 'Voltar');
     await habit(page, 'Caminhar').waitFor();
+  },
+  async 'a água soma em ml, completa num toque, corrige e desfaz'(page, { base, user }) {
+    await open(page, base, '/habitos');
+    const water = habit(page, 'Beber água');
+    const total = () =>
+      user.database
+        .rows('water_logs')
+        .filter(({ deleted_at: gone }) => !gone)
+        .reduce((sum, { amount_ml: ml }) => sum + ml, 0);
+    const before = total();
+    const openWater = () => water.getByRole('button', { name: 'Quanto foi hoje, Beber água' }).click();
+    const tap = (name) => sheet(page).getByRole('button', { name, exact: true }).click();
+    await water.getByText('1.250 de 2.000 ml').waitFor();
+    await openWater();
+    await tap('+ 300 ml');
+    await toast(page, '1.550 de 2.000 ml');
+    await openWater();
+    await tap('Completar a meta');
+    await water.getByText('2.000 de 2.000 ml').waitFor();
+    await saved(user, () => total() === before + 750);
+    await openWater();
+    assert.equal(await sheet(page).getByRole('button', { name: 'Completar a meta' }).count(), 0);
+    await sheet(page).getByLabel('Total de hoje, em ml').fill('600');
+    await page.keyboard.press('Enter');
+    await sheet(page).getByText('600 de 2.000 ml hoje').waitFor();
+    await close(page);
+    await water.getByText('600 de 2.000 ml').waitFor();
+    await openWater();
+    await tap('Completar a meta');
+    await toast(page, '2.000 de 2.000 ml');
+    await undo(page);
+    await water.getByText('600 de 2.000 ml').waitFor();
+    await saved(user, () => total() === before - 650);
+    await again(page);
+    await water.getByText('600 de 2.000 ml').waitFor();
   },
   async 'ideias acrescentam um hábito e saem da lista'(page, { base }) {
     await open(page, base, '/habitos');
@@ -109,8 +145,21 @@ const cases = {
     await page.getByRole('button', { name: 'Bom', exact: true }).click();
     await page.locator('.journal-field').fill('Dia comprido.\nMas bom.');
     await saved(user, ({ rows }) => rows('diary_entries').some(({ body }) => body?.includes('Mas bom.')));
+    // Salvar troca o campo pela página pronta, e ela continua assim na próxima visita.
+    const kept = page.locator('.journal-page');
+    await press(page, 'Salvar no diário');
+    await toast(page, 'Guardado no seu diário');
+    assert.equal(await page.locator('.journal-field').count(), 0);
+    assert.match(await kept.innerText(), /^Bom\s+Guardado no seu diário\s+Dia comprido\.\nMas bom\.$/);
     await again(page);
-    assert.equal(await page.locator('.journal-field').inputValue(), 'Dia comprido.\nMas bom.');
+    assert.match(await kept.innerText(), /Dia comprido\.\nMas bom\./);
+    await press(page, 'Continuar escrevendo');
+    await page.keyboard.type(' Fim.');
+    assert.equal(await page.locator('.journal-field').inputValue(), 'Dia comprido.\nMas bom. Fim.');
+    await press(page, 'Salvar no diário');
+    assert.match(await kept.innerText(), /Mas bom\. Fim\./);
+    await saved(user, ({ rows }) => rows('diary_entries').some(({ body }) => body?.endsWith('Fim.')));
+    await press(page, 'Continuar escrevendo');
     assert.equal(await page.getByRole('button', { name: 'Bom', exact: true }).getAttribute('aria-pressed'), 'true');
     await pickDate(page, 'other-day', day(-12));
     await sheet(page).locator('.journal-field').click();

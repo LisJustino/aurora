@@ -543,6 +543,41 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
   }
 }
 
+.journal-page {
+  > p {
+    margin: 20px 0 10px;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.journal-kept {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  .sun {
+    flex: none;
+    width: 56px;
+  }
+
+  b,
+  small {
+    display: block;
+  }
+
+  b {
+    font-weight: 650;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+}
+
 .chips + .icon-picker {
   margin-top: 16px;
 }

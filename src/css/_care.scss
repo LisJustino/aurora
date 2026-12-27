@@ -31,6 +31,25 @@
   margin-top: 14px;
 }
 
+.diary-title:focus {
+  outline: 0;
+}
+
+.amount-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  margin-block: 16px 24px;
+
+  .btn.chip {
+    justify-content: center;
+    padding-inline: 4px;
+  }
+
+  &.is-wide {
+    grid-template-columns: repeat(auto-fill, minmax(max(92px, 28%), 1fr));
+  }
+}
+
 .journal-more {
   display: flex;
   flex-wrap: wrap;

@@ -7,7 +7,7 @@ import { markSun } from './sun.js';
  * @property {number | null} share de 0 a 1. Nulo é de antes de o hábito existir: aparece, mas não marca
  * @property {string} label
  * @property {Record<string, string | number>} [data]
- * @property {boolean} [counts] soma um em vez de marcar
+ * @property {boolean} [counts] soma ou abre a escolha do total, em vez de marcar
  */
 
 const stateOf = (share) => (share >= 1 ? 'true' : share > 0 ? 'mixed' : 'false');

@@ -13,6 +13,13 @@ const SINGULAR = { copos: 'copo', páginas: 'página', minutos: 'minuto', vezes:
 export const capitalize = (text) => text.charAt(0).toLocaleUpperCase('pt-BR') + text.slice(1);
 export const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const unitOf = (unit) => SINGULAR[unit] || unit;
+const number = (value) => value.toLocaleString('pt-BR');
+
+/** "2.000 ml" ou "10 páginas". @param {number} value @param {string} unit */
+export const quantity = (value, unit) => `${number(value)} ${unit}`;
+
+/** "1.250 de 2.000 ml". @param {{ done: number, total: number, unit: string }} amount */
+export const amountLabel = ({ done, total, unit }) => `${number(done)} de ${quantity(total, unit)}`;
 
 /** "a", "a e b", "a, b e c". */
 export const joinWords = (words) =>
@@ -81,7 +88,7 @@ export function noteOf(item) {
   if (item.note) return item.note;
   if (item.kind === 'review') return 'Três passos curtos';
   if (item.cents) return item.kind === 'income' ? `Entra ${brl(item.cents)}` : brl(item.cents);
-  if (item.amount) return `${item.amount.done} de ${item.amount.total} ${item.amount.unit}`;
+  if (item.amount) return amountLabel(item.amount);
   if (item.steps?.length)
     return `${item.steps.filter((step) => step.done).length} de ${plural(item.steps.length, 'passo', 'passos')}`;
   if (item.rhythm) return rhythmLabel(item.rhythm);
@@ -94,6 +101,7 @@ export const lateLabel = (item) => (item.kind === 'income' ? 'Ainda não caiu' :
 
 /** O botão diz o que aconteceu de verdade. */
 export function doLabel(item) {
+  if (item.amount?.step) return `Mais ${quantity(item.amount.step, item.amount.unit)}`;
   if (item.amount)
     return `Mais ${/ina$|vez$/.test(unitOf(item.amount.unit)) ? 'uma' : 'um'} ${unitOf(item.amount.unit)}`;
   if (item.kind === 'bill' || item.kind === 'invoice') return 'Paguei';

@@ -91,7 +91,7 @@ const AREAS = {
     intro: 'O que você quer repetir até virar costume.',
     items: [
       ['lightbulb', 'Começar', 'Crie um ou escolha uma ideia.'],
-      ['check-circle', 'Marcar', 'Toque no hábito no dia.'],
+      ['check-circle', 'Marcar', 'Toque no sol do dia. Com número ou ml, diga quanto.'],
       ['clock', 'Ajustar', 'Momento, dias, meta e aviso ficam dentro dele.'],
       ['moon-stars', 'Pausar', 'O que você já fez continua guardado.'],
     ],

@@ -120,8 +120,10 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 
 - Hábitos, Diário e Ciclo são as abas. `/ciclo` é o Ciclo, e o Diário fica em `/ciclo?tela=diario`.
 - Tocar num dia que passou marca ou desmarca (`features/habits/days.js`). No hábito de evitar, o dia já vale e o toque anota a recaída.
+- Hábito com número: em Hábitos, o sol de hoje abre a escolha do total (`sheets/habit-amount.js`), porque somar de um em um pedia toques demais. Água é em ml, como já era guardada: a folha soma medidas prontas, aceita o total escrito e completa a meta. Em Hoje, o botão soma um, ou 250 ml.
 - O aviso de cada hábito sai na hora dele e fica em `reminders`, com uma hora só.
 - O texto do Diário é guardado quando a pessoa para de escrever, sai do campo ou sai do app. O campo é visível e há "Salvar no diário", porque sem eles parecia que não dava para escrever.
+- Depois de salvar, a página de hoje aparece pronta para ler (`journalPage`, em `ui/mood.js`), com "Continuar escrevendo". Com o campo ainda aberto, parecia que não tinha salvado. Quem volta ao Diário no mesmo dia também a vê assim.
 - O Ciclo só é lido do banco com a autorização (`services/cycle-consent.js`). Dar ou retirar abre a conta de novo. Em Hoje e no Calendário, nada dele entra sem `app.hasCycle`.
 - Previsões, avisos e padrões são os de `features/cycle/calculations.js` e `ahead.js`, iguais aos do app anterior. Com um período só, a próxima data é estimada com 28 dias, a tela diz isso, e a janela fértil não aparece.
 - Objetivo, cartela, consultas, perguntas e ondas de calor ficam em `preferences.cycleGoal`.
