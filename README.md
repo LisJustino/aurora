@@ -97,43 +97,26 @@ Os dados relacionais ficam protegidos por RLS, de modo que cada conta só enxerg
 
 ### Cópia diária
 
-Todo dia, às 2h17 de Brasília, `.github/workflows/backup.yml` copia o banco de produção, cifra a cópia e a guarda num espaço privado do Cloudflare R2 por 30 dias. A cópia só abre com a chave privada, que não fica no GitHub nem no Cloudflare. Se falhar, o GitHub avisa por e-mail. O teste `tests/database-backup-check.sh` faz o caminho inteiro com dados inventados.
+Todo dia, o Agendador de Tarefas do Windows roda `scripts/local-backup/copiar.ps1`, que copia o banco de produção, cifra a cópia e a guarda em `AuroraBackup/copias`, na pasta do usuário. Se o computador estiver desligado na hora, a cópia sai quando ele ligar. As de mais de 30 dias são apagadas depois que uma nova é guardada. Se falhar três vezes seguidas, aparece um aviso na tela e o motivo fica em `registro.txt`.
 
-Ficam de fora: arquivos do Storage, funções de borda, tarefas agendadas, segredos do Vault e ajustes do painel.
+A cópia só abre com a chave privada e a senha dela. Ficam de fora: arquivos do Storage, funções de borda, tarefas agendadas, segredos do Vault e ajustes do painel. O teste `tests/database-backup-check.sh` faz o caminho inteiro com dados inventados.
 
-Para ligar, uma vez só:
+Para ligar num computador, com o Git para Windows instalado:
 
-1. **Chave.** No Git Bash, numa pasta fora do repositório, rode o comando abaixo e escolha uma senha. Guarde `chave-privada.pem` e a senha em dois lugares seguros: sem elas, nenhuma cópia abre.
+1. Crie a pasta `AuroraBackup` na pasta do usuário e copie para ela os dois arquivos de `scripts/local-backup`, mais `scripts/backup-database.sh` e `scripts/restore-database.sh`.
+2. Coloque em `AuroraBackup/pgsql/bin` os programas do PostgreSQL 17 ([versão portátil](https://www.enterprisedb.com/download-postgresql-binaries)).
+3. No PowerShell, rode e siga os quatro passos:
 
    ```
-   env -u OPENSSL_CONF MSYS2_ARG_CONV_EXCL=/CN openssl req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=aurora-backup" -keyout chave-privada.pem -out certificado.pem
+   powershell -ExecutionPolicy Bypass -File "$HOME\AuroraBackup\configurar.ps1"
    ```
 
-2. **Usuário do banco, só de leitura.** No SQL Editor de produção, com uma senha longa criada por você:
+4. Guarde `chave-privada.pem` e a senha em dois lugares fora do computador e apague a chave da pasta. **Sem elas, nenhuma cópia abre.**
+5. De tempos em tempos, leve a pasta `copias` para um disco externo e apague de lá as de mais de 30 dias.
 
-   ```sql
-   create role aurora_backup login bypassrls connection limit 3 password 'TROQUE-AQUI';
-   grant pg_read_all_data to aurora_backup;
-   alter role aurora_backup set default_transaction_read_only = on;
-   ```
+Também existe uma versão manual no GitHub, desligada, em `.github/workflows/backup.yml`. Ela guarda a cópia num bucket privado do Cloudflare R2 e precisa do ambiente `backup-prod` com as variáveis e segredos citados no arquivo.
 
-3. **Espaço no Cloudflare R2.** Crie um bucket privado, com uma regra que apague os arquivos depois de 30 dias e uma trava (bucket lock) de 14 dias. Crie um token com leitura e escrita de objetos só nesse bucket.
-4. **GitHub.** Em Settings › Environments, crie `backup-prod`, aceite só a branch `main` e preencha:
-
-   | Tipo | Nome | Valor |
-   | --- | --- | --- |
-   | Variable | `BACKUP_DB_HOST` | endereço do Session pooler (Supabase › Connect) |
-   | Variable | `BACKUP_DB_USER` | `aurora_backup.` seguido do código do projeto |
-   | Variable | `BACKUP_CERTIFICATE` | conteúdo de `certificado.pem` |
-   | Variable | `BACKUP_R2_BUCKET` | nome do bucket |
-   | Secret | `BACKUP_DB_PASSWORD` | senha do passo 2 |
-   | Secret | `BACKUP_R2_ENDPOINT` | endereço S3 da conta no R2 |
-   | Secret | `BACKUP_R2_ACCESS_KEY_ID` | do token do passo 3 |
-   | Secret | `BACKUP_R2_SECRET_ACCESS_KEY` | do token do passo 3 |
-
-5. **Primeira cópia.** Em Actions › Cópia diária do banco, use "Run workflow".
-
-Para restaurar, crie um projeto Supabase novo e vazio, ligue as extensões `pg_cron` e `pg_net`, baixe a cópia do R2 e, com os programas do Postgres 17 instalados e as variáveis `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` e `PGDATABASE` do projeto novo, rode:
+Para restaurar, crie um projeto Supabase novo e vazio, ligue as extensões `pg_cron` e `pg_net`, e, no Git Bash, com os programas do Postgres 17 no `PATH` e as variáveis `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` e `PGDATABASE` do projeto novo, rode:
 
 ```
 scripts/restore-database.sh copia.dump.cms chave-privada.pem

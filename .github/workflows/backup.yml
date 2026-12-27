@@ -1,8 +1,8 @@
-name: Cópia diária do banco
+# A cópia de todo dia roda no computador (README, "Cópia diária"). Esta é manual: para voltar a agendar aqui,
+# acrescente em "on": schedule: [{ cron: "17 5 * * *" }]
+name: Cópia do banco
 
 on:
-  schedule:
-    - cron: "17 5 * * *" # 2h17 em Brasília
   workflow_dispatch:
 
 permissions:
