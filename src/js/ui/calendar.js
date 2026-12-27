@@ -3,7 +3,10 @@ import { addDays, MESES, MESES_L, pk } from '../utils/dates.js';
 import { h, raw } from '../utils/dom.js';
 import { sun } from './sun.js';
 
+const MAX_NAMES = 3;
 const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+/** @typedef {{ key: string, title: string, time?: string, done?: boolean, late?: boolean, opens?: boolean, moves?: boolean }} DayName */
 
 /**
  * Os doze meses de um ano, um sol para cada.
@@ -20,11 +23,28 @@ export const yearSuns = (shares, describe) =>
   )}</ol>`;
 
 /**
+ * O que há em cada dia, para a tela larga. O leitor de tela não passa por aqui: o botão do dia já conta quantas
+ * coisas há, e a lista ao lado do mês abre cada uma.
+ */
+function dayNames(names, holiday) {
+  const shown = names.length > MAX_NAMES ? names.slice(0, MAX_NAMES - 1) : names;
+  const rest = names.length - shown.length;
+  return h`<ul class="day-names" aria-hidden="true">${holiday && h`<li class="is-holiday">${holiday}</li>`}${shown.map(
+    ({ key, title, time, done, late, opens, moves }) => {
+      const classes = [done && 'is-done', late && 'is-late', moves && 'is-movable'].filter(Boolean).join(' ');
+      return h`<li class="${classes}" title="${late ? `${title}, atrasada` : title}"${
+        opens && h` data-action="open" data-key="${key}"`
+      }>${time && h`<time>${time}</time> `}<span>${title}</span></li>`;
+    },
+  )}${rest > 0 && h`<li class="day-rest">mais ${rest}</li>`}</ul>`;
+}
+
+/**
  * O mês: o dia que passou é mais escuro quanto mais foi resolvido, e o que vem ganha um ponto se há algo marcado.
  * Os feriados têm cor, e o nome deles fica embaixo.
  * @param {{ month: string, today: string, selected: string, firstDay?: number,
- *   dayOf: (day: string) => { share: number | null, note?: string, holiday?: string } }} view
- *   `share` nulo é dia sem nada marcado
+ *   dayOf: (day: string) => { share: number | null, note?: string, holiday?: string, names?: DayName[] } }} view
+ *   `share` nulo é dia sem nada marcado. Com `names`, a tela larga mostra o nome das coisas em cada dia
  */
 export function monthGrid({ month, today, selected, firstDay = 1, dayOf }) {
   const start = `${month}-01`;
@@ -34,20 +54,26 @@ export function monthGrid({ month, today, selected, firstDay = 1, dayOf }) {
     days.push({ day, number: Number(day.slice(8)), ...dayOf(day) });
   const holidays = days.filter(({ holiday }) => holiday);
 
-  return h`<div class="calendar">${LETTERS.map((_, index) => h`<small aria-hidden="true">${LETTERS[(index + firstDay) % 7]}</small>`)}${
+  const hasNames = days.some(({ names }) => names);
+  const weeks = Math.ceil((blanks + days.length) / 7);
+
+  return h`<div class="calendar ${hasNames && 'has-names'}" style="--weeks:${weeks}">${LETTERS.map((_, index) => h`<small aria-hidden="true">${LETTERS[(index + firstDay) % 7]}</small>`)}${
     blanks > 0 && h`<span style="grid-column:span ${blanks}"></span>`
-  }${days.map(({ day, number, share, note, holiday }) => {
+  }${days.map(({ day, number, share, note, holiday, names }) => {
     const label = [
       `${number} de ${MESES_L[pk(day).getMonth()]}`,
       day === today && 'hoje',
       holiday && `feriado, ${holiday}`,
       note,
     ];
-    return h`<button class="${day > today && 'is-ahead'} ${holiday && 'is-holiday'}" type="button" data-action="day"
+    const button = h`<button class="${day > today && 'is-ahead'} ${holiday && 'is-holiday'}" type="button" data-action="day"
       data-day="${day}" aria-pressed="${String(day === selected)}"${day === today && raw(' aria-current="date"')}
       aria-label="${label.filter(Boolean).join(', ')}"><b style="--share:${day < today ? share || 0 : 0}">${number}</b>${
         day > today && share !== null && h`<i></i>`
       }</button>`;
+    return names
+      ? h`<div class="day" data-drop="${day}">${button}${(names.length > 0 || holiday) && dayNames(names, holiday)}</div>`
+      : button;
   })}</div>${
     holidays.length > 0 &&
     h`<ul class="holidays" aria-label="Feriados do mês">${holidays.map(

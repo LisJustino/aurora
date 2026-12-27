@@ -1,6 +1,13 @@
 import { pastItems, undatedTasks } from '../../features/day/items.js';
-import { capitalize, relativeDay, weekdayName } from '../../features/day/labels.js';
-import { calendarLimits, dayNote, dayState, markedItems, monthDays } from '../../features/planning/calendar.js';
+import { capitalize, relativeDay, weekdayName, whenLabel } from '../../features/day/labels.js';
+import {
+  calendarLimits,
+  canMoveFrom,
+  dayNote,
+  dayState,
+  markedItems,
+  monthDays,
+} from '../../features/planning/calendar.js';
 import { setDay } from '../../features/planning/edit-task.js';
 import { monthGrid } from '../../ui/calendar.js';
 import { periodNav } from '../../ui/controls.js';
@@ -10,6 +17,7 @@ import { sun } from '../../ui/sun.js';
 import { dayDiff, MESES_L, shiftMonth } from '../../utils/dates.js';
 import { $, h } from '../../utils/dom.js';
 import { dayCapture } from '../day-entry.js';
+import { dragToDay } from '../drag-to-day.js';
 import { comingRow, dayPath, pastRow } from '../path.js';
 import { planHeader } from './plan-header.js';
 
@@ -42,6 +50,33 @@ export function calendarScreen(app) {
     loadMonth();
     app.draw();
   }
+
+  function moveTask(key, to) {
+    const id = key.slice('task:'.length);
+    const undo = app.change((draft) => {
+      const task = draft.tasks.find((other) => other.id === id);
+      if (task) setDay(draft, task, to, app.context());
+    });
+    app.drawSmoothly();
+    app.say(to === app.today ? 'Entrou em hoje' : `Ficou para ${relativeDay(to, app.today)}`, undo);
+  }
+
+  dragToDay($('#page'), {
+    canMove: (key, from) => canMoveFrom(app.account, key, { day: from || day, today }),
+    canDrop: (to, from) => to >= today && to !== from,
+    onDrop: moveTask,
+    signal: app.signal,
+  });
+
+  const nameOf = (account, item, date) => ({
+    key: item.key,
+    title: item.title,
+    time: item.hour === null ? '' : whenLabel({ ...item, late: false }, date),
+    done: item.done,
+    late: item.late || (date < today && !item.done && item.kind === 'task'),
+    opens: !item.isFixed,
+    moves: canMoveFrom(account, item.key, { day: date, today }),
+  });
 
   /** O app ficou aberto e o dia virou: quem olhava hoje continua em hoje. */
   function followToday() {
@@ -111,10 +146,17 @@ export function calendarScreen(app) {
         today,
         selected: day,
         firstDay: account.settings.look?.weekStart === 0 ? 0 : 1,
-        dayOf: (date) => ({ ...days.get(date), note: dayNote({ day: date, today, ...days.get(date) }) }),
+        dayOf(date) {
+          const { items, ...state } = days.get(date);
+          return {
+            ...state,
+            note: dayNote({ day: date, today, ...state }),
+            names: items.map((item) => nameOf(account, item, date)),
+          };
+        },
       });
       return h`${planHeader('calendario', undefined, app.account.settings.prefs)}
-        <div class="two-columns"><section class="block">
+        <div class="month-columns"><section class="block">
           <div class="block-head"><h2>${monthTitle(month, today)}</h2>${nav}</div>${grid}
           <p class="form-text">Quanto mais escuro o dia, mais você resolveu.</p></section>
         <div>${block(
@@ -135,15 +177,7 @@ export function calendarScreen(app) {
         day = next;
         app.draw();
       },
-      today({ key }) {
-        const id = key.slice('task:'.length);
-        const undo = app.change((draft) => {
-          const task = draft.tasks.find((other) => other.id === id);
-          if (task) setDay(draft, task, app.today, app.context());
-        });
-        app.drawSmoothly();
-        app.say('Entrou em hoje', undo);
-      },
+      today: ({ key }) => moveTask(key, app.today),
       'done-group'() {
         doneOpen = !doneOpen;
         app.drawSmoothly();

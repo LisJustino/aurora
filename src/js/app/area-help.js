@@ -23,6 +23,11 @@ const AREAS = {
     items: [
       ['calendar-check', 'Ver um dia', 'Toque no número.'],
       ['pencil', 'Marcar algo nele', 'Escolha o dia e escreva embaixo.'],
+      [
+        'arrow-left-right',
+        'Mudar uma tarefa de dia',
+        'No computador, arraste. No celular, abra a tarefa e escolha o dia.',
+      ],
       ['calendar-week', 'Trazer a Agenda Google', 'Ligue nos Ajustes para ver os compromissos aqui.'],
     ],
   },

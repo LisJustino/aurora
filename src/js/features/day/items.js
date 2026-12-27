@@ -132,18 +132,20 @@ const pastMoney = ({ finance, settings }, day) =>
     ? finance.tx.filter((tx) => tx.date === day && isDatedMoney(finance, tx) && (tx.recId || !isPaid(tx)))
     : [];
 
+/** O que estava marcado para um dia que passou, sem os hábitos. @returns {DayItem[]} */
+export const pastPlans = (account, day, events = []) =>
+  [
+    ...pastTasks(account, day).map((task) => taskItem(task, day)),
+    ...events.filter((event) => event.day === day).map((event) => eventItem(event, account.tasks)),
+    ...pastMoney(account, day).map((tx) => moneyItem(tx, day)),
+  ].sort(byOrder);
+
 /**
  * O que havia num dia que passou, feito ou não.
  * @returns {DayItem[]}
  */
-export function pastItems(account, day, events = []) {
-  return [
-    ...pastTasks(account, day).map((task) => taskItem(task, day)),
-    ...events.filter((event) => event.day === day).map((event) => eventItem(event, account.tasks)),
-    ...pastMoney(account, day).map((tx) => moneyItem(tx, day)),
-    ...habitItems(account, day),
-  ].sort(byOrder);
-}
+export const pastItems = (account, day, events = []) =>
+  [...pastPlans(account, day, events), ...habitItems(account, day)].sort(byOrder);
 
 /** Tarefas que esperam um dia, na ordem em que foram escritas. @returns {DayItem[]} */
 export const undatedTasks = ({ tasks }, today) =>

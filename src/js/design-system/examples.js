@@ -63,6 +63,14 @@ const habitDays = (title, days) =>
 const DECEMBER = [1, 0.5, 0.75, 1, 0.5, 0.75, 1, 1, 0.5, 0.75, 1, 0.5, 0.25, 1, 1, 1, 0.75, 0.5, 0.75, 1, 0.75, 0.4];
 const LAST_WEEKS = Array.from({ length: 28 }, (_, index) => (index % 5 === 3 ? 0 : 1));
 const PLANNED = new Set(['23', '24', '27', '28', '31']);
+const DAY_NAMES = {
+  21: [{ key: 'task:relatorio', title: 'Enviar o relatório', late: true, moves: true }],
+  22: [
+    { key: 'event:time', title: 'Reunião do time', time: '10h15', done: true },
+    { key: 'task:casa', title: 'Arrumar a casa', time: '18h', moves: true },
+  ],
+  29: ['Luz', 'Internet', 'Academia', 'Mercado'].map((title) => ({ key: `bill:${title}`, title })),
+};
 const dayState = (share) =>
   share === 1
     ? 'dia resolvido'
@@ -655,6 +663,17 @@ const GROUPS = [
               ? { share: 0, note: '1 coisa marcada', holiday }
               : { share: null, holiday };
           },
+        }),
+      },
+      {
+        id: 'CalendarNames',
+        title: 'Calendário com nomes',
+        use: 'Na tela larga, cada dia mostra até três coisas, e a tarefa pode ser arrastada para outro dia. Em tela menor, é o mesmo mês de sempre.',
+        html: monthGrid({
+          month: '2026-12',
+          today: '2026-12-22',
+          selected: '2026-12-22',
+          dayOf: (day) => ({ share: DAY_NAMES[day.slice(8)] ? 0 : null, names: DAY_NAMES[day.slice(8)] || [] }),
         }),
       },
       {

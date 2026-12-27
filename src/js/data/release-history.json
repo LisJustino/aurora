@@ -2546,5 +2546,26 @@
         "description": "Em Hábitos, toque no sol de hoje e diga quanto bebeu, ou complete a meta de uma vez."
       }
     ]
+  },
+  {
+    "id": "novidades-20261226-calendario-computador",
+    "at": "2026-12-26T23:35:00-03:00",
+    "intro": "O Calendário ficou grande no computador.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "O mês com o nome das coisas",
+        "description": "No computador, cada dia mostra o que há nele, sem precisar abrir um por um."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "Arraste para mudar o dia",
+        "description": "Com o mouse, leve uma tarefa para outro dia do Calendário. Dá para desfazer."
+      }
+    ]
   }
 ]

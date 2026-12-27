@@ -2,7 +2,7 @@
 // O mês do Calendário: quanto de cada dia foi resolvido e o que está marcado nos que vêm.
 import { addDays, shiftMonth } from '../../utils/dates.js';
 import { byOrder, isDatedMoney, isListItem, moneyItem, taskItem } from '../day/describe.js';
-import { dayShare, pastDayShare, plannedItems, todayItems } from '../day/items.js';
+import { dayShare, pastDayShare, pastPlans, plannedItems, todayItems } from '../day/items.js';
 import { plural } from '../day/labels.js';
 import { expectedBills } from '../finance/fixed-bills.js';
 import { holidayOn } from './holidays.js';
@@ -10,6 +10,8 @@ import { nextRepeat, normalizeRepeatRule } from './recurrence.js';
 
 const MONTHS_AHEAD = 12;
 const MAX_STEPS = 400;
+// Todo dia tem: no mês, só tirariam o lugar do que é daquele dia.
+const EVERY_DAY = new Set(['habit', 'pill', 'review']);
 
 /** @typedef {import('../day/describe.js').DayItem} DayItem */
 /** @typedef {{ today: string, events?: any[], hasCycle?: boolean }} Context `hasCycle` traz as consultas do Ciclo */
@@ -61,23 +63,32 @@ export function markedItems(account, day, { today, events = [], hasCycle = false
 
 /**
  * Cada dia do mês. `share` é quanto foi resolvido, de 0 a 1: nulo no dia sem nada, e zero no que vem com algo marcado.
- * `count` é quanto há marcado num dia que vem, e `holiday` é o nome do feriado, se for um.
+ * `count` é quanto há marcado num dia que vem, `items` é o que tem data nele, e `holiday` é o nome do feriado, se for um.
  * @param {any} account
  * @param {string} month `AAAA-MM`
  * @param {Context} context
- * @returns {Map<string, { share: number | null, count: number, holiday: string }>}
+ * @returns {Map<string, { share: number | null, count: number, items: DayItem[], holiday: string }>}
  */
 export function monthDays(account, month, { today, events = [], hasCycle = false }) {
   const repeats = repeatsByDay(account.tasks, month);
   const expected = expectedItems(account, month);
   const describe = (day) => {
-    if (day < today) return { share: pastDayShare(account, day), count: 0 };
-    if (day === today) return { share: dayShare(todayItems(account, { today, events, hasCycle })), count: 0 };
-    const count =
-      plannedItems(account, day, { today, events, hasCycle }).length +
-      (repeats.get(day) || []).length +
-      expected.filter((item) => item.day === day).length;
-    return { share: count ? 0 : null, count };
+    if (day < today) return { share: pastDayShare(account, day), count: 0, items: pastPlans(account, day, events) };
+    if (day === today) {
+      const all = todayItems(account, { today, events, hasCycle });
+      // O que atrasou fica no dia em que estava.
+      return {
+        share: dayShare(all),
+        count: 0,
+        items: all.filter((item) => !EVERY_DAY.has(item.kind) && item.day === day),
+      };
+    }
+    const items = [
+      ...plannedItems(account, day, { today, events, hasCycle }),
+      ...(repeats.get(day) || []).map((task) => taskItem(task, day)),
+      ...expected.filter((item) => item.day === day),
+    ].sort(byOrder);
+    return { share: items.length ? 0 : null, count: items.length, items };
   };
   const days = new Map();
   for (let day = `${month}-01`; monthOf(day) === month; day = addDays(day, 1))
@@ -100,6 +111,20 @@ export function calendarLimits({ tasks, habits, finance }, today) {
     addDays(`${monthOf(today)}-01`, -1),
   );
   return { first: monthOf(first), last: shiftMonth(monthOf(today), MONTHS_AHEAD) };
+}
+
+/**
+ * Se dá para levar a tarefa que aparece em `day` para outro dia. A próxima vez de uma que repete ainda não existe:
+ * mudar ali mexeria na vez de agora. Sem `day`, ela está em "Sem data".
+ * @param {any} account
+ * @param {string} key
+ * @param {{ day: string, today: string }} view
+ */
+export function canMoveFrom(account, key, { day, today }) {
+  if (!key.startsWith('task:')) return false;
+  const task = account.tasks.find(({ id }) => id === key.slice('task:'.length));
+  if (!task || task.done) return false;
+  return !task.dueDate || task.dueDate === day || (day === today && task.dueDate < today);
 }
 
 /** @param {number} share */

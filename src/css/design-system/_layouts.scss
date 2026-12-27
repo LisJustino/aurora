@@ -123,6 +123,28 @@
   }
 }
 
+// O mês fica com a sobra, e o dia escolhido, com a largura de uma lista.
+.month-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+
+  @media (min-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--column-gap);
+  }
+
+  @media (min-width: 1280px) {
+    grid-template-columns: minmax(0, 1fr) clamp(272px, 25%, 380px);
+    gap: 0 36px;
+
+    .page:has(> &) {
+      max-width: 1680px;
+      padding-right: 36px;
+    }
+  }
+}
+
 .with-aside {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;

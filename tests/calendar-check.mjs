@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sampleAccount } from '../src/js/app/sample-account.js';
 import { pastItems, undatedTasks } from '../src/js/features/day/items.js';
-import { calendarLimits, dayNote, markedItems, monthDays } from '../src/js/features/planning/calendar.js';
+import { calendarLimits, canMoveFrom, dayNote, markedItems, monthDays } from '../src/js/features/planning/calendar.js';
 
 const today = '2026-12-22';
 const sample = () => sampleAccount(today);
@@ -96,7 +96,10 @@ test('o que está sem data espera na ordem em que foi escrito; feito e de lista 
 
 test('o feriado vem com o nome, com ou sem algo marcado no dia', () => {
   const { account } = sample();
-  const holidays = (month) => [...monthDays(account, month, { today })].filter(([, { holiday }]) => holiday);
+  const holidays = (month) =>
+    [...monthDays(account, month, { today })]
+      .filter(([, { holiday }]) => holiday)
+      .map(([day, { share, count, holiday }]) => [day, { share, count, holiday }]);
   assert.deepEqual(holidays('2026-12'), [['2026-12-25', { share: 0, count: 1, holiday: 'Natal' }]]);
   assert.deepEqual(holidays('2027-01'), [['2027-01-01', { share: null, count: 0, holiday: 'Ano-Novo' }]]);
   assert.deepEqual(holidays('2027-02'), []);
@@ -118,4 +121,28 @@ test('o que o leitor de tela ouve de cada dia', () => {
   assert.equal(dayNote({ day: '2026-12-21', today, share: null }), '');
   assert.equal(dayNote({ day: '2026-12-23', today, share: 0, count: 2 }), '2 coisas marcadas');
   assert.equal(dayNote({ day: '2026-12-23', today, share: 0, count: 1 }), '1 coisa marcada');
+});
+
+test('o mês traz o que tem data em cada dia, sem os hábitos, e o que atrasou fica onde estava', () => {
+  const { account, events } = sample();
+  const days = monthDays(account, '2026-12', { today, events });
+  const names = (day) => titles(days.get(`2026-12-${day}`).items);
+  assert.deepEqual(names('21'), ['Enviar o relatório do mês']);
+  assert.deepEqual(names('20'), []);
+  assert.ok(!names('22').includes('Enviar o relatório do mês') && !names('22').includes('Beber água'));
+  assert.ok(names('22').includes('Arrumar a casa'));
+  assert.deepEqual(names('29'), ['Arrumar a casa']);
+  for (const [day, { count, items }] of days) if (day > today) assert.equal(items.length, count);
+});
+
+test('só muda de dia a tarefa por fazer, e a que repete, a partir da vez de agora', () => {
+  const { account } = sample();
+  const can = (key, day) => canMoveFrom(account, key, { day, today });
+  assert.deepEqual([can('task:presente', '2026-12-23'), can('task:lampada', today)], [true, true]);
+  assert.deepEqual([can('task:relatorio', '2026-12-21'), can('task:relatorio', today)], [true, true]);
+  assert.deepEqual([can('task:casa', today), can('task:casa', '2026-12-29')], [true, false]);
+  assert.deepEqual(
+    [can('task:time-feita', today), can('bill:luz', '2026-12-25'), can('task:nada', today)],
+    [false, false, false],
+  );
 });

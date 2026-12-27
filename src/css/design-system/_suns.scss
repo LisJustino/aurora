@@ -278,6 +278,145 @@
   }
 }
 
+.day {
+  display: grid;
+}
+
+.day-names {
+  display: none;
+}
+
+// Na tela larga, o mês mostra o que há em cada dia e aceita uma tarefa arrastada.
+@media (min-width: 1280px) {
+  .calendar.has-names {
+    row-gap: 0;
+
+    small {
+      padding-left: 6px;
+      text-align: left;
+    }
+
+    .day {
+      position: relative;
+      align-content: start;
+      min-width: 0;
+      // As semanas dividem a altura que sobra entre o título e a barra de escrever.
+      min-height: max(92px, (100svh - 350px) / var(--weeks));
+      padding: 4px 4px 8px 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+    }
+
+    .day.is-target {
+      background: var(--tint-strong);
+    }
+
+    button {
+      position: static;
+      justify-items: start;
+      height: 36px;
+
+      // O dia inteiro escolhe o dia, e não só o número.
+      &::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+      }
+
+      &:focus-visible {
+        outline: none;
+
+        &::after {
+          outline: 2px solid var(--brand);
+          outline-offset: -2px;
+        }
+      }
+    }
+
+    b {
+      width: 32px;
+    }
+
+    // O nome já diz que há algo.
+    i {
+      display: none;
+    }
+  }
+
+  // O nome do feriado já está no dia.
+  .calendar.has-names + .holidays {
+    display: none;
+  }
+
+  .day-names {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 3px;
+    margin: 2px 0 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    list-style: none;
+    pointer-events: none;
+
+    // Duas linhas bastam para reconhecer. O nome inteiro está na lista ao lado e ao parar o mouse.
+    li {
+      display: -webkit-box;
+      overflow: hidden;
+      padding-inline: 6px;
+      border-radius: var(--radius-tap);
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    time {
+      color: var(--muted);
+    }
+
+    .is-holiday {
+      @include holiday;
+    }
+
+    [data-action] {
+      cursor: pointer;
+      pointer-events: auto;
+
+      &:hover {
+        background: var(--tint-strong);
+      }
+    }
+
+    .is-movable {
+      cursor: grab;
+    }
+
+    .is-late {
+      color: var(--bad);
+    }
+
+    .is-done,
+    .day-rest {
+      color: var(--muted);
+    }
+
+    .is-done span {
+      text-decoration: line-through;
+    }
+  }
+}
+
+.is-dragging-day {
+  opacity: 0.45;
+}
+
+// A barra de escrever cobre a última semana. Enquanto se arrasta, dá para soltar embaixo dela.
+body:has(.is-dragging-day) :is(.capture, .bottom-fade) {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
 .holidays {
   display: flex;
   flex-wrap: wrap;
