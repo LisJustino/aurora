@@ -81,4 +81,4 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 - [ ] Lojas: montar os apps com `codemagic.yaml` (os projetos estão em `android` e `ios`), contas de desenvolvedor, capturas novas, conta de teste para os revisores.
 - [x] Cópia diária do banco: ligada em 27/12/2026, com a primeira cópia guardada.
 - [ ] Cópia diária do banco: fazer a primeira restauração de teste e decidir como apagar de novo, depois de restaurar, as contas excluídas nesse meio-tempo.
-- [ ] Política de Privacidade 3.1, com as cópias de segurança: levar para a `main`, com a entrada em Novidades. Ela pede um novo aceite a todas as contas.
+- [x] Política de Privacidade 3.1, com as cópias de segurança e novo aceite de todas as contas.

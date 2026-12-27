@@ -2728,5 +2728,26 @@
         "description": "Quando falta escolher algo, o botão fica em marrom claro. Antes, aparecia em azul."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-copias-de-seguranca",
+    "at": "2026-12-27T13:50:00-03:00",
+    "intro": "Seus dados mais protegidos.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "shield",
+        "title": "Cópia de segurança todo dia",
+        "description": "O aurora guarda uma cópia diária e criptografada dos dados, para recuperar tudo se algo der errado."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "note",
+        "title": "Política de Privacidade atualizada",
+        "description": "Ela explica essas cópias e por quanto tempo ficam guardadas. Por isso, pedimos o seu aceite de novo."
+      }
+    ]
   }
 ]
