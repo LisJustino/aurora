@@ -2896,5 +2896,19 @@
         "description": "A busca virou um campo no alto do menu. No celular, a sua conta também aparece nele."
       }
     ]
+  },
+  {
+    "id": "correcao-20261227-valor-iphone",
+    "at": "2026-12-27T19:03:00-03:00",
+    "intro": "Mudar um valor ficou certo no iPhone.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "wallet",
+        "title": "Mudar um valor no iPhone",
+        "description": "Ao tocar no valor, os números novos entram no lugar do antigo, em vez de se juntar a ele."
+      }
+    ]
   }
 ]

@@ -194,3 +194,4 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - `npm run test:tela`: Hoje, Planejar e Buscar, Finanças, Cuidados, entrada, listas divididas entre duas contas e todas as peças do design system em 390, 320 e 1366 px. Sem o Chromium do Playwright, use `CHROME_PATH`. Nada sai da máquina: `tests/support` faz o papel do Supabase, com os mesmos códigos de erro.
 - `npm run brand:generate`: refaz, a partir do sol, a logo em arquivo, os ícones, a imagem de compartilhar o link e as fotos que aparecem ao instalar.
 - Teste sempre no iPhone 14 e no computador, claro e escuro.
+- No Safari, tocar num botão não leva o foco até ele, e soltar o toque num campo desmarca o que `select()` marcou. A folha (`app/sheet.js`) já cuida dos dois. O WebKit do Playwright no Windows trata campo de data como texto: falha de data ali não vale para o iPhone.

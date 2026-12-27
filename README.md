@@ -124,6 +124,11 @@ scripts/restore-database.sh copia.dump.cms chave-privada.pem
 
 O script recusa um banco que já tenha tabelas. Depois, recrie as tarefas agendadas e os segredos, publique as funções de borda e **apague de novo as contas excluídas depois da data da cópia**. Repita a restauração num projeto de teste a cada três meses.
 
+Para achar essas contas, restaure sempre a cópia mais nova, que perde no máximo um dia, e siga o caso:
+
+- **O projeto antigo ainda abre:** rode `select id from auth.users order by id` nos dois. Os `id` que só existem no restaurado são de contas excluídas. Apague cada uma em Authentication > Users antes de abrir o app para as pessoas.
+- **O projeto antigo se perdeu:** não há como saber pelo banco quem saiu depois da cópia. Avise no site a data da cópia e apague de novo a conta de quem pedir.
+
 ## Estilo do código
 
 O Prettier formata o JavaScript com aspas simples, linhas de até 120 colunas e vírgula final (veja `.prettierrc.json`). Rode `npm run format` antes de commitar. O ESLint cuida de variáveis não declaradas e não usadas.

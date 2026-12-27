@@ -31,7 +31,7 @@ Saíram de propósito, porque o Hoje novo não tem blocos: modo da tela inicial,
   - A folha de uma conta ou entrada já muda nome, dia e valor só daquela vez. Mudar a conta fixa inteira entra aqui.
   - Pronto quando: saldos e faturas batem com o app anterior na mesma conta; conta fixa editada vale para os meses seguintes.
   - Veio junto o MEI, que estava na parte 6: ele divide o endereço de Finanças. Voltaram o filtro de pessoal e empresa, o saldo previsto e o código Pix.
-  - Falta comparar saldos e faturas com o app anterior numa conta de verdade e testar no iPhone.
+  - As contas de saldo e de fatura são as mesmas funções do app anterior, sem mudança. Falta olhar numa conta de verdade e testar no iPhone.
 - [x] **5. Cuidados**
   - Entrega: Hábitos, Diário e Ciclo completos, com a pílula e a consulta em Hoje.
   - `20261223170000_diary_and_cycle_columns.sql` já está nos dois bancos. Sem ela, o Diário, as três opções de intimidade, a cor do sangramento e os coágulos não são gravados.
@@ -58,18 +58,19 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 - Listas: pasta, cor, fixar, buscar dentro, 17 dos 21 modelos e convite só para ver (os já feitos continuam valendo).
 - Ano: intenção, trimestre e 21 das 24 ideias de meta.
 - Check-in da manhã.
-- Ajustes: a cor do ícone do app e a ordem do menu.
+- Ajustes: a cor do ícone do app. A ordem do menu já voltou.
 
 ## Fora do código
 
 - [x] Política de Privacidade: motivo do gênero e do peso, e o que acontece com a altura já informada.
-- [ ] Google Cloud: logo nova na tela de consentimento (120×120).
+- [ ] Google Cloud: enviar a logo nova na tela de consentimento. O arquivo de 120×120 está pronto.
 - [ ] Supabase: ligar a proteção contra senha vazada. Só existe no plano pago; a conta está no gratuito.
 - [ ] Supabase: ver se o servidor exige maiúscula, minúscula, número e símbolo na senha. A tela nova pede só 12 caracteres e avisa quando ele recusa.
 - [ ] Supabase de desenvolvimento: liberar a volta do Google para o endereço de teste e conferir se o e-mail de entrada leva o código.
 - [ ] Revisão de Privacidade e Termos por advogado.
 - [x] Apagar no GitHub as branches do Dependabot.
-- [ ] Lojas: montar os apps com `codemagic.yaml` (os projetos estão em `android` e `ios`), contas de desenvolvedor, capturas novas, conta de teste para os revisores.
+- [ ] Lojas: montar os apps com `codemagic.yaml` (os projetos estão em `android` e `ios`), contas de desenvolvedor, conta de teste para os revisores. Capa, ícone e seis telas já estão com o visual novo.
 - [x] Cópia diária do banco: ligada em 27/12/2026, com a primeira cópia guardada.
-- [ ] Cópia diária do banco: fazer a primeira restauração de teste e decidir como apagar de novo, depois de restaurar, as contas excluídas nesse meio-tempo.
+- [x] Cópia diária do banco: como apagar de novo, depois de restaurar, as contas excluídas nesse meio-tempo (README, "Cópia diária").
+- [ ] Cópia diária do banco: fazer a primeira restauração de teste. Precisa da chave privada, da senha dela e de um projeto vazio.
 - [x] Política de Privacidade 3.1, com as cópias de segurança e novo aceite de todas as contas.

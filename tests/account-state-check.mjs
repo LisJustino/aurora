@@ -32,7 +32,8 @@ test('grava uma vez por vez e junta o que mudou no meio', async () => {
   state.change(setTo(3));
   assert.equal(state.get().n, 3);
   assert.deepEqual([state.status().waiting, state.status().saving], [3, true]);
-  await new Promise((resolve) => setTimeout(resolve, 40));
+  // Com a máquina ocupada, cada gravação demora mais: espera acabar, até um segundo.
+  for (let tries = 0; state.status().waiting && tries < 200; tries++) await settle();
   assert.deepEqual(calls, [
     [0, 1],
     [1, 3],

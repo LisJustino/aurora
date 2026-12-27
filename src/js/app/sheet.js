@@ -101,7 +101,8 @@ function selectAmount({ target }) {
 /** Depois de fechar, o foco volta para onde estava ou, se aquilo saiu da tela, para o título. */
 function giveFocusBack(opener) {
   if (document.activeElement !== document.body) return;
-  const isVisible = opener?.isConnected && opener.getClientRects().length > 0;
+  // No Safari, tocar num botão não leva o foco até ele, e quem abriu seria a página inteira.
+  const isVisible = opener !== document.body && opener?.isConnected && opener.getClientRects().length > 0;
   (isVisible ? opener : $('main h1'))?.focus({ preventScroll: true });
 }
 
@@ -164,6 +165,10 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
   });
   sheet.addEventListener('focusin', selectAmount);
   sheet.addEventListener('click', selectAmount);
+  // Ao soltar o toque, o Safari põe o cursor no fim e desmarca o valor.
+  sheet.addEventListener('mouseup', (event) => {
+    if (event.target.matches('.amount-field input')) event.preventDefault();
+  });
   sheet.addEventListener('keydown', (event) => {
     // Num texto comprido, Enter pula a linha. No nome, que é de uma linha só, ele confirma.
     if (event.key !== 'Enter' || event.isComposing || !event.target.matches('input, .title-field')) return;
