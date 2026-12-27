@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Política de Privacidade do Aurora e informações sobre o tratamento de dados pessoais.">
-  <meta name="aurora-legal-version" content="2.9">
+  <meta name="aurora-legal-version" content="3.1">
   <link rel="canonical" href="https://aurora-rotinas.com.br/privacy">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#17100c" media="(prefers-color-scheme: dark)">
@@ -25,7 +25,7 @@
   </header>
   <main class="legal-document" id="conteudo">
     <header class="legal-hero">
-      <p class="legal-eyebrow">Versão 3.0 · atualizada em 25 de dezembro de 2026</p>
+      <p class="legal-eyebrow">Versão 3.1 · atualizada em 27 de dezembro de 2026</p>
       <h1>Política de Privacidade</h1>
       <p class="legal-lead">O que o Aurora guarda, por que guarda e como você controla seus dados, de acordo com a Lei Geral de Proteção de Dados (LGPD).</p>
     </header>
@@ -120,6 +120,8 @@
       <h3>Conta e registros</h3>
       <p>A autenticação e os registros da conta são processados pelo Supabase, com proteção em trânsito (HTTPS/TLS) e criptografia em repouso na infraestrutura do provedor. Regras de acesso do banco de dados (RLS) limitam cada registro à conta que o criou. A exceção é uma lista que você compartilhar: quem entrou pelo convite lê os itens dela e, com o papel de editar, marca, inclui e tira itens, sempre por funções do servidor que conferem a participação. Os itens que essas pessoas incluem ficam guardados na sua conta, junto com a lista. O Aurora não aplica criptografia de ponta a ponta a esses dados, então a proteção também depende da segurança da sua senha e do seu dispositivo.</p>
       <p>A foto de perfil, se você adicionar uma, é comprimida para até 240 KB e guardada nas preferências da conta, sob as mesmas regras de acesso; ela não é criptografada de ponta a ponta.</p>
+      <h3>Cópias de segurança do Aurora</h3>
+      <p>Para recuperar os dados em caso de falha, fazemos cópias diárias do banco. Elas incluem os dados da conta e seus registros, também os do Ciclo, mas não levam as sessões abertas nem os códigos de entrada. As cópias são criptografadas e ficam sob a guarda da administração do Aurora, fora do Supabase. Só são abertas para recuperar o serviço ou testar a recuperação.</p>
       <h3>Fornecedores e transferência internacional</h3>
       <p>O Aurora usa a infraestrutura do Supabase e da Cloudflare; os e-mails com os códigos de confirmação e de entrada são enviados pelo Resend; o recurso opcional de calendário envolve o Google. Esses fornecedores podem processar dados fora do Brasil, sob garantias contratuais e termos de proteção de dados (DPA) aplicáveis à transferência internacional (LGPD, art. 33, e Resolução CD/ANPD nº 19/2024). A localização pode variar conforme o serviço e a configuração, e o Aurora não fixa uma região única para todos. Você pode pedir mais informações sobre essas garantias pelo contato desta Política.</p>
       <h3>No seu dispositivo e nas suas cópias</h3>
@@ -145,12 +147,13 @@
       <ul>
         <li><strong>Enquanto a conta existir.</strong> Seus registros e a trilha de consentimentos ficam associados à conta enquanto você usa o Aurora.</li>
         <li><strong>Exclusão da conta.</strong> Em Ajustes → Meu perfil, você exclui permanentemente a conta e os registros associados, com uma confirmação digitada. Se não conseguir entrar, veja <a href="/excluir-conta.html">como pedir a exclusão da conta</a>. Se recusar documentos atualizados, também pode baixar uma cópia dos seus dados em JSON antes. Se a exclusão falhar, a conta não é mostrada como apagada. A lei pode exigir que alguns dados sejam mantidos nos casos que ela prevê.</li>
+        <li><strong>Cópias de segurança do Aurora.</strong> Cerca de 30 dias. Quando você apaga um registro, os dados do Ciclo ou a conta, eles saem do app na hora, mas continuam nas cópias criptografadas já feitas até elas serem apagadas. Nesse período, não usamos esses dados para mais nada.</li>
         <li><strong>Ciclo.</strong> Períodos e registros diários podem ir para a lixeira por 30 dias, com opção de restaurar nesse prazo, ou ser apagados de vez junto com a retirada do consentimento. Nessa exclusão, o objetivo escolhido e o que foi anotado nele também são apagados. Essas ações mantêm o peso do Perfil e a meta de água dos Hábitos, que são usados por outras áreas. Se você só retirar o consentimento, sem apagar, a área fica bloqueada e você pode pedir a exclusão depois. A retirada também fica registrada.</li>
         <li><strong>Listas compartilhadas.</strong> A participação dura até a pessoa sair, ser tirada da lista ou excluir a conta. Se você apagar a lista ou excluir sua conta, a lista deixa de aparecer para quem participa, com os itens que essas pessoas incluíram. O convite deixa de valer depois de usado ou em 7 dias.</li>
         <li><strong>Lembretes.</strong> Cada aviso é apagado até quatro dias depois do horário marcado. Ao desligar os lembretes no último aparelho, o endereço de entrega e os avisos guardados são apagados. Ao sair da conta, o aparelho deixa de receber.</li>
         <li><strong>Sugestões.</strong> Até 12 meses; o código contra abuso expira em até 24 horas.</li>
         <li><strong>Motivo ao apagar a conta.</strong> Até 365 dias. Como não fica ligado a você, ele não faz parte dos dados da conta apagada.</li>
-        <li><strong>Fora do Aurora.</strong> A exclusão da conta não apaga os backups JSON que você baixou nem cópias guardadas em outros lugares. Os backups de infraestrutura dos fornecedores seguem os prazos deles.</li>
+        <li><strong>Fora do Aurora.</strong> A exclusão da conta não apaga os backups que você baixou nem as cópias que você guardou em outros lugares. Os backups de infraestrutura dos fornecedores seguem os prazos deles.</li>
       </ul>
     </section>
 
@@ -170,7 +173,7 @@
 
     <footer class="legal-document-footer">
       <a href="/">Voltar ao Aurora</a>
-      <span>Versão 3.0 · última atualização: 23 de dezembro de 2026</span>
+      <span>Versão 3.1 · última atualização: 27 de dezembro de 2026</span>
     </footer>
   </main>
   <!--site:footer-->

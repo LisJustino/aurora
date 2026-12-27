@@ -2,7 +2,7 @@ import { isValidBirthdayReference } from '../features/profile/birthday.js';
 
 export const TERMS_DOCUMENT_VERSION = '2.1';
 
-export const PRIVACY_POLICY_VERSION = '3.0';
+export const PRIVACY_POLICY_VERSION = '3.1';
 
 export { MINIMUM_AGE as MINIMUM_ACCOUNT_AGE } from '../features/account/access.js';
 

@@ -79,5 +79,6 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 - [ ] Revisão de Privacidade e Termos por advogado.
 - [x] Apagar no GitHub as branches do Dependabot.
 - [ ] Lojas: montar os apps com `codemagic.yaml` (os projetos estão em `android` e `ios`), contas de desenvolvedor, capturas novas, conta de teste para os revisores.
-- [ ] Cópia diária do banco: rodar `configurar.ps1` ("Cópia diária" no `README.md`) e fazer a primeira restauração de teste.
-- [ ] Política de Privacidade, antes de ligar a cópia diária: dizer que cópias cifradas do banco ficam cerca de 30 dias num computador da administração do Aurora, inclusive depois de apagar a conta.
+- [x] Cópia diária do banco: ligada em 27/12/2026, com a primeira cópia guardada.
+- [ ] Cópia diária do banco: fazer a primeira restauração de teste e decidir como apagar de novo, depois de restaurar, as contas excluídas nesse meio-tempo.
+- [ ] Política de Privacidade 3.1, com as cópias de segurança: levar para a `main`, com a entrada em Novidades. Ela pede um novo aceite a todas as contas.
