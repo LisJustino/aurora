@@ -37,8 +37,8 @@ const saved = (page) =>
   page.waitForFunction(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })), null, {
     timeout: 8000,
   });
-const opened = (page, name) => page.locator('.open-list h1', { hasText: name }).waitFor();
-const listLink = (page, name) => page.locator('.narrow .list-row', { hasText: name });
+const opened = (page, name) => page.locator('.open-list-title', { hasText: name }).waitFor();
+const listLink = (page, name) => page.locator('[aria-label="Suas listas"] .list-row', { hasText: name });
 const openList = async (page, name) => {
   await listLink(page, name).click();
   await opened(page, name);
@@ -75,7 +75,7 @@ const cases = {
     const { id } = market();
     await enter(page);
     await openLists(page, base);
-    await page.getByRole('img', { name: 'Com Joana' }).waitFor();
+    await page.getByRole('img', { name: 'Com Joana' }).first().waitFor();
     await openList(page, 'Mercado');
     await page.locator('[data-action=edit-list]').click();
     const name = sheet(page).locator('[name=title]');
@@ -87,7 +87,7 @@ const cases = {
     const [shared] = supabase.as(joana, 'load_shared_lists').member_of;
     assert.deepEqual([shared.name, shared.items.length], ['Feira do mês', 5]);
     await page.reload();
-    await page.getByRole('img', { name: 'Com Joana' }).waitFor();
+    await page.getByRole('img', { name: 'Com Joana' }).first().waitFor();
   },
   async 'o que a outra pessoa marcou e escreveu aparece ao abrir as listas'(page, scene) {
     const { supabase, user, joana, market, joinMarket } = scene;
@@ -114,7 +114,7 @@ const cases = {
     await sheet(page).getByText('Entrar na lista?').waitFor();
     await press(page, 'Entrar na lista');
     await opened(page, 'Festa');
-    await page.getByRole('img', { name: 'De Joana' }).waitFor();
+    await page.getByRole('img', { name: 'De Joana' }).first().waitFor();
     await page.locator('#capture-text').fill('velas');
     await page.keyboard.press('Enter');
     await page.getByRole('checkbox', { name: 'Velas' }).click();
@@ -171,7 +171,7 @@ const cases = {
     assert.throws(() => supabase.as(joana, 'accept_list_invite', { p_code: code }));
     await close(page);
     await openLists(page, base);
-    await page.getByRole('img', { name: 'Com Joana' }).waitFor();
+    await page.getByRole('img', { name: 'Com Joana' }).first().waitFor();
   },
   async 'sem as opções do aparelho, o link é copiado'(page, { base }) {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);

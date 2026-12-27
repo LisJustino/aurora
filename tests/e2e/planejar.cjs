@@ -45,10 +45,10 @@ const write = async (page, text) => {
 };
 const next = (page) => page.locator('.steps-foot button').click();
 const names = (page) => page.locator('.open-list .list-row b').allInnerTexts();
-const listLink = (page, name) => page.locator('.narrow .list-row', { hasText: name });
+const listLink = (page, name) => page.locator('[aria-label="Suas listas"] .list-row', { hasText: name });
 const openList = async (page, name) => {
   await listLink(page, name).click();
-  await page.locator('.open-list h1', { hasText: name }).waitFor();
+  await page.locator('.open-list-title', { hasText: name }).waitFor();
 };
 const countIs = (page, text) => page.locator('.open-list-note', { hasText: text }).waitFor();
 const itemsInSheet = (page) =>
@@ -305,6 +305,37 @@ const cases = {
     await close(page);
     await page.locator('.list-row', { hasText: 'Leite' }).getByText('Amanhã').waitFor();
   },
+  async 'lista: na tela larga, as outras ficam ao lado da aberta'(page, { width }) {
+    await open(page, '/planejar?tela=listas');
+    const title = page.locator('.open-list-title');
+    const current = page.locator('.list-row[aria-current=page]');
+    if (width < 1100) {
+      assert.equal(await title.count(), 0);
+      await openList(page, 'Mercado');
+      return assert.equal(await page.getByRole('list', { name: 'Suas listas' }).count(), 0);
+    }
+    assert.equal(await title.innerText(), 'Mercado', 'a primeira já vem aberta');
+    assert.match(await current.innerText(), /Mercado/);
+    await write(page, 'leite');
+    await listLink(page, 'Mercado').getByText('2 de 6').waitFor();
+    await openList(page, 'Livros para ler');
+    assert.match(await current.innerText(), /Livros para ler/);
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Livros para ler');
+    assert.equal(await page.locator('#capture-text').getAttribute('placeholder'), 'Adicionar em Livros para ler');
+    // A barra de escrever fica embaixo da lista aberta.
+    const [bar, list] = await Promise.all(
+      ['.capture-box', '.open-list'].map((name) => page.locator(name).boundingBox()),
+    );
+    assert.ok(Math.abs(bar.x - list.x) < 2, `a barra começa em ${bar.x} e a lista, em ${list.x}`);
+    await page.goBack();
+    await page.locator('.open-list-title', { hasText: 'Mercado' }).waitFor();
+    // Uma lista que não existe não vira outra. Janela estreita volta a mostrar só as listas.
+    await open(page, '/planejar?tela=listas&lista=nenhuma');
+    assert.equal(await title.count(), 0);
+    await open(page, '/planejar?tela=listas');
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await title.waitFor({ state: 'detached' });
+  },
   async 'lista: nome, ordem, tirar item e apagar'(page) {
     await open(page, '/planejar?tela=listas');
     await openList(page, 'Mercado');
@@ -323,7 +354,7 @@ const cases = {
     await sheet(page).getByRole('button', { name: 'Tirar Ovos' }).click();
     assert.deepEqual(await itemsInSheet(page), ['Café', 'Arroz', 'Detergente', 'Banana']);
     await close(page);
-    await page.locator('.open-list h1', { hasText: 'Feira' }).waitFor();
+    await page.locator('.open-list-title', { hasText: 'Feira' }).waitFor();
     await page.locator('[data-action=edit-list]').click();
     await option(page, 'Apagar a lista').click();
     await toast(page, 'Lista apagada');
@@ -354,14 +385,14 @@ const cases = {
     await sheet(page).locator('[name=name]').fill('Feira');
     await sheet(page).getByRole('button', { name: 'Cesta' }).click();
     await sheet(page).getByRole('button', { name: 'Criar lista' }).click();
-    await page.locator('.open-list h1 use[href="#icon-basket"]').first().waitFor({ state: 'attached' });
+    await page.locator('.open-list-title use[href="#icon-basket"]').first().waitFor({ state: 'attached' });
     await page.getByRole('button', { name: 'Editar a lista' }).click();
     await sheet(page).getByRole('button', { name: 'Presente', exact: true }).click();
-    await page.locator('.open-list h1 use[href="#icon-gift"]').first().waitFor({ state: 'attached' });
+    await page.locator('.open-list-title use[href="#icon-gift"]').first().waitFor({ state: 'attached' });
     await sheet(page).getByRole('button', { name: 'Presente', exact: true }).click();
-    await page.locator('.open-list h1 .duo').waitFor({ state: 'detached' });
+    await page.locator('.open-list-title .duo').waitFor({ state: 'detached' });
   },
-  async 'nova lista, repetida avisa, e a tela vazia sugere'(page) {
+  async 'nova lista, repetida avisa, e a tela vazia sugere'(page, { width }) {
     await open(page, '/planejar?tela=listas');
     await page.locator('[data-action=new-list]').click();
     const name = sheet(page).locator('[name=name]');
@@ -374,16 +405,19 @@ const cases = {
     assert.equal(await name.inputValue(), 'mercado', 'o que foi escrito continua no campo');
     await name.fill('Farmácia');
     await name.press('Enter');
-    await page.locator('.open-list h1', { hasText: 'Farmácia' }).waitFor();
+    await page.locator('.open-list-title', { hasText: 'Farmácia' }).waitFor();
     await write(page, 'protetor');
     await page.getByRole('checkbox', { name: 'Protetor' }).waitFor();
     await page.goBack();
     await page.locator('[data-action=new-list]').click();
     await sheet(page).getByRole('button', { name: 'Viagem' }).click();
     await create.click();
-    await page.locator('.open-list h1', { hasText: 'Viagem' }).waitFor();
+    await page.locator('.open-list-title', { hasText: 'Viagem' }).waitFor();
     assert.ok((await names(page)).length > 1, 'a pronta já vem com itens');
-    await page.getByRole('link', { name: 'Listas', exact: true }).and(page.locator('.open-list a')).click();
+    const back = page.getByRole('link', { name: 'Listas', exact: true }).and(page.locator('.open-list a'));
+    // Na tela larga, as listas já estão ao lado.
+    if (width < 1100) await back.click();
+    else assert.equal(await back.count(), 0);
     for (const title of ['Farmácia', 'Viagem', 'Mercado', 'Livros para ler', 'Festa da Bia']) {
       await openList(page, title);
       if (title === 'Festa da Bia') {
@@ -397,12 +431,12 @@ const cases = {
     }
     await page.getByText('Nenhuma lista ainda').waitFor();
     await page.getByRole('button', { name: 'Mercado', exact: true }).click();
-    await page.locator('.open-list h1', { hasText: 'Mercado' }).waitFor();
+    await page.locator('.open-list-title', { hasText: 'Mercado' }).waitFor();
     assert.equal((await names(page))[0], 'Arroz');
   },
   async 'lista dividida: quem está nela, tirar alguém e a de outra pessoa'(page) {
     await open(page, '/planejar?tela=listas');
-    await page.getByRole('img', { name: 'Com Ana' }).waitFor();
+    await page.getByRole('img', { name: 'Com Ana' }).first().waitFor();
     await openList(page, 'Mercado');
     await page.locator('[data-action=share-list]').click();
     await sheet(page).getByText('Vê, marca e adiciona').waitFor();
@@ -453,7 +487,7 @@ const cases = {
     await page.waitForFunction(() => document.activeElement?.name === 'search');
     await page.keyboard.type('CAFÉ');
     await page.locator('mark', { hasText: 'Café' }).first().click();
-    await page.locator('.open-list h1', { hasText: 'Mercado' }).waitFor();
+    await page.locator('.open-list-title', { hasText: 'Mercado' }).waitFor();
     await page.goBack();
     assert.equal(await page.locator('[name=search]').inputValue(), 'CAFÉ', 'voltar mantém a busca');
     await page.locator('[name=search]').fill('lampada');

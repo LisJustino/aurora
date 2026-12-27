@@ -165,7 +165,7 @@ const cases = {
     await firstAccess(page);
     await page.getByRole('heading', { name: 'Entrar na lista?' }).waitFor();
     await press(page, 'Entrar na lista');
-    await page.locator('.open-list h1', { hasText: 'Mercado' }).waitFor();
+    await page.locator('.open-list-title', { hasText: 'Mercado' }).waitFor();
     assert.equal(path(page), `/planejar?tela=listas&lista=${list.id}`);
   },
   async 'quem chega em Finanças sem entrar volta para Finanças'(page, { base }) {

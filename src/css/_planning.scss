@@ -26,7 +26,7 @@
 .open-list {
   max-width: 640px;
 
-  h1 {
+  .open-list-title {
     margin: 0;
 
     .duo {
@@ -36,12 +36,64 @@
 
     font-size: 2.25rem;
     line-height: 1.05;
+    overflow-wrap: anywhere;
   }
 
   .group-label {
     margin-top: 28px;
     font-family: var(--font-text);
     letter-spacing: 0;
+  }
+}
+
+// Na tela larga, as listas ficam à esquerda e a aberta, à direita, com a barra de escrever embaixo dela.
+@media (min-width: 1100px) {
+  body {
+    --lists-side: clamp(260px, 23vw, 340px);
+    --lists-gap: clamp(36px, 4vw, 64px);
+  }
+
+  .list-columns {
+    display: grid;
+    grid-template-columns: var(--lists-side) minmax(0, 1fr);
+    gap: var(--lists-gap);
+    align-items: start;
+
+    .narrow .list-row {
+      padding-inline: 12px;
+    }
+
+    // Sem linha entre elas: com o canto arredondado da aberta, ela entortaria.
+    a.list-row {
+      border-top: 0;
+      border-radius: var(--radius-tap);
+
+      &[aria-current="page"] {
+        background: var(--tint-strong);
+      }
+    }
+
+    .list-trail .avatar-group {
+      margin-right: 0;
+    }
+
+    .open-list-title {
+      font-size: 1.75rem;
+    }
+
+    .open-list-bar {
+      min-height: 44px;
+      margin-top: 0;
+    }
+  }
+
+  body:has(.list-columns .open-list) .capture {
+    --lists-left: calc(
+      var(--side) + var(--gutter) + var(--lists-side) + var(--lists-gap)
+    );
+
+    left: var(--lists-left);
+    width: min(640px, 100vw - var(--lists-left) - var(--gutter));
   }
 }
 

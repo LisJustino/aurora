@@ -18,14 +18,15 @@ export const list = (rows) => h`<ul class="list">${rows}</ul>`;
 /**
  * Linha de lista. Com `href` ou `data`, a linha toda é o alvo do toque.
  * @param {{ title: any, note?: any, lead?: any, trail?: any, date?: string, href?: string, danger?: boolean,
- *   data?: Record<string, string | number> }} row
+ *   data?: Record<string, string | number>, current?: boolean }} row `current` é o link do que já está aberto ao lado
  */
-export function listRow({ title, note, lead, trail, date, href, danger, data }) {
+export function listRow({ title, note, lead, trail, date, href, danger, data, current }) {
   const classes = `list-row ${date !== undefined ? 'has-date' : ''} ${danger ? 'is-danger' : ''}`.trim();
   const opens = href || data;
   const content = h`${date !== undefined && h`<time>${date}</time>`}${lead}
     <span><b>${title}</b>${note && h`<small>${note}</small>`}</span>${trail ?? (opens && icon('chevron-right'))}`;
-  if (href) return h`<li><a class="${classes}" href="${href}" data-link>${content}</a></li>`;
+  if (href)
+    return h`<li><a class="${classes}" href="${href}" data-link${current && h` aria-current="page"`}>${content}</a></li>`;
   if (data) return h`<li><button class="${classes}" type="button"${dataset(data)}>${content}</button></li>`;
   return h`<li class="${classes}">${content}</li>`;
 }

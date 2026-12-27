@@ -2595,5 +2595,19 @@
         "description": "As faixas apagadas do sol ficaram mais visíveis, no claro e no escuro."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-listas-computador",
+    "at": "2026-12-27T00:20:00-03:00",
+    "intro": "Suas listas lado a lado no computador.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "list",
+        "title": "Listas lado a lado",
+        "description": "No computador, a lista aberta fica ao lado das outras. Dá para trocar de uma para outra sem voltar."
+      }
+    ]
   }
 ]

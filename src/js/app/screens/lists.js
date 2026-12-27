@@ -24,6 +24,9 @@ import { createList, openNewListSheet } from '../sheets/new-list.js';
 import { openShareSheet } from '../sheets/share.js';
 import { planHeader } from './plan-header.js';
 
+// Daqui para cima, as listas ficam à esquerda e a aberta, à direita. É a mesma medida de _planning.scss.
+const wide = window.matchMedia('(min-width: 1100px)');
+
 const letterOf = (name) => (name.trim()[0] || '?').toLocaleUpperCase('pt-BR');
 const listHref = (id) => `${hrefOf('listas')}&lista=${encodeURIComponent(id)}`;
 
@@ -55,11 +58,21 @@ const itemRow = (list, today) => (item) => {
   }<b>${item.title}</b></li>`;
 };
 
-/** O que falta vem primeiro. O que já foi marcado desce para o fim. */
-function openedList(list, me, today) {
+/**
+ * O que falta vem primeiro. O que já foi marcado desce para o fim.
+ * @param {any} list @param {string} me @param {string} today
+ * @param {{ isBeside: boolean, isAsked: boolean }} place `isBeside` é ao lado das outras listas, sem precisar voltar.
+ *   `isAsked` é a lista que a pessoa abriu, e o foco vai para ela
+ */
+function openedList(list, me, today, { isBeside, isAsked }) {
+  const title = h`${list.icon && duo(list.icon)}${list.name}`;
   const waiting = list.items.filter(({ done }) => !done);
   const done = list.items.filter((item) => item.done);
-  return h`<div class="open-list"><div class="open-list-bar">${backLink({ title: 'Listas', href: hrefOf('listas') })}${
+  return h`<div class="open-list"><div class="open-list-bar">${
+    isBeside
+      ? h`<h2 class="open-list-title" tabindex="-1"${isAsked && h` autofocus`}>${title}</h2>`
+      : backLink({ title: 'Listas', href: hrefOf('listas') })
+  }${
     list.owner
       ? h`<button class="btn btn-light btn-sm" type="button" data-action="leave-list">Sair da lista</button>`
       : h`<span>${iconButton({
@@ -68,7 +81,7 @@ function openedList(list, me, today) {
           data: { action: 'share-list' },
         })}${iconButton({ title: 'Editar a lista', icon: 'pencil', data: { action: 'edit-list' } })}</span>`
   }</div>
-    <h1 tabindex="-1">${list.icon && duo(list.icon)}${list.name}</h1><p class="open-list-note">${countOf(list)}${avatars(list, me)}</p>${
+    ${!isBeside && h`<h1 class="open-list-title" tabindex="-1">${title}</h1>`}<p class="open-list-note">${countOf(list)}${avatars(list, me)}</p>${
       list.items.length
         ? h`${waiting.length > 0 && h`<ul class="list">${waiting.map(itemRow(list, today))}</ul>`}${
             done.length > 0 &&
@@ -78,15 +91,16 @@ function openedList(list, me, today) {
     }</div>`;
 }
 
-const listLink = (list, me) =>
+const listLink = (list, me, isBeside, currentId) =>
   listRow({
     lead: h`<span class="list-sun">${
       list.icon ? duo(list.icon) : sun(4, list.items.length ? Math.round((list.done / list.items.length) * 4) : 0)
     }</span>`,
     title: list.name,
     note: countOf(list),
-    trail: h`<span class="list-trail">${avatars(list, me)}${icon('chevron-right')}</span>`,
+    trail: h`<span class="list-trail">${avatars(list, me)}${!isBeside && icon('chevron-right')}</span>`,
     href: listHref(list.id),
+    current: list.id === currentId,
   });
 
 const exampleRow = (name) =>
@@ -110,10 +124,14 @@ function examples(account) {
 /** @param {import('../app.js').App} app */
 export function listsScreen(app) {
   const lists = () => shownLists(app.account, app.sharing.get());
+  const askedId = () => new URLSearchParams(window.location.search).get('lista');
+  /** Ao lado das outras, a primeira já vem aberta. Uma pedida que não existe, ou ainda não chegou, não vira outra. */
   const opened = () => {
-    const id = new URLSearchParams(window.location.search).get('lista');
-    return id ? lists().find((list) => list.id === id) : undefined;
+    const id = askedId();
+    if (id) return lists().find((list) => list.id === id);
+    return wide.matches ? lists()[0] : undefined;
   };
+  wide.addEventListener('change', () => app.draw(), { signal: app.signal });
 
   /** `to` conta só os que faltam, que são os que se arrastam. */
   function move(itemId, to) {
@@ -150,12 +168,14 @@ export function listsScreen(app) {
       const { profile } = app.account.settings;
       const me = profile.preferredName || profile.name || 'Você';
       const current = opened();
-      if (current) return openedList(current, me, app.today);
+      const isBeside = wide.matches;
+      const right = current && openedList(current, me, app.today, { isBeside, isAsked: Boolean(askedId()) });
+      if (current && !isBeside) return right;
       const all = lists();
       return h`${planHeader('listas', undefined, app.account.settings.prefs)}${
         all.length
-          ? h`<div class="narrow"><ul class="list" aria-label="Suas listas">${all.map((list) => listLink(list, me))}</ul>
-              <div class="actions block-actions"><button class="btn btn-primary" type="button" data-action="new-list">${icon('plus-lg')}Nova lista</button></div>${examples(app.account)}</div>`
+          ? h`<div class="list-columns"><div class="narrow"><ul class="list" aria-label="Suas listas">${all.map((list) => listLink(list, me, isBeside, current?.id))}</ul>
+              <div class="actions block-actions"><button class="btn btn-primary" type="button" data-action="new-list">${icon('plus-lg')}Nova lista</button></div>${examples(app.account)}</div>${right}</div>`
           : emptyState({
               icon: 'clipboard2-check',
               title: 'Nenhuma lista ainda',
