@@ -114,10 +114,12 @@ export function doLabel(item) {
 export const laterLabel = (item) =>
   item.kind === 'habit' ? 'Pular hoje' : item.kind === 'income' ? 'Ainda não' : 'Amanhã';
 
-/** Aviso depois de marcar. */
-export function doneMessage(item) {
+/** Aviso depois de marcar. @param {any} item @param {number} [left] quanto ainda falta hoje, para animar no fim */
+export function doneMessage(item, left = 0) {
   if (item.kind === 'income') return `${item.title} na conta`;
-  return item.kind === 'bill' || item.kind === 'invoice' ? `${item.title} paga` : 'Resolvida';
+  return item.kind === 'bill' || item.kind === 'invoice'
+    ? `${item.title} paga`
+    : `Resolvida${left === 1 ? '. Só falta mais uma' : left === 2 || left === 3 ? '. Está quase' : ''}`;
 }
 
 const moneyWord = ({ kind, happened }) =>

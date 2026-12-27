@@ -1,6 +1,7 @@
 import { areaHelpButton } from '../area-help.js';
 import { dayShare, pastDayShare, plannedItems, upcomingBills } from '../../features/day/items.js';
 import { fullDay } from '../../features/day/labels.js';
+import { dayPart, farewell, greeting } from '../../features/day/mood-of-day.js';
 import { list, listRow } from '../../ui/lists.js';
 import { sun } from '../../ui/sun.js';
 import { brl } from '../../utils/currency.js';
@@ -47,19 +48,26 @@ export function todayScreen(app) {
     draw({ fresh = false } = {}) {
       const { account, events, today, items } = app;
       const [next, ...others] = items.filter((item) => !item.done);
-      const head = dayHead(items, { date: fullDay(today), help: areaHelpButton('hoje'), fresh });
+      const { now } = app.context();
+      const { profile } = account.settings;
+      const [name] = (profile.preferredName || profile.name || '').trim().split(/\s+/);
+      const tomorrow = addDays(today, 1);
+      const planned = plannedItems(account, tomorrow, { today, events, hasCycle: app.hasCycle });
+      const head = dayHead(items, {
+        date: fullDay(today),
+        help: areaHelpButton('hoje'),
+        fresh,
+        around: { part: dayPart(now), hello: greeting(items, now, name), goodbye: farewell(now, name, planned) },
+      });
       if (account.settings.prefs.oneAtATime && next && !showsAll)
         return h`${head}<div class="narrow">${dayPath({ items: [next], today, doneOpen: false })}${
           others.length > 0 &&
           h`<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="show-all">Ver o dia todo</button></div>`
         }</div>`;
-      const tomorrow = addDays(today, 1);
-      const planned = plannedItems(account, tomorrow, { today, events, hasCycle: app.hasCycle });
       const after =
         planned.length > 0 &&
         h`<li class="path-item path-label" data-item="amanha"><h2>Amanhã</h2></li>${planned.map((item) => comingRow(item, tomorrow))}`;
       return h`${head}
-        ${!items.length && h`<p class="muted today-empty">Escreva aqui embaixo o que precisa fazer.</p>`}
         <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}</div>
         <aside>${week(account, items, today)}${nextBills(account, today)}</aside></div>`;
     },

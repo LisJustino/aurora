@@ -3,6 +3,7 @@ import { catchUp } from '../features/account/catch-up.js';
 import { photoOf } from '../features/account/photo.js';
 import { daySummary, itemByKey, todayItems } from '../features/day/items.js';
 import { plural } from '../features/day/labels.js';
+import { dayPart } from '../features/day/mood-of-day.js';
 import { isAreaAvailable, isAreaOn } from '../features/cycle/access.js';
 import { meiAccounts } from '../features/finance/mei.js';
 import { statusBar } from '../ui/status-bar.js';
@@ -64,6 +65,7 @@ import { onReminderTap } from './worker.js';
 
 // Depois desse tempo fora da tela, a conta pode ter mudado em outro aparelho, e o app pode ter versão nova.
 const STALE_AFTER = 5 * 60_000;
+const HOUR_CHECK = 5 * 60_000;
 // Leitura mais lenta que isso conta como falha, para o aviso não ficar preso na tela.
 const SLOW_READ = 15_000;
 // Hoje mostra o dia e a véspera do que vem amanhã.
@@ -557,6 +559,16 @@ export function openApp(root, source) {
   // À meia-noite, ou ao voltar para o app em outro dia, Hoje muda sozinho.
   let shownDay = currentDay();
   let hiddenAt = Date.now();
+  // A paisagem e a frase de Hoje acompanham a hora, também com o app aberto o dia todo.
+  let shownPart = dayPart(new Date());
+  function followHour() {
+    const part = dayPart(new Date());
+    if (document.hidden || part === shownPart) return;
+    shownPart = part;
+    draw();
+  }
+  const hourTimer = setInterval(followHour, HOUR_CHECK);
+  signal.addEventListener('abort', () => clearInterval(hourTimer), { once: true });
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -571,6 +583,7 @@ export function openApp(root, source) {
         bringUpToDate();
         loadToday();
       }
+      followHour();
       state.retry();
       if (Date.now() - hiddenAt > STALE_AFTER) comeBack();
       else agenda.retry();

@@ -24,12 +24,12 @@ function litBands(total, done) {
 }
 
 /**
- * Meio sol: uma faixa por coisa do dia, acesa do miolo para fora.
+ * As faixas do meio sol, num quadro de 120 por 60, para pôr dentro de um desenho.
  * @param {number} total
  * @param {number} done
  * @param {{ fresh?: boolean, colors?: string[] }} [options] `fresh` anima a última faixa acesa
  */
-export function sun(total, done, { fresh = false, colors } = {}) {
+export function sunBands(total, done, { fresh = false, colors } = {}) {
   const bands = Math.max(1, Math.min(total, MAX_BANDS));
   const lit = litBands(total, done);
   let paths = '';
@@ -40,8 +40,17 @@ export function sun(total, done, { fresh = false, colors } = {}) {
     const isNew = fresh && index === lit - 1 ? ' class="is-new"' : '';
     paths += `<path${isNew} style="--band:${index}" d="${bandPath(index, bands)}" fill="${fill}"${edge}/>`;
   }
-  return raw(`<svg class="sun" viewBox="0 0 120 60" aria-hidden="true">${paths}</svg>`);
+  return paths;
 }
+
+/**
+ * Meio sol: uma faixa por coisa do dia, acesa do miolo para fora.
+ * @param {number} total
+ * @param {number} done
+ * @param {{ fresh?: boolean, colors?: string[] }} [options] `fresh` anima a última faixa acesa
+ */
+export const sun = (total, done, options) =>
+  raw(`<svg class="sun" viewBox="0 0 120 60" aria-hidden="true">${sunBands(total, done, options)}</svg>`);
 
 /** Sol pequeno de um dia: vazio, pela metade ou cheio. `share` vai de 0 a 1. */
 export const markSun = (share) =>

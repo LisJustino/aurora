@@ -4,6 +4,7 @@ import { doLabel, lateLabel, laterLabel, noteOf, plural, priorityLabel, whenLabe
 import { canPostpone } from '../features/day/resolve.js';
 import { check } from '../ui/controls.js';
 import { icon, itemIcon } from '../ui/icons.js';
+import { sky } from '../ui/sky.js';
 import { sun } from '../ui/sun.js';
 import { h, raw } from '../utils/dom.js';
 import { hrefOf } from './navigation.js';
@@ -106,17 +107,22 @@ const doneGroup = (done, open, today) =>
 /**
  * Quanto falta, com o sol do dia ao lado.
  * @param {any[]} items
- * @param {{ date?: string, fresh?: boolean, tag?: 'h1' | 'h2' }} [options]
+ * @param {{ date?: string, help?: any, fresh?: boolean, tag?: 'h1' | 'h2', around?: { part: import('../ui/sky.js').DayPart, hello: string, goodbye: string } }} [options]
+ *   `around` põe o sol na paisagem da hora e traz as frases. O dia de exemplo do site fica sem ele
  */
-export function dayHead(items, { date = '', help = '', fresh = false, tag = 'h1' } = {}) {
+export function dayHead(items, { date = '', help = '', fresh = false, tag = 'h1', around } = {}) {
   const { total, done, left } = daySummary(items);
   const title = (text) => h`${raw(`<${tag} tabindex="-1">`)}${text}${raw(`</${tag}>`)}`;
-  if (total && !left)
-    return h`<header class="solved">${sun(Math.max(total, 4), Math.max(total, 4))}${title('Dia resolvido')}
-      <p>Nada mais precisa de você hoje.</p></header>`;
+  if (total && !left) {
+    const bands = Math.max(total, 4);
+    return h`<header class="solved">${around ? sky(around.part, bands, bands) : sun(bands, bands)}${title('Dia resolvido')}
+      <p>${around?.goodbye || 'Nada mais precisa de você hoje.'}</p></header>`;
+  }
   const text = total ? h`${left === 1 ? 'Falta' : 'Faltam'}<br>${plural(left, 'coisa', 'coisas')}` : h`Dia<br>livre`;
   return h`<header class="page-head"><div>${date && h`<div class="day-date"><p>${date}</p>${help}</div>`}${title(text)}</div>
-    ${sun(total || 5, done, { fresh })}</header>`;
+    ${around ? sky(around.part, total || 5, done, { fresh }) : sun(total || 5, done, { fresh })}</header>${
+      around && h`<p class="hello">${around.hello}</p>`
+    }`;
 }
 
 /**

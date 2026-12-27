@@ -52,6 +52,10 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Ícones do Bootstrap em dois tons de marrom; só apagar e atenção em vermelho. Nas Novidades, cada item mostra o do campo `icon` do histórico.
 - Vermelho só para atraso, limite estourado, saldo negativo e apagar, sempre com texto junto. O que sai vai na cor do texto, com o sinal de menos; o que entra fica verde.
 - Movimento curto, desligado com "menos movimento".
+- Em Hoje, o sol fica numa paisagem que muda com a hora (`ui/sky.js`): manhã, tarde, fim do dia e noite. As faixas continuam contando o dia. Aprovado em 27/12/2026. A página inicial do site fica com o sol sozinho.
+- A comemoração é curta: um brilho em volta do sol a cada coisa resolvida e os raios abertos no dia resolvido.
+- A frase de Hoje e a do dia resolvido saem de `features/day/mood-of-day.js`. Ela não cobra e nunca diz que pode esperar o que vence hoje.
+- Diário, Listas e Hábitos vazios têm desenho (`ui/drawings.js`), com o mesmo traço da paisagem. As outras telas vazias ficam com o ícone.
 - Recusado: laranja, rosa, creme de fundo, tela só em preto e branco, contornos em tudo, menu inferior, escolher a cor do app.
 
 ## Design system

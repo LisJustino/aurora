@@ -47,6 +47,6 @@ export const listItemRow = ({ id, title, done, icon: drawing, when, movable }) =
     h`<button class="icon-button is-quiet grip" type="button" data-grip aria-label="Mover ${title}. Use as setas para cima e para baixo">${icon('grip-vertical')}</button>`
   }</li>`;
 
-/** @param {{ icon?: string, title: string, text: string, actions?: any }} state */
-export const emptyState = ({ icon: drawing, title, text, actions }) =>
-  h`<section class="empty-state">${drawing && duo(drawing)}<h2>${title}</h2><p>${text}</p>${actions && h`<div class="actions">${actions}</div>`}</section>`;
+/** @param {{ icon?: string, drawing?: any, title: string, text: string, actions?: any }} state `drawing` é um dos `DRAWINGS`, no lugar do ícone */
+export const emptyState = ({ icon: name, drawing, title, text, actions }) =>
+  h`<section class="empty-state">${drawing || (name && duo(name))}<h2>${title}</h2><p>${text}</p>${actions && h`<div class="actions">${actions}</div>`}</section>`;

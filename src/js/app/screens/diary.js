@@ -1,7 +1,8 @@
 import { capitalize, relativeDay } from '../../features/day/labels.js';
 import { diaryEntryFor, diaryHistory, diaryMood, diaryPromptFor } from '../../features/home/diary.js';
 import { pickerChip } from '../../ui/controls.js';
-import { block, list, listRow } from '../../ui/lists.js';
+import { DRAWINGS } from '../../ui/drawings.js';
+import { block, emptyState, list, listRow } from '../../ui/lists.js';
 import { journalPage, moodSun } from '../../ui/mood.js';
 import { isDay } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
@@ -53,14 +54,19 @@ export function diaryScreen(app) {
         <div class="journal-more">${!kept && h`<button class="btn chip" type="button" data-action="ask">${asked ? 'Outra pergunta' : 'Me faça uma pergunta'}</button>`}${pickerChip(
           { type: 'date', name: 'other-day', title: 'Escrever em outro dia' },
         )}</div></div><div>${
-          past.length > 0 &&
-          block(
-            'Antes',
-            h`${list(past.slice(0, shown).map(dayRow))}${
-              past.length > shown &&
-              h`<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="more">Mostrar mais</button></div>`
-            }`,
-          )
+          past.length
+            ? block(
+                'Antes',
+                h`${list(past.slice(0, shown).map(dayRow))}${
+                  past.length > shown &&
+                  h`<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="more">Mostrar mais</button></div>`
+                }`,
+              )
+            : emptyState({
+                drawing: DRAWINGS.diary,
+                title: 'Uma frase já basta',
+                text: 'O que você escrever em cada dia fica guardado aqui.',
+              })
         }</div></div>`;
     },
     actions: {

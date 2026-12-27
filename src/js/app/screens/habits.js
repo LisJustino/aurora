@@ -3,6 +3,7 @@ import { habitDays, habitNote, isAvoid, toggleHabitDay } from '../../features/ha
 import { addHabit, HABIT_NAME_LENGTH, readHabit, resumeHabit } from '../../features/habits/edit-habit.js';
 import { itemIcon } from '../../ui/icons.js';
 import { habitWeek } from '../../ui/habit.js';
+import { DRAWINGS } from '../../ui/drawings.js';
 import { block, emptyState, list, listRow } from '../../ui/lists.js';
 import { addDays } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
@@ -109,7 +110,7 @@ export function habitsScreen(app) {
         active.length
           ? h`<div>${welcome(active)}</div><div class="habit-table">${weekdays()}${active.map(habitRow)}<p class="form-text habit-hint">Esqueceu de marcar? Toque no dia.</p></div>${ideas}`
           : emptyState({
-              icon: 'heart',
+              drawing: DRAWINGS.habits,
               title: 'Comece com um só',
               text: 'É mais fácil manter um do que cinco. Escolha um ou escreva o seu aqui embaixo.',
               actions: h`${FIRST_IDEAS.map(

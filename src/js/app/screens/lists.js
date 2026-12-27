@@ -13,6 +13,7 @@ import {
 import { shownLists } from '../../features/planning/shared-lists.js';
 import { backLink, check, iconButton } from '../../ui/controls.js';
 import { duo, icon } from '../../ui/icons.js';
+import { DRAWINGS } from '../../ui/drawings.js';
 import { block, emptyState, list, listItemRow, listRow } from '../../ui/lists.js';
 import { sun } from '../../ui/sun.js';
 import { $, h } from '../../utils/dom.js';
@@ -174,7 +175,7 @@ export function listsScreen(app) {
           ? h`<div class="list-columns"><div class="narrow"><ul class="list" aria-label="Suas listas">${all.map((list) => listLink(list, me, isBeside, current?.id))}</ul>
               <div class="actions block-actions"><button class="btn btn-primary" type="button" data-action="new-list">${icon('plus-lg')}Nova lista</button></div>${examples(app.account)}</div>${right}</div>`
           : emptyState({
-              icon: 'clipboard2-check',
+              drawing: DRAWINGS.lists,
               title: 'Nenhuma lista ainda',
               text: 'Crie a sua ou comece por uma destas, que já vem com itens.',
               actions: h`<button class="btn btn-primary" type="button" data-action="new-list">${icon('plus-lg')}Nova lista</button>${Object.keys(

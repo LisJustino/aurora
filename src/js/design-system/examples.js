@@ -30,6 +30,8 @@ import { block, emptyState, list, listItemRow, listRow } from '../ui/lists.js';
 import { journalPage, moodPicker } from '../ui/mood.js';
 import { pullNotice } from '../ui/pull-notice.js';
 import { statusBar } from '../ui/status-bar.js';
+import { DRAWINGS } from '../ui/drawings.js';
+import { sky } from '../ui/sky.js';
 import { logo, markSun, risingSun, sun } from '../ui/sun.js';
 import { LIST_ICONS } from '../features/planning/lists.js';
 import { brl } from '../utils/currency.js';
@@ -102,6 +104,20 @@ const GROUPS = [
         use: 'É o progresso de tudo: uma faixa por coisa, acesa do miolo para fora. Mais de dez coisas dividem as faixas, e a última só acende quando tudo acabou.',
         html: h`<div class="demo-suns">${[0, 1, 2, 3, 4, 5, 6].map(
           (done) => h`<figure>${sun(6, done)}<figcaption>${done} de 6</figcaption></figure>`,
+        )}</div>`,
+      },
+      {
+        id: 'Sky',
+        title: 'Céu do dia',
+        use: 'Só em Hoje. A paisagem muda com a hora: manhã, tarde, fim do dia e noite. As faixas do sol continuam contando o que foi resolvido.',
+        html: h`<div class="demo-suns">${[
+          ['manha', 'Manhã', 1],
+          ['tarde', 'Tarde', 3],
+          ['fim', 'Fim do dia', 4],
+          ['noite', 'Noite', 5],
+        ].map(
+          ([part, name, done]) =>
+            h`<figure>${sky(/** @type {any} */ (part), 6, Number(done))}<figcaption>${name}</figcaption></figure>`,
         )}</div>`,
       },
       {
@@ -799,7 +815,7 @@ const GROUPS = [
         id: 'PageHead',
         title: 'Começo da tela',
         use: 'Em Hoje, o título responde quanto falta. Nas outras, é o nome da área, com o período ao lado. No computador, sem as abas, é o nome da tela. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
-        html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Faltam<br>7 coisas</h1></div>${sun(9, 2)}</header>
+        html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Faltam<br>7 coisas</h1></div>${sky('manha', 9, 2)}</header><p class="hello">Bom dia, Marina. Dá para resolver uma coisa antes das 14h.</p>
           <div><div class="page-title"><h1>Finanças</h1>${periodNav({ title: 'Dezembro', previous: { action: 'month' }, next: null })}</div></div>
           <div class="block-head"><h2>Fevereiro de 2027</h2>${periodNav({
             title: '',
@@ -859,9 +875,9 @@ const GROUPS = [
       {
         id: 'EmptyState',
         title: 'Tela vazia',
-        use: 'Diz o que vai aparecer ali e já oferece o primeiro passo.',
+        use: 'Diz o que vai aparecer ali e já oferece o primeiro passo. Diário, Listas e Hábitos têm desenho; as outras, um ícone.',
         html: emptyState({
-          icon: 'heart',
+          drawing: DRAWINGS.habits,
           title: 'Comece com um só',
           text: 'É mais fácil manter um do que cinco. Escolha um ou escreva o seu aqui embaixo.',
           actions: ['Beber água', 'Ler 10 minutos à noite', 'Caminhar de manhã'].map(small),
@@ -870,8 +886,8 @@ const GROUPS = [
       {
         id: 'Solved',
         title: 'Dia resolvido',
-        use: 'O único momento de festa. O sol acende faixa por faixa.',
-        html: h`<div class="solved">${sun(7, 7)}<h1>Dia resolvido</h1><p>Nada mais precisa de você hoje.</p></div>`,
+        use: 'O único momento de festa. O sol acende faixa por faixa e abre os raios. A frase muda com a hora.',
+        html: h`<div class="solved">${sky('tarde', 7, 7)}<h1>Dia resolvido</h1><p>A tarde ficou livre, Marina. Aproveite.</p></div>`,
       },
       {
         id: 'Sheet',
@@ -899,7 +915,7 @@ const GROUPS = [
         id: 'Loading',
         title: 'Abrindo',
         use: 'O mesmo desenho de Hoje, com o sol apagado. Quando a conta chega, só o conteúdo muda.',
-        html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Abrindo<br>o seu dia</h1></div>${sun(7, 0)}</header>`,
+        html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Abrindo<br>o seu dia</h1></div>${sky('manha', 7, 0)}</header>`,
       },
       {
         id: 'Steps',

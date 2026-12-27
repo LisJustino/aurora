@@ -1,4 +1,5 @@
 // Marcar, somar, adiar e abrir uma coisa do dia. Vale em Hoje, no Calendário e na folha do item.
+import { daySummary } from '../features/day/items.js';
 import { doneMessage } from '../features/day/labels.js';
 import { addAmount, postponeItem, toggleItem, toggleStep } from '../features/day/resolve.js';
 import { $$ } from '../utils/dom.js';
@@ -28,7 +29,7 @@ export function dayActions(app) {
       if (app.signal.aborted) return;
     }
     app.drawSmoothly({ fresh: true });
-    app.announce(doneMessage(item), undo);
+    app.announce(doneMessage(item, daySummary(app.items).left), undo);
   }
 
   return {

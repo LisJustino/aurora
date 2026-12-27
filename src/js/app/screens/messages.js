@@ -1,5 +1,7 @@
 import { fullDay } from '../../features/day/labels.js';
 import { duo } from '../../ui/icons.js';
+import { dayPart } from '../../features/day/mood-of-day.js';
+import { sky } from '../../ui/sky.js';
 import { sun } from '../../ui/sun.js';
 import { h } from '../../utils/dom.js';
 
@@ -17,7 +19,7 @@ const RETRY = ['Tentar de novo', 'retry', 'primary'];
 
 /** Mesmo desenho de Hoje, com o sol apagado: quando a conta chega, só o conteúdo muda. */
 export const loadingScreen = ({ today, slow }) => h`<div role="status"><header class="page-head">
-  <div><p>${fullDay(today)}</p><h1 tabindex="-1">Abrindo<br>o seu dia</h1></div>${sun(7, 0)}</header>
+  <div><p>${fullDay(today)}</p><h1 tabindex="-1">Abrindo<br>o seu dia</h1></div>${sky(dayPart(new Date()), 7, 0)}</header>
   ${slow && h`<p class="lead">Está demorando mais que o normal. Confira a internet.</p>${actions(RETRY)}`}</div>`;
 
 export const problemScreen = ({ offline }) => h`<section class="empty-state" role="alert">

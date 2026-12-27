@@ -2651,5 +2651,40 @@
         "description": "No computador, o conteúdo termina antes da barra de escrever e da barra de lançar."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-mais-vida",
+    "at": "2026-12-27T01:30:01-03:00",
+    "intro": "O aurora ficou mais vivo.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sunrise",
+        "title": "Um céu que acompanha o dia",
+        "description": "Em Hoje, o sol ganhou uma paisagem que muda de manhã, à tarde, no fim do dia e à noite."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sun",
+        "title": "O sol comemora com você",
+        "description": "Cada coisa resolvida acende uma faixa com um brilho. No dia resolvido, o sol abre os raios."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "note",
+        "title": "Uma frase para cada hora",
+        "description": "Hoje recebe você pelo nome e conta o que vem a seguir."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "leaf",
+        "title": "Desenhos nas telas vazias",
+        "description": "Diário, Listas e Hábitos têm um desenho enquanto não há nada neles."
+      }
+    ]
   }
 ]

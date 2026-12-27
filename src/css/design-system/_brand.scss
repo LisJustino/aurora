@@ -54,11 +54,17 @@
 }
 
 .sun .is-new,
-.solved .sun path,
+.solved .sun:not(.sky) path,
+.solved .sky-sun path,
 .news-hero .sun path {
   transform-origin: 50% 100%;
   animation: sun-rise 0.32s var(--ease) backwards;
   animation-delay: calc(var(--band) * 45ms);
+}
+
+// Dentro da paisagem, a base do sol fica no meio do quadro dele.
+.sun .sky-sun path {
+  transform-origin: 60px 60px;
 }
 
 @keyframes sun-rise {
