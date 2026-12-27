@@ -1,4 +1,6 @@
 // O Supabase de mentira ligado ao navegador, com uma conta que já tem o dia de exemplo gravado.
+const { useTestClock } = require('./clock.cjs');
+
 const DATABASE_URL = 'https://cltymialatksylhzsitz.supabase.co';
 const DATABASE_KEY = 'chave-publica-de-teste';
 const CORS = {
@@ -32,8 +34,9 @@ async function connect(page, supabase) {
   });
 }
 
-/** Uma conta com o dia de exemplo já gravado. */
+/** Uma conta com o dia de exemplo já gravado, numa terça-feira. */
 async function prepare(page, base) {
+  await useTestClock(page.context());
   const { fakeSupabase } = await import('./fake-supabase.mjs');
   const { sampleAccount } = await import('../../src/js/app/sample-account.js');
   const { RelationalAccountStore } = await import('../../src/js/data/relational-account-store.js');

@@ -31,7 +31,7 @@ async function serveSource() {
  * @param {string} options.url
  * @param {string} options.ready o que precisa aparecer antes de o caso começar
  * @param {Record<string, (page: Page, scene: Scene) => Promise<void>>} options.cases
- * @param {string} [options.now] dia e hora em que o app acha que está. Sem ele, vale o relógio de verdade
+ * @param {string} [options.now] dia e hora em que o app acha que está. Sem ele, vale o relógio de verdade ou o de `prepare`
  * @param {(page: Page, base: string) => Promise<object>} [options.prepare] roda antes de abrir a página
  * @param {() => Promise<{ base: string, close: () => unknown }>} [options.serve] sem ele, vale o código como está
  */
