@@ -2,8 +2,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  duplicateList,
+  itemCount,
+  sendListItem,
+  setItemCount,
   addList,
   addListItems,
+  LIST_LIMITS,
   LIST_STARTERS,
   listNameProblem,
   listsOf,
@@ -131,4 +136,51 @@ test('o item guarda dia e ícone, e dia que não existe não entra', () => {
   setListItemDate(account, item(0), '');
   setListItemIcon(account, item(0), '');
   assert.deepEqual(Object.keys(first()), ['id', 'title', 'done']);
+});
+
+test('duplicar traz os itens por marcar, com ícone e sem o dia, num nome livre', () => {
+  const { account, id, item } = open('Arroz', 'Café');
+  setListIcon(account, id, 'basket');
+  setListItemIcon(account, item(1), 'cup-hot');
+  setListItemDate(account, item(1), '2026-12-24');
+  toggleListItem(account, item(0), now);
+  const copyId = duplicateList(account, id, now);
+  const copy = listsOf(account).find((list) => list.id === copyId);
+  assert.deepEqual([copy.name, copy.icon, copy.done], ['Mercado 2', 'basket', 0]);
+  assert.deepEqual(
+    copy.items.map(({ title, icon, date }) => [title, icon, date]),
+    [
+      ['Arroz', undefined, undefined],
+      ['Café', 'cup-hot', undefined],
+    ],
+  );
+  duplicateList(account, copy.id, now);
+  assert.equal(listsOf(account)[2].name, 'Mercado 3');
+  assert.equal(listsOf(account)[0].done, 1, 'a de antes não muda');
+});
+
+test('levar um item para outra lista põe ele no fim dela', () => {
+  const { account, item } = open('Arroz', 'Café');
+  const other = addList(account, 'viagem');
+  addListItems(account, other.id, 'Mala', now);
+  sendListItem(account, item(0), other.id);
+  assert.deepEqual(
+    listsOf(account).map(({ items }) => items.map(({ title }) => title)),
+    [['Café'], ['Mala', 'Arroz']],
+  );
+});
+
+test('a quantidade fica no nome, troca sem repetir e some no um', () => {
+  const { account, titles } = open('Ovos');
+  const [{ id }] = listsOf(account)[0].items;
+  assert.equal(itemCount('Ovos'), 1);
+  setItemCount(account, id, 12);
+  assert.deepEqual([titles(), itemCount('Ovos x12')], [['Ovos x12'], 12]);
+  setItemCount(account, id, 6);
+  assert.deepEqual(titles(), ['Ovos x6']);
+  setItemCount(account, id, 1);
+  assert.deepEqual(titles(), ['Ovos']);
+  renameListItem(account, id, 'a'.repeat(LIST_LIMITS.item));
+  setItemCount(account, id, 10);
+  assert.equal(titles()[0].length, LIST_LIMITS.item);
 });

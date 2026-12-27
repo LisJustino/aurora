@@ -4,7 +4,7 @@ import { moodPicker } from '../ui/mood.js';
 import { h } from '../utils/dom.js';
 
 const PAUSE = 800;
-const MOODS = DIARY_MOODS.map(([value, , title]) => ({ value, title }));
+export const MOODS = DIARY_MOODS.map(([value, , title]) => ({ value, title }));
 
 /**
  * O texto é guardado quando a pessoa para de escrever, sai do campo ou sai do app.

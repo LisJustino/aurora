@@ -159,6 +159,11 @@
   }
 }
 
+// Bloco logo depois do título, sem abas no meio.
+.page-title + .two-columns {
+  margin-top: 24px;
+}
+
 .with-aside {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;

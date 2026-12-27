@@ -6,6 +6,8 @@ import { RelationalAccountStore } from '../src/js/data/relational-account-store.
 import { daySummary, todayItems } from '../src/js/features/day/items.js';
 import { addAmount, postponeItem, toggleItem } from '../src/js/features/day/resolve.js';
 import { addDayEntry, readDayEntry } from '../src/js/features/day/write.js';
+import { setEntryImportant } from '../src/js/features/finance/edit-entry.js';
+import { setHabitChallenge, setHabitNote, toggleHabitNotice } from '../src/js/features/habits/edit-habit.js';
 import { singleFocusId } from '../src/js/features/planning/day-focus.js';
 import {
   addStep,
@@ -14,7 +16,11 @@ import {
   setDay,
   setMoment,
   setNotice,
+  setDuration,
+  setNotes,
   setPriority,
+  setRepeatRule,
+  toggleTag,
 } from '../src/js/features/planning/edit-task.js';
 import { fakeDatabase } from './support/fake-database.mjs';
 
@@ -108,6 +114,49 @@ test('o que a folha de um item muda volta igual depois de reabrir', async () => 
   assert.deepEqual(plain(again.tasks.find(({ id }) => id === task.id)), plain(task));
   assert.equal(singleFocusId(again.settings.prefs.dayFocus, '2026-12-24'), task.id);
   assert.deepEqual([task.moment, task.notice, task.subtasks.length], ['noite', '1d', 3]);
+});
+
+test('anotação, etiqueta, duração, repetição montada, desafio e conta importante voltam do banco', async () => {
+  const { reopen } = await openAccount();
+  const { store, account } = await reopen();
+  const next = structuredClone(account);
+  const task = next.tasks.find(({ title }) => title === 'Enviar o relatório do mês');
+  setNotes(task, 'Mandar em PDF');
+  toggleTag(next, task, 'Trabalho');
+  setDuration(task, 45);
+  setRepeatRule(next, task, { kind: 'weeks', every: 2, days: [1, 3] }, context);
+  const [habit] = next.habits;
+  toggleHabitNotice(habit, '08:00');
+  toggleHabitNotice(habit, '20:00');
+  setHabitNote(habit, today, 'Foi bom');
+  setHabitChallenge(habit, 21, today);
+  const bill = next.finance.tx.find(({ desc }) => desc === 'Internet');
+  setEntryImportant(next, bill, true);
+  await store.save(next, account);
+
+  const { store: second, account: again } = await reopen();
+  const same = (list) => list.find(({ id }) => id === task.id);
+  const { notes, tags, duration, repeatRule } = same(again.tasks);
+  assert.deepEqual([notes, tags, duration], ['Mandar em PDF', ['Trabalho'], 45]);
+  assert.deepEqual(repeatRule, { kind: 'weeks', every: 2, days: [1, 3] });
+  const saved = again.habits.find(({ id }) => id === habit.id);
+  assert.deepEqual(
+    saved.reminders.map(({ time }) => time),
+    ['08:00', '20:00'],
+  );
+  assert.deepEqual([saved.notes, saved.challenge], [habit.notes, habit.challenge]);
+  assert.equal(titled(items(again, []), 'Internet').priority, 1);
+
+  // A etiqueta tirada e posta de novo é a mesma linha do banco, que não aceita nome repetido.
+  const without = structuredClone(again);
+  toggleTag(without, same(without.tasks), 'Trabalho');
+  await second.save(without, again);
+  const { store: third, account: bare } = await reopen();
+  assert.equal(same(bare.tasks).tags, undefined);
+  const back = structuredClone(bare);
+  toggleTag(back, same(back.tasks), 'Trabalho');
+  await third.save(back, bare);
+  assert.deepEqual(same((await reopen()).account.tasks).tags, ['Trabalho']);
 });
 
 test('conta recém-criada abre um dia livre e guarda a primeira coisa escrita', async () => {

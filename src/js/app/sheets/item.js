@@ -93,6 +93,7 @@ export function openItemSheet(app, key) {
   }
 
   function buttons(item) {
+    if (item.ended) return '';
     if (item.done)
       return h`<button class="btn btn-light" type="button" data-action="toggle" data-key="${key}">Voltar para pendente</button>`;
     const isListed = app.items.some((other) => other.key === key);

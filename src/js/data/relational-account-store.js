@@ -361,7 +361,8 @@ function buildRows(userId, state, idMap) {
     if (Array.isArray(habit.entryOptions) && habit.entryOptions.length) extra.entryOptions = habit.entryOptions;
     if (Array.isArray(habit.entries) && habit.entries.length) extra.entries = habit.entries.slice(-400);
     if (habit.amounts && Object.keys(habit.amounts).length) extra.amounts = habit.amounts;
-    // Anotação do dia, desafio com fim e dias sem: também nas preferências, senão somem ao recarregar o app.
+    // Horas de aviso, anotação do dia, desafio com fim e dias sem: também nas preferências, senão somem ao recarregar o app.
+    if (Array.isArray(habit.reminders) && habit.reminders.length) extra.reminders = habit.reminders;
     if (Array.isArray(habit.notes) && habit.notes.length) extra.notes = habit.notes;
     if (habit.challenge) extra.challenge = habit.challenge;
     if (Array.isArray(habit.slips) && habit.slips.length) extra.slips = habit.slips;

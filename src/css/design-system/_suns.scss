@@ -433,7 +433,8 @@ body:has(.is-dragging-day) :is(.capture, .bottom-fade) {
   }
 }
 
-.holiday {
+.holiday,
+.page-head .holiday {
   margin: -4px 0 12px;
 
   @include holiday;

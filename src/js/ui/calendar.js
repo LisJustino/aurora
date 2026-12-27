@@ -65,7 +65,7 @@ function dayNames(names, holiday) {
  * O mês: o dia que passou é mais escuro quanto mais foi resolvido, e o que vem ganha um ponto se há algo marcado.
  * Os feriados têm cor, e o nome deles fica embaixo.
  * @param {{ month: string, today: string, selected: string, firstDay?: number,
- *   dayOf: (day: string) => { share: number | null, note?: string, holiday?: string, names?: DayName[] } }} view
+ *   dayOf: (day: string) => { share: number | null, note?: string, holiday?: string, isOptional?: boolean, names?: DayName[] } }} view
  *   `share` nulo é dia sem nada marcado. Com `names`, a tela larga mostra o nome das coisas em cada dia
  */
 export function monthGrid({ month, today, selected, firstDay = 1, dayOf }) {
@@ -81,11 +81,11 @@ export function monthGrid({ month, today, selected, firstDay = 1, dayOf }) {
 
   return h`<div class="calendar ${hasNames && 'has-names'}" style="--weeks:${weeks}">${LETTERS.map((_, index) => h`<small aria-hidden="true">${LETTERS[(index + firstDay) % 7]}</small>`)}${
     blanks > 0 && h`<span style="grid-column:span ${blanks}"></span>`
-  }${days.map(({ day, number, share, note, holiday, names }) => {
+  }${days.map(({ day, number, share, note, holiday, isOptional, names }) => {
     const label = [
       `${number} de ${MESES_L[pk(day).getMonth()]}`,
       day === today && 'hoje',
-      holiday && `feriado, ${holiday}`,
+      holiday && `${isOptional ? 'ponto facultativo' : 'feriado'}, ${holiday}`,
       note,
     ];
     const button = h`<button class="${day > today && 'is-ahead'} ${holiday && 'is-holiday'}" type="button" data-action="day"
@@ -99,7 +99,8 @@ export function monthGrid({ month, today, selected, firstDay = 1, dayOf }) {
   })}</div>${
     holidays.length > 0 &&
     h`<ul class="holidays" aria-label="Feriados do mês">${holidays.map(
-      ({ number, holiday }) => h`<li><b>${number}</b> ${holiday}</li>`,
+      ({ number, holiday, isOptional }) =>
+        h`<li><b>${number}</b> ${holiday}${isOptional && ', ponto facultativo'}</li>`,
     )}</ul>`
   }`;
 }

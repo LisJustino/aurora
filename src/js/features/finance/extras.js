@@ -82,11 +82,13 @@ export function backFromDialog(d, totalCents, parseMoney) {
 const EXTRA_FIELDS = {
   tx: (record) => {
     const back = normalizeBack(record.back, record.cents);
-    return back ? { back } : null;
+    const extra = { ...(back ? { back } : {}), ...(record.important === true ? { important: true } : {}) };
+    return Object.keys(extra).length ? extra : null;
   },
   recurring: (record) => {
     const payCode = normalizePayCode(record.payCode);
-    return payCode ? { payCode } : null;
+    const extra = { ...(payCode ? { payCode } : {}), ...(record.important === true ? { important: true } : {}) };
+    return Object.keys(extra).length ? extra : null;
   },
   accounts: (record) => {
     const balances = record.type === 'investment' ? normalizeBalances(record.balances) : null;

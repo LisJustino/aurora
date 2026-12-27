@@ -133,6 +133,66 @@ export function renameList(account, id, name) {
   list.name = next;
 }
 
+/** Um nome livre a partir do que já existe: "Mercado 2". */
+function freeName(account, name) {
+  for (let number = 2; ; number++) {
+    const next = `${name.slice(0, LIST_LIMITS.name - String(number).length - 1).trimEnd()} ${number}`;
+    if (!listNamed(account, next)) return next;
+  }
+}
+
+/**
+ * Uma lista igual, com tudo por marcar. Dia marcado não vem: ele era da outra.
+ * @param {any} account @param {string} id @param {Date} now
+ * @returns {string} o id da nova, vazio quando já são listas demais
+ */
+export function duplicateList(account, id, now) {
+  const list = recordOf(account, id);
+  if (!list || recordsOf(account).length >= LIST_LIMITS.lists) return '';
+  const { listIcons = {}, itemIcons = {} } = account.settings.prefs;
+  const copy = addList(account, freeName(account, list.name.replace(/ \d+$/, '')));
+  setListIcon(account, copy.id, listIcons[id]);
+  itemsOf(account, list.name).forEach((task, index) => {
+    const itemId = newId();
+    account.tasks.push({
+      id: itemId,
+      title: task.title,
+      done: false,
+      dueDate: null,
+      priority: 'normal',
+      createdAt: now.getTime() + index,
+      order: index,
+      focusSeconds: 0,
+      list: copy.name,
+    });
+    setListItemIcon(account, itemId, itemIcons[task.id]);
+  });
+  return copy.id;
+}
+
+/** Leva o item para o fim de outra lista. */
+export function sendListItem(account, itemId, listId) {
+  const task = account.tasks.find(({ id }) => id === itemId);
+  const list = recordOf(account, listId);
+  if (!task || !list || task.list === list.name) return;
+  task.order = (itemsOf(account, list.name).at(-1)?.order ?? -1) + 1;
+  task.list = list.name;
+}
+
+// A quantidade fica no próprio nome, "Ovos x12", para aparecer também a quem recebeu a lista por convite.
+const COUNT = /\s+x(\d{1,3})$/i;
+export const MOST_ITEMS = 999;
+
+/** @param {string} title @returns {number} um, quando o nome não diz */
+export const itemCount = (title) => Math.max(1, Number(COUNT.exec(title)?.[1] || 1));
+
+export function setItemCount(account, itemId, count) {
+  const task = account.tasks.find(({ id }) => id === itemId);
+  if (!task) return;
+  const suffix = count > 1 ? ` x${Math.min(MOST_ITEMS, count)}` : '';
+  task.title = `${task.title.replace(COUNT, '').slice(0, LIST_LIMITS.item - suffix.length)}${suffix}`;
+}
+
 /** @param {any} account @param {string} id @param {Date} now */
 export function removeList(account, id, now) {
   const list = recordOf(account, id);

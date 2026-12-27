@@ -38,11 +38,11 @@ function reviewItems(account, today) {
 /**
  * Itens de hoje: o que é de hoje, o que atrasou e o que foi resolvido hoje.
  * @param {any} account dados da conta, no formato de `RelationalAccountStore`
- * @param {{ today: string, events?: any[], resolved?: Set<string>, hasCycle?: boolean }} options `resolved` guarda o que foi
- * resolvido nesta visita e, pela data, pareceria um gasto comum
+ * @param {{ today: string, now?: Date, events?: any[], resolved?: Set<string>, hasCycle?: boolean }} options `resolved` guarda o
+ * que foi resolvido nesta visita e, pela data, pareceria um gasto comum. Com `now`, o compromisso que acabou sai do que falta
  * @returns {DayItem[]}
  */
-export function todayItems(account, { today, events = [], resolved = new Set(), hasCycle = false }) {
+export function todayItems(account, { today, now, events = [], resolved = new Set(), hasCycle = false }) {
   const { tasks, finance, settings } = account;
   const focus = normalizeDayFocus(settings.prefs.dayFocus);
   const money = settings.areas.finances
@@ -59,7 +59,7 @@ export function todayItems(account, { today, events = [], resolved = new Set(), 
         task.dueDate === today ? true : task.dueDate < today && (!task.done || isoDay(task.doneAt) === today),
       )
       .map((task) => taskItem(task, today, focus)),
-    ...events.filter((event) => event.day === today).map((event) => eventItem(event, tasks)),
+    ...events.filter((event) => event.day === today).map((event) => eventItem(event, tasks, now)),
     ...money.map((tx) => moneyItem(tx, today)),
     ...(settings.areas.finances ? invoiceItems(finance, today) : []),
     ...habitItems(account, today),

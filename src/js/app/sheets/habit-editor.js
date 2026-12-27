@@ -1,25 +1,33 @@
 // O que dá para mudar num hábito: momento, dias, meta e aviso. Nome e apagar são de `item.js`.
-import { hourLabel, momentLabel, quantity } from '../../features/day/labels.js';
+import { dateLabel, hourLabel, joinWords, momentLabel, quantity } from '../../features/day/labels.js';
 import { addAmount } from '../../features/day/resolve.js';
 import { habitItem } from '../../features/day/describe.js';
 import { isAvoid } from '../../features/habits/days.js';
 import {
   HABIT_NAME_LENGTH,
   HABIT_UNITS,
-  habitNotice,
+  habitNotices,
   pauseHabit,
   removeHabit,
   renameHabit,
+  setHabitChallenge,
   setHabitKind,
   setHabitMoment,
-  setHabitNotice,
+  setHabitNote,
   stepHabitTarget,
+  toggleHabitNotice,
   toggleHabitWeekday,
 } from '../../features/habits/edit-habit.js';
+import {
+  HABIT_CHALLENGE_LENGTHS,
+  HABIT_NOTE_MAX,
+  habitChallenge,
+  habitNoteFor,
+  recentHabitNotes,
+} from '../../features/habits/extras.js';
 import { habitKind, isWaterHabit } from '../../features/habits/model.js';
-import { NO_NOTICE } from '../../features/reminders/notices.js';
 import { normalizeReminders } from '../../features/reminders/plan.js';
-import { iconButton, option, pickerChip, selectRow } from '../../ui/controls.js';
+import { chip, iconButton, option, pickerChip, selectRow } from '../../ui/controls.js';
 import { habitMonth } from '../../ui/habit.js';
 import { DIAS } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
@@ -85,21 +93,45 @@ function targetContent({ amount }, habit) {
   }`;
 }
 
-function noticeContent(app, time) {
-  const isOther = Boolean(time) && !NOTICE_TIMES.includes(time);
-  return h`${selectRow({
-    label: 'Aviso',
-    hideLabel: true,
-    selected: time || NO_NOTICE,
-    options: [
-      [NO_NOTICE, 'Sem aviso'],
-      ...NOTICE_TIMES.map((value) => [value, timeLabel(value)]),
-      ...(isOther ? [[time, timeLabel(time)]] : []),
-    ],
-    pick: 'notice',
-  })}<div class="chips">${pickerChip({ type: 'time', name: 'notice', title: 'Outra hora', value: time, selected: isOther })}</div>${
-    !time && h`<p class="form-text">${noticeHint(app)}</p>`
+/** Dá para ligar mais de uma hora, então as opções ficam à vista. */
+const noticeContent = (app, times) =>
+  h`<div class="chips" role="group" aria-label="Avisos">${[...new Set([...NOTICE_TIMES, ...times])]
+    .sort()
+    .map((time) =>
+      chip({ title: timeLabel(time), selected: times.includes(time), data: { action: 'notice', value: time } }),
+    )}${pickerChip({ type: 'time', name: 'notice', title: 'Outra hora' })}</div>${
+    !times.length && h`<p class="form-text">${noticeHint(app)}</p>`
   }`;
+
+function challengeLabel(challenge) {
+  if (!challenge) return 'Nenhum';
+  return challenge.ended
+    ? `Terminou, ${challenge.done} de ${challenge.total}`
+    : `Dia ${challenge.day} de ${challenge.total}`;
+}
+
+function challengeContent(habit, challenge) {
+  const lengths = [...new Set([...HABIT_CHALLENGE_LENGTHS, ...(challenge ? [challenge.total] : [])])];
+  return h`${selectRow({
+    label: 'Desafio',
+    hideLabel: true,
+    selected: challenge?.total || 0,
+    options: [[0, 'Nenhum'], ...lengths.sort((a, b) => a - b).map((days) => [days, `${days} dias`])],
+    pick: 'challenge',
+  })}${
+    challenge &&
+    h`<p class="form-text">${isAvoid(habit) ? '' : `${challenge.done} feitos. `}${
+      challenge.ended ? 'Terminou' : 'Vai até'
+    } ${challenge.ended ? 'em ' : ''}${dateLabel(challenge.end)}.</p>`
+  }`;
+}
+
+function noteContent(app, habit) {
+  const past = recentHabitNotes(habit).filter(({ day }) => day !== app.today);
+  return h`<textarea class="form-control" name="habit-note" rows="2" maxlength="${HABIT_NOTE_MAX}" aria-label="Anotação de hoje"
+    placeholder="Como foi hoje?">${habitNoteFor(habit, app.today)}</textarea>${past.map(
+      ({ day, text }) => h`<p class="form-text"><b>${dateLabel(day)}</b> ${text}</p>`,
+    )}`;
 }
 
 /** @type {import('./item.js').Editor} */
@@ -127,7 +159,8 @@ export const habitEditor = {
   },
 
   rows(app, item, habit, row) {
-    const notice = normalizeReminders(app.account.settings.prefs.reminders).on ? habitNotice(habit) : '';
+    const notices = normalizeReminders(app.account.settings.prefs.reminders).on ? habitNotices(habit) : [];
+    const challenge = habitChallenge(habit, app.today);
     return [
       row('moment', {
         title: 'Momento',
@@ -158,10 +191,22 @@ export const habitEditor = {
         content: () => targetContent(item, habit),
       }),
       row('notice', {
-        title: 'Aviso',
+        title: 'Avisos',
         icon: 'alarm',
-        value: notice ? timeLabel(notice) : 'Sem aviso',
-        content: () => noticeContent(app, notice),
+        value: notices.length > 3 ? `${notices.length} por dia` : joinWords(notices.map(timeLabel)) || 'Sem aviso',
+        content: () => noticeContent(app, notices),
+      }),
+      row('challenge', {
+        title: 'Desafio',
+        icon: 'calendar-check',
+        value: challengeLabel(challenge),
+        content: () => challengeContent(habit, challenge),
+      }),
+      row('note', {
+        title: 'Anotação de hoje',
+        icon: 'chat-square-text',
+        value: habitNoteFor(habit, app.today) ? 'Escrita' : 'Nenhuma',
+        content: () => noteContent(app, habit),
       }),
       (habit.status || 'active') === 'active' &&
         option({ title: 'Pausar', icon: 'moon-stars', data: { action: 'pause' } }),
@@ -187,7 +232,8 @@ export const habitEditor = {
         }),
       target: ({ value }) =>
         editTarget((account, habit) => stepHabitTarget(habit, Number(value), account.settings.prefs.waterGoalMl)),
-      notice: ({ value }) => setNotice(app, value, choose),
+      notice: ({ value }) => toggleNotice(app, value, edit),
+      challenge: ({ value }) => choose((_account, habit) => setHabitChallenge(habit, Number(value), app.today)),
       async pause() {
         await close();
         const undo = app.change((draft) =>
@@ -202,16 +248,19 @@ export const habitEditor = {
     };
   },
 
-  changes: (app, { choose }) => ({
-    notice: ({ value }) => value && setNotice(app, value, choose),
+  changes: (app, { edit }) => ({
+    notice: ({ value }) => value && toggleNotice(app, value, edit),
+    'habit-note': ({ value }) => edit((_account, habit) => setHabitNote(habit, app.today, value)),
   }),
 };
 
-async function setNotice(app, value, choose) {
-  const settings = await chooseNotice(app, value);
+async function toggleNotice(app, time, edit) {
+  const wasOn = normalizeReminders(app.account.settings.prefs.reminders).on;
+  const settings = await chooseNotice(app, time);
   if (!settings) return;
-  choose((account, habit) => {
+  edit((account, habit) => {
     Object.assign(account.settings.prefs, settings);
-    setHabitNotice(habit, value);
+    // Com os lembretes desligados, a hora aparecia desligada: o toque é para ligar.
+    if (wasOn || !habitNotices(habit).includes(time)) toggleHabitNotice(habit, time);
   });
 }

@@ -34,6 +34,9 @@ export function hourLabel(hour) {
   return `${whole}h${minutes ? String(minutes).padStart(2, '0') : ''}`;
 }
 
+/** 90 vira "1h30" e 45 vira "45 min". */
+export const durationLabel = (minutes) => (minutes < 60 ? `${minutes} min` : hourLabel(minutes / 60));
+
 /** "ontem", "amanhã", "sexta" ou "14 jan". */
 export function relativeDay(day, today) {
   const distance = dayDiff(day, today);
@@ -125,14 +128,16 @@ export function doneMessage(item, left = 0) {
 const moneyWord = ({ kind, happened }) =>
   kind === 'income' ? (happened ? 'Entrou' : 'Entra') : happened ? 'Gasto de' : 'Conta de';
 
-/** Prévia do que foi escrito, em pedaços curtos. */
-export function entryChips(entry, today, repeatText = '') {
+/** Prévia do que foi escrito, em pedaços curtos. `card` é o nome do cartão que recebe a compra parcelada. */
+export function entryChips(entry, today, repeatText = '', card = '') {
   if (!entry) return [];
   const [hour, minute] = entry.time.split(':').map(Number);
   return [
     capitalize(relativeDay(entry.day, today)),
     entry.time ? hourLabel(hour + minute / 60) : capitalize(MOMENTS[entry.moment] || ''),
-    entry.cents > 0 && `${moneyWord(entry)} ${brl(entry.cents)}`,
+    entry.cents > 0 && `${moneyWord(card ? { ...entry, happened: true } : entry)} ${brl(entry.cents)}`,
+    entry.times && `${entry.times}x de ${brl(Math.floor(entry.cents / entry.times))}`,
+    card,
     repeatText,
     entry.important && 'Importante',
   ].filter(Boolean);

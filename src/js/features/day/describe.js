@@ -26,6 +26,7 @@ import { waterGoalForHabit, waterMlForDay } from '../habits/water-goal.js';
  * @property {{ streak: number, lastDays: number }} [rhythm]
  * @property {string} [icon]
  * @property {string} [note]
+ * @property {boolean} [ended] compromisso que já acabou: conta como resolvido, sem a pessoa marcar
  * @property {boolean} [isFixed] ainda não existe na conta, ou é de um dia que já fechou: aparece, mas não abre
  */
 
@@ -33,6 +34,7 @@ export const CUP_ML = 250;
 const MOMENT_HOUR = { manha: 8, tarde: 15, noite: 21 };
 const HOUR_WITHOUT_TIME = { bill: 18.5, invoice: 18.5, income: 12 };
 
+const LAST = 24;
 const toHour = (time) => {
   const [hour, minute] = String(time || '')
     .split(':')
@@ -76,8 +78,11 @@ function priorityOf(task, today, focus) {
  */
 export function taskItem(task, today, focus = {}) {
   const day = task.dueDate || '';
+  const hour = toHour(task.time);
+  const end = hour !== null && task.duration ? hour + task.duration / 60 : LAST;
   return base('task', task.id, task.title, day, {
-    hour: toHour(task.time),
+    hour,
+    ...(end < LAST ? { endHour: end } : {}),
     moment: task.moment || '',
     done: task.done === true,
     late: Boolean(day) && !task.done && day < today,
@@ -87,14 +92,25 @@ export function taskItem(task, today, focus = {}) {
   });
 }
 
-/** @returns {DayItem} */
-export function eventItem(event, tasks) {
+const EVENT_LENGTH = 1;
+
+/** Se o compromisso já acabou. Sem hora de fim, vale uma hora. O dia inteiro e o que passa da meia-noite não acabam. */
+function hasEnded({ hour, endHour }, now) {
+  if (hour === null || (endHour !== null && endHour <= hour)) return false;
+  return (endHour ?? hour + EVENT_LENGTH) <= now.getHours() + now.getMinutes() / 60;
+}
+
+/** @param {any} event @param {any[]} tasks @param {Date} [now] só para o que é de hoje @returns {DayItem} */
+export function eventItem(event, tasks, now) {
   const key = eventKey(event);
   const id = key || `${event.title}:${event.day}:${event.time || ''}`;
+  const hours = { hour: event.allDay ? null : toHour(event.time), endHour: event.allDay ? null : toHour(event.end) };
+  const isMarked = Boolean(key) && tasks.some((task) => task.groupId === key && task.done === true);
+  const ended = !isMarked && Boolean(now) && hasEnded(hours, now);
   return base('event', id, event.title, event.day, {
-    hour: event.allDay ? null : toHour(event.time),
-    endHour: event.allDay ? null : toHour(event.end),
-    done: Boolean(key) && tasks.some((task) => task.groupId === key && task.done === true),
+    ...hours,
+    done: isMarked || ended,
+    ...(ended ? { ended, note: 'Já acabou' } : {}),
   });
 }
 
@@ -104,6 +120,7 @@ export function moneyItem(tx, today) {
     cents: tx.cents,
     done: isPaid(tx),
     late: !isPaid(tx) && tx.date < today,
+    priority: tx.important ? 1 : 0,
   });
 }
 

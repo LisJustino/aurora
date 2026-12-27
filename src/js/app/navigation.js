@@ -87,6 +87,13 @@ const SCREENS = [
     area: 'cycle',
   },
   {
+    id: 'ciclo-historico',
+    path: '/ciclo?tela=historico',
+    title: 'Histórico e previsões',
+    icon: 'calendar-heart',
+    area: 'cycle',
+  },
+  {
     id: 'novidades',
     path: '/ajustes?tela=novidades',
     title: 'Novidades',

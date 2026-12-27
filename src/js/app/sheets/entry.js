@@ -60,6 +60,7 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
   let isCategoryChosen = Boolean(saved || resume);
   let problem = '';
   let isOtherDay = false;
+  let showsTimes = false;
   let shownMonth = draft.date.slice(0, 7);
 
   /** Ao trocar o tipo, a conta precisa servir para ele: cartão não recebe nem transfere. */
@@ -126,16 +127,20 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
   }
 
   function timesRow() {
-    return h`${chipRow({
-      label: 'Em quantas vezes',
-      selected: String(draft.times),
-      pick: 'times',
-      options: TIMES.map((times) => ({ value: String(times), title: times === 1 ? 'À vista' : `${times}x` })),
-    })}${
-      draft.times > 1 &&
-      draft.cents > 0 &&
-      h`<p class="form-text">${draft.times} de ${brl(Math.floor(draft.cents / draft.times))}</p>`
-    }`;
+    const each = draft.cents > 0 ? ` de ${brl(Math.floor(draft.cents / draft.times))}` : '';
+    return h`<div>${option({
+      title: 'Parcelar',
+      value: draft.times > 1 ? `${draft.times}x${each}` : 'À vista',
+      icon: 'credit-card',
+      open: showsTimes,
+      content: chipRow({
+        label: 'Em quantas vezes',
+        selected: String(draft.times),
+        pick: 'times',
+        options: TIMES.map((times) => ({ value: String(times), title: times === 1 ? 'À vista' : `${times}x` })),
+      }),
+      data: { action: 'show-times' },
+    })}</div>`;
   }
 
   /** A categoria nova tem a folha dela. Na volta, o lançamento continua de onde estava. */
@@ -245,6 +250,7 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
       type({ type: next }) {
         draft.type = next;
         draft.times = 1;
+        showsTimes = false;
         problem = '';
         isCategoryChosen = false;
         fitAccounts();
@@ -255,10 +261,16 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
         draft[name] = value;
         sheet.redraw();
       },
+      'show-times'() {
+        showsTimes = !showsTimes;
+        sheet.redraw();
+      },
       times({ value }) {
         draft.times = Number(value);
+        showsTimes = false;
         if (draft.times > 1) draft.monthly = false;
         sheet.redraw();
+        sheet.focus('[data-action=show-times]');
       },
       category({ value }) {
         if (value === NEW) return void newCategory();

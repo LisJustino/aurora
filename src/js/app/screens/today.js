@@ -6,12 +6,19 @@ import { dayPart, farewell, greeting } from '../../features/day/mood-of-day.js';
 import { duo } from '../../ui/icons.js';
 import { block, list, listRow } from '../../ui/lists.js';
 import { sun } from '../../ui/sun.js';
+import { isAreaOn } from '../../features/cycle/access.js';
+import { diaryEntryFor } from '../../features/home/diary.js';
+import { holidayText } from '../../features/planning/holidays.js';
+import { moodPicker } from '../../ui/mood.js';
 import { brl } from '../../utils/currency.js';
 import { addDays, pk, shortDate, weekStart } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
+import { diaryPage, MOODS } from '../diary-page.js';
 import { dayCapture } from '../day-entry.js';
 import { hrefOf } from '../navigation.js';
 import { comingRow, dayHead, dayPath } from '../path.js';
+import { openCycleDaySheet } from '../sheets/cycle-day.js';
+import { openDiarySheet } from '../sheets/diary.js';
 
 const WEEK_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
@@ -62,6 +69,25 @@ export function todayScreen(app) {
   let doneOpen = false;
   /** Com "uma coisa de cada vez", o resto do dia só aparece se a pessoa pedir. */
   let showsAll = false;
+  const page = diaryPage(app, () => app.today);
+
+  /** O humor, o diário e os sintomas de hoje, de quem usa essas áreas. */
+  function howItWas() {
+    const { account, today, hasCycle } = app;
+    const { areas, prefs, profile } = account.settings;
+    const hasDiary = isAreaOn(areas, 'diary', profile);
+    const logsCycle = hasCycle && prefs.cycleDiscreet !== true;
+    if (!hasDiary && !logsCycle) return '';
+    const entry = diaryEntryFor(account.diary, today);
+    return h`<section class="block"><h2>Como foi o seu dia?</h2>${hasDiary && moodPicker(MOODS, entry?.mood ?? null)}<div class="actions">${
+      hasDiary &&
+      h`<button class="btn btn-light btn-sm" type="button" data-action="diary">${
+        entry?.text.trim() ? 'Ler o que escrevi' : 'Escrever no diário'
+      }</button>`
+    }${
+      logsCycle && h`<button class="btn btn-light btn-sm" type="button" data-action="symptoms">Anotar sintomas</button>`
+    }</div></section>`;
+  }
 
   return {
     draw({ fresh = false } = {}) {
@@ -75,6 +101,7 @@ export function todayScreen(app) {
       const moves = items.length + planned.length ? [] : firstMoves(account);
       const head = dayHead(items, {
         date: fullDay(today),
+        holiday: holidayText(today),
         help: areaHelpButton('hoje'),
         fresh,
         around: {
@@ -92,7 +119,7 @@ export function todayScreen(app) {
         planned.length > 0 &&
         h`<li class="path-item path-label" data-item="amanha"><h2>Amanhã</h2></li>${planned.map((item) => comingRow(item, tomorrow))}`;
       return h`${head}
-        <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}${moves.length > 0 && block('Por onde começar', list(moves.map((move) => listRow(FIRST_MOVES[move]))))}</div>
+        <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}${moves.length > 0 && block('Por onde começar', list(moves.map((move) => listRow(FIRST_MOVES[move]))))}${!moves.length && howItWas()}</div>
         <aside>${week(account, items, today)}${nextBills(account, today)}</aside></div>`;
     },
     capture: () => dayCapture(app, app.today),
@@ -100,6 +127,9 @@ export function todayScreen(app) {
       showsAll = false;
     },
     actions: {
+      ...page.actions,
+      diary: () => openDiarySheet(app, app.today),
+      symptoms: () => openCycleDaySheet(app),
       write: () => app.focusCapture(),
       'new-account': () => app.money.account({}),
       'show-all'() {

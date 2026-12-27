@@ -1,6 +1,7 @@
 // O que se quer para o ano. Os números vêm do protótipo e de contas feitas à mão.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { goalLinks, linkGoal, linkOf, recordsOf, setGoalShare } from '../src/js/features/planning/goals.js';
 import { isYearClosed } from '../src/js/features/day/reviews.js';
 import { sampleAccount } from '../src/js/app/sample-account.js';
 import {
@@ -314,4 +315,24 @@ test('"em julho" põe a meta em julho, o mês muda à mão e as sem mês ficam n
   assert.deepEqual(groups(), ['Março', 'Julho']);
   setGoalMonth(account, '2027', books.id, 0);
   assert.deepEqual(groups(), ['Julho', 'O ano todo']);
+});
+
+test('ligar a meta a um hábito ou objetivo e desligar', () => {
+  const { account, first } = open('Ler 12 livros');
+  const { id } = first();
+  const links = goalLinks(account).map(([value]) => value);
+  const habit = links.find((link) => link.startsWith('habit:'));
+  const money = links.find((link) => link.startsWith('finance-goal:'));
+  const record = () => recordsOf(account, YEAR).find((goal) => goal.id === id);
+  linkGoal(account, YEAR, id, habit);
+  assert.deepEqual([linkOf(record()), record().track.targetPct, first().canStep], [habit, 80, false]);
+  setGoalShare(account, YEAR, id, 60);
+  setGoalShare(account, YEAR, id, 33);
+  assert.equal(record().track.targetPct, 60);
+  linkGoal(account, YEAR, id, money);
+  assert.equal(linkOf(record()), money);
+  linkGoal(account, YEAR, id, '');
+  assert.deepEqual([first().target, first().current, linkOf(record())], [12, 0, '']);
+  account.settings.areas.habits = false;
+  assert.ok(goalLinks(account).every(([value]) => !value.startsWith('habit:')));
 });

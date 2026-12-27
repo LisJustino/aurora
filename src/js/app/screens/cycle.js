@@ -18,14 +18,14 @@ import { cycleArc } from '../../ui/cycle-arc.js';
 import { duo, icon } from '../../ui/icons.js';
 import { block, emptyState, list, listRow } from '../../ui/lists.js';
 import { sun } from '../../ui/sun.js';
-import { addDays, dayDiff, isDay, MESES, pad, shortDate } from '../../utils/dates.js';
+import { addDays, dayDiff, isDay, pad } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
 import { optionGroup, topicRow } from '../cycle-log.js';
 import { openAppointmentSheet, openQuestionsSheet, setGoal } from '../sheets/appointment.js';
 import { openCycleDaySheet } from '../sheets/cycle-day.js';
 import { openCycleReport } from '../sheets/cycle-report.js';
 import { askToLeaveCycle, dueDateProblem, openGoalSheet, openPillSheet } from '../sheets/cycle-setup.js';
-import { openPeriodSheet } from '../sheets/period.js';
+import { hrefOf } from '../navigation.js';
 import { careHeader } from './care-header.js';
 
 const SOON = 3;
@@ -271,50 +271,15 @@ export function cycleScreen(app) {
     );
   }
 
-  function past({ history, stats, day }) {
-    if (!history.length) return '';
-    const longest = Math.max(...history.map(({ length }) => length || day), 1);
-    const row = ({ start, length, periodLength }) => {
-      const total = Math.max(length || day, periodLength);
-      const text = length ? days(length) : `dia ${day}`;
-      return h`<button class="bar-row is-cycle ${!length && 'is-open'}" type="button" data-action="period" data-value="${start}"
-        data-days="${periodLength}" aria-label="Ciclo de ${dateLabel(start)}, ${text}, período de ${days(periodLength)}"><small>${MESES[Number(start.slice(5, 7)) - 1]}</small>
-        <i style="--share:${Math.max(6, Math.round((total / longest) * 100))}%;--period:${Math.round((periodLength / total) * 100)}%"></i><b>${text}</b></button>`;
-    };
-    return block(
-      'Seus ciclos',
-      h`${history.map(row)}<p class="form-text">O começo de cada barra é o período.${
-        stats.min !== stats.max && ` Os ciclos vão de ${stats.min} a ${stats.max} dias.`
-      }</p>${list([listRow({ lead: duo('plus-lg'), title: 'Período anterior', data: { action: 'period', value: '' } })])}`,
-      stats.avg && `em média, ${stats.avg} dias`,
-    );
-  }
-
-  const ahead = ({ forecasts }) =>
-    forecasts.length > 0 &&
-    block(
-      'O que vem',
-      list(
-        forecasts.map(({ start, end, fertileStart, fertileEnd }) =>
-          infoRow(
-            `${shortDate(start)} a ${shortDate(end)}`,
-            fertileStart && `Janela fértil de ${shortDate(fertileStart)} a ${shortDate(fertileEnd)}`,
-            'calendar-heart',
-          ),
-        ),
-      ),
-    );
-
-  const repeats = (view) =>
-    view.repeats.length > 0 &&
-    block(
-      'O que se repete',
-      list(
-        view.repeats.map(({ category, title, when, count }) =>
-          infoRow(title, capitalize(`${when}, ${count}`), TOPICS.find(({ id }) => id === category)?.icon),
-        ),
-      ),
-    );
+  /** Os ciclos que passaram e as previsões ficam numa tela própria. */
+  const history = ({ history: cycles, stats, forecasts, repeats }) =>
+    cycles.length + forecasts.length + repeats.length > 0 &&
+    listRow({
+      lead: duo('calendar-heart'),
+      title: 'Histórico e previsões',
+      note: stats.avg ? `Ciclos de ${stats.avg} dias, em média` : 'Os seus ciclos e o que vem',
+      href: hrefOf('ciclo-historico'),
+    });
 
   function content() {
     const { account, today } = app;
@@ -331,10 +296,11 @@ export function cycleScreen(app) {
           h`${list(view.alerts.map(({ title, text, doctor }) => infoRow(title, `${text} ${doctor}`.trim())))}<p class="form-text">${SOURCE}</p>`,
         )
       }${pill(goal)}${kind === 'conceive' && tests()}${todayLog(kind)}</div>
-      <div>${appointments(goal)}${!isPregnant && h`${past(view)}${ahead(view)}${repeats(view)}`}${block(
+      <div>${appointments(goal)}${block(
         'Mais',
         list(
           [
+            !isPregnant && history(view),
             !usesPill(goal) &&
               ['track', 'perimenopause'].includes(kind) &&
               listRow({
@@ -439,8 +405,6 @@ export function cycleScreen(app) {
       },
       begin: () => begin(app.today),
       end: () => change('Período terminou', (account) => endPeriod(account, app.today)),
-      period: ({ value, days: length }) =>
-        openPeriodSheet(app, value ? { start: value, days: Number(length) || 1 } : undefined),
       topic({ id }) {
         openTopic = openTopic === id ? '' : id;
         app.draw();

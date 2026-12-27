@@ -1,7 +1,7 @@
 // Marcar, somar, adiar e abrir uma coisa do dia. Vale em Hoje, no Calendário e na folha do item.
 import { daySummary } from '../features/day/items.js';
-import { doneMessage } from '../features/day/labels.js';
-import { addAmount, postponeItem, toggleItem, toggleStep } from '../features/day/resolve.js';
+import { doneMessage, plural } from '../features/day/labels.js';
+import { addAmount, lateToPostpone, postponeItem, toggleItem, toggleStep } from '../features/day/resolve.js';
 import { $$ } from '../utils/dom.js';
 
 const CHECK_TIME = 230;
@@ -56,6 +56,12 @@ export function dayActions(app) {
       const undo = app.change((draft) => postponeItem(draft, item, app.context()));
       app.drawSmoothly();
       app.announce(item.kind === 'habit' ? 'Pulado hoje' : 'Ficou para amanhã', undo);
+    },
+    'all-later'() {
+      const late = lateToPostpone(app.items);
+      const undo = app.change((draft) => late.forEach((item) => postponeItem(draft, item, app.context())));
+      app.drawSmoothly();
+      app.announce(`${plural(late.length, 'ficou', 'ficaram')} para amanhã`, undo);
     },
     open: ({ key }) => app.openItem(key),
   };

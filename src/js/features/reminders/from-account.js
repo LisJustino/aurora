@@ -6,7 +6,7 @@ import { isAreaOn } from '../cycle/access.js';
 import { cycleStats } from '../cycle/calculations.js';
 import { isEventMirror, isListItem } from '../day/describe.js';
 import { openBills } from '../day/items.js';
-import { habitNotice } from '../habits/edit-habit.js';
+import { habitNotices } from '../habits/edit-habit.js';
 import { habitDayOverview, habitIsComplete, habitIsSkipped } from '../habits/model.js';
 import { buildReminderPlan, normalizeReminders } from './plan.js';
 
@@ -35,8 +35,8 @@ export function accountReminders(account, { now, cycleConsent }) {
     habitNotices(day) {
       if (!settings.areas.habits) return [];
       return habitDayOverview(habits, day)
-        .scheduled.map((habit) => ({ id: habit.id, name: habit.name, time: habitNotice(habit), habit }))
-        .filter(({ time, habit }) => time && !habitIsComplete(habit, day) && !habitIsSkipped(habit, day));
+        .scheduled.filter((habit) => !habitIsComplete(habit, day) && !habitIsSkipped(habit, day))
+        .flatMap((habit) => habitNotices(habit).map((time) => ({ id: habit.id, name: habit.name, time })));
     },
     nextPeriod: readsCycle ? cycleStats(account.cycleLog, account.cycle, today)?.next || null : null,
     cycleDiscreet: settings.prefs.cycleDiscreet === true,

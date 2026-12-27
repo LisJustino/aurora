@@ -192,6 +192,14 @@ export function postponeTo(account, task, day, context) {
   setTime(account, task, '', context);
 }
 
+const MANY_LATE = 3;
+
+/** As atrasadas que dá para passar de uma vez. Com poucas, cada uma já tem o seu botão. @param {DayItem[]} items */
+export function lateToPostpone(items) {
+  const late = items.filter((item) => item.late && canPostpone(item));
+  return late.length < MANY_LATE ? [] : late;
+}
+
 /** Passa para amanhã. Hábito não muda de dia: ele só é pulado hoje. */
 export function postponeItem(account, item, context) {
   const { today } = context;

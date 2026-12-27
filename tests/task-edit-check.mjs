@@ -18,6 +18,14 @@ import {
   setRepeat,
   setTime,
 } from '../src/js/features/planning/edit-task.js';
+import {
+  ruleOf,
+  setDuration,
+  setNotes,
+  setRepeatRule,
+  tagsOf,
+  toggleTag,
+} from '../src/js/features/planning/edit-task.js';
 import { repeatText } from '../src/js/features/planning/recurrence.js';
 
 const today = '2026-12-22';
@@ -201,4 +209,52 @@ test('apagar manda para a lixeira e tira a marca de principal', () => {
   assert.equal(account.settings.prefs.dayFocus[today], undefined);
   const [entry] = account.settings.prefs.trash;
   assert.deepEqual([entry.label, entry.records[0].value.title], ['Tarefa: Aula', 'Aula']);
+});
+
+test('anotação, duração e etiqueta', () => {
+  const { account } = sampleAccount(today);
+  const [task, other] = account.tasks;
+  setNotes(task, '  Levar o crachá\nSala 3  ');
+  assert.equal(task.notes, 'Levar o crachá\nSala 3');
+  setNotes(task, ' ');
+  assert.equal(task.notes, undefined);
+  toggleTag(account, task, '#Trabalho');
+  toggleTag(account, other, 'trabalho');
+  toggleTag(account, other, 'Casa');
+  toggleTag(account, other, ' # ');
+  assert.deepEqual(
+    [task.tags, other.tags, tagsOf(account)],
+    [['Trabalho'], ['Trabalho', 'Casa'], ['Casa', 'Trabalho']],
+  );
+  toggleTag(account, task, 'Trabalho');
+  assert.equal(task.tags, undefined);
+  Object.assign(task, { dueDate: today, time: '14:00' });
+  setDuration(task, 90);
+  const item = () => todayItems(account, { today }).find(({ id }) => id === task.id);
+  assert.equal(item().endHour, 15.5);
+  task.time = '23:30';
+  assert.equal(item().endHour, undefined, 'o fim de madrugada não aparece');
+  setDuration(task, 0);
+  assert.equal(task.duration, undefined);
+});
+
+test('montar a repetição: o que dá no mesmo que uma comum vira a comum', () => {
+  const { account } = sampleAccount(today);
+  const [task] = account.tasks;
+  task.dueDate = today;
+  const text = (rule) => {
+    setRepeatRule(account, task, rule, context);
+    return repeatText(task);
+  };
+  assert.deepEqual(ruleOf(task, today), { kind: 'weeks', every: 1, days: [2] });
+  assert.equal(text({ kind: 'weeks', every: 1, days: [2] }), 'Toda terça');
+  assert.equal(task.repeatRule, undefined);
+  assert.equal(text({ kind: 'weeks', every: 1, days: [4] }), 'Toda quinta');
+  assert.equal(text({ kind: 'weeks', every: 2, days: [1, 3] }), 'A cada 2 semanas, seg e qua');
+  assert.deepEqual([task.repeat, ruleOf(task, today).every], ['week', 2]);
+  assert.equal(text({ kind: 'days', every: 1 }), 'Todo dia');
+  assert.equal(text({ kind: 'after', days: 3 }), '3 dias depois de feita');
+  assert.equal(text({ kind: 'months', every: 1 }), 'Todo mês, dia 22');
+  text({ kind: 'anos', every: 1 });
+  assert.equal(repeatText(task), 'Todo mês, dia 22', 'regra que não existe não muda nada');
 });

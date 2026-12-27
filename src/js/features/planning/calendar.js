@@ -5,7 +5,7 @@ import { byOrder, isDatedMoney, isListItem, moneyItem, taskItem } from '../day/d
 import { dayShare, pastDayShare, pastPlans, plannedItems, todayItems } from '../day/items.js';
 import { plural } from '../day/labels.js';
 import { expectedBills } from '../finance/fixed-bills.js';
-import { holidayOn } from './holidays.js';
+import { holidayOn, optionalDayOn } from './holidays.js';
 import { nextRepeat, normalizeRepeatRule } from './recurrence.js';
 
 const MONTHS_AHEAD = 12;
@@ -63,11 +63,12 @@ export function markedItems(account, day, { today, events = [], hasCycle = false
 
 /**
  * Cada dia do mês. `share` é quanto foi resolvido, de 0 a 1: nulo no dia sem nada, e zero no que vem com algo marcado.
- * `count` é quanto há marcado num dia que vem, `items` é o que tem data nele, e `holiday` é o nome do feriado, se for um.
+ * `count` é quanto há marcado num dia que vem, `items` é o que tem data nele, e `holiday` é o nome do feriado
+ * ou do ponto facultativo, e `isOptional` separa os dois.
  * @param {any} account
  * @param {string} month `AAAA-MM`
  * @param {Context} context
- * @returns {Map<string, { share: number | null, count: number, items: DayItem[], holiday: string }>}
+ * @returns {Map<string, { share: number | null, count: number, items: DayItem[], holiday: string, isOptional: boolean }>}
  */
 export function monthDays(account, month, { today, events = [], hasCycle = false }) {
   const repeats = repeatsByDay(account.tasks, month);
@@ -91,8 +92,10 @@ export function monthDays(account, month, { today, events = [], hasCycle = false
     return { share: items.length ? 0 : null, count: items.length, items };
   };
   const days = new Map();
-  for (let day = `${month}-01`; monthOf(day) === month; day = addDays(day, 1))
-    days.set(day, { ...describe(day), holiday: holidayOn(day) });
+  for (let day = `${month}-01`; monthOf(day) === month; day = addDays(day, 1)) {
+    const optional = optionalDayOn(day);
+    days.set(day, { ...describe(day), holiday: holidayOn(day) || optional, isOptional: Boolean(optional) });
+  }
   return days;
 }
 

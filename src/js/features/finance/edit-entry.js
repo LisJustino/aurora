@@ -17,6 +17,19 @@ export function setEntryAmount(tx, cents) {
   if (Number.isSafeInteger(cents) && cents > 0) tx.cents = cents;
 }
 
+/**
+ * Conta importante aparece antes na lista do dia. Na conta fixa, vale também para os próximos meses.
+ * @param {any} account @param {any} tx @param {boolean} isImportant
+ */
+export function setEntryImportant({ finance }, tx, isImportant) {
+  const fixed = tx.recId ? (finance.recurring || []).filter(({ id }) => id === tx.recId) : [];
+  const next = tx.recId ? finance.tx.filter(({ recId, date }) => recId === tx.recId && date > tx.date) : [];
+  for (const record of [tx, ...next, ...fixed]) {
+    if (isImportant) record.important = true;
+    else delete record.important;
+  }
+}
+
 /** O mês da conta fixa já foi lançado, então ela não volta sozinha. */
 export function removeEntry(account, tx, now) {
   moveToTrash(account, {

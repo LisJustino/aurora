@@ -44,7 +44,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 
 ## Visual
 
-- Branco e tons de marrom, claro e escuro. Sem outra paleta: a cor do app é uma só. Fora a de erro, só o feriado nacional tem cor própria (`--holiday`).
+- Branco e tons de marrom, claro e escuro. Sem outra paleta: a cor do app é uma só. Fora a de erro, só o feriado e o ponto facultativo têm cor própria (`--holiday`).
 - Fundo único. Sem contorno em volta de bloco, sem cartão dentro de cartão, sem fundo colorido.
 - Bootstrap 5.3 pelo Sass, só as partes usadas (`src/css/app.scss`). As cores de botão dele não são geradas, e só existe a medida `lg`: botão de outra cor entra em `_buttons.scss`, com a cor de desligado junto. Fontes Funnel Display (títulos) e Funnel Sans (texto).
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.
@@ -87,11 +87,19 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Redesenhar troca só o que mudou (`utils/patch.js`), para o foco e o que está sendo escrito não se perderem.
 - Sem coluna no banco, em `preferences`: `taskPlan` (momento e aviso de cada tarefa), `weekPlan` e `closedYears` (o que já foi fechado), `noticeOffered` (a pergunta sobre avisos aparece uma vez só).
 - No mês, o fundo do dia escurece com o que foi resolvido, e o que vem ganha um ponto se há algo marcado. O sol embaixo de cada número foi recusado: poluía.
+- Na barra de Hoje, número solto só é dinheiro quando a frase começa por um pagamento, uma entrada ou um lugar conhecido, ou traz “em 3x” (`readBareMoney`, em `day/write.js`). Até 23, só mercado, comida e transporte: o resto pode ser a hora. Na dúvida, fica tarefa.
+- “Dia 10” é a próxima vez que o dia 10 existe. Dinheiro com “todo dia 10” vira conta fixa, e compra em parcelas vai para o último cartão usado.
 - Cada lista tem endereço próprio (`&lista=`). A barra de baixo só escreve item, e a lista nova é criada na folha. Usar a mesma barra para os dois confundia.
 - Com 1100 px ou mais, as listas ficam à esquerda e a aberta, à direita, com a barra de escrever embaixo dela. Sem `&lista=`, a primeira já vem aberta; um id que não existe não vira outra, para ninguém escrever na lista errada. A medida está em `app/wide.js` e em `_planning.scss`.
 - Fora de hoje, o Calendário mostra "Hoje" antes das setas (`back`, em `periodNav`). Finanças usa a mesma peça para voltar ao mês.
 - Com 1280 px ou mais, o mês mostra o nome de até três coisas em cada dia, sem hábitos, e a tarefa pode ser arrastada para outro dia (`app/drag-to-day.js`), do mês ou da lista ao lado. Só vale com o mouse: no toque e no teclado, o dia muda na folha. Não se arrasta conta, tarefa feita nem a próxima vez de uma que repete (`canMoveFrom`), e nada vai para um dia que passou. O leitor de tela não lê os nomes no mês: o botão do dia diz quantas coisas há.
-- Os feriados nacionais são calculados em `planning/holidays.js`, sem Agenda Google nem outro serviço. Ponto facultativo (Carnaval, Corpus Christi) fica de fora. Fechar a semana não põe nada em feriado.
+- Os feriados nacionais são calculados em `planning/holidays.js`, sem Agenda Google nem outro serviço. Carnaval e Corpus Christi aparecem como ponto facultativo (`optionalDayOn`). Hoje também diz o nome. Fechar a semana não põe nada em feriado nacional; em ponto facultativo, sim.
+- Em Hoje, humor, diário e sintomas ficam no fim da coluna principal, porque a lateral não aparece no celular. Seguem o que está ligado em Ajustes.
+- Compromisso que já acabou conta como resolvido e não tem botão (`ended`). A tela confere a cada cinco minutos.
+- Com três atrasadas ou mais, uma linha passa todas para amanhã (`lateToPostpone`). Com menos, cada uma já tem o seu botão.
+- Etiqueta é a mesma com maiúscula ou minúscula, e serve para buscar: não há filtro nem cor. Duração só aparece no dia quando a tarefa tem hora, como o fim dela.
+- A repetição montada que dá no mesmo que uma comum é gravada como a comum (`setRepeatRule`).
+- A quantidade do item de lista fica no nome, “Ovos x12”: assim quem recebeu a lista por convite também vê, e o banco não muda.
 - Adiar uma tarefa que se repete muda só aquela vez: a repetição fica presa ao dia de sempre (`holdRepeat`, em `planning/recurrence.js`).
 - O ícone da lista é opcional, escolhido ao criar ou no lápis, e fica em `preferences.listIcons`. Sem ícone vale o sol do quanto já foi. Quem foi convidado não vê o ícone.
 - Item de lista sua: o círculo marca, o nome abre (nome, dia, ícone e apagar) e a alça muda a ordem. O ícone do item fica em `preferences.itemIcons`. O dia não leva o item para Hoje nem para o Calendário.
@@ -109,6 +117,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Cartão abre na fatura que vence primeiro (`dueMonth`, em `features/finance/card.js`). Função nova entra lá.
 - Ano: linha de janeiro a dezembro (`ui/year-path.js`), cada mês com uma cor da paleta. As ideias ficam atrás de "Ver ideias", numa folha por assunto, como em Hábitos. Mês que já passou só aparece com meta. Recusados: ideia solta em cada mês, grade de 12 meses e ano separado por área.
 - Fechar o ano começa como história, uma coisa por vez (`screens/year-story.js`), e depois vêm as perguntas. Capítulo sem dado não aparece: hábito só com sete dias seguidos ou mais. A imagem (`app/year-image.js`) é desenhada no aparelho e não leva dinheiro nem nome de tarefa, hábito ou coisa do Ciclo.
+- Meta ligada a um hábito ou objetivo anda sozinha e perde o botão de somar. Desligar volta ao número que está no nome (`linkGoal`).
 - O Ano é separado por mês (`month` na meta, sem mês no fim). "em julho" no texto já põe em julho, e a folha muda o mês.
 - O item guarda o nome da lista, e o app anterior também acha a lista por ele. Mudar o nome troca os itens junto e mantém o id, que é o que os convidados têm.
 - Listas de outras pessoas nunca entram na conta: cada mudança vai direto para o banco (`app/list-sharing.js`). O convite é guardado antes de a pessoa entrar e perguntado depois (`app/invite.js`).
@@ -123,6 +132,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Sem nenhuma conta, o Mês pede a primeira conta antes de qualquer lançamento.
 - Filtro Tudo, Pessoal e Empresa: só para quem tem conta da empresa. O que passa da empresa para a pessoa conta como entrada em Pessoal e saída em Empresa (`scopedFinance`).
 - Mudar a conta fixa refaz só os meses que ainda não chegaram.
+- “Importante” em conta fica em `preferences.financeExtras`, sem coluna. Na conta fixa vale para os próximos meses, e nas parcelas escritas com “!”, para todas.
 - Regras de categoria salvas continuam valendo, sem tela. Depois delas vale a última categoria usada para o mesmo nome.
 - DAS marcado à mão fica em `preferences.meiDas`.
 - Saíram da tela, sem apagar nada: relatórios, orçamento total do mês, etiquetas, calendário de lançamentos, subcategoria ao lançar, "alguém vai te devolver", reserva de emergência e assinaturas.
@@ -133,15 +143,17 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - No computador, cada hábito é uma linha: o nome de um lado e os sete dias do outro.
 - Tocar num dia que passou marca ou desmarca (`features/habits/days.js`). No hábito de evitar, o dia já vale e o toque anota a recaída.
 - Hábito com número: em Hábitos, o sol de hoje abre a escolha do total (`sheets/habit-amount.js`), porque somar de um em um pedia toques demais. Água é em ml, como já era guardada: a folha soma medidas prontas, aceita o total escrito e completa a meta. Em Hoje, o botão soma um, ou 250 ml.
-- O aviso de cada hábito sai na hora dele e fica em `reminders`, com uma hora só.
+- Os avisos de cada hábito saem na hora deles, até seis, e ficam em `reminders`, gravados em `preferences.habitExtras`. O que a pessoa pediu na tarefa ou no hábito não conta no limite de três avisos por dia.
+- Desafio é só a contagem de dias, sem medalha nem ponto.
 - O texto do Diário é guardado quando a pessoa para de escrever, sai do campo ou sai do app. O campo é visível e há "Salvar no diário", porque sem eles parecia que não dava para escrever.
 - Depois de salvar, a página de hoje aparece pronta para ler (`journalPage`, em `ui/mood.js`), com "Continuar escrevendo". Com o campo ainda aberto, parecia que não tinha salvado. Quem volta ao Diário no mesmo dia também a vê assim.
 - O Diário mostra o mês pelo humor, com as páginas daquele mês embaixo. Tocar num dia que passou abre a página ou começa uma.
 - A lembrança do Diário é a página do mesmo dia, há um ano ou há um mês, só com humor normal, bom ou ótimo. As escondidas ficam em `preferences.hiddenMemories`.
 - O Ciclo só é lido do banco com a autorização (`services/cycle-consent.js`). Dar ou retirar abre a conta de novo. Em Hoje e no Calendário, nada dele entra sem `app.hasCycle`.
 - Previsões, avisos e padrões são os de `features/cycle/calculations.js` e `ahead.js`, iguais aos do app anterior. Com um período só, a próxima data é estimada com 28 dias, a tela diz isso, e a janela fértil não aparece.
+- Os ciclos que passaram, as previsões e o que se repete ficam em `/ciclo?tela=historico` (`screens/cycle-history.js`): na tela do Ciclo, empurravam o registro do dia.
 - Objetivo, cartela, consultas, perguntas e ondas de calor ficam em `preferences.cycleGoal`.
-- Saíram da tela, sem apagar nada: conquistas, desafio de dias, foto como prova, anotação do dia no hábito, mais de um lembrete por hábito, meta de vezes por semana, hábito depois de outro, escolher ícone e cor, criar vários de uma vez, calendário do Ciclo e quantidade de orgasmos.
+- Saíram da tela, sem apagar nada: conquistas, foto como prova, meta de vezes por semana, hábito depois de outro, escolher ícone e cor, criar vários de uma vez, calendário do Ciclo e quantidade de orgasmos.
 
 ## Ajustes e primeiro acesso
 

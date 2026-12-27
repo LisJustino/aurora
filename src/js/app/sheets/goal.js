@@ -2,12 +2,17 @@
 import {
   GOAL_LIMITS,
   goalCount,
+  goalLinks,
   goalsOf,
+  HABIT_SHARES,
+  linkGoal,
+  linkOf,
   MONTH_NAMES,
   recordsOf,
   removeGoal,
   renameGoal,
   setGoalMonth,
+  setGoalShare,
   stepGoal,
 } from '../../features/planning/goals.js';
 import { iconButton, option, selectRow } from '../../ui/controls.js';
@@ -28,6 +33,23 @@ const doneButton = ({ done }) =>
       : h`<button class="btn btn-primary" type="button" data-action="more">Cumprido</button>`
   }</div>`;
 
+/** O que a meta acompanha. Sem hábito nem objetivo na conta, não há o que escolher. */
+function linkRow(account, record) {
+  const links = goalLinks(account);
+  const selected = linkOf(record);
+  if (!links.length && !selected) return '';
+  const isGone = selected && !links.some(([value]) => value === selected);
+  return h`${selectRow({
+    label: 'Como a meta anda',
+    selected,
+    options: [['', 'Eu marco'], ...links, ...(isGone ? [[selected, 'O de antes']] : [])],
+    pick: 'link',
+  })}${
+    record.track?.kind === 'habit' &&
+    selectRow({ label: 'Quanto do hábito', selected: record.track.targetPct, options: HABIT_SHARES, pick: 'share' })
+  }`;
+}
+
 /** @param {import('../app.js').App} app @param {string} year @param {string} id */
 export function openGoalSheet(app, year, id) {
   function edit(mutate) {
@@ -42,14 +64,15 @@ export function openGoalSheet(app, year, id) {
     draw() {
       const goal = goalNow();
       if (!goal) return '';
-      const { action, track } = recordsOf(app.account, year).find((record) => record.id === id);
+      const record = recordsOf(app.account, year).find((other) => other.id === id);
+      const { action, track } = record;
       const isAhead = year > app.today.slice(0, 4);
       return h`${sheetHead(isAhead ? `Para ${year}` : `Promessa de ${year}`, 'muted')}
         <textarea class="title-field" id="sheet-title" name="title" rows="1" maxlength="${GOAL_LIMITS.title}"
           enterkeyhint="done" aria-label="Nome">${goal.title}</textarea>
         ${action && h`<p class="muted">Primeiro passo: ${action}</p>`}<div class="goal-sun">${goalSun(goal.share)}</div>
         ${goal.target ? stepper(goal) : track ? h`<p class="lead">${goal.note}. Anda sozinha.</p>` : doneButton(goal)}
-        ${selectRow({
+        ${linkRow(app.account, record)}${selectRow({
           label: 'Mês',
           selected: goal.month || 0,
           options: [[0, 'Sem mês marcado'], ...MONTH_NAMES.map((name, index) => [index + 1, name])],
@@ -61,6 +84,14 @@ export function openGoalSheet(app, year, id) {
     actions: {
       'goal-month'({ month }) {
         edit((draft) => setGoalMonth(draft, year, id, Number(month)));
+        sheet.redraw();
+      },
+      link({ value }) {
+        edit((draft) => linkGoal(draft, year, id, value));
+        sheet.redraw();
+      },
+      share({ value }) {
+        edit((draft) => setGoalShare(draft, year, id, Number(value)));
         sheet.redraw();
       },
       less: () => step(-1),

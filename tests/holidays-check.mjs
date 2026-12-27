@@ -1,7 +1,7 @@
 // Feriados nacionais. As listas vêm das portarias do governo federal de 2024 a 2026 e do calendário de 2027.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { holidayOn } from '../src/js/features/planning/holidays.js';
+import { holidayOn, holidayText, optionalDayOn } from '../src/js/features/planning/holidays.js';
 import { addDays } from '../src/js/utils/dates.js';
 
 function holidaysOf(year) {
@@ -28,4 +28,16 @@ test('Consciência Negra só é nacional desde 2024, e ponto facultativo não é
   // Carnaval, Cinzas, Corpus Christi, Servidor Público e vésperas de 2027.
   const optional = ['2027-02-08', '2027-02-09', '2027-02-10', '2027-05-27', '2027-10-28', '2027-12-24', '2027-12-31'];
   assert.deepEqual([...new Set(optional.map(holidayOn))], ['']);
+});
+
+test('Carnaval e Corpus Christi vêm como ponto facultativo', () => {
+  // Datas das portarias do governo federal.
+  const carnival = ['2025-03-03', '2025-03-04', '2026-02-16', '2026-02-17', '2027-02-08', '2027-02-09'];
+  assert.deepEqual([...new Set(carnival.map(optionalDayOn))], ['Carnaval']);
+  assert.deepEqual(['2025-06-19', '2026-06-04', '2027-05-27'].map(optionalDayOn), Array(3).fill('Corpus Christi'));
+  assert.deepEqual(['2026-12-25', '2027-02-09', '2027-02-10'].map(holidayText), [
+    'Natal, feriado nacional',
+    'Carnaval, ponto facultativo',
+    '',
+  ]);
 });

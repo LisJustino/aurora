@@ -1,4 +1,4 @@
-import { addDays, isDay, pk } from '../../utils/dates.js';
+import { addDays, isDay, pad, pk, shiftMonth } from '../../utils/dates.js';
 
 const DAYS = {
   domingo: 0,
@@ -15,8 +15,51 @@ const DAYS = {
   sabado: 6,
 };
 
+const MONTHS = 'janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro'.split('|');
+const NEAR =
+  '(?:hoje|amanhã|amanha|domingo|sábado|sabado|(?:segunda|terça|terca|quarta|quinta|sexta)(?:-feira)?)(?![\\p{L}\\p{N}])';
+// "dia 30", "sexta, dia 30", "dia 5 de março", "dia 5 do mês que vem". O número manda; o dia da semana só acompanha.
+const MONTH_DAY = new RegExp(
+  `(?<![\\p{L}\\p{N}#_-])(?:${NEAR}\\s*,?\\s*)?(?:n[oa]\\s+)?dia\\s+(\\d{1,2})[º°]?(?![\\p{L}\\p{N}:/-]|[.,]\\d|\\s*reais)` +
+    `(?:\\s+de\\s+(${MONTHS.join('|')}|marco)(?![\\p{L}])|\\s+(do\\s+(?:m[êe]s\\s+que\\s+vem|pr[óo]ximo\\s+m[êe]s))(?![\\p{L}]))?` +
+    `(?:\\s*,?\\s*${NEAR})?(?:\\s+(?:às?\\s+)?(\\d{1,2})(?:h(\\d{2})?|:(\\d{2}))(?![\\p{L}\\p{N}]))?`,
+  'iu',
+);
+const MONTHS_TO_TRY = 12 * 8;
+
+/** A próxima vez que o dia existe: "dia 31" em fevereiro é 31 de março. */
+function nextMonthDay(day, today, { month = 0, isNextMonth = false } = {}) {
+  const start = shiftMonth(today.slice(0, 7), isNextMonth ? 1 : 0);
+  for (let step = 0; step < MONTHS_TO_TRY; step++) {
+    const candidate = `${shiftMonth(start, step)}-${pad(day)}`;
+    if (month && Number(candidate.slice(5, 7)) !== month) continue;
+    if (isDay(candidate) && candidate >= today) return candidate;
+  }
+  return '';
+}
+
+function readMonthDay(text, today) {
+  const match = MONTH_DAY.exec(text);
+  if (!match) return null;
+  const [said, day, monthName, nextMonth, hour, shortMinute, longMinute] = match;
+  const minute = Number(shortMinute || longMinute || 0);
+  if (Number(hour || 0) > 23 || minute > 59) return null;
+  const month = monthName ? MONTHS.indexOf(monthName.toLowerCase().replace('marco', 'março')) + 1 : 0;
+  const date = nextMonthDay(Number(day), today, { month, isNextMonth: Boolean(nextMonth) });
+  if (!date) return null;
+  return {
+    title: `${text.slice(0, match.index)} ${text.slice(match.index + said.length)}`.replace(/\s+/g, ' ').trim(),
+    date,
+    time: hour ? `${pad(hour)}:${pad(minute)}` : '',
+    recognized: true,
+  };
+}
+
 export function parseQuickDate(input, today) {
-  const text = String(input);
+  // "dia 10/01" é a data com o mês, e o "dia" não faz parte do nome.
+  const text = String(input).replace(/(?<![\p{L}\p{N}])dia\s+(?=\d{1,2}\/\d{1,2}(?!\d))/giu, '');
+  const monthDay = readMonthDay(text, today);
+  if (monthDay) return monthDay;
   const expression =
     /(?<![\p{L}\p{N}#_-])(hoje|amanhã|amanha|próxima\s+semana|domingo|segunda(?:-feira)?|terça(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|sábado|sabado|\d{1,2}[/-]\d{1,2}(?:[/-]\d{4})?)(?![\p{L}\p{N}_/-])(?:\s+(?:às?\s+)?(\d{1,2})(?:h(\d{1,2})?|:(\d{2}))(?![\p{L}\p{N}]))?/giu;
   const matches = [...text.matchAll(expression)];

@@ -11,10 +11,6 @@ Uma parte por vez, na ordem. Cada parte atravessa tudo: dado, regra, tela e test
 - [x] No próximo envio, abrir o site no primeiro minuto e ver no registro do build quantos arquivos vieram junto.
 - [ ] Testar no iPhone: guardar a imagem do ano pela janela de compartilhar, a folha de objetivo completo e o mês do Diário.
 
-O Hoje novo ainda não tem o que o antigo tinha. Entra com a parte indicada:
-
-- Diário do dia, humor e sintoma sem sair de Hoje (5).
-
 Saíram de propósito, porque o Hoje novo não tem blocos: modo da tela inicial, mensagem pessoal e escolher quais blocos aparecem. O que cada pessoa escolheu continua na conta.
 
 ## Partes
@@ -54,25 +50,19 @@ Saíram de propósito, porque o Hoje novo não tem blocos: modo da tela inicial,
 
 ## Decidir
 
-- Feriado: mostrar o nome também em Hoje, e incluir Carnaval e Corpus Christi, que são ponto facultativo.
-
 Existe no app anterior e não está no protótipo. Nada disso foi apagado da conta; falta dizer se volta.
 
-- Hábitos: conquistas, desafio de dias, foto como prova, anotação do dia, hábito de "evitar", vários lembretes.
+- Hábitos: conquistas, foto como prova, criar um hábito de "evitar".
 - Planejar: rotinas prontas, semana com a carga de cada dia, retrospectiva, vários itens de uma vez.
-- Tarefa: etiqueta, anotação, duração e montar uma repetição personalizada (escrita, como "toda terça e quinta", funciona). O ícone escolhido continua aparecendo.
-- Listas: pasta, cor, fixar, duplicar, mover item, quantidade, buscar dentro, 17 dos 21 modelos e convite só para ver (os já feitos continuam valendo).
-- Ano: intenção, trimestre, 21 das 24 ideias de meta e ligar a meta a um hábito ou objetivo (as já ligadas continuam andando).
+- Tarefa: escolher o ícone. O já escolhido continua aparecendo.
+- Listas: pasta, cor, fixar, buscar dentro, 17 dos 21 modelos e convite só para ver (os já feitos continuam valendo).
+- Ano: intenção, trimestre e 21 das 24 ideias de meta.
 - Check-in da manhã.
 - Ajustes: a cor do ícone do app e a ordem do menu.
 
-## Falta no banco
-
-- "Importante" em conta: só tarefa tem prioridade.
-
 ## Fora do código
 
-- [ ] Política de Privacidade: rever o texto sobre gênero e peso, com o motivo de cada um. Idade e se menstrua não são guardados.
+- [x] Política de Privacidade: motivo do gênero e do peso, e o que acontece com a altura já informada.
 - [ ] Google Cloud: logo nova na tela de consentimento (120×120).
 - [ ] Supabase: ligar a proteção contra senha vazada. Só existe no plano pago; a conta está no gratuito.
 - [ ] Supabase: ver se o servidor exige maiúscula, minúscula, número e símbolo na senha. A tela nova pede só 12 caracteres e avisa quando ele recusa.

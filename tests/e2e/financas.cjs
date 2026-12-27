@@ -33,6 +33,20 @@ const cases = {
     await page.locator('#toast-button').click();
     await page.waitForFunction((text) => document.querySelector('.amount .visually-hidden').innerText === text, before);
   },
+  async 'as parcelas ficam atrás de Parcelar'(page) {
+    await launch(page, 'Gastei');
+    await sheet(page).locator('[name=amount]').fill('30000');
+    await sheet(page).locator('[name=title]').fill('tênis');
+    assert.equal(await sheet(page).getByRole('button', { name: '3x', exact: true }).count(), 0);
+    await sheet(page).locator('[data-action=show-times]').click();
+    await sheet(page).getByRole('button', { name: '3x', exact: true }).click();
+    await sheet(page)
+      .getByText(/3x de R\$\s*100,00/)
+      .first()
+      .waitFor();
+    await save(page);
+    await page.locator('.list-row', { hasText: 'Tênis' }).first().waitFor();
+  },
   async 'transferir muda os dois saldos'(page) {
     await launch(page, 'Transferi');
     await sheet(page).locator('[name=amount]').fill('10000');

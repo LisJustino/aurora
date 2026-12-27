@@ -2,15 +2,19 @@
 import { capitalize, relativeDay } from '../../features/day/labels.js';
 import { dayOptions } from '../../features/planning/edit-task.js';
 import {
+  itemCount,
   LIST_ICONS,
   LIST_LIMITS,
   listsOf,
   removeListItem,
+  MOST_ITEMS,
   renameListItem,
+  sendListItem,
+  setItemCount,
   setListItemDate,
   setListItemIcon,
 } from '../../features/planning/lists.js';
-import { iconPicker, option } from '../../ui/controls.js';
+import { iconButton, iconPicker, option, selectRow } from '../../ui/controls.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
 import { daySelect, OTHER_DAY } from './form.js';
@@ -30,6 +34,32 @@ export function openListItemSheet(app, id) {
     return undo;
   }
 
+  const countRow = (count) =>
+    h`<h3 class="sheet-label">Quantidade</h3><div class="stepper">${iconButton({
+      title: 'Menos um',
+      icon: 'dash-lg',
+      disabled: count <= 1,
+      data: { action: 'count', value: count - 1 },
+    })}<b aria-live="polite">${count}</b>${iconButton({
+      title: 'Mais um',
+      icon: 'plus-lg',
+      disabled: count >= MOST_ITEMS,
+      data: { action: 'count', value: count + 1 },
+    })}</div>`;
+
+  function listRow() {
+    const lists = listsOf(app.account);
+    return (
+      lists.length > 1 &&
+      selectRow({
+        label: 'Lista',
+        selected: lists.find(({ items }) => items.some((item) => item.id === id))?.id,
+        options: lists.map((list) => [list.id, list.name]),
+        pick: 'send',
+      })
+    );
+  }
+
   const dayRow = (date = '') =>
     daySelect({
       days: dayOptions(app.today),
@@ -46,11 +76,19 @@ export function openListItemSheet(app, id) {
       const when = item.date ? capitalize(relativeDay(item.date, app.today)) : 'Sem data';
       return h`${sheetHead(when, 'muted')}<textarea class="title-field" id="sheet-title" name="title" rows="1"
           maxlength="${LIST_LIMITS.item}" enterkeyhint="done" aria-label="Nome">${item.title}</textarea>
-        ${dayRow(item.date)}
+        ${countRow(itemCount(item.title))}${listRow()}${dayRow(item.date)}
         ${iconPicker({ label: 'Ícone do item', icons: LIST_ICONS, selected: item.icon })}
         <div>${option({ title: 'Apagar', icon: 'trash3', danger: true, data: { action: 'remove' } })}</div>`;
     },
     actions: {
+      count({ value }) {
+        edit((draft) => setItemCount(draft, id, Number(value)));
+        sheet.redraw();
+      },
+      send({ value }) {
+        edit((draft) => sendListItem(draft, id, value));
+        sheet.redraw();
+      },
       day({ day }) {
         isOtherDay = day === OTHER_DAY;
         if (!isOtherDay) edit((draft) => setListItemDate(draft, id, day));

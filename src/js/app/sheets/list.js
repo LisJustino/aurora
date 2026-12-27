@@ -1,5 +1,6 @@
 // Editar uma lista sua: nome, itens, ordem e apagar. O que muda aqui já vale.
 import {
+  duplicateList,
   LIST_ICONS,
   LIST_LIMITS,
   listNameProblem,
@@ -44,7 +45,7 @@ export function openListSheet(app, id) {
         <p class="field-error" role="alert">${problem}</p>
         ${iconPicker({ label: 'Ícone da lista', icons: LIST_ICONS, selected: list.icon })}
         <ul class="edit-rows">${list.items.map(itemField)}</ul>
-        <div>${option({ title: 'Apagar a lista', icon: 'trash3', danger: true, data: { action: 'remove' } })}</div>`;
+        <div>${option({ title: 'Duplicar', icon: 'copy', data: { action: 'duplicate' } })}${option({ title: 'Apagar a lista', icon: 'trash3', danger: true, data: { action: 'remove' } })}</div>`;
     },
     onOpen: (area, signal) =>
       reorder(area, { signal, onMove: (itemId, to) => edit((draft) => moveListItem(draft, id, itemId, to)) }),
@@ -54,6 +55,16 @@ export function openListSheet(app, id) {
         sheet.redraw();
       },
       'remove-item': ({ id: itemId }) => edit((draft) => removeListItem(draft, itemId, app.context().now)),
+      async duplicate() {
+        let copyId = '';
+        await sheet.close();
+        const undo = app.change((draft) => {
+          copyId = duplicateList(draft, id, app.context().now);
+        });
+        if (!copyId) return app.say(`São até ${LIST_LIMITS.lists} listas`);
+        app.openScreen('listas', copyId);
+        app.say('Lista duplicada', undo);
+      },
       async remove() {
         await sheet.close();
         const undo = app.change((draft) => removeList(draft, id, app.context().now));

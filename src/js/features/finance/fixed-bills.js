@@ -57,6 +57,7 @@ export function openNextMonths(finance, { today, now }) {
           ...(paid && !onCard ? { settledDate: date } : {}),
           createdAt: now.getTime() + opened,
           recId: fixed.id,
+          ...(fixed.important ? { important: true } : {}),
         });
       fixed.lastYM = month;
       month = shiftMonth(month, 1);

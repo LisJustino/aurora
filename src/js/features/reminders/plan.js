@@ -28,7 +28,7 @@ const HORIZON_DAYS = 30;
 const HABITS_HORIZON_DAYS = 7;
 const SUMMARY_HORIZON_DAYS = 7;
 const MAX_ITEMS = 100;
-// Quando passa do limite do dia, estes entram primeiro. Antes de todos, o que a pessoa pediu na própria tarefa.
+// Quando passa do limite do dia, estes entram primeiro. O que a pessoa pediu na própria tarefa ou hábito sai sempre.
 const PRIORITY = { summary: 0, bills: 1, cycle: 2, tasks: 3, habits: 4 };
 const ASKED = -1;
 
@@ -214,10 +214,10 @@ export function buildReminderPlan({
   const perDay = new Map();
   return items
     .sort((a, b) => a.rank - b.rank || a.fireAt.localeCompare(b.fireAt))
-    .filter(({ day }) => {
+    .filter(({ day, rank }) => {
       const count = perDay.get(day) || 0;
       perDay.set(day, count + 1);
-      return count < MAX_REMINDERS_PER_DAY;
+      return rank === ASKED || count < MAX_REMINDERS_PER_DAY;
     })
     .sort((a, b) => a.fireAt.localeCompare(b.fireAt))
     .slice(0, MAX_ITEMS)

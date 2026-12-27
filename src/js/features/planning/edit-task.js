@@ -6,10 +6,22 @@ import { newId } from '../../utils/ids.js';
 import { isNotice, noticeFits } from '../reminders/notices.js';
 import { moveToTrash } from '../trash/move.js';
 import { focusOn, singleFocusId, withoutFocus } from './day-focus.js';
-import { holdRepeat, releaseRepeat, repeatLabel, repeatText } from './recurrence.js';
+import {
+  baseRepeatOf,
+  holdRepeat,
+  normalizeRepeatRule,
+  releaseRepeat,
+  repeatLabel,
+  repeatText,
+  simplifyRepeatRule,
+} from './recurrence.js';
 
 export const TITLE_LENGTH = 200;
 export const STEP_LENGTH = 80;
+export const NOTES_LENGTH = 5000;
+export const TAG_LENGTH = 24;
+/** Minutos. */
+export const DURATIONS = Object.freeze([15, 30, 45, 60, 90, 120, 180]);
 
 /** @typedef {{ today: string }} Context */
 
@@ -137,6 +149,62 @@ export function setRepeat(account, task, value, context) {
   if (value === 'weekday' && [0, 6].includes(pk(task.dueDate).getDay()))
     setDay(account, task, nextWeekday(task.dueDate, 1), context);
   task.repeat = value;
+}
+
+/** Por onde a montagem começa: a repetição que a tarefa já tem, ou toda semana no dia dela. */
+export function ruleOf(task, today) {
+  const weekday = pk(task.dueDate || today).getDay();
+  const rule = normalizeRepeatRule(task.repeatRule);
+  if (rule) return rule;
+  if (task.repeat === 'day') return { kind: 'days', every: 1 };
+  if (task.repeat === 'month') return { kind: 'months', every: 1 };
+  if (task.repeat === 'weekday') return { kind: 'weeks', every: 1, days: [1, 2, 3, 4, 5] };
+  return { kind: 'weeks', every: 1, days: [weekday] };
+}
+
+/** Grava uma repetição montada. A que dá no mesmo que uma comum vira a comum. */
+export function setRepeatRule(account, task, rule, context) {
+  const next = normalizeRepeatRule(rule);
+  if (!next) return;
+  if (!task.dueDate) setDay(account, task, context.today, context);
+  task.repeat = baseRepeatOf(next);
+  // Toda semana num dia que não é o da tarefa precisa continuar dizendo qual é.
+  if (simplifyRepeatRule(next) || next.kind === 'weeks') task.repeatRule = next;
+  else delete task.repeatRule;
+  if (task.repeatRule) releaseRepeat(task);
+}
+
+export function setNotes(task, text) {
+  const notes = String(text || '')
+    .trim()
+    .slice(0, NOTES_LENGTH);
+  if (notes) task.notes = notes;
+  else delete task.notes;
+}
+
+/** As etiquetas em uso, em ordem alfabética. @returns {string[]} */
+export const tagsOf = ({ tasks }) =>
+  [...new Set(tasks.flatMap(({ tags = [] }) => tags))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+const sameTag = (a, b) => a.toLocaleLowerCase('pt-BR') === b.toLocaleLowerCase('pt-BR');
+
+/** Põe a etiqueta, ou tira se a tarefa já tem. "casa" e "Casa" são a mesma. */
+export function toggleTag(account, task, name) {
+  const written = tidy(String(name || '').replace(/^[\s#]+/, ''))
+    .slice(0, TAG_LENGTH)
+    .trim();
+  if (!written) return;
+  const tag = tagsOf(account).find((other) => sameTag(other, written)) || written;
+  const tags = task.tags || [];
+  const next = tags.includes(tag) ? tags.filter((other) => other !== tag) : [...tags, tag];
+  if (next.length) task.tags = next;
+  else delete task.tags;
+}
+
+/** @param {any} task @param {number} minutes zero tira */
+export function setDuration(task, minutes) {
+  if (minutes) task.duration = minutes;
+  else delete task.duration;
 }
 
 export function addStep(task, title) {

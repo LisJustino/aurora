@@ -76,7 +76,8 @@ const oncePerTitle = (rows) => {
  * @param {Context} context
  */
 function dayRows({ tasks, habits, settings }, matches, { today, events = [] }) {
-  const own = tasks.filter((task) => !isListItem(task) && !isEventMirror(task) && matches(task.title));
+  const textOf = ({ title, tags = [], notes = '' }) => [title, ...tags, notes].join(' ');
+  const own = tasks.filter((task) => !isListItem(task) && !isEventMirror(task) && matches(textOf(task)));
   const row = (item) => ({ kind: item.kind, id: item.id, title: item.title, icon: item.icon, day: item.day });
   const open = own
     .filter((task) => !task.done && task.dueDate)

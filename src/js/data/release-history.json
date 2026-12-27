@@ -2784,5 +2784,96 @@
         "description": "Uma página de um mês ou de um ano atrás volta para você. Dias difíceis ficam de fora, e dá para esconder."
       }
     ]
+  },
+  {
+    "id": "novidades-20261227-escrever",
+    "at": "2026-12-27T16:56:00-03:00",
+    "intro": "O aurora entende melhor o que você escreve, e voltaram recursos em tarefas, hábitos, listas e metas.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "calendar",
+        "title": "“Dia 30” vai para o dia 30",
+        "description": "Escreva “dentista dia 30” ou “festa dia 5 de março”. Se o dia já passou, vai para o mês seguinte."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "wallet",
+        "title": "Valor sem centavos",
+        "description": "“Uber 23” e “mercado 120” já entram como gasto. “Aluguel 1450 todo dia 10” vira conta de todo mês."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "wallet",
+        "title": "Compra em parcelas",
+        "description": "Escreva “tênis 300 em 3x”. As parcelas vão para o cartão que você usou por último."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "Tarefa com mais detalhes",
+        "description": "Dentro da tarefa dá para pôr anotação, etiqueta e duração, e montar a repetição, como a cada duas semanas. Buscar acha pela etiqueta e pela anotação."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "Hoje mais completo",
+        "description": "Diga como foi o dia sem sair de Hoje. O feriado aparece com o nome, e o compromisso que já acabou sai do que falta."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "Atrasadas de uma vez",
+        "description": "Com três ou mais atrasadas, um botão passa todas para amanhã. Dá para desfazer."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "Hábitos: avisos, desafio e anotação",
+        "description": "Um hábito pode avisar em várias horas do dia, ter um desafio de 7 a 100 dias e guardar uma frase sobre hoje."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "calendar",
+        "title": "Aviso do hábito não some mais",
+        "description": "A hora escolhida se perdia ao abrir o app de novo. Se você tinha escolhido uma, escolha outra vez."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "Listas",
+        "description": "Duplique uma lista, passe um item para outra e diga a quantidade."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "Metas que andam sozinhas",
+        "description": "Ligue a meta do ano a um hábito ou a um objetivo de Finanças."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "wallet",
+        "title": "Conta importante",
+        "description": "Marque uma conta como importante, ou escreva “luz 142 !”, e ela aparece antes no dia."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Ciclo mais curto",
+        "description": "O histórico e as previsões agora têm uma tela própria."
+      }
+    ]
   }
 ]

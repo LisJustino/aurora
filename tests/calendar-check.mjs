@@ -102,7 +102,16 @@ test('o feriado vem com o nome, com ou sem algo marcado no dia', () => {
       .map(([day, { share, count, holiday }]) => [day, { share, count, holiday }]);
   assert.deepEqual(holidays('2026-12'), [['2026-12-25', { share: 0, count: 1, holiday: 'Natal' }]]);
   assert.deepEqual(holidays('2027-01'), [['2027-01-01', { share: null, count: 0, holiday: 'Ano-Novo' }]]);
-  assert.deepEqual(holidays('2027-02'), []);
+  assert.deepEqual(
+    holidays('2027-02').map(([day, { holiday }]) => [day, holiday]),
+    [
+      ['2027-02-08', 'Carnaval'],
+      ['2027-02-09', 'Carnaval'],
+    ],
+  );
+  assert.deepEqual(holidays('2027-03'), [['2027-03-26', { share: null, count: 0, holiday: 'Sexta-feira Santa' }]]);
+  const optional = (day) => monthDays(account, day.slice(0, 7), { today }).get(day).isOptional;
+  assert.deepEqual([optional('2027-02-08'), optional('2027-03-26'), optional('2027-03-27')], [true, false, false]);
 });
 
 test('vai do primeiro mês com registro até um ano à frente', () => {

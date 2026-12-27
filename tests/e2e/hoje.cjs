@@ -20,6 +20,12 @@ const cases = {
     await page.locator('#toast.show', { hasText: 'Lançado ontem' }).waitFor();
     assert.equal(await page.locator('.path-item', { hasText: 'Mercado' }).count(), 0);
   },
+  async 'compra parcelada mostra as parcelas e vai para o cartão'(page) {
+    await page.locator('#capture-text').fill('tênis 300 em 3x');
+    await page.locator('#capture-preview', { hasText: '3x de' }).waitFor();
+    await page.keyboard.press('Enter');
+    await page.locator('#toast.show', { hasText: 'Lançado em 3x' }).waitFor();
+  },
   async 'marcar e desfazer'(page) {
     assert.equal(await title(page), 'Faltam 7 coisas');
     await page.locator('.path-now .btn-primary').click();
@@ -56,6 +62,36 @@ const cases = {
     await page.locator('.path-now .btn-light').click();
     await waitTitle(page, 'Faltam 6 coisas');
     assert.equal(await page.locator('.path-next', { hasText: 'Enviar o relatório' }).count(), 1);
+  },
+  async 'três atrasadas passam juntas para amanhã, e dá para desfazer'(page) {
+    const all = page.locator('[data-action=all-later]');
+    assert.equal(await all.count(), 0);
+    const add = async (text) => {
+      await page.locator('#capture-text').fill(text);
+      await page.keyboard.press('Enter');
+      await row(page, text).first().waitFor();
+    };
+    await add('Pagar o boleto');
+    await add('Ligar para o banco');
+    // Amanhã, com o app ainda aberto, o que ficou de hoje está atrasado.
+    await page.clock.setFixedTime(new Date('2026-12-23T09:41:00'));
+    await add('Passear');
+    await all.click();
+    await all.waitFor({ state: 'detached' });
+    assert.equal(await page.getByText('Atrasada', { exact: true }).count(), 0);
+    await page.locator('#toast-button').click();
+    await all.waitFor();
+  },
+  async 'humor e diário sem sair de Hoje'(page) {
+    await page.getByRole('button', { name: 'Bom', exact: true }).click();
+    await page.locator('.mood-picker [aria-pressed=true]', { hasText: 'Bom' }).waitFor();
+    await page.getByRole('button', { name: 'Escrever no diário' }).click();
+    await page.locator('.sheet [name=diary]').fill('Dia bom');
+    await page.locator('.sheet [data-action=close-sheet]').click();
+    await page.getByRole('button', { name: 'Ler o que escrevi' }).waitFor();
+    await page.getByRole('button', { name: 'Anotar sintomas' }).click();
+    await page.locator('.sheet.show').waitFor();
+    assert.match(page.url(), /inicio/);
   },
   async 'cada toque soma 250 ml até fechar'(page) {
     const add = row(page, 'Beber água').locator('.check');

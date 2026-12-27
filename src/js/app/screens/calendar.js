@@ -9,6 +9,7 @@ import {
   monthDays,
 } from '../../features/planning/calendar.js';
 import { setDay } from '../../features/planning/edit-task.js';
+import { holidayText } from '../../features/planning/holidays.js';
 import { monthGrid } from '../../ui/calendar.js';
 import { periodNav } from '../../ui/controls.js';
 import { duo, itemIcon } from '../../ui/icons.js';
@@ -127,7 +128,7 @@ export function calendarScreen(app) {
       const { account, events } = app;
       const limits = calendarLimits(account, today);
       const days = monthDays(account, month, { today, events, hasCycle: app.hasCycle });
-      const { share, holiday } = (
+      const { share } = (
         monthOf(day) === month ? days : monthDays(account, monthOf(day), { today, events, hasCycle: app.hasCycle })
       ).get(day);
       const undated = undatedTasks(account, today);
@@ -161,7 +162,7 @@ export function calendarScreen(app) {
           <p class="form-text">Quanto mais forte a cor do dia, mais você resolveu.</p></section>
         <div>${block(
           dayTitle(day, today),
-          h`${holiday && h`<p class="holiday">${holiday}, feriado nacional</p>`}${dayContent(account, share)}`,
+          h`${holidayText(day) && h`<p class="holiday">${holidayText(day)}</p>`}${dayContent(account, share)}`,
         )}
         ${undated.length > 0 && block('Sem data', list(undated.map(undatedRow)))}</div></div>`;
     },

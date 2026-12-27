@@ -11,8 +11,10 @@ import {
   resumeHabit,
   pauseHabit,
   setHabitKind,
-  setHabitNotice,
+  setHabitChallenge,
+  setHabitNote,
   stepHabitTarget,
+  toggleHabitNotice,
   toggleHabitWeekday,
 } from '../src/js/features/habits/edit-habit.js';
 import { waterMlForDay } from '../src/js/features/habits/water-goal.js';
@@ -95,9 +97,25 @@ test('mudar o hábito nunca deixa um registro inválido', () => {
   assert.equal(habit.target, 1);
   for (const weekday of [0, 1, 2, 3, 4, 5, 6]) toggleHabitWeekday(habit, weekday);
   assert.deepEqual(habit.days, [6]);
-  setHabitNotice(habit, '20:30');
-  setHabitNotice(habit, '08:00');
+  toggleHabitNotice(habit, '20:30');
+  toggleHabitNotice(habit, '08:00');
+  toggleHabitNotice(habit, 'cedo');
+  assert.deepEqual(habit.reminders, [{ time: '08:00' }, { time: '20:30' }]);
+  toggleHabitNotice(habit, '20:30');
   assert.deepEqual(habit.reminders, [{ time: '08:00' }]);
+  setHabitNote(habit, TODAY, '  Li no ônibus ');
+  setHabitNote(habit, '2026-12-01', 'Começo');
+  assert.deepEqual(habit.notes, [
+    { day: '2026-12-01', text: 'Começo' },
+    { day: TODAY, text: 'Li no ônibus' },
+  ]);
+  setHabitChallenge(habit, 30, TODAY);
+  assert.deepEqual(habit.challenge, { start: TODAY, days: 30 });
+  assert.ok(isValidHabit(habit));
+  setHabitNote(habit, TODAY, '');
+  setHabitNote(habit, '2026-12-01', '');
+  setHabitChallenge(habit, 0, TODAY);
+  assert.deepEqual([habit.notes, habit.challenge], [undefined, undefined]);
   assert.ok(isValidHabit(habit));
   const water = find(account, 'agua');
   renameHabit(water, 'Hidratar');
@@ -130,7 +148,7 @@ test('o aviso do hábito sai na hora dele, e some depois de feito', () => {
     habits: false,
     hide: false,
   };
-  setHabitNotice(find(account, 'dormir'), '22:15');
+  toggleHabitNotice(find(account, 'dormir'), '22:15');
   const plan = () => accountReminders(account, { now: context.now, cycleConsent: false });
   assert.equal(plan()[0].title, 'Dormir antes das 23h');
   assert.equal(plan()[0].day, TODAY);
@@ -143,4 +161,13 @@ test('os totais para escolher vão de zero à meta e incluem o que já foi', () 
   assert.deepEqual(amountChoices(30, 7), [0, 2, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]);
   assert.deepEqual(amountChoices(8, 11).slice(-2), [8, 11]);
   assert.ok(amountChoices(9999, 0).length <= 22);
+});
+
+test('todas as horas pedidas no hábito avisam, mesmo passando de três no dia', () => {
+  const account = open();
+  account.settings.prefs.reminders = { on: true, bills: false, tasks: false, habits: false, hide: false };
+  for (const time of ['18:00', '19:00', '20:00', '21:00']) toggleHabitNotice(find(account, 'dormir'), time);
+  const now = new Date(`${TODAY}T17:00:00`);
+  const plan = accountReminders(account, { now, cycleConsent: false });
+  assert.equal(plan.filter(({ day }) => day === TODAY).length, 4);
 });

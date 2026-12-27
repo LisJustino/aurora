@@ -108,6 +108,37 @@ const cases = {
     await press(page, 'Voltar');
     await habit(page, 'Caminhar').waitFor();
   },
+  async 'desafio e anotação ficam na conta'(page, { base, user }) {
+    await open(page, base, '/habitos');
+    await habit(page, 'Dormir').locator('.habit-head').click();
+    await row(page, 'Desafio').click();
+    await sheet(page).getByRole('combobox', { name: 'Desafio' }).selectOption({ label: '21 dias' });
+    await sheet(page).getByText('Dia 1 de 21').waitFor();
+    await row(page, 'Anotação de hoje').click();
+    await sheet(page).locator('[name=habit-note]').fill('Desliguei a tela cedo');
+    await close(page);
+    await saved(user, ({ rows }) =>
+      Object.values(rows('user_settings')[0].preferences.habitExtras || {}).some(
+        ({ challenge, notes }) => challenge?.days === 21 && notes?.length === 1,
+      ),
+    );
+    await again(page);
+    await habit(page, 'Dormir').locator('.habit-head').click();
+    await row(page, 'Desafio').getByText('Dia 1 de 21').waitFor();
+  },
+  // Na conta de exemplo, que não pede a permissão do aparelho.
+  async 'o hábito avisa em mais de uma hora, e o toque desliga'(page, { base }) {
+    await page.goto(`${base}/habitos?preview`);
+    await habit(page, 'Dormir').locator('.habit-head').click();
+    await row(page, 'Avisos').click();
+    const chip = (time) => sheet(page).getByRole('button', { name: time, exact: true });
+    await chip('8h').click();
+    await row(page, 'Avisos').getByText('8h', { exact: true }).waitFor();
+    await chip('20h').click();
+    await row(page, 'Avisos').getByText('8h e 20h').waitFor();
+    await chip('8h').click();
+    await row(page, 'Avisos').getByText('20h', { exact: true }).waitFor();
+  },
   async 'a água soma em ml, completa num toque, corrige e desfaz'(page, { base, user }) {
     await open(page, base, '/habitos');
     const water = habit(page, 'Beber água');
@@ -218,9 +249,10 @@ const cases = {
     await press(page, 'O período terminou');
     await press(page, 'Começou hoje');
     await toast(page, 'Já existe um período perto dessa data');
+    await page.locator('.list-row', { hasText: 'Histórico e previsões' }).click();
     await page.locator('.bar-row').click();
     await press(page, 'Apagar este período');
-    await page.locator('.cycle-arc b', { hasText: 'sem data' }).waitFor();
+    await page.locator('.bar-row').waitFor({ state: 'detached' });
     await undo(page);
     await page.locator('.bar-row').waitFor();
   },
@@ -267,6 +299,10 @@ const cases = {
     await startCycle(page, day(-10));
     const over = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok((await over()) <= 0, `Ciclo passa da largura em ${width}`);
+    await page.locator('.list-row', { hasText: 'Histórico e previsões' }).click();
+    await page.locator('.bar-row').waitFor();
+    assert.ok((await over()) <= 0, `o histórico do Ciclo passa da largura em ${width}`);
+    await page.goBack();
     await press(page, 'Esconder o Ciclo');
     await page.getByRole('heading', { name: 'Ciclo escondido' }).waitFor();
     assert.equal(await page.locator('.cycle-arc').count(), 0);

@@ -1,8 +1,8 @@
 // @ts-check
 // O que se quer para o ano. Guardado nas preferências da conta:
 //   annualPlans: { '2027': { intention, goals: [{ id, title, action, quarter, done, track? }] } }
-// `track` diz como a meta anda: { kind: 'count' } soma de um em um; { kind: 'habit' } e { kind: 'finance-goal' } vieram
-// do app anterior e andam sozinhas. Sem ele, é cumprir ou não. As funções que mudam alteram a conta recebida.
+// `track` diz como a meta anda: { kind: 'count' } soma de um em um; { kind: 'habit' } e { kind: 'finance-goal' }
+// andam sozinhas. Sem ele, é cumprir ou não. As funções que mudam alteram a conta recebida.
 import { isPlainObject } from '../../core/data-integrity.js';
 import { brl } from '../../utils/currency.js';
 import { newId } from '../../utils/ids.js';
@@ -246,6 +246,51 @@ export function renameGoal(account, year, id, text) {
   if (goal.track && goal.track.kind !== 'count') return;
   if (next.target) Object.assign(goal, trackFor(next.target, goal.track?.current));
   else if (goal.track?.target === before.target) delete goal.track;
+}
+
+const DEFAULT_TARGET = 80;
+/** Quanto do hábito precisa ser feito para a meta contar como cumprida. */
+export const HABIT_SHARES = Object.freeze([
+  [100, 'Todos os dias'],
+  [80, 'Quase todos os dias'],
+  [60, 'A maioria dos dias'],
+]);
+
+/** O que a meta pode acompanhar: `[valor, nome]`, com o valor no formato `tipo:id`. @returns {[string, string][]} */
+export function goalLinks({ habits, finance, settings: { areas } }) {
+  const active = areas.habits ? habits.filter(({ status = 'active' }) => status === 'active') : [];
+  const goals = areas.finances ? finance.goals || [] : [];
+  return [
+    ...active.map(({ id, name }) => /** @type {[string, string]} */ ([`habit:${id}`, `Hábito: ${name}`])),
+    ...goals.map(({ id, name }) => /** @type {[string, string]} */ ([`finance-goal:${id}`, `Objetivo: ${name}`])),
+  ];
+}
+
+/** O que a meta acompanha agora, no formato de `goalLinks`. Vazio quando a pessoa marca. */
+export const linkOf = ({ track }) =>
+  track?.kind === 'habit'
+    ? `habit:${track.habitId}`
+    : track?.kind === 'finance-goal'
+      ? `finance-goal:${track.goalId}`
+      : '';
+
+/** Liga a meta a um hábito ou objetivo, e ela anda sozinha. Vazio desliga. */
+export function linkGoal(account, year, id, link) {
+  const goal = findGoal(account, year, id);
+  if (!goal || linkOf(goal) === link) return;
+  const kind = link.split(':', 1)[0];
+  const target = link.slice(kind.length + 1);
+  delete goal.track;
+  goal.done = false;
+  if (kind === 'habit') goal.track = { kind, habitId: target, targetPct: DEFAULT_TARGET };
+  else if (kind === 'finance-goal') goal.track = { kind, goalId: target };
+  else Object.assign(goal, trackFor(readGoal(goal.title).target));
+}
+
+/** @param {any} account @param {string} year @param {string} id @param {number} percent um de `HABIT_SHARES` */
+export function setGoalShare(account, year, id, percent) {
+  const goal = findGoal(account, year, id);
+  if (goal?.track?.kind === 'habit' && HABIT_TARGETS.includes(percent)) goal.track.targetPct = percent;
 }
 
 export function removeGoal(account, year, id) {

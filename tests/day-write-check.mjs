@@ -13,7 +13,7 @@ import {
 } from '../src/js/features/day/labels.js';
 import { accountBalance } from '../src/js/features/finance/calculations.js';
 import { firstMoves } from '../src/js/features/day/first-moves.js';
-import { addDayEntry, addWithAccount, needsAccount, readDayEntry } from '../src/js/features/day/write.js';
+import { addDayEntry, addWithAccount, cardFor, needsAccount, readDayEntry } from '../src/js/features/day/write.js';
 
 const today = '2026-12-22';
 const read = (text, options) => readDayEntry(text, { today, ...options });
@@ -67,9 +67,82 @@ test('dinheiro: conta a pagar e entrada, nunca número solto', () => {
   const income = read('freela do site 1.500 reais sexta');
   assert.deepEqual([income.kind, income.cents, income.day], ['income', 150000, '2026-12-25']);
   assert.equal(read('conta de luz 142,30').cents, 14230);
-  assert.equal(read('conta de luz 142,30 !').important, false);
+  assert.equal(read('conta de luz 142,30 !').important, true);
+  assert.equal(read('recebi 200 !').important, false);
   assert.deepEqual([read('ler 10 páginas').kind, read('ler 10 páginas').title], ['task', 'Ler 10 páginas']);
   assert.equal(read('conta de luz 142,30', { finances: false }).kind, 'task');
+});
+
+test('valor sem centavos vale quando a frase fala de dinheiro', () => {
+  const moneyOf = (text) => [read(text).kind, read(text).title, read(text).cents, read(text).day];
+  assert.deepEqual(moneyOf('uber 23'), ['bill', 'Uber', 2300, today]);
+  assert.deepEqual(moneyOf('mercado 120 ontem'), ['bill', 'Mercado', 12000, '2026-12-21']);
+  assert.deepEqual(moneyOf('luz 142 dia 30'), ['bill', 'Luz', 14200, '2026-12-30']);
+  assert.deepEqual(moneyOf('gastei 50 no mercado'), ['bill', 'Gastei no mercado', 5000, today]);
+  assert.deepEqual(moneyOf('salário 4.200'), ['income', 'Salário', 420000, today]);
+  for (const text of [
+    'ônibus 107',
+    'apartamento 302',
+    'ler livro 30',
+    'cinema 20',
+    'comprar leite 2',
+    'paguei 2 contas',
+    'pagar ipva 2026',
+    'mercado 50 toda sexta',
+  ])
+    assert.equal(read(text).kind, 'task', text);
+});
+
+test('conta escrita com "todo dia 10" volta todo mês', () => {
+  const { account } = sampleAccount(today);
+  const rent = read('aluguel 1450 todo dia 10');
+  assert.deepEqual([rent.title, rent.cents, rent.day, rent.monthly], ['Aluguel', 145000, '2027-01-10', true]);
+  addDayEntry(account, rent, new Date(2026, 11, 22, 12));
+  const fixed = account.finance.recurring.at(-1);
+  assert.deepEqual([fixed.desc, fixed.cents, fixed.day], ['Aluguel', 145000, 10]);
+  assert.equal(account.finance.tx.find((tx) => tx.recId === fixed.id).date, '2027-01-10');
+  // Vence hoje: ainda falta pagar.
+  addDayEntry(account, read('academia 99 todo mês'), new Date(2026, 11, 22, 12));
+  const gym = account.finance.recurring.at(-1);
+  assert.equal(account.finance.tx.find((tx) => tx.recId === gym.id).paid, false);
+});
+
+test('compra parcelada vai para o cartão; sem cartão, vira contas a pagar', () => {
+  const now = new Date(2026, 11, 22, 12);
+  const shoes = read('tênis 300 em 3x');
+  assert.deepEqual([shoes.title, shoes.cents, shoes.times], ['Tênis', 30000, 3]);
+  assert.deepEqual([read('tv 12x de 199,90').cents, read('tv 12x de 199,90').times], [239880, 12]);
+  assert.equal(read('sofá R$ 900 parcelado em 10 vezes sem juros').title, 'Sofá');
+  for (const text of ['alongar 3x', 'treinar 3x por semana', 'agachamento 3x de 12', 'lavar roupa em 2 vezes'])
+    assert.equal(read(text).kind, 'task', text);
+
+  const { account } = sampleAccount(today);
+  const card = cardFor(account.finance, shoes);
+  assert.deepEqual(entryChips(shoes, today, '', card.name).map(nbsp), [
+    'Hoje',
+    'Gasto de R$ 300,00',
+    '3x de R$ 100,00',
+    card.name,
+  ]);
+  addDayEntry(account, shoes, now);
+  const saved = account.finance.tx.slice(-3);
+  assert.deepEqual(
+    saved.map(({ desc, cents, date, accountId, paid }) => [desc, cents, date, accountId, paid]),
+    [
+      ['Tênis (1/3)', 10000, '2026-12-22', card.id, true],
+      ['Tênis (2/3)', 10000, '2027-01-22', card.id, true],
+      ['Tênis (3/3)', 10000, '2027-02-22', card.id, true],
+    ],
+  );
+
+  account.finance.accounts = account.finance.accounts.filter(({ type }) => type !== 'credit');
+  addDayEntry(account, shoes, now);
+  assert.deepEqual(
+    account.finance.tx.slice(-3).map(({ paid }) => paid),
+    [false, false, false],
+  );
+  account.finance.accounts = [];
+  assert.equal(needsAccount(account, shoes), true);
 });
 
 test('o que foi escrito entra em Hoje', () => {
@@ -195,4 +268,21 @@ test('por onde começar: só o que falta, e nada depois da primeira tarefa', () 
     'habit',
   ]);
   assert.deepEqual(firstMoves({ ...empty(), tasks: [{}] }), []);
+});
+
+test('conta importante: as parcelas e os próximos meses também ficam', () => {
+  const marked = (text) => {
+    const { account } = sampleAccount(today);
+    const before = new Set(account.finance.tx.map(({ id }) => id));
+    addDayEntry(account, readDayEntry(text, { today }), new Date(2026, 11, 22, 10));
+    const { tx, recurring } = account.finance;
+    return { added: tx.filter(({ id }) => !before.has(id)), fixed: recurring.at(-1) };
+  };
+  const single = marked('conta de gás 90 !').added;
+  assert.deepEqual([single.length, single[0].important], [1, true]);
+  const split = marked('tênis 300 em 3x !').added;
+  assert.deepEqual([split.length, split.every(({ important }) => important)], [3, true]);
+  const monthly = marked('aluguel 1450 todo dia 28 !');
+  assert.ok(monthly.added.length > 1 && monthly.added.every(({ important }) => important));
+  assert.equal(monthly.fixed.important, true);
 });

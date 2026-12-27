@@ -3,6 +3,7 @@
 import { capitalize } from '../day/labels.js';
 import { newId } from '../../utils/ids.js';
 import { moveToTrash } from '../trash/move.js';
+import { HABIT_NOTES_MAX, newHabitChallenge, withHabitNote } from './extras.js';
 import {
   createSuggestedHabits,
   habitKind,
@@ -117,12 +118,34 @@ export function stepHabitTarget(habit, delta, waterGoalMl) {
   habit.target = clamp((habit.target || 1) + delta * step, [1, MAX_TARGET]);
 }
 
-export const habitNotice = (habit) => habit.reminders?.find(({ time }) => isHabitReminderTime(time))?.time || '';
+export const MOST_NOTICES = 6;
 
-/** Um aviso por hábito. Sem hora, ele fica sem aviso. */
-export function setHabitNotice(habit, time) {
-  if (isHabitReminderTime(time)) habit.reminders = [{ time }];
+/** As horas de aviso do hábito, da mais cedo para a mais tarde. @returns {string[]} */
+export const habitNotices = (habit) =>
+  [...new Set((habit.reminders || []).map(({ time }) => time).filter(isHabitReminderTime))].sort();
+
+/** Liga o aviso daquela hora, ou desliga se já estava ligado. */
+export function toggleHabitNotice(habit, time) {
+  if (!isHabitReminderTime(time)) return;
+  const times = habitNotices(habit);
+  const next = times.includes(time) ? times.filter((other) => other !== time) : [...times, time].sort();
+  if (next.length > MOST_NOTICES) return;
+  if (next.length) habit.reminders = next.map((at) => ({ time: at }));
   else delete habit.reminders;
+}
+
+/** A anotação de um dia. Texto vazio apaga. */
+export function setHabitNote(habit, day, text) {
+  const notes = withHabitNote(habit.notes, day, text).slice(-HABIT_NOTES_MAX);
+  if (notes.length) habit.notes = notes;
+  else delete habit.notes;
+}
+
+/** Um desafio de tantos dias, a partir de hoje. Zero encerra. */
+export function setHabitChallenge(habit, days, today) {
+  const challenge = newHabitChallenge(days, today);
+  if (challenge) habit.challenge = challenge;
+  else delete habit.challenge;
 }
 
 export const pauseHabit = pauseHabitRecord;

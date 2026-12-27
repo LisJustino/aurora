@@ -1,11 +1,12 @@
 // @ts-check
 // Lê o que foi escrito na barra de Hoje e guarda como tarefa, conta ou entrada.
 // A prévia e o que é salvo usam esta mesma leitura.
-import { addDays, isDay } from '../../utils/dates.js';
+import { addDays, dk, isDay } from '../../utils/dates.js';
 import { newId } from '../../utils/ids.js';
 import { amountWordsToDigits } from '../finance/amount-words.js';
 import { isCreditAccount } from '../finance/calculations.js';
-import { guessCategory } from '../finance/entry.js';
+import { addEntry, guessCategory } from '../finance/entry.js';
+import { keywordCategory } from '../finance/statement-read.js';
 import { saveAccount } from '../finance/wallet.js';
 import { parseQuickDate } from '../planning/quick-date.js';
 import { parseQuickRepeat } from '../planning/recurrence.js';
@@ -19,14 +20,34 @@ import { parseQuickRepeat } from '../planning/recurrence.js';
  * @property {'' | 'manha' | 'tarde' | 'noite'} moment só tarefa tem, e só quando não há hora
  * @property {number} cents
  * @property {boolean} [happened] dinheiro que já saiu ou já caiu, como em "mercado 54,90 ontem"
- * @property {boolean} important só tarefa tem prioridade na conta
+ * @property {number} [times] em quantas vezes, na compra parcelada. `cents` é o total
+ * @property {boolean} [monthly] conta ou entrada que volta todo mês
+ * @property {boolean} important tarefa ou conta a pagar
  * @property {string} [repeat]
  * @property {any} [repeatRule]
  */
 
-// Número solto não é dinheiro: precisa de R$, "reais" ou centavos.
+// Com R$, "reais" ou centavos é sempre dinheiro. O número solto depende do resto da frase: veja `readBareMoney`.
 const MONEY =
   /(?:^|\s)(?:r\$\s*(\d[\d.]*)(?:,(\d{1,2}))?|(\d[\d.]*)(?:,(\d{1,2}))?\s*reais|(\d[\d.]*),(\d{2}))(?=[\s.!]|$)/i;
+const BARE = '\\d{1,3}(?:\\.\\d{3})+|\\d{1,6}';
+const BARE_END = new RegExp(`^(.*\\S)\\s+(${BARE})[\\s.!]*$`);
+// "gastei 50 no mercado" é dinheiro; "paguei 2 contas", não.
+const SPENT = new RegExp(
+  `^(?:gastei|paguei|recebi)\\s+(${BARE})(?=\\s+(?:n[oa]s?|em|com|d[eoa]s?|pr[oa]|para)\\s|\\s*$)`,
+  'i',
+);
+const PAYING = /^(?:pagar|paguei|gastei|gasto|conta de|luz|g[áa]s|fatura|boleto|presta[çc][ãa]o|parcela)(?=\s|$)/i;
+const PLACES = ['Moradia', 'Alimentação', 'Transporte', 'Saúde', 'Lazer', 'Compras', 'Educação', 'Cuidados pessoais'];
+// Até 23 o número pode ser a hora ("cinema 20"). Nestas categorias, quase sempre é o preço.
+const EVERYDAY_PLACES = new Set(['Alimentação', 'Transporte']);
+// "Ônibus 107" é a linha.
+const NUMBERED = /^(?:[ôo]nibus|metr[ôo]|trem)(?=\s|$)/i;
+const LAST_HOUR = 23;
+const isYear = (digits) => /^20[23]\d$/.test(digits);
+const TIMES =
+  /(?:^|\s)(?:parcelad[oa]\s+)?(em\s+)?(\d{1,2})\s*(?:x|vezes)(?:\s+de\s+(r\$\s*)?(\d[\d.]*)(?:,(\d{1,2}))?(\s*reais)?)?(?:\s+sem\s+juros)?(?=[\s.!]|$)/i;
+const MOST_TIMES = 48;
 const TIME = /(?:^|\s)(?:às?\s+|as\s+|ao?\s+)?(\d{1,2})(?:h(\d{2})?|:(\d{2}))(?=[\s,.!]|$)/i;
 const SPOKEN_TIME = /(\d{1,2})(?:h(\d{2})?|:(\d{2}))\s+da\s+(manhã|tarde|noite)(?=[\s,.!]|$)/i;
 // "Café da manhã" é nome de coisa. "De manhã" e "à noite" são quando.
@@ -73,6 +94,55 @@ function readMoney(text) {
   return Number.isSafeInteger(cents) && cents > 0 ? { text: found.rest, cents } : { text, cents: 0 };
 }
 
+const toCents = (whole, cents = '') => Number(whole.replace(/\./g, '')) * 100 + Number(cents.padEnd(2, '0'));
+
+/** O número solto é dinheiro quando a frase começa por um pagamento, uma entrada ou um lugar conhecido. */
+function soundsLikeMoney(title, value) {
+  if (NUMBERED.test(title)) return false;
+  const place = keywordCategory(title.split(/\s+/)[0], 'out', PLACES);
+  if (value <= LAST_HOUR) return EVERYDAY_PLACES.has(place);
+  return Boolean(place) || PAYING.test(title) || INCOME.test(title);
+}
+
+/** "uber 23", "aluguel 1450", "gastei 50 no mercado". @param {string} text @param {boolean} isSure já se sabe que é compra */
+function readBareMoney(text, isSure) {
+  const spent = SPENT.exec(text);
+  if (spent) return { text: text.replace(spent[1], ' '), cents: toCents(spent[1]) };
+  const past = take(text, PAST);
+  const body = readTime(past ? past.rest : text).text;
+  const [, title, digits] = BARE_END.exec(body) || [];
+  if (!digits || isYear(digits) || !(isSure || soundsLikeMoney(title.trim(), toCents(digits) / 100)))
+    return { text, cents: 0 };
+  const at = text.lastIndexOf(digits);
+  return { text: `${text.slice(0, at)} ${text.slice(at + digits.length)}`, cents: toCents(digits) };
+}
+
+/** "tênis 300 em 3x" e "tênis em 3x de 100". Sem dinheiro na frase, "alongar 3x" continua sendo o nome. */
+function readInstallments(text) {
+  const found = take(text, TIMES);
+  const times = Number(found?.match[2]);
+  if (!found || times < 2 || times > MOST_TIMES) return null;
+  const [, isSplit, , sign, each, cents, word] = found.match;
+  if (each) {
+    const isMoney = isSplit || sign || cents || word || soundsLikeMoney(found.rest.trim(), Number(each));
+    return isMoney ? { text: found.rest, cents: toCents(each, cents) * times, times } : null;
+  }
+  const money = readMoney(found.rest);
+  const total = money.cents ? money : readBareMoney(found.rest, Boolean(isSplit));
+  return total.cents ? { ...total, times } : null;
+}
+
+/** @returns {{ text: string, cents: number, times?: number }} */
+function readAmount(text, repeated) {
+  const split = repeated ? null : readInstallments(text);
+  if (split) return split;
+  const money = readMoney(text);
+  // Só o que volta todo mês vira conta fixa. "Mercado 50 toda sexta" segue como tarefa que se repete.
+  return money.cents || (repeated && !isMonthly(repeated)) ? money : readBareMoney(text, false);
+}
+
+const isMonthly = (repeated) => repeated?.repeat === 'month' && !repeated.repeatRule;
+
 /**
  * @param {string} input
  * @param {{ today: string, day?: string, finances?: boolean }} options `day` vale quando a frase não diz o dia
@@ -89,7 +159,7 @@ export function readDayEntry(input, { today, day = today, finances = true }) {
   if (repeated) text = repeated.title;
   const dated = parseQuickDate(text, today);
   if (dated.recognized) text = dated.title;
-  const money = finances ? readMoney(text) : { text, cents: 0 };
+  const money = finances ? readAmount(text, repeated) : { text, cents: 0 };
   const past = money.cents && !dated.recognized && !repeated ? take(money.text, PAST) : null;
   const timed = readTime(past ? past.rest : money.text);
   const time = dated.time || repeated?.time || timed.time;
@@ -98,15 +168,19 @@ export function readDayEntry(input, { today, day = today, finances = true }) {
   if (!title) return null;
   const pastDay = past && addDays(today, past.match[1].toLowerCase() === 'ontem' ? -1 : -2);
 
+  const kind = !money.cents ? 'task' : INCOME.test(title) ? 'income' : 'bill';
+
   return {
-    kind: !money.cents ? 'task' : INCOME.test(title) ? 'income' : 'bill',
+    kind,
     title,
     day: pastDay ? pastDay : dated.recognized && isDay(dated.date) ? dated.date : repeated?.date || day,
     time,
     moment: part ? MOMENTS[part.match[1].toLowerCase()] : '',
     cents: money.cents,
     ...(pastDay ? { happened: true } : {}),
-    important: Boolean(mark) && !money.cents,
+    ...(money.times ? { times: money.times } : {}),
+    ...(money.cents && isMonthly(repeated) ? { monthly: true } : {}),
+    important: Boolean(mark) && kind !== 'income' && !pastDay,
     ...(repeated && !money.cents ? { repeat: repeated.repeat } : {}),
     ...(repeated?.repeatRule && !money.cents ? { repeatRule: repeated.repeatRule } : {}),
   };
@@ -114,17 +188,46 @@ export function readDayEntry(input, { today, day = today, finances = true }) {
 
 const everydayAccount = (finance) => finance.accounts.find((account) => !isCreditAccount(account));
 
+/**
+ * O cartão que recebe a compra parcelada: o usado por último. Sem cartão, ela vira contas a pagar.
+ * @param {any} finance @param {DayEntry} entry
+ */
+export function cardFor(finance, entry) {
+  if (!entry.times || entry.kind === 'income') return undefined;
+  const cards = finance.accounts.filter(isCreditAccount);
+  const lastUse = ({ id }) =>
+    Math.max(0, ...finance.tx.filter((tx) => tx.accountId === id).map((tx) => tx.createdAt || 0));
+  return cards.sort((a, b) => lastUse(b) - lastUse(a))[0];
+}
+
 /** Dinheiro escrito por quem ainda não disse onde ele fica. @param {any} account @param {DayEntry} entry */
-export const needsAccount = ({ finance }, entry) => entry.cents > 0 && !everydayAccount(finance);
+export const needsAccount = ({ finance }, entry) =>
+  entry.cents > 0 && !everydayAccount(finance) && !cardFor(finance, entry);
+
+/** Todas as parcelas, ou a conta fixa com os meses já lançados. */
+function markImportant(finance, { recId, groupId }) {
+  const isSame = (tx) => (recId ? tx.recId === recId : groupId && tx.groupId === groupId);
+  for (const record of [...finance.tx.filter(isSame), ...(finance.recurring || []).filter(({ id }) => id === recId)])
+    record.important = true;
+}
 
 /** Guarda a entrada na conta e devolve o id criado. Sem conta em Finanças, dinheiro vira tarefa: veja `needsAccount`. */
 export function addDayEntry(account, entry, now) {
   const { finance, tasks } = account;
   const id = newId();
   const createdAt = now.getTime();
-  const bank = entry.cents ? everydayAccount(finance) : null;
+  const bank = entry.cents ? cardFor(finance, entry) || everydayAccount(finance) : null;
   if (bank) {
     const type = entry.kind === 'income' ? 'in' : 'out';
+    if (entry.times || entry.monthly) {
+      const { cents, title, day: date, times, monthly, happened } = entry;
+      const category = guessCategory(account, title, type);
+      const draft = { type, cents, title, accountId: bank.id, category, date, times, monthly, isPending: !happened };
+      addEntry(account, /** @type {import('../finance/entry.js').EntryDraft} */ (draft), { today: dk(now), now });
+      const added = finance.tx.at(-1);
+      if (entry.important) markImportant(finance, added);
+      return added.id;
+    }
     finance.tx.push({
       id,
       type,
@@ -135,6 +238,7 @@ export function addDayEntry(account, entry, now) {
       category: guessCategory(account, entry.title, type),
       paid: entry.happened === true,
       ...(entry.happened ? { settledDate: entry.day } : {}),
+      ...(entry.important ? { important: true } : {}),
       createdAt,
     });
     return id;

@@ -1,6 +1,6 @@
 // Escrever do seu jeito: "dentista amanhã às 15h" vira tarefa, conta ou entrada. Vale em Hoje e no Calendário.
 import { entryChips, onDay, relativeDay } from '../features/day/labels.js';
-import { addDayEntry, needsAccount, readDayEntry } from '../features/day/write.js';
+import { addDayEntry, cardFor, needsAccount, readDayEntry } from '../features/day/write.js';
 import { repeatLabel, repeatRuleLabel } from '../features/planning/recurrence.js';
 import { hasLargeText } from './look.js';
 import { offerNotice } from './sheets/notice.js';
@@ -21,8 +21,9 @@ export function dayCapture(app, day) {
     placeholder: day > app.today ? `Escreva para ${relativeDay(day, app.today)}` : forToday,
     preview(text) {
       const entry = read(text);
-      const repeat = entry && (repeatRuleLabel(entry.repeatRule) || repeatLabel(entry.repeat, entry.day));
-      return entryChips(entry, app.today, repeat || '');
+      const repeat =
+        entry && (repeatRuleLabel(entry.repeatRule) || repeatLabel(entry.monthly ? 'month' : entry.repeat, entry.day));
+      return entryChips(entry, app.today, repeat || '', entry ? cardFor(app.account.finance, entry)?.name : '');
     },
     add(text) {
       const entry = read(text);
@@ -49,11 +50,14 @@ export function dayCapture(app, day) {
 
   function tell(entry, id, undo) {
     const when = relativeDay(entry.day, app.today);
-    const message = entry.happened
-      ? `Lançado ${onDay(entry.day, app.today)}`
-      : entry.day > app.today
-        ? `Guardado para ${when}`
-        : 'Entrou em hoje';
+    const card = cardFor(app.account.finance, entry);
+    const message = card
+      ? `Lançado em ${entry.times}x: ${card.name}`
+      : entry.happened
+        ? `Lançado ${onDay(entry.day, app.today)}`
+        : entry.day > app.today
+          ? `Guardado para ${when}`
+          : 'Entrou em hoje';
     if (!offerNotice(app, id, message)) app.say(message, undo);
   }
 }

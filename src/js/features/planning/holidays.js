@@ -1,6 +1,6 @@
 // @ts-check
 // Feriados nacionais, calculados no aparelho: não dependem da Agenda Google nem de outro serviço.
-// Carnaval, Cinzas e Corpus Christi são ponto facultativo, por isso ficam de fora.
+// Carnaval e Corpus Christi são ponto facultativo: aparecem com esse nome, e contam como dia comum em Fechar a semana.
 import { addDays, pad } from '../../utils/dates.js';
 
 /** @type {Record<string, string>} */
@@ -36,4 +36,25 @@ export function holidayOn(day) {
   if (date === '11-20' && day < FIRST_CONSCIENCE_DAY) return '';
   if (day === addDays(easterOf(Number(day.slice(0, 4))), -2)) return 'Sexta-feira Santa';
   return FIXED[date] || '';
+}
+
+/** Dias depois da Páscoa. @type {[number, string][]} */
+const OPTIONAL = [
+  [-48, 'Carnaval'],
+  [-47, 'Carnaval'],
+  [60, 'Corpus Christi'],
+];
+
+/** O ponto facultativo do dia, vazio quando não há. @param {string} day */
+export function optionalDayOn(day) {
+  const easter = easterOf(Number(day.slice(0, 4)));
+  return OPTIONAL.find(([distance]) => day === addDays(easter, distance))?.[1] || '';
+}
+
+/** "Natal, feriado nacional" ou "Carnaval, ponto facultativo". Vazio em dia comum. @param {string} day */
+export function holidayText(day) {
+  const holiday = holidayOn(day);
+  if (holiday) return `${holiday}, feriado nacional`;
+  const optional = optionalDayOn(day);
+  return optional && `${optional}, ponto facultativo`;
 }

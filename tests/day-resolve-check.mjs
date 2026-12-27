@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sampleAccount } from '../src/js/app/sample-account.js';
 import { todayItems } from '../src/js/features/day/items.js';
-import { addAmount, postponeItem, toggleItem, toggleStep } from '../src/js/features/day/resolve.js';
+import { addAmount, lateToPostpone, postponeItem, toggleItem, toggleStep } from '../src/js/features/day/resolve.js';
 import { accountBalance } from '../src/js/features/finance/calculations.js';
 
 const today = '2026-12-22';
@@ -118,4 +118,20 @@ test('adiar passa para amanhã sem hora, e o último passo avisa', () => {
   postponeItem(account, find(account, 'casa'), context);
   const task = account.tasks.find((item) => item.id === 'casa');
   assert.deepEqual([task.dueDate, task.time], ['2026-12-23', undefined]);
+});
+
+test('três atrasadas ou mais passam de uma vez para amanhã, e a fatura fica', () => {
+  const account = open();
+  const late = () => lateToPostpone(todayItems(account, { today }));
+  assert.equal(late().length, 0, 'com poucas, cada uma tem o seu botão');
+  for (const id of ['a', 'b'])
+    account.tasks.push({ id, title: id, done: false, dueDate: '2026-12-18', time: '09:00', priority: 'normal' });
+  assert.equal(late().length, 3);
+  late().forEach((item) => postponeItem(account, item, context));
+  assert.deepEqual(
+    account.tasks.filter(({ id }) => ['a', 'b', 'relatorio'].includes(id)).map(({ dueDate }) => dueDate),
+    Array(3).fill('2026-12-23'),
+  );
+  const invoice = { kind: 'invoice', late: true };
+  assert.deepEqual(lateToPostpone([invoice, invoice, invoice]), []);
 });

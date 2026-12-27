@@ -6,6 +6,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
+
+  + .block {
+    margin-top: 36px;
+  }
 }
 
 .path-item {

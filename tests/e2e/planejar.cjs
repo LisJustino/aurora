@@ -78,6 +78,54 @@ const cases = {
     await row(page, 'Enviar o relatório').waitFor();
     assert.match(await page.locator('[data-day="2026-12-26"]').getAttribute('aria-label'), /1 coisa marcada/);
   },
+  async 'anotação, etiqueta, duração e repetição montada'(page) {
+    await openItem(page, 'Arrumar a casa');
+    await choose(page, 'Duração', '45 min');
+    await option(page, 'Etiquetas').click();
+    await sheet(page).locator('[name=tag]').fill('faxina');
+    await page.keyboard.press('Enter');
+    await sheet(page).getByRole('button', { name: 'faxina', exact: true }).waitFor();
+    await choose(page, 'Repete', 'Montar a repetição');
+    await sheet(page).getByRole('button', { name: 'Aumentar' }).click();
+    await sheet(page).getByText('A cada 2 semanas').first().waitFor();
+    await sheet(page).getByRole('button', { name: 'sex', exact: true }).click();
+    await option(page, 'Repete')
+      .getByText(/2 semanas.*sex/)
+      .waitFor();
+    await select(page, 'Contar em', 'Dias depois de feita');
+    await option(page, 'Repete').getByText('2 dias depois de feita').waitFor();
+    await option(page, 'Anotação').click();
+    await sheet(page).locator('[name=notes]').fill('Produto debaixo da pia');
+    await close(page);
+    await openItem(page, 'Arrumar a casa');
+    await option(page, 'Anotação').getByText('Produto debaixo').waitFor();
+    await option(page, 'Etiquetas').getByText('faxina').waitFor();
+    await option(page, 'Duração').getByText('45 min').waitFor();
+  },
+  async 'lista: duplicar, quantidade e mandar para outra'(page) {
+    await open(page, '/planejar?tela=listas');
+    await openList(page, 'Mercado');
+    const [first] = await names(page);
+    await page.locator('.open-list .list-row', { hasText: first }).locator('b').click();
+    await sheet(page).getByRole('button', { name: 'Mais um' }).click();
+    await sheet(page).getByRole('combobox', { name: 'Lista' }).selectOption({ label: 'Livros para ler' });
+    await close(page);
+    assert.ok(!(await names(page)).some((name) => name.startsWith(first)));
+    await page.getByRole('button', { name: 'Editar a lista' }).click();
+    await option(page, 'Duplicar').click();
+    await page.locator('.open-list-title', { hasText: 'Mercado 2' }).waitFor();
+    await open(page, '/planejar?tela=listas');
+  },
+  async 'ano: ligar a meta a um hábito tira o botão de somar'(page) {
+    await open(page, '/planejar?tela=ano');
+    await write(page, 'dormir 8 vezes melhor');
+    await page.locator('.goal', { hasText: 'Dormir 8 vezes melhor' }).locator('.goal-text').click();
+    const link = sheet(page).getByRole('combobox', { name: 'Como a meta anda' });
+    await link.selectOption({ label: 'Hábito: Dormir antes das 23h' });
+    await sheet(page).getByRole('combobox', { name: 'Quanto do hábito' }).waitFor();
+    await link.selectOption({ label: 'Eu marco' });
+    await sheet(page).getByRole('combobox', { name: 'Quanto do hábito' }).waitFor({ state: 'detached' });
+  },
   async 'principal sobe para o topo, e passos novos aparecem no dia'(page) {
     await open(page, '/inicio');
     await openItem(page, 'Internet');
@@ -247,8 +295,11 @@ const cases = {
     await page.getByRole('button', { name: 'Próximo' }).click();
     await page.locator('h2', { hasText: 'Janeiro de 2027' }).waitFor();
     assert.equal(await holidays.innerText(), isWide ? 'Ano-Novo' : '1 Ano-Novo');
-    await page.getByRole('button', { name: 'Próximo' }).click();
-    await page.locator('h2', { hasText: 'Fevereiro de 2027' }).waitFor();
+    for (const month of ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho']) {
+      await page.getByRole('button', { name: 'Próximo' }).click();
+      await page.locator('h2', { hasText: `${month} de 2027` }).waitFor();
+      if (month === 'Fevereiro') assert.match(await holidays.first().innerText(), /Carnaval/);
+    }
     assert.equal(await holidays.count(), 0);
   },
   async 'calendário: a tela larga mostra os nomes, abre pelo nome e aceita arrastar'(page, { width }) {
@@ -486,6 +537,9 @@ const cases = {
     } else await page.keyboard.press('/');
     await page.waitForFunction(() => document.activeElement?.name === 'search');
     assert.equal(await page.locator('.key-hint').isVisible(), width >= 992, 'o atalho só aparece no computador');
+    // O menu termina de fechar depois de a tela abrir, e não pode levar o foco com ele.
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => document.activeElement.name), 'search');
     await page.keyboard.type('CAFÉ');
     await page.locator('mark', { hasText: 'Café' }).first().click();
     await page.locator('.open-list-title', { hasText: 'Mercado' }).waitFor();

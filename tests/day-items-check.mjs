@@ -155,3 +155,27 @@ test('semana e próximas contas', () => {
     ],
   );
 });
+
+test('o compromisso que já acabou sai do que falta, sem ninguém marcar', () => {
+  const { account, events } = sample();
+  const consulta = (time) =>
+    todayItems(account, { today, events, now: new Date(`${today}T${time}:00`) }).find(
+      ({ title }) => title === 'Consulta',
+    );
+  assert.deepEqual([consulta('14:29').done, consulta('14:29').ended], [false, undefined]);
+  assert.deepEqual(
+    [consulta('14:30').done, consulta('14:30').ended, consulta('14:30').note],
+    [true, true, 'Já acabou'],
+  );
+
+  const ends = (event) =>
+    todayItems(account, {
+      today,
+      now: new Date(`${today}T23:30:00`),
+      events: [{ title: 'X', day: today, ...event }],
+    }).find(({ title }) => title === 'X').done;
+  assert.equal(ends({ time: '10:00' }), true, 'sem hora de fim vale uma hora');
+  assert.equal(ends({ time: '23:00' }), false);
+  assert.equal(ends({ time: '22:00', end: '01:00' }), false, 'o que passa da meia-noite ainda não acabou');
+  assert.equal(ends({ allDay: true }), false);
+});

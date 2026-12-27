@@ -6,7 +6,6 @@ import { baseRepeatOf, normalizeRepeatRule } from './recurrence.js';
 const MOMENTS = new Set(['manha', 'tarde', 'noite']);
 const HALF_DAY = 12 * 60;
 
-// O app anterior ainda grava a duração. Aqui ela só é preservada.
 function normalizeDuration(value) {
   const minutes = Number(value);
   return Number.isInteger(minutes) && minutes >= 5 && minutes <= HALF_DAY ? minutes : null;

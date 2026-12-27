@@ -22,6 +22,7 @@ import { keywordCategory } from './statement-read.js';
  * @property {string} date
  * @property {number} [times] em quantas vezes, no cartão
  * @property {boolean} [monthly] repete todo mês
+ * @property {boolean} [isPending] ainda não foi pago, mesmo que o dia seja hoje
  */
 
 const STARTING_CATEGORIES = {
@@ -113,7 +114,7 @@ export function addEntry({ finance }, draft, { today, now }) {
     date,
     currentInstallment: 1,
     totalInstallments: times,
-    paidFlag: '',
+    paidFlag: draft.isPending ? 'pending' : '',
   };
   const { transactions, recurring } = buildBulkRecords(row, {
     newId,

@@ -1,7 +1,7 @@
 // O caminho do dia: quando, ponto, o quê. Vale em Hoje e no Calendário. O nome de cada coisa abre a folha dela.
 import { daySummary, itemProgress } from '../features/day/items.js';
 import { doLabel, lateLabel, laterLabel, noteOf, plural, priorityLabel, whenLabel } from '../features/day/labels.js';
-import { canPostpone } from '../features/day/resolve.js';
+import { canPostpone, lateToPostpone } from '../features/day/resolve.js';
 import { check } from '../ui/controls.js';
 import { icon, itemIcon } from '../ui/icons.js';
 import { sky } from '../ui/sky.js';
@@ -69,9 +69,10 @@ function currentItem(item, today) {
 /** Uma coisa do dia numa linha, com o círculo de marcar. */
 export function itemRow(item, today, empty) {
   const note = [priorityLabel(item), noteOf(item)].filter(Boolean).join(', ');
+  const mark = item.ended ? h`<span class="check is-on">${icon('check-lg')}</span>` : checkOf(item);
   const classes = ['path-item', item.done && 'is-done', !item.done && item.priority && 'is-important'];
   return h`<li class="${classes.filter(Boolean).join(' ')}" data-item="${item.key}">
-    <time>${whenLabel(item, today, empty)}</time>${checkOf(item)}${titleWithNote(item, note)}${itemIcon(item)}</li>`;
+    <time>${whenLabel(item, today, empty)}</time>${mark}${titleWithNote(item, note)}${itemIcon(item)}</li>`;
 }
 
 /**
@@ -104,22 +105,28 @@ const doneGroup = (done, open, today) =>
       'resolvidas',
     )}${icon('chevron-down')}</button></li>${open && done.map((item) => itemRow(item, today, ''))}`;
 
+/** Com muita coisa atrasada, um toque passa tudo para amanhã. */
+const lateGroup = (count) =>
+  h`<li class="path-item path-group" data-item="atrasadas"><time></time><span class="path-dot"></span>
+    <button type="button" data-action="all-later">Passar as ${count} atrasadas para amanhã</button></li>`;
+
 /**
  * Quanto falta, com o sol do dia ao lado.
  * @param {any[]} items
- * @param {{ date?: string, help?: any, fresh?: boolean, tag?: 'h1' | 'h2', around?: { part: import('../ui/sky.js').DayPart, hello: string, goodbye: string } }} [options]
+ * @param {{ date?: string, holiday?: string, help?: any, fresh?: boolean, tag?: 'h1' | 'h2', around?: { part: import('../ui/sky.js').DayPart, hello: string, goodbye: string } }} [options]
  *   `around` põe o sol na paisagem da hora e traz as frases. O dia de exemplo do site fica sem ele
  */
-export function dayHead(items, { date = '', help = '', fresh = false, tag = 'h1', around } = {}) {
+export function dayHead(items, { date = '', holiday = '', help = '', fresh = false, tag = 'h1', around } = {}) {
   const { total, done, left } = daySummary(items);
   const title = (text) => h`${raw(`<${tag} tabindex="-1">`)}${text}${raw(`</${tag}>`)}`;
+  const feast = holiday && h`<p class="holiday">${holiday}</p>`;
   if (total && !left) {
     const bands = Math.max(total, 4);
-    return h`<header class="solved">${around ? sky(around.part, bands, bands) : sun(bands, bands)}${title('Dia resolvido')}
+    return h`<header class="solved">${around ? sky(around.part, bands, bands) : sun(bands, bands)}${title('Dia resolvido')}${feast}
       <p>${around?.goodbye || 'Nada mais precisa de você hoje.'}</p></header>`;
   }
   const text = total ? h`${left === 1 ? 'Falta' : 'Faltam'}<br>${plural(left, 'coisa', 'coisas')}` : h`Dia<br>livre`;
-  return h`<header class="page-head"><div>${date && h`<div class="day-date"><p>${date}</p>${help}</div>`}${title(text)}</div>
+  return h`<header class="page-head"><div>${date && h`<div class="day-date"><p>${date}</p>${help}</div>`}${feast}${title(text)}</div>
     ${around ? sky(around.part, total || 5, done, { fresh }) : sun(total || 5, done, { fresh })}</header>${
       around && h`<p class="hello">${around.hello}</p>`
     }`;
@@ -131,9 +138,14 @@ export function dayHead(items, { date = '', help = '', fresh = false, tag = 'h1'
 export function dayPath({ items, today, doneOpen, after, compact = false }) {
   const pending = items.filter((item) => !item.done);
   const [current, others] = compact ? [null, pending] : [pending[0], pending.slice(1)];
+  const late = lateToPostpone(pending);
+  const lastLate = late[late.length - 1];
+  const rest = others.map(
+    (item) => h`${itemRow(item, today, '')}${item.key === lastLate?.key && lateGroup(late.length)}`,
+  );
   return h`<ol class="path">${doneGroup(
     items.filter((item) => item.done),
     doneOpen,
     today,
-  )}${current && currentItem(current, today)}${others.map((item) => itemRow(item, today, ''))}${after}</ol>`;
+  )}${current && currentItem(current, today)}${rest}${after}</ol>`;
 }

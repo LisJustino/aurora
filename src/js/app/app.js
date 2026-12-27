@@ -33,6 +33,7 @@ import { plansScreen } from './screens/plans.js';
 import { statementScreen } from './screens/statement.js';
 import { monthScreen } from './screens/month.js';
 import { cycleScreen } from './screens/cycle.js';
+import { cycleHistoryScreen } from './screens/cycle-history.js';
 import { habitsScreen } from './screens/habits.js';
 import { diaryScreen } from './screens/diary.js';
 import { searchScreen } from './screens/search.js';
@@ -88,6 +89,7 @@ const SCREENS = {
   habitos: habitsScreen,
   diario: diaryScreen,
   ciclo: cycleScreen,
+  'ciclo-historico': cycleHistoryScreen,
   buscar: searchScreen,
   semana: closeWeekScreen,
   virada: closeYearScreen,
@@ -224,7 +226,7 @@ export function openApp(root, source) {
     },
     get items() {
       const { resolved, hasCycle } = app;
-      return todayItems(state.get(), { today: currentDay(), events: agenda.get(), resolved, hasCycle });
+      return todayItems(state.get(), { ...context(), events: agenda.get(), resolved, hasCycle });
     },
     resolved: new Set(),
     signal,
@@ -325,6 +327,7 @@ export function openApp(root, source) {
     sheet?.redraw();
   }
 
+  const focusOn = (element) => element.focus({ preventScroll: true });
   const pageArea = () => $(screens[view.screen]?.isWhole ? '#whole' : '#page');
 
   /** Quem estava com o foco no que saiu da tela volta para o título. */
@@ -530,6 +533,9 @@ export function openApp(root, source) {
   });
   menu.addEventListener('hidden.bs.offcanvas', () => {
     menu.ariaLabel = null;
+    // O Bootstrap devolve o foco ao botão do menu. Se a tela aberta por ele já o pegou, fica com ela.
+    const { activeElement } = document;
+    if (pageArea().contains(activeElement)) queueMicrotask(() => focusOn(activeElement));
   });
   onHistory(() => {
     sheet?.close();
@@ -561,12 +567,13 @@ export function openApp(root, source) {
   // À meia-noite, ou ao voltar para o app em outro dia, Hoje muda sozinho.
   let shownDay = currentDay();
   let hiddenAt = Date.now();
-  // A paisagem e a frase de Hoje acompanham a hora, também com o app aberto o dia todo.
-  let shownPart = dayPart(new Date());
+  // A paisagem, a frase de Hoje e o compromisso que acabou acompanham a hora, também com o app aberto o dia todo.
+  const hourState = () => `${dayPart(new Date())} ${app.items.filter(({ ended }) => ended).length}`;
+  let shownHour = hourState();
   function followHour() {
-    const part = dayPart(new Date());
-    if (document.hidden || part === shownPart) return;
-    shownPart = part;
+    const hour = hourState();
+    if (document.hidden || hour === shownHour) return;
+    shownHour = hour;
     draw();
   }
   const hourTimer = setInterval(followHour, HOUR_CHECK);
