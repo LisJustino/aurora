@@ -179,7 +179,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - HTML só pelo template `h`. `raw` nunca recebe texto digitado.
 - Dinheiro em centavos inteiros. Dia sempre em `AAAA-MM-DD`, no fuso do aparelho.
 - RLS em tabela nova ou alterada. Hash de CSP em `_headers` atualizado quando `public/loading-appearance.js` ou script embutido mudar.
-- Sass fica na 1.x: a 2 não compila o Bootstrap 5.3.
+- Sass fica na 1.x: a 2 não compila o Bootstrap 5.3. O Capacitor fica na 8: a 9 pede todos os pacotes juntos e mudança nos projetos de `android` e `ios`. O Dependabot não propõe essas duas trocas (`.github/dependabot.yml`).
 - Dados de exemplo sem nada pessoal (`app/sample-account.js`).
 
 ## Comandos

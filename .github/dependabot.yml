@@ -4,6 +4,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # O Sass 2 não compila o Bootstrap 5.3.
+      - dependency-name: sass
+        update-types: ["version-update:semver-major"]
+      # Versão principal do Capacitor sobe inteira, junto com os projetos de Android e iPhone.
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
