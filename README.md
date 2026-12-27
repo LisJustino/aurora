@@ -95,6 +95,52 @@ psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --file=supabase/t
 
 Os dados relacionais ficam protegidos por RLS, de modo que cada conta só enxerga os próprios registros. Não há criptografia de ponta a ponta, e a política de privacidade do app (`privacy.html`) diz isso.
 
+### Cópia diária
+
+Todo dia, às 2h17 de Brasília, `.github/workflows/backup.yml` copia o banco de produção, cifra a cópia e a guarda num espaço privado do Cloudflare R2 por 30 dias. A cópia só abre com a chave privada, que não fica no GitHub nem no Cloudflare. Se falhar, o GitHub avisa por e-mail. O teste `tests/database-backup-check.sh` faz o caminho inteiro com dados inventados.
+
+Ficam de fora: arquivos do Storage, funções de borda, tarefas agendadas, segredos do Vault e ajustes do painel.
+
+Para ligar, uma vez só:
+
+1. **Chave.** No Git Bash, numa pasta fora do repositório, rode o comando abaixo e escolha uma senha. Guarde `chave-privada.pem` e a senha em dois lugares seguros: sem elas, nenhuma cópia abre.
+
+   ```
+   env -u OPENSSL_CONF MSYS2_ARG_CONV_EXCL=/CN openssl req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=aurora-backup" -keyout chave-privada.pem -out certificado.pem
+   ```
+
+2. **Usuário do banco, só de leitura.** No SQL Editor de produção, com uma senha longa criada por você:
+
+   ```sql
+   create role aurora_backup login bypassrls connection limit 3 password 'TROQUE-AQUI';
+   grant pg_read_all_data to aurora_backup;
+   alter role aurora_backup set default_transaction_read_only = on;
+   ```
+
+3. **Espaço no Cloudflare R2.** Crie um bucket privado, com uma regra que apague os arquivos depois de 30 dias e uma trava (bucket lock) de 14 dias. Crie um token com leitura e escrita de objetos só nesse bucket.
+4. **GitHub.** Em Settings › Environments, crie `backup-prod`, aceite só a branch `main` e preencha:
+
+   | Tipo | Nome | Valor |
+   | --- | --- | --- |
+   | Variable | `BACKUP_DB_HOST` | endereço do Session pooler (Supabase › Connect) |
+   | Variable | `BACKUP_DB_USER` | `aurora_backup.` seguido do código do projeto |
+   | Variable | `BACKUP_CERTIFICATE` | conteúdo de `certificado.pem` |
+   | Variable | `BACKUP_R2_BUCKET` | nome do bucket |
+   | Secret | `BACKUP_DB_PASSWORD` | senha do passo 2 |
+   | Secret | `BACKUP_R2_ENDPOINT` | endereço S3 da conta no R2 |
+   | Secret | `BACKUP_R2_ACCESS_KEY_ID` | do token do passo 3 |
+   | Secret | `BACKUP_R2_SECRET_ACCESS_KEY` | do token do passo 3 |
+
+5. **Primeira cópia.** Em Actions › Cópia diária do banco, use "Run workflow".
+
+Para restaurar, crie um projeto Supabase novo e vazio, ligue as extensões `pg_cron` e `pg_net`, baixe a cópia do R2 e, com os programas do Postgres 17 instalados e as variáveis `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` e `PGDATABASE` do projeto novo, rode:
+
+```
+scripts/restore-database.sh copia.dump.cms chave-privada.pem
+```
+
+O script recusa um banco que já tenha tabelas. Depois, recrie as tarefas agendadas e os segredos, publique as funções de borda e **apague de novo as contas excluídas depois da data da cópia**. Repita a restauração num projeto de teste a cada três meses.
+
 ## Estilo do código
 
 O Prettier formata o JavaScript com aspas simples, linhas de até 120 colunas e vírgula final (veja `.prettierrc.json`). Rode `npm run format` antes de commitar. O ESLint cuida de variáveis não declaradas e não usadas.

@@ -1,0 +1,57 @@
+name: Cópia diária do banco
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # 2h17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-do-banco
+
+jobs:
+  backup:
+    name: Copiar, cifrar e guardar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: backup-prod
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get install --yes postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install --yes postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Dump and encrypt
+        env:
+          PGHOST: ${{ vars.BACKUP_DB_HOST }}
+          PGPORT: "5432"
+          PGUSER: ${{ vars.BACKUP_DB_USER }}
+          PGPASSWORD: ${{ secrets.BACKUP_DB_PASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          CERTIFICATE: ${{ vars.BACKUP_CERTIFICATE }}
+        run: |
+          printf '%s\n' "$CERTIFICATE" > "$RUNNER_TEMP/certificado.pem"
+          scripts/backup-database.sh "$RUNNER_TEMP/certificado.pem" "$RUNNER_TEMP/copia.dump.cms"
+      - name: Store in private bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL: ${{ secrets.BACKUP_R2_ENDPOINT }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          BUCKET: ${{ vars.BACKUP_R2_BUCKET }}
+        run: |
+          file="$RUNNER_TEMP/copia.dump.cms"
+          key="$(date -u +%Y-%m-%dT%H%MZ).dump.cms"
+          aws s3api put-object --bucket "$BUCKET" --key "$key" --body "$file" > /dev/null
+          stored=$(aws s3api head-object --bucket "$BUCKET" --key "$key" --query ContentLength --output text)
+          [ "$stored" = "$(stat --format=%s "$file")" ] || { echo 'A cópia guardada tem outro tamanho.' >&2; exit 1; }
+          echo "Guardada: $key"
