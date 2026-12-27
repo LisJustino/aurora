@@ -78,6 +78,6 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 - [ ] Supabase de desenvolvimento: liberar a volta do Google para o endereço de teste e conferir se o e-mail de entrada leva o código.
 - [ ] Revisão de Privacidade e Termos por advogado.
 - [x] Apagar no GitHub as branches do Dependabot.
-- [ ] Lojas: gerar `android` e `ios`, contas de desenvolvedor, capturas novas, conta de teste para os revisores.
+- [ ] Lojas: montar os apps com `codemagic.yaml` (os projetos estão em `android` e `ios`), contas de desenvolvedor, capturas novas, conta de teste para os revisores.
 - [ ] Cópia diária do banco: ligar seguindo "Cópia diária" no `README.md` e fazer a primeira restauração de teste.
 - [ ] Política de Privacidade, antes de ligar a cópia diária: dizer que cópias cifradas do banco ficam até 30 dias na Cloudflare, inclusive depois de apagar a conta, e que o GitHub processa a cópia ao criá-la.

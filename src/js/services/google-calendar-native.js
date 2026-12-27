@@ -15,7 +15,7 @@ const base64Url = (bytes) =>
     .replace(/=+$/, '');
 const randomText = () => base64Url(crypto.getRandomValues(new Uint8Array(32)));
 
-async function agendaAuthorizeUrl({ clientId, scope, state, verifier }) {
+export async function agendaAuthorizeUrl({ clientId, scope, state, verifier }) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
   const url = new URL(AUTHORIZE_URL);
   url.search = new URLSearchParams({

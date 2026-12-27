@@ -4,5 +4,8 @@
   "webDir": "dist",
   "backgroundColor": "#ffffff",
   "ios": { "contentInset": "always" },
-  "android": { "allowMixedContent": false }
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_aurora", "iconColor": "#C8703A" }
+  }
 }
