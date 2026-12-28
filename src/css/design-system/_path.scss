@@ -617,3 +617,12 @@
     linear-gradient(var(--hue), var(--hue)) 0 / var(--share) 100% no-repeat,
     color-mix(in srgb, var(--hue) 18%, transparent);
 }
+
+.year-grid .sun {
+  justify-self: center;
+  width: 34px;
+}
+
+.year-page {
+  max-width: 620px;
+}

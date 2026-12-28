@@ -1,25 +1,165 @@
-// Bootstrap Icons. Cada ícone usado entra uma vez na página e os botões só apontam para ele.
+// Desenhos de linha fina do Lucide (lucide.dev, licença ISC). Cada ícone usado entra uma vez na página e os botões só
+// apontam para ele. Os nomes são os do Bootstrap Icons, que já estão guardados nas contas; só as marcas continuam dele.
 import { h, raw } from '../utils/dom.js';
 
-const files = import.meta.glob(
-  [
-    '/node_modules/bootstrap-icons/icons/{check-lg,plus-lg,dash-lg,x-lg,search,share,grip-vertical,chevron-down,chevron-left,chevron-right,chevron-expand,arrow-left,arrow-up-right,arrow-down-left,arrow-left-right,arrow-down-up,arrow-repeat,arrow-counterclockwise}.svg',
-    '/node_modules/bootstrap-icons/icons/{apple,google,bank,bank2,bicycle,body-text,bullseye,capsule,cash-coin,circle-half,moisture,eyedropper,flower1,fonts,hourglass-split,journal-text,link-45deg,list-check,person-walking,thermometer-half,universal-access,wifi-off,wind,bar-chart,copy,display,download,receipt,sliders,three-dots,upload,box-arrow-up,plus-square,three-dots-vertical}.svg',
-    '/node_modules/bootstrap-icons/icons/{calendar3,calendar-check,calendar-heart,calendar-week,clipboard-check,clipboard2-check,clipboard2-pulse,flag,pie-chart,credit-card,piggy-bank,heart,chat-square-text,chat-dots,droplet,megaphone,gear,person,person-plus,people,door-open}{,-fill}.svg',
-    '/node_modules/bootstrap-icons/icons/{file-earmark-text,file-earmark-arrow-down,basket,gift,lightbulb,arrow-down-left-circle,house-door,moon-stars,book,heart-pulse,bag,sun,clock,alarm,folder,sticky,pencil,wallet,car-front,cup-hot,palette,phone,phone-vibrate,lightning-charge,tree,check-circle,music-player,emoji-smile,brush,fire,lock,star,sunrise}{,-fill}.svg',
-    '/node_modules/bootstrap-icons/icons/{airplane,archive,balloon-heart,bandaid,bell,briefcase,cloud-arrow-down,envelope,exclamation-circle,file-earmark-pdf,question-circle,eye,eye-slash,info-circle,shield-check,tag,trash3}{,-fill}.svg',
-  ],
+const lines = import.meta.glob(
+  '/node_modules/lucide-static/icons/{alarm-clock,archive,arrow-down-left,arrow-down-up,arrow-left,arrow-left-right,arrow-up-right,bandage,banknote,bell,bike,book-open,briefcase,brush,calendar,calendar-check,calendar-days,calendar-heart,car-front,chart-column,chart-pie,check,chevron-down,chevron-left,chevron-right,chevrons-up-down,circle-alert,circle-arrow-down,circle-check,circle-question-mark,clipboard-check,clipboard-list,clipboard-plus,clock,cloud-download,coffee,contrast,copy,credit-card,door-open,download,droplet,droplets,ellipsis,ellipsis-vertical,eye,eye-off,file-down,file-text,flag,flame,flower,folder,footprints,gift,grip-vertical,heart,heart-pulse,hourglass,house,info,landmark,lightbulb,link,list-checks,lock,mail,megaphone,message-circle-more,message-square-text,minus,monitor,moon-star,music,notebook-text,palette,party-popper,pencil,person-standing,piggy-bank,pill,pipette,plane,plus,receipt,repeat,rotate-ccw,search,settings,share,share-2,shield-check,shopping-bag,shopping-basket,sliders-horizontal,smartphone,smile,square-plus,star,sticky-note,sun,sunrise,tag,target,text-align-start,thermometer,trash-2,trees,type,upload,user,user-plus,users,vibrate,wallet,wifi-off,wind,x,zap}.svg',
   { eager: true, query: '?raw', import: 'default' },
 );
+const brands = import.meta.glob('/node_modules/bootstrap-icons/icons/{apple,google,flag-fill}.svg', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
 
-const symbols = new Map(
-  Object.entries(files).map(([path, svg]) => {
-    const name = path.split('/').at(-1).replace('.svg', '');
-    const [, viewBox] = svg.match(/viewBox="([^"]+)"/);
-    const shape = svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
-    return [name, `<symbol id="icon-${name}" viewBox="${viewBox}">${shape}</symbol>`];
+/** Onde o nome de cá é outro no Lucide. */
+const DRAWN_AS = {
+  'check-lg': 'check',
+  'plus-lg': 'plus',
+  'dash-lg': 'minus',
+  'x-lg': 'x',
+  share: 'share-2',
+  'chevron-expand': 'chevrons-up-down',
+  'arrow-repeat': 'repeat',
+  'arrow-counterclockwise': 'rotate-ccw',
+  bank: 'landmark',
+  bank2: 'landmark',
+  bicycle: 'bike',
+  'body-text': 'text-align-start',
+  bullseye: 'target',
+  capsule: 'pill',
+  'cash-coin': 'banknote',
+  'circle-half': 'contrast',
+  moisture: 'droplets',
+  eyedropper: 'pipette',
+  flower1: 'flower',
+  fonts: 'type',
+  'hourglass-split': 'hourglass',
+  'journal-text': 'notebook-text',
+  'link-45deg': 'link',
+  'list-check': 'list-checks',
+  'person-walking': 'footprints',
+  'thermometer-half': 'thermometer',
+  'universal-access': 'person-standing',
+  'bar-chart': 'chart-column',
+  display: 'monitor',
+  sliders: 'sliders-horizontal',
+  'three-dots': 'ellipsis',
+  'box-arrow-up': 'share',
+  'plus-square': 'square-plus',
+  'three-dots-vertical': 'ellipsis-vertical',
+  calendar3: 'calendar',
+  'calendar-week': 'calendar-days',
+  'clipboard2-check': 'clipboard-list',
+  'clipboard2-pulse': 'clipboard-plus',
+  'pie-chart': 'chart-pie',
+  'chat-square-text': 'message-square-text',
+  'chat-dots': 'message-circle-more',
+  gear: 'settings',
+  person: 'user',
+  'person-plus': 'user-plus',
+  people: 'users',
+  'file-earmark-text': 'file-text',
+  'file-earmark-arrow-down': 'file-down',
+  basket: 'shopping-basket',
+  'arrow-down-left-circle': 'circle-arrow-down',
+  'house-door': 'house',
+  'moon-stars': 'moon-star',
+  book: 'book-open',
+  bag: 'shopping-bag',
+  alarm: 'alarm-clock',
+  sticky: 'sticky-note',
+  'cup-hot': 'coffee',
+  phone: 'smartphone',
+  'phone-vibrate': 'vibrate',
+  'lightning-charge': 'zap',
+  tree: 'trees',
+  'check-circle': 'circle-check',
+  'music-player': 'music',
+  'emoji-smile': 'smile',
+  fire: 'flame',
+  airplane: 'plane',
+  'balloon-heart': 'party-popper',
+  bandaid: 'bandage',
+  'cloud-arrow-down': 'cloud-download',
+  envelope: 'mail',
+  'exclamation-circle': 'circle-alert',
+  'file-earmark-pdf': 'file-text',
+  'question-circle': 'circle-question-mark',
+  'eye-slash': 'eye-off',
+  'info-circle': 'info',
+  trash3: 'trash-2',
+};
+const ALSO_SAME = [
+  'search',
+  'grip-vertical',
+  'chevron-down',
+  'chevron-left',
+  'chevron-right',
+  'arrow-left',
+  'arrow-up-right',
+  'arrow-down-left',
+  'arrow-left-right',
+  'arrow-down-up',
+  'wifi-off',
+  'wind',
+  'copy',
+  'download',
+  'receipt',
+  'upload',
+  'calendar-check',
+  'calendar-heart',
+  'clipboard-check',
+  'flag',
+  'credit-card',
+  'piggy-bank',
+  'heart',
+  'droplet',
+  'megaphone',
+  'door-open',
+  'gift',
+  'lightbulb',
+  'heart-pulse',
+  'sun',
+  'clock',
+  'folder',
+  'pencil',
+  'wallet',
+  'car-front',
+  'palette',
+  'brush',
+  'lock',
+  'star',
+  'sunrise',
+  'archive',
+  'bell',
+  'briefcase',
+  'eye',
+  'shield-check',
+  'tag',
+];
+
+const nameOfFile = (path) => path.split('/').at(-1).replace('.svg', '');
+const inside = (svg) => svg.slice(svg.indexOf('>', svg.indexOf('<svg')) + 1, svg.lastIndexOf('</svg>'));
+const shapes = new Map(Object.entries(lines).map(([path, svg]) => [nameOfFile(path), inside(svg)]));
+const LINE = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+
+const symbols = new Map([
+  ...[...Object.entries(DRAWN_AS), ...ALSO_SAME.map((name) => [name, name])].map(
+    ([name, file]) =>
+      /** @type {[string, string]} */ ([
+        name,
+        `<symbol id="icon-${name}" viewBox="0 0 24 24"><g ${LINE}>${shapes.get(file)}</g></symbol>`,
+      ]),
+  ),
+  ...Object.entries(brands).map(([path, svg]) => {
+    const name = nameOfFile(path);
+    return /** @type {[string, string]} */ ([
+      name,
+      `<symbol id="icon-${name}" viewBox="0 0 16 16">${inside(svg)}</symbol>`,
+    ]);
   }),
-);
+]);
 
 /** Folha com todos os desenhos. Vai uma vez no começo da página. `names` leva só alguns. */
 export const iconSheet = (names = [...symbols.keys()]) =>
@@ -28,14 +168,12 @@ export const iconSheet = (names = [...symbols.keys()]) =>
 export const icon = (name, className = '') =>
   h`<svg class="icon ${className}" aria-hidden="true"><use href="#icon-${name}"></use></svg>`;
 
-const fillOf = (name) => (name === 'bank' ? 'bank2' : `${name}-fill`);
-
 // Fora o marrom, só o vermelho de apagar e de atenção.
 const DANGER = new Set(['trash3', 'exclamation-circle']);
 
-/** Dois tons: preenchimento claro embaixo do contorno. Desenho sem versão cheia fica só no contorno. */
+/** O desenho das listas e dos títulos, na cor do app. */
 export const duo = (name) =>
-  h`<span class="duo" data-tone="${DANGER.has(name) ? 'red' : ''}" aria-hidden="true">${symbols.has(fillOf(name)) && icon(fillOf(name), 'fill')}${icon(name)}</span>`;
+  h`<span class="duo" data-tone="${DANGER.has(name) ? 'red' : ''}" aria-hidden="true">${icon(name)}</span>`;
 
 // A marca do Google não pode mudar de cor nem de forma. É a única cor de fora do app.
 export const googleMark = raw(

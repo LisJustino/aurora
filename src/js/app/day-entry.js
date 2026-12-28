@@ -17,6 +17,7 @@ export function dayCapture(app, day) {
   const examples = ['dentista sexta 15h'];
   if (app.account.settings.areas.finances === true) examples.push('mercado 54,90 ontem');
   return {
+    button: 'Nova tarefa',
     examples,
     placeholder: day > app.today ? `Escreva para ${relativeDay(day, app.today)}` : forToday,
     preview(text) {

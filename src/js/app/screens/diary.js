@@ -49,7 +49,8 @@ export function diaryScreen(app) {
       .map(({ date, text, mood }) => ({ date, text: String(text || '').trim(), mood: diaryMood(mood) }));
   }
 
-  function monthBlock() {
+  /** @param {any} action o botão de escrever, que fica logo abaixo do mês */
+  function monthBlock(action) {
     const { diary, settings } = app.account;
     const month = chosenMonth || thisMonth();
     const history = diaryHistory(diary, app.today);
@@ -77,7 +78,7 @@ export function diaryScreen(app) {
       blanks: (pk(`${month}-01`).getDay() + 7 - firstDay) % 7,
       days,
       selected: shown?.date,
-    })}</section>${
+    })}</section>${action}${
       shown &&
       dayCard({
         title: [
@@ -129,19 +130,18 @@ export function diaryScreen(app) {
       const { diary, settings } = app.account;
       const hasPages = diaryHistory(diary, app.today).length > 0 || Boolean(diaryEntryFor(diary, app.today));
       const written = diaryEntryFor(diary, app.today);
+      const write =
+        !isWriting &&
+        h`<button class="btn btn-primary journal-save" type="button" data-action="write">${written ? 'Continuar escrevendo' : 'Escrever sobre hoje'}</button>`;
       return h`${careHeader('diario', settings)}<div class="two-columns"><div>${
         hasPages
-          ? monthBlock()
-          : emptyState({
+          ? monthBlock(write)
+          : h`${emptyState({
               drawing: DRAWINGS.diary,
               title: 'Uma frase já basta',
               text: 'O que você escrever em cada dia fica guardado aqui.',
-            })
-      }</div><div>${
-        isWriting
-          ? writing()
-          : h`<button class="btn btn-primary journal-save" type="button" data-action="write">${written ? 'Continuar escrevendo' : 'Escrever sobre hoje'}</button>`
-      }<div class="journal-more">${pickerChip({ type: 'date', name: 'other-day', title: 'Escrever em outro dia' })}</div>${memory()}</div></div>`;
+            })}${write}`
+      }</div><div>${isWriting && writing()}<div class="journal-more">${pickerChip({ type: 'date', name: 'other-day', title: 'Escrever em outro dia' })}</div>${memory()}</div></div>`;
     },
     actions: {
       ...page.actions,

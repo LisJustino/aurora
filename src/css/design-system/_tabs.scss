@@ -226,3 +226,35 @@
     right: 6px;
   }
 }
+
+// No celular a caixa não fica por cima da tela: um botão no fim dela abre o campo.
+.capture-open {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  body .app .capture:not(.is-open) {
+    display: none;
+  }
+
+  .app:has(.capture-open:not([hidden])):has(
+      .capture:not(.is-open):not([data-screen="hoje"])
+    ) {
+    .capture-open:not([hidden]) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: calc(100% - 2 * var(--gutter));
+      margin: 16px var(--gutter) calc(var(--tabs) + 28px);
+    }
+
+    .page {
+      padding-bottom: 0;
+    }
+
+    .bottom-fade {
+      height: calc(var(--tabs) + 16px);
+    }
+  }
+}

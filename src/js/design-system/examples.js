@@ -146,7 +146,7 @@ const GROUPS = [
       {
         id: 'Icon',
         title: 'Ícones',
-        use: 'Bootstrap Icons em dois tons: preenchimento claro embaixo do contorno. Ao lado de texto, ficam escondidos do leitor de tela.',
+        use: 'Linha fina do Lucide, a mesma do menu. Ao lado de texto, ficam escondidos do leitor de tela.',
         html: h`<div class="demo-icons">${[
           'clipboard-check',
           'calendar3',

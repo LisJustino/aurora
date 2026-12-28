@@ -40,7 +40,8 @@
     "@popperjs/core": "2.11.8",
     "@supabase/supabase-js": "2.121.0",
     "bootstrap": "5.3.9",
-    "bootstrap-icons": "1.13.2"
+    "bootstrap-icons": "1.13.2",
+    "lucide-static": "1.96.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.0",

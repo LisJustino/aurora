@@ -62,14 +62,12 @@ export function quickTopic(topic, { log, day, open, only, title = topic.title })
   }${
     isOpen && quick
       ? groups.map((group) => optionGroup(log, day, group, group.title || title))
-      : groups.map(({ key, options }) =>
-          optionGroup(
-            log,
-            day,
-            { key, title: '', options: quick ? options.filter(([value]) => quick.includes(value)) : options },
-            title,
-          ),
-        )
+      : // Os grupos do mesmo registro viram uma fileira só, para o espaço entre as opções ser um só.
+        [...new Set(groups.map(({ key }) => key))].map((key) => {
+          const options = groups.filter((group) => group.key === key).flatMap((group) => group.options);
+          const shown = quick ? options.filter(([value]) => quick.includes(value)) : options;
+          return optionGroup(log, day, { key, title: '', options: shown }, title);
+        })
   }</div>`;
 }
 

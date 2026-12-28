@@ -53,7 +53,18 @@
 
     > .block-actions {
       grid-area: 1 / 2;
+      align-self: center;
       margin: 0;
+    }
+
+    // O sol vai para o lado do título, para não ficar solto no meio da linha.
+    .care-head {
+      justify-content: flex-start;
+      gap: 20px;
+
+      > :last-child {
+        order: -1;
+      }
     }
 
     > .block {

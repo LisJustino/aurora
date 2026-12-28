@@ -609,8 +609,8 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
 .mood-month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  row-gap: 4px;
-  margin-bottom: 20px;
+  row-gap: 2px;
+  margin-bottom: 4px;
   text-align: center;
 
   small {
@@ -622,9 +622,9 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
     display: grid;
     align-content: end;
     justify-items: center;
-    gap: 5px;
-    min-height: 50px;
-    padding: 6px 4px;
+    gap: 2px;
+    min-height: 44px;
+    padding: 3px;
     border: 0;
     border-radius: var(--radius-tap);
     background: none;
@@ -659,7 +659,7 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
   }
 
   .sun {
-    width: min(100%, 34px);
+    width: min(100%, 26px);
   }
 }
 
@@ -717,4 +717,11 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
 :where(:root[data-color]) .chip:is([aria-pressed="true"], .is-on) {
   border: 1px solid var(--brand);
   color: var(--brand);
+}
+
+// No Diário, o botão fica entre o mês e o cartão do dia, com folga dos dois.
+.mood-month ~ .journal-save,
+.journal-save + .day-card {
+  margin-top: 8px;
+  margin-bottom: 8px;
 }

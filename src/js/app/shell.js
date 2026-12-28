@@ -27,6 +27,7 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
     <div id="save-status" role="status"></div>
     <div class="pull-area"><div id="pull-notice" role="status"></div></div>
     <main class="page" id="page"${idle && raw(' aria-busy="true"')}>${content}</main>
+    <button class="btn btn-light capture-open" id="capture-open" type="button" hidden>${icon('plus-lg')}<span></span></button>
   </div>
   <div class="action-dock" id="dock" role="region" aria-label="Lançar" hidden>${[
     ['out', 'arrow-up-right', 'Gastei'],

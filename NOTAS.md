@@ -50,7 +50,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.
 - O menu são as áreas e um “+”: barra embaixo no celular e no topo no computador, ícones de linha fina (Lucide, `ui/line-icons.js`). Buscar e Novidades ficam ao lado; a conta, na foto, como estava. O “+” pergunta o que adicionar e mostra só o formulário daquilo (`sheets/add.js`). No celular ele substitui Gastei/Recebi/Transferi e a caixa de escrever de Hoje; no computador os dois continuam. Aprovado em 28/12/2026, no lugar do menu lateral. Recusado: menus B e C, ícones preenchidos, o “+” como lista, em arco ou com texto livre, e mudar o menu da foto.
 - O caminho: quando, ponto, o quê. Vale para o dia, a transferência e as novidades. A primeira coisa que falta fica aberta, com os botões à vista.
-- Ícones do Bootstrap em dois tons de marrom; só apagar e atenção em vermelho. Nas Novidades, cada item mostra o do campo `icon` do histórico.
+- Ícones de linha fina do Lucide em todo o app (`ui/icons.js`; os nomes continuam os do Bootstrap Icons, que estão guardados nas contas); só apagar e atenção em vermelho. Nas Novidades, cada item mostra o do campo `icon` do histórico.
 - Vermelho só para atraso, limite estourado, saldo negativo e apagar, sempre com texto junto. O que sai vai na cor do texto, com o sinal de menos; o que entra fica verde.
 - Novidades é um caminho com uma data por dia, a mais nova com o sol e um "Experimentar" (`to` no item, `headline` na entrega). Aprovado em 27/12/2026. Recusados: data repetida, novidade única em destaque e antes e depois.
 - Fases da lua no Calendário (`features/planning/moon.js`, `preferences.moonPhases`), desligadas por padrão: lua em dois tons no canto do dia e faixa com data e nome embaixo do mês, como se vê do Brasil. Aprovado em 28/12/2026.
@@ -62,6 +62,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
   - Conta: cartão com saldo, o que entrou e saiu no mês e quatro ações; os lançamentos com o ícone da categoria.
   - Diário: o mês em cima e o dia tocado embaixo; o campo de hoje só abre quando se pede. Sem a lista solta de páginas.
   - Cor do app só nos detalhes, e o campo Aviso em Nova tarefa e Novo compromisso.
+- No celular a caixa de escrever não fica por cima da tela: um botão no fim dela abre o campo (`capture-open`). No computador ela continua. Aprovado em 28/12/2026, junto com: o sol de cada mês dentro da grade do Ano (sem o bloco “Como foi o ano”), o Diário mais baixo com o botão de escrever logo abaixo do mês, e o sol ao lado do título em Hábitos no computador.
 - Movimento curto, desligado com "menos movimento".
 - Em Hoje, o sol fica numa paisagem que muda com a hora (`ui/sky.js`): manhã, tarde, fim do dia e noite. As faixas continuam contando o dia. Aprovado em 27/12/2026. A página inicial do site fica com o sol sozinho.
 - A comemoração é curta: um brilho em volta do sol a cada coisa resolvida e os raios abertos no dia resolvido.

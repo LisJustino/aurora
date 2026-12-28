@@ -5,6 +5,7 @@ import { hideToast } from './toast.js';
 /**
  * @typedef {object} Capture
  * @property {string} placeholder
+ * @property {string} [button] o nome do botão que abre o campo no celular
  * @property {string[]} [examples] frases que aparecem ao tocar no campo vazio; tocar numa preenche o campo
  * @property {number} [maxLength]
  * @property {(text: string) => string[]} [preview] o que foi entendido, em pedaços curtos
@@ -21,6 +22,13 @@ export function createCapture(signal) {
   const input = $('#capture-text');
   const preview = $('#capture-preview');
   const fade = $('#bottom-fade');
+  const opener = $('#capture-open');
+  const openerName = $('#capture-open span');
+  /** No celular o campo fica fechado. Abre no toque, e o foco precisa vir junto para o teclado aparecer. */
+  const open = () => {
+    form.classList.add('is-open');
+    input.focus();
+  };
   /** O que ficou pela metade em cada tela. */
   const drafts = new Map();
   let screen = '';
@@ -89,10 +97,13 @@ export function createCapture(signal) {
   form.addEventListener(
     'focusout',
     (event) => {
-      if (!input.value && !form.contains(/** @type {Node | null} */ (event.relatedTarget))) preview.replaceChildren();
+      if (input.value || form.contains(/** @type {Node | null} */ (event.relatedTarget))) return;
+      preview.replaceChildren();
+      form.classList.remove('is-open');
     },
     { signal },
   );
+  opener.addEventListener('click', open, { signal });
   // Um campo de uma linha junta tudo o que é colado. A lista de compras precisa das linhas.
   input.addEventListener(
     'paste',
@@ -112,17 +123,20 @@ export function createCapture(signal) {
         drafts.set(screen, input.value);
         input.value = drafts.get(id) || '';
         screen = id;
+        form.classList.toggle('is-open', Boolean(input.value));
       }
       current = capture;
       form.hidden = !capture;
       fade.hidden = !capture;
+      opener.hidden = !capture;
       if (!capture) return;
+      openerName.textContent = capture.button || capture.placeholder;
       input.placeholder = capture.placeholder;
       input.ariaLabel = capture.placeholder;
       input.maxLength = capture.maxLength || MAX_LENGTH;
       drawPreview();
     },
-    focus: () => input.focus(),
+    focus: open,
     clear() {
       input.value = '';
       drawPreview();

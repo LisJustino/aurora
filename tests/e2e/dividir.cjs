@@ -7,6 +7,11 @@ const { DATABASE_URL, DATABASE_KEY, password, press, enter, areaTitle, path, set
 process.env.VITE_SUPABASE_LOCAL_URL = DATABASE_URL;
 process.env.VITE_SUPABASE_LOCAL_ANON_KEY = DATABASE_KEY;
 const runCases = require('./run-cases.cjs');
+/** No celular o campo de escrever abre pelo botão no fim da tela. */
+const openCapture = async (page) => {
+  const button = page.locator('#capture-open');
+  if (await button.isVisible()) await button.click();
+};
 
 /** Joana tem a lista Festa. Marina, que usa o navegador, tem a conta de exemplo. */
 async function prepare(page, base) {
@@ -115,6 +120,7 @@ const cases = {
     await press(page, 'Entrar na lista');
     await opened(page, 'Festa');
     await page.getByRole('img', { name: 'De Joana' }).first().waitFor();
+    await openCapture(page);
     await page.locator('#capture-text').fill('velas');
     await page.keyboard.press('Enter');
     await page.getByRole('checkbox', { name: 'Velas' }).click();

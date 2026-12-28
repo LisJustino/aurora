@@ -3094,6 +3094,34 @@
         "icon": "search",
         "title": "A busca abre a tela certa",
         "description": "“Trazer extrato” abria a lista de lançamentos."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "palette",
+        "title": "Desenhos mais leves",
+        "description": "Os ícones do app agora têm a mesma linha fina do menu."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "plus",
+        "title": "A tela fica livre no celular",
+        "description": "A caixa de escrever só abre quando você toca no botão, no fim da tela."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Ano e Diário mais curtos",
+        "description": "O sol de cada mês fica junto do mês, e o botão de escrever sobe no Diário."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "tag",
+        "title": "Opções do Ciclo com folga",
+        "description": "As opções de “Como você está hoje?” ficavam grudadas."
       }
     ]
   }

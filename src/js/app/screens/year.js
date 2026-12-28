@@ -1,10 +1,9 @@
 import { dayState } from '../../features/planning/calendar.js';
 import { addGoal, GOAL_LIMITS, MONTH_NAMES, goalsOf, stepGoal } from '../../features/planning/goals.js';
 import { canCloseYear, yearLimits, yearMonths } from '../../features/planning/year.js';
-import { yearSuns } from '../../ui/calendar.js';
 import { iconButton, periodNav } from '../../ui/controls.js';
 import { goalRow } from '../../ui/goal.js';
-import { block, emptyState } from '../../ui/lists.js';
+import { emptyState } from '../../ui/lists.js';
 import { yearGrid } from '../../ui/year-grid.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
@@ -53,7 +52,13 @@ export function yearScreen(app) {
   function overview(year, goals) {
     const item = goalItem(year, goals);
     const selected = month || Math.min(12, firstOpenMonth(year));
+    const past = year > thisYear() ? [] : yearMonths(app.account, year, app.today);
+    const hasSuns = past.some((share) => share !== null);
     const months = MONTH_NAMES.map((name, index) => ({
+      ...(hasSuns && {
+        share: past[index],
+        summary: past[index] === null ? 'sem registro' : dayState(past[index]),
+      }),
       name,
       value: index + 1,
       isNow: year === thisYear() && index + 1 === firstOpenMonth(year),
@@ -104,25 +109,20 @@ export function yearScreen(app) {
       const year = yearShown();
       const { first, last } = yearLimits(account, today);
       const goals = goalsOf(account, year, today);
-      const months = year > thisYear() ? [] : yearMonths(account, year, today);
       const nav = periodNav({
         title: year,
         previous: year > first && { action: 'year', value: yearAfter(year, -1) },
         next: year < last && { action: 'year', value: yearAfter(year, 1) },
       });
-      return h`${planHeader('ano', nav, account.settings.prefs)}<div class="two-columns">${content(year, goals)}${
-        months.some((share) => share !== null) &&
-        block(
-          'Como foi o ano',
-          h`${yearSuns(months, dayState)}${
-            canCloseYear(account, year, today) &&
-            h`<div class="actions block-actions"><a class="btn btn-light" href="${hrefOf('virada')}" data-link>Fechar ${year}</a></div>`
-          }`,
-        )
+      return h`${planHeader('ano', nav, account.settings.prefs)}<div class="year-page">${content(year, goals)}${
+        canCloseYear(account, year, today) &&
+        h`<div class="actions block-actions"><a class="btn btn-light" href="${hrefOf('virada')}" data-link>Fechar ${year}</a></div>`
       }</div>`;
     },
     capture: () =>
-      yearShown() < thisYear() ? null : { placeholder: 'Ex.: viajar em julho', maxLength: GOAL_LIMITS.title, add },
+      yearShown() < thisYear()
+        ? null
+        : { button: 'Nova meta', placeholder: 'Ex.: viajar em julho', maxLength: GOAL_LIMITS.title, add },
     actions: {
       year({ value }) {
         chosen = value;

@@ -21,6 +21,11 @@ const {
 process.env.VITE_SUPABASE_LOCAL_URL = DATABASE_URL;
 process.env.VITE_SUPABASE_LOCAL_ANON_KEY = DATABASE_KEY;
 const runCases = require('./run-cases.cjs');
+/** No celular o campo de escrever abre pelo botão no fim da tela. */
+const openCapture = async (page) => {
+  const button = page.locator('#capture-open');
+  if (await button.isVisible()) await button.click();
+};
 
 const error = (page) => page.locator('#form-error').innerText();
 const waitBar = (page, text) => page.locator('#save-status', { hasText: text }).waitFor();
@@ -55,6 +60,7 @@ const cases = {
     await page.locator('.path-now .btn-primary').click();
     await waitTitle(page, 'Faltam 5 coisas');
     if (page.viewportSize().width >= 992) {
+      await openCapture(page);
       await page.locator('#capture-text').fill('dentista às 17h');
       await page.keyboard.press('Enter');
     } else {

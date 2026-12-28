@@ -2,6 +2,11 @@
 // Terça, 22 de dezembro de 2026, com a conta de exemplo.
 const assert = require('node:assert/strict');
 const runCases = require('./run-cases.cjs');
+/** No celular o campo de escrever abre pelo botão no fim da tela. */
+const openCapture = async (page) => {
+  const button = page.locator('#capture-open');
+  if (await button.isVisible()) await button.click();
+};
 
 const NOW = '2026-12-22T09:41:00';
 const open = async (page, path) => {
@@ -40,6 +45,7 @@ const drag = async (page, from, to) => {
   await page.mouse.up();
 };
 const write = async (page, text) => {
+  await openCapture(page);
   await page.locator('#capture-text').fill(text);
   await page.keyboard.press('Enter');
 };

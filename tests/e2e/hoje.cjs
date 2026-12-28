@@ -1,6 +1,11 @@
 // O caminho principal de Hoje, com cliques de verdade.
 const assert = require('node:assert/strict');
 const runCases = require('./run-cases.cjs');
+/** No celular o campo de escrever abre pelo botão no fim da tela. */
+const openCapture = async (page) => {
+  const button = page.locator('#capture-open');
+  if (await button.isVisible()) await button.click();
+};
 const { areaTitle } = require('../support/fake-account.cjs');
 
 const title = async (page) => (await page.locator('#page h1').innerText()).replace(/\s+/g, ' ');
@@ -15,6 +20,7 @@ const row = (page, name) => page.locator('.path-item', { hasText: name });
 const cases = {
   async 'gasto de ontem entra pago, no dia certo'(page, { width }) {
     if (width < 992) return; // no celular, quem adiciona é o "+"
+    await openCapture(page);
     await page.locator('#capture-text').fill('mercado 54,90 ontem');
     await page.locator('#capture-preview', { hasText: 'Gasto de' }).waitFor();
     await page.keyboard.press('Enter');
@@ -23,6 +29,7 @@ const cases = {
   },
   async 'compra parcelada mostra as parcelas e vai para o cartão'(page, { width }) {
     if (width < 992) return; // no celular, quem adiciona é o "+"
+    await openCapture(page);
     await page.locator('#capture-text').fill('tênis 300 em 3x');
     await page.locator('#capture-preview', { hasText: '3x de' }).waitFor();
     await page.keyboard.press('Enter');
@@ -70,6 +77,7 @@ const cases = {
     const all = page.locator('[data-action=all-later]');
     assert.equal(await all.count(), 0);
     const add = async (text) => {
+      await openCapture(page);
       await page.locator('#capture-text').fill(text);
       await page.keyboard.press('Enter');
       await row(page, text).first().waitFor();
@@ -107,6 +115,7 @@ const cases = {
   },
   async 'escrever entra na hora certa'(page, { width }) {
     if (width < 992) return; // no celular, quem adiciona é o "+"
+    await openCapture(page);
     await page.locator('#capture-text').fill('dentista às 17h !');
     assert.deepEqual(await page.locator('#capture-preview span').allInnerTexts(), ['Hoje', '17h', 'Importante']);
     await page.keyboard.press('Enter');
@@ -166,6 +175,7 @@ const cases = {
   },
   async 'nada passa da largura'(page, { width }) {
     if (width >= 992) {
+      await openCapture(page);
       await page
         .locator('#capture-text')
         .fill('comprar um presente de aniversário bem bonito para a minha avó 1.250,00 reais sexta');

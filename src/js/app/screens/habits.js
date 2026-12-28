@@ -128,6 +128,7 @@ export function habitsScreen(app) {
       }${paused}</div>`;
     },
     capture: () => ({
+      button: 'Novo hábito',
       placeholder: 'Novo hábito',
       maxLength: HABIT_NAME_LENGTH + 20,
       preview: (text) => [MOMENTS[readHabit(text).moment]].filter(Boolean),

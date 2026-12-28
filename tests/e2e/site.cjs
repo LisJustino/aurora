@@ -14,6 +14,11 @@ const {
   path,
 } = require('../support/fake-account.cjs');
 const runCases = require('./run-cases.cjs');
+/** No celular o campo de escrever abre pelo botão no fim da tela. */
+const openCapture = async (page) => {
+  const button = page.locator('#capture-open');
+  if (await button.isVisible()) await button.click();
+};
 
 const ROOT = resolve(__dirname, '..', '..');
 let site;
@@ -238,10 +243,12 @@ const cases = {
     // No celular Hoje não tem a caixa de escrever.
     const writes = page.viewportSize().width >= 992;
     if (writes) {
+      await openCapture(page);
       await page.locator('#capture-text').fill('comprar');
       await comeBack(page, 10);
       await page.waitForTimeout(300);
       assert.ok(await isSamePage(), 'o texto começado não pode sumir');
+      await openCapture(page);
       await page.locator('#capture-text').fill('');
     }
     await comeBack(page, 10);

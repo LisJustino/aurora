@@ -29,7 +29,7 @@
   flex: none;
 }
 
-// Contorno por cima do preenchimento claro.
+// O desenho das listas e dos títulos, numa cor só.
 .duo {
   display: inline-grid;
   place-items: center;
@@ -38,15 +38,6 @@
   height: 1.5rem;
   font-size: 1.3125rem;
   color: var(--duo, var(--sun-2));
-
-  .icon {
-    grid-area: 1 / 1;
-  }
-
-  .fill {
-    color: var(--duo, var(--sun-5));
-    opacity: 0.25;
-  }
 }
 
 .duo[data-tone="red"] {
@@ -86,9 +77,5 @@
   .duo {
     color: var(--bank-ink);
     font-size: 1.125rem;
-
-    .fill {
-      opacity: 0;
-    }
   }
 }
