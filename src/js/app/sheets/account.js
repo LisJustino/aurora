@@ -154,7 +154,7 @@ export function openAccountSheet(app, { id = '', type = 'checking', entry, onSav
           nested: true,
           data: { action: 'toggle-option', name: 'mei' },
         })
-      }${saved && h`<div>${option({ title: 'Apagar', icon: 'trash3', danger: true, data: { action: 'remove' } })}</div>`}
+      }${saved && h`<div>${option({ title: 'Apagar', icon: 'trash3', danger: true, data: { action: 'remove', asks: '1' } })}</div>`}
       ${sheetFoot(problem, saved ? 'Salvar' : entry ? 'Criar conta e lançar' : 'Criar')}`;
     },
     actions: {

@@ -1,5 +1,7 @@
 import Offcanvas from 'bootstrap/js/dist/offcanvas';
+import { askBefore } from '../ui/confirm.js';
 import { iconButton } from '../ui/controls.js';
+import { whenPicked } from '../ui/native-picker.js';
 import { $, h } from '../utils/dom.js';
 import { patch } from '../utils/patch.js';
 
@@ -156,9 +158,10 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
     const button = event.target.closest('[data-action]');
     if (!button) return;
     if (button.dataset.action === 'close-sheet') offcanvas.hide();
+    else if (button.matches('.option-button.is-danger') && !button.dataset.asks) askBefore(button);
     else actions[button.dataset.action]?.(button.dataset, button);
   });
-  sheet.addEventListener('change', (event) => commit(event.target));
+  sheet.addEventListener('change', (event) => whenPicked(event.target, () => commit(event.target)));
   sheet.addEventListener('input', (event) => {
     inputs[event.target.name]?.(event.target);
     fitTitle(body);

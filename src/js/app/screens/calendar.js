@@ -10,10 +10,12 @@ import {
 } from '../../features/planning/calendar.js';
 import { setDay } from '../../features/planning/edit-task.js';
 import { holidayText } from '../../features/planning/holidays.js';
+import { moonPhases } from '../../features/planning/moon.js';
 import { monthGrid } from '../../ui/calendar.js';
 import { periodNav } from '../../ui/controls.js';
 import { duo, itemIcon } from '../../ui/icons.js';
 import { block, list, listRow } from '../../ui/lists.js';
+import { moonStrip } from '../../ui/moon.js';
 import { sun } from '../../ui/sun.js';
 import { dayDiff, MESES_L, shiftMonth } from '../../utils/dates.js';
 import { $, h } from '../../utils/dom.js';
@@ -142,6 +144,7 @@ export function calendarScreen(app) {
           isHere: day === today && month === monthOf(today),
         },
       });
+      const phases = account.settings.prefs.moonPhases ? moonPhases(month) : [];
       const grid = monthGrid({
         month,
         today,
@@ -151,6 +154,7 @@ export function calendarScreen(app) {
           const { items, ...state } = days.get(date);
           return {
             ...state,
+            moonPhase: phases.find((phase) => phase.day === date)?.phase,
             note: dayNote({ day: date, today, ...state }),
             names: items.map((item) => nameOf(account, item, date)),
           };
@@ -159,7 +163,7 @@ export function calendarScreen(app) {
       return h`${planHeader('calendario', undefined, app.account.settings.prefs)}
         <div class="month-columns"><section class="block">
           <div class="block-head"><h2>${monthTitle(month, today)}</h2>${nav}</div>${grid}
-          <p class="form-text">Quanto mais forte a cor do dia, mais você resolveu.</p></section>
+          <p class="form-text">Quanto mais forte a cor do dia, mais você resolveu.</p>${phases.length > 0 && moonStrip(phases)}</section>
         <div>${block(
           dayTitle(day, today),
           h`${holidayText(day) && h`<p class="holiday">${holidayText(day)}</p>`}${dayContent(account, share)}`,

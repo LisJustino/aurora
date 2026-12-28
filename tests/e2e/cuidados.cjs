@@ -214,6 +214,7 @@ const cases = {
     await page.locator('.list-row', { hasText: 'Primeira linha Segunda linha' }).click();
     assert.equal(await sheet(page).locator('.journal-field').inputValue(), 'Primeira linha\nSegunda linha');
     await row(page, 'Apagar a página').click();
+    await page.locator('.option-confirm .btn-danger').click();
     await toast(page, 'Página apagada');
     assert.equal(await page.locator('.list-row', { hasText: 'Primeira linha' }).count(), 0);
   },
@@ -252,6 +253,7 @@ const cases = {
     await page.locator('.list-row', { hasText: 'Histórico e previsões' }).click();
     await page.locator('.bar-row').click();
     await press(page, 'Apagar este período');
+    await page.locator('.option-confirm .btn-danger').click();
     await page.locator('.bar-row').waitFor({ state: 'detached' });
     await undo(page);
     await page.locator('.bar-row').waitFor();

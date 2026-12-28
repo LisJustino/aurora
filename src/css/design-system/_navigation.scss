@@ -72,8 +72,14 @@
 
   @media (max-width: 991px) {
     overflow: hidden;
-    border-radius: 0 var(--radius-sheet) var(--radius-sheet) 0;
     box-shadow: var(--shadow);
+  }
+}
+
+// No celular, a foto do topo já abre a conta.
+.side .account-bar {
+  @media (max-width: 991px) {
+    display: none;
   }
 }
 

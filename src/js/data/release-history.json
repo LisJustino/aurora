@@ -2910,5 +2910,63 @@
         "description": "Ao tocar no valor, os números novos entram no lugar do antigo, em vez de se juntar a ele."
       }
     ]
+  },
+  {
+    "id": "melhoria-20261228-novidades",
+    "at": "2026-12-28T00:50:00-03:00",
+    "headline": "Seu Aurora ficou mais leve",
+    "intro": "Novidades em caminho, cores nas entradas e agendas em ordem.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "tag",
+        "title": "Cores nas entradas",
+        "to": "categorias",
+        "description": "As categorias de entrada agora têm cor, como as de gasto."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "list",
+        "title": "Novidades em caminho",
+        "description": "Uma data por dia, e a mais nova aparece primeiro."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Agendas em ordem",
+        "description": "A principal vem primeiro e as outras seguem pelo nome."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "calendar",
+        "title": "Fases da lua",
+        "description": "Ligue em Ajustes, O que aparece, e veja as fases no Calendário."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "palette",
+        "title": "Aparência a um toque",
+        "description": "O menu da sua foto leva direto ao texto, à cor e ao movimento."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "tag",
+        "title": "Categoria em lista, com subcategoria",
+        "description": "Ao lançar, escolha a categoria e a subcategoria em duas listas."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "trash3",
+        "title": "Apagar pergunta antes",
+        "description": "Um toque sem querer não apaga mais nada."
+      }
+    ]
   }
 ]

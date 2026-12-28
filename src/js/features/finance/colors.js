@@ -23,7 +23,8 @@ export function categoryColor({ settings }, name) {
   const chosen = settings.prefs.categoryColors || {};
   const own = chosen[name] || chosen[parentOf(name)];
   if (isColor(own)) return own;
-  const index = categoryNames(settings, 'out').indexOf(parentOf(name));
+  const spending = categoryNames(settings, 'out').indexOf(parentOf(name));
+  const index = spending < 0 ? categoryNames(settings, 'in').indexOf(parentOf(name)) : spending;
   const position = index < 0 ? [...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) : index;
   return CATEGORY_COLORS[position % CATEGORY_COLORS.length][0];
 }

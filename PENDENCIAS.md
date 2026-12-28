@@ -74,3 +74,14 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 - [x] Cópia diária do banco: como apagar de novo, depois de restaurar, as contas excluídas nesse meio-tempo (README, "Cópia diária").
 - [ ] Cópia diária do banco: fazer a primeira restauração de teste. Precisa da chave privada, da senha dela e de um projeto vazio.
 - [x] Política de Privacidade 3.1, com as cópias de segurança e novo aceite de todas as contas.
+
+## Retorno da Elisa em 28/12 (desenho: mostrar opções antes de mexer)
+
+- Menu lateral e menus: organizar sem perder nada; o atual não agrada.
+- Ícones parecem artificiais.
+- Cores: poder escolher a cor de destaque do app (ex.: rosa).
+- Hábitos e registro do ciclo sem cor nem ícones.
+- Plano anual: a lista de meses está ruim.
+- Página de uma conta: informação solta.
+- Diário: histórico solto embaixo do calendário.
+- Conferir no iPhone: a folha do diário só abre depois de confirmar a data.

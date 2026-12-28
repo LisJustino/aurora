@@ -12,10 +12,9 @@ import {
   updateEntry,
   usualAccount,
 } from '../../features/finance/entry.js';
-import { categoryColor, categoryIcon } from '../../features/finance/colors.js';
 import { monthTitle } from '../../features/finance/month.js';
 import { isSaved } from '../../features/finance/wallet.js';
-import { chipRow, option, periodNav, segmented, switchRow } from '../../ui/controls.js';
+import { chipRow, option, periodNav, segmented, selectRow, switchRow } from '../../ui/controls.js';
 import { monthGrid } from '../../ui/calendar.js';
 import { brl } from '../../utils/currency.js';
 import { addDays, shiftMonth } from '../../utils/dates.js';
@@ -110,20 +109,21 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
   }
 
   function categoryRow() {
-    return chipRow({
+    const names = categoryChoices(settings, draft.type, draft.category);
+    const [parent, child] = draft.category.split(' > ');
+    const roots = [...new Set(names.map((name) => name.split(' > ')[0]))];
+    const children = names.filter((name) => name.startsWith(`${parent} > `));
+    return h`<div>${selectRow({
       label: 'Categoria',
-      selected: draft.category,
+      selected: parent,
       pick: 'category',
-      options: [
-        ...categoryChoices(settings, draft.type, draft.category).map((name) => ({
-          value: name,
-          title: name.replace(' > ', ', '),
-          icon: categoryIcon(app.account, name),
-          color: categoryColor(app.account, name),
-        })),
-        { value: NEW, title: 'Nova categoria', icon: 'plus-lg' },
-      ],
-    });
+      options: [...roots.map((name) => [name, name]), [NEW, 'Nova categoria…']],
+    })}</div><div>${selectRow({
+      label: 'Subcategoria',
+      selected: child ? draft.category : '',
+      pick: 'subcategory',
+      options: [['', 'Nenhuma'], ...children.map((name) => [name, name.split(' > ')[1]]), [NEW, 'Nova subcategoria…']],
+    })}</div>`;
   }
 
   function timesRow() {
@@ -144,10 +144,13 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
   }
 
   /** A categoria nova tem a folha dela. Na volta, o lançamento continua de onde estava. */
-  async function newCategory() {
+  async function newCategory(parent = '') {
     await sheet.close();
-    openNewCategorySheet(app, draft.type, (name) =>
-      openEntrySheet(app, { id, resume: name ? { ...draft, category: name } : draft }),
+    openNewCategorySheet(
+      app,
+      draft.type,
+      (name) => openEntrySheet(app, { id, resume: name ? { ...draft, category: name } : draft }),
+      parent,
     );
   }
 
@@ -275,6 +278,13 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
       category({ value }) {
         if (value === NEW) return void newCategory();
         draft.category = value;
+        isCategoryChosen = true;
+        sheet.redraw();
+      },
+      subcategory({ value }) {
+        const [parent] = draft.category.split(' > ');
+        if (value === NEW) return void newCategory(parent);
+        draft.category = value || parent;
         isCategoryChosen = true;
         sheet.redraw();
       },

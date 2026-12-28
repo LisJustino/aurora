@@ -177,6 +177,7 @@ const cases = {
     await toast(page, 'Resolvida');
     await openItem(page, 'Arrumar a casa');
     await option(page, 'Apagar').click();
+    await page.locator('.option-confirm .btn-danger').click();
     await toast(page, 'Foi para a lixeira');
     assert.equal(await row(page, 'Arrumar a casa').count(), 0);
     await undo(page);
@@ -408,6 +409,7 @@ const cases = {
     await page.locator('.open-list-title', { hasText: 'Feira' }).waitFor();
     await page.locator('[data-action=edit-list]').click();
     await option(page, 'Apagar a lista').click();
+    await page.locator('.option-confirm .btn-danger').click();
     await toast(page, 'Lista apagada');
     await listLink(page, 'Livros para ler').waitFor();
     assert.equal(await listLink(page, 'Feira').count(), 0);
@@ -478,6 +480,7 @@ const cases = {
       }
       await page.locator('[data-action=edit-list]').click();
       await option(page, 'Apagar a lista').click();
+      await page.locator('.option-confirm .btn-danger').click();
       await closed(page);
     }
     await page.getByText('Nenhuma lista ainda').waitFor();
@@ -518,6 +521,7 @@ const cases = {
     await title.press('Enter');
     await sheet(page).getByText('0 de 5 viagens').waitFor();
     await option(page, 'Apagar').click();
+    await page.locator('.option-confirm .btn-danger').click();
     await toast(page, 'Apagada');
     assert.equal(await page.locator('.goal').count(), 3);
     await page.getByRole('button', { name: 'Próximo' }).click();

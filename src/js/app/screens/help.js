@@ -5,6 +5,7 @@ import { duo, icon } from '../../ui/icons.js';
 import { copyText } from '../../utils/clipboard.js';
 import { h, raw } from '../../utils/dom.js';
 import { qrSvg } from '../../utils/qr.js';
+import { sheetHead } from '../sheet.js';
 import { openSuggestionSheet } from '../sheets/suggestion.js';
 import { settingRow, settingsPage } from './settings-page.js';
 
@@ -14,6 +15,20 @@ const EMAIL = 'contato@aurora-rotinas.com.br';
 const outside = ({ title, note = '', icon: drawing, href }) =>
   h`<li><a class="list-row" href="${href}"${/^http|^\/[a-z]/.test(href) && raw(' target="_blank" rel="noopener"')}>${duo(drawing)}
     <span><b>${title}</b>${note && h`<small>${note}</small>`}</span>${icon('arrow-up-right')}</a></li>`;
+
+/** O código só aparece para quem pede. @param {import('../app.js').App} app */
+const openSupportSheet = (app) =>
+  app.openSheet({
+    draw: () => h`${sheetHead('Apoiar o aurora', 'muted')}<h2 id="sheet-title">Pix de qualquer valor</h2>
+      <p class="muted">O pagamento é no app do seu banco.</p>
+      <div class="pix-code">${raw(qrSvg(pixPayload(), { label: 'QR code do Pix, sem valor fixo' }))}</div>
+      <div class="actions"><button class="btn btn-light" type="button" data-action="copy-pix">Copiar a chave</button></div>`,
+    actions: {
+      async 'copy-pix'() {
+        app.say((await copyText(pixKey())) ? 'Chave copiada' : `A chave é ${pixKey()}`);
+      },
+    },
+  });
 
 /** @param {import('../app.js').App} app */
 export const helpScreen = (app) => ({
@@ -55,9 +70,14 @@ export const helpScreen = (app) => ({
         pixKey() &&
         block(
           'Apoiar o aurora',
-          h`<p class="muted">O aurora é de graça. Se quiser ajudar, mande qualquer valor por Pix. O pagamento é no app do seu banco.</p>
-            <div class="pix-code">${raw(qrSvg(pixPayload(), { label: 'QR code do Pix, sem valor fixo' }))}</div>
-            <div class="actions"><button class="btn btn-light" type="button" data-action="copy-pix">Copiar a chave</button></div>`,
+          list([
+            settingRow({
+              title: 'Apoiar com Pix',
+              note: 'O aurora é de graça',
+              icon: 'gift',
+              data: { action: 'support' },
+            }),
+          ]),
         )
       }${block(
         'Documentos',
@@ -69,8 +89,6 @@ export const helpScreen = (app) => ({
     ),
   actions: {
     suggest: () => openSuggestionSheet(app),
-    async 'copy-pix'() {
-      app.say((await copyText(pixKey())) ? 'Chave copiada' : `A chave é ${pixKey()}`);
-    },
+    support: () => openSupportSheet(app),
   },
 });

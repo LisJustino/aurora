@@ -27,7 +27,8 @@
   align-items: center;
   margin-bottom: 8px;
 
-  p {
+  // Sem margem, senão a data sobe e o "?" fica torto. Vale mais que a margem de `.page-head p`.
+  > p:first-child {
     margin: 0;
   }
 

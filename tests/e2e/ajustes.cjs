@@ -161,6 +161,7 @@ const cases = {
     await waitTitle(page, 'Faltam 6 coisas');
     await page.locator('.path-item', { hasText: 'Arrumar a casa' }).locator('[data-action=open]').first().click();
     await sheet(page).locator('[data-action=delete], .is-danger').first().click();
+    await page.locator('.option-confirm .btn-danger').click();
     await waitTitle(page, 'Faltam 5 coisas');
     await waitUntil(() => isInTrash(user, 'Arrumar a casa'));
     await page.goto(`${base}/ajustes/dados`);
@@ -188,6 +189,7 @@ const cases = {
     await open(page, base, '/inicio');
     await page.locator('.path-item', { hasText: 'Arrumar a casa' }).locator('[data-action=open]').first().click();
     await sheet(page).locator('.is-danger').first().click();
+    await page.locator('.option-confirm .btn-danger').click();
     await waitTitle(page, 'Faltam 5 coisas');
     await waitUntil(() => isInTrash(user, 'Arrumar a casa'));
     await page.goto(`${base}/ajustes/dados?tela=lixeira`);
@@ -242,7 +244,13 @@ const cases = {
   },
   async 'sugestão chega, e novidades apagam o ponto'(page, { base, supabase }) {
     await open(page, base, '/ajustes/ajuda', 'Ajuda e sugestões');
-    await page.locator('.pix-code svg').waitFor();
+    assert.equal(await page.locator('.pix-code').count(), 0);
+    if (await row(page, 'Apoiar com Pix').count()) {
+      await row(page, 'Apoiar com Pix').click();
+      await sheet(page).locator('.pix-code svg').waitFor();
+      await page.keyboard.press('Escape');
+      await sheet(page).waitFor({ state: 'detached' });
+    }
     await row(page, 'Enviar sugestão').click();
     await page.locator('[name=message]').fill('Quero uma tela de receitas');
     await press(page, 'Enviar');

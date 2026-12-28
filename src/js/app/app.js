@@ -6,6 +6,7 @@ import { plural } from '../features/day/labels.js';
 import { dayPart } from '../features/day/mood-of-day.js';
 import { isAreaAvailable, isAreaOn } from '../features/cycle/access.js';
 import { meiAccounts } from '../features/finance/mei.js';
+import { whenPicked } from '../ui/native-picker.js';
 import { statusBar } from '../ui/status-bar.js';
 import { addDays, today as currentDay } from '../utils/dates.js';
 import { $ } from '../utils/dom.js';
@@ -499,10 +500,14 @@ export function openApp(root, source) {
       type,
       ({ target }) => {
         const { pick, key = 'value' } = target.dataset;
-        if (!pick) return screens[view.screen]?.[handlers]?.[target.name]?.(target);
-        if (type !== 'change') return;
-        const action = screens[view.screen]?.actions?.[pick] || actions[pick];
-        action?.({ ...target.dataset, [key]: target.value }, target);
+        const run = () => {
+          if (!pick) return screens[view.screen]?.[handlers]?.[target.name]?.(target);
+          if (type !== 'change') return;
+          const action = screens[view.screen]?.actions?.[pick] || actions[pick];
+          action?.({ ...target.dataset, [key]: target.value }, target);
+        };
+        if (type === 'change') whenPicked(target, run);
+        else run();
       },
       { signal },
     );

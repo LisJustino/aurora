@@ -1,6 +1,8 @@
 // @ts-check
+import { PHASE_NAMES } from '../features/planning/moon.js';
 import { addDays, MESES, MESES_L, pk } from '../utils/dates.js';
 import { h, raw } from '../utils/dom.js';
+import { moon } from './moon.js';
 import { sun } from './sun.js';
 
 const MAX_NAMES = 3;
@@ -65,7 +67,8 @@ function dayNames(names, holiday) {
  * O mês: o dia que passou é mais escuro quanto mais foi resolvido, e o que vem ganha um ponto se há algo marcado.
  * Os feriados têm cor, e o nome deles fica embaixo.
  * @param {{ month: string, today: string, selected: string, firstDay?: number,
- *   dayOf: (day: string) => { share: number | null, note?: string, holiday?: string, isOptional?: boolean, names?: DayName[] } }} view
+ *   dayOf: (day: string) => { share: number | null, note?: string, holiday?: string, isOptional?: boolean, names?: DayName[],
+ *     moonPhase?: number } }} view
  *   `share` nulo é dia sem nada marcado. Com `names`, a tela larga mostra o nome das coisas em cada dia
  */
 export function monthGrid({ month, today, selected, firstDay = 1, dayOf }) {
@@ -81,18 +84,19 @@ export function monthGrid({ month, today, selected, firstDay = 1, dayOf }) {
 
   return h`<div class="calendar ${hasNames && 'has-names'}" style="--weeks:${weeks}">${LETTERS.map((_, index) => h`<small aria-hidden="true">${LETTERS[(index + firstDay) % 7]}</small>`)}${
     blanks > 0 && h`<span style="grid-column:span ${blanks}"></span>`
-  }${days.map(({ day, number, share, note, holiday, isOptional, names }) => {
+  }${days.map(({ day, number, share, note, holiday, isOptional, names, moonPhase }) => {
     const label = [
       `${number} de ${MESES_L[pk(day).getMonth()]}`,
       day === today && 'hoje',
       holiday && `${isOptional ? 'ponto facultativo' : 'feriado'}, ${holiday}`,
       note,
+      moonPhase !== undefined && `Lua ${PHASE_NAMES[moonPhase].toLowerCase()}`,
     ];
     const button = h`<button class="${day > today && 'is-ahead'} ${holiday && 'is-holiday'}" type="button" data-action="day"
       data-day="${day}" aria-pressed="${String(day === selected)}"${day === today && raw(' aria-current="date"')}
       aria-label="${label.filter(Boolean).join(', ')}"><b style="--share:${day < today ? share || 0 : 0}">${number}</b>${
         day > today && share !== null && h`<i></i>`
-      }</button>`;
+      }${moonPhase !== undefined && moon(moonPhase)}</button>`;
     return names
       ? h`<div class="day" data-drop="${day}">${button}${(names.length > 0 || holiday) && dayNames(names, holiday)}</div>`
       : button;

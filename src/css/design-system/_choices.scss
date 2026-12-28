@@ -446,6 +446,19 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
   }
 }
 
+.option-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+
+  p {
+    flex-basis: 100%;
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
 .option-body {
   padding: 2px 0 18px 40px;
 

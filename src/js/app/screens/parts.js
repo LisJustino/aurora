@@ -40,7 +40,14 @@ export function partsScreen(app) {
         'O que aparece',
         h`<p class="muted">Desligar só esconde. O que você já registrou continua guardado.</p>${areasOf(
           app.account.settings,
-        ).map(({ id, isOn, ...area }) => toggleRow({ ...area, checked: isOn, action: 'area', key: id }))}${block(
+        ).map(({ id, isOn, ...area }) => toggleRow({ ...area, checked: isOn, action: 'area', key: id }))}${toggleRow({
+          title: 'Fases da lua',
+          note: 'No Calendário',
+          icon: 'moon-stars',
+          checked: Boolean(app.account.settings.prefs.moonPhases),
+          key: 'moonPhases',
+          action: 'moon',
+        })}${block(
           'Ordem do menu',
           h`<p class="muted">Arraste pela alça.</p>${orderList(
             'Grupos',
@@ -55,6 +62,13 @@ export function partsScreen(app) {
         )}`,
       ),
     actions: {
+      moon(_, input) {
+        const isOn = /** @type {HTMLInputElement} */ (input).checked;
+        app.change(({ settings }) => {
+          settings.prefs.moonPhases = isOn;
+        });
+        app.draw();
+      },
       area({ value }, input) {
         const isOn = /** @type {HTMLInputElement} */ (input).checked;
         app.change((draft) => setArea(draft, value, isOn));

@@ -29,7 +29,7 @@ export function openCategoryEditor(app, type, name) {
       <h2 id="sheet-title" class="visually-hidden">${current}</h2>
       <textarea class="title-field" name="name" rows="1" maxlength="${CATEGORY_LENGTH}" aria-label="Nome">${current.split(' > ').at(-1)}</textarea>
       <h3 class="sheet-label">Ícone</h3>${iconPicker({ label: 'Ícone', icons: CATEGORY_ICONS, selected: categoryIcon(app.account, current) })}
-      ${type === 'out' && h`<h3 class="sheet-label">Cor</h3>${colorPicker({ colors: CATEGORY_COLORS, selected: categoryColor(app.account, current) })}`}
+      <h3 class="sheet-label">Cor</h3>${colorPicker({ colors: CATEGORY_COLORS, selected: categoryColor(app.account, current) })}
       ${type === 'out' && labeledAmount('limit', 'Limite do mês', app.account.finance.budgets?.[current]?.cents || 0)}
       ${option({ title: 'Tirar da lista', icon: 'trash3', danger: true, data: { action: 'remove' } })}
       <p class="form-text">O que já foi lançado com ela continua como está.</p>`,

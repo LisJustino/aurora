@@ -313,4 +313,8 @@
 
 .sheet-calendar {
   margin-top: 12px;
+
+  .month-nav {
+    justify-content: space-between;
+  }
 }

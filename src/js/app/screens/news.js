@@ -1,21 +1,33 @@
 // Novidades. A lista inteira é pesada, então só é lida quando a tela abre.
 import { dateLabel } from '../../features/day/labels.js';
 import { hasNews, markNewsSeen } from '../../features/latest-news.js';
-import { newsIcon } from '../../ui/icons.js';
-import { block, list, listRow } from '../../ui/lists.js';
-import { sun } from '../../ui/sun.js';
+import { block } from '../../ui/lists.js';
+import { newsPath } from '../../ui/news-path.js';
 import { dk, shortDate } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
 import { settingsPage } from './settings-page.js';
 
-const FIRST_PAGE = 6;
+const FIRST_ITEMS = 4;
+
+/** Entregas do mesmo dia ficam juntas, embaixo de uma data só. */
+function byDay(releases) {
+  const days = new Map();
+  for (const release of releases) {
+    const key = dk(new Date(release.at));
+    const day = days.get(key) || { key, headline: '', items: [] };
+    day.headline ||= release.headline || '';
+    day.items.push(...release.items);
+    days.set(key, day);
+  }
+  return [...days.values()];
+}
 
 /** @param {import('../app.js').App} app */
 export function newsScreen(app) {
   /** @type {any[]} */
   let releases = [];
-  let shown = FIRST_PAGE;
+  let isAll = false;
   let hasFailed = false;
 
   async function load() {
@@ -30,34 +42,36 @@ export function newsScreen(app) {
     app.draw();
   }
 
-  const items = (release) =>
-    list(
-      release.items.map(({ icon, title, description }) => listRow({ lead: newsIcon(icon), title, note: description })),
-    );
-
   function content() {
     if (hasFailed) return h`<p class="lead" role="alert">Não deu para abrir as novidades. Confira a internet.</p>`;
     if (!releases.length) return h`<p class="muted" role="status">Abrindo…</p>`;
-    const [latest, ...others] = releases;
-    return h`<section class="news-latest"><div><p class="muted">${dateLabel(dk(new Date(latest.at)))}</p><h2>${latest.intro}</h2></div>${sun(6, 6)}</section>
-      ${items(latest)}<div class="settings-group">${others
-        .slice(0, shown)
-        .map((release) => block(shortDate(dk(new Date(release.at))), items(release)))}</div>${
-        others.length > shown &&
-        h`<div class="actions"><button class="btn btn-light" type="button" data-action="more">Ver mais</button></div>`
-      }`;
+    const [latest, ...others] = byDay(releases);
+    const count = latest.items.length;
+    const { to } = latest.items[0];
+    const hasMore = count > FIRST_ITEMS || others.length > 0;
+    return h`<section class="news-latest"><p class="muted">${dateLabel(latest.key)}</p>
+      ${newsPath(isAll ? latest.items : latest.items.slice(0, FIRST_ITEMS), true)}</section>
+      <div class="actions">${to && h`<a class="btn btn-primary btn-lg" href="${hrefOf(to)}" data-link>Experimentar</a>`}${
+        !isAll &&
+        hasMore &&
+        h`<button class="btn btn-light btn-lg" type="button" data-action="more">Ver anteriores</button>`
+      }</div>
+      ${isAll && others.map((day) => block(shortDate(day.key), newsPath(day.items)))}`;
   }
+
+  /** A frase do dia mais novo vira o título da tela. */
+  const title = () => (releases.length && byDay(releases)[0].headline) || 'Novidades';
 
   return {
     onShow() {
-      shown = FIRST_PAGE;
+      isAll = false;
       if (hasNews(app.account.settings)) app.change((draft) => markNewsSeen(draft, new Date()));
       if (!releases.length) load();
     },
-    draw: () => settingsPage('Novidades', content(), { back: 'Hoje', href: hrefOf('hoje') }),
+    draw: () => settingsPage(title(), content(), { back: 'Hoje', href: hrefOf('hoje') }),
     actions: {
       more() {
-        shown += FIRST_PAGE;
+        isAll = true;
         app.draw();
       },
     },

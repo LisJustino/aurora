@@ -12,6 +12,8 @@ const fail = ({ error }) => {
   if (error) throw error;
 };
 
+const byPrimaryThenName = (a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name, 'pt-BR');
+
 function calendarService(client) {
   const connections = createGoogleConnections(client);
   /** @type {any} */
@@ -26,7 +28,8 @@ function calendarService(client) {
       return {
         id,
         email,
-        calendars: calendars.map((calendar) => ({
+        // A principal primeiro e o resto pelo nome: o Google devolve sem ordem certa.
+        calendars: [...calendars].sort(byPrimaryThenName).map((calendar) => ({
           id: calendar.id,
           name: calendar.primary ? 'Agenda principal' : calendar.name,
           isOn: isDefault ? calendar.primary : selectedCalendarIds.includes(calendar.id),

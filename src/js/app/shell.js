@@ -101,6 +101,7 @@ export function drawAccount({ name, detail, photo }) {
         const { title, icon: drawing } = screenOf(id);
         return h`<a class="dropdown-item" href="${hrefOf(id)}" data-link>${duo(drawing)}${title}</a>`;
       })}
+      <a class="dropdown-item" href="${hrefOf('acessibilidade')}" data-link>${duo('palette')}Aparência</a>
       <hr class="dropdown-divider">
       <button class="dropdown-item" type="button" data-action="sign-out">${duo('door-open')}Sair da conta</button>`.s;
   });

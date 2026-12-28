@@ -25,9 +25,11 @@ import { amount, bankCard, categoryRow, columnChart, shareBar } from '../ui/figu
 import { goalRow } from '../ui/goal.js';
 import { yearPath } from '../ui/year-path.js';
 import { habitMonth, habitWeek } from '../ui/habit.js';
-import { duo, googleMark, icon, newsIcon } from '../ui/icons.js';
+import { duo, googleMark, icon } from '../ui/icons.js';
 import { block, emptyState, list, listItemRow, listRow } from '../ui/lists.js';
 import { journalPage, memoryPage, moodMonth, moodPicker } from '../ui/mood.js';
+import { moonStrip } from '../ui/moon.js';
+import { newsPath } from '../ui/news-path.js';
 import { pullNotice } from '../ui/pull-notice.js';
 import { statusBar } from '../ui/status-bar.js';
 import { DRAWINGS } from '../ui/drawings.js';
@@ -997,13 +999,27 @@ const GROUPS = [
           <div class="divider">ou continue com</div>${otherAccounts()}</form>${risingSun()}</div>`,
       },
       {
-        id: 'NewsItem',
-        title: 'Item de novidade',
-        use: 'Cada mudança tem o ícone do Bootstrap que diz do que ela trata.',
-        html: list([
-          listRow({ lead: newsIcon('list'), title: 'Ícone nas listas', note: 'Escolha um ao criar a lista.' }),
-          listRow({ lead: newsIcon('calendar'), title: 'Ano separado por mês', note: 'Escolha o mês na meta.' }),
+        id: 'MoonStrip',
+        title: 'Fases da lua',
+        use: 'Embaixo do mês, só para quem ligou.',
+        html: moonStrip([
+          { day: '2026-12-08', phase: 0 },
+          { day: '2026-12-17', phase: 1 },
+          { day: '2026-12-23', phase: 2 },
+          { day: '2026-12-30', phase: 3 },
         ]),
+      },
+      {
+        id: 'NewsItem',
+        title: 'Caminho das novidades',
+        use: 'Uma data por dia. A mais nova abre com o sol.',
+        html: newsPath(
+          [
+            { title: 'Ícone nas listas', description: 'Escolha um ao criar a lista.' },
+            { title: 'Ano separado por mês', description: 'Escolha o mês na meta.' },
+          ],
+          true,
+        ),
       },
       {
         id: 'NewsHero',

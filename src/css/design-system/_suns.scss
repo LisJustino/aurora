@@ -282,6 +282,60 @@
   display: grid;
 }
 
+// As fases da lua: no canto do dia e na faixa embaixo do mês.
+.moon {
+  width: 30px;
+  height: 30px;
+
+  .moon-dark {
+    fill: var(--sun-0);
+  }
+
+  .moon-lit {
+    fill: var(--sun-5);
+  }
+
+  .moon-edge {
+    fill: none;
+    stroke: var(--sun-2);
+    stroke-width: 1.5;
+  }
+}
+
+.calendar button .moon {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 7px);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.moon-strip {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+}
+
 .day-names {
   display: none;
 }

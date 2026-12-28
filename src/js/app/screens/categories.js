@@ -32,7 +32,7 @@ export function categoriesScreen(app) {
                 title: name.replace(' > ', ', '),
                 note: type === 'out' && (limit ? `Limite de ${brl(limit)} por mês` : 'Sem limite'),
                 icon: categoryIcon(app.account, name),
-                color: type === 'out' ? categoryColor(app.account, name) : '',
+                color: categoryColor(app.account, name),
                 data: { action: 'edit', value: name },
               });
             }),
