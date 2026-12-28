@@ -32,7 +32,7 @@
   // No computador a barra tem uma faixa só dela: o conteúdo acaba antes, sem passar por trás.
   @media (min-width: 992px) {
     right: 15px;
-    left: calc(var(--side) + 1px);
+    left: 0;
     height: 108px;
     background: linear-gradient(transparent, var(--bg) 20px);
 

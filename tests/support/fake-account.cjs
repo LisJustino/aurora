@@ -64,7 +64,7 @@ const waitTitle = (page, text) =>
     { timeout: 8000 },
   );
 /** O título de uma área: ela mesma no celular, com as abas, e a tela no computador. */
-const areaTitle = (page, area, screen) => (page.viewportSize().width < 992 ? area : screen);
+const areaTitle = (page, area) => area;
 const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
 async function enter(page, expected = 'Faltam 6 coisas') {
   await page.locator('#email').fill(email);

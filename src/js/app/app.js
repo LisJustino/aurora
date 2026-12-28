@@ -1,4 +1,3 @@
-import Offcanvas from 'bootstrap/js/dist/offcanvas';
 import { catchUp } from '../features/account/catch-up.js';
 import { photoOf } from '../features/account/photo.js';
 import { daySummary, itemByKey, todayItems } from '../features/day/items.js';
@@ -58,6 +57,7 @@ import { openAreaHelp } from './area-help.js';
 import { askInSheet, openSheet } from './sheet.js';
 import { openAppointmentSheet } from './sheets/appointment.js';
 import { openItemSheet } from './sheets/item.js';
+import { openAddSheet } from './sheets/add.js';
 import { appShell, drawAccount, drawMenu } from './shell.js';
 import { slide } from './slide.js';
 import { hideToast, keepToasts, showToast } from './toast.js';
@@ -316,7 +316,9 @@ export function openApp(root, source) {
     view.look = settings.look;
     keepToasts(settings.prefs.slowNotices === true);
     document.documentElement.toggleAttribute('data-hide-money', settings.prefs.financeValuesHidden === true);
-    drawMenu({ items: app.items, settings, current: id, isMei: meiAccounts(state.get().finance).length > 0 });
+    const isMei = meiAccounts(state.get().finance).length > 0;
+    drawMenu({ settings, current: id, isMei });
+    $('#capture').dataset.screen = id;
     const screen = screens[id];
     if (id !== view.screen) screen?.onShow?.();
     drawPage(screen.draw({ fresh }), Boolean(screen.isWhole), id !== view.screen);
@@ -328,7 +330,6 @@ export function openApp(root, source) {
     sheet?.redraw();
   }
 
-  const focusOn = (element) => element.focus({ preventScroll: true });
   const pageArea = () => $(screens[view.screen]?.isWhole ? '#whole' : '#page');
 
   /** Quem estava com o foco no que saiu da tela volta para o título. */
@@ -372,17 +373,15 @@ export function openApp(root, source) {
     retry: () => state.retry(),
     skip: () => $('h1', pageArea())?.focus(),
     'sign-out': leave,
+    'open-add': () => openAddSheet(app, screens[view.screen]?.dock?.()),
     launch: ({ type }) => app.money.launch({ type, ...screens[view.screen]?.dock?.() }),
     entry: ({ id }) => app.money.openEntry(id),
     about: ({ area }) => openAreaHelp(app, area),
   };
 
   async function leave(_data, button) {
-    // O menu da conta já fechou. No celular, o menu lateral fecha junto.
-    const opener = button.closest('#menu.show')
-      ? $('.menu-button')
-      : button.closest('.account-menu').previousElementSibling;
-    Offcanvas.getInstance('#menu')?.hide();
+    // O menu da conta já fechou: o foco volta para a foto.
+    const opener = button.closest('.account-menu').previousElementSibling;
     if (!(await leaveAccount())) opener.focus();
   }
 
@@ -453,7 +452,6 @@ export function openApp(root, source) {
 
   function openPath(href) {
     const url = new URL(href, window.location.origin);
-    Offcanvas.getInstance('#menu')?.hide();
     sheet?.close();
     if (!isHere(url)) return window.location.assign(url);
     window.history.pushState(null, '', url);
@@ -530,18 +528,6 @@ export function openApp(root, source) {
     },
     { signal },
   );
-  // No celular o menu é uma janela e precisa de nome. No computador ele faz parte da página.
-  const menu = $('#menu');
-  menu.addEventListener('show.bs.offcanvas', () => {
-    hideToast();
-    menu.ariaLabel = 'Menu';
-  });
-  menu.addEventListener('hidden.bs.offcanvas', () => {
-    menu.ariaLabel = null;
-    // O Bootstrap devolve o foco ao botão do menu. Se a tela aberta por ele já o pegou, fica com ela.
-    const { activeElement } = document;
-    if (pageArea().contains(activeElement)) queueMicrotask(() => focusOn(activeElement));
-  });
   onHistory(() => {
     sheet?.close();
     draw();
@@ -611,7 +597,6 @@ export function openApp(root, source) {
       controller.abort();
       hideToast();
       sheet?.close();
-      Offcanvas.getInstance('#menu')?.hide();
       return state.status().waiting ? { base: state.saved(), mine: state.get() } : null;
     },
     /** Muda a conta por fora das telas. */

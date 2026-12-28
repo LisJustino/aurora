@@ -248,10 +248,6 @@
   }
 }
 
-.demo-menu {
-  max-width: 292px;
-}
-
 .demo-cycle {
   max-width: 420px;
 
@@ -295,10 +291,6 @@
 
 // Sem rolagem própria, o dedo que passa por cima do exemplo continua rolando a página.
 .demo-sheet .sheet-body,
-.demo-menu .side-scroll {
-  overflow: visible;
-}
-
 .demo-screen > .split {
   min-height: 0;
   border-radius: var(--radius-sheet);
@@ -319,4 +311,11 @@
       height: 190px;
     }
   }
+}
+
+// A barra do menu é fixa no app; no exemplo ela fica no lugar.
+.demo-tabs.tab-bar {
+  position: static;
+  transform: none;
+  justify-content: center;
 }

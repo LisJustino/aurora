@@ -363,6 +363,10 @@ const cases = {
 
     assert.equal(await page.locator('#page .list-row').count(), 3);
     await row(page, 'Escrever o que falta hoje').click();
+    if (page.viewportSize().width < 992) {
+      await sheet(page).getByRole('heading', { name: 'Nova tarefa' }).waitFor();
+      return;
+    }
     assert.equal(await page.evaluate(() => document.activeElement.id), 'capture-text');
     await page.locator('#capture-text').fill('mercado 54,90 ontem');
     await page.keyboard.press('Enter');

@@ -48,7 +48,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Fundo único. Sem contorno em volta de bloco, sem cartão dentro de cartão, sem fundo colorido.
 - Bootstrap 5.3 pelo Sass, só as partes usadas (`src/css/app.scss`). As cores de botão dele não são geradas, e só existe a medida `lg`: botão de outra cor entra em `_buttons.scss`, com a cor de desligado junto. Fontes Funnel Display (títulos) e Funnel Sans (texto).
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.
-- No menu, cada área é um título com ícone, e as telas dela ficam num caminho de pontos; o ponto cheio é a tela aberta. A busca é um campo, e a conta fica no fim só no computador: no celular, a foto do topo já a abre, e o menu não tem cantos arredondados. Aprovado em 27/12/2026, no lugar da lista com um ícone por tela. Resumo ao lado de cada tela não foi escolhido.
+- O menu são as áreas e um “+”: barra embaixo no celular e no topo no computador, ícones de linha fina (Lucide, `ui/line-icons.js`). Buscar e Novidades ficam ao lado; a conta, na foto, como estava. O “+” pergunta o que adicionar e mostra só o formulário daquilo (`sheets/add.js`). No celular ele substitui Gastei/Recebi/Transferi e a caixa de escrever de Hoje; no computador os dois continuam. Aprovado em 28/12/2026, no lugar do menu lateral. Recusado: menus B e C, ícones preenchidos, o “+” como lista, em arco ou com texto livre, e mudar o menu da foto.
 - O caminho: quando, ponto, o quê. Vale para o dia, a transferência e as novidades. A primeira coisa que falta fica aberta, com os botões à vista.
 - Ícones do Bootstrap em dois tons de marrom; só apagar e atenção em vermelho. Nas Novidades, cada item mostra o do campo `icon` do histórico.
 - Vermelho só para atraso, limite estourado, saldo negativo e apagar, sempre com texto junto. O que sai vai na cor do texto, com o sinal de menos; o que entra fica verde.
@@ -61,7 +61,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Fora de Hoje, o sol abre os raios (`openSun`, em `ui/sky.js`) no que é raro: objetivo completo e meta do ano cumprida, numa folha (`sheets/milestone.js`), e todos os hábitos do dia, na própria tela. Sem medalha, coleção nem pontos. Aprovado em 27/12/2026.
 - A frase de Hoje e a do dia resolvido saem de `features/day/mood-of-day.js`. Ela não cobra e nunca diz que pode esperar o que vence hoje.
 - Diário, Listas e Hábitos vazios têm desenho (`ui/drawings.js`), com o mesmo traço da paisagem. As outras telas vazias ficam com o ícone.
-- Recusado: laranja, rosa, creme de fundo, tela só em preto e branco, contornos em tudo, menu inferior, escolher a cor do app.
+- Recusado: laranja, rosa, creme de fundo, tela só em preto e branco, contornos em tudo, escolher a cor do app.
 
 ## Design system
 
@@ -111,7 +111,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Escolha de um entre vários em formulário é lista suspensa (`selectRow`, com `data-pick`). Abas e filtros continuam abas.
 - A ordem do menu e das abas é da pessoa (`preferences.menuOrder`), mudada em O que aparece.
 - Cada área tem um botão (?) ao lado do título com a frase dela e tudo o que dá para fazer (`app/area-help.js`). A frase solta na tela foi tirada: só empurrava o conteúdo.
-- No computador, as abas de Planejar, Finanças e Cuidados somem: o menu ao lado já as mostra. O título vira o nome da tela (`screens/area-title.js`).
+- As abas de Planejar, Finanças e Cuidados aparecem no celular e no computador. O título é o nome da área (`screens/area-title.js`).
 - No computador, a barra de baixo tem uma faixa só dela: o conteúdo acaba antes e não passa por trás. No celular ele some aos poucos.
 - Atalho de teclado aparece na tela com `<kbd>`, só onde há teclado. Buscar abre com `/` ou Ctrl+K.
 - No mês que não acabou, Finanças diz "Sai" e "Entra", porque os totais contam o que ainda vai acontecer.
@@ -162,7 +162,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 ## Ajustes e primeiro acesso
 
 - O bloqueio do app (`app/lock.js`, `services/device-lock.js`) é só deste aparelho: pede a chave do aparelho ao abrir e depois de um minuto fora. É trava de tela, não criptografia. Não aparece nos apps das lojas.
-- Ajustes abre pela foto, não pelo menu lateral. Cada linha é uma tela própria. O endereço de cada uma está em `app/navigation.js`; os do app anterior que não têm tela caem em Ajustes.
+- Ajustes abre pela foto, não pelo menu das áreas. Cada linha é uma tela própria. O endereço de cada uma está em `app/navigation.js`; os do app anterior que não têm tela caem em Ajustes.
 - Leitura e atenção são uma lista só (`features/account/look.js`). O que é aparência vai em `settings.look`; `slowNotices`, `oneAtATime` e `vibrationEnabled` vão em `preferences`. Na tela de entrada a escolha fica no aparelho (`app/device-look.js`) e passa para a conta nova.
 - Ligar o Ciclo à mão grava `areas.cycleChosen`, que vale mais que o gênero do perfil. O Diário aparece até alguém desligar.
 - Conta nova passa por `comeco`, três passos, até `onboardingComplete`: nome, o que aparece e a primeira tarefa. Quem entrou com Google já disse o nome no aceite e começa no segundo. Gênero e peso só no Perfil; o Ciclo começa desligado e se liga no segundo passo. Idade não é pedida, só a confirmação dos 16 anos.

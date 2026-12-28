@@ -1,0 +1,66 @@
+// O "+": primeiro a pessoa escolhe o que quer adicionar, depois preenche só o que aquilo pede.
+import { lineIcon } from '../../ui/line-icons.js';
+import { h } from '../../utils/dom.js';
+import { menuGroups } from '../navigation.js';
+import { sheetHead, withBack } from '../sheet.js';
+import { openCycleDaySheet } from './cycle-day.js';
+import { openDiarySheet } from './diary.js';
+import { openEntrySheet } from './entry.js';
+import { openMoneyGoalSheet } from './goal-money.js';
+import { openNewHabitSheet, openNewTaskSheet } from './new-item.js';
+import { openNewListSheet } from './new-list.js';
+
+/**
+ * @param {import('../app.js').App} app
+ * @param {{ accountId?: string }} [dock] a conta da tela, para o dinheiro já começar nela
+ */
+export function openAddSheet(app, dock = {}) {
+  const { settings } = app.account;
+  const on = new Set(menuGroups(settings, { isMei: false }).flatMap(([, screens]) => screens.map(({ id }) => id)));
+  const money = (type) => () => openEntrySheet(app, { type, ...dock });
+  const groups = [
+    [
+      'No dia',
+      [
+        ['Tarefa', 'circle-check', () => openNewTaskSheet(app)],
+        ['Compromisso', 'calendar', () => openNewTaskSheet(app, true)],
+        ['Lista', 'list', () => openNewListSheet(app)],
+      ],
+    ],
+    [
+      'No dinheiro',
+      on.has('mes') && [
+        ['Gasto', 'arrow-up-right', money('out')],
+        ['Entrada', 'arrow-down-left', money('in')],
+        ['Transferência', 'arrow-left-right', money('tr')],
+        ['Objetivo', 'target', () => openMoneyGoalSheet(app)],
+      ],
+    ],
+    [
+      'Em você',
+      [
+        on.has('habitos') && ['Hábito', 'repeat', () => openNewHabitSheet(app)],
+        on.has('diario') && ['Diário', 'book-open', () => openDiarySheet(app, app.today)],
+        on.has('ciclo') && ['Ciclo', 'droplet', () => openCycleDaySheet(app)],
+      ].filter(Boolean),
+    ],
+  ].filter(([, items]) => items && items.length);
+  const open = new Map(groups.flatMap(([, items]) => items.map(([title, , run]) => [title, run])));
+
+  const sheet = app.openSheet({
+    draw: () =>
+      h`${sheetHead('Adicionar', 'muted')}<h2 id="sheet-title">O que você quer adicionar?</h2>${groups.map(
+        ([group, items]) =>
+          h`<h3 class="sheet-label">${group}</h3><div class="add-grid">${items.map(
+            ([title, icon]) =>
+              h`<button type="button" data-action="pick" data-name="${title}">${lineIcon(icon)}<span>${title}</span></button>`,
+          )}</div>`,
+      )}`,
+    actions: {
+      async pick({ name }) {
+        await sheet.close();
+        withBack(() => openAddSheet(app, dock), open.get(name));
+      },
+    },
+  });
+}

@@ -7,7 +7,7 @@ import { areaTitle } from './area-title.js';
 
 /** Título e abas de Cuidados. @param {string} current @param {{ areas: any, profile: any }} settings */
 export const careHeader = (current, { areas, profile, prefs }) =>
-  h`<div class="page-title"><div class="title-help">${areaTitle('Cuidados', current)}${areaHelpButton(current)}</div></div>${segmented(
+  h`<div class="page-title"><div class="title-help">${areaTitle('Cuidados')}${areaHelpButton(current)}</div></div>${segmented(
     'Cuidados',
     inMenuOrder(prefs, ['habitos', 'diario', 'ciclo'], (id) => id)
       .map(screenOf)

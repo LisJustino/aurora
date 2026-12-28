@@ -1,4 +1,5 @@
 // Criar e mudar uma conta ou um cartão.
+import { confirmInModal } from '../../ui/confirm.js';
 import { relativeDay } from '../../features/day/labels.js';
 import { addWithAccount } from '../../features/day/write.js';
 import { BANKS, bankOf } from '../../features/finance/banks.js';
@@ -8,7 +9,7 @@ import { accountInUse, entriesOf, NAME_LENGTH, removeAccount, saveAccount } from
 import { option, segmented, selectRow, switchRow } from '../../ui/controls.js';
 import { brl } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
-import { askInSheet, sheetHead } from '../sheet.js';
+import { sheetHead } from '../sheet.js';
 import { accountSelect, draftInputs, labeledAmount, sheetFoot, textField } from './form.js';
 
 const TYPES = [
@@ -65,18 +66,14 @@ export function openAccountSheet(app, { id = '', type = 'checking', entry, onSav
     if (reason) return app.say(reason);
     const count = entriesOf(app.account, id);
     await sheet.close();
-    const answer = await askInSheet({
-      label: 'Apagar',
+    const yes = await confirmInModal(document.body, {
       title: `Apagar ${saved.name}?`,
       text: count
         ? `Os ${count} lançamentos dela vão juntos para a lixeira, por 30 dias.`
         : 'Ela fica na lixeira por 30 dias.',
-      options: [
-        { value: '', title: 'Ficar com ela', kind: 'primary' },
-        { value: 'remove', title: 'Apagar' },
-      ],
+      yes: 'Sim, apagar',
     });
-    if (answer !== 'remove') return;
+    if (!yes) return;
     const undo = app.change((account) => removeAccount(account, id, app.context().now));
     if (window.location.search.includes(id)) app.openScreen('contas');
     app.draw();

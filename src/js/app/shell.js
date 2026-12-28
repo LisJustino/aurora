@@ -1,32 +1,22 @@
 import { avatarFace } from '../ui/avatar.js';
-import { dayShare, daySummary } from '../features/day/items.js';
 import { hasNews } from '../features/latest-news.js';
 import { duo, icon } from '../ui/icons.js';
-import { logo, sun } from '../ui/sun.js';
+import { lineIcon } from '../ui/line-icons.js';
+import { logo } from '../ui/sun.js';
 import { $, $$, h, raw } from '../utils/dom.js';
-import { GROUP_ICONS, hrefOf, menuGroups, screenOf } from './navigation.js';
+import { hrefOf, screenOf } from './navigation.js';
+import { drawTabs } from './tab-bar.js';
 
 /** @param {{ content?: any, idle?: boolean }} [options] `idle` é a casca sem conta: nada nela responde ao toque */
 export const appShell = ({ content = '', idle = false } = {}) => h`
 <button class="skip-link visually-hidden-focusable" type="button" data-action="skip">Pular para o conteúdo</button>
 <div class="app">
-  <div class="offcanvas-lg offcanvas-start side" tabindex="-1" id="menu"${idle && raw(' inert')}>
-    <div class="side-inner">
-      <nav class="side-scroll" id="menu-links" aria-label="Telas"></nav>
-      <section class="dropup account-bar" aria-label="Conta">
-        <button type="button" data-bs-toggle="dropdown" data-bs-offset="0,8" aria-expanded="false">
-          <span class="avatar" aria-hidden="true"></span><span class="account-name"></span>
-          <span class="visually-hidden">, sua conta</span>${icon('chevron-expand')}
-        </button>
-        <div class="dropdown-menu account-menu"></div>
-      </section>
-    </div>
-  </div>
   <div>
     <header class="topbar"${idle && raw(' inert')}>
-      <button class="menu-button" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-label="Abrir menu">
-        <span></span><span></span><span></span><i class="new-dot" hidden></i>
-      </button>
+      <div class="top-tools">
+        <a href="${hrefOf('buscar')}" data-link aria-label="Buscar">${lineIcon('search')}</a>
+        <a href="${hrefOf('novidades')}" data-link class="top-news" aria-label="Novidades">${lineIcon('megaphone')}<i class="new-dot" hidden></i></a>
+      </div>
       <a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a>
       <div class="dropdown">
         <button class="avatar" type="button" data-bs-toggle="dropdown" data-bs-offset="0,10" aria-expanded="false"
@@ -47,6 +37,7 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
       h`<button type="button" data-action="launch" data-type="${type}">${icon(drawing)}${title}</button>`,
   )}</div>
   <div class="bottom-fade" id="bottom-fade" hidden></div>
+  <nav class="tab-bar" id="tabs" aria-label="Áreas"${idle && raw(' inert')}></nav>
   <form class="capture" id="capture" aria-label="Adicionar" hidden>
     <div class="capture-preview" id="capture-preview" aria-live="polite"></div>
     <div class="capture-box">
@@ -58,39 +49,15 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
 </div>
 <main id="whole" hidden></main>`;
 
-const whenCurrent = (id, current) => (id === current ? raw(' aria-current="page"') : '');
-
-/** Uma área do menu: o nome e as telas dela, num caminho de pontos. */
-const menuGroup = (group, screens, current) => h`<h2>${duo(GROUP_ICONS[group])}${group}</h2>
-  <div class="side-path">${screens.map(
-    ({ id, title }) =>
-      h`<a class="side-link side-step" href="${hrefOf(id)}" data-link${whenCurrent(id, current)}>${title}</a>`,
-  )}</div>`;
-
-const menuLink = (screen, current, content = '') => {
-  const active = whenCurrent(screen.id, current);
-  return h`<a class="side-link" href="${hrefOf(screen.id)}" data-link${active}>${screen.icon && duo(screen.icon)}${screen.title}${content}</a>`;
-};
-
-export function drawMenu({ items, settings, current, isMei }) {
-  const { left, total } = daySummary(items);
-  const today = screenOf('hoje');
+export function drawMenu({ settings, current, isMei = false }) {
   const isNew = hasNews(settings);
-  $('.menu-button').ariaLabel = isNew ? 'Abrir menu, tem novidade' : 'Abrir menu';
-  $('.menu-button .new-dot').hidden = !isNew;
-  $('#menu-links').innerHTML = h`
-    <div class="side-head"><a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a></div>
-    <a class="side-link side-search" href="${hrefOf('buscar')}" data-link
-      aria-keyshortcuts="/ Control+K Meta+K"${whenCurrent('buscar', current)}>${icon('search')}Buscar<kbd aria-hidden="true">/</kbd></a>
-    <a class="side-link side-today" href="${hrefOf('hoje')}" data-link${whenCurrent(today.id, current)}>${sun(4, total ? Math.round(dayShare(items) * 4) : 4)}Hoje${
-      left > 0 && h`<em aria-label="${left} para resolver">${left}</em>`
-    }</a>
-    ${menuGroups(settings, { isMei }).map(([group, screens]) => menuGroup(group, screens, current))}
-    <div class="side-foot">${menuLink(
-      screenOf('novidades'),
-      current,
-      isNew && h`<i class="new-dot" role="img" aria-label="Tem novidade"></i>`,
-    )}</div>`.s;
+  $('.top-news').ariaLabel = isNew ? 'Novidades, tem novidade' : 'Novidades';
+  $('.top-news .new-dot').hidden = !isNew;
+  for (const link of $$('.top-tools a')) {
+    if (link.getAttribute('href') === hrefOf(current)) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  drawTabs({ settings, isMei, current });
 }
 
 export function drawAccount({ name, detail, photo }) {
@@ -108,5 +75,4 @@ export function drawAccount({ name, detail, photo }) {
   $$('.app .avatar').forEach((avatar) => {
     avatar.innerHTML = h`${avatarFace({ name, photo })}`.s;
   });
-  $('.account-name').textContent = name;
 }

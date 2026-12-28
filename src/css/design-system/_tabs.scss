@@ -1,0 +1,208 @@
+// A barra de baixo do celular e a grade de escolha do "+".
+.line-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.tab-bar {
+  position: fixed;
+  z-index: 7;
+  display: flex;
+
+  @media (min-width: 992px) {
+    top: 10px;
+    left: 50%;
+    gap: 4px;
+    align-items: center;
+    transform: translateX(-50%);
+  }
+
+  @media (max-width: 991px) {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    align-items: flex-end;
+    padding: 8px 4px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  &:empty,
+  &[inert] {
+    display: none;
+  }
+
+  a,
+  .tab-add {
+    display: grid;
+    flex: 1;
+    justify-items: center;
+    gap: 3px;
+    min-height: 48px;
+    align-content: center;
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-decoration: none;
+  }
+
+  a[aria-current] {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .tab-add {
+    padding: 0;
+    border: 0;
+    background: none;
+
+    .line-icon {
+      width: 52px;
+      height: 52px;
+      padding: 12px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: var(--on-brand);
+    }
+  }
+}
+
+// No computador, ícone e nome lado a lado, e o "+" do tamanho da linha.
+@media (min-width: 992px) {
+  .tab-bar {
+    a,
+    .tab-add {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      font-size: 0.9375rem;
+    }
+
+    a {
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+    }
+
+    a[aria-current] {
+      background: var(--tint-strong);
+    }
+
+    .line-icon {
+      width: 20px;
+      height: 20px;
+    }
+
+    .tab-add .line-icon {
+      width: 40px;
+      height: 40px;
+      padding: 9px;
+    }
+  }
+}
+
+// Entre o tablet deitado e a tela larga, só os nomes cabem.
+@media (min-width: 992px) and (max-width: 1199px) {
+  .tab-bar a {
+    padding: 0 10px;
+
+    .line-icon {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 991px) {
+  .app {
+    --tabs: calc(64px + max(10px, env(safe-area-inset-bottom)));
+  }
+
+  // O "+" faz o que a barra de lançar fazia, e o que a barra de escrever fazia em Hoje.
+  .app .action-dock,
+  .app .capture[data-screen="hoje"] {
+    display: none;
+  }
+
+  .app .capture {
+    bottom: calc(var(--tabs) + 10px);
+  }
+
+  .app .bottom-fade {
+    bottom: var(--tabs);
+  }
+
+  .app .page {
+    padding-bottom: calc(var(--tabs) + 120px);
+  }
+
+  // Sem barra de escrever, a tela ainda precisa passar da barra do menu.
+  body .app:has(> .bottom-fade[hidden]) .page {
+    padding-bottom: calc(var(--tabs) + 28px);
+  }
+
+  body:has(.tab-bar) .toast-area {
+    bottom: 176px;
+  }
+
+  // Com o teclado aberto a barra atrapalha.
+  .app:has(input:focus, textarea:focus) {
+    --tabs: 0px;
+
+    .tab-bar {
+      display: none;
+    }
+  }
+}
+
+.add-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 4px;
+
+  button {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .line-icon {
+    width: 58px;
+    height: 58px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--brand);
+  }
+}
+
+.top-tools {
+  display: flex;
+
+  a[aria-current] {
+    border-radius: 50%;
+    background: var(--tint-strong);
+  }
+
+  a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--ink);
+  }
+
+  .new-dot {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+  }
+}

@@ -1,35 +1,27 @@
-// Antes de apagar, a própria linha pergunta se é isso mesmo. Tocar em apagar sem querer não apaga nada.
+// Antes de apagar, uma janela no meio da tela pergunta se é isso mesmo. Tocar em apagar sem querer não apaga nada.
+import { h } from '../utils/dom.js';
 
 /**
- * Troca o botão de apagar pela pergunta. O "Sim" é o mesmo botão, já confirmado.
- * @param {HTMLElement} button
+ * A janela fica dentro da folha: fora dela, a folha puxaria o foco de volta.
+ * @param {HTMLElement} holder a folha que está aberta
+ * @param {{ title: string, text?: string, yes: string }} question
+ * @returns {Promise<boolean>} falso no "Não" e no Esc
  */
-export function askBefore(button) {
-  const box = document.createElement('div');
-  box.className = 'option-confirm';
-  box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Tem certeza?');
-  const question = document.createElement('p');
-  question.textContent = 'Tem certeza?';
-  const yes = document.createElement('button');
-  yes.type = 'button';
-  yes.className = 'btn btn-danger';
-  Object.assign(yes.dataset, button.dataset, { confirmed: '1' });
-  const name = button.textContent.trim();
-  yes.textContent = `Sim, ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
-  const no = document.createElement('button');
-  no.type = 'button';
-  no.className = 'btn btn-light';
-  no.textContent = 'Não';
-  no.addEventListener('click', (event) => {
-    event.stopPropagation();
-    box.remove();
-    button.hidden = false;
-    button.focus({ preventScroll: true });
+export function confirmInModal(holder, { title, text, yes }) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'option-confirm';
+  dialog.setAttribute('aria-labelledby', 'confirm-title');
+  dialog.innerHTML = h`<h2 id="confirm-title">${title}</h2>${text && h`<p>${text}</p>`}
+    <form method="dialog"><button class="btn btn-light" value="">Não</button>
+    <button class="btn btn-danger" value="yes">${yes}</button></form>`.s;
+  // O Esc fecha só a janela, e não a folha que está atrás.
+  dialog.addEventListener('keydown', (event) => event.stopPropagation());
+  holder.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'yes');
+    });
   });
-  box.append(question, yes, no);
-  button.hidden = true;
-  button.after(box);
-  no.focus({ preventScroll: true });
-  box.scrollIntoView({ block: 'nearest' });
 }

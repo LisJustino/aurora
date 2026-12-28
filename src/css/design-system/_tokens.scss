@@ -134,7 +134,8 @@
 
   --gutter: clamp(20px, 5vw, 72px);
   --column-gap: clamp(40px, 7vw, 104px);
-  --side: 272px;
+  // Sobra à esquerda da página centralizada: as barras de baixo se alinham por ela.
+  --side: max(0px, calc(50vw - 590px));
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

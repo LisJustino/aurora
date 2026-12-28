@@ -26,6 +26,7 @@ import { goalRow } from '../ui/goal.js';
 import { yearPath } from '../ui/year-path.js';
 import { habitMonth, habitWeek } from '../ui/habit.js';
 import { duo, googleMark, icon } from '../ui/icons.js';
+import { lineIcon } from '../ui/line-icons.js';
 import { block, emptyState, list, listItemRow, listRow } from '../ui/lists.js';
 import { journalPage, memoryPage, moodMonth, moodPicker } from '../ui/mood.js';
 import { moonStrip } from '../ui/moon.js';
@@ -37,7 +38,7 @@ import { openSun, sky } from '../ui/sky.js';
 import { logo, markSun, risingSun, sun } from '../ui/sun.js';
 import { LIST_ICONS } from '../features/planning/lists.js';
 import { brl } from '../utils/currency.js';
-import { h } from '../utils/dom.js';
+import { h, raw } from '../utils/dom.js';
 
 const money = (cents, sign = '') => h`<span class="num">${sign}${brl(cents)}</span>`;
 const button = (text, kind = 'primary', extra = '') =>
@@ -827,24 +828,29 @@ const GROUPS = [
     pieces: [
       {
         id: 'Topbar',
-        title: 'Topo do celular',
-        use: 'Menu, marca e conta. O ponto no menu avisa de novidade.',
+        title: 'Topo',
+        use: 'Buscar e Novidades à esquerda no celular, marca no meio e a conta. O ponto avisa de novidade.',
         frame: 'wide',
-        html: h`<header class="topbar demo-topbar"><button class="menu-button" type="button" aria-label="Abrir menu, tem novidade"><span></span><span></span><span></span><i class="new-dot"></i></button>
+        html: h`<header class="topbar demo-topbar"><div class="top-tools"><a href="#buscar" aria-label="Buscar">${lineIcon('search')}</a>
+          <a href="#novidades" aria-label="Novidades, tem novidade">${lineIcon('megaphone')}<i class="new-dot"></i></a></div>
           <a class="word" href="#hoje">${logo()}</a><button class="avatar" type="button" aria-label="Sua conta">M</button></header>`,
       },
       {
         id: 'Menu',
         title: 'Menu',
-        use: 'Todas as telas à vista, sem abrir e fechar grupos. As telas de cada área ficam num caminho, e o ponto cheio é a tela aberta. Só aparecem as áreas ligadas.',
-        html: h`<nav class="demo-menu" aria-label="Exemplo de menu"><div class="side-scroll">
-          <a class="side-link side-search" href="#buscar">${icon('search')}Buscar<kbd aria-hidden="true">/</kbd></a>
-          <a class="side-link side-today" href="#hoje">${sun(4, 1)}Hoje<em>6</em></a>
-          <h2>${duo('calendar3')}Planejar</h2><div class="side-path"><a class="side-link side-step" href="#calendario">Calendário</a>
-            <a class="side-link side-step" href="#listas" aria-current="page">Listas</a></div>
-          <h2>${duo('pie-chart')}Finanças</h2><div class="side-path"><a class="side-link side-step" href="#mes">Mês</a>
-            <a class="side-link side-step" href="#contas">Contas</a></div>
-          <a class="side-link" href="#novidades">${duo('megaphone')}Novidades<i class="new-dot" role="img" aria-label="Tem novidade"></i></a></div></nav>`,
+        use: 'As áreas e o "+". No celular fica embaixo; no computador, no topo. Só aparecem as áreas ligadas.',
+        frame: 'wide',
+        html: h`<nav class="tab-bar demo-tabs" aria-label="Exemplo de menu">${[
+          ['sun', 'Hoje'],
+          ['calendar', 'Planejar'],
+          ['plus'],
+          ['wallet', 'Finanças'],
+          ['heart', 'Cuidados'],
+        ].map(([drawing, title]) =>
+          title
+            ? h`<a href="#${drawing}"${drawing === 'sun' && raw(' aria-current="page"')}>${lineIcon(drawing)}<span>${title}</span></a>`
+            : h`<button class="tab-add" type="button" aria-label="Adicionar">${lineIcon('plus')}</button>`,
+        )}</nav>`,
       },
       {
         id: 'AccountMenu',

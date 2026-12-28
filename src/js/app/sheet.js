@@ -1,5 +1,5 @@
 import Offcanvas from 'bootstrap/js/dist/offcanvas';
-import { askBefore } from '../ui/confirm.js';
+import { confirmInModal } from '../ui/confirm.js';
 import { iconButton } from '../ui/controls.js';
 import { whenPicked } from '../ui/native-picker.js';
 import { $, h } from '../utils/dom.js';
@@ -26,7 +26,18 @@ const frame = `<div class="offcanvas offcanvas-bottom sheet" tabindex="-1" aria-
 
 /** O começo de toda folha: o que ela é e o botão de fechar. */
 export const sheetHead = (label, className = '') =>
-  h`<div class="sheet-head"><p class="${className}">${label}</p>${iconButton({ title: 'Fechar', icon: 'x-lg', data: { action: 'close-sheet' } })}</div>`;
+  h`<div class="sheet-head">${hasBack && iconButton({ title: 'Voltar', icon: 'arrow-left', data: { action: 'back-sheet' } })}<p class="${className}">${label}</p>${iconButton({ title: 'Fechar', icon: 'x-lg', data: { action: 'close-sheet' } })}</div>`;
+
+/** Para onde a próxima folha volta, e se a que está sendo desenhada mostra a seta. */
+let nextBack = null;
+let hasBack = false;
+
+/** A folha que `open` abrir ganha a seta de voltar. @param {() => void} back @param {() => void} open */
+export function withBack(back, open) {
+  nextBack = back;
+  open();
+  nextBack = null;
+}
 
 const KEYBOARD = 100;
 const GRAB = 72;
@@ -116,6 +127,8 @@ function giveFocusBack(opener) {
 export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpen, onLink, onClose }) {
   const controller = new AbortController();
   const { signal } = controller;
+  const back = nextBack;
+  nextBack = null;
   const opener = document.activeElement;
   const holder = document.createElement('div');
   holder.innerHTML = frame;
@@ -136,7 +149,9 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
 
   function redraw() {
     if (signal.aborted) return;
+    hasBack = Boolean(back);
     const html = draw();
+    hasBack = false;
     if (!html) return offcanvas.hide();
     const hadFocus = body.contains(document.activeElement);
     patch(body, html);
@@ -149,6 +164,18 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
     else changes[input.name]?.(input);
   };
 
+  async function askAndRun(button) {
+    const label = button.textContent.trim();
+    const name = $('textarea.title-field', body)?.value || $('h2:not(.visually-hidden)', body)?.textContent;
+    const yes = await confirmInModal(sheet, {
+      title: `${label}?`,
+      text: name?.trim(),
+      yes: `Sim, ${label.startsWith('Tirar') ? 'tirar' : 'apagar'}`,
+    });
+    if (yes && !signal.aborted) actions[button.dataset.action]?.(button.dataset, button);
+    else button.focus({ preventScroll: true });
+  }
+
   sheet.addEventListener('click', (event) => {
     const link = event.target.closest('a[data-link]');
     if (link && onLink) {
@@ -158,7 +185,8 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
     const button = event.target.closest('[data-action]');
     if (!button) return;
     if (button.dataset.action === 'close-sheet') offcanvas.hide();
-    else if (button.matches('.option-button.is-danger') && !button.dataset.asks) askBefore(button);
+    else if (button.dataset.action === 'back-sheet') (closed.then(back), offcanvas.hide());
+    else if (button.matches('.option-button.is-danger') && !button.dataset.asks) askAndRun(button);
     else actions[button.dataset.action]?.(button.dataset, button);
   });
   sheet.addEventListener('change', (event) => whenPicked(event.target, () => commit(event.target)));

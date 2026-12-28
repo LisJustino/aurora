@@ -12,7 +12,7 @@ const QUIET_AFTER_SCROLL = 400;
 const SHORTEST_WAIT = 500;
 const SETTLE_TIME = 250;
 
-const OUTSIDE = '#menu, #whole, .capture, .dropdown-menu, [data-grip]';
+const OUTSIDE = '.tab-bar, #whole, .capture, .dropdown-menu, [data-grip]';
 
 const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
 

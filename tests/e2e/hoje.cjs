@@ -13,14 +13,16 @@ const waitTitle = (page, text) =>
 const row = (page, name) => page.locator('.path-item', { hasText: name });
 
 const cases = {
-  async 'gasto de ontem entra pago, no dia certo'(page) {
+  async 'gasto de ontem entra pago, no dia certo'(page, { width }) {
+    if (width < 992) return; // no celular, quem adiciona é o "+"
     await page.locator('#capture-text').fill('mercado 54,90 ontem');
     await page.locator('#capture-preview', { hasText: 'Gasto de' }).waitFor();
     await page.keyboard.press('Enter');
     await page.locator('#toast.show', { hasText: 'Lançado ontem' }).waitFor();
     assert.equal(await page.locator('.path-item', { hasText: 'Mercado' }).count(), 0);
   },
-  async 'compra parcelada mostra as parcelas e vai para o cartão'(page) {
+  async 'compra parcelada mostra as parcelas e vai para o cartão'(page, { width }) {
+    if (width < 992) return; // no celular, quem adiciona é o "+"
     await page.locator('#capture-text').fill('tênis 300 em 3x');
     await page.locator('#capture-preview', { hasText: '3x de' }).waitFor();
     await page.keyboard.press('Enter');
@@ -63,7 +65,8 @@ const cases = {
     await waitTitle(page, 'Faltam 6 coisas');
     assert.equal(await page.locator('.path-next', { hasText: 'Enviar o relatório' }).count(), 1);
   },
-  async 'três atrasadas passam juntas para amanhã, e dá para desfazer'(page) {
+  async 'três atrasadas passam juntas para amanhã, e dá para desfazer'(page, { width }) {
+    if (width < 992) return; // no celular Hoje não tem a caixa de escrever
     const all = page.locator('[data-action=all-later]');
     assert.equal(await all.count(), 0);
     const add = async (text) => {
@@ -102,7 +105,8 @@ const cases = {
     await add.click();
     await waitTitle(page, 'Faltam 6 coisas');
   },
-  async 'escrever entra na hora certa'(page) {
+  async 'escrever entra na hora certa'(page, { width }) {
+    if (width < 992) return; // no celular, quem adiciona é o "+"
     await page.locator('#capture-text').fill('dentista às 17h !');
     assert.deepEqual(await page.locator('#capture-preview span').allInnerTexts(), ['Hoje', '17h', 'Importante']);
     await page.keyboard.press('Enter');
@@ -133,19 +137,23 @@ const cases = {
     }
     assert.equal(await title(page), 'Dia resolvido');
   },
-  async 'menu abre a tela e o voltar retorna'(page, { width }) {
-    if (width < 992) await page.locator('.menu-button').click();
-    await page.locator('#menu-links a', { hasText: 'Listas' }).click();
+  async 'menu abre a tela e o voltar retorna'(page) {
+    await page.locator('#tabs a', { hasText: 'Planejar' }).click();
+    await page.locator('.segmented a:visible', { hasText: 'Listas' }).click();
     await waitTitle(page, areaTitle(page, 'Planejar', 'Listas'));
     assert.equal(new URL(page.url()).pathname, '/planejar');
+    // Foram dois toques: a área e a aba.
+    await page.goBack();
     await page.goBack();
     await waitTitle(page, 'Faltam 7 coisas');
   },
   async 'nada passa da largura'(page, { width }) {
-    await page
-      .locator('#capture-text')
-      .fill('comprar um presente de aniversário bem bonito para a minha avó 1.250,00 reais sexta');
-    await page.keyboard.press('Enter');
+    if (width >= 992) {
+      await page
+        .locator('#capture-text')
+        .fill('comprar um presente de aniversário bem bonito para a minha avó 1.250,00 reais sexta');
+      await page.keyboard.press('Enter');
+    }
     await page.locator('[data-action=done-group]').click();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   },

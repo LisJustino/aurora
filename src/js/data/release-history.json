@@ -2965,7 +2965,14 @@
         "tone": "fix",
         "icon": "trash3",
         "title": "Apagar pergunta antes",
-        "description": "Um toque sem querer não apaga mais nada."
+        "description": "Agora abre uma janela para confirmar, e um toque sem querer não apaga nada."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "plus",
+        "title": "Menu novo, com um +",
+        "description": "As áreas ficam embaixo no celular e no topo no computador. O + pergunta o que você quer adicionar."
       }
     ]
   }

@@ -6,7 +6,7 @@ import { areaTitle } from './area-title.js';
 
 /** Título e abas de Planejar. @param {string} current @param {any} [detail] à direita do título */
 export const planHeader = (current, detail, prefs) =>
-  h`<div class="page-title"><div class="title-help">${areaTitle('Planejar', current)}${areaHelpButton(current)}</div>${detail}</div>${segmented(
+  h`<div class="page-title"><div class="title-help">${areaTitle('Planejar')}${areaHelpButton(current)}</div>${detail}</div>${segmented(
     'Planejar',
     inMenuOrder(prefs, ['calendario', 'listas', 'ano'], (id) => id).map((id) => ({
       title: screenOf(id).title,

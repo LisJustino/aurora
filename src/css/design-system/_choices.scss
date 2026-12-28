@@ -447,15 +447,33 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
 }
 
 .option-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 0;
+  width: min(100% - 48px, 340px);
+  padding: 24px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+
+  &::backdrop {
+    background: color-mix(in srgb, black 45%, transparent);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
 
   p {
-    flex-basis: 100%;
-    margin: 0;
-    font-weight: 600;
+    margin: 8px 0 0;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  form {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
   }
 }
 

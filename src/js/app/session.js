@@ -109,7 +109,7 @@ export function startSession(root) {
   /** A casca do app sem conta, com uma mensagem no lugar da tela. */
   function showInShell(content, actions) {
     root.innerHTML = appShell({ content, idle: true }).s;
-    drawMenu({ items: [], settings: { areas: {}, profile: {} }, current: screenFromLocation(window.location).id });
+    drawMenu({ settings: { areas: {}, profile: {} }, current: screenFromLocation(window.location).id });
     document.title = 'aurora';
     const page = $('#page');
     page.addEventListener('click', (event) => actions[event.target.closest('[data-action]')?.dataset.action]?.());

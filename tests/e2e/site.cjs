@@ -32,13 +32,6 @@ async function serve() {
 }
 
 const seen = (page, selector) => page.locator(selector).and(page.locator(':visible')).first();
-async function openFromMenu(page, name) {
-  if (await page.locator('.menu-button').isVisible()) await page.locator('.menu-button').click();
-  await page
-    .locator('#menu')
-    .getByRole('link', { name, exact: typeof name === 'string' })
-    .click();
-}
 /** Conta nova do Google: aceite, que já pede o nome, os passos que faltam e o dia. */
 async function firstAccess(page) {
   await press(page, 'Continuar com Google');
@@ -242,11 +235,15 @@ const cases = {
     await page.waitForTimeout(300);
     assert.ok(await isSamePage(), 'a versão nova ainda não chegou inteira');
     setMissing(null);
-    await page.locator('#capture-text').fill('comprar');
-    await comeBack(page, 10);
-    await page.waitForTimeout(300);
-    assert.ok(await isSamePage(), 'o texto começado não pode sumir');
-    await page.locator('#capture-text').fill('');
+    // No celular Hoje não tem a caixa de escrever.
+    const writes = page.viewportSize().width >= 992;
+    if (writes) {
+      await page.locator('#capture-text').fill('comprar');
+      await comeBack(page, 10);
+      await page.waitForTimeout(300);
+      assert.ok(await isSamePage(), 'o texto começado não pode sumir');
+      await page.locator('#capture-text').fill('');
+    }
     await comeBack(page, 10);
     await page.waitForFunction(() => !window.isSamePage);
     await waitTitle(page, 'Faltam 6 coisas');

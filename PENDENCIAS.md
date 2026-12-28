@@ -77,7 +77,6 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 
 ## Retorno da Elisa em 28/12 (desenho: mostrar opções antes de mexer)
 
-- Menu lateral e menus: organizar sem perder nada; o atual não agrada.
 - Ícones parecem artificiais.
 - Cores: poder escolher a cor de destaque do app (ex.: rosa).
 - Hábitos e registro do ciclo sem cor nem ícones.

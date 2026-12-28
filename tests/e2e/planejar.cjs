@@ -204,7 +204,8 @@ const cases = {
     await openItem(page, 'Enviar o relatório');
     assert.match(await option(page, 'Aviso').innerText(), /Sem aviso/);
   },
-  async 'a primeira tarefa com hora oferece o aviso, uma vez só'(page) {
+  async 'a primeira tarefa com hora oferece o aviso, uma vez só'(page, { width }) {
+    if (width < 992) return; // no celular Hoje não tem a caixa de escrever
     const button = () => page.locator('#toast-button').innerText();
     await open(page, '/inicio');
     await write(page, 'reunião às 9h45');
@@ -535,13 +536,11 @@ const cases = {
   },
   async 'buscar acha, abre e guarda o que não existe'(page, { width }) {
     await open(page, '/inicio');
-    if (width < 992) {
-      await page.locator('.menu-button').click();
-      await page.getByRole('link', { name: 'Buscar' }).click();
-    } else await page.keyboard.press('/');
+    if (width < 992) await page.getByRole('link', { name: 'Buscar' }).click();
+    else await page.keyboard.press('/');
     await page.waitForFunction(() => document.activeElement?.name === 'search');
     assert.equal(await page.locator('.key-hint').isVisible(), width >= 992, 'o atalho só aparece no computador');
-    // O menu termina de fechar depois de a tela abrir, e não pode levar o foco com ele.
+    // Nada depois de a tela abrir pode levar o foco do campo.
     await page.waitForTimeout(500);
     assert.equal(await page.evaluate(() => document.activeElement.name), 'search');
     await page.keyboard.type('CAFÉ');
@@ -556,7 +555,6 @@ const cases = {
     await page.getByRole('button', { name: 'Colocar em hoje' }).click();
     await toast(page, 'Guardado para amanhã');
     await row(page, 'Passaporte').waitFor();
-    if (width < 992) await page.locator('.menu-button').click();
     await page.getByRole('link', { name: 'Buscar' }).click();
     assert.equal(await page.locator('[name=search]').inputValue(), '', 'aberta pelo menu, começa do zero');
   },

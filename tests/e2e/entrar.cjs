@@ -61,8 +61,17 @@ const cases = {
     assert.equal(path(page), '/inicio');
     await page.locator('.path-now .btn-primary').click();
     await waitTitle(page, 'Faltam 5 coisas');
-    await page.locator('#capture-text').fill('dentista às 17h');
-    await page.keyboard.press('Enter');
+    if (page.viewportSize().width >= 992) {
+      await page.locator('#capture-text').fill('dentista às 17h');
+      await page.keyboard.press('Enter');
+    } else {
+      await page.locator('#tabs .tab-add').click();
+      const sheet = page.locator('.sheet.show:not(.hiding)');
+      await sheet.getByRole('button', { name: 'Compromisso' }).click();
+      await sheet.locator('[name=title]').fill('Dentista');
+      await sheet.locator('select').selectOption('17:00');
+      await press(page, 'Marcar compromisso');
+    }
     await waitTitle(page, 'Faltam 6 coisas');
     // O aviso espera enquanto o mouse está sobre ele.
     await page.mouse.move(0, 0);

@@ -7,7 +7,7 @@ import { areaTitle } from './area-title.js';
 
 /** Título e abas de Finanças. @param {string} current @param {{ finance: any, detail?: any }} options `detail` fica abaixo das abas, para elas não mudarem de lugar */
 export const financeHeader = (current, { finance, detail, prefs }) =>
-  h`<div class="page-title"><div class="title-help">${areaTitle('Finanças', current)}${areaHelpButton(current)}</div></div>${segmented(
+  h`<div class="page-title"><div class="title-help">${areaTitle('Finanças')}${areaHelpButton(current)}</div></div>${segmented(
     'Finanças',
     inMenuOrder(
       prefs,

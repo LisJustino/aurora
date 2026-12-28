@@ -19,6 +19,7 @@ import { hrefOf } from '../navigation.js';
 import { comingRow, dayHead, dayPath } from '../path.js';
 import { openCycleDaySheet } from '../sheets/cycle-day.js';
 import { openDiarySheet } from '../sheets/diary.js';
+import { openNewTaskSheet } from '../sheets/new-item.js';
 
 const WEEK_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
@@ -130,7 +131,8 @@ export function todayScreen(app) {
       ...page.actions,
       diary: () => openDiarySheet(app, app.today),
       symptoms: () => openCycleDaySheet(app),
-      write: () => app.focusCapture(),
+      // No celular Hoje não tem a caixa de escrever: abre o formulário de tarefa.
+      write: () => (window.matchMedia('(min-width: 992px)').matches ? app.focusCapture() : openNewTaskSheet(app)),
       'new-account': () => app.money.account({}),
       'show-all'() {
         showsAll = true;
