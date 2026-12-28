@@ -147,6 +147,23 @@ const cases = {
     await page.goBack();
     await waitTitle(page, 'Faltam 7 coisas');
   },
+  async 'os nomes do “+” cabem em uma linha, também nos celulares estreitos'(page, { width }) {
+    await page.locator('#tabs .tab-add').click();
+    await page.locator('.sheet.show .add-grid').first().waitFor();
+    for (const size of width < 992 ? [width, 375, 360] : [width]) {
+      await page.setViewportSize({ width: size, height: 780 });
+      const broken = await page.locator('.add-grid span').evaluateAll((names) =>
+        names
+          .filter((name) => {
+            const range = document.createRange();
+            range.selectNodeContents(name);
+            return range.getClientRects().length > 1;
+          })
+          .map((name) => name.textContent),
+      );
+      assert.deepEqual(broken, [], `${size} px`);
+    }
+  },
   async 'nada passa da largura'(page, { width }) {
     if (width >= 992) {
       await page

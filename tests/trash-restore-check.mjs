@@ -12,7 +12,6 @@ const entry = (id, collection, value, index = 0, deletedAt = NOW.getTime()) => (
   deletedAt,
   records: [{ collection, key: value.id, index, value }],
 });
-assert.equal(typeof moveToTrash, 'function');
 
 // A tarefa volta para o mesmo lugar da lista.
 const before = structuredClone(account.tasks);
@@ -26,6 +25,25 @@ assert.equal(account.settings.prefs.trash.length, 0);
 account.settings.prefs.trash = [entry('dois', 'tasks', task)];
 assert.equal(restoreFromTrash(account, 'dois'), false);
 assert.deepEqual([account.tasks.length, account.settings.prefs.trash.length], [before.length, 1]);
+
+// Apagado, criado de novo e apagado outra vez: fica uma vez só, com o prazo do último.
+account.tasks = [{ id: 'a' }];
+account.settings.prefs.trash = [
+  {
+    ...entry('antes', 'tasks', { id: 'a' }, 0, NOW.getTime() - 20 * DAY),
+    records: ['a', 'b'].map((key, index) => ({ collection: 'tasks', key, index, value: { id: key } })),
+  },
+  entry('so-ele', 'tasks', { id: 'a' }, 0, NOW.getTime() - 10 * DAY),
+];
+moveToTrash(account, { label: 'Tarefa: Uma coisa', collection: 'tasks', ids: ['a'], now: NOW });
+assert.deepEqual(
+  account.settings.prefs.trash.map(({ deletedAt, records }) => [deletedAt, records.map(({ key }) => key).join()]),
+  [
+    [NOW.getTime() - 20 * DAY, 'b'],
+    [NOW.getTime(), 'a'],
+  ],
+);
+account.tasks = before;
 
 // 30 dias depois, sai. Um dia antes, ainda dá para trazer.
 account.settings.prefs.trash = [

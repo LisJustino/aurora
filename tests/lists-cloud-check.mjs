@@ -5,7 +5,15 @@ import { sampleAccount } from '../src/js/app/sample-account.js';
 import { mergeAccounts } from '../src/js/data/merge-accounts.js';
 import { RelationalAccountStore } from '../src/js/data/relational-account-store.js';
 import { catchUp } from '../src/js/features/account/catch-up.js';
-import { addList, addListItems, listsOf, removeList, renameList } from '../src/js/features/planning/lists.js';
+import {
+  addList,
+  addListItems,
+  listsOf,
+  removeList,
+  removeListItem,
+  renameList,
+} from '../src/js/features/planning/lists.js';
+import { deleteForever, restoreFromTrash } from '../src/js/features/trash/restore.js';
 import { fakeDatabase } from './support/fake-database.mjs';
 
 const today = '2026-12-22';
@@ -45,6 +53,9 @@ const create =
     addListItems(account, id, items.join('\n'), now);
   };
 const idOf = (account, name) => listsOf(account).find((list) => list.name === name)?.id;
+const add = (name, item) => (account) => addListItems(account, idOf(account, name), item, now);
+const removeItem = (title) => (account) =>
+  removeListItem(account, account.tasks.find((task) => task.title === title).id, now);
 const rename = (from, to) => (account) => renameList(account, idOf(account, from), to);
 const remove = (name) => (account) => removeList(account, idOf(account, name), now);
 const view = (account) => listsOf(account).map(({ name, items }) => [name, ...items.map((item) => item.title)]);
@@ -145,6 +156,41 @@ test('a mesma lista criada em dois aparelhos vira uma só', async () => {
   assert.deepEqual(view((await reopen()).account), [['Mercado', 'Leite', 'Arroz']]);
 });
 
+test('listas de mesmo nome viram uma, mesmo quando outra volta no mesmo momento', async () => {
+  const { reopen } = await openAccount((account) => {
+    create('Mercado', 'Arroz')(account);
+    create('Viagem', 'Mala')(account);
+  });
+  const here = await reopen();
+  const there = await reopen();
+  await there.save(create('Casa', 'Lâmpada'), add('Viagem', 'Passaporte'));
+  const mine = structuredClone(here.account);
+  rename('Mercado', 'Casa')(mine);
+  remove('Viagem')(mine);
+  const latest = await reopen();
+  const merged = mergeAccounts(here.account, mine, latest.account);
+  const lists = [
+    ['Casa', 'Arroz', 'Lâmpada'],
+    ['Viagem', 'Passaporte'],
+  ];
+  assert.deepEqual(view(merged), lists);
+  await latest.save((account) => Object.assign(account, merged));
+  assert.deepEqual(view((await reopen()).account), lists);
+});
+
+test('conta que ficou com duas listas de mesmo nome se arruma ao abrir e continua salvando', async () => {
+  const { reopen, rows, write } = await openAccount((account) => {
+    create('Mercado', 'Arroz')(account);
+    create('Viagem', 'Mala')(account);
+  });
+  const [, trip] = rows('task_lists');
+  write('task_lists', { ...trip, name: 'Mercado', legacy_id: null });
+  const app = await reopen();
+  await app.save((account) => catchUp(account, { today, now }));
+  await app.save(add('Mercado', 'Café'));
+  assert.deepEqual(view((await reopen()).account), [['Mercado', 'Arroz', 'Mala', 'Café']]);
+});
+
 test('lista apagada aqui e com item novo de lá: o item não se perde', async () => {
   const { reopen } = await openAccount(create('Mercado', 'Arroz'));
   const here = await reopen();
@@ -154,6 +200,85 @@ test('lista apagada aqui e com item novo de lá: o item não se perde', async ()
   remove('Mercado')(mine);
   const merged = mergeAccounts(here.account, mine, (await reopen()).account);
   assert.deepEqual(view(merged), [['Mercado', 'Leite']]);
+});
+
+test('lista restaurada aparece na hora, é a mesma e continua lá ao abrir de novo', async () => {
+  const restoreLast = (account) => restoreFromTrash(account, account.settings.prefs.trash.at(-1).id);
+  for (const isReopened of [false, true]) {
+    const { reopen } = await openAccount(create('Mercado', 'Arroz', 'Café'));
+    let app = await reopen();
+    const id = idOf(app.account, 'Mercado');
+    await app.save(remove('Mercado'));
+    if (isReopened) app = await reopen();
+    await app.save((account) => assert.equal(restoreLast(account), true));
+    const later = await reopen();
+    for (const { account } of [app, later]) {
+      assert.deepEqual(view(account), [['Mercado', 'Arroz', 'Café']]);
+      assert.equal(idOf(account, 'Mercado'), id);
+    }
+  }
+});
+
+test('item apagado antes da lista também a traz de volta, e é a mesma', async () => {
+  const { reopen } = await openAccount(create('Mercado', 'Arroz', 'Café'));
+  const { account } = await reopen();
+  const id = idOf(account, 'Mercado');
+  removeItem('Arroz')(account);
+  remove('Mercado')(account);
+  restoreFromTrash(account, account.settings.prefs.trash[0].id);
+  assert.deepEqual(view(account), [['Mercado', 'Arroz']]);
+  assert.equal(idOf(account, 'Mercado'), id);
+});
+
+test('item apagado aqui volta para a lista que outro aparelho renomeou', async () => {
+  const { reopen } = await openAccount(create('Mercado', 'Arroz', 'Café'));
+  const here = await reopen();
+  const there = await reopen();
+  await there.save(rename('Mercado', 'Feira'));
+  const mine = structuredClone(here.account);
+  removeItem('Arroz')(mine);
+  const merged = mergeAccounts(here.account, mine, (await reopen()).account);
+  restoreFromTrash(merged, merged.settings.prefs.trash[0].id);
+  assert.deepEqual(view(merged), [['Feira', 'Arroz', 'Café']]);
+});
+
+test('item novo numa lista que outro aparelho trocou por outra de mesmo nome: a conta abre e continua salvando', async () => {
+  const { reopen } = await openAccount(create('Mercado', 'Arroz'));
+  const here = await reopen();
+  const there = await reopen();
+  await there.save(remove('Mercado'), create('Mercado', 'Leite'));
+  await here.save(add('Mercado', 'Pão'));
+  await there.save(rename('Mercado', 'Feira'));
+  const app = await reopen();
+  await app.save((account) => catchUp(account, { today, now }));
+  await app.save(add('Mercado', 'Ovos'));
+  assert.deepEqual(view((await reopen()).account), [
+    ['Feira', 'Leite'],
+    ['Mercado', 'Pão', 'Ovos'],
+  ]);
+});
+
+test('item apagado de uma lista antiga sai de vez, mesmo depois de outra usar o nome dela', async () => {
+  const { reopen, rows } = await openAccount(create('Mercado', 'Arroz'));
+  const here = await reopen();
+  const there = await reopen();
+  await there.save(remove('Mercado'), create('Mercado', 'Leite'));
+  await here.save(add('Mercado', 'Pão\nOvos'));
+  await here.save(removeItem('Pão'), removeItem('Ovos'));
+  await (await reopen()).save(rename('Mercado', 'Feira'));
+  const inTrash = ({ settings }) =>
+    settings.prefs.trash.flatMap(({ id, records }) => records.map((record) => ({ id, ...record.value, entry: id })));
+  const app = await reopen();
+  const bread = inTrash(app.account).find(({ title }) => title === 'Pão');
+  await app.save((account) => deleteForever(account, bread.entry));
+  assert.equal(rows('task_lists').length, 2, 'nenhuma lista de sobra no banco');
+  const { account } = await reopen();
+  assert.deepEqual(
+    inTrash(account)
+      .map(({ title }) => title)
+      .sort(),
+    ['Arroz', 'Ovos'],
+  );
 });
 
 test('item restaurado pelo app anterior sem a lista: ela volta ao abrir', async () => {

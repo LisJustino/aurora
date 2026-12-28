@@ -8,13 +8,9 @@ import {
   isPaid,
   netAccountBalance,
 } from './calculations.js';
+import { expectedBills } from './fixed-bills.js';
 
 export const FORECAST_HORIZONS = Object.freeze([30, 60, 90]);
-
-const clampedDay = (month, day) => {
-  const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
-  return `${month}-${pad(Math.min(day, lastDay))}`;
-};
 
 function defaultShiftMonth(ym, offset) {
   const [year, month] = ym.split('-').map(Number);
@@ -27,7 +23,20 @@ function defaultParseDate(day) {
   return new Date(year, month - 1, date);
 }
 
-function collectPendingTransactions(accounts, transactions, asOfDate, endDate, accountDisplayName) {
+/**
+ * @typedef {object} Scene o que a previsão enxerga
+ * @property {any[]} accounts
+ * @property {any[]} transactions
+ * @property {any[]} recurring
+ * @property {string} asOfDate
+ * @property {string} endDate
+ * @property {(month: string, offset: number) => string} shiftMonth
+ * @property {(day: string) => Date} parseDate
+ * @property {(account: any) => string} nameOf
+ */
+
+/** @param {Scene} scene */
+function collectPendingTransactions({ accounts, transactions, asOfDate, endDate, nameOf }) {
   const accountById = (id) => accounts.find((account) => account.id === id);
   const items = [];
   for (const tx of transactions) {
@@ -59,7 +68,7 @@ function collectPendingTransactions(accounts, transactions, asOfDate, endDate, a
       overdue,
       kind,
       label: tx.desc || tx.category || (kind === 'invoice' ? 'Pagamento de fatura' : 'Lançamento'),
-      detail: source ? accountDisplayName(source) : '',
+      detail: source ? nameOf(source) : '',
       deltaCents,
       projected: false,
     });
@@ -67,60 +76,57 @@ function collectPendingTransactions(accounts, transactions, asOfDate, endDate, a
   return items;
 }
 
-function collectUnmaterializedRecurring(accounts, transactions, recurring, asOfDate, endDate, shiftMonth, nameOf) {
-  if (!Array.isArray(recurring) || !recurring.length) return [];
-  const accountById = (id) => accounts.find((account) => account.id === id);
-  const startYm = asOfDate.slice(0, 7);
-  const endYm = endDate.slice(0, 7);
+const isLaunched = (transactions, { recId, date }) =>
+  transactions.some((tx) => tx.recId === recId && tx.date.startsWith(date.slice(0, 7)));
+
+/** A conta fixa dos meses que ainda não foram lançados. A apagada de um mês já lançado não volta. @param {Scene} scene */
+function collectExpectedBills({ accounts, transactions, recurring, asOfDate, endDate, shiftMonth, nameOf }) {
   const items = [];
-  for (const rec of recurring) {
-    if (!rec || rec.paused) continue;
-    const account = accountById(rec.accountId);
-    if (!account || isCreditAccount(account)) continue;
-    let ym = rec.startYM && rec.startYM > startYm ? rec.startYM : startYm;
-    let guard = 0;
-    while (ym <= endYm && (!rec.endYM || ym <= rec.endYM) && guard++ < 12) {
-      const date = clampedDay(ym, rec.day || 1);
-      if (date >= asOfDate && date <= endDate) {
-        const exists = transactions.some((tx) => tx.recId === rec.id && tx.date.startsWith(`${ym}-`));
-        if (!exists) {
-          items.push({
-            id: `rec-${rec.id}-${ym}`,
-            date,
-            originalDate: date,
-            overdue: false,
-            kind: rec.type === 'in' ? 'in' : 'out',
-            label: rec.desc || rec.category || 'Lançamento fixo',
-            detail: `${nameOf(account)} · fixo previsto`,
-            deltaCents: rec.type === 'in' ? rec.cents : -rec.cents,
-            projected: true,
-          });
-        }
-      }
-      ym = shiftMonth(ym, 1);
+  for (let month = asOfDate.slice(0, 7); month <= endDate.slice(0, 7); month = shiftMonth(month, 1)) {
+    for (const bill of expectedBills({ recurring }, month)) {
+      const account = accounts.find(({ id }) => id === bill.accountId);
+      const isInside = bill.date >= asOfDate && bill.date <= endDate;
+      if (!account || isCreditAccount(account) || !isInside || isLaunched(transactions, bill)) continue;
+      items.push({
+        id: `rec-${bill.id}`,
+        date: bill.date,
+        originalDate: bill.date,
+        overdue: false,
+        kind: bill.type === 'in' ? 'in' : 'out',
+        label: bill.desc || bill.category || 'Lançamento fixo',
+        detail: `${nameOf(account)} · fixo previsto`,
+        deltaCents: bill.type === 'in' ? bill.cents : -bill.cents,
+        projected: true,
+      });
     }
   }
   return items;
 }
 
-function projectedCardRecurringForMonth(card, month, transactions, recurring, shiftMonth, parseDate) {
-  if (!Array.isArray(recurring) || !recurring.length) return 0;
-  let total = 0;
-  const candidateMonths = [shiftMonth(month, -1), month];
-  for (const rec of recurring) {
-    if (!rec || rec.paused || rec.type !== 'out' || rec.accountId !== card.id) continue;
-    for (const ym of candidateMonths) {
-      if ((rec.startYM && ym < rec.startYM) || (rec.endYM && ym > rec.endYM)) continue;
-      const date = clampedDay(ym, rec.day || 1);
-      if (invoiceMonth(card, date, shiftMonth, parseDate) !== month) continue;
-      if (transactions.some((tx) => tx.recId === rec.id && tx.date.startsWith(`${ym}-`))) continue;
-      total += rec.cents;
-    }
-  }
-  return total;
+/** Quanto as contas fixas do cartão ainda vão pôr nesta fatura. @param {any} card @param {string} month @param {Scene} scene */
+const expectedOnCard = (card, month, { transactions, recurring, shiftMonth, parseDate }) =>
+  [shiftMonth(month, -1), month]
+    .flatMap((other) => expectedBills({ recurring }, other))
+    .filter(
+      (bill) =>
+        bill.type === 'out' &&
+        bill.accountId === card.id &&
+        invoiceMonth(card, bill.date, shiftMonth, parseDate) === month &&
+        !isLaunched(transactions, bill),
+    )
+    .reduce((total, { cents }) => total + cents, 0);
+
+/** Em que pé a fatura está. @param {string} month @param {string} openMonth @param {boolean} overdue @param {number} installments */
+function invoiceDetail(month, openMonth, overdue, installments) {
+  if (overdue) return 'Fatura vencida';
+  if (installments) return `${installments} ${installments === 1 ? 'parcela prevista' : 'parcelas previstas'}`;
+  if (month < openMonth) return 'Fatura fechada';
+  return month > openMonth ? 'Fatura futura' : 'Fatura aberta';
 }
 
-function collectCardInvoices(accounts, transactions, recurring, asOfDate, endDate, shiftMonth, parseDate, nameOf) {
+/** @param {Scene} scene */
+function collectCardInvoices(scene) {
+  const { accounts, transactions, asOfDate, endDate, shiftMonth, parseDate, nameOf } = scene;
   const items = [];
   const finance = { tx: transactions };
   const helpers = { shiftMonth, parseDate };
@@ -134,7 +140,7 @@ function collectCardInvoices(accounts, transactions, recurring, asOfDate, endDat
     }
     for (let offset = 0; offset <= 5; offset++) {
       const month = shiftMonth(openMonth, offset);
-      const extra = projectedCardRecurringForMonth(card, month, transactions, recurring, shiftMonth, parseDate);
+      const extra = expectedOnCard(card, month, scene);
       if (extra) totals.set(month, (totals.get(month) || 0) + extra);
     }
     for (const [month, total] of totals) {
@@ -143,10 +149,6 @@ function collectCardInvoices(accounts, transactions, recurring, asOfDate, endDat
       const overdue = dueDate < asOfDate;
       const future = month > openMonth;
       const installments = future ? cardInvoice(finance, card, month, helpers).installmentCount : 0;
-      let detail = month < openMonth ? 'Fatura fechada' : future ? 'Fatura futura' : 'Fatura aberta';
-      if (overdue) detail = 'Fatura vencida';
-      else if (installments)
-        detail = `${installments} ${installments === 1 ? 'parcela prevista' : 'parcelas previstas'}`;
       items.push({
         id: `inv-${card.id}-${month}`,
         date: overdue ? asOfDate : dueDate,
@@ -154,7 +156,7 @@ function collectCardInvoices(accounts, transactions, recurring, asOfDate, endDat
         overdue,
         kind: 'invoice',
         label: `Fatura ${nameOf(card)}`,
-        detail,
+        detail: invoiceDetail(month, openMonth, overdue, installments),
         deltaCents: -total,
         projected: future,
       });
@@ -176,28 +178,13 @@ export function buildCashflowForecast({
   const days = FORECAST_HORIZONS.includes(horizonDays) ? horizonDays : 30;
   const startBalanceCents = netAccountBalance(accounts, transactions);
   const endDate = addDays(asOfDate, days);
+  const nameOf = accountDisplayName;
+  const scene = { accounts, transactions, recurring, asOfDate, endDate, shiftMonth, parseDate, nameOf };
 
   const rawEvents = [
-    ...collectPendingTransactions(accounts, transactions, asOfDate, endDate, accountDisplayName),
-    ...collectUnmaterializedRecurring(
-      accounts,
-      transactions,
-      recurring,
-      asOfDate,
-      endDate,
-      shiftMonth,
-      accountDisplayName,
-    ),
-    ...collectCardInvoices(
-      accounts,
-      transactions,
-      recurring,
-      asOfDate,
-      endDate,
-      shiftMonth,
-      parseDate,
-      accountDisplayName,
-    ),
+    ...collectPendingTransactions(scene),
+    ...collectExpectedBills(scene),
+    ...collectCardInvoices(scene),
   ].sort(
     (a, b) =>
       a.date.localeCompare(b.date) ||

@@ -1,11 +1,26 @@
 // Banco de mentira com as regras do Supabase que o app percebe: o perfil nasce com a conta, a gravação é tudo ou
-// nada, cada linha tem versão, existe um registro só por hábito e dia, um nome antigo só por conta e nenhum item fica
-// numa lista que não existe.
+// nada, cada linha tem versão, existe um registro só por hábito e dia, um nome antigo só por conta e nenhuma linha
+// aponta para outra que não existe.
 const TABLES =
   `profiles user_settings task_lists tags tasks subtasks task_tag_assignments weekly_reflections daily_checkins
   diary_entries habits habit_logs water_logs gym_templates gym_template_exercises gym_logs finance_accounts
   finance_recurrences finance_transactions finance_budgets finance_goals cycle_periods cycle_days weight_logs
   trash_records`.split(/\s+/);
+/** Tabela, coluna e a tabela para onde ela aponta. */
+const LINKS = [
+  ['tasks', 'list_id', 'task_lists'],
+  ['subtasks', 'task_id', 'tasks'],
+  ['task_tag_assignments', 'task_id', 'tasks'],
+  ['task_tag_assignments', 'tag_id', 'tags'],
+  ['habit_logs', 'habit_id', 'habits'],
+  ['gym_template_exercises', 'template_id', 'gym_templates'],
+  ['finance_accounts', 'linked_account_id', 'finance_accounts'],
+  ['finance_recurrences', 'account_id', 'finance_accounts'],
+  ['finance_transactions', 'account_id', 'finance_accounts'],
+  ['finance_transactions', 'to_account_id', 'finance_accounts'],
+  ['finance_transactions', 'recurrence_id', 'finance_recurrences'],
+  ['finance_goals', 'linked_account_id', 'finance_accounts'],
+];
 /** O que o banco preenche sozinho em quem grava sem passar pelo app. */
 const DEFAULTS = {
   tasks: { is_completed: false, priority: 'normal', repeat_rule: 'none', focus_seconds: 0, sort_order: 0 },
@@ -57,12 +72,16 @@ export function fakeDatabase({ userId, name = '' }) {
           return repeats('habit_logs_habit_id_log_date_key');
         if (row.legacy_id && others.some((other) => other.legacy_id === row.legacy_id))
           return repeats(`${table}_legacy_id_unique`);
-        if (table === 'tasks' && row.list_id && !next.get('task_lists').has(row.list_id))
-          return refuse('23503', 'insert or update on table "tasks" violates foreign key constraint');
         clock += 1000;
         stored.push({ ...row, updated_at: new Date(clock).toISOString() });
         saved.set(key, stored.at(-1));
       }
+      if (
+        LINKS.some(
+          ([from, column, to]) => from === table && stored.some((row) => row[column] && !next.get(to).has(row[column])),
+        )
+      )
+        return refuse('23503', `insert or update on table "${table}" violates foreign key constraint`);
       result.push({ table, rows: stored });
     }
     tables = next;
@@ -84,7 +103,23 @@ export function fakeDatabase({ userId, name = '' }) {
     return { data: null, error: null };
   }
 
+  /** A limpeza diária, já com a folga passada: sai o que foi apagado, menos o que a lixeira ou outra linha ainda usa. */
+  function purge() {
+    const trash = tables.get('trash_records');
+    for (const [id, { deleted_at: isGone }] of trash) if (isGone) trash.delete(id);
+    const kept = new Set([...trash.values()].map((row) => row.entity_id));
+    const isUsed = (table, id) =>
+      LINKS.some(
+        ([from, column, to]) => to === table && [...tables.get(from).values()].some((row) => row[column] === id),
+      );
+    const waits = (table, row) => LINKS.some(([from, column]) => from === table && kept.has(row[column]));
+    for (const table of [...TABLES].reverse())
+      for (const [id, row] of tables.get(table))
+        if (row.deleted_at && !kept.has(id) && !waits(table, row) && !isUsed(table, id)) tables.get(table).delete(id);
+  }
+
   return {
+    purge,
     /** Mesma assinatura do `rpc` do Supabase. */
     async rpc(name, args) {
       if (name === 'load_relational_account') return load(args);

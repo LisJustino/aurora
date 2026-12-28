@@ -3,7 +3,7 @@ import { relativeDay } from '../../features/day/labels.js';
 import { accountBalance, monthStats } from '../../features/finance/calculations.js';
 import { categoryColor } from '../../features/finance/colors.js';
 import { categoryChoices, listEntries, setEntryCategory } from '../../features/finance/entry.js';
-import { monthStart, monthTitle } from '../../features/finance/month.js';
+import { hasBusiness, monthStart, monthTitle, SCOPE_NAMES, scopedFinance } from '../../features/finance/month.js';
 import { financeMonthOf } from '../../features/finance/period.js';
 import { plain } from '../../features/search/find.js';
 import { backLink, segmented, selectRow } from '../../ui/controls.js';
@@ -15,6 +15,8 @@ import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
 import { openNewCategorySheet } from '../sheets/category-new.js';
 import { wide } from '../wide.js';
+
+/** @typedef {import('../../features/finance/month.js').Scope} Scope */
 
 const FILTERS = [
   ['', 'Tudo'],
@@ -60,7 +62,7 @@ export function entryRow({ accounts }, entry, today) {
 function entryTable(account, rows, today) {
   const { finance, settings } = account;
   const categoryOf = (entry) =>
-    entry.type === 'tr'
+    entry.type === 'tr' || entry.isCrossing
       ? h`<span class="muted">Transferência</span>`
       : selectRow({
           label: `Categoria de ${titleOf(entry)}`,
@@ -116,10 +118,31 @@ function byMonth(entries, start) {
   return [...months];
 }
 
+/** De tudo, ou de uma conta só, com o saldo dela. @param {any} finance @param {any} [account] */
+const heading = ({ tx }, account) =>
+  account
+    ? h`${backLink({ title: 'Contas', href: hrefOf('contas') })}<h1 tabindex="-1">${account.name || 'Lançamentos'}</h1>
+      <p class="amount-label">Saldo<button class="btn btn-link" type="button" data-action="edit-account">Editar</button></p>
+      ${amount(accountBalance(account, tx))}`
+    : h`${backLink({ title: 'Mês', href: hrefOf('mes') })}<h1 tabindex="-1">Lançamentos</h1>`;
+
+/** O filtro que veio da tela de antes, com um botão para tirar. @param {string} category @param {Scope} scope @param {number} cents */
+function chosenFilter(category, scope, cents) {
+  const names = [category.replace(' > ', ', '), scope !== 'all' && SCOPE_NAMES[scope]].filter(Boolean).join(' · ');
+  return (
+    names &&
+    h`<p class="list-total"><button class="btn btn-light btn-sm" type="button" data-action="clear-filter"
+      aria-label="Tirar o filtro ${names}">${names}${icon('x-lg')}</button> ${category && num(cents)}</p>`
+  );
+}
+
 /** @param {import('../app.js').App} app */
 export function entriesScreen(app) {
+  /** O filtro que a tela de antes pediu. @type {{ category?: string, scope?: Scope }} */
+  let asked = {};
   let type = '';
   let category = '';
+  let scope = 'all';
   let shown = PAGE;
   let query = '';
   function changeCategory(id, name) {
@@ -131,35 +154,30 @@ export function entriesScreen(app) {
   const accountId = () => new URLSearchParams(window.location.search).get('conta') || '';
 
   return {
-    show({ category: next = '' }) {
-      category = next;
-      type = next ? 'out' : '';
-      shown = PAGE;
-      query = '';
+    show(filter) {
+      asked = filter;
     },
     onOpen() {
-      if (accountId()) category = '';
+      ({ category = '', scope = 'all' } = asked);
+      asked = {};
+      type = category ? 'out' : '';
+      shown = PAGE;
+      query = '';
     },
     dock: () => ({ accountId: accountId() }),
     draw() {
       const { finance } = app.account;
+      if (!hasBusiness(finance)) scope = 'all';
+      const own = scopedFinance(finance, scope);
       const account = finance.accounts.find(({ id }) => id === accountId());
       const words = plain(query).split(/\s+/).filter(Boolean);
-      const entries = listEntries(finance, { type, category, accountId: account?.id, today: app.today }).filter(
-        (entry) => words.every((word) => searchable(finance, entry).includes(word)),
+      const entries = listEntries(own, { type, category, accountId: account?.id, today: app.today }).filter((entry) =>
+        words.every((word) => searchable(finance, entry).includes(word)),
       );
       const start = monthStart(app.account.settings.prefs);
       const hasTotals = !account && !category && !words.length && type !== 'tr';
       const total = entries.reduce((sum, { cents }) => sum + cents, 0);
-      return h`<div class="${wide.matches ? 'entries-wide' : 'narrow'}">${
-        account
-          ? backLink({ title: 'Contas', href: hrefOf('contas') })
-          : backLink({ title: 'Mês', href: hrefOf('mes') })
-      }<h1 tabindex="-1">${account?.name || 'Lançamentos'}</h1>${
-        account &&
-        h`<p class="amount-label">Saldo<button class="btn btn-link" type="button" data-action="edit-account">Editar</button></p>
-          ${amount(accountBalance(account, finance.tx))}`
-      }<div class="entries-tools"><div class="search-field entries-search">${icon('search')}<input class="form-control" name="entry-search" type="search"
+      return h`<div class="${wide.matches ? 'entries-wide' : 'narrow'}">${heading(finance, account)}<div class="entries-tools"><div class="search-field entries-search">${icon('search')}<input class="form-control" name="entry-search" type="search"
         enterkeyhint="search" autocomplete="off" aria-label="Buscar nos lançamentos" placeholder="Buscar nos lançamentos"
         value="${query}"></div>${segmented(
           'Filtrar',
@@ -168,16 +186,12 @@ export function entriesScreen(app) {
             selected: type === value,
             data: { action: 'filter', type: value },
           })),
-        )}</div>${
-          category &&
-          h`<p class="list-total"><button class="btn btn-light btn-sm" type="button" data-action="clear-category"
-          aria-label="Tirar o filtro ${category}">${category}${icon('x-lg')}</button> ${num(total)}</p>`
-        }${
+        )}</div>${chosenFilter(category, scope, total)}${
           entries.length
             ? h`${byMonth(entries.slice(0, shown), start).map(([month, rows]) =>
                 block(
                   monthTitle(month, app.today),
-                  h`${hasTotals && monthTotals(finance, month, start, type)}${
+                  h`${hasTotals && monthTotals(own, month, start, type)}${
                     wide.matches
                       ? entryTable(app.account, rows, app.today)
                       : list(rows.map((entry) => entryRow(finance, entry, app.today)))
@@ -211,8 +225,9 @@ export function entriesScreen(app) {
         const { type: kind } = app.account.finance.tx.find((entry) => entry.id === id);
         openNewCategorySheet(app, kind, (name) => name && changeCategory(id, name));
       },
-      'clear-category'() {
+      'clear-filter'() {
         category = '';
+        scope = 'all';
         app.draw();
       },
       more() {

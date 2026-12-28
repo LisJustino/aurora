@@ -38,8 +38,10 @@
     background: var(--line);
   }
 
+  // O que a folha rola para mostrar para acima do rodapé, e não atrás dele.
   &:has(> .sheet-foot) {
     padding-bottom: 0;
+    scroll-padding-bottom: 7rem;
   }
 
   @media (min-width: 992px) {
@@ -99,6 +101,11 @@
   .icon-button {
     margin: 0 -10px 0 auto;
     color: var(--ink);
+
+    // A seta de voltar vem antes do nome e fica na ponta.
+    &:first-child {
+      margin: 0 0 0 -10px;
+    }
   }
 
   &:has(.segmented) {

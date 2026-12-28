@@ -1,6 +1,6 @@
 // Lixeira: o que saiu nos últimos 30 dias.
 import { plural } from '../../features/day/labels.js';
-import { deleteForever, emptyTrash, restoreFromTrash, trashItems } from '../../features/trash/restore.js';
+import { deleteForever, emptyTrash, restoreFromTrash, restorePlan, trashItems } from '../../features/trash/restore.js';
 import { list } from '../../ui/lists.js';
 import { h } from '../../utils/dom.js';
 import { askInSheet } from '../sheet.js';
@@ -41,16 +41,15 @@ export function trashScreen(app) {
     },
     actions: {
       restore({ value }) {
-        let isBack = false;
-        const undo = app.change((draft) => {
-          isBack = restoreFromTrash(draft, value);
-        });
+        const { accounts, problem } = restorePlan(app.account, value);
+        if (problem)
+          return app.offer(problem, 'Apagar este', () => {
+            app.change((draft) => deleteForever(draft, value));
+            app.draw();
+          });
+        const undo = app.change((draft) => restoreFromTrash(draft, value));
         app.draw();
-        if (isBack) return app.say('De volta no lugar', undo);
-        app.offer('Já existe um igual na sua conta', 'Apagar este', () => {
-          app.change((draft) => deleteForever(draft, value));
-          app.draw();
-        });
+        app.say(accounts.length ? `De volta, junto com ${accounts.join(' e ')}` : 'De volta no lugar', undo);
       },
       async empty() {
         const answer = await askInSheet({

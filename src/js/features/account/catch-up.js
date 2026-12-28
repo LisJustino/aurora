@@ -4,7 +4,7 @@
 import { dropRepeatedBills, openNextMonths } from '../finance/fixed-bills.js';
 import { habitPauseEnded, resumeAllPausedHabits, resumeHabitsPastUntil } from '../habits/model.js';
 import { settleLists } from '../planning/lists.js';
-import { dropExpiredTrash } from '../trash/restore.js';
+import { dropExpiredTrash, returnUsedAccounts } from '../trash/restore.js';
 
 /**
  * Muda a conta recebida; quem chama passa uma cópia.
@@ -24,6 +24,7 @@ export function catchUp(account, context) {
     settings.prefs.habitPause = null;
   }
   const changes = [
+    returnUsedAccounts(account),
     dropExpiredTrash(account, context.now),
     resumeHabitsPastUntil(habits, today),
     dropRepeatedBills(finance),

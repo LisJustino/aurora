@@ -22,7 +22,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Fica: o banco e as contas de login, as regras com teste (`src/js/features`), os endereços das páginas e os textos legais.
 - É refeito: telas, estilo e menu.
 - O código antigo não fica copiado aqui: ele está no commit `0f7acfa`. Uma regra antiga só volta quando uma tela nova precisar dela, e volta com o teste (`git show 0f7acfa:caminho`).
-- O app antigo saiu do ar em 23/12/2026. Enquanto der para voltar a ele pelo "Rollback", o banco só ganha coisa nova: nada é renomeado nem apagado.
+- O app antigo saiu do ar em 23/12/2026. Enquanto der para voltar a ele pelo "Rollback", o banco só ganha coisa nova: nada é renomeado nem apagado. A limpeza diária só tira linhas que os dois já davam como apagadas.
 - Teste sempre no banco de desenvolvimento. O de produção só recebe o que já foi testado lá.
 
 ## Site e app
@@ -87,7 +87,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 ## Editar e planejar
 
 - Cada tela é um objeto do registro `SCREENS` (`app/app.js`): o que desenha, os toques por `data-action` e o que a barra de baixo guarda. O tipo `Screen` diz o que cabe nele. Tela inteira, sem menu, é `isWhole`.
-- Folha é `openSheet` (`app/sheet.js`). O que muda nela já vale e fechar não pergunta nada. O que uma coisa do dia deixa mudar fica em `sheets/task-editor.js` e `sheets/money-editor.js`.
+- Folha é `openSheet` (`app/sheet.js`). O que muda nela já vale e fechar não pergunta nada. Enquanto ela fecha, os toques não valem: o segundo toque em Salvar gravava em dobro. O que uma coisa do dia deixa mudar fica em `sheets/task-editor.js` e `sheets/money-editor.js`.
 - Redesenhar troca só o que mudou (`utils/patch.js`), para o foco e o que está sendo escrito não se perderem.
 - Sem coluna no banco, em `preferences`: `taskPlan` (momento e aviso de cada tarefa), `weekPlan` e `closedYears` (o que já foi fechado), `noticeOffered` (a pergunta sobre avisos aparece uma vez só).
 - No mês, o fundo do dia escurece com o que foi resolvido, e o que vem ganha um ponto se há algo marcado. O sol embaixo de cada número foi recusado: poluía.
@@ -153,7 +153,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Depois de salvar, a página de hoje aparece pronta para ler (`journalPage`, em `ui/mood.js`), com "Continuar escrevendo". Com o campo ainda aberto, parecia que não tinha salvado. Quem volta ao Diário no mesmo dia também a vê assim.
 - O Diário mostra o mês pelo humor, com as páginas daquele mês embaixo. Tocar num dia que passou abre a página ou começa uma.
 - A lembrança do Diário é a página do mesmo dia, há um ano ou há um mês, só com humor normal, bom ou ótimo. As escondidas ficam em `preferences.hiddenMemories`.
-- O Ciclo só é lido do banco com a autorização (`services/cycle-consent.js`). Dar ou retirar abre a conta de novo. Em Hoje e no Calendário, nada dele entra sem `app.hasCycle`.
+- O Ciclo só é lido do banco com a autorização (`services/cycle-consent.js`). Dar ou retirar abre a conta de novo. Em Hoje, no Calendário e no “+”, nada dele entra sem `app.hasCycle`.
 - Previsões, avisos e padrões são os de `features/cycle/calculations.js` e `ahead.js`, iguais aos do app anterior. Com um período só, a próxima data é estimada com 28 dias, a tela diz isso, e a janela fértil não aparece.
 - Os ciclos que passaram, as previsões e o que se repete ficam em `/ciclo?tela=historico` (`screens/cycle-history.js`): na tela do Ciclo, empurravam o registro do dia.
 - Objetivo, cartela, consultas, perguntas e ondas de calor ficam em `preferences.cycleGoal`.
@@ -171,7 +171,10 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - As novidades de antes de a conta existir contam como vistas.
 - O que a pessoa faz com a conta passa por `app.service` (`services/account.js`). Na conta de exemplo, `app/sample-service.js` responde.
 - O backup tem o mesmo formato do app anterior (`features/backup/backup-file.js`). Cada registro é conferido antes de entrar (`records.js`), e a lixeira não vai no arquivo.
-- A lixeira vencida sai em `catchUp`, quando a conta abre.
+- A lixeira vencida sai em `catchUp`, quando a conta abre. O que saiu de vez deixa o banco na madrugada seguinte ao dia de folga (`purge_deleted_records`). Tabela nova com `deleted_at` entra na lista da limpeza.
+- O banco guarda uma linha por registro, então cada um fica num lugar só: na conta ou em um item da lixeira (`features/trash/settle-trash.js`, ao ler e ao gravar). Sem isso, o que o backup traz de volta some ao recarregar.
+- O lançamento não vale sem a conta dele, nem o item sem a lista. Restaurado, ele traz a conta ou a lista que também saiu; a conta volta com tudo que saiu com ela (`features/trash/restore.js`). A transferência entre duas contas apagadas espera pela segunda, e o saldo da primeira não muda. A conta que algo ainda usa volta ao abrir e ao juntar dois aparelhos.
+- Outro aparelho pode mexer no que já saiu do banco. A gravação dele é recusada, a conta é lida de novo e as duas se juntam: a lista, a tarefa, o hábito ou a conta em uso volta (`data/merge-accounts.js`, `features/finance/settle-finance.js`). Por isso `20261227223000_purge_deleted_records.sql` só entra no banco depois de esta versão estar no ar. `tests/cloud-devices-check.mjs` sorteia dois aparelhos com a limpeza no meio.
 - O resumo da manhã (`summary`, em `reminders/plan.js`) só leva quantidades e vem desligado. Precisa de `20261226150000_reminder_summary.sql` no banco antes de ir ao ar: sem ela, a agenda de quem ligar não é gravada. Já está nos dois bancos.
 - Saíram da tela, sem apagar nada: cor de destaque, cor do ícone, símbolo e cor do perfil, modos e blocos da tela inicial, ordem do menu, tom das mensagens, "Confirmar antes de apagar", "Revisão semanal", semana no sábado, altura, "Como funciona" e perguntas comuns.
 
@@ -194,7 +197,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Para entrar no `npm run dev`: chaves do projeto de desenvolvimento em `.env.local` (veja `.env.example`).
 - `npm run dev` e abrir `/design-system.html`: todas as peças, com claro, escuro e as escolhas de leitura.
 - `npm run test:site`: monta o site e passa de um app para o outro, nos mesmos três tamanhos.
-- `npm run test:tela`: Hoje, Planejar e Buscar, Finanças, Cuidados, entrada, listas divididas entre duas contas e todas as peças do design system em 390, 320 e 1366 px. Sem o Chromium do Playwright, use `CHROME_PATH`. Nada sai da máquina: `tests/support` faz o papel do Supabase, com os mesmos códigos de erro.
+- `npm run test:tela`: Hoje, Planejar e Buscar, Finanças, Cuidados, Ajustes, entrada, primeiro acesso, a mesma conta em dois aparelhos, listas divididas entre duas contas e todas as peças do design system em 390, 320 e 1366 px. Sem o Chromium do Playwright, use `CHROME_PATH`. Nada sai da máquina: `tests/support` faz o papel do Supabase, com os mesmos códigos de erro.
 - `npm run brand:generate`: refaz, a partir do sol, a logo em arquivo, os ícones, a imagem de compartilhar o link e as fotos que aparecem ao instalar.
 - Teste sempre no iPhone 14 e no computador, claro e escuro.
 - No Safari, tocar num botão não leva o foco até ele, e soltar o toque num campo desmarca o que `select()` marcou. A folha (`app/sheet.js`) já cuida dos dois. O WebKit do Playwright no Windows trata campo de data como texto: falha de data ali não vale para o iPhone.

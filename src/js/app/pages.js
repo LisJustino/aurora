@@ -4,42 +4,18 @@ import { hrefOf, screenOf } from './navigation.js';
 
 const YEARS = '2026 2027';
 
-/** `id` é uma tela do menu. O resto diz onde fica. `words` são outros nomes para a mesma coisa, sem acento. */
+/** `id` é a tela que abre. O resto troca o que ela diz de si. `words` são outros nomes para ela, sem acento. */
 const PAGES = [
   { id: 'calendario', words: 'mes semana dia agenda' },
   { id: 'listas', words: 'compras' },
   { id: 'ano', words: `metas promessas ${YEARS}` },
   { id: 'mes', words: 'financas dinheiro gastos relatorio sobra' },
-  {
-    title: 'Lançamentos',
-    words: 'extrato movimentacoes',
-    icon: 'cash-coin',
-    href: '/financas?tela=extrato',
-    area: 'finances',
-  },
+  { id: 'lancamentos', words: 'extrato movimentacoes', area: 'finances' },
   { id: 'contas', words: 'banco saldo' },
-  {
-    title: 'Trazer extrato',
-    words: 'ofx csv importar banco',
-    icon: 'file-earmark-arrow-down',
-    href: '/financas?tela=extrato',
-    area: 'finances',
-  },
-  {
-    title: 'Fatura do cartão',
-    words: 'limite parcelas',
-    icon: 'credit-card',
-    href: '/financas?tela=cartoes',
-    area: 'finances',
-  },
+  { id: 'extrato', words: 'ofx csv importar banco', area: 'finances' },
+  { id: 'fatura', title: 'Fatura do cartão', words: 'limite parcelas', area: 'finances' },
   { id: 'planos', words: 'objetivos fixos todo mes orcamento limite' },
-  {
-    title: 'MEI',
-    words: 'das teto declaracao empresa faturamento',
-    icon: 'briefcase',
-    href: '/financas?tela=mei',
-    area: 'finances',
-  },
+  { id: 'mei', words: 'das teto declaracao empresa faturamento' },
   { id: 'habitos', words: 'rotina' },
   { id: 'diario', words: 'humor' },
   {
@@ -69,7 +45,6 @@ const PAGES = [
 
 /** @param {{ areas: any, profile: any }} settings */
 export const pagesFor = ({ areas, profile }) =>
-  PAGES.map((page) => {
-    const screen = page.id ? screenOf(page.id) : page;
-    return { ...screen, ...page, href: page.id ? hrefOf(page.id) : page.href };
-  }).filter(({ area }) => !area || isAreaOn(areas, area, profile));
+  PAGES.map((page) => ({ ...screenOf(page.id), ...page, href: hrefOf(page.id) })).filter(
+    ({ area }) => !area || isAreaOn(areas, area, profile),
+  );

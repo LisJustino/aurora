@@ -98,7 +98,26 @@ async function pull(page, distance, { from = [180, 200], hold = false } = {}) {
   for (let step = 1; step <= 10; step++) await send('touchMove', [{ x, y: y + (distance * step) / 10 }]);
   if (!hold) await send('touchEnd', []);
 }
+/** Espera a barra do topo não ter mais nada por salvar. */
+const waitSaved = (page) =>
+  page.waitForFunction(() => document.querySelector('#save-status').textContent === '', null, { timeout: 5000 });
+/** Espera o banco de mentira ficar como o teste quer. @param {() => unknown} check */
+async function waitUntil(check) {
+  for (let tries = 0; !check(); tries++) {
+    if (tries > 100) throw new Error(`esperei à toa: ${check}`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
 const path = (page) => new URL(page.url()).pathname + new URL(page.url()).search;
+/** O que o “+” oferece agora. */
+async function addNames(page) {
+  await page.locator('#tabs .tab-add').click();
+  await page.locator('.sheet.show:not(.hiding)', { hasText: 'O que você quer adicionar?' }).waitFor();
+  const names = await page.locator('.add-grid button').allInnerTexts();
+  await page.keyboard.press('Escape');
+  await page.locator('.sheet').waitFor({ state: 'detached' });
+  return names;
+}
 
 module.exports = {
   DATABASE_URL,
@@ -110,9 +129,12 @@ module.exports = {
   waitTitle,
   areaTitle,
   press,
+  addNames,
   enter,
   setOnline,
   comeBack,
   pull,
   path,
+  waitSaved,
+  waitUntil,
 };

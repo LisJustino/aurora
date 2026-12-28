@@ -107,8 +107,66 @@ function fitTitle(body) {
 }
 
 /** O valor fica todo marcado: quem começa a digitar troca o que havia, em vez de acrescentar números no fim. */
-function selectAmount({ target }) {
-  if (target.matches('.amount-field input')) target.select();
+function selectAmounts(sheet) {
+  const isAmount = ({ target }) => target.matches('.amount-field input');
+  const select = (event) => isAmount(event) && event.target.select();
+  sheet.addEventListener('focusin', select);
+  sheet.addEventListener('click', select);
+  // Ao soltar o toque, o Safari põe o cursor no fim e desmarca o valor.
+  sheet.addEventListener('mouseup', (event) => isAmount(event) && event.preventDefault());
+}
+
+/** A janela que pergunta antes de apagar ou tirar, com o nome do que vai embora. */
+function askToRemove(sheet, button) {
+  const label = button.textContent.trim();
+  const name = $('textarea.title-field', sheet)?.value || $('h2:not(.visually-hidden)', sheet)?.textContent;
+  return confirmInModal(sheet, {
+    title: `${label}?`,
+    text: name?.trim(),
+    yes: `Sim, ${label.startsWith('Tirar') ? 'tirar' : 'apagar'}`,
+  });
+}
+
+/** Os toques: em link, em botão que apaga, que pergunta antes, e em qualquer outro, pelo `data-action`. */
+function listenToTaps(sheet, { actions, onLink, signal }) {
+  const run = (button) => actions[button.dataset.action]?.(button.dataset, button);
+  async function askAndRun(button) {
+    if ((await askToRemove(sheet, button)) && !signal.aborted) run(button);
+    else button.focus({ preventScroll: true });
+  }
+  sheet.addEventListener('click', (event) => {
+    // Quem toca duas vezes em Salvar acerta a folha de novo enquanto ela fecha: sem isto, grava em dobro.
+    if (sheet.matches('.hiding')) return event.preventDefault();
+    const link = event.target.closest('a[data-link]');
+    if (link && onLink) {
+      event.preventDefault();
+      return onLink(link.href);
+    }
+    const button = event.target.closest('[data-action]');
+    if (button?.matches('.option-button.is-danger') && !button.dataset.asks) askAndRun(button);
+    else if (button) run(button);
+  });
+}
+
+/** Os campos: o que a pessoa escreve, o que ela escolhe e o Enter, que confirma. */
+function listenToFields(sheet, { actions, changes, inputs }) {
+  const commit = (input) => {
+    const { pick, key = 'value' } = input.dataset;
+    if (pick) actions[pick]?.({ ...input.dataset, [key]: input.value }, input);
+    else changes[input.name]?.(input);
+  };
+  sheet.addEventListener('change', (event) => whenPicked(event.target, () => commit(event.target)));
+  sheet.addEventListener('input', (event) => {
+    inputs[event.target.name]?.(event.target);
+    fitTitle(sheet);
+  });
+  sheet.addEventListener('keydown', (event) => {
+    // Num texto comprido, Enter pula a linha. No nome, que é de uma linha só, ele confirma.
+    if (event.key !== 'Enter' || event.isComposing || !event.target.matches('input, .title-field')) return;
+    event.preventDefault();
+    if (event.target.matches('.title-field')) event.target.blur();
+    else commit(event.target);
+  });
 }
 
 /** Depois de fechar, o foco volta para onde estava ou, se aquilo saiu da tela, para o título. */
@@ -158,55 +216,17 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
     fitTitle(body);
     if (hadFocus && !body.contains(document.activeElement)) sheet.focus({ preventScroll: true });
   }
-  const commit = (input) => {
-    const { pick, key = 'value' } = input.dataset;
-    if (pick) actions[pick]?.({ ...input.dataset, [key]: input.value }, input);
-    else changes[input.name]?.(input);
+
+  const sheetActions = {
+    'close-sheet': () => offcanvas.hide(),
+    'back-sheet'() {
+      closed.then(back);
+      offcanvas.hide();
+    },
   };
-
-  async function askAndRun(button) {
-    const label = button.textContent.trim();
-    const name = $('textarea.title-field', body)?.value || $('h2:not(.visually-hidden)', body)?.textContent;
-    const yes = await confirmInModal(sheet, {
-      title: `${label}?`,
-      text: name?.trim(),
-      yes: `Sim, ${label.startsWith('Tirar') ? 'tirar' : 'apagar'}`,
-    });
-    if (yes && !signal.aborted) actions[button.dataset.action]?.(button.dataset, button);
-    else button.focus({ preventScroll: true });
-  }
-
-  sheet.addEventListener('click', (event) => {
-    const link = event.target.closest('a[data-link]');
-    if (link && onLink) {
-      event.preventDefault();
-      return onLink(link.href);
-    }
-    const button = event.target.closest('[data-action]');
-    if (!button) return;
-    if (button.dataset.action === 'close-sheet') offcanvas.hide();
-    else if (button.dataset.action === 'back-sheet') (closed.then(back), offcanvas.hide());
-    else if (button.matches('.option-button.is-danger') && !button.dataset.asks) askAndRun(button);
-    else actions[button.dataset.action]?.(button.dataset, button);
-  });
-  sheet.addEventListener('change', (event) => whenPicked(event.target, () => commit(event.target)));
-  sheet.addEventListener('input', (event) => {
-    inputs[event.target.name]?.(event.target);
-    fitTitle(body);
-  });
-  sheet.addEventListener('focusin', selectAmount);
-  sheet.addEventListener('click', selectAmount);
-  // Ao soltar o toque, o Safari põe o cursor no fim e desmarca o valor.
-  sheet.addEventListener('mouseup', (event) => {
-    if (event.target.matches('.amount-field input')) event.preventDefault();
-  });
-  sheet.addEventListener('keydown', (event) => {
-    // Num texto comprido, Enter pula a linha. No nome, que é de uma linha só, ele confirma.
-    if (event.key !== 'Enter' || event.isComposing || !event.target.matches('input, .title-field')) return;
-    event.preventDefault();
-    if (event.target.matches('.title-field')) event.target.blur();
-    else commit(event.target);
-  });
+  listenToTaps(sheet, { actions: { ...actions, ...sheetActions }, onLink, signal });
+  listenToFields(sheet, { actions, changes, inputs });
+  selectAmounts(sheet);
   // No iPhone, tocar fora não tira o foco do campo. Sem isto, o que foi escrito por último se perderia.
   sheet.addEventListener('hide.bs.offcanvas', () => {
     if (sheet.contains(document.activeElement)) document.activeElement.blur();

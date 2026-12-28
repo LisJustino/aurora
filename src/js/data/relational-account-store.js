@@ -4,6 +4,8 @@ import { isValidHabit } from '../features/habits/model.js';
 import { isTaskIconKey, taskIconKey } from '../features/planning/task-icons.js';
 import { collectTaskExtras, collectTaskPlan, taskExtrasFor, taskPlanFor } from '../features/planning/task-extras.js';
 import { normalizeRemind } from '../features/planning/reminders.js';
+import { settleTrash } from '../features/trash/settle-trash.js';
+import { inNameOrder, isDeletedInStore } from './list-rows.js';
 
 const TABLES = [
   'profiles',
@@ -849,7 +851,11 @@ function buildRows(userId, state, idMap) {
   return rows;
 }
 
-function taskFromRow(row, tables, idMap, includeDeleted = false) {
+/** As partes que o registro tem. Na lixeira, só as que foram para lá junto com ele. */
+const partsOf = (row, parts, column) =>
+  parts.filter((part) => part[column] === row.id && (part.deleted_at ?? null) === (row.deleted_at ?? null));
+
+function taskFromRow(row, tables, idMap) {
   const taskId = sourceId(idMap, 'tasks', row.id);
   const taskIcon = taskIconKey(row.icon_key);
   if (row.icon_key != null && !taskIcon) {
@@ -858,12 +864,10 @@ function taskFromRow(row, tables, idMap, includeDeleted = false) {
   const list = tables.task_lists.find((item) => item.id === row.list_id)?.name;
   const createdAt = fromIso(row.task_created_at);
   const plannedTime = timeOnly(row.planned_time);
-  const tags = tables.task_tag_assignments
-    .filter((assignment) => assignment.task_id === row.id && (includeDeleted || includeActive(assignment)))
+  const tags = partsOf(row, tables.task_tag_assignments, 'task_id')
     .map((assignment) => tables.tags.find((tag) => tag.id === assignment.tag_id)?.name)
     .filter(Boolean);
-  const subtasks = tables.subtasks
-    .filter((subtask) => subtask.task_id === row.id && (includeDeleted || includeActive(subtask)))
+  const subtasks = partsOf(row, tables.subtasks, 'task_id')
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((subtask) => ({
       id: sourceId(idMap, 'subtasks', subtask.id),
@@ -966,6 +970,27 @@ function financeRecordBase(row, table, idMap) {
   return { cents: numeric(row.amount_cents), sample: row.is_test_data || undefined };
 }
 
+const FINANCE_TABLES = {
+  'finance.accounts': 'finance_accounts',
+  'finance.tx': 'finance_transactions',
+  'finance.budgets': 'finance_budgets',
+  'finance.goals': 'finance_goals',
+  'finance.recurring': 'finance_recurrences',
+};
+
+/** O registro como ele era na conta, a partir da linha que ficou no banco. */
+function trashedValue({ collection }, row, tables, idMap) {
+  const table = FINANCE_TABLES[collection];
+  if (table) return financeRecordFromRow(row, table, idMap, tables.user_settings?.[0]?.preferences?.financeExtras);
+  if (collection === 'tasks') return taskFromRow(row, tables, idMap);
+  if (collection === 'habits') return habitFromRow(row, tables, idMap);
+  if (collection === 'cycleLog') return cycleLogFromRow(row);
+  if (collection === 'cycle')
+    return { start: row.start_date, end: row.end_date, sample: row.is_test_data || undefined };
+  if (collection === 'water')
+    return { id: sourceId(idMap, 'water_logs', row.id), ml: row.amount_ml, at: row.recorded_at };
+}
+
 function loadTrash(tables, idMap) {
   const groups = new Map();
   const entityRows = {
@@ -981,6 +1006,9 @@ function loadTrash(tables, idMap) {
     finance_recurrences: tables.finance_recurrences,
   };
   for (const stored of tables.trash_records.filter(includeActive)) {
+    const row = (entityRows[stored.entity_table] || []).find((item) => item.id === stored.entity_id);
+    // Já saiu de vez do banco: não há o que devolver, e a conta abre sem ele.
+    if (!row) continue;
     if (!groups.has(stored.entry_legacy_id)) {
       groups.set(stored.entry_legacy_id, {
         id: stored.entry_legacy_id,
@@ -989,40 +1017,13 @@ function loadTrash(tables, idMap) {
         records: [],
       });
     }
-    let value;
-    const row = (entityRows[stored.entity_table] || []).find((item) => item.id === stored.entity_id);
-    if (!row)
-      throw new Error('Um item da lixeira perdeu seu registro relacional; a conta foi bloqueada para evitar perda.');
-    if (stored.collection === 'tasks') value = taskFromRow(row, tables, idMap, true);
-    else if (stored.collection === 'habits') value = habitFromRow(row, tables, idMap, true);
-    else if (stored.collection === 'water')
-      value = {
-        id: sourceId(idMap, 'water_logs', row.id),
-        ml: row.amount_ml,
-        at: row.recorded_at,
-      };
-    else if (stored.collection === 'cycleLog') value = cycleLogFromRow(row);
-    else if (stored.collection === 'cycle')
-      value = {
-        start: row.start_date,
-        end: row.end_date,
-        sample: row.is_test_data || undefined,
-      };
-    else if (stored.collection.startsWith('finance.')) {
-      const table = {
-        'finance.accounts': 'finance_accounts',
-        'finance.tx': 'finance_transactions',
-        'finance.budgets': 'finance_budgets',
-        'finance.goals': 'finance_goals',
-        'finance.recurring': 'finance_recurrences',
-      }[stored.collection];
-      value = financeRecordFromRow(row, table, idMap, tables.user_settings?.[0]?.preferences?.financeExtras);
-    }
+    const value = trashedValue(stored, row, tables, idMap);
     groups.get(stored.entry_legacy_id).records.push({
       collection: stored.collection,
       key: stored.record_key,
       index: stored.record_index,
       value,
+      ...(row.list_id ? { listId: row.list_id } : {}),
     });
   }
   return [...groups.values()].map((entry) => ({
@@ -1041,14 +1042,14 @@ function withHabitExtras(habit, extras) {
   return habit;
 }
 
-function habitFromRow(row, tables, idMap, includeDeleted = false) {
+function habitFromRow(row, tables, idMap) {
   const habitId = sourceId(idMap, 'habits', row.id);
   const habitWaterGoals = tables.user_settings?.[0]?.preferences?.habitWaterGoals;
   const waterGoalMl = habitWaterGoals?.[habitId];
   const extra = tables.user_settings?.[0]?.preferences?.habitExtras?.[habitId];
   const extras = extra && typeof extra === 'object' && !Array.isArray(extra) ? extra : {};
   const createdAt = fromIso(row.created_at);
-  const logs = tables.habit_logs.filter((log) => log.habit_id === row.id && (includeDeleted || includeActive(log)));
+  const logs = partsOf(row, tables.habit_logs, 'habit_id');
   const completions = logs.filter((log) => log.status === 'completed').map((log) => log.log_date);
   const skipped = logs.filter((log) => log.status === 'skipped').map((log) => log.log_date);
   return withHabitExtras(
@@ -1102,6 +1103,21 @@ function cycleLogFromRow(row) {
   };
 }
 
+/**
+ * As contas que valem. A apagada que já saiu até da lixeira ainda vale se algo a usa: outro aparelho lançou nela sem
+ * saber.
+ */
+function accountRows(tables) {
+  const active = (table) => tables[table].filter(includeActive);
+  const used = new Set(
+    ['finance_transactions', 'finance_recurrences', 'finance_goals']
+      .flatMap(active)
+      .flatMap((row) => [row.account_id, row.to_account_id, row.linked_account_id]),
+  );
+  for (const { entity_id: id } of active('trash_records')) used.delete(id);
+  return tables.finance_accounts.filter((row) => includeActive(row) || used.has(row.id));
+}
+
 function buildState(tables, idMap) {
   const profile = tables.profiles[0] || {};
   const userSettings = tables.user_settings[0] || {};
@@ -1150,7 +1166,7 @@ function buildState(tables, idMap) {
   delete settings.prefs.taskPlan;
 
   const financeExtras = preferences.financeExtras;
-  const financeAccounts = active('finance_accounts').map((row) =>
+  const financeAccounts = accountRows(tables).map((row) =>
     financeRecordFromRow(row, 'finance_accounts', idMap, financeExtras),
   );
   const financeRecurring = active('finance_recurrences').map((row) =>
@@ -1254,6 +1270,8 @@ export class RelationalAccountStore {
     this.missingTables = new Set(TABLES.filter((table) => !Array.isArray(loaded[table])));
     const tables = Object.fromEntries(TABLES.map((table) => [table, loaded[table] || []]));
     this.rawTables = tables;
+    // O item diz o nome da lista. A apagada que cedeu o nome a outra ainda é achada por ele, se ninguém mais o usa.
+    this.idMap.set('task_lists', new Map(tables.task_lists.map((row) => [row.name, row.id])));
     for (const table of TABLES) {
       this.rowVersions.get(table).clear();
       for (const row of tables[table]) {
@@ -1266,33 +1284,14 @@ export class RelationalAccountStore {
       }
     }
     this.listRows = new Map(tables.task_lists.map((row) => [row.id, row]));
-    return buildState(tables, this.idMap);
+    return settleTrash(buildState(tables, this.idMap));
   }
 
-  /**
-   * O banco aceita um nome por conta, e a lista apagada continua com o dela. Quem vai usar o nome entra depois de ele
-   * ficar livre.
-   */
-  inNameOrder(changed) {
-    const rows = new Map(changed.map((row) => [row.id, row]));
-    const heldBy = (id) => this.listRows.get(id)?.legacy_id;
-    for (const { id, legacy_id: name, deleted_at: deletedAt } of changed) {
-      const holder = !deletedAt && [...this.listRows.values()].find((row) => row.legacy_id === name);
-      if (!holder || holder.id === id) continue;
-      const current = rows.get(holder.id) || holder;
-      if (current.legacy_id === name) rows.set(holder.id, { ...current, legacy_id: null });
-    }
-    const waiting = [...rows.values()];
-    const ordered = [];
-    while (waiting.length) {
-      const isFree = ({ id, legacy_id: name }) =>
-        !name || !waiting.some((other) => other.id !== id && heldBy(other.id) === name);
-      const index = waiting.findIndex(isFree);
-      const [row] = waiting.splice(Math.max(0, index), 1);
-      // Duas listas trocando de nome entre si: uma fica sem o nome antigo até a próxima mudança.
-      ordered.push(index < 0 ? { ...row, legacy_id: null } : row);
-    }
-    return ordered;
+  /** O que mudou numa tabela. As listas vão na ordem em que os nomes ficam livres. */
+  changedRows(table, previous, next) {
+    if (table !== 'task_lists') return diffTableRows(previous, next);
+    const known = previous.filter((row) => !isDeletedInStore(row, this.listRows));
+    return inNameOrder(diffTableRows(known, next), this.listRows);
   }
 
   async save(state, previousState = null, { signal } = {}) {
@@ -1302,14 +1301,12 @@ export class RelationalAccountStore {
     if (signal?.aborted) {
       throw new Error('A nuvem não respondeu a tempo. Verifique sua conexão e tente novamente.');
     }
-    const rows = buildRows(this.userId, state, this.idMap);
-    const previousRows = previousState ? buildRows(this.userId, previousState, this.idMap) : null;
+    // A versão de antes vem primeiro: a lista nova com o nome de uma apagada troca a identidade que esse nome tem.
+    const previousRows = previousState ? buildRows(this.userId, settleTrash(previousState), this.idMap) : null;
+    const rows = buildRows(this.userId, settleTrash(state), this.idMap);
     const changes = MANAGED_TABLES.filter((table) => !this.missingTables?.has(table)).map((table) => {
-      const nextRows = rows.get(table) || [];
-      const previousTableRows = previousRows?.get(table) || [];
       const replaceMissing = previousRows === null;
-      const changed = previousRows ? diffTableRows(previousTableRows, nextRows) : nextRows;
-      const changedRows = table === 'task_lists' ? this.inNameOrder(changed) : changed;
+      const changed = this.changedRows(table, previousRows?.get(table) || [], rows.get(table) || []);
       const versions = this.rowVersions.get(table);
       return {
         table,
@@ -1321,7 +1318,7 @@ export class RelationalAccountStore {
               expected_updated_at: updatedAt,
             }))
           : [],
-        rows: changedRows.map((row) => ({
+        rows: changed.map((row) => ({
           ...row,
           expected_updated_at: versions.get(versionId(table, row)) ?? null,
         })),
@@ -1347,9 +1344,10 @@ export class RelationalAccountStore {
     if (error) {
       const conflictMessage = typeof error.message === 'string' ? error.message : '';
       // 23505: outro aparelho já criou o mesmo registro (o hábito daquele dia, por exemplo).
+      // 23503: outro aparelho já apagou de vez o que este registro usa (a lista do item, por exemplo).
       const isVersionConflict =
         /version_conflict|recarregue os dados da conta|atualizada em outro dispositivo/i.test(conflictMessage) ||
-        ['version_conflict', '23505'].includes(String(error.code || '').toLowerCase());
+        ['version_conflict', '23503', '23505'].includes(String(error.code || '').toLowerCase());
       if (isVersionConflict) {
         const friendlyMessage =
           conflictMessage ||

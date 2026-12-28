@@ -83,6 +83,7 @@ jobs:
           PGPASSWORD=postgres psql --host=127.0.0.1 --port=54322 --username=postgres --dbname=postgres --set=ON_ERROR_STOP=1 --file=supabase/schema.sql
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --set=ON_ERROR_STOP=1 --file=supabase/tests/rls_isolation.sql
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --set=ON_ERROR_STOP=1 --file=supabase/tests/owner_enforcement.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --set=ON_ERROR_STOP=1 --file=supabase/tests/purge_deleted_records.sql
       - name: Verify concurrent relational writes
         run: npm run test:supabase:concurrency
 

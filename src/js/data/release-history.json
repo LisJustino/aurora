@@ -2975,5 +2975,105 @@
         "description": "As áreas ficam embaixo no celular e no topo no computador. O + pergunta o que você quer adicionar."
       }
     ]
+  },
+  {
+    "id": "correcoes-20261228-financas-lixeira",
+    "at": "2026-12-28T18:00:00-03:00",
+    "headline": "Consertos no backup, na lixeira e em Finanças",
+    "intro": "Consertos no backup, na lixeira, em Finanças e na busca.",
+    "items": [
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "download",
+        "title": "O backup traz de volta o que você apagou",
+        "to": "dados",
+        "description": "O que ainda estava na lixeira voltava na tela e sumia ao recarregar. Acontecia também com o que foi apagado em dois aparelhos."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "undo",
+        "title": "A lixeira devolve como estava",
+        "description": "O hábito e a tarefa voltam sem o que você já tinha tirado. O item de lista traz a lista, e o lançamento traz a conta, se elas também foram apagadas."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "cloud",
+        "title": "Salvar não trava mais",
+        "description": "Acontecia com a mesma lista mudada em dois aparelhos. E o aviso do que falta salvar não some mais quando a conexão cai no meio."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "check",
+        "title": "Dois toques gravam uma vez só",
+        "description": "Tocar duas vezes em Salvar criava dois lançamentos ou duas tarefas."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "droplet",
+        "title": "O Ciclo pergunta antes",
+        "description": "Pelo “+”, dava para anotar sem a sua autorização, e o que você escrevia não aparecia. Agora ela vem primeiro."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "menuListCheck",
+        "title": "O menu fica no lugar",
+        "description": "No celular, ele sumia ao ligar ou desligar uma opção em Ajustes."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "wallet",
+        "title": "Apagar uma conta não muda as outras",
+        "description": "As transferências e as faturas já pagas continuam contadas no saldo das que ficam."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "card",
+        "title": "Fatura parcelada",
+        "description": "Cada parcela aparece em Falta pagar no mês dela, e dá para pagar por ali."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "card",
+        "title": "Cartão com crédito a favor",
+        "description": "Mudar o nome do cartão não transforma mais o crédito em dívida."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "transfer",
+        "title": "Transferência só até hoje",
+        "description": "Marcada para outro dia, ela mudava o saldo sem aparecer na lista. Agora vale hoje ou um dia que já passou."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "repeat",
+        "title": "Conta fixa apagada",
+        "description": "O saldo previsto para o fim do mês não desconta mais a conta que você apagou."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "briefcase",
+        "title": "Pessoal e Empresa separados",
+        "description": "Com o filtro Pessoal ou Empresa, a categoria e a lista de lançamentos mostram só o que é dele."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "search",
+        "title": "A busca abre a tela certa",
+        "description": "“Trazer extrato” abria a lista de lançamentos."
+      }
+    ]
   }
 ]

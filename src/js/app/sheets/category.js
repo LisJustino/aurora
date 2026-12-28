@@ -1,6 +1,6 @@
 // A folha de uma categoria: quanto foi no mês, o limite e os últimos meses.
 import { CATEGORY_COLORS, categoryColor, setCategoryColor } from '../../features/finance/colors.js';
-import { categoryHistory, monthTitle, setCategoryLimit } from '../../features/finance/month.js';
+import { categoryHistory, categoryLimit, monthTitle, setCategoryLimit } from '../../features/finance/month.js';
 import { colorPicker } from '../../ui/controls.js';
 import { amount, columnChart } from '../../ui/figures.js';
 import { brl, formatMoneyInput, parseMoney } from '../../utils/currency.js';
@@ -13,8 +13,11 @@ export const limitNote = (cents, limitCents) =>
     ? h`<span class="bad">passou <span class="num">${brl(cents - limitCents)}</span></span>`
     : h`cabem <span class="num">${brl(limitCents - cents)}</span>`);
 
-/** @param {import('../app.js').App} app @param {string} category @param {string} month */
-export function openCategorySheet(app, category, month) {
+/**
+ * @param {import('../app.js').App} app @param {string} category @param {string} month
+ * @param {import('../../features/finance/month.js').Scope} scope o filtro que está na tela
+ */
+export function openCategorySheet(app, category, month, scope) {
   function paint(color) {
     app.change((draft) => setCategoryColor(draft, category, color));
     app.draw();
@@ -22,15 +25,18 @@ export function openCategorySheet(app, category, month) {
 
   app.openSheet({
     draw() {
-      const history = categoryHistory(app.account, category, month);
+      const history = categoryHistory(app.account, category, month, scope);
       const { cents } = history[history.length - 1];
-      const limitCents = app.account.finance.budgets?.[category]?.cents || 0;
+      const limitCents = categoryLimit(app.account.finance, category, scope);
       return h`${sheetHead(monthTitle(month, app.today), 'muted')}<h2 id="sheet-title">${category.replace(' > ', ', ')}</h2>
-        ${amount(cents)}<p class="muted">${limitNote(cents, limitCents) || 'Sem limite'}</p>
+        ${amount(cents)}${scope !== 'pj' && h`<p class="muted">${limitNote(cents, limitCents) || 'Sem limite'}</p>`}
         <h3 class="sheet-label">Cor</h3>${colorPicker({ colors: CATEGORY_COLORS, selected: categoryColor(app.account, category) })}
-        <h3 class="sheet-label">Limite do mês</h3>
-        <label class="amount-field is-small"><span>R$</span><input name="limit" inputmode="numeric" autocomplete="off"
-          enterkeyhint="done" aria-label="Limite do mês" placeholder="0,00" value="${limitCents ? formatMoneyInput(limitCents) : ''}"></label>
+        ${
+          scope !== 'pj' &&
+          h`<h3 class="sheet-label">Limite do mês</h3>
+            <label class="amount-field is-small"><span>R$</span><input name="limit" inputmode="numeric" autocomplete="off"
+              enterkeyhint="done" aria-label="Limite do mês" placeholder="0,00" value="${limitCents ? formatMoneyInput(limitCents) : ''}"></label>`
+        }
         <h3 class="sheet-label">Últimos meses</h3>${columnChart(
           history.map((column) => ({
             name: column.name,
@@ -43,7 +49,7 @@ export function openCategorySheet(app, category, month) {
     },
     actions: {
       color: ({ color }) => paint(color),
-      entries: () => app.openScreen('lancamentos', { category }),
+      entries: () => app.openScreen('lancamentos', { category, scope }),
     },
     inputs: {
       limit(input) {

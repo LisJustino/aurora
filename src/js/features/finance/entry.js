@@ -22,7 +22,7 @@ import { keywordCategory } from './statement-read.js';
  * @property {string} date
  * @property {number} [times] em quantas vezes, no cartão
  * @property {boolean} [monthly] repete todo mês
- * @property {boolean} [isPending] ainda não foi pago, mesmo que o dia seja hoje
+ * @property {boolean} [isPending] ainda não foi pago, mesmo que o dia seja hoje ou já tenha passado
  */
 
 const STARTING_CATEGORIES = {
@@ -68,13 +68,15 @@ export function usualAccount(finance, type) {
   return latest?.accountId || everydayAccounts(finance)[0]?.id || allowed[0]?.id || '';
 }
 
-/** @param {EntryDraft} draft @returns {{ field: string, text: string } | null} o que falta */
-export function entryProblem({ type, cents, title, accountId, toAccountId }) {
+/** @param {EntryDraft} draft @param {string} today @returns {{ field: string, text: string } | null} o que falta */
+export function entryProblem({ type, cents, title, accountId, toAccountId, date, isPending }, today) {
   if (!(cents > 0)) return { field: 'amount', text: 'Falta o valor.' };
-  if (type === 'tr')
-    return accountId && toAccountId && accountId !== toAccountId
-      ? null
-      : { field: 'amount', text: 'Escolha duas contas diferentes.' };
+  if (type === 'tr') {
+    if (!accountId || !toAccountId || accountId === toAccountId)
+      return { field: 'amount', text: 'Escolha duas contas diferentes.' };
+    // A transferência muda os saldos na hora. Só a parcela da fatura espera o dia dela.
+    return date > today && !isPending ? { field: 'day', text: 'Escolha hoje ou um dia que já passou.' } : null;
+  }
   if (!title.trim())
     return { field: 'title', text: type === 'out' ? 'Falta dizer o que foi.' : 'Falta dizer de onde veio.' };
   return accountId ? null : { field: 'amount', text: 'Falta escolher a conta.' };

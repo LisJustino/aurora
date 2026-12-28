@@ -1,5 +1,5 @@
 // No iPhone, o seletor de data avisa a cada toque num dia, com ele ainda aberto. Quem abrisse uma folha
-// nessa hora a deixaria por baixo do seletor. Então a escolha só vale quando o seletor fecha.
+// nessa hora a deixaria por baixo do seletor. Então a escolha só vale quando o seletor fecha. Limpar também é escolha.
 import { isApplePhone } from '../services/pwa-install.js';
 
 const waiting = new WeakSet();
@@ -17,7 +17,7 @@ export function whenPicked(input, run) {
     'blur',
     () => {
       waiting.delete(input);
-      if (input.value) run();
+      run();
     },
     { once: true },
   );

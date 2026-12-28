@@ -36,6 +36,16 @@ const cases = {
     await page.locator('#toast-button').click();
     await page.waitForFunction((text) => document.querySelector('.amount .visually-hidden').innerText === text, before);
   },
+  async 'dois toques em Lançar gravam uma vez só'(page) {
+    await launch(page, 'Gastei');
+    await sheet(page).locator('[name=amount]').fill('1234');
+    await sheet(page).locator('[name=title]').fill('pão de queijo');
+    await sheet(page).locator('[data-action=save]').dblclick();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+    const rows = page.locator('.list-row', { hasText: 'Pão de queijo' });
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), 1);
+  },
   async 'as parcelas ficam atrás de Parcelar'(page) {
     await launch(page, 'Gastei');
     await sheet(page).locator('[name=amount]').fill('30000');
@@ -53,6 +63,12 @@ const cases = {
   async 'transferir muda os dois saldos'(page) {
     await launch(page, 'Transferi');
     await sheet(page).locator('[name=amount]').fill('10000');
+    const when = sheet(page).getByRole('group', { name: 'Quando' });
+    await when.getByRole('button', { name: 'Outro dia' }).click();
+    await sheet(page).getByRole('button', { name: '30 de dezembro' }).click();
+    await sheet(page).locator('[data-action=save]').click();
+    await sheet(page).getByText('Escolha hoje ou um dia que já passou.').waitFor();
+    await when.getByRole('button', { name: 'Hoje' }).click();
     await save(page);
     await open(page, 'Contas');
     await page.locator('.list-row', { hasText: 'Reserva' }).getByText('500,00').waitFor();
@@ -64,6 +80,38 @@ const cases = {
     await sheet(page).waitFor();
     await save(page);
     await page.locator('.bank-card', { hasText: 'Fatura paga' }).waitFor();
+  },
+  async 'fatura parcelada: a parcela fica em Falta pagar até ser paga'(page) {
+    await open(page, 'Contas');
+    await page.locator('.card-link').click();
+    await page.getByRole('button', { name: 'Pagar fatura' }).click();
+    await sheet(page).getByRole('button', { name: 'Parcelar' }).click();
+    await sheet(page).locator('[name=installmentCents]').fill('7000');
+    await save(page);
+    await page.locator('#page').getByRole('link', { name: 'Contas' }).click();
+    await open(page, 'Mês');
+    const waiting = page.locator('.block', { has: page.getByRole('heading', { name: 'Falta pagar' }) });
+    const bill = waiting.locator('.path-item', { hasText: 'Fatura parcelada (1/2)' });
+    await bill.getByText('70,00').waitFor();
+    await bill.getByRole('button', { name: 'Fatura parcelada (1/2)' }).last().click();
+    await sheet(page).getByRole('button', { name: 'Paguei' }).click();
+    await bill.waitFor({ state: 'detached' });
+  },
+  async 'cartão com crédito a favor não vira dívida ao mudar o nome'(page) {
+    await open(page, 'Contas');
+    await page.locator('.card-link').click();
+    await page.getByRole('button', { name: 'Pagar fatura' }).click();
+    await save(page);
+    await page.locator('.list-row', { hasText: 'Tênis' }).click();
+    await sheet(page).locator('[data-action=remove-next]').click();
+    await page.locator('.option-confirm .btn-danger').click();
+    await page.locator('.list-row', { hasText: 'Tênis' }).waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Editar' }).click();
+    assert.equal(await sheet(page).locator('[name=cents]').inputValue(), '', 'não deve nada');
+    await sheet(page).locator('[name=name]').fill('Roxinho');
+    await save(page);
+    await page.locator('.bank-card', { hasText: 'Roxinho' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Pagar fatura' }).count(), 0);
   },
   async 'cartão novo aparece em Contas'(page) {
     await open(page, 'Contas');
@@ -129,6 +177,97 @@ const cases = {
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1000, height: 800 });
     await page.locator('.list-row', { hasText: 'Streaming' }).waitFor();
+  },
+  async 'a lista de lançamentos segue o filtro que estava no mês'(page) {
+    await open(page, 'Contas');
+    await page.locator('[data-action=new-account]').click();
+    await sheet(page).locator('[name=name]').fill('Loja');
+    await sheet(page).getByText('É da empresa').click();
+    await save(page);
+    await open(page, 'Mês');
+    await launch(page, 'Gastei');
+    await sheet(page).locator('[name=amount]').fill('4000');
+    await sheet(page).locator('[name=title]').fill('mercado da loja');
+    await sheet(page).getByRole('group', { name: 'Pagou com' }).getByRole('button', { name: 'Loja' }).click();
+    await save(page);
+    await launch(page, 'Transferi');
+    await sheet(page).locator('[name=amount]').fill('2500');
+    await sheet(page).getByRole('group', { name: 'De' }).getByRole('button', { name: 'Loja' }).click();
+    await save(page);
+
+    const rows = page.locator('#page [data-action=entry] b');
+    const filter = page.locator('.list-total');
+    const seeAll = async () => {
+      await page.getByRole('link', { name: 'Mês' }).first().click();
+      await page.getByRole('button', { name: 'Ver todos' }).click();
+      await page.getByRole('heading', { name: 'Lançamentos', level: 1 }).waitFor();
+    };
+    await page.getByRole('button', { name: 'Empresa', exact: true }).click();
+    await page.locator('[data-action=category]', { hasText: 'Alimentação' }).click();
+    await sheet(page).getByText('40,00').first().waitFor();
+    await sheet(page).getByRole('button', { name: 'Ver os lançamentos' }).click();
+    await filter.getByText('Alimentação · Empresa').waitFor();
+    assert.deepEqual(await rows.allInnerTexts(), ['Mercado da loja']);
+
+    await seeAll();
+    await filter.getByText('Empresa', { exact: true }).waitFor();
+    assert.deepEqual((await rows.allInnerTexts()).sort(), ['Mercado da loja', 'Transferência']);
+    assert.equal(await page.getByRole('combobox', { name: 'Categoria de Transferência' }).count(), 0);
+    await filter.getByRole('button', { name: 'Tirar o filtro Empresa' }).click();
+    assert.equal(await filter.count(), 0);
+    assert.ok((await rows.count()) > 2);
+
+    await page.getByRole('link', { name: 'Mês' }).first().click();
+    await page.getByRole('button', { name: 'Tudo', exact: true }).click();
+    await page.locator('[data-action=category]', { hasText: 'Alimentação' }).click();
+    await sheet(page).getByRole('button', { name: 'Ver os lançamentos' }).click();
+    await filter.getByText('Alimentação', { exact: true }).waitFor();
+    await seeAll();
+    assert.equal(await filter.count(), 0, 'ver todos não fica com o filtro de antes');
+  },
+  async 'a busca por extrato abre a tela de trazer, e não a lista'(page) {
+    await page.goto(`${new URL(page.url()).origin}/buscar?preview`);
+    await page.locator('[name=search]').fill('ofx');
+    await page.getByRole('link', { name: 'Trazer extrato' }).click();
+    await page.getByRole('heading', { name: 'Trazer extrato' }).waitFor();
+  },
+  async 'no iPhone, o prazo do objetivo muda e sai quando o seletor fecha'(page) {
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)',
+      }),
+    );
+    await open(page, 'Planos');
+    const goal = page.locator('[data-action=goal]', { hasText: 'Viagem' });
+    const deadline = sheet(page).locator('[name=deadline]');
+    for (const day of ['2027-05-10', '']) {
+      await goal.click();
+      await deadline.fill(day);
+      await save(page);
+      await goal.click();
+      assert.equal(await deadline.inputValue(), day);
+      await save(page);
+    }
+  },
+  async 'pelo teclado, nada fica escondido atrás do Salvar da folha'(page) {
+    await page.locator('.list-row[data-action=entry]').first().click();
+    await sheet(page).locator('[data-action=save]').waitFor();
+    const remove = sheet(page).getByRole('button', { name: 'Apagar', exact: true });
+    const isRemove = () => remove.evaluate((button) => button === document.activeElement);
+    const hidden = [];
+    for (let steps = 0; !(await isRemove()); steps++) {
+      assert.ok(steps < 60, 'o teclado não chegou até Apagar');
+      await page.keyboard.press('Tab');
+      hidden.push(
+        ...(await page.evaluate(() => {
+          const { activeElement: at } = document;
+          const foot = document.querySelector('.sheet.show .sheet-foot');
+          const covered = at.getBoundingClientRect().bottom - foot.getBoundingClientRect().top;
+          return covered > 1 && !foot.contains(at) ? [at.ariaLabel || at.textContent || at.name] : [];
+        })),
+      );
+    }
+    assert.deepEqual(hidden, []);
   },
   async 'nada passa da largura'(page, { width }) {
     for (const tab of ['', 'contas', 'planos', 'mei', 'lancamentos', 'fatura', 'trazer-extrato']) {

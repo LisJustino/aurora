@@ -203,6 +203,18 @@ export function removeList(account, id, now) {
   setListIcon(account, id, '');
 }
 
+/**
+ * O item que sai da lixeira traz a lista dele. É a mesma de antes, e quem foi convidado continua dentro.
+ * @param {any} account
+ * @param {{ value: any, listId?: string }} record como a lixeira guarda. O item já está de volta na conta
+ */
+export function returnList(account, { value: task, listId }) {
+  if (!task.list || recordsOf(account).some((list) => list.name === task.list)) return;
+  const renamed = recordOf(account, listId);
+  if (renamed) task.list = renamed.name;
+  else account.settings.lists = [...recordsOf(account), { id: listId || newId(), name: task.list, color: COLOR }];
+}
+
 /** Uma linha é um item. Marcador e número do começo saem. @param {string} text @returns {string[]} */
 export const readItems = (text) =>
   String(text || '')
@@ -275,6 +287,8 @@ export function moveListItem(account, id, itemId, to) {
   });
 }
 
+const isUntouched = (next, before) => next.length === before.length && next.every((item, at) => item === before[at]);
+
 /**
  * Deixa cada item com a sua lista: nome repetido vira uma só, item com o nome antigo acompanha a lista que mudou de
  * nome, e item que ficou sem lista a traz de volta.
@@ -298,6 +312,7 @@ export function settleLists(account, versions = []) {
     lists.set(task.list, { id: newId(), name: task.list, color: COLOR });
     return task;
   });
-  if (lists.size === current.length && tasks.every((task, index) => task === account.tasks[index])) return account;
-  return { ...account, tasks, settings: { ...account.settings, lists: [...lists.values()] } };
+  const settled = [...lists.values()];
+  if (isUntouched(settled, current) && isUntouched(tasks, account.tasks)) return account;
+  return { ...account, tasks, settings: { ...account.settings, lists: settled } };
 }

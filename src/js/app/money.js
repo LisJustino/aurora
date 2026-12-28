@@ -1,4 +1,5 @@
 // O que as telas de Finanças abrem e fazem. As folhas ficam em `sheets/`.
+import { isDatedMoney } from '../features/day/describe.js';
 import { toggleDas, toggleMeiControl } from '../features/finance/mei.js';
 import { openAccountSheet } from './sheets/account.js';
 import { openEntrySheet } from './sheets/entry.js';
@@ -11,11 +12,10 @@ import { openSimulationSheet } from './sheets/simulation.js';
 export const createMoney = (app) => ({
   /** Conta ou entrada que ainda espera abre a folha do dia, que tem o botão de resolver. @param {string} id */
   openEntry(id) {
-    const { tx, accounts } = app.account.finance;
-    const entry = tx.find((other) => other.id === id);
+    const { finance } = app.account;
+    const entry = finance.tx.find((other) => other.id === id);
     if (!entry) return;
-    const isCard = accounts.some((account) => account.id === entry.accountId && account.type === 'credit');
-    if (entry.paid === false && entry.type !== 'tr' && !isCard)
+    if (entry.paid === false && isDatedMoney(finance, entry))
       app.openItem(`${entry.type === 'in' ? 'income' : 'bill'}:${id}`);
     else openEntrySheet(app, { id });
   },

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isSame, mergeAccounts } from '../src/js/data/merge-accounts.js';
+import { moveToTrash } from '../src/js/features/trash/move.js';
+import { removeAccount } from '../src/js/features/finance/wallet.js';
 
 const task = (id, extra) => ({ id, title: id, done: false, dueDate: '2026-12-22', ...extra });
 const account = (extra) => ({
@@ -168,4 +170,113 @@ test('igualdade olha o conteúdo, não a ordem das chaves, e ausente é igual a 
   assert.equal(isSame({ a: 1, sample: undefined }, { a: 1 }), true);
   assert.equal(isSame([1, 2], [2, 1]), false);
   assert.equal(isSame({ a: null }, {}), false);
+});
+
+const withMoney = (finance) =>
+  account({
+    finance: { accounts: [{ id: 'banco' }, { id: 'nova' }], tx: [], budgets: {}, goals: [], recurring: [], ...finance },
+  });
+const pay = (id, extra) => ({ id, type: 'out', accountId: 'banco', cents: 100, date: '2026-12-22', ...extra });
+
+test('conta apagada lá volta quando algo daqui ainda a usa', () => {
+  const base = withMoney();
+  const theirs = change(base, ({ finance }) => finance.accounts.pop());
+  for (const use of [
+    ({ finance }) => finance.tx.push(pay('gasto', { accountId: 'nova' })),
+    ({ finance }) => finance.tx.push(pay('vai', { type: 'tr', toAccountId: 'nova' })),
+    ({ finance }) => finance.recurring.push({ id: 'fixa', accountId: 'nova' }),
+    ({ finance }) => finance.goals.push({ id: 'viagem', linkedAccountId: 'nova' }),
+  ])
+    assert.deepEqual(ids(mergeAccounts(base, change(base, use), theirs).finance.accounts), ['banco', 'nova']);
+  const other = change(base, (next) => {
+    next.tasks[0].done = true;
+  });
+  assert.deepEqual(ids(mergeAccounts(base, other, theirs).finance.accounts), ['banco'], 'sem uso, continua apagada');
+});
+
+test('conta que lá foi para a lixeira volta inteira quando algo daqui ainda a usa', () => {
+  const base = withMoney({ tx: [pay('antigo', { accountId: 'nova' })] });
+  const theirs = change(base, (next) => removeAccount(next, 'nova', new Date()));
+  assert.equal(theirs.settings.prefs.trash.length, 1);
+  const mine = change(base, ({ finance }) => finance.tx.push(pay('gasto', { accountId: 'nova' })));
+  const { finance, settings } = mergeAccounts(base, mine, theirs);
+  assert.deepEqual(
+    [ids(finance.accounts), ids(finance.tx).sort()],
+    [
+      ['banco', 'nova'],
+      ['antigo', 'gasto'],
+    ],
+  );
+  assert.deepEqual(settings.prefs.trash, []);
+  const edited = change(base, (next) => {
+    next.finance.tx[0].cents = 900;
+  });
+  assert.deepEqual(
+    ids(mergeAccounts(base, edited, theirs).finance.accounts),
+    ['banco'],
+    'só mexer não a traz de volta',
+  );
+});
+
+test('o lançamento só perde a conta fixa que a nuvem não tem mais', () => {
+  const base = withMoney({ recurring: [{ id: 'some' }, { id: 'usada' }], tx: [pay('antigo', { recId: 'usada' })] });
+  const theirs = change(base, ({ finance }) => finance.recurring.splice(0, 2));
+  const mine = change(base, ({ finance }) =>
+    finance.tx.push(pay('um', { recId: 'some' }), pay('dois', { recId: 'usada' })),
+  );
+  assert.deepEqual(
+    mergeAccounts(base, mine, theirs).finance.tx.map(({ id, recId }) => [id, recId]),
+    [
+      ['antigo', 'usada'],
+      ['um', undefined],
+      ['dois', 'usada'],
+    ],
+  );
+});
+
+test('da lixeira só sai o que usava uma conta que a nuvem não tem mais', () => {
+  const trash =
+    (...entries) =>
+    (next) =>
+      moveToTrash(next, { label: 'Gasto', collection: 'finance.tx', ids: entries, now: new Date() });
+  const inTrash = ({ settings }) =>
+    settings.prefs.trash.flatMap(({ records }) => records.map(({ value }) => [value.id, value.recId]));
+  const base = withMoney({
+    tx: [pay('gasto', { accountId: 'nova' }), pay('outro', { accountId: 'nova' }), pay('mes', { recId: 'fixa' })],
+    recurring: [{ id: 'fixa', accountId: 'banco' }],
+  });
+  const mine = change(base, trash('gasto', 'mes'));
+  const erased = change(base, ({ finance }) => {
+    finance.accounts.pop();
+    finance.tx = [];
+    finance.recurring = [];
+  });
+  assert.deepEqual(inTrash(mergeAccounts(base, mine, erased)), [['mes', undefined]]);
+
+  const stillUsed = change(base, (next) => {
+    trash('outro')(next);
+    next.finance.accounts.pop();
+    next.finance.tx.shift();
+  });
+  assert.deepEqual(inTrash(mergeAccounts(base, mine, stillUsed)).sort(), [
+    ['gasto', undefined],
+    ['mes', 'fixa'],
+    ['outro', undefined],
+  ]);
+});
+
+test('o que foi criado de novo depois de apagado não some ao desfazer outra coisa', () => {
+  const period = { start: '2026-12-10', end: '2026-12-14' };
+  const records = [{ collection: 'cycle', key: '2026-12-10|2026-12-14', index: 0, value: period }];
+  const base = account({
+    cycle: [period],
+    settings: { profile: {}, areas: {}, prefs: { trash: [{ id: 'antigo', label: 'Período', records }] } },
+  });
+  const [before, after] = [base, change(base, (next) => next.tasks.pop())];
+  const later = change(after, (next) => {
+    next.tasks[0].done = true;
+  });
+  const undone = mergeAccounts(after, before, later);
+  assert.deepEqual(ids(undone.tasks), ['a', 'b']);
+  assert.deepEqual(undone.cycle, [period]);
 });

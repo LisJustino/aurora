@@ -1,4 +1,4 @@
-// Ajustes com cliques de verdade: aparência, dados, perfil, apagar conta, criar conta e primeiro acesso.
+// Ajustes com cliques de verdade: o que aparece, aparência, dados, perfil e apagar a conta.
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
 const {
@@ -9,8 +9,10 @@ const {
   waitTitle,
   areaTitle,
   press,
+  addNames,
   path,
   comeBack,
+  waitUntil,
 } = require('../support/fake-account.cjs');
 const runCases = require('./run-cases.cjs');
 
@@ -27,21 +29,17 @@ const open = async (page, base, address, title) => {
 const toggle = (page, name) => page.locator('.switch-row', { hasText: name }).click();
 const row = (page, name) => page.locator('.list-row', { hasText: name });
 const root = (page, name) => page.evaluate((key) => document.documentElement.dataset[key] || '', name);
-async function waitUntil(check) {
-  for (let tries = 0; !check(); tries++) {
-    assert.ok(tries < 100, `esperei à toa: ${check}`);
-    await new Promise((done) => setTimeout(done, 50));
-  }
-}
 const settingsOf = (user) => user.database.rows('user_settings')[0];
 const profileOf = (user) => user.database.rows('profiles')[0];
 const isInTrash = (user, name) =>
   user.database.rows('tasks').every(({ title, deleted_at: deletedAt }) => title !== name || deletedAt);
+const isBack = (user, name) => !isInTrash(user, name);
+const MONEY = ['Gasto', 'Entrada', 'Transferência', 'Objetivo'];
 const download = async (page, click) => {
   const [file] = await Promise.all([page.waitForEvent('download'), click()]);
   return { name: file.suggestedFilename(), content: await readFile(await file.path()) };
 };
-const menuNames = (page) => page.locator('#menu-links .side-link').allInnerTexts();
+const menuNames = (page) => page.locator('#tabs a').allInnerTexts();
 
 /** Um aparelho com Face ID que sempre reconhece, ou não, conforme `setUserVerified`. */
 async function addFaceId(page) {
@@ -76,15 +74,18 @@ const cases = {
     await open(page, base, '/ajustes', 'Ajustes');
     await row(page, 'O que aparece').click();
     await waitTitle(page, 'O que aparece');
+    assert.deepEqual(await menuNames(page), ['Hoje', 'Planejar', 'Finanças', 'Cuidados']);
+    assert.deepEqual((await addNames(page)).slice(3), [...MONEY, 'Hábito', 'Diário', 'Ciclo']);
     await toggle(page, 'Finanças');
     await waitUntil(() => settingsOf(user).enabled_areas.finances === false);
-    assert.ok(!(await menuNames(page)).some((name) => name.startsWith('Contas')));
+    assert.ok(await page.locator('#tabs').isVisible(), 'o menu não some depois de tocar no interruptor');
+    assert.deepEqual(await menuNames(page), ['Hoje', 'Planejar', 'Cuidados']);
     assert.ok(user.database.rows('finance_transactions').length > 0);
     await toggle(page, 'Diário');
     await waitUntil(() => settingsOf(user).enabled_areas.diary === false);
     await page.reload();
     await waitTitle(page, 'O que aparece');
-    assert.ok(!(await menuNames(page)).some((name) => name.startsWith('Diário')));
+    assert.deepEqual((await addNames(page)).slice(3), ['Hábito', 'Ciclo']);
   },
   async 'tema, letra e contraste valem na hora e ao abrir de novo'(page, { base, user }) {
     await open(page, base, '/ajustes', 'Ajustes');
@@ -176,7 +177,9 @@ const cases = {
     await sheet(page).getByText('O que trazer?').waitFor();
     await press(page, 'Restaurar');
     await toast(page, 'Backup restaurado');
-    await waitUntil(() => user.database.rows('tasks').some(({ title }) => title === 'Arrumar a casa'));
+    await waitUntil(() => isBack(user, 'Arrumar a casa'));
+    await page.goto(`${base}/ajustes/dados?tela=lixeira`);
+    await page.getByText('Nada apagado nos últimos 30 dias.').waitFor();
   },
   async 'arquivo estranho não muda nada'(page, { base }) {
     await open(page, base, '/ajustes/dados', 'Seus dados');
@@ -196,7 +199,7 @@ const cases = {
     await waitTitle(page, 'Lixeira');
     await row(page, 'Arrumar a casa').getByRole('button', { name: 'Restaurar' }).click();
     await toast(page, 'De volta no lugar');
-    await waitUntil(() => user.database.rows('tasks').some(({ title }) => title === 'Arrumar a casa'));
+    await waitUntil(() => isBack(user, 'Arrumar a casa'));
   },
   async 'categoria nova, com limite e com outro nome'(page, { base }) {
     await open(page, base, '/ajustes?tela=categorias', 'Categorias');
@@ -295,108 +298,6 @@ const cases = {
     await page.goto(`${base}/inicio`);
     await waitTitle(page, 'Entre no seu dia.');
     assert.ok(supabase.requests.includes('POST functions/v1/delete-account'));
-  },
-  async 'criar conta, confirmar o código e responder aos três passos'(page, { base, supabase }) {
-    await page.goto(`${base}/criar-conta`);
-    await waitTitle(page, 'Comece por hoje.');
-    await page.getByRole('button', { name: 'Acessibilidade' }).click();
-    await toggle(page, 'Mais contraste');
-    await page.locator('.sheet [data-action=close-sheet]').click();
-    await page.locator('.sheet').waitFor({ state: 'detached' });
-    await page.locator('#email').fill('jo@exemplo.com');
-    await page.locator('#password').fill('uma frase comprida');
-    await press(page, 'Criar conta');
-    await page.locator('#form-error', { hasText: '16 anos ou mais' }).waitFor();
-    await page.locator('[name=age]').check();
-    await page.locator('[name=terms]').check();
-    await press(page, 'Criar conta');
-    await waitTitle(page, 'Olhe o seu e-mail.');
-    await page.locator('#code').fill(supabase.codeFor('jo@exemplo.com'));
-    await press(page, 'Continuar');
-    await waitTitle(page, 'Como te chamamos?');
-    await press(page, 'Continuar');
-    await page.getByText('Falta o seu nome ou apelido.').waitFor();
-    await page.locator('#first-name').fill('Jo');
-    await press(page, 'Continuar');
-    await waitTitle(page, 'O que entra no seu dia?');
-    assert.equal(await page.locator('[name=area][value=cycle]').isChecked(), false);
-    await page.locator('.choice', { hasText: 'Diário' }).click();
-    await press(page, 'Continuar');
-    await waitTitle(page, 'O que falta fazer hoje?');
-    await page.locator('#step-text').fill('dentista às 23:50');
-    await page.keyboard.press('Enter');
-    await row(page, 'Dentista').waitFor();
-    await press(page, 'Ver o meu dia');
-    await waitTitle(page, 'Falta 1 coisa');
-    assert.equal(path(page), '/inicio');
-    assert.equal(await root(page, 'contrast'), 'high');
-    await page.reload();
-    await waitTitle(page, 'Falta 1 coisa');
-    assert.equal(await root(page, 'contrast'), 'high');
-    assert.ok(!(await menuNames(page)).some((name) => name.startsWith('Diário')));
-  },
-  async 'conta nova e vazia: por onde começar, e o gasto escrito antes da conta não se perde'(
-    page,
-    { base, supabase },
-  ) {
-    const jo = supabase.addUser({ email: 'jo@exemplo.com', name: '', provider: 'google' });
-    supabase.google = jo;
-    await page.goto(`${base}/entrar`);
-    await press(page, 'Continuar com Google');
-    await waitTitle(page, 'Falta pouco.');
-    await page.locator('#name').fill('Jo');
-    await page.locator('[name=age]').check();
-    await page.locator('[name=terms]').check();
-    await press(page, 'Continuar');
-    await waitTitle(page, 'O que entra no seu dia?');
-    await press(page, 'Continuar');
-    await waitTitle(page, 'O que falta fazer hoje?');
-    // Fechar a folha sem criar a conta não guarda nada pela metade.
-    await page.getByRole('button', { name: 'Pagar a internet' }).click();
-    await sheet(page).getByRole('heading', { name: 'De onde vai sair?' }).waitFor();
-    await sheet(page).locator('[data-action=close-sheet]').click();
-    await page.locator('.sheet').waitFor({ state: 'detached' });
-    await press(page, 'Ver o meu dia');
-    await waitTitle(page, 'Dia livre');
-    assert.deepEqual(jo.database.rows('tasks'), []);
-    assert.equal(await page.locator('.new-dot:visible').count(), 0, 'conta nova não tem novidade por ver');
-
-    assert.equal(await page.locator('#page .list-row').count(), 3);
-    await row(page, 'Escrever o que falta hoje').click();
-    if (page.viewportSize().width < 992) {
-      await sheet(page).getByRole('heading', { name: 'Nova tarefa' }).waitFor();
-      return;
-    }
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'capture-text');
-    await page.locator('#capture-text').fill('mercado 54,90 ontem');
-    await page.keyboard.press('Enter');
-    await sheet(page).getByRole('heading', { name: 'De onde saiu?' }).waitFor();
-    await sheet(page).locator('[data-action=close-sheet]').click();
-    await page.locator('.sheet').waitFor({ state: 'detached' });
-    assert.equal(await page.locator('#capture-text').inputValue(), 'mercado 54,90 ontem');
-    await page.locator('#capture-text').press('Enter');
-    await sheet(page).locator('[name=name]').fill('Nubank');
-    await sheet(page).locator('[name=cents]').fill('50000');
-    await press(page, 'Criar conta e lançar');
-    await toast(page, 'Lançado ontem');
-    assert.equal(await page.locator('#capture-text').inputValue(), '');
-    await waitUntil(() => jo.database.rows('finance_transactions').length === 1);
-    assert.deepEqual(jo.database.rows('tasks'), []);
-    assert.equal(await page.locator('#page .list-row').count(), 2, 'a conta já foi criada e sai da lista');
-    await row(page, 'Escolher um hábito').click();
-    await page.getByRole('heading', { name: 'Comece com um só' }).waitFor();
-    await page.goto(`${base}/financas?tela=contas`);
-    // O saldo é o que a pessoa disse ter agora: o gasto de ontem não sai dele outra vez.
-    await page.locator('#page', { hasText: 'R$ 500,00' }).waitFor();
-  },
-  async 'e-mail que já tem conta diz para entrar'(page, { base }) {
-    await page.goto(`${base}/criar-conta`);
-    await page.locator('#email').fill('marina@exemplo.com');
-    await page.locator('#password').fill('uma frase comprida');
-    await page.locator('[name=age]').check();
-    await page.locator('[name=terms]').check();
-    await press(page, 'Criar conta');
-    await page.locator('#form-error', { hasText: 'Esse e-mail já tem conta' }).waitFor();
   },
   async 'todas as telas de Ajustes cabem na largura'(page, { base }) {
     await open(page, base, '/ajustes', 'Ajustes');

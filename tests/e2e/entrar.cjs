@@ -12,9 +12,10 @@ const {
   press,
   enter,
   setOnline,
-  comeBack,
   pull,
   path,
+  waitSaved,
+  waitUntil,
 } = require('../support/fake-account.cjs');
 
 process.env.VITE_SUPABASE_LOCAL_URL = DATABASE_URL;
@@ -23,14 +24,6 @@ const runCases = require('./run-cases.cjs');
 
 const error = (page) => page.locator('#form-error').innerText();
 const waitBar = (page, text) => page.locator('#save-status', { hasText: text }).waitFor();
-const waitSaved = (page) =>
-  page.waitForFunction(() => document.querySelector('#save-status').textContent === '', null, { timeout: 5000 });
-async function waitUntil(check) {
-  for (let tries = 0; !check(); tries++) {
-    assert.ok(tries < 100, `esperei à toa: ${check}`);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
 /** A sessão acabou em outra aba. */
 const endSession = (page) =>
   page.evaluate(() => {
@@ -253,39 +246,6 @@ const cases = {
     await page.locator('#toast', { hasText: 'Tudo salvo' }).waitFor();
     assert.ok(!supabase.requests.some((request) => request.includes('apply_relational_changes')));
   },
-  async 'ao voltar para o app depois de um tempo, aparece o que mudou no outro aparelho'(page, { base }) {
-    await enter(page);
-    const other = await page.context().newPage();
-    await other.goto(`${base}/inicio`);
-    await waitTitle(other, 'Faltam 6 coisas');
-    await other.locator('.path-now .btn-primary').click();
-    await waitTitle(other, 'Faltam 5 coisas');
-    await comeBack(page, 1);
-    await page.waitForTimeout(300);
-    assert.equal(await title(page), 'Faltam 6 coisas');
-    await comeBack(page, 10);
-    await waitTitle(page, 'Faltam 5 coisas');
-  },
-  async 'puxar a tela traz o que mudou em outro aparelho'(page, { base, width }) {
-    if (width >= 992) return;
-    await enter(page);
-    const other = await page.context().newPage();
-    await other.goto(`${base}/inicio`);
-    await waitTitle(other, 'Faltam 6 coisas');
-    await other.locator('.path-now .btn-primary').click();
-    await waitTitle(other, 'Faltam 5 coisas');
-    await waitSaved(other);
-    await other.close();
-    await page.bringToFront();
-    await pull(page, 70);
-    await page.waitForFunction(() => !document.querySelector('.pull-notice'));
-    assert.equal(await title(page), 'Faltam 6 coisas', 'puxar pouco não atualiza');
-    await pull(page, 220, { from: [180, 90] });
-    await page.locator('.pull-notice', { hasText: 'Atualizando…' }).waitFor();
-    await waitTitle(page, 'Faltam 5 coisas');
-    await page.waitForFunction(() => !document.querySelector('.pull-notice'));
-    assert.equal(await page.locator('#page').evaluate((area) => area.style.translate), '');
-  },
   async 'puxar sem internet avisa, e com a folha aberta não faz nada'(page, { supabase, width }) {
     if (width >= 992) return;
     await enter(page);
@@ -312,24 +272,6 @@ const cases = {
     await page.locator('#toast', { hasText: '1 mudança salva' }).waitFor();
     await page.reload();
     await waitTitle(page, 'Faltam 5 coisas');
-  },
-  async 'mudou no outro aparelho: as duas mudanças ficam'(page, { base, user }) {
-    await enter(page);
-    const other = await page.context().newPage();
-    await other.goto(`${base}/inicio`);
-    await waitTitle(other, 'Faltam 6 coisas');
-    const report = () => user.database.rows('tasks').find((task) => task.title === 'Enviar o relatório do mês');
-    const lateDay = report().due_date;
-    await other.locator('.path-now .btn-light').click();
-    await waitTitle(other, 'Faltam 5 coisas');
-    await waitUntil(() => report().due_date !== lateDay);
-    await page.locator('.path-now .btn-primary').click();
-    await waitTitle(page, 'Faltam 5 coisas');
-    await waitUntil(() => report().is_completed);
-    assert.notEqual(report().due_date, lateDay);
-    await page.reload();
-    await waitTitle(page, 'Faltam 5 coisas');
-    assert.equal(await page.locator('.path-next', { hasText: 'Enviar o relatório' }).count(), 0);
   },
   async 'sessão que acaba pede para entrar de novo e não perde o que faltava salvar'(page, { supabase }) {
     await enter(page);

@@ -44,6 +44,13 @@ export function normalizeTrash(value, isValidEntry) {
   return { entries, rejectedCount };
 }
 
+/** Passa por cada registro da lixeira. Sem nada de volta, ele sai, e o item que ficou vazio também. */
+export const mapTrash = (trash, change) =>
+  trash.flatMap((entry) => {
+    const records = (entry.records || []).map(change).filter(Boolean);
+    return records.length ? [{ ...entry, records }] : [];
+  });
+
 export function sortTrashEntriesByExpiry(entries) {
   return [...entries].sort((a, b) => a.deletedAt - b.deletedAt);
 }

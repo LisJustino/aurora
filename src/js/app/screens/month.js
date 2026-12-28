@@ -1,5 +1,5 @@
 import { categoryColor } from '../../features/finance/colors.js';
-import { hasBusiness, monthLimits, monthOverview, monthTitle } from '../../features/finance/month.js';
+import { hasBusiness, monthLimits, monthOverview, monthTitle, SCOPE_NAMES } from '../../features/finance/month.js';
 import { chip, iconButton, periodNav } from '../../ui/controls.js';
 import { amount, categoryRow, columnChart, shareBar } from '../../ui/figures.js';
 import { block, emptyState, list, listRow } from '../../ui/lists.js';
@@ -14,16 +14,16 @@ import { financeHeader } from './finance-header.js';
 
 const LATEST = 4;
 
-const SCOPES = [
-  ['all', 'Tudo'],
-  ['pf', 'Pessoal'],
-  ['pj', 'Empresa'],
-];
-
 const num = (cents, sign = '') => h`<span class="num">${sign}${brl(cents)}</span>`;
 const balanceRow = (label, cents, note) =>
   h`<div><dt>${label}${note && h`<small>${note}</small>`}</dt><dd class="${cents < 0 && 'bad'}">${num(cents)}</dd></div>`;
 const percent = (part, total) => (total ? Math.round((part / total) * 100) : 0);
+
+/** @param {import('../../features/finance/month.js').Scope} scope o que está escolhido */
+const scopeChips = (scope) =>
+  h`<div class="chips scope" role="group" aria-label="De quem é o dinheiro">${Object.entries(SCOPE_NAMES).map(
+    ([id, title]) => chip({ title, selected: scope === id, data: { action: 'scope', scope: id } }),
+  )}</div>`;
 
 /** @param {import('../app.js').App} app */
 export function monthScreen(app) {
@@ -135,12 +135,7 @@ export function monthScreen(app) {
           text: 'Diga onde fica o seu dinheiro e quanto tem. Depois é só lançar.',
           actions: h`<button class="btn btn-primary" type="button" data-action="new-account">Nova conta</button>`,
         })}`;
-      return h`${financeHeader('mes', { finance, detail: nav, prefs: app.account.settings.prefs })}${
-        hasBusiness(finance) &&
-        h`<div class="chips scope" role="group" aria-label="De quem é o dinheiro">${SCOPES.map(([id, title]) =>
-          chip({ title, selected: scope === id, data: { action: 'scope', scope: id } }),
-        )}</div>`
-      }${
+      return h`${financeHeader('mes', { finance, detail: nav, prefs: app.account.settings.prefs })}${hasBusiness(finance) && scopeChips(scope)}${
         isEmpty
           ? emptyState({
               icon: 'pie-chart',
@@ -157,7 +152,7 @@ export function monthScreen(app) {
                   'Últimos lançamentos',
                   list([
                     ...view.latest.slice(0, LATEST).map((entry) => entryRow(finance, entry, today)),
-                    listRow({ title: 'Ver todos', href: hrefOf('lancamentos') }),
+                    listRow({ title: 'Ver todos', data: { action: 'all-entries' } }),
                   ]),
                 )
               }</div>
@@ -174,7 +169,8 @@ export function monthScreen(app) {
         scope = next;
         app.draw();
       },
-      category: ({ name }) => openCategorySheet(app, name, month),
+      category: ({ name }) => openCategorySheet(app, name, month, scope),
+      'all-entries': () => app.openScreen('lancamentos', { scope }),
       'hide-values'() {
         app.change(({ settings: { prefs } }) => {
           prefs.financeValuesHidden = prefs.financeValuesHidden !== true;

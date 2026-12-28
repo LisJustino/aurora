@@ -2,17 +2,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sampleAccount } from '../src/js/app/sample-account.js';
+import { openBills, todayItems, upcomingBills } from '../src/js/features/day/items.js';
+import { toggleItem } from '../src/js/features/day/resolve.js';
 import { laterInvoices, owedCents, payInvoice, splitInvoice } from '../src/js/features/finance/card.js';
 import {
-  addEntry,
   categoryChoices,
+  entryProblem,
   guessCategory,
   removeEntries,
   setEntryCategory,
   updateEntry,
 } from '../src/js/features/finance/entry.js';
 import { meiOverview, toggleDas } from '../src/js/features/finance/mei.js';
-import { monthLimits, monthOverview, scopedFinance, setCategoryLimit } from '../src/js/features/finance/month.js';
+import {
+  categoryHistory,
+  categoryLimit,
+  monthLimits,
+  monthOverview,
+  scopedFinance,
+  setCategoryLimit,
+} from '../src/js/features/finance/month.js';
 import { chooseCategory, importStatement, readStatement } from '../src/js/features/finance/statement-import.js';
 import {
   accountGroups,
@@ -21,30 +30,7 @@ import {
   saveAccount,
   saveFixed,
 } from '../src/js/features/finance/wallet.js';
-
-const today = '2026-12-23';
-const context = { today, now: new Date('2026-12-23T12:00:00') };
-
-const openAccount = () => ({
-  settings: { prefs: {}, cats: { out: [], in: [] }, areas: { finances: true } },
-  finance: {
-    accounts: [
-      { id: 'pf', name: 'Pessoal', type: 'checking', initialCents: 10000 },
-      { id: 'pj', name: 'Empresa', type: 'checking', initialCents: 0, pj: true, mei: ['revenue', 'das'] },
-      { id: 'card', name: 'Cartão', type: 'credit', initialCents: 0, limitCents: 100000, closingDay: 20, dueDay: 28 },
-    ],
-    tx: [],
-    budgets: {},
-    goals: [],
-    recurring: [],
-  },
-});
-const launch = (account, draft) =>
-  addEntry(
-    account,
-    { type: 'out', title: 'Algo', accountId: 'pf', category: 'Outros', date: today, ...draft },
-    context,
-  );
+import { balancesOf, context, launch, openAccount, today } from './support/finance-account.mjs';
 
 test('salário na empresa: aparece em Tudo, e em Pessoal só o que foi transferido', () => {
   const account = openAccount();
@@ -140,6 +126,94 @@ test('fatura: pagar uma parte e parcelar com juros', () => {
   );
 });
 
+test('categoria: a folha mostra o mesmo valor da tela em Tudo, Pessoal e Empresa', () => {
+  const account = openAccount();
+  launch(account, { cents: 3000 });
+  launch(account, { accountId: 'pj', cents: 7000 });
+  setCategoryLimit(account.finance, 'Outros', 5000);
+  for (const [scope, cents, limit] of [
+    ['all', 10000, 5000],
+    ['pf', 3000, 5000],
+    ['pj', 7000, 0],
+  ]) {
+    const [shown] = monthOverview(account, '2026-12', { today, scope }).categories;
+    assert.deepEqual([shown.cents, shown.limitCents], [cents, limit], scope);
+    assert.equal(categoryHistory(account, 'Outros', '2026-12', scope).at(-1).cents, cents, scope);
+    assert.equal(categoryLimit(account.finance, 'Outros', scope), limit, scope);
+  }
+});
+
+test('conta fixa apagada num mês sai do saldo previsto', () => {
+  const account = openAccount();
+  launch(account, { title: 'internet', cents: 3000, date: '2026-12-28', monthly: true });
+  const atEnd = () => monthOverview(account, '2026-12', { today }).balance?.atEnd;
+  assert.equal(atEnd(), 7000);
+  removeEntries(account, account.finance.tx[0].id, { now: context.now });
+  assert.equal(atEnd(), 10000);
+});
+
+test('fatura parcelada: cada parcela espera em Falta pagar, e pagar tira da conta', () => {
+  const account = openAccount();
+  launch(account, { accountId: 'card', cents: 20000 });
+  const plan = {
+    cardId: 'card',
+    fromId: 'pf',
+    cents: 20000,
+    times: 2,
+    installmentCents: 11000,
+    firstDay: '2026-12-28',
+  };
+  splitInvoice(account, plan, context);
+  const toPay = () => monthOverview(account, '2026-12', { today }).toPay;
+  assert.deepEqual(
+    toPay().map(({ title, cents, day }) => [title, cents, day]),
+    [['Fatura parcelada (1/2)', 11000, '2026-12-28']],
+  );
+  assert.deepEqual(
+    upcomingBills(account, today).map(({ title }) => title),
+    ['Fatura parcelada (1/2)', 'Fatura parcelada (2/2)'],
+  );
+  assert.equal(openBills(account, today).length, 2, 'o lembrete também conta');
+  const before = balancesOf(account);
+  toggleItem(account, toPay()[0], context);
+  assert.deepEqual(
+    balancesOf(account),
+    { ...before, pf: before.pf - 11000, card: before.card + 10000 },
+    'mil é de juros',
+  );
+  assert.deepEqual(toPay(), []);
+});
+
+test('fatura parcelada: a parcela paga no dia não marca a fatura como paga, e desmarcar não apaga nada', () => {
+  const account = openAccount();
+  account.tasks = [];
+  account.habits = [];
+  launch(account, { accountId: 'card', cents: 20000 });
+  const plan = { cardId: 'card', fromId: 'pf', cents: 20000, times: 2, installmentCents: 10000, firstDay: today };
+  splitInvoice(account, plan, { now: new Date('2026-12-20T12:00:00') });
+  const shown = () => todayItems(account, { today }).map(({ title, done }) => [title, done]);
+  assert.deepEqual(shown(), [['Fatura parcelada (1/2)', false]]);
+  toggleItem(account, todayItems(account, { today })[0], context);
+  assert.deepEqual(shown(), [['Fatura parcelada (1/2)', true]]);
+  toggleItem(account, todayItems(account, { today })[0], context);
+  assert.deepEqual(shown(), [['Fatura parcelada (1/2)', false]]);
+  assert.equal(account.finance.tx.length, 3);
+});
+
+test('transferência: o saldo muda na hora, então o dia não pode ser um que ainda vem', () => {
+  const draft = { type: 'tr', title: '', cents: 5000, accountId: 'pf', toAccountId: 'pj' };
+  assert.equal(entryProblem({ ...draft, date: '2026-12-24' }, today)?.text, 'Escolha hoje ou um dia que já passou.');
+  assert.equal(entryProblem({ ...draft, date: today }, today), null);
+  assert.equal(entryProblem({ ...draft, date: '2026-11-30' }, today), null);
+  assert.equal(entryProblem({ ...draft, date: '2026-12-24', isPending: true }, today), null, 'a parcela da fatura');
+  assert.equal(
+    entryProblem({ ...draft, date: today, toAccountId: 'pf' }, today)?.text,
+    'Escolha duas contas diferentes.',
+  );
+  const bill = { ...draft, type: 'out', title: 'luz', date: '2026-12-24' };
+  assert.equal(entryProblem(bill, today), null, 'gasto marcado fica em Falta pagar');
+});
+
 test('conta fixa: mudar vale para os próximos meses, e o que foi pago fica', () => {
   const account = openAccount();
   launch(account, { title: 'internet', cents: 10000, date: '2026-12-10', monthly: true });
@@ -167,6 +241,23 @@ test('conta: corrigir o saldo não mexe nos lançamentos, e apagar leva tudo par
   assert.equal(account.finance.tx.length, 1);
   removeAccount(account, 'pf', context.now);
   assert.deepEqual([account.finance.accounts.length, account.finance.tx.length], [2, 0]);
+});
+
+test('conta: sem mexer no saldo, mudar o nome deixa o saldo como está', () => {
+  const account = openAccount();
+  account.finance.accounts.push({ id: 'poupar', name: 'Tesouro', type: 'investment', initialCents: 5000 });
+  launch(account, { cents: 12000 });
+  launch(account, { accountId: 'card', cents: 3000 });
+  payInvoice(account, { cardId: 'card', fromId: 'pj', cents: 8000 }, context);
+  launch(account, { type: 'tr', title: '', accountId: 'pj', toAccountId: 'poupar', cents: 1000 });
+  const before = balancesOf(account);
+  assert.deepEqual(before, { pf: -2000, pj: -9000, card: 5000, poupar: 6000 }, 'o cartão tem crédito a favor');
+  for (const { id, type } of account.finance.accounts) saveAccount(account, id, { name: `${id} novo`, type }, context);
+  assert.deepEqual(balancesOf(account), before);
+  assert.deepEqual(account.finance.accounts.at(-1).balances, { '2026-12': 6000 }, 'o mês guarda o saldo de verdade');
+  // Dizer quanto deve continua valendo.
+  saveAccount(account, 'card', { name: 'Cartão', type: 'credit', cents: 700 }, context);
+  assert.equal(balancesOf(account).card, -700);
 });
 
 test('MEI: teto, DAS lançado e DAS marcado à mão', () => {

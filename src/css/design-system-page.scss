@@ -290,7 +290,10 @@
 }
 
 // Sem rolagem própria, o dedo que passa por cima do exemplo continua rolando a página.
-.demo-sheet .sheet-body,
+.demo-sheet .sheet-body {
+  overflow: visible;
+}
+
 .demo-screen > .split {
   min-height: 0;
   border-radius: var(--radius-sheet);

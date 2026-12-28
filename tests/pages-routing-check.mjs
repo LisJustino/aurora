@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { OWN_PATHS, screenFromLocation } from '../src/js/app/navigation.js';
+import { pagesFor } from '../src/js/app/pages.js';
 
 const redirects = await readFile(new URL('../_redirects', import.meta.url), 'utf8');
 const rules = redirects
@@ -124,5 +125,24 @@ for (const [address, screen] of Object.entries({
   '/planejar?tela=preparar': 'semana',
 }))
   assert.equal(screenAt(address), screen, address);
+
+// O que a busca oferece abre a tela com aquele nome, também no exemplo, e some quando a área está desligada.
+const FINANCE_PAGES = {
+  Lançamentos: 'lancamentos',
+  'Trazer extrato': 'extrato',
+  'Fatura do cartão': 'fatura',
+  MEI: 'mei',
+};
+const pagesWith = (areas) => new Map(pagesFor({ areas, profile: {} }).map(({ title, href }) => [title, href]));
+for (const search of ['', '?preview']) {
+  globalThis.window = { location: { search } };
+  for (const [title, screen] of Object.entries(FINANCE_PAGES)) {
+    const href = pagesWith({ finances: true }).get(title);
+    assert.equal(screenAt(href), screen, `buscar ${title} abre ${href}`);
+    assert.equal(href.includes('preview'), Boolean(search), `${title} continua no exemplo`);
+    assert.equal(pagesWith({ finances: false }).has(title), false, `${title} é de Finanças`);
+  }
+}
+delete globalThis.window;
 
 console.log('Cloudflare Pages: cada rota conhecida abre o app dela; recursos inexistentes não são reescritos.');

@@ -46,6 +46,8 @@ export function createAccountState(initial, { save = null, onStatus = () => {}, 
         },
         (error) => {
           failure = error;
+          // O que não foi gravado já tinha sido desfeito.
+          if (current === saved) waiting = 0;
         },
       )
       .finally(() => {
@@ -58,7 +60,8 @@ export function createAccountState(initial, { save = null, onStatus = () => {}, 
 
   function move(next) {
     current = next;
-    waiting = save && current !== saved ? waiting + 1 : 0;
+    // Com uma gravação em curso, voltar ao que já estava salvo também falta gravar.
+    waiting = save && (saving || current !== saved) ? waiting + 1 : 0;
     onStatus();
     flush();
   }

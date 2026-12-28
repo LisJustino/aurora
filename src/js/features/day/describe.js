@@ -127,9 +127,13 @@ export function moneyItem(tx, today) {
 // "Cartão" vira "Fatura do cartão"; um nome próprio fica como a pessoa escreveu.
 const invoiceTitle = (name) => (/^cart[ãa]o/i.test(name) ? `Fatura do c${name.slice(1)}` : `Fatura ${name}`);
 const accountOf = (finance, id) => finance.accounts.find((account) => account.id === id);
-/** Conta ou entrada com dia marcado. Compra no cartão não é: quem vence é a fatura. */
+/** Conta ou entrada com dia marcado, e a parcela da fatura. Compra no cartão não é: quem vence é a fatura. */
 export const isDatedMoney = (finance, tx) =>
-  (tx.type === 'in' || tx.type === 'out') && !isCreditAccount(accountOf(finance, tx.accountId));
+  tx.type === 'tr' ? tx.invoiceInstallment === true : !isCreditAccount(accountOf(finance, tx.accountId));
+
+/** Pagamento do cartão feito hoje. A parcela combinada com o banco aparece por conta própria. */
+export const isInvoicePayment = (tx, cardId, today) =>
+  tx.type === 'tr' && tx.toAccountId === cardId && tx.date === today && !tx.invoiceInstallment;
 
 // Gasto lançado na hora também fica "pago hoje", mas não é conta do dia.
 export const wasWaiting = (tx, today) => Boolean(tx.recId) || tx.date !== today || isoDay(tx.createdAt) !== today;
@@ -149,9 +153,7 @@ export const comingInvoices = (finance, today) =>
 export function invoiceItems(finance, today) {
   return finance.accounts.filter(isCreditAccount).flatMap((card) => {
     const owed = payableOf(finance, card, today).filter(({ dueDate }) => dueDate <= today);
-    const paidToday = finance.tx.filter(
-      (tx) => tx.type === 'tr' && tx.toAccountId === card.id && tx.date === today && isPaid(tx),
-    );
+    const paidToday = finance.tx.filter((tx) => isInvoicePayment(tx, card.id, today) && isPaid(tx));
     const open = owed.length > 0;
     if (!open && !paidToday.length) return [];
     const sum = (list) => list.reduce((total, entry) => total + entry.cents, 0);

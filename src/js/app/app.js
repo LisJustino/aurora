@@ -354,9 +354,8 @@ export function openApp(root, source) {
     if (!save || signal.aborted) return;
     const online = navigator.onLine !== false;
     const { waiting, saving, failure } = state.status();
-    let isKept = false;
-    if (waiting) isKept = Boolean(pending?.keep({ base: state.saved(), mine: state.get() }));
-    else pending?.settle();
+    const isKept = Boolean(waiting && pending?.keep({ base: state.saved(), mine: state.get() }));
+    if (!waiting) pending?.settle();
     const notice = saveNotice({ online, waiting, saving, failure, isKept });
     if (notice?.text !== shown?.text) $('#save-status').innerHTML = notice ? statusBar(notice).s : '';
     // A barra de erro some também quando a mudança foi desfeita. Aí não há o que avisar.
@@ -394,7 +393,7 @@ export function openApp(root, source) {
     return true;
   }
 
-  /** Conta fixa do mês que chegou e hábito que volta da pausa entram sozinhos. */
+  /** Conta fixa do mês que chegou, hábito que volta da pausa e o que ainda se usa e estava na lixeira entram sozinhos. */
   function bringUpToDate() {
     if (!save) return;
     const next = structuredClone(state.get());
@@ -411,6 +410,7 @@ export function openApp(root, source) {
     const since = state.get();
     try {
       await refresh((latest) => state.replace(latest, since));
+      if (!signal.aborted) bringUpToDate();
       return true;
     } catch (error) {
       console.warn('aurora: a conta não pôde ser lida de novo. O que está na tela continua valendo.', error);

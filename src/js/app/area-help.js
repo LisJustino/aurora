@@ -60,7 +60,7 @@ const AREAS = {
     drawing: 'pie-chart',
     intro: 'O que entrou, o que saiu e quanto sobra no mês.',
     items: [
-      ['arrow-left-right', 'Lançar', 'Gastei, Recebi ou Transferi, na barra de baixo.'],
+      ['arrow-left-right', 'Lançar', 'Toque no “+”. No computador, também na barra de baixo.'],
       ['clock', 'Não esquecer contas', 'Veja o que falta pagar e receber.'],
       ['tag', 'Cuidar das categorias', 'Toque numa para ver os meses e pôr um limite.'],
       ['file-earmark-arrow-down', 'Trazer o extrato', 'Importe o arquivo do banco.'],

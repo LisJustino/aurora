@@ -189,7 +189,7 @@ export function openBills({ finance, settings }, today) {
   if (!settings.areas.finances) return [];
   return [
     ...finance.tx
-      .filter((tx) => tx.type === 'out' && !isPaid(tx) && isDatedMoney(finance, tx))
+      .filter((tx) => tx.type !== 'in' && !isPaid(tx) && isDatedMoney(finance, tx))
       .map((tx) => moneyItem(tx, today)),
     ...invoiceItems(finance, today).filter((invoice) => !invoice.done),
     ...comingInvoices(finance, today),
@@ -200,7 +200,7 @@ export function openBills({ finance, settings }, today) {
 export function upcomingBills({ finance, settings }, today, limit = 4) {
   if (!settings.areas.finances) return [];
   const bills = finance.tx
-    .filter((tx) => tx.type === 'out' && tx.date > today && !isPaid(tx) && isDatedMoney(finance, tx))
+    .filter((tx) => tx.type !== 'in' && tx.date > today && !isPaid(tx) && isDatedMoney(finance, tx))
     .map((tx) => moneyItem(tx, today));
   return [...bills, ...comingInvoices(finance, today)].sort((a, b) => a.day.localeCompare(b.day)).slice(0, limit);
 }

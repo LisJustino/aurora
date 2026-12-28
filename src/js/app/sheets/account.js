@@ -28,6 +28,42 @@ const EXAMPLES = {
 const entryQuestion = ({ kind, happened }) =>
   kind === 'income' ? 'Onde vai entrar?' : happened ? 'De onde saiu?' : 'De onde vai sair?';
 
+/** @param {any} saved nada quando a conta é nova @param {string} type @param {number} balance */
+function draftOf(saved, type, balance) {
+  const isSavedCard = saved?.type === 'credit';
+  return {
+    name: saved?.name || '',
+    type: saved?.type || type,
+    // No cartão, a folha pergunta a dívida, e crédito a favor não é dívida.
+    cents: isSavedCard ? Math.max(0, -balance) : Math.abs(balance),
+    isNegative: !isSavedCard && balance < 0,
+    limitCents: saved?.limitCents || 0,
+    closingDay: saved?.closingDay || 0,
+    dueDay: saved?.dueDay || 0,
+    linkedAccountId: saved?.linkedAccountId || '',
+    bank: saved?.bank || '',
+    business: saved?.pj === true,
+    mei: Array.isArray(saved?.mei),
+  };
+}
+
+/** Pergunta antes de apagar, e diz o que vai junto. @param {import('../app.js').App} app @param {any} saved */
+async function askToRemove(app, { id, name }) {
+  const count = entriesOf(app.account, id);
+  const yes = await confirmInModal(document.body, {
+    title: `Apagar ${name}?`,
+    text: count
+      ? `Os ${count} lançamentos dela vão juntos para a lixeira, por 30 dias.`
+      : 'Ela fica na lixeira por 30 dias.',
+    yes: 'Sim, apagar',
+  });
+  if (!yes) return;
+  const undo = app.change((account) => removeAccount(account, id, app.context().now));
+  if (window.location.search.includes(id)) app.openScreen('contas');
+  app.draw();
+  app.say('Foi para a lixeira', undo);
+}
+
 /**
  * @param {import('../app.js').App} app
  * @param {{ id?: string, type?: string, entry?: import('../../features/day/write.js').DayEntry,
@@ -37,21 +73,16 @@ const entryQuestion = ({ kind, happened }) =>
 export function openAccountSheet(app, { id = '', type = 'checking', entry, onSaved } = {}) {
   const { finance } = app.account;
   const saved = finance.accounts.find((account) => account.id === id);
-  const draft = {
-    name: saved?.name || '',
-    type: saved?.type || type,
-    cents: saved ? Math.abs(accountBalance(saved, finance.tx)) : 0,
-    isNegative: Boolean(saved) && saved.type !== 'credit' && accountBalance(saved, finance.tx) < 0,
-    limitCents: saved?.limitCents || 0,
-    closingDay: saved?.closingDay || 0,
-    dueDay: saved?.dueDay || 0,
-    linkedAccountId: saved?.linkedAccountId || '',
-    bank: saved?.bank || '',
-    business: saved?.pj === true,
-    mei: Array.isArray(saved?.mei),
-  };
+  const draft = draftOf(saved, type, saved ? accountBalance(saved, finance.tx) : 0);
+  // Mudar só o nome não mexe no saldo.
+  let hasNewBalance = !saved;
   let problem = '';
 
+  const fields = draftInputs(draft, {
+    money: ['cents', 'limitCents'],
+    text: ['name'],
+    number: ['closingDay', 'dueDay'],
+  });
   const dayField = (name, label) =>
     textField(name, label, draft[name] || '', { inputmode: 'numeric', maxlength: 2, placeholder: 'Dia' });
 
@@ -59,25 +90,6 @@ export function openAccountSheet(app, { id = '', type = 'checking', entry, onSav
     if (!draft.name.trim()) return 'Falta o nome.';
     if (draft.closingDay > 31 || draft.dueDay > 31) return 'O dia vai de 1 a 31.';
     return '';
-  }
-
-  async function remove() {
-    const reason = accountInUse(app.account, id);
-    if (reason) return app.say(reason);
-    const count = entriesOf(app.account, id);
-    await sheet.close();
-    const yes = await confirmInModal(document.body, {
-      title: `Apagar ${saved.name}?`,
-      text: count
-        ? `Os ${count} lançamentos dela vão juntos para a lixeira, por 30 dias.`
-        : 'Ela fica na lixeira por 30 dias.',
-      yes: 'Sim, apagar',
-    });
-    if (!yes) return;
-    const undo = app.change((account) => removeAccount(account, id, app.context().now));
-    if (window.location.search.includes(id)) app.openScreen('contas');
-    app.draw();
-    app.say('Foi para a lixeira', undo);
   }
 
   const sheet = app.openSheet({
@@ -161,6 +173,7 @@ export function openAccountSheet(app, { id = '', type = 'checking', entry, onSav
       },
       'toggle-option'({ name }) {
         draft[name] = !draft[name];
+        if (name === 'isNegative') hasNewBalance = true;
         if (!draft.business) draft.mei = false;
         sheet.redraw();
       },
@@ -168,7 +181,12 @@ export function openAccountSheet(app, { id = '', type = 'checking', entry, onSav
         draft.type = draft.type === 'investment' ? 'savings' : 'investment';
         sheet.redraw();
       },
-      remove,
+      async remove() {
+        const reason = accountInUse(app.account, id);
+        if (reason) return app.say(reason);
+        await sheet.close();
+        await askToRemove(app, saved);
+      },
       async save() {
         problem = findProblem();
         if (problem) return sheet.redraw();
@@ -181,16 +199,19 @@ export function openAccountSheet(app, { id = '', type = 'checking', entry, onSav
           app.draw();
           return onSaved?.(entryId, undo);
         }
-        const cents = draft.isNegative ? -draft.cents : draft.cents;
-        const undo = app.change((account) => saveAccount(account, id, { ...draft, cents }, app.context()));
+        const typed = draft.isNegative ? -draft.cents : draft.cents;
+        const next = { ...draft, cents: hasNewBalance ? typed : undefined };
+        const undo = app.change((account) => saveAccount(account, id, next, app.context()));
         app.draw();
         app.say(saved ? 'Salvo' : draft.type === 'credit' ? 'Cartão criado' : 'Conta criada', undo);
       },
     },
-    inputs: draftInputs(draft, {
-      money: ['cents', 'limitCents'],
-      text: ['name'],
-      number: ['closingDay', 'dueDay'],
-    }),
+    inputs: {
+      ...fields,
+      cents(input) {
+        fields.cents(input);
+        hasNewBalance = true;
+      },
+    },
   });
 }

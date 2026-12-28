@@ -2,11 +2,12 @@
 // Contas, objetivos e contas fixas: o que existe, criar, mudar e apagar.
 import { shiftMonth } from '../../utils/dates.js';
 import { newId } from '../../utils/ids.js';
-import { moveToTrash } from '../trash/move.js';
+import { moveTogetherToTrash, moveToTrash } from '../trash/move.js';
 import { accountBalance, isCreditAccount, isPaid, linkedGoalProgressCents } from './calculations.js';
 import { normalizePayCode, withMonthBalance } from './extras.js';
 import { openNextMonths } from './fixed-bills.js';
 import { MEI_CONTROLS } from './insights.js';
+import { keepBalancesWithout } from './kept-balance.js';
 import { splitInstallment } from './entry.js';
 
 export const NAME_LENGTH = { account: 40, goal: 50, fixed: 80 };
@@ -35,7 +36,7 @@ export function accountGroups(finance) {
  * @typedef {object} AccountDraft
  * @property {string} name
  * @property {string} type
- * @property {number} cents quanto tem agora; no cartão, quanto já deve
+ * @property {number} [cents] quanto tem agora; no cartão, quanto já deve. Sem ele, o saldo continua como está
  * @property {boolean} [business]
  * @property {boolean} [mei]
  * @property {number} [limitCents]
@@ -44,6 +45,11 @@ export function accountGroups(finance) {
  * @property {string} [bank]
  * @property {string} [linkedAccountId] de onde sai o pagamento da fatura
  */
+
+const setOrDrop = (record, name, value) => {
+  if (value) record[name] = value;
+  else delete record[name];
+};
 
 /**
  * Cria ou muda a conta. O saldo digitado é o de agora: a diferença entra no saldo inicial, sem mexer nos lançamentos.
@@ -56,26 +62,26 @@ export function saveAccount({ finance }, id, draft, { today }) {
   const isCard = draft.type === 'credit';
   const record = byId(finance.accounts, id) || { id: newId(), initialCents: 0 };
   if (!id) finance.accounts.push(record);
-  const now = isCard ? -Math.abs(draft.cents) : draft.cents;
-  record.initialCents += now - accountBalance(record, finance.tx);
+  if (draft.cents !== undefined) {
+    const now = isCard ? -Math.abs(draft.cents) : draft.cents;
+    record.initialCents += now - accountBalance(record, finance.tx);
+  }
+  /** @type {Partial<AccountDraft>} */
+  const { limitCents, closingDay, dueDay, linkedAccountId } = isCard ? draft : {};
   Object.assign(record, {
     name: tidy(draft.name, NAME_LENGTH.account),
     type: draft.type,
     bank: draft.bank ?? record.bank ?? '',
-    limitCents: isCard ? draft.limitCents || 0 : 0,
-    closingDay: isCard ? draft.closingDay || 0 : 0,
-    dueDay: isCard ? draft.dueDay || 0 : 0,
+    limitCents: limitCents || 0,
+    closingDay: closingDay || 0,
+    dueDay: dueDay || 0,
   });
-  if (isCard && draft.linkedAccountId) record.linkedAccountId = draft.linkedAccountId;
-  else delete record.linkedAccountId;
-  if (draft.business || draft.mei) record.pj = true;
-  else delete record.pj;
-  if (draft.mei) record.mei ||= MEI_CONTROLS.map(([key]) => key);
-  else delete record.mei;
-  if (draft.type === 'investment') {
-    const balances = withMonthBalance(record.balances, today.slice(0, 7), draft.cents);
-    if (balances) record.balances = balances;
-  } else delete record.balances;
+  setOrDrop(record, 'linkedAccountId', linkedAccountId);
+  setOrDrop(record, 'pj', Boolean(draft.business || draft.mei));
+  setOrDrop(record, 'mei', draft.mei && (record.mei || MEI_CONTROLS.map(([key]) => key)));
+  const cents = accountBalance(record, finance.tx);
+  const isInvestment = draft.type === 'investment';
+  setOrDrop(record, 'balances', isInvestment && withMonthBalance(record.balances, today.slice(0, 7), cents));
 }
 
 /** @returns {string} por que a conta não pode sair agora, ou vazio */
@@ -85,16 +91,24 @@ export const accountInUse = ({ finance }, id) =>
 export const entriesOf = ({ finance }, id) =>
   finance.tx.filter((tx) => tx.accountId === id || tx.toAccountId === id).length;
 
-/** Conta, lançamentos e contas fixas dela vão juntos para a lixeira. */
+/** Conta, lançamentos e contas fixas dela vão juntos para a lixeira. O saldo das outras contas não muda. */
 export function removeAccount(account, id, now) {
   const { finance } = account;
-  const label = `Conta e lançamentos: ${byId(finance.accounts, id)?.name || ''}`;
-  const isOwn = (record) => record.accountId === id || record.toAccountId === id;
-  const remove = (collection, records) =>
-    moveToTrash(account, { label, collection, ids: records.map((record) => record.id), now });
-  remove('finance.tx', finance.tx.filter(isOwn));
-  remove('finance.recurring', (finance.recurring || []).filter(isOwn));
-  remove('finance.accounts', [byId(finance.accounts, id)].filter(Boolean));
+  const own = (list = []) => list.filter((record) => record.accountId === id || record.toAccountId === id);
+  const idsOf = (list) => own(list).map((record) => record.id);
+  keepBalancesWithout(
+    finance.accounts.filter((other) => other.id !== id),
+    own(finance.tx),
+  );
+  moveTogetherToTrash(account, {
+    label: `Conta e lançamentos: ${byId(finance.accounts, id)?.name || ''}`,
+    parts: [
+      { collection: 'finance.accounts', ids: [id] },
+      { collection: 'finance.tx', ids: idsOf(finance.tx) },
+      { collection: 'finance.recurring', ids: idsOf(finance.recurring) },
+    ],
+    now,
+  });
 }
 
 /** Os objetivos com quanto já tem em cada um. */

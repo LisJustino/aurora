@@ -1,7 +1,9 @@
 // @ts-check
 // Junta duas versões da conta que saíram do mesmo ponto: a daqui e a que mudou em outro aparelho.
 // Também serve para desfazer uma ação sem perder o que veio depois dela.
+import { settleFinance } from '../features/finance/settle-finance.js';
 import { settleLists } from '../features/planning/lists.js';
+import { isInPlace } from '../features/trash/restore.js';
 
 const isList = Array.isArray;
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !isList(value);
@@ -74,8 +76,14 @@ const TRASHED = {
   diary: (key) => (record) => record.date === key,
 };
 
-function withoutTrashed(account) {
-  const trashed = (account.settings?.prefs?.trash || []).flatMap((entry) => entry.records || []);
+const trashOf = (account) => account.settings?.prefs?.trash || [];
+
+/** O que foi para a lixeira de um lado sai, mesmo mexido do outro. O que foi criado de novo depois de apagado fica. */
+function withoutTrashed(account, versions) {
+  const trashed = trashOf(account).flatMap(({ id, records }) => {
+    const later = versions.filter((version) => trashOf(version).some((entry) => entry.id === id));
+    return (records || []).filter((record) => !later.some((version) => isInPlace(version, record)));
+  });
   if (!trashed.length) return account;
   const result = { ...account, finance: { ...account.finance } };
   for (const { collection, key } of trashed) {
@@ -96,5 +104,6 @@ function withoutTrashed(account) {
 export function mergeAccounts(base, mine, theirs) {
   const merged = merge(base, mine, theirs);
   if (merged === mine || merged === theirs) return merged;
-  return settleLists(withoutTrashed(merged), [theirs, mine, base]);
+  const versions = [theirs, mine, base];
+  return settleLists(settleFinance(withoutTrashed(merged, versions), versions), versions);
 }

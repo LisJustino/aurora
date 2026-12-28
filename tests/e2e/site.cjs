@@ -1,6 +1,6 @@
 // O site montado, como vai para o ar: página inicial, documentos, entrada no app e a troca de versão.
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { execSync } = require('node:child_process');
 const { resolve } = require('node:path');
 const {
   DATABASE_URL,
@@ -25,7 +25,7 @@ async function serve() {
     VITE_SUPABASE_PREVIEW_URL: DATABASE_URL,
     VITE_SUPABASE_PREVIEW_ANON_KEY: DATABASE_KEY,
   };
-  execFileSync('npm', ['run', '--silent', 'build'], { cwd: ROOT, env, stdio: 'pipe' });
+  execSync('npm run --silent build', { cwd: ROOT, env, stdio: 'pipe' });
   const { servePages } = await import('../support/pages-server.mjs');
   site = await servePages({ folder: resolve(ROOT, 'dist') });
   return site;

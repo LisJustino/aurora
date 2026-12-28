@@ -79,4 +79,10 @@ export const expectedBills = (finance, month) =>
       ({ paused, startYM, endYM, lastYM = '' }) =>
         !paused && month > lastYM && month >= startYM && (!endYM || month <= endYM),
     )
-    .map((fixed) => ({ ...fixed, id: `${fixed.id}:${month}`, date: dateIn(month, fixed), paid: false }));
+    .map((fixed) => ({
+      ...fixed,
+      id: `${fixed.id}:${month}`,
+      recId: fixed.id,
+      date: dateIn(month, fixed),
+      paid: false,
+    }));

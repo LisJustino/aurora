@@ -108,6 +108,37 @@ test('fazer e desfazer sem internet não deixa nada para gravar', async () => {
   assert.deepEqual(server.calls, []);
 });
 
+test('desfazer enquanto grava conta como mudança, e sem internet continua por salvar', async () => {
+  const server = cloud({ slow: 5 });
+  const state = createAccountState({ n: 0 }, { save: server.save });
+  const undo = state.change(setTo(1));
+  undo();
+  assert.deepEqual([state.get().n, state.status().waiting], [0, 2]);
+  // A primeira gravação chega, e a internet cai antes da segunda.
+  while (!server.calls.length) await settle();
+  server.online = false;
+  while (state.status().saving) await settle();
+  assert.deepEqual([state.saved().n, state.status().waiting], [1, 1]);
+  state.change((account) => {
+    account.other = true;
+  });
+  assert.equal(state.status().waiting, 2);
+  while (state.status().saving) await settle();
+  server.online = true;
+  await state.retry();
+  assert.deepEqual([state.saved().n, state.saved().other, state.status().waiting], [0, true, 0]);
+});
+
+test('desfazer enquanto grava, e a gravação falhar, não deixa nada por salvar', async () => {
+  const server = cloud({ slow: 5 });
+  server.online = false;
+  const state = createAccountState({ n: 0 }, { save: server.save });
+  const undo = state.change(setTo(1));
+  undo();
+  while (state.status().saving) await settle();
+  assert.deepEqual([state.get().n, state.status().waiting], [0, 0]);
+});
+
 test('mudança de outro aparelho entra junto com o que foi feito aqui enquanto gravava', async () => {
   const server = cloud({ slow: 5 });
   let merges = 0;

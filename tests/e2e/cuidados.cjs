@@ -240,6 +240,21 @@ const cases = {
     assert.match(await row(page, 'Sono').innerText(), /Insônia/);
     assert.match(await row(page, 'Tudo do dia').innerText(), /3 registros/);
   },
+  async 'pelo “+”, o Ciclo pede a autorização antes de anotar'(page, { base, user }) {
+    await open(page, base, '/habitos');
+    const add = async () => {
+      await page.locator('#tabs .tab-add').click();
+      await sheet(page).getByRole('button', { name: 'Ciclo' }).click();
+    };
+    await add();
+    await page.getByRole('heading', { name: 'O Ciclo guarda dados de saúde' }).waitFor();
+    assert.equal(await sheet(page).count(), 0);
+    await allowCycle(page);
+    await add();
+    await sheet(page).locator('[name=note]').fill('Dormi mal');
+    await close(page);
+    await saved(user, ({ rows }) => rows('cycle_days').some(({ note }) => note === 'Dormi mal'));
+  },
   async 'começar, terminar e apagar um período'(page, { base }) {
     await open(page, base, '/ciclo');
     await allowCycle(page);

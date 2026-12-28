@@ -5,6 +5,7 @@ import { shownLists } from '../../features/planning/shared-lists.js';
 import { brl } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
 import { dayCapture } from '../day-entry.js';
+import { hrefOf } from '../navigation.js';
 import { pagesFor } from '../pages.js';
 
 const AT_FIRST = 5;
@@ -13,14 +14,14 @@ const DRAWINGS = { list: 'clipboard2-check', goal: 'flag', diary: 'chat-square-t
 
 const COMMAND = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
-/** O que abre no toque. Gasto comum e página do app anterior ainda são um endereço. */
+/** O que abre no toque. Gasto comum, diário e página são um endereço. */
 function targetOf({ kind, id, href, isIncome }) {
   if (IN_DAY.includes(kind)) return { data: { action: 'open', key: `${kind}:${id}` } };
   if (kind === 'money')
     return id
       ? { data: { action: 'open', key: `${isIncome ? 'income' : 'bill'}:${id}` } }
-      : { href: '/financas?tela=extrato' };
-  if (kind === 'diary') return { href: '/ciclo?tela=diario' };
+      : { href: hrefOf('lancamentos') };
+  if (kind === 'diary') return { href: hrefOf('diario') };
   return href ? { href } : { data: { action: 'found', kind, id } };
 }
 

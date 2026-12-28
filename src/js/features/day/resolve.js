@@ -9,6 +9,7 @@ import { addHabitAmount, isWaterHabit } from '../habits/model.js';
 import { waterGoalForHabit, waterGoalReached, waterMlForDay } from '../habits/water-goal.js';
 import { setDay, setTime } from '../planning/edit-task.js';
 import { nextRepeat, releaseRepeat, repeatText } from '../planning/recurrence.js';
+import { isInvoicePayment } from './describe.js';
 import { toggleReview } from './reviews.js';
 
 /** @typedef {import('./describe.js').DayItem} DayItem */
@@ -82,9 +83,8 @@ function toggleMoney(account, id, { today }) {
 // A fatura não é um lançamento: pagar é transferir da conta para o cartão.
 function toggleInvoice(account, item, { today, now }) {
   const { finance } = account;
-  const isPayment = (tx) => tx.type === 'tr' && tx.toAccountId === item.id && tx.date === today;
   if (item.done) {
-    finance.tx = finance.tx.filter((tx) => !isPayment(tx));
+    finance.tx = finance.tx.filter((tx) => !isInvoicePayment(tx, item.id, today));
     return;
   }
   const card = byId(finance.accounts, item.id);

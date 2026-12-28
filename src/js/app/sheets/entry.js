@@ -311,7 +311,7 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
       remove: () => remove(false),
       'remove-next': () => remove(true),
       async save() {
-        const found = entryProblem(draft);
+        const found = entryProblem({ ...draft, isPending: saved?.paid === false }, app.today);
         if (found) {
           problem = found.text;
           sheet.redraw();

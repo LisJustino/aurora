@@ -18,6 +18,8 @@ export function openAddSheet(app, dock = {}) {
   const { settings } = app.account;
   const on = new Set(menuGroups(settings, { isMei: false }).flatMap(([, screens]) => screens.map(({ id }) => id)));
   const money = (type) => () => openEntrySheet(app, { type, ...dock });
+  // Sem a autorização, nada do Ciclo é anotado: a tela dele pergunta antes.
+  const cycle = () => (app.hasCycle ? openCycleDaySheet(app) : app.openScreen('ciclo'));
   const groups = [
     [
       'No dia',
@@ -41,7 +43,7 @@ export function openAddSheet(app, dock = {}) {
       [
         on.has('habitos') && ['Hábito', 'repeat', () => openNewHabitSheet(app)],
         on.has('diario') && ['Diário', 'book-open', () => openDiarySheet(app, app.today)],
-        on.has('ciclo') && ['Ciclo', 'droplet', () => openCycleDaySheet(app)],
+        on.has('ciclo') && ['Ciclo', 'droplet', cycle],
       ].filter(Boolean),
     ],
   ].filter(([, items]) => items && items.length);

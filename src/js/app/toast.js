@@ -7,6 +7,7 @@ const PLAIN = 2400;
 let act = null;
 let timer = 0;
 let isLeaving = false;
+let hasNext = false;
 let isPatient = false;
 
 const area = `<div class="toast-area"><div class="toast" id="toast" role="status" aria-live="polite"><div>
@@ -19,7 +20,12 @@ export function prepareToast() {
   document.body.insertAdjacentHTML('beforeend', area);
   const toast = $('#toast');
   toast.addEventListener('hide.bs.toast', () => (isLeaving = true));
-  toast.addEventListener('hidden.bs.toast', () => (isLeaving = false));
+  toast.addEventListener('hidden.bs.toast', () => {
+    isLeaving = false;
+    if (!hasNext) return;
+    hasNext = false;
+    Toast.getInstance('#toast').show();
+  });
   $('#toast-button').addEventListener('click', () => {
     const chosen = act;
     act = null;
@@ -52,7 +58,7 @@ export function showToast(message, { onButton, button = 'Desfazer', spoken = '' 
   $('#toast-button').hidden = !act;
   const toast = Toast.getOrCreateInstance('#toast', { autohide: false });
   // Mostrar no meio da saída não adianta: quando ela acaba, o Bootstrap esconde o aviso novo.
-  if (isLeaving) $('#toast').addEventListener('hidden.bs.toast', () => toast.show(), { once: true });
+  if (isLeaving) hasNext = true;
   else toast.show();
   $('#toast-close').hidden = !isPatient;
   if (isPatient) clearTimeout(timer);
@@ -61,7 +67,9 @@ export function showToast(message, { onButton, button = 'Desfazer', spoken = '' 
 
 export function hideToast() {
   clearTimeout(timer);
-  Toast.getInstance('#toast')?.hide();
+  hasNext = false;
+  // Pedir para sair duas vezes esconderia também o aviso seguinte.
+  if (!isLeaving) Toast.getInstance('#toast')?.hide();
 }
 
 /** Enquanto o ponteiro ou o foco estiver no aviso, ele espera. */

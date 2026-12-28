@@ -17,7 +17,7 @@
     "brand:generate": "node scripts/generate-brand-icons.mjs && node scripts/generate-screenshots.mjs",
     "test": "node --test \"tests/run.js\" \"tests/*-check.mjs\"",
     "test:seo": "node tests/seo-audit.mjs",
-    "test:tela": "node tests/e2e/hoje.cjs && node tests/e2e/planejar.cjs && node tests/e2e/financas.cjs && node tests/e2e/cuidados.cjs && node tests/e2e/ajustes.cjs && node tests/e2e/entrar.cjs && node tests/e2e/dividir.cjs && node tests/e2e/design-system.cjs",
+    "test:tela": "node tests/e2e/hoje.cjs && node tests/e2e/planejar.cjs && node tests/e2e/financas.cjs && node tests/e2e/cuidados.cjs && node tests/e2e/ajustes.cjs && node tests/e2e/entrar.cjs && node tests/e2e/comecar.cjs && node tests/e2e/aparelhos.cjs && node tests/e2e/dividir.cjs && node tests/e2e/design-system.cjs",
     "test:site": "node tests/e2e/site.cjs",
     "test:supabase:concurrency": "node tests/supabase-concurrency.mjs",
     "types": "tsc -p jsconfig.json"

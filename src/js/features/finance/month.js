@@ -10,6 +10,7 @@ import { financeMonthOf, financeMonthRange, normalizeFinanceMonthStartDay } from
 import { accountGroups } from './wallet.js';
 
 /** @typedef {'all' | 'pf' | 'pj'} Scope */
+export const SCOPE_NAMES = { all: 'Tudo', pf: 'Pessoal', pj: 'Empresa' };
 
 const MONTHS_SHOWN = 6;
 const MONTHS_AHEAD = 3;
@@ -32,7 +33,7 @@ export function scopedFinance(finance, scope) {
   const tx = finance.tx.flatMap((entry) => {
     const isFromHere = own.has(entry.accountId);
     if (entry.type !== 'tr' || isFromHere === own.has(entry.toAccountId)) return isFromHere ? [entry] : [];
-    const crossing = { ...entry, category: 'Transferência', toAccountId: undefined };
+    const crossing = { ...entry, category: 'Transferência', toAccountId: undefined, isCrossing: true };
     return isFromHere
       ? [{ ...crossing, type: 'out' }]
       : [{ ...crossing, type: 'in', accountId: entry.toAccountId, cents: entry.cents - (entry.interestCents || 0) }];
@@ -126,7 +127,7 @@ export function monthOverview({ finance, settings: { prefs } }, month, { today, 
     categories: totals.map(([name, cents]) => ({
       name,
       cents,
-      limitCents: scope === 'pj' ? 0 : finance.budgets?.[name]?.cents || 0,
+      limitCents: categoryLimit(finance, name, scope),
     })),
     history: closed.length ? history : [],
     averageCents: closed.length ? Math.round(sum(closed) / closed.length) : 0,
@@ -137,13 +138,14 @@ export function monthOverview({ finance, settings: { prefs } }, month, { today, 
   };
 }
 
-/** Quanto uma categoria levou em cada um dos últimos meses. */
-export function categoryHistory({ finance, settings: { prefs } }, category, month) {
+/** Quanto uma categoria levou em cada um dos últimos meses. @param {any} account @param {Scope} [scope] */
+export function categoryHistory({ finance, settings: { prefs } }, category, month, scope = 'all') {
   const start = monthStart(prefs);
+  const { tx: own } = scopedFinance(finance, scope);
   return Array.from({ length: MONTHS_SHOWN }, (_, index) => shiftMonth(month, index - MONTHS_SHOWN + 1)).map(
     (other) => {
       const spent = byCategory(
-        finance.tx.filter((tx) => financeMonthOf(tx.date, start) === other),
+        own.filter((tx) => financeMonthOf(tx.date, start) === other),
         'out',
       );
       const totals = groupBudgetTotals(spent, finance.budgets, prefs.financeBudgetSettings);
@@ -155,6 +157,9 @@ export function categoryHistory({ finance, settings: { prefs } }, category, mont
     },
   );
 }
+
+/** O limite é do gasto pessoal: o filtro da empresa não tem. @param {any} finance @param {string} category @param {Scope} scope */
+export const categoryLimit = ({ budgets }, category, scope) => (scope === 'pj' ? 0 : budgets?.[category]?.cents || 0);
 
 /** Zero tira o limite. */
 export function setCategoryLimit(finance, category, cents) {
