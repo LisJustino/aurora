@@ -6,7 +6,10 @@ import { dateLabel } from '../../features/day/labels.js';
 import { addDays } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
-import { offerNotice } from './notice.js';
+import { setNotice } from '../../features/planning/edit-task.js';
+import { NO_NOTICE, noticeFits, noticeOf, noticeOptions } from '../../features/reminders/notices.js';
+import { normalizeReminders } from '../../features/reminders/plan.js';
+import { chooseNotice, noticeHint, offerNotice } from './notice.js';
 import { sheetFoot, textField } from './form.js';
 
 const HOURS = Array.from({ length: 48 }, (_, half) => {
@@ -21,6 +24,11 @@ const NAME_LENGTH = 200;
  */
 export function openNewTaskSheet(app, isAppointment = false) {
   const draft = { title: '', day: app.today, time: '' };
+  /** O aviso escolhido aqui. Vazio segue o combinado em Ajustes. */
+  let notice = '';
+  /** O que muda em Ajustes quando o primeiro aviso é ligado por aqui. */
+  const reminderSettings = {};
+  const noticeNow = () => notice || noticeOf(draft, normalizeReminders(app.account.settings.prefs.reminders));
   let problem = '';
 
   async function save() {
@@ -38,10 +46,15 @@ export function openNewTaskSheet(app, isAppointment = false) {
         /** @type {import('../../features/day/write.js').DayEntry} */ (entry),
         app.context().now,
       );
+      const task = account.tasks.find((other) => other.id === id);
+      if (notice && task) {
+        Object.assign(account.settings.prefs, reminderSettings);
+        setNotice(task, notice);
+      }
     });
     app.drawSmoothly();
     const message = isAppointment ? 'Compromisso marcado' : 'Tarefa criada';
-    if (!offerNotice(app, id, message)) app.say(message, undo);
+    if (notice || !offerNotice(app, id, message)) app.say(message, undo);
   }
 
   const sheet = app.openSheet({
@@ -70,6 +83,12 @@ export function openNewTaskSheet(app, isAppointment = false) {
           pick: 'time',
           options: [['', isAppointment ? 'Escolha a hora' : 'Sem hora'], ...HOURS],
         })}
+        ${selectRow({
+          label: 'Aviso',
+          selected: noticeNow(),
+          pick: 'notice',
+          options: noticeOptions(draft, noticeNow()).map(({ value, title }) => [value, title]),
+        })}${notice && notice !== NO_NOTICE && noticeHint(app) && h`<p class="muted">${noticeHint(app)}</p>`}
         ${sheetFoot(problem, isAppointment ? 'Marcar compromisso' : 'Salvar tarefa')}`;
     },
     actions: {
@@ -79,7 +98,17 @@ export function openNewTaskSheet(app, isAppointment = false) {
       },
       time({ value }) {
         draft.time = value;
+        // Aviso contado pela hora não vale sem hora, e o contrário também.
+        if (notice && !noticeFits(draft, notice)) notice = '';
         problem = '';
+        sheet.redraw();
+      },
+      async notice({ value }) {
+        const settings = await chooseNotice(app, value);
+        if (settings) {
+          notice = value;
+          Object.assign(reminderSettings, settings);
+        }
         sheet.redraw();
       },
       save,

@@ -298,3 +298,82 @@ a:has(> .bank-card) {
   border-radius: var(--radius-card);
   text-decoration: none;
 }
+
+// A conta no alto: borda de leve, o saldo grande e quatro ações redondas.
+.account-card {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-card);
+
+  h1 {
+    font-size: 1.25rem;
+  }
+
+  > p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-bottom: 16px;
+    color: var(--muted);
+  }
+
+  .num {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  > div:last-child {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+
+    @include large-text {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 359px) {
+      margin-inline: -12px;
+      font-size: 0.8125rem;
+
+      button {
+        font-size: 0.8125rem;
+      }
+    }
+  }
+
+  button {
+    min-width: 0;
+    display: grid;
+    justify-items: center;
+    overflow-wrap: anywhere;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.875rem;
+
+    .icon {
+      box-sizing: content-box;
+      padding: 13px;
+      border: 1.5px solid var(--line);
+      border-radius: 50%;
+      color: var(--brand);
+    }
+  }
+}
+
+.entry-mark {
+  color: var(--hue, var(--muted));
+  font-style: normal;
+
+  .duo {
+    color: inherit;
+  }
+}
+
+// Com as ações no alto, a barra de lançar do computador repetiria tudo.
+.app:has(.account-card) #dock {
+  display: none;
+}

@@ -17,18 +17,19 @@ import {
   selectRow,
   socialButtons,
   switchRow,
+  paintPicker,
 } from '../ui/controls.js';
 import { monthGrid, yearDots } from '../ui/calendar.js';
 import { cycleArc } from '../ui/cycle-arc.js';
 import { codeField, emailField, field, passwordField, textInput } from '../ui/fields.js';
-import { amount, bankCard, categoryRow, columnChart, shareBar } from '../ui/figures.js';
+import { accountCard, amount, bankCard, categoryRow, columnChart, shareBar } from '../ui/figures.js';
 import { goalRow } from '../ui/goal.js';
-import { yearPath } from '../ui/year-path.js';
-import { habitMonth, habitWeek } from '../ui/habit.js';
+import { yearGrid } from '../ui/year-grid.js';
+import { habitCard, habitMonth } from '../ui/habit.js';
 import { duo, googleMark, icon } from '../ui/icons.js';
 import { lineIcon } from '../ui/line-icons.js';
 import { block, emptyState, list, listItemRow, listRow } from '../ui/lists.js';
-import { journalPage, memoryPage, moodMonth, moodPicker } from '../ui/mood.js';
+import { dayCard, memoryPage, moodMonth, moodPicker } from '../ui/mood.js';
 import { moonStrip } from '../ui/moon.js';
 import { newsPath } from '../ui/news-path.js';
 import { pullNotice } from '../ui/pull-notice.js';
@@ -37,6 +38,7 @@ import { DRAWINGS } from '../ui/drawings.js';
 import { openSun, sky } from '../ui/sky.js';
 import { logo, markSun, risingSun, sun } from '../ui/sun.js';
 import { LIST_ICONS } from '../features/planning/lists.js';
+import { COLORS } from '../features/account/look.js';
 import { brl } from '../utils/currency.js';
 import { h, raw } from '../utils/dom.js';
 
@@ -492,20 +494,36 @@ const GROUPS = [
         )}</ul>`,
       },
       {
-        id: 'YearPath',
-        title: 'O ano em linha',
-        use: 'No Ano. Cada mês tem a sua cor. Cheio quando há algo prometido.',
-        html: yearPath([
-          {
-            name: 'Março',
-            color: CATEGORY_COLORS[2][0],
-            goals: [goalRow({ title: 'Fazer um check-up', note: 'Falta cumprir', share: 0 })],
-          },
-          {
-            name: 'Abril',
-            color: CATEGORY_COLORS[3][0],
-          },
-        ]),
+        id: 'PaintPicker',
+        title: 'A cor do aurora',
+        use: 'Em Ajustes. Muda só botões e o que está marcado.',
+        html: paintPicker(COLORS, 'pink'),
+      },
+      {
+        id: 'AccountCard',
+        title: 'A conta no alto',
+        use: 'Na tela de uma conta: saldo, o mês e as quatro ações.',
+        html: accountCard({ name: 'Conta corrente', balance: 184250, month: 'dez', inCents: 320000, outCents: 135750 }),
+      },
+      {
+        id: 'YearGrid',
+        title: 'O ano numa tela',
+        use: 'No Ano. Um ponto por coisa marcada no mês, cheio quando cumprida. Tocar no mês mostra o que há nele.',
+        html: h`${yearGrid(
+          MONTHS.map((name, index) => ({
+            name,
+            value: index + 1,
+            isNow: index === 11,
+            dots:
+              index % 3 === 0
+                ? [
+                    { color: 'var(--c-green)', done: true },
+                    { color: 'var(--c-blue)', done: false },
+                  ]
+                : [],
+          })),
+          12,
+        )}${goalRow({ title: 'Ler 12 livros', note: '9 de 12 livros', share: 0.75, color: 'var(--c-green)' })}`,
       },
       {
         id: 'SelectRow',
@@ -721,13 +739,17 @@ const GROUPS = [
       {
         id: 'Habit',
         title: 'Hábito',
-        use: 'Os últimos sete dias, com hoje no fim. O contorno vazio é o que falta hoje. Esquecer um dia não zera nada. Dentro do hábito aparecem quatro semanas.',
+        use: 'Um cartão na cor do hábito, com o botão de hoje e os últimos sete dias. Esquecer um dia não zera nada. Dentro do hábito aparecem quatro semanas.',
         html: h`<div>${[
-          ['droplet', 'Beber água', '1.250 de 2.000 ml', [1, 0.75, 1, 1, 0.5, 1, 5 / 8]],
-          ['moon-stars', 'Dormir antes das 23h', '4 de 7', [1, 0, 1, 1, 0, 1, 0]],
+          ['droplet', 'Beber água', '1.250 de 2.000 ml', [1, 0.75, 1, 1, 0.5, 1, 5 / 8], 7],
+          ['moon-stars', 'Dormir antes das 23h', '4 de 7', [1, 0, 1, 1, 0, 1, 0], 0],
         ].map(
-          ([drawing, title, note, days]) =>
-            h`<section class="habit"><button class="habit-head" type="button">${duo(drawing)}<b>${title}</b><small>${note}</small></button>${habitWeek(habitDays(title, days))}</section>`,
+          ([drawing, title, note, days, hue]) =>
+            h`<section class="habit">${habitCard({
+              color: CATEGORY_COLORS[hue][0],
+              head: h`<button class="habit-head" type="button">${duo(drawing)}<span><b>${title}</b><small>${note}</small></span></button>`,
+              days: habitDays(title, days).map((day, index) => ({ ...day, initial: index === 6 ? 'hoje' : 'S' })),
+            })}</section>`,
         )}</div>
           ${habitMonth(
             'Últimas quatro semanas',
@@ -765,10 +787,15 @@ const GROUPS = [
         ),
       },
       {
-        id: 'JournalPage',
-        title: 'Página do Diário guardada',
-        use: 'Depois de salvar, no lugar do campo. Sem fundo, para não parecer que ainda dá para escrever ali.',
-        html: journalPage({ mood: { value: 4, title: 'Bom' }, text: 'Dia comprido.\nMas bom.' }),
+        id: 'DayCard',
+        title: 'O dia escolhido no Diário',
+        use: 'Embaixo do mês: o humor, o texto e o botão que abre a página.',
+        html: dayCard({
+          title: 'Domingo, 27 · bom',
+          mood: 4,
+          text: 'Dia comprido.\nMas bom.',
+          data: { action: 'demo' },
+        }),
       },
       {
         id: 'MoodMonth',

@@ -1,12 +1,11 @@
-import { CATEGORY_COLORS } from '../../features/finance/colors.js';
 import { dayState } from '../../features/planning/calendar.js';
-import { addGoal, GOAL_LIMITS, goalsByMonth, MONTH_NAMES, goalsOf, stepGoal } from '../../features/planning/goals.js';
+import { addGoal, GOAL_LIMITS, MONTH_NAMES, goalsOf, stepGoal } from '../../features/planning/goals.js';
 import { canCloseYear, yearLimits, yearMonths } from '../../features/planning/year.js';
 import { yearSuns } from '../../ui/calendar.js';
 import { iconButton, periodNav } from '../../ui/controls.js';
 import { goalRow } from '../../ui/goal.js';
 import { block, emptyState } from '../../ui/lists.js';
-import { yearPath } from '../../ui/year-path.js';
+import { yearGrid } from '../../ui/year-grid.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
 import { openGoalSheet } from '../sheets/goal.js';
@@ -15,6 +14,7 @@ import { openYearIdeas } from '../sheets/year-ideas.js';
 import { planHeader } from './plan-header.js';
 
 const DECEMBER = '12';
+const HUES = ['green', 'orange', 'purple', 'blue', 'pink', 'teal', 'red', 'yellow'].map((name) => `var(--c-${name})`);
 
 const yearAfter = (year, delta) => String(Number(year) + delta);
 const button = (title, action, value) =>
@@ -25,6 +25,8 @@ export function yearScreen(app) {
   const thisYear = () => app.today.slice(0, 4);
   /** Sem escolha, o ano atual ou, no fim dele, o próximo que já tem algo. @type {string} */
   let chosen = '';
+  /** O mês aberto. Zero é o primeiro que ainda dá para planejar. */
+  let month = 0;
 
   function yearShown() {
     if (chosen) return chosen;
@@ -33,9 +35,10 @@ export function yearScreen(app) {
     return !countIn(thisYear()) && countIn(next) ? next : thisYear();
   }
 
-  const goalItem = (year) => (goal) =>
+  const goalItem = (year, goals) => (goal) =>
     goalRow({
       ...goal,
+      color: HUES[goals.indexOf(goal) % HUES.length],
       data: { action: 'goal', id: goal.id },
       action:
         goal.canStep &&
@@ -46,24 +49,23 @@ export function yearScreen(app) {
 
   const firstOpenMonth = (year) => (year > thisYear() ? 1 : year < thisYear() ? 13 : Number(app.today.slice(5, 7)));
 
-  /** Mês que já passou só aparece se teve algo. */
-  function timeline(year, goals) {
-    const groups = goalsByMonth(goals);
-    const goalsIn = (month) => groups.find((group) => group.month === month)?.goals.map(goalItem(year));
-    const firstOpen = firstOpenMonth(year);
-    const months = MONTH_NAMES.map((name, index) => {
-      const month = index + 1;
-      const found = goalsIn(month);
-      return {
-        name,
-        color: CATEGORY_COLORS[index % CATEGORY_COLORS.length][0],
-        goals: found,
-        hint: !found && year === thisYear() && month === firstOpen && 'Nada marcado para este mês.',
-        isOpen: month >= firstOpen,
-      };
-    }).filter(({ goals: found, isOpen }) => found || isOpen);
-    const loose = goalsIn(0);
-    return yearPath(loose ? [...months, { name: 'O ano todo', goals: loose }] : months);
+  /** Os doze meses, o que há no mês aberto e o que é do ano todo. */
+  function overview(year, goals) {
+    const item = goalItem(year, goals);
+    const selected = month || Math.min(12, firstOpenMonth(year));
+    const months = MONTH_NAMES.map((name, index) => ({
+      name,
+      value: index + 1,
+      isNow: year === thisYear() && index + 1 === firstOpenMonth(year),
+      dots: goals
+        .filter((goal) => goal.month === index + 1)
+        .map((goal) => ({ color: HUES[goals.indexOf(goal) % HUES.length], done: Boolean(goal.done) })),
+    }));
+    const found = goals.filter((goal) => goal.month === selected);
+    const loose = goals.filter((goal) => !goal.month);
+    return h`${yearGrid(months, selected)}<section class="year-month"><h2>${MONTH_NAMES[selected - 1]}</h2>${
+      found.length ? found.map(item) : h`<p class="muted">Nada marcado para este mês.</p>`
+    }</section>${loose.length > 0 && h`<section><h2>O ano todo</h2>${loose.map(item)}</section>`}`;
   }
 
   function empty(year) {
@@ -80,10 +82,10 @@ export function yearScreen(app) {
   function content(year, goals) {
     const isEnding = year === thisYear() && app.today.slice(5, 7) === DECEMBER;
     if (!goals.length && (year < thisYear() || isEnding)) return empty(year);
-    return h`<div>${!goals.length && h`<p class="lead">Escreva aqui embaixo ou veja as ideias para começar ${year}.</p>`}${
+    return h`<div>${!goals.length && h`<p class="lead">Escreva aqui embaixo ou veja as ideias para começar ${year}.</p>`}${overview(year, goals)}${
       year >= thisYear() &&
       h`<div class="actions year-ideas"><button class="btn btn-light" type="button" data-action="ideas">Ver ideias</button></div>`
-    }${timeline(year, goals)}</div>`;
+    }</div>`;
   }
 
   function add(text) {
@@ -124,9 +126,17 @@ export function yearScreen(app) {
     actions: {
       year({ value }) {
         chosen = value;
+        month = 0;
         app.draw();
       },
-      ideas: () => openYearIdeas(app, yearShown(), firstOpenMonth(yearShown())),
+      month({ value }) {
+        month = Number(value);
+        app.draw();
+      },
+      ideas: () =>
+        openYearIdeas(app, yearShown(), firstOpenMonth(yearShown()), (added) => {
+          month = added;
+        }),
       'step-goal'({ id }) {
         const year = yearShown();
         const undo = app.change((draft) => stepGoal(draft, year, id, 1));
@@ -138,6 +148,7 @@ export function yearScreen(app) {
     /** @param {string} year */
     show(year) {
       chosen = year;
+      month = 0;
     },
   };
 }

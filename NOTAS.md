@@ -44,7 +44,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 
 ## Visual
 
-- Branco e tons de marrom, claro e escuro. Sem outra paleta: a cor do app é uma só. Fora a de erro, só o feriado e o ponto facultativo têm cor própria (`--holiday`).
+- Branco e tons de marrom, claro e escuro. Café é a cor de sempre; em Ajustes dá para trocar por rosa, lilás, verde ou azul (`look.color`), o que muda só botões e o que está marcado. Cor com função: cada hábito, assunto do ciclo, meta do ano e categoria tem a sua (`--c-*`).
 - Fundo único. Sem contorno em volta de bloco, sem cartão dentro de cartão, sem fundo colorido.
 - Bootstrap 5.3 pelo Sass, só as partes usadas (`src/css/app.scss`). As cores de botão dele não são geradas, e só existe a medida `lg`: botão de outra cor entra em `_buttons.scss`, com a cor de desligado junto. Fontes Funnel Display (títulos) e Funnel Sans (texto).
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.
@@ -55,13 +55,20 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Novidades é um caminho com uma data por dia, a mais nova com o sol e um "Experimentar" (`to` no item, `headline` na entrega). Aprovado em 27/12/2026. Recusados: data repetida, novidade única em destaque e antes e depois.
 - Fases da lua no Calendário (`features/planning/moon.js`, `preferences.moonPhases`), desligadas por padrão: lua em dois tons no canto do dia e faixa com data e nome embaixo do mês, como se vê do Brasil. Aprovado em 28/12/2026.
 - "Aparência" no menu da foto abre Acessibilidade.
+- Aprovado em 28/12/2026, depois de desenhos com duas ou três opções cada:
+  - Hábitos: um cartão por hábito, na cor dele, com o botão de hoje e os últimos sete dias. Recusadas as outras opções do desenho.
+  - Ciclo: o arco continua, período em vermelho e janela fértil em verde; os assuntos de hoje ficam com as opções à mostra, cada um com cor e ícone.
+  - Ano: os doze meses numa tela, com um ponto por coisa marcada; tocar no mês mostra o que há nele, e “O ano todo” tem barra de quanto já foi.
+  - Conta: cartão com saldo, o que entrou e saiu no mês e quatro ações; os lançamentos com o ícone da categoria.
+  - Diário: o mês em cima e o dia tocado embaixo; o campo de hoje só abre quando se pede. Sem a lista solta de páginas.
+  - Cor do app só nos detalhes, e o campo Aviso em Nova tarefa e Novo compromisso.
 - Movimento curto, desligado com "menos movimento".
 - Em Hoje, o sol fica numa paisagem que muda com a hora (`ui/sky.js`): manhã, tarde, fim do dia e noite. As faixas continuam contando o dia. Aprovado em 27/12/2026. A página inicial do site fica com o sol sozinho.
 - A comemoração é curta: um brilho em volta do sol a cada coisa resolvida e os raios abertos no dia resolvido.
 - Fora de Hoje, o sol abre os raios (`openSun`, em `ui/sky.js`) no que é raro: objetivo completo e meta do ano cumprida, numa folha (`sheets/milestone.js`), e todos os hábitos do dia, na própria tela. Sem medalha, coleção nem pontos. Aprovado em 27/12/2026.
 - A frase de Hoje e a do dia resolvido saem de `features/day/mood-of-day.js`. Ela não cobra e nunca diz que pode esperar o que vence hoje.
 - Diário, Listas e Hábitos vazios têm desenho (`ui/drawings.js`), com o mesmo traço da paisagem. As outras telas vazias ficam com o ícone.
-- Recusado: laranja, rosa, creme de fundo, tela só em preto e branco, contornos em tudo, escolher a cor do app.
+- Recusado: laranja, rosa, creme de fundo, tela só em preto e branco, contornos em tudo, a cor escolhida tingindo abas, linhas e bordas.
 
 ## Design system
 

@@ -22,19 +22,11 @@
   :focus-visible {
     outline-width: 4px;
   }
-
-  .year-path h2 {
-    color: var(--ink);
-  }
 }
 
 @media (prefers-contrast: more) {
   :focus-visible {
     outline-width: 4px;
-  }
-
-  .year-path h2 {
-    color: var(--ink);
   }
 }
 

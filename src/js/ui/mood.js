@@ -1,5 +1,5 @@
 // @ts-check
-import { h } from '../utils/dom.js';
+import { dataset, h } from '../utils/dom.js';
 import { sun } from './sun.js';
 
 const LEVELS = 5;
@@ -8,11 +8,12 @@ const LEVELS = 5;
 export const moodSun = (mood) => sun(LEVELS, mood || 0);
 
 /**
- * A página de um dia já guardada, para ler.
- * @param {{ mood: { value: number, title: string } | null, text: string }} page
+ * O dia escolhido no mês: o humor, o que foi escrito e o que leva de volta à página.
+ * @param {{ title: string, mood: number | null, text: string, data: Record<string, string> }} day
  */
-export const journalPage = ({ mood, text }) =>
-  h`<div class="journal-page"><div class="journal-kept">${moodSun(mood?.value ?? null)}<div>${mood && h`<b>${mood.title}</b>`}<small>Guardado no seu diário</small></div></div>${text && h`<p>${text}</p>`}</div>`;
+export const dayCard = ({ title, mood, text, data }) =>
+  h`<section class="day-card" aria-live="polite"><div>${moodSun(mood)}<b>${title}</b></div>${text && h`<p>${text}</p>`}
+    <button class="btn btn-light btn-sm" type="button"${dataset(data)}>Abrir a página</button></section>`;
 
 /** @param {{ value: number, title: string }[]} moods @param {number | null} chosen @param {string} [action] */
 export const moodPicker = (moods, chosen, action = 'mood') =>
@@ -24,16 +25,17 @@ export const moodPicker = (moods, chosen, action = 'mood') =>
 /**
  * O mês pelo humor de cada dia. Dia sem página fica só com o número.
  * @param {{ label: string, letters: string[], blanks: number,
- *   days: { day: string, number: number, hasPage: boolean, mood: number | null, label: string, isToday: boolean, opens: boolean }[] }} month
- *   `opens` nos dias que já passaram: abre a página ou começa uma
+ *   days: { day: string, number: number, hasPage: boolean, mood: number | null, label: string, isToday: boolean, opens: boolean }[],
+ *   selected?: string }} month
+ *   `opens` nos dias que se pode tocar: mostra o que foi escrito ou começa uma página
  */
-export const moodMonth = ({ label, letters, blanks, days }) =>
+export const moodMonth = ({ label, letters, blanks, days, selected }) =>
   h`<div class="mood-month" role="group" aria-label="${label}">${letters.map((letter) => h`<small aria-hidden="true">${letter}</small>`)}${
     blanks > 0 && h`<i style="grid-column:span ${blanks}"></i>`
   }${days.map(({ day, number, hasPage, mood, label: name, isToday, opens }) => {
     const content = h`${hasPage && moodSun(mood)}<b>${number}</b>`;
     return opens
-      ? h`<button type="button" data-action="page" data-day="${day}" aria-label="${name}">${content}</button>`
+      ? h`<button type="button" data-action="pick" data-day="${day}" aria-pressed="${String(day === selected)}" class="${isToday && 'is-today'}" aria-label="${name}">${content}</button>`
       : h`<span class="${isToday && 'is-today'}">${content}</span>`;
   })}</div>`;
 

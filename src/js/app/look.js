@@ -9,6 +9,7 @@ export function applyLook({ mode, textScale = 1, ...look }) {
   if (mode) /** @type {any} */ (window).auroraManifestTheme?.setMode(mode);
   root.style.setProperty('--text-scale', String(textScale));
   mark('data-text', textScale >= LARGE_TEXT && 'large');
+  mark('data-color', look.color);
   mark('data-contrast', look.contrast && 'high');
   mark('data-motion', look.reduceMotion && 'reduce');
   mark('data-font', look.readableFont && 'legible');

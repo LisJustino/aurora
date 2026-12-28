@@ -40,8 +40,9 @@ const SUBJECTS = [
  * @param {import('../app.js').App} app
  * @param {string} year
  * @param {number} firstMonth o primeiro mês que ainda não passou
+ * @param {(month: number) => void} onAdd para a tela abrir o mês da ideia que entrou
  */
-export function openYearIdeas(app, year, firstMonth) {
+export function openYearIdeas(app, year, firstMonth, onAdd) {
   let subject = '';
 
   function remaining() {
@@ -84,6 +85,7 @@ export function openYearIdeas(app, year, firstMonth) {
           isAdded = addGoal(draft, year, value, Number(month));
         });
         if (!isAdded) return app.say(`São até ${GOAL_LIMITS.goals} por ano`);
+        onAdd(Number(month));
         app.draw();
         app.say('Meta criada', undo);
       },

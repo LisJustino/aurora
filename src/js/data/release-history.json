@@ -2973,6 +2973,27 @@
         "icon": "plus",
         "title": "Menu novo, com um +",
         "description": "As áreas ficam embaixo no celular e no topo no computador. O + pergunta o que você quer adicionar."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar",
+        "title": "Telas com mais cor",
+        "description": "Hábitos, Ciclo, Ano, Diário e a página de cada conta mudaram para você achar tudo de um olhar."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "palette",
+        "title": "Escolha a cor do aurora",
+        "description": "Em Ajustes: café, rosa, lilás, verde ou azul nos botões e no que está marcado."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "plus",
+        "title": "Aviso já na tarefa nova",
+        "description": "Ao criar uma tarefa ou um compromisso, escolha ali quando quer ser avisada."
       }
     ]
   },

@@ -20,7 +20,7 @@ import { block, emptyState, list, listRow } from '../../ui/lists.js';
 import { sun } from '../../ui/sun.js';
 import { addDays, dayDiff, isDay, pad } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
-import { optionGroup, topicRow } from '../cycle-log.js';
+import { optionGroup, quickTopic } from '../cycle-log.js';
 import { openAppointmentSheet, openQuestionsSheet, setGoal } from '../sheets/appointment.js';
 import { openCycleDaySheet } from '../sheets/cycle-day.js';
 import { openCycleReport } from '../sheets/cycle-report.js';
@@ -222,7 +222,7 @@ export function cycleScreen(app) {
     return block(
       'Como você está hoje?',
       h`<div>${ids.map((id) =>
-        topicRow(
+        quickTopic(
           TOPICS.find((topic) => topic.id === id),
           { log, day: app.today, open: openTopic, ...(id === 'bleeding' ? { only: 'flow', title: 'Fluxo' } : {}) },
         ),

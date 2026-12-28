@@ -1,14 +1,15 @@
 // Todos os lançamentos, de tudo ou de uma conta só, um mês de cada vez.
 import { relativeDay } from '../../features/day/labels.js';
-import { accountBalance, monthStats } from '../../features/finance/calculations.js';
-import { categoryColor } from '../../features/finance/colors.js';
+import { accountBalance, accountMonth, monthStats } from '../../features/finance/calculations.js';
+import { categoryColor, categoryIcon } from '../../features/finance/colors.js';
 import { categoryChoices, listEntries, setEntryCategory } from '../../features/finance/entry.js';
 import { hasBusiness, monthStart, monthTitle, SCOPE_NAMES, scopedFinance } from '../../features/finance/month.js';
+import { MONTH_NAMES } from '../../features/planning/goals.js';
 import { financeMonthOf } from '../../features/finance/period.js';
 import { plain } from '../../features/search/find.js';
 import { backLink, segmented, selectRow } from '../../ui/controls.js';
-import { icon } from '../../ui/icons.js';
-import { amount } from '../../ui/figures.js';
+import { duo, icon } from '../../ui/icons.js';
+import { accountCard } from '../../ui/figures.js';
 import { block, list, listRow } from '../../ui/lists.js';
 import { brl } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
@@ -39,20 +40,38 @@ const waitingNote = (entry, today) =>
   entry.paid === false &&
   h`<span class="${entry.date < today && 'bad'}">${entry.type === 'in' ? 'Falta receber' : 'Falta pagar'}</span>`;
 
+/** O que se diz embaixo do nome: o que falta, para onde foi, a categoria ou a conta. */
+function noteOf(accounts, entry, today) {
+  const nameOf = (id) => nameIn(accounts, id);
+  const waiting = waitingNote(entry, today);
+  if (waiting) return waiting;
+  if (entry.type === 'tr') return [nameOf(entry.accountId), nameOf(entry.toAccountId)].filter(Boolean).join(' para ');
+  return entry.type === 'out' ? (entry.category || '').replace(' > ', ', ') : nameOf(entry.accountId);
+}
+
 /** Uma linha de lançamento. Tocar abre a folha dele. @param {any} finance @param {any} entry @param {string} today */
 export function entryRow({ accounts }, entry, today) {
-  const nameOf = (id) => nameIn(accounts, id);
-  const isTransfer = entry.type === 'tr';
   return listRow({
     date: relativeDay(entry.date, today),
     title: titleOf(entry),
-    note:
-      waitingNote(entry, today) ||
-      (isTransfer
-        ? [nameOf(entry.accountId), nameOf(entry.toAccountId)].filter(Boolean).join(' para ')
-        : entry.type === 'out'
-          ? (entry.category || '').replace(' > ', ', ')
-          : nameOf(entry.accountId)),
+    note: noteOf(accounts, entry, today),
+    trail: num(entry.cents, entry.type),
+    data: { action: 'entry', id: entry.id },
+  });
+}
+
+/** Na tela de uma conta, o desenho da categoria na cor dela vem antes, e o dia desce para a segunda linha. */
+function markedRow(account, entry, today) {
+  const isTransfer = entry.type === 'tr' || entry.isCrossing;
+  const color = !isTransfer && entry.category && categoryColor(account, entry.category);
+  const note =
+    isTransfer || entry.paid === false || entry.type === 'out'
+      ? noteOf(account.finance.accounts, entry, today)
+      : entry.category;
+  return listRow({
+    lead: h`<i class="entry-mark"${color && h` style="--hue:${color}"`}>${duo(isTransfer ? 'arrow-left-right' : categoryIcon(account, entry.category || ''))}</i>`,
+    title: titleOf(entry),
+    note: h`${relativeDay(entry.date, today)}${note && h` · ${note}`}`,
     trail: num(entry.cents, entry.type),
     data: { action: 'entry', id: entry.id },
   });
@@ -118,12 +137,15 @@ function byMonth(entries, start) {
   return [...months];
 }
 
-/** De tudo, ou de uma conta só, com o saldo dela. @param {any} finance @param {any} [account] */
-const heading = ({ tx }, account) =>
+/** De tudo, ou de uma conta só, com o cartão dela. */
+const heading = ({ tx }, account, month, start) =>
   account
-    ? h`${backLink({ title: 'Contas', href: hrefOf('contas') })}<h1 tabindex="-1">${account.name || 'Lançamentos'}</h1>
-      <p class="amount-label">Saldo<button class="btn btn-link" type="button" data-action="edit-account">Editar</button></p>
-      ${amount(accountBalance(account, tx))}`
+    ? h`${backLink({ title: 'Contas', href: hrefOf('contas') })}${accountCard({
+        name: account.name || 'Lançamentos',
+        balance: accountBalance(account, tx),
+        month: MONTH_NAMES[Number(month.slice(5)) - 1].slice(0, 3).toLowerCase(),
+        ...accountMonth(tx, account.id, month, start),
+      })}`
     : h`${backLink({ title: 'Mês', href: hrefOf('mes') })}<h1 tabindex="-1">Lançamentos</h1>`;
 
 /** O filtro que veio da tela de antes, com um botão para tirar. @param {string} category @param {Scope} scope @param {number} cents */
@@ -177,7 +199,8 @@ export function entriesScreen(app) {
       const start = monthStart(app.account.settings.prefs);
       const hasTotals = !account && !category && !words.length && type !== 'tr';
       const total = entries.reduce((sum, { cents }) => sum + cents, 0);
-      return h`<div class="${wide.matches ? 'entries-wide' : 'narrow'}">${heading(finance, account)}<div class="entries-tools"><div class="search-field entries-search">${icon('search')}<input class="form-control" name="entry-search" type="search"
+      const month = financeMonthOf(app.today, start);
+      return h`<div class="${wide.matches ? 'entries-wide' : 'narrow'}">${heading(finance, account, month, start)}<div class="entries-tools"><div class="search-field entries-search">${icon('search')}<input class="form-control" name="entry-search" type="search"
         enterkeyhint="search" autocomplete="off" aria-label="Buscar nos lançamentos" placeholder="Buscar nos lançamentos"
         value="${query}"></div>${segmented(
           'Filtrar',
@@ -194,7 +217,11 @@ export function entriesScreen(app) {
                   h`${hasTotals && monthTotals(own, month, start, type)}${
                     wide.matches
                       ? entryTable(app.account, rows, app.today)
-                      : list(rows.map((entry) => entryRow(finance, entry, app.today)))
+                      : list(
+                          rows.map((entry) =>
+                            account ? markedRow(app.account, entry, app.today) : entryRow(finance, entry, app.today),
+                          ),
+                        )
                   }`,
                 ),
               )}${

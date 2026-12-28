@@ -2,7 +2,7 @@ import { capitalize, relativeDay, weekdayName } from '../../features/day/labels.
 import { habitDays, habitNote, isAvoid, toggleHabitDay } from '../../features/habits/days.js';
 import { addHabit, HABIT_NAME_LENGTH, readHabit, resumeHabit } from '../../features/habits/edit-habit.js';
 import { itemIcon } from '../../ui/icons.js';
-import { habitWeek } from '../../ui/habit.js';
+import { habitCard } from '../../ui/habit.js';
 import { DRAWINGS } from '../../ui/drawings.js';
 import { openSun } from '../../ui/sky.js';
 import { sun } from '../../ui/sun.js';
@@ -14,6 +14,7 @@ import { openHabitIdeas } from '../sheets/habit-ideas.js';
 import { careHeader } from './care-header.js';
 
 const WEEK = 7;
+const HUES = ['blue', 'purple', 'green', 'pink', 'orange', 'teal', 'yellow', 'red'].map((name) => `var(--c-${name})`);
 const FIRST_IDEAS = ['Beber água', 'Ler 10 minutos à noite', 'Caminhar de manhã', 'Dormir antes das 23h'];
 const MOMENTS = { manha: 'De manhã', tarde: 'À tarde', noite: 'À noite' };
 
@@ -75,12 +76,6 @@ export function habitsScreen(app) {
     return Boolean(id);
   }
 
-  const weekdays = () =>
-    h`<div class="week-suns habit-days" aria-hidden="true">${lastDays(app.today, WEEK).map(
-      (day) =>
-        h`<small class="${day === app.today && 'is-today'}">${day === app.today ? 'hoje' : initialOf(day)}</small>`,
-    )}</div>`;
-
   /** Com tudo feito, o sol abre os raios. O movimento é só na hora em que a pessoa marca o último. */
   function welcome(active, fresh) {
     const done = active.filter((habit) => habitDays(habit, app.account, app.today, 1)[0].share === 1).length;
@@ -90,10 +85,18 @@ export function habitsScreen(app) {
     return h`<header class="care-head"><div><h2 class="care-title">${title}</h2><p class="care-note">${note}</p></div>${drawing}</header>`;
   }
 
-  const habitRow = (habit) =>
-    h`<section class="habit" data-item="${habit.id}"><button class="habit-head" type="button" data-action="open"
-      data-key="habit:${habit.id}">${iconOf(habit)}<b>${habit.name}</b><small>${habitNote(habit, app.account, app.today)}</small></button>
-      ${habitWeek(dayMarks(app, habit, WEEK, { picks: true }))}</section>`;
+  // A cor segue o lugar do hábito na conta, que não muda quando ele é pausado.
+  const colorOf = (habit) => HUES[app.account.habits.indexOf(habit) % HUES.length];
+
+  const habitRow = (habit) => {
+    const days = dayMarks(app, habit, WEEK, { picks: true });
+    const initials = lastDays(app.today, WEEK).map((day) => (day === app.today ? 'hoje' : initialOf(day)));
+    return h`<section class="habit" data-item="${habit.id}">${habitCard({
+      color: colorOf(habit),
+      head: h`<button class="habit-head" type="button" data-action="open" data-key="habit:${habit.id}">${iconOf(habit)}<span><b>${habit.name}</b><small>${habitNote(habit, app.account, app.today)}</small></span></button>`,
+      days: days.map((day, index) => ({ ...day, initial: initials[index] })),
+    })}</section>`;
+  };
 
   const stoppedRow = (habit) =>
     listRow({
@@ -112,7 +115,7 @@ export function habitsScreen(app) {
       const paused = stopped.length > 0 && block('Pausados', list(stopped.map(stoppedRow)));
       return h`${careHeader('habitos', settings)}<div class="${active.length ? 'habits' : 'narrow'}">${
         active.length
-          ? h`<div>${welcome(active, fresh)}</div><div class="habit-table">${weekdays()}${active.map(habitRow)}<p class="form-text habit-hint">Esqueceu de marcar? Toque no dia.</p></div>${ideas}`
+          ? h`<div>${welcome(active, fresh)}</div><div class="habit-table">${active.map(habitRow)}<p class="form-text habit-hint">Esqueceu de marcar? Toque no dia.</p></div>${ideas}`
           : emptyState({
               drawing: DRAWINGS.habits,
               title: 'Comece com um só',

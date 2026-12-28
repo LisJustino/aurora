@@ -546,53 +546,74 @@
   margin-bottom: 24px;
 }
 
-.year-path {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+// O ano numa tela: os doze meses, com um ponto para cada coisa marcada.
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 
-  > li {
-    --tone: var(--ring);
-
-    position: relative;
-    padding: 0 0 20px 34px;
-
-    &::before {
-      content: "";
-      position: absolute;
-      top: 4px;
-      left: 0;
-      width: 16px;
-      height: 16px;
-      border: 3px solid var(--tone);
-      border-radius: 50%;
-    }
-
-    &:not(:last-child)::after {
-      content: "";
-      position: absolute;
-      top: 24px;
-      bottom: 4px;
-      left: 7px;
-      width: 2px;
-      background: var(--line);
-    }
-
-    &.has-goals::before {
-      background: var(--tone);
-    }
+  button {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-height: 64px;
+    padding: 9px 10px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-tap);
+    background: none;
+    color: inherit;
+    text-align: left;
   }
 
-  h2 {
-    margin: 0;
-    color: color-mix(in srgb, var(--tone) 70%, var(--ink));
-    font-size: 1.0625rem;
-    line-height: 1.5;
+  .is-now {
+    border-color: var(--c-pink);
   }
 
-  .goal {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 12px;
-    min-height: 68px;
+  .is-now b {
+    color: var(--ink);
+    text-decoration: underline 2px var(--c-pink);
+    text-underline-offset: 3px;
   }
+
+  [aria-pressed="true"] {
+    border-color: var(--brand);
+    background: var(--tint);
+  }
+
+  span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  i {
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--hue);
+    border-radius: 50%;
+    background: var(--hue);
+
+    &.is-open {
+      background: none;
+    }
+  }
+}
+
+.year-grid ~ section {
+  margin-top: 24px;
+}
+
+.goal.has-bar {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 72px;
+}
+
+.goal-bar {
+  display: block;
+  height: 8px;
+  margin-block: 6px 4px;
+  border-radius: var(--radius-bar);
+  background:
+    linear-gradient(var(--hue), var(--hue)) 0 / var(--share) 100% no-repeat,
+    color-mix(in srgb, var(--hue) 18%, transparent);
 }

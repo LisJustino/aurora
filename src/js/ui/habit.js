@@ -1,5 +1,6 @@
 // @ts-check
 import { dataset, h, raw } from '../utils/dom.js';
+import { icon } from './icons.js';
 import { markSun } from './sun.js';
 
 /**
@@ -19,9 +20,30 @@ export function dayMark({ share, label, data, counts }, isPending = false) {
   return h`<button class="${isPending && 'is-pending'}" type="button"${role} aria-label="${label}"${dataset(data)}>${markSun(share)}</button>`;
 }
 
-/** Os sete últimos dias, com hoje no fim. @param {HabitDay[]} days */
-export const habitWeek = (days) =>
-  h`<div class="week-suns">${days.map((day, index) => dayMark(day, index === days.length - 1 && !day.share))}</div>`;
+const dot = (/** @type {number | null} */ share, initial) =>
+  h`<i class="habit-dot" data-state="${share === null ? 'none' : stateOf(share)}"></i><small aria-hidden="true">${initial}</small>`;
+
+/** O botão grande de hoje. @param {HabitDay} day */
+function todayMark({ share: given, label, data, counts }) {
+  const share = given ?? 0;
+  const role = !counts && raw(` role="checkbox" aria-checked="${stateOf(share)}"`);
+  return h`<button class="habit-check" type="button"${role} aria-label="${label}"${dataset(data)}>${icon(share >= 1 ? 'check-lg' : 'plus-lg')}</button>`;
+}
+
+/**
+ * Um hábito num cartão da cor dele: o nome, o botão de hoje e os sete dias, com hoje no fim.
+ * @param {{ color: string, head: unknown, days: (HabitDay & { initial: string })[] }} habit
+ */
+export function habitCard({ color, head, days }) {
+  const today = days[days.length - 1];
+  return h`<div class="habit-card" style="--hue:${color}"><div class="habit-top">${head}${todayMark(today)}</div>
+    <div class="habit-dots">${days.map(({ share, label, data, initial }, index) => {
+      if (index === days.length - 1) return h`<span class="is-today" aria-hidden="true">${dot(share, initial)}</span>`;
+      if (share === null)
+        return h`<span role="img" aria-label="${label}, ainda não existia">${dot(share, initial)}</span>`;
+      return h`<button type="button" role="checkbox" aria-checked="${stateOf(share)}" aria-label="${label}"${dataset(data)}>${dot(share, initial)}</button>`;
+    })}</div></div>`;
+}
 
 /** Quatro semanas, com hoje no fim. @param {string} label @param {{ initial: string }[]} weekdays @param {HabitDay[]} days */
 export const habitMonth = (label, weekdays, days) =>

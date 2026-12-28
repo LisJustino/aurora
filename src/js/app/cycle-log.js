@@ -1,6 +1,7 @@
 // As opções do que se anota num dia do Ciclo. Vale na tela e na folha do dia.
 import { chosenIn, TOPICS, topicSummary } from '../features/cycle/day-log.js';
 import { chip, option } from '../ui/controls.js';
+import { duo, icon } from '../ui/icons.js';
 import { h } from '../utils/dom.js';
 
 const plain = (text) =>
@@ -33,6 +34,43 @@ export function topicRow(topic, { log, day, open, only, title = topic.title }) {
         : '',
     data: { action: 'topic', id: topic.id },
   });
+}
+
+// Cada assunto tem a sua cor, e as opções mais usadas ficam à mostra.
+const LOOKS = {
+  bleeding: { hue: 'red' },
+  pain: { hue: 'orange', quick: ['cramp', 'head', 'breast', 'back'] },
+  mood: { hue: 'yellow', quick: ['calm', 'happy', 'sensitive', 'irritated', 'anxious', 'sad'] },
+  energy: { hue: 'green' },
+  sleep: { hue: 'purple' },
+};
+
+/**
+ * Um assunto de hoje, já com as opções. O nome abre o que sobrou, quando há mais.
+ * @param {{ id: string, title: string, icon: string, groups: any[] }} topic
+ * @param {{ log: any, day: string, open: string, only?: string, title?: string }} view
+ */
+export function quickTopic(topic, { log, day, open, only, title = topic.title }) {
+  const groups = only ? topic.groups.filter(({ key }) => key === only) : topic.groups;
+  const { hue, quick } = LOOKS[topic.id];
+  const isOpen = open === topic.id;
+  const head = h`${duo(topic.icon)}<span>${title}</span><em>${topicSummary(log, { groups })}</em>`;
+  return h`<div class="quick-topic" style="--hue:var(--c-${hue})">${
+    quick
+      ? h`<button class="option-button" type="button" data-action="topic" data-id="${topic.id}" aria-expanded="${String(isOpen)}">${head}${icon('chevron-down')}</button>`
+      : h`<div class="option-button">${head}</div>`
+  }${
+    isOpen && quick
+      ? groups.map((group) => optionGroup(log, day, group, group.title || title))
+      : groups.map(({ key, options }) =>
+          optionGroup(
+            log,
+            day,
+            { key, title: '', options: quick ? options.filter(([value]) => quick.includes(value)) : options },
+            title,
+          ),
+        )
+  }</div>`;
 }
 
 /** O que combina com a busca, sem abrir nada. */

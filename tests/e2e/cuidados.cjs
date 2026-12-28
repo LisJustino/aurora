@@ -184,15 +184,16 @@ const cases = {
   },
   async 'o Diário guarda o texto e o humor na conta'(page, { base, user }) {
     await open(page, base, '/ciclo?tela=diario');
+    await press(page, 'Escrever sobre hoje');
     await page.getByRole('button', { name: 'Bom', exact: true }).click();
     await page.locator('.journal-field').fill('Dia comprido.\nMas bom.');
     await saved(user, ({ rows }) => rows('diary_entries').some(({ body }) => body?.includes('Mas bom.')));
-    // Salvar troca o campo pela página pronta, e ela continua assim na próxima visita.
-    const kept = page.locator('.journal-page');
+    // Salvar troca o campo pelo cartão do dia, e ele continua assim na próxima visita.
+    const kept = page.locator('.day-card');
     await press(page, 'Salvar no diário');
     await toast(page, 'Guardado no seu diário');
     assert.equal(await page.locator('.journal-field').count(), 0);
-    assert.match(await kept.innerText(), /^Bom\s+Guardado no seu diário\s+Dia comprido\.\nMas bom\.$/);
+    assert.match(await kept.innerText(), /^Hoje · bom\s+Dia comprido\.\nMas bom\.\s+Abrir a página$/);
     await again(page);
     assert.match(await kept.innerText(), /Dia comprido\.\nMas bom\./);
     await press(page, 'Continuar escrevendo');
@@ -209,14 +210,17 @@ const cases = {
     await page.keyboard.press('Enter');
     await page.keyboard.type('Segunda linha');
     await close(page);
-    // O mês do dia escrito fica à vista, com o dia marcado e a página na lista.
+    // O mês do dia escrito fica à vista, com o dia marcado. Tocar mostra o dia, e o cartão abre a página.
     await page.locator(`.mood-month [data-day="${day(-12)}"][aria-label*="com página"]`).waitFor();
-    await page.locator('.list-row', { hasText: 'Primeira linha Segunda linha' }).click();
+    const written = page.locator(`.mood-month [data-day="${day(-12)}"]`);
+    if ((await written.getAttribute('aria-pressed')) !== 'true') await written.click();
+    await kept.getByText('Segunda linha').waitFor();
+    await press(page, 'Abrir a página');
     assert.equal(await sheet(page).locator('.journal-field').inputValue(), 'Primeira linha\nSegunda linha');
     await row(page, 'Apagar a página').click();
     await page.locator('.option-confirm .btn-danger').click();
     await toast(page, 'Página apagada');
-    assert.equal(await page.locator('.list-row', { hasText: 'Primeira linha' }).count(), 0);
+    assert.equal(await page.locator('.day-card', { hasText: 'Primeira linha' }).count(), 0);
   },
   async 'o Ciclo só abre depois da autorização, e guarda o que foi anotado'(page, { base, user }) {
     await open(page, base, '/ciclo');
@@ -227,7 +231,7 @@ const cases = {
     await press(page, 'Cólica');
     await row(page, 'Tudo do dia').click();
     await sheet(page).locator('[name=search]').fill('insonia');
-    await press(page, 'Insônia');
+    await sheet(page).getByRole('button', { name: 'Insônia', exact: true }).click();
     await sheet(page).locator('[name=search]').fill('');
     await sheet(page).locator('[name=note]').fill('Dormi mal');
     await sheet(page).getByRole('button', { name: 'Anterior' }).click();

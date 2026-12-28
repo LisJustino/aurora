@@ -38,11 +38,7 @@
   }
 }
 
-.habit-days {
-  margin-top: 20px;
-}
-
-// Com largura, cada hábito cabe em uma linha: o nome de um lado e os sete dias do outro.
+// Com largura, os cartões dos hábitos ficam lado a lado.
 @media (min-width: 1100px) {
   .habits {
     display: grid;
@@ -66,23 +62,12 @@
   }
 
   .habit-table {
-    --habit-name: 340px;
-    --habit-gap: 56px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 4px 20px;
 
-    .habit-days {
-      margin-left: calc(var(--habit-name) + var(--habit-gap));
-    }
-
-    .habit {
-      display: grid;
-      grid-template-columns: var(--habit-name) minmax(0, 1fr);
-      gap: 0 var(--habit-gap);
-      align-items: center;
-      padding-block: 18px;
-    }
-
-    .habit-head {
-      margin-bottom: 0;
+    > .habit-hint {
+      grid-column: 1 / -1;
     }
   }
 }

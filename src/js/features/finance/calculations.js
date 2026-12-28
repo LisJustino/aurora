@@ -137,6 +137,21 @@ export function monthStats(transactions, month, accountForId, startDay = 1) {
   };
 }
 
+/** O que entrou e saiu de uma conta no mês, já pago, contando o que veio de outra conta e o que foi para ela. */
+export function accountMonth(transactions, accountId, month, startDay = 1) {
+  const paid = transactions.filter(
+    (transaction) =>
+      isPaid(transaction) &&
+      inFinanceMonth(transaction.date, month, startDay) &&
+      (transaction.accountId === accountId || transaction.toAccountId === accountId),
+  );
+  const amounts = paid.map((transaction) => signedAmount(transaction, accountId));
+  return {
+    inCents: amounts.filter((cents) => cents > 0).reduce((sum, cents) => sum + cents, 0),
+    outCents: -amounts.filter((cents) => cents < 0).reduce((sum, cents) => sum + cents, 0),
+  };
+}
+
 export function reportTransactions(transactions, month, accountForId, basis = 'competence', startDay = 1) {
   if (basis === 'competence') {
     return transactions.filter(

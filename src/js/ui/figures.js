@@ -1,4 +1,5 @@
 // @ts-check
+import { icon } from './icons.js';
 import { brl } from '../utils/currency.js';
 import { dataset, h } from '../utils/dom.js';
 import { sun } from './sun.js';
@@ -61,3 +62,19 @@ export const bankCard = ({ title, label, cents, note, bank }) =>
     colors: bank ? BANK_SUN : CARD_SUN,
   })}<span>${title}</span>
     <div><small>${label}</small><b>${brl(cents)}</b><small>${note}</small></div></div>`;
+
+/**
+ * Uma conta no alto da tela dela: o saldo, o mês e o que dá para fazer.
+ * @param {{ name: string, balance: number, month: string, inCents: number, outCents: number }} view
+ */
+export const accountCard = ({ name, balance, month, inCents, outCents }) =>
+  h`<section class="account-card"><h1 tabindex="-1">${name}</h1><p class="visually-hidden">Saldo</p>${amount(balance)}
+    <p><span class="num good">Entrou em ${month}: ${brl(inCents)}</span><span class="num">Saiu em ${month}: ${brl(outCents)}</span></p>
+    <div>${[
+      ['out', 'arrow-up-right', 'Gasto'],
+      ['in', 'arrow-down-left', 'Entrada'],
+      ['tr', 'arrow-left-right', 'Transferir'],
+    ].map(
+      ([type, drawing, title]) =>
+        h`<button type="button" data-action="launch" data-type="${type}">${icon(drawing)}<span>${title}</span></button>`,
+    )}<button type="button" data-action="edit-account">${icon('pencil')}<span>Editar</span></button></div></section>`;

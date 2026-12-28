@@ -62,7 +62,7 @@ const cases = {
       const sheet = page.locator('.sheet.show:not(.hiding)');
       await sheet.getByRole('button', { name: 'Compromisso' }).click();
       await sheet.locator('[name=title]').fill('Dentista');
-      await sheet.locator('select').selectOption('17:00');
+      await sheet.getByRole('combobox', { name: 'Hora' }).selectOption('17:00');
       await press(page, 'Marcar compromisso');
     }
     await waitTitle(page, 'Faltam 6 coisas');

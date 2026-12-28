@@ -567,38 +567,37 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
   }
 }
 
-.journal-page {
-  > p {
-    margin: 20px 0 10px;
-    font-size: 1.0625rem;
-    line-height: 1.6;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-}
+.day-card {
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-card);
 
-.journal-kept {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  > div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
 
   .sun {
     flex: none;
-    width: 56px;
-  }
-
-  b,
-  small {
-    display: block;
+    width: 48px;
   }
 
   b {
     font-weight: 650;
   }
 
-  small {
-    color: var(--muted);
-    font-size: 0.9375rem;
+  > p {
+    margin: 14px 0;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  > .btn {
+    margin-top: 4px;
   }
 }
 
@@ -650,6 +649,15 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
     font-weight: 700;
   }
 
+  [aria-pressed="true"] {
+    background: var(--tint-strong);
+
+    b {
+      color: var(--ink);
+      font-weight: 700;
+    }
+  }
+
   .sun {
     width: min(100%, 34px);
   }
@@ -669,4 +677,44 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
   .actions {
     margin-top: 12px;
   }
+}
+
+.paint-picker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 8px;
+
+  button {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    min-height: 68px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.875rem;
+  }
+
+  i {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+
+  [aria-pressed="true"] {
+    font-weight: 700;
+
+    i {
+      outline: 2px solid var(--tone);
+      outline-offset: 3px;
+    }
+  }
+}
+
+// Com outra cor escolhida, o que está marcado também leva ela.
+:where(:root[data-color]) .chip:is([aria-pressed="true"], .is-on) {
+  border: 1px solid var(--brand);
+  color: var(--brand);
 }

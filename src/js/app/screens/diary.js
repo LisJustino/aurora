@@ -11,8 +11,8 @@ import {
 } from '../../features/home/diary.js';
 import { periodNav, pickerChip } from '../../ui/controls.js';
 import { DRAWINGS } from '../../ui/drawings.js';
-import { emptyState, list, listRow } from '../../ui/lists.js';
-import { journalPage, memoryPage, moodMonth, moodSun } from '../../ui/mood.js';
+import { emptyState } from '../../ui/lists.js';
+import { dayCard, memoryPage, moodMonth } from '../../ui/mood.js';
 import { isDay, MESES_L, pk, shiftMonth } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
 import { diaryPage } from '../diary-page.js';
@@ -29,36 +29,43 @@ export function diaryScreen(app) {
   let chosenMonth = '';
   /** Quantas perguntas a pessoa já pediu hoje. */
   let asked = 0;
-  /** O dia que aparece pronto para ler. Vazio enquanto a pessoa escreve. */
-  let readDay = '';
+  /** O dia tocado no mês. Vazio é o mais recente com página. */
+  let chosenDay = '';
+  /** O campo de hoje só abre quando a pessoa pede. */
+  let isWriting = false;
   const page = diaryPage(app, () => app.today);
-
-  const dayRow = ({ date, preview, mood }) =>
-    listRow({
-      title: preview || mood[2],
-      note: capitalize(relativeDay(date, app.today)),
-      lead: h`<span class="mood-mark">${moodSun(mood?.[0] ?? null)}</span>`,
-      data: { action: 'page', day: date },
-    });
 
   const thisMonth = () => app.today.slice(0, 7);
   const monthName = (month) =>
     `${capitalize(MESES_L[Number(month.slice(5)) - 1])}${month.slice(0, 4) === app.today.slice(0, 4) ? '' : ` de ${month.slice(0, 4)}`}`;
 
-  function monthBlock(past) {
+  /** As páginas do mês à vista, da mais nova para a mais antiga. A de hoje entra na frente. */
+  function pagesOf(month) {
+    const { diary } = app.account;
+    const today = diaryEntryFor(diary, app.today);
+    const past = diaryHistory(diary, app.today).map(({ date }) => diaryEntryFor(diary, date));
+    return [...(today ? [today] : []), ...past]
+      .filter(({ date }) => date.startsWith(month))
+      .map(({ date, text, mood }) => ({ date, text: String(text || '').trim(), mood: diaryMood(mood) }));
+  }
+
+  function monthBlock() {
+    const { diary, settings } = app.account;
     const month = chosenMonth || thisMonth();
-    const oldest = past.length ? past[past.length - 1].date.slice(0, 7) : month;
-    const firstDay = app.account.settings.look?.weekStart === 0 ? 0 : 1;
-    const days = diaryMonth(app.account.diary, month).map(({ day, hasPage, mood }) => ({
+    const history = diaryHistory(diary, app.today);
+    const oldest = history.length ? history[history.length - 1].date.slice(0, 7) : month;
+    const firstDay = settings.look?.weekStart === 0 ? 0 : 1;
+    const pages = pagesOf(month);
+    const shown = pages.find(({ date }) => date === chosenDay) || pages[0];
+    const days = diaryMonth(diary, month).map(({ day, hasPage, mood }) => ({
       day,
       hasPage,
       mood,
       number: Number(day.slice(8)),
       label: [dateLabel(day), hasPage ? diaryMood(mood)?.[2] || 'com página' : 'sem página'].join(', '),
       isToday: day === app.today,
-      opens: day < app.today,
+      opens: day < app.today || (day === app.today && hasPage),
     }));
-    const pages = past.filter(({ date }) => date.startsWith(month));
     const nav = periodNav({
       title: '',
       previous: oldest < month && { action: 'month', value: shiftMonth(month, -1) },
@@ -69,7 +76,21 @@ export function diaryScreen(app) {
       letters: LETTERS.map((_, index) => LETTERS[(index + firstDay) % 7]),
       blanks: (pk(`${month}-01`).getDay() + 7 - firstDay) % 7,
       days,
-    })}${pages.length > 0 && list(pages.map(dayRow))}</section>`;
+      selected: shown?.date,
+    })}</section>${
+      shown &&
+      dayCard({
+        title: [
+          shown.date === app.today ? 'Hoje' : capitalize(relativeDay(shown.date, app.today)),
+          shown.mood?.[2].toLowerCase(),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        mood: shown.mood?.[0] ?? null,
+        text: shown.date === app.today ? shown.text : diaryPreview(shown.text, MEMORY_LENGTH),
+        data: shown.date === app.today ? { action: 'write' } : { action: 'page', day: shown.date },
+      })
+    }`;
   }
 
   function memory() {
@@ -94,37 +115,33 @@ export function diaryScreen(app) {
 
   const writing = () => h`<h2 class="diary-title">Como foi o seu dia?</h2>
         ${page.draw(asked ? diaryPromptFor(app.today, asked - 1) : QUIET)}
-        <button class="btn btn-primary journal-save" type="button" data-action="save">Salvar no diário</button>`;
-
-  function reading({ text, mood }) {
-    const [value, , title] = diaryMood(mood) || [];
-    return h`<h2 class="diary-title" tabindex="-1">O seu dia</h2>${journalPage({ mood: value ? { value, title } : null, text: text.trim() })}
-        <button class="btn btn-light journal-save" type="button" data-action="write">${text.trim() ? 'Continuar escrevendo' : 'Escrever sobre o dia'}</button>`;
-  }
+        <button class="btn btn-primary journal-save" type="button" data-action="save">Salvar no diário</button>
+        <button class="btn chip" type="button" data-action="ask">${asked ? 'Outra pergunta' : 'Me faça uma pergunta'}</button>`;
 
   return {
     onShow() {
       chosenMonth = '';
+      chosenDay = '';
+      isWriting = false;
       page.keep();
-      readDay = diaryEntryFor(app.account.diary, app.today)?.text.trim() ? app.today : '';
     },
     draw() {
       const { diary, settings } = app.account;
-      const past = diaryHistory(diary, app.today);
-      // A página some se foi apagada em outro aparelho, e o dia vira à meia-noite: nos dois casos volta o campo.
-      const kept = readDay === app.today && diaryEntryFor(diary, app.today);
-      return h`${careHeader('diario', settings)}<div class="two-columns"><div>${kept ? reading(kept) : writing()}
-        <div class="journal-more">${!kept && h`<button class="btn chip" type="button" data-action="ask">${asked ? 'Outra pergunta' : 'Me faça uma pergunta'}</button>`}${pickerChip(
-          { type: 'date', name: 'other-day', title: 'Escrever em outro dia' },
-        )}</div>${memory()}</div><div>${
-          past.length
-            ? monthBlock(past)
-            : emptyState({
-                drawing: DRAWINGS.diary,
-                title: 'Uma frase já basta',
-                text: 'O que você escrever em cada dia fica guardado aqui.',
-              })
-        }</div></div>`;
+      const hasPages = diaryHistory(diary, app.today).length > 0 || Boolean(diaryEntryFor(diary, app.today));
+      const written = diaryEntryFor(diary, app.today);
+      return h`${careHeader('diario', settings)}<div class="two-columns"><div>${
+        hasPages
+          ? monthBlock()
+          : emptyState({
+              drawing: DRAWINGS.diary,
+              title: 'Uma frase já basta',
+              text: 'O que você escrever em cada dia fica guardado aqui.',
+            })
+      }</div><div>${
+        isWriting
+          ? writing()
+          : h`<button class="btn btn-primary journal-save" type="button" data-action="write">${written ? 'Continuar escrevendo' : 'Escrever sobre hoje'}</button>`
+      }<div class="journal-more">${pickerChip({ type: 'date', name: 'other-day', title: 'Escrever em outro dia' })}</div>${memory()}</div></div>`;
     },
     actions: {
       ...page.actions,
@@ -135,19 +152,30 @@ export function diaryScreen(app) {
           document.querySelector('.journal-field')?.focus();
           return;
         }
-        readDay = app.today;
+        isWriting = false;
+        chosenMonth = '';
+        chosenDay = app.today;
         app.draw();
         app.say('Guardado no seu diário');
-        /** @type {HTMLElement | null} */ (document.querySelector('.diary-title'))?.focus();
+        /** @type {HTMLElement | null} */ (document.querySelector('.day-card button'))?.focus();
       },
       write() {
-        readDay = '';
+        isWriting = true;
         app.draw();
         const field = /** @type {HTMLTextAreaElement | null} */ (document.querySelector('.journal-field'));
         field?.focus();
         field?.setSelectionRange(field.value.length, field.value.length);
       },
       page: ({ day }) => openPage(day),
+      // No mês, o primeiro toque mostra o dia. Sem página, ou já mostrado, abre.
+      pick({ day }) {
+        const shown = /** @type {HTMLElement | null} */ (document.querySelector('.mood-month [aria-pressed="true"]'));
+        if (diaryEntryFor(app.account.diary, day) && day !== shown?.dataset.day) {
+          chosenDay = day;
+          return app.draw();
+        }
+        openPage(day);
+      },
       month({ value }) {
         chosenMonth = value;
         app.draw();

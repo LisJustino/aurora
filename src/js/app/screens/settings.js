@@ -1,6 +1,6 @@
 // Ajustes: a conta, o tema e o caminho para o resto.
 import { areasOf } from '../../features/account/areas.js';
-import { choiceCount, setLook, THEMES } from '../../features/account/look.js';
+import { choiceCount, COLORS, setLook, THEMES } from '../../features/account/look.js';
 import { photoOf } from '../../features/account/photo.js';
 import { joinWords, plural } from '../../features/day/labels.js';
 import { hasNews } from '../../features/latest-news.js';
@@ -8,7 +8,7 @@ import { normalizeReminders } from '../../features/reminders/plan.js';
 import { trashItems } from '../../features/trash/restore.js';
 import { canInstall } from '../../services/pwa-install.js';
 import { avatar } from '../../ui/avatar.js';
-import { segmented, switchRow } from '../../ui/controls.js';
+import { segmented, switchRow, paintPicker } from '../../ui/controls.js';
 import { block, list, listRow } from '../../ui/lists.js';
 import { duo } from '../../ui/icons.js';
 import { h } from '../../utils/dom.js';
@@ -96,7 +96,7 @@ export function settingsScreen(app) {
               selected: value === (look.mode || 'light'),
               data: { action: 'theme', value },
             })),
-          )}${list([
+          )}<h3 class="sheet-label">Cor do aurora</h3>${paintPicker(COLORS, look.color || '')}${list([
             settingRow({
               id: 'acessibilidade',
               icon: 'universal-access',
@@ -150,6 +150,10 @@ export function settingsScreen(app) {
     actions: {
       theme({ value }) {
         app.change((draft) => setLook(draft, { mode: value }));
+        app.draw();
+      },
+      paint({ value }) {
+        app.change((draft) => setLook(draft, { color: value }));
         app.draw();
       },
       install: () => openInstallSheet(app),

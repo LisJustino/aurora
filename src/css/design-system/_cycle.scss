@@ -13,6 +13,35 @@
   }
 }
 
+// No arco e na legenda, o período e a janela fértil têm cor própria.
+.cycle-hero :is(.cycle-arc, .legend.is-ticks) {
+  --sun-0: var(--c-red);
+  --sun-3: var(--c-green);
+}
+
+// Os assuntos de hoje, cada um na sua cor, com as opções à mostra.
+.quick-topic {
+  padding-bottom: 14px;
+  border-top: 1px solid var(--line);
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  .duo {
+    color: var(--hue);
+  }
+
+  .chip.is-on {
+    border-color: var(--hue);
+    color: var(--hue);
+  }
+
+  .chip.is-on .icon {
+    color: inherit;
+  }
+}
+
 // O mês em riscos: período, janela fértil e o dia de hoje.
 .cycle-arc {
   position: relative;

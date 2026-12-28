@@ -58,84 +58,132 @@
 }
 
 .habit {
-  padding-block: 18px 22px;
-  border-top: 1px solid var(--line);
+  padding-block: 6px;
+}
 
-  &:first-of-type {
-    border-top: 0;
-  }
+// Cada hábito tem a sua cor: na borda, no ícone, no botão de hoje e nos dias feitos.
+.habit-card {
+  padding: 12px 14px 8px;
+  border: 1.5px solid color-mix(in srgb, var(--hue) 36%, transparent);
+  border-radius: var(--radius-card);
+}
 
-  .week-suns {
-    align-items: end;
-  }
-
-  .week-suns button,
-  .week-suns span {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    min-height: 44px;
-    padding: 0;
-  }
-
-  .week-suns button {
-    position: relative;
-    border: 0;
-    border-radius: var(--radius-tap);
-    background: none;
-
-    // Fecha o vão entre os dias para o toque.
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0 -3px;
-    }
-
-    @include hover {
-      background: var(--tint-strong);
-    }
-  }
-
-  .sun {
-    width: min(100%, 40px);
-  }
+.habit-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .habit-head {
   @include plain-button;
 
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 44px;
-  margin-bottom: 12px;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
   padding: 0;
+  text-align: left;
+
+  .duo {
+    color: var(--hue);
+    font-size: 1.625rem;
+  }
+
+  > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 
   b {
+    display: block;
     font-size: 1.0938rem;
     font-weight: 600;
   }
 
   small {
-    margin-left: auto;
-    text-align: right;
+    display: block;
+  }
+}
+
+.habit-check {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--hue);
+  border-radius: 50%;
+  background: none;
+  color: var(--hue);
+  font-size: 1.25rem;
+
+  &[aria-checked="true"] {
+    background: var(--hue);
+    color: var(--bg);
+  }
+}
+
+.habit-dots {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 8px;
+  text-align: center;
+
+  button,
+  span {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-tap);
+    background: none;
+    color: inherit;
   }
 
-  @include large-text {
-    flex-wrap: wrap;
-    row-gap: 0;
-
-    b {
-      flex: 1;
-      min-width: 0;
+  button {
+    @include hover {
+      background: var(--tint-strong);
     }
+  }
 
-    small {
-      flex: 1 0 calc(100% - 1.5rem - 14px);
-      margin-left: calc(1.5rem + 14px);
-      text-align: left;
-    }
+  small {
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  // Na tela estreita os sete dias usam a largura toda do cartão, para o dedo caber.
+  @media (max-width: 359px) {
+    margin-inline: -12px;
+  }
+
+  .is-today small {
+    color: var(--ink);
+    font-weight: 700;
+  }
+}
+
+.habit-dot {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--hue) 40%, transparent);
+  border-radius: 50%;
+
+  &[data-state="true"] {
+    border-color: var(--hue);
+    background: var(--hue);
+  }
+
+  &[data-state="mixed"] {
+    border-color: var(--hue);
+    background: linear-gradient(to top, var(--hue) 50%, transparent 50%);
+  }
+
+  &[data-state="none"] {
+    border-style: dotted;
   }
 }
 
