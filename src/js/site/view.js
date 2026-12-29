@@ -9,10 +9,10 @@ const SIGN_UP = '/criar-conta';
 const EMAIL = 'contato@aurora-rotinas.com.br';
 
 const DAY_PARTS = [
-  ['11h', 'clipboard-check', 'Tarefa', 'Escreva do seu jeito: “enviar o relatório amanhã às 11h”.'],
-  ['14h', 'calendar3', 'Compromisso', 'Vem da sua Agenda Google e entra na hora certa.'],
-  ['hoje', 'file-earmark-text', 'Conta', 'Aparece no dia do vencimento, com o valor. Você só marca que pagou.'],
-  ['noite', 'heart', 'Hábito', 'Só os de hoje, no momento que você escolheu.'],
+  ['clipboard-check', 'Tarefa', 'Escreva do seu jeito: “enviar o relatório amanhã às 11h”.'],
+  ['calendar3', 'Compromisso', 'Vem da sua Agenda Google e entra na hora certa.'],
+  ['file-earmark-text', 'Conta', 'Aparece no dia do vencimento, com o valor. Você só marca que pagou.'],
+  ['heart', 'Hábito', 'Só os de hoje, no momento que você escolheu.'],
 ];
 
 const QUESTIONS = [
@@ -84,12 +84,9 @@ const landing = () => h`<a class="skip-link" href="#conteudo">Pular para o conte
       <div class="site-stage">${horizon()}<section class="site-phone" aria-label="Exemplo do seu dia no aurora"><div>
         <span class="word" aria-hidden="true">${logo()}</span><div id="demo">${demoView(demoDay())}</div></div></section></div>
     </div></section>
-    <section class="site-width site-section site-steps"><div><h2>Quatro partes da vida, um caminho só.</h2>
-        <p class="lead">Você não precisa abrir quatro apps para saber o que vem agora.</p></div>
-      <ol class="path">${DAY_PARTS.map(
-        ([time, drawing, title, text]) =>
-          h`<li class="path-item"><time>${time}</time><span class="site-step-icon">${duo(drawing)}</span><div><h3>${title}</h3><p>${text}</p></div></li>`,
-      )}</ol></section>
+    <section class="site-width site-section site-steps"><h2>Quatro partes da vida, uma lista só.</h2>
+      <p class="lead">Você não precisa abrir quatro apps para saber o que vem agora.</p>
+      <ul>${DAY_PARTS.map(([drawing, title, text]) => h`<li>${duo(drawing)}<h3>${title}</h3><p>${text}</p></li>`)}</ul></section>
     <section class="site-width site-section"><h2>O resto do app alimenta o seu dia.</h2>
       <div class="site-areas">${areas().map(
         ([title, text, picture]) =>

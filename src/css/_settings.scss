@@ -44,19 +44,6 @@
   > .list {
     margin-bottom: 36px;
   }
-
-  @media (min-width: 1100px) {
-    max-width: none;
-
-    .settings-columns {
-      columns: 3 300px;
-      column-gap: 48px;
-    }
-
-    .settings-columns > .block {
-      break-inside: avoid;
-    }
-  }
 }
 
 .settings-group {

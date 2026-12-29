@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 76px;
+  min-height: 72px;
 
   .word {
     margin-right: auto;
@@ -69,7 +69,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
     gap: 32px;
-    min-height: min(780px, calc(100svh - 76px));
+    min-height: min(780px, calc(100svh - 72px));
   }
 
   @media (max-width: 899px) {
@@ -85,11 +85,11 @@
   position: relative;
   z-index: 1;
   align-self: center;
-  padding-block: 40px 88px;
+  padding-block: 24px 48px;
 
   h1 {
     max-width: 8.5ch;
-    font-size: clamp(3.25rem, 1.2rem + 7vw, 6.5rem);
+    font-size: clamp(3.25rem, min(1.2rem + 7vw, 13.5svh), 6.5rem);
     line-height: 0.92;
     letter-spacing: -0.055em;
 
@@ -100,12 +100,12 @@
 
   .lead {
     max-width: 30ch;
-    margin: 28px 0 32px;
+    margin: 20px 0 24px;
     font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
   }
 
   .actions + .muted {
-    margin: 24px 0 0;
+    margin: 16px 0 0;
   }
 
   @media (max-width: 899px) {
@@ -129,13 +129,13 @@
   position: relative;
   align-self: end;
   height: 100%;
-  min-height: 600px;
+  min-height: 500px;
 
   > .sun {
     position: absolute;
     bottom: 0;
     left: 50%;
-    width: clamp(760px, 84vw, 1240px);
+    width: clamp(760px, min(84vw, 150svh), 1240px);
     transform: translateX(-50%);
 
     path {
@@ -159,7 +159,8 @@
   bottom: -24px;
   left: 50%;
   width: 326px;
-  height: 590px;
+  // Na tela baixa o celular aparece até onde dá, sem passar do topo.
+  height: min(590px, 100svh - 100px);
   padding: 10px 10px 0;
   overflow: hidden;
   border-radius: 54px 54px 0 0;
@@ -200,10 +201,6 @@
     }
   }
 
-  .path {
-    --time: 2.5rem;
-  }
-
   .path-now h2 {
     font-size: 1.5rem;
   }
@@ -241,17 +238,17 @@
 }
 
 .site-section {
-  padding-block: clamp(72px, 9vw, 136px);
+  padding-block: clamp(56px, 6vw, 88px);
 
   + .site-section {
     padding-top: 0;
   }
 
   h2 {
-    font-size: clamp(2.25rem, 1.3rem + 3.4vw, 4rem);
+    font-size: clamp(2rem, 1.4rem + 1.8vw, 2.75rem);
     font-weight: 700;
-    line-height: 0.98;
-    letter-spacing: -0.05em;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
     text-wrap: balance;
 
     @include large-text {
@@ -260,76 +257,60 @@
   }
 }
 
+// As quatro coisas que entram no dia, lado a lado. No celular, uma embaixo da outra.
 .site-steps {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 48px clamp(32px, 7vw, 112px);
-
   .lead {
-    max-width: 34ch;
-    margin-top: 20px;
+    margin: 16px 0 0;
     font-size: 1.1875rem;
   }
 
-  .path {
-    --time: 3.625rem;
+  ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px 40px;
+    margin: 48px 0 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .path-item {
-    grid-template-columns: var(--time) var(--dot) minmax(0, 1fr);
-    align-items: start;
-    min-height: 0;
-    padding-bottom: 34px;
-
-    > time {
-      padding-top: 4px;
-    }
-
-    &:first-child::before {
-      top: 14px;
-    }
-
-    &:last-child {
-      padding-bottom: 0;
-
-      &::before {
-        bottom: auto;
-        height: 14px;
-      }
-    }
+  .duo {
+    width: 32px;
+    height: 32px;
+    font-size: 1.75rem;
   }
 
   h3 {
-    margin: 0;
+    margin: 14px 0 4px;
 
-    @include display(1.375rem, 1.3, -0.025em);
+    @include display(1.25rem, 1.3, -0.025em);
   }
 
   p {
-    max-width: 36ch;
-    margin: 4px 0 0;
+    margin: 0;
     color: var(--muted);
-    font-size: 1.0625rem;
+    text-wrap: pretty;
   }
 
   @media (max-width: 899px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+    ul {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 32px;
+    }
 
-.site-step-icon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-top: -6px;
-  background: var(--bg);
+    li {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      column-gap: 16px;
+    }
 
-  .duo {
-    width: 30px;
-    height: 30px;
-    font-size: 1.75rem;
+    .duo {
+      grid-row: span 2;
+    }
+
+    h3 {
+      margin-top: 0;
+    }
   }
 }
 
@@ -337,18 +318,17 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 56px clamp(28px, 5vw, 72px);
-  margin-top: clamp(40px, 5vw, 72px);
+  margin-top: 32px;
 
   h3 {
-    margin: 26px 0 6px;
+    margin: 20px 0 4px;
 
-    @include display(1.625rem, 1.15, -0.03em);
+    @include display(1.25rem, 1.3, -0.025em);
   }
 
   p {
     margin: 0;
     color: var(--muted);
-    font-size: 1.0625rem;
     text-wrap: pretty;
   }
 
@@ -361,7 +341,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: 168px;
+  min-height: 132px;
 
   .week-suns + .week-suns {
     margin-top: 14px;
@@ -370,6 +350,10 @@
   b {
     margin: 16px 0 8px;
     font-weight: 600;
+
+    &:first-child {
+      margin-top: 0;
+    }
   }
 
   .amount {
@@ -383,10 +367,16 @@
   }
 }
 
+// Uma coluna no meio, como as telas do app.
 .site-questions {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: 32px clamp(32px, 7vw, 112px);
+  > * {
+    max-width: 628px;
+    margin-inline: auto;
+  }
+
+  h2 {
+    margin-bottom: 24px;
+  }
 
   summary {
     min-height: 68px;
@@ -397,10 +387,6 @@
     max-width: 52ch;
     font-size: 1.0625rem;
   }
-
-  @media (max-width: 899px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .site-end {
@@ -409,14 +395,13 @@
   text-align: center;
 
   h2 {
-    max-width: 11ch;
-    margin: 0 auto 32px;
-    font-size: clamp(2.75rem, 1.4rem + 5.4vw, 5.5rem);
+    margin: 0 auto 28px;
+    font-size: clamp(2.5rem, 1.6rem + 2.6vw, 3.5rem);
   }
 
   > .sun {
-    width: clamp(560px, 92vw, 1180px);
-    margin: clamp(48px, 6vw, 88px) 50% 0;
+    width: clamp(420px, 50vw, 640px);
+    margin: 48px 50% 0;
     transform: translateX(-50%);
   }
 }

@@ -29,6 +29,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 
 - `index.html` é a página inicial. `app.html` é o app, e `_redirects` manda para ele cada endereço de `OWN_PATHS` (`app/navigation.js`). `npm test` falha se os dois discordarem.
 - A página inicial, o rodapé, a logo dos documentos e a página que não existe são escritos em `site/view.js`. O build troca cada `<!--site:nome-->` por eles (`scripts/site-pages.mjs`): a página já chega pronta, sem esperar JavaScript.
+- A página inicial cabe na primeira tela do notebook até o botão de criar conta, e as seções vêm uma embaixo da outra, sem texto de um lado e lista do outro (29/12/2026). O sol do fim é pequeno.
 - O celular da página inicial usa as peças de Hoje (`dayHead`, `nowCard` e `dayList`, em `app/path.js`) com um dia de exemplo (`site/demo.js`).
 - `site/guard.js` vai dentro da página inicial e leva para o app quem já entrou ou volta do Google.
 - Termos, privacidade, guias e exclusão de conta são HTML escrito à mão, com `css/document.scss`. Mudar o texto dos dois primeiros pede versão nova e novo aceite (`services/account-consent.js`). A tela do aceite conta o que mudou (`LEGAL_CHANGE`). Correção que não muda direito nem dever, como o crédito das letras, troca só a data. O texto da licença delas é `public/fonts/OFL.txt`: letra nova entra lá e nos Termos.
@@ -146,7 +147,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 ## Finanças
 
 - Mês, Gastos, Contas e Planos são as abas. MEI vira aba para quem ligou "Sou MEI" na conta; para os outros, a entrada é a linha “Sou MEI” em Contas. As telas de dentro (Fatura, Lançamentos, Trazer extrato) mantêm a área acesa no menu (`parent`). Lançamentos, Fatura e Trazer extrato abrem de dentro delas. Os endereços do app anterior continuam valendo (`RENAMED`, em `app/navigation.js`).
-- A barra de lançar é o `dock` da tela. O que abre dela e das listas passa por `app.money` (`app/money.js`).
+- `dock` na tela diz que ela é de dinheiro: o "+" abre com o dinheiro primeiro, já na conta da tela. O que abre dela e das listas passa por `app.money` (`app/money.js`).
 - Com 1100 px ou mais (`app/wide.js`), Lançamentos é uma tabela, e a categoria muda na própria linha, numa lista suspensa, só daquele lançamento. O nome abre a folha. Mês e Fatura continuam em lista.
 - Lançamentos vem um mês de cada vez, com busca. Os totais do mês são os da aba Mês e somem quando há busca, categoria ou conta.
 - No Gastei, as parcelas ficam atrás de "Parcelar", e conta guardada não aparece em "Pagou com".
@@ -180,6 +181,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 ## Ajustes e primeiro acesso
 
 - O bloqueio do app (`app/lock.js`, `services/device-lock.js`) é só deste aparelho: pede a chave do aparelho ao abrir e depois de um minuto fora. É trava de tela, não criptografia. Não aparece nos apps das lojas.
+- Ajustes é uma coluna só no computador, como no celular. Recusado em 29/12/2026: três colunas.
 - Ajustes abre pela foto, não pelo menu das áreas. Cada linha é uma tela própria. O endereço de cada uma está em `app/navigation.js`; os do app anterior que não têm tela caem em Ajustes.
 - Leitura e atenção são uma lista só (`features/account/look.js`). O que é aparência vai em `settings.look`; `slowNotices`, `oneAtATime` e `vibrationEnabled` vão em `preferences`. Na tela de entrada a escolha fica no aparelho (`app/device-look.js`) e passa para a conta nova.
 - Ligar o Ciclo à mão grava `areas.cycleChosen`, que vale mais que o gênero do perfil. O Diário aparece até alguém desligar.

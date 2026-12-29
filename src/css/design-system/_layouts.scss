@@ -15,14 +15,7 @@
 
   // Uma coisa só na tela larga: fica no meio, na linha das áreas do topo e da barra de baixo.
   @media (min-width: 992px) {
-    > :is(
-      .settings:not(.settings-home),
-      .search,
-      .narrow,
-      .today,
-      .news,
-      .open-list
-    ) {
+    > :is(.settings, .search, .narrow, .today, .news, .open-list) {
       width: min(628px, 100%);
       max-width: none;
       margin-inline: auto;

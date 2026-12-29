@@ -87,7 +87,7 @@ export function settingsScreen(app) {
             href: hrefOf('perfil'),
           }),
         ])}
-        <div class="settings-columns">${block(
+        <div>${block(
           'Aparência',
           h`${segmented(
             'Tema',
