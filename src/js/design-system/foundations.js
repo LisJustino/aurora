@@ -20,7 +20,10 @@ export const colors = [
   {
     title: 'Ação',
     tokens: [
-      { name: 'accent', use: 'Botão principal, o “+” e o botão de enviar. Só preenchendo, nunca em letra nem contorno.' },
+      {
+        name: 'accent',
+        use: 'Botão principal, o “+” e o botão de enviar. Só preenchendo, nunca em letra nem contorno.',
+      },
       { name: 'accent-strong', use: 'Botão principal pressionado.' },
       { name: 'on-accent', use: 'Texto e sinal em cima de accent.' },
       { name: 'brand', use: 'Marcado, foco e o que já foi feito.' },
