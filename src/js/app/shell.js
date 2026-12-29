@@ -65,6 +65,7 @@ export function drawAccount({ name, detail, photo }) {
       <button class="dropdown-item" type="button" data-action="sign-out">${duo('door-open')}Sair da conta</button>`.s;
   });
   $('.account-name').textContent = name;
+  $('.account-open').ariaLabel = `Sua conta, ${name}`;
   $$('.app .avatar').forEach((avatar) => {
     avatar.innerHTML = h`${avatarFace({ name, photo })}`.s;
   });
