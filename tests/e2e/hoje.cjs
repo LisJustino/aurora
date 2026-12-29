@@ -35,6 +35,20 @@ const cases = {
     await page.keyboard.press('Enter');
     await page.locator('#toast.show', { hasText: 'Lançado em 3x' }).waitFor();
   },
+  async 'no computador, o campo de escrever fica na lista e volta para a barra nas outras telas'(page, { width }) {
+    const place = () => page.evaluate(() => Boolean(document.querySelector('#capture-slot > #capture')));
+    assert.equal(await place(), width >= 992);
+    if (width < 992) return;
+    await page.locator('#capture-text').fill('Meio escrito');
+    await page.locator('.path-now .btn-primary').click();
+    await waitTitle(page, 'Faltam 6 coisas');
+    assert.equal(await page.locator('#capture-text').inputValue(), 'Meio escrito');
+    await page.locator('#tabs a', { hasText: 'Planejar' }).click();
+    await page.locator('.app > #capture').waitFor();
+    await page.locator('#tabs a', { hasText: 'Hoje' }).click();
+    await page.locator('#capture-slot > #capture').waitFor();
+    assert.equal(await page.locator('#capture-text').inputValue(), 'Meio escrito');
+  },
   async 'marcar e desfazer'(page) {
     assert.equal(await title(page), 'Faltam 7 coisas');
     await page.locator('.path-now .btn-primary').click();
@@ -63,7 +77,7 @@ const cases = {
       }
       return moves.length > 0;
     });
-    const mark = await page.locator('.path-now .check').first().boundingBox();
+    const mark = await page.locator('.path-item .check').first().boundingBox();
     await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
     await waitTitle(page, 'Faltam 5 coisas');
   },

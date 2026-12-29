@@ -327,92 +327,60 @@
   }
 }
 
-// Hoje: o dia, o que vem depois e a semana.
-.day-columns {
-  > aside {
-    display: none;
-    gap: 44px;
+// Hoje usa o molde das áreas: o que fazer agora de um lado, o resto do dia do outro.
+.today {
+  .page-head {
+    align-items: center;
+    margin-bottom: 28px;
+  }
 
-    h2 {
-      margin-bottom: 14px;
-      font-size: 1.1875rem;
+  .day-date {
+    white-space: nowrap;
+  }
+
+  .hello {
+    margin-bottom: 0;
+  }
+
+  &.narrow .capture-slot {
+    margin-top: 48px;
+  }
+
+  // A data não cabe do lado do sol.
+  @media (max-width: 359px) {
+    .page-head {
+      gap: 0;
+      align-items: flex-end;
     }
 
-    .list-row.has-date {
-      grid-template-columns: 3.25rem minmax(0, 1fr) auto;
-      column-gap: 12px;
+    .page-head .sun {
+      width: 84px;
+    }
+  }
+
+  @media (max-width: 1099px) {
+    > * + * {
+      margin-top: 36px;
+    }
+  }
+
+  @media (min-width: 992px) {
+    h1 br {
+      display: none;
     }
   }
 
   @media (min-width: 1100px) {
-    @include columns(7, 5);
-
-    // Os títulos das colunas têm o mesmo tamanho e começam na mesma linha, junto do primeiro ponto do dia.
-    .block > h2,
-    .path-label h2 {
-      font-size: 1.1875rem;
-      line-height: 1.2;
+    .page-head {
+      margin-bottom: 36px;
     }
 
-    .path-label {
-      min-height: 0;
-
-      &::before {
-        display: none;
-      }
-
-      h2 {
-        grid-column: 1 / -1;
-        padding-left: 0;
-      }
-
-      + .path-item::before {
-        top: 50%;
-      }
-    }
-
-    > :first-child > .path:first-child {
-      margin-top: -16px;
-    }
-
-    .path + .block {
-      margin-top: 44px;
-    }
-
-    > aside {
-      display: grid;
-    }
-
-    // Com três partes, a semana entra embaixo do que vem depois.
-    &:has(> :nth-child(3)) > :first-child {
-      grid-row: span 2;
+    .page-head .sun {
+      width: 124px;
     }
 
     > :nth-child(3) {
-      grid-column: 8 / -1;
       margin-top: 44px;
-    }
-  }
-
-  @media (min-width: 1280px) {
-    > aside:nth-child(2) {
-      grid-column: 9 / -1;
-    }
-
-    &:has(> :nth-child(3)) {
-      > :first-child {
-        grid-row: auto;
-        grid-column: span 5;
-      }
-
-      > :nth-child(2) {
-        grid-column: span 4;
-      }
-
-      > :nth-child(3) {
-        grid-column: span 3;
-        margin-top: 0;
-      }
     }
   }
 }

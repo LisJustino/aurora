@@ -9,6 +9,10 @@
     margin-bottom: 8px;
     overflow-wrap: anywhere;
 
+    &:has(.list-more) {
+      flex-wrap: wrap;
+    }
+
     span {
       color: var(--muted);
       font: 500 1rem/1 var(--font-text);

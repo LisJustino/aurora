@@ -10,9 +10,9 @@ const AREAS = {
     drawing: 'sun',
     intro: 'O que você tem para fazer hoje, na ordem do dia.',
     items: [
-      ['pencil', 'Anotar uma tarefa', 'Toque no “+”. No computador, também dá para escrever embaixo.'],
+      ['pencil', 'Anotar uma tarefa', 'Toque no “+”. No computador, também dá para escrever no alto da lista.'],
       ['cash-coin', 'Lançar um gasto', 'Toque no “+” e escolha Gasto.'],
-      ['check-circle', 'Resolver', 'Toque no círculo do item.'],
+      ['check-circle', 'Resolver', 'Toque no círculo, ou em Feito na primeira coisa.'],
       ['clock', 'Mudar um item', 'Toque nele para trocar dia, hora, duração, repetição ou aviso.'],
       ['chat-square-text', 'Guardar um detalhe', 'Anotação e etiqueta ficam dentro da tarefa, e Buscar acha por elas.'],
       ['arrow-left-right', 'Passar atrasadas', 'Com três ou mais, um botão leva todas para amanhã.'],

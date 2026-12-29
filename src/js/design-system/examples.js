@@ -385,13 +385,10 @@ const GROUPS = [
       {
         id: 'Path',
         title: 'O caminho',
-        use: 'Quando, ponto, o quê. A primeira coisa que falta fica aberta, com os botões à vista. O que é de outro dia vem pontilhado.',
+        use: 'Quando, ponto, o quê, no Calendário. O que é de outro dia vem pontilhado.',
         html: h`<ol class="path">
           <li class="path-item path-group is-done"><time></time><span class="check is-on">${icon('check-lg')}</span>
             <button type="button" aria-expanded="false">2 resolvidas${icon('chevron-down')}</button></li>
-          <li class="path-item path-now"><time>ontem</time>${check({ title: 'Enviar o relatório do mês' })}
-            <div class="path-now-body"><p class="bad">Atrasada</p><h2>Enviar o relatório do mês</h2>
-              <div class="actions">${button('Feito')}${button('Amanhã', 'light')}</div></div>${duo('clipboard-check')}</li>
           <li class="path-item is-important"><time>14h</time>${check({ title: 'Consulta' })}
             ${pathText('Consulta', h`${icon('flag-fill', 'priority-flag')}Importante, até as 14h30`)}${duo('calendar3')}</li>
           <li class="path-item"><time>18h</time>${check({ title: 'Arrumar a casa', progress: 1 / 3 })}
@@ -399,6 +396,16 @@ const GROUPS = [
           <li class="path-item path-label"><h2>Amanhã</h2></li>
           <li class="path-item path-next"><time>dia</time><span class="path-dot"></span>${pathText('Comprar o presente')}${duo('clipboard-check')}</li>
         </ol>`,
+      },
+      {
+        id: 'PathNow',
+        title: 'O que falta agora',
+        use: 'Em Hoje, a primeira coisa que falta fica aberta, com os botões à vista. O resto do dia vem numa lista simples: marcar, o quê e quando.',
+        html: h`<section class="path-now"><p class="bad">Atrasada desde ontem</p><h2>Enviar o relatório do mês</h2>
+            <div class="actions">${button('Feito')}${button('Amanhã', 'light')}</div></section>
+          <section class="block"><h2>Depois<button class="list-more" type="button" aria-expanded="false">2 resolvidas${icon('chevron-down')}</button></h2>
+            <ol class="path is-list"><li class="path-item"><time>14h</time>${check({ title: 'Consulta' })}${pathText('Consulta', 'Até as 14h30')}</li>
+              <li class="path-item"><time>18h</time>${check({ title: 'Arrumar a casa', progress: 1 / 3 })}${pathText('Arrumar a casa', '1 de 3 passos')}</li></ol></section>`,
       },
       {
         id: 'PathTransfer',

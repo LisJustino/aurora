@@ -19,6 +19,8 @@ function patchNode(old, next) {
   for (const { name } of [...old.attributes]) if (!next.hasAttribute(name)) old.removeAttribute(name);
   for (const { name, value } of [...next.attributes])
     if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  // O que está num encaixe foi posto ali por outra parte do app, e não vem no HTML.
+  if (old.matches('[data-slot]')) return;
   if (old.matches('input, textarea')) patchField(old, next);
   else patchChildren(old, next);
   // O que a pessoa escolheu fica no `value`, que os atributos das opções não mudam mais.

@@ -15,6 +15,8 @@ import { hideToast } from './toast.js';
  */
 
 const MAX_LENGTH = 200;
+/** No computador, a tela pode guardar um lugar para o campo. Sem ele, o campo fica na barra de baixo. */
+export const captureSlot = '<div class="capture-slot" id="capture-slot" data-slot></div>';
 
 /**
  * Um campo de uma linha junta tudo o que é colado. A lista de compras precisa das linhas.
@@ -36,6 +38,8 @@ export function createCapture(signal) {
   const fade = $('#bottom-fade');
   const opener = $('#capture-open');
   const openerName = $('#capture-open span');
+  const home = form.parentElement;
+  const isWide = window.matchMedia('(min-width: 992px)');
   /** No celular o campo fica fechado. Abre no toque, e o foco precisa vir junto para o teclado aparecer. */
   const open = () => {
     form.classList.add('is-open');
@@ -86,6 +90,9 @@ export function createCapture(signal) {
     if (current?.add(text) === false) return;
     input.value = '';
     drawPreview();
+    // Quem acabou de escrever já sabe como é: os exemplos voltam só no próximo toque no campo.
+    preview.replaceChildren();
+    fade.classList.remove('is-tall');
     if (current?.isSeries) input.focus();
   }
 
@@ -125,6 +132,13 @@ export function createCapture(signal) {
     { signal },
   );
 
+  function place() {
+    const slot = isWide.matches ? $('#capture-slot') : null;
+    if (form.parentElement !== (slot || home)) (slot || home).append(form);
+    fade.hidden = !current || Boolean(slot);
+  }
+  isWide.addEventListener('change', place, { signal });
+
   return {
     /** @param {string} id @param {Capture | null} [capture] */
     use(id, capture = null) {
@@ -136,7 +150,7 @@ export function createCapture(signal) {
       }
       current = capture;
       form.hidden = !capture;
-      fade.hidden = !capture;
+      place();
       opener.hidden = !capture;
       if (!capture) return;
       openerName.textContent = capture.button || capture.placeholder;

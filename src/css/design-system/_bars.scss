@@ -106,6 +106,43 @@
   }
 }
 
+// No lugar que a tela guardou, o campo faz parte da página. O que foi entendido abre por cima da lista, sem empurrar.
+.capture-slot {
+  margin-bottom: 32px;
+
+  &:empty {
+    display: none;
+  }
+
+  .capture {
+    position: relative;
+    inset: auto;
+    z-index: 3;
+    width: auto;
+  }
+
+  .capture-box {
+    height: 52px;
+    padding: 0 4px 0 20px;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+
+  .capture-preview {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: 0;
+    margin: 0;
+
+    &:not(:empty) {
+      padding: 12px;
+      border-radius: var(--radius-card);
+      background: var(--bg);
+      box-shadow: var(--shadow);
+    }
+  }
+}
+
 .capture-preview {
   display: flex;
   flex-wrap: wrap;

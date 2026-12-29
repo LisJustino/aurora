@@ -1,4 +1,4 @@
-// O caminho do dia: quando, ponto, o quê. Vale em Hoje e no Calendário. O nome de cada coisa abre a folha dela.
+// O caminho do dia: quando, ponto, o quê. Vale no Calendário. Em Hoje, a primeira coisa fica aberta e o resto é uma lista. O nome de cada coisa abre a folha dela.
 import { daySummary, itemProgress } from '../features/day/items.js';
 import { doLabel, lateLabel, laterLabel, noteOf, plural, priorityLabel, whenLabel } from '../features/day/labels.js';
 import { canPostpone, lateToPostpone } from '../features/day/resolve.js';
@@ -51,19 +51,22 @@ const openTitle = (item, content, className = '') =>
 const titleWithNote = (item, note) =>
   openTitle(item, h`<b>${item.title}</b>${note && h`<small>${flag(item)}${note}</small>`}`, 'path-text');
 
-function currentItem(item, today) {
-  const priority = priorityLabel(item);
-  const status = item.late ? lateLabel(item) : item.steps?.length && priority ? '' : noteOf(item);
-  const line = [priority, item.late && priority ? status.toLocaleLowerCase('pt-BR') : status]
+/** A primeira coisa que falta, sozinha e aberta, com os botões à vista. */
+export function nowCard(item, today) {
+  const when = whenLabel(item, today, '');
+  const lateSince =
+    item.kind === 'income' ? `${lateLabel(item)}, era para ${when}` : `${lateLabel(item)} desde ${when}`;
+  // "Prioridade alta, até as 14h30": só a primeira parte começa com maiúscula. "R$" continua como é.
+  const line = [priorityLabel(item), ...(item.late ? [lateSince] : [when, noteOf(item)])]
     .filter(Boolean)
+    .map((text, index) =>
+      index ? text.replace(/^[A-ZÀ-Ú](?=[a-zà-ú])/, (first) => first.toLocaleLowerCase('pt-BR')) : text,
+    )
     .join(', ');
-  return h`<li class="path-item path-now" data-item="${item.key}">
-    <time>${whenLabel(item, today, '')}</time>${checkOf(item)}
-    <div class="path-now-body">
-      <p class="${item.late ? 'bad' : 'muted'}">${flag(item)}${line || 'Agora'}</p>
-      <h2 class="${item.title.length > LONG_TITLE && 'is-long'}">${openTitle(item, item.title)}</h2>
-      ${item.steps?.length > 0 && stepList(item)}<div class="actions">${doButton(item)}${laterButton(item)}</div>
-    </div>${itemIcon(item)}</li>`;
+  return h`<section class="path-now" data-item="agora-${item.key}">
+    <p class="${item.late ? 'bad' : 'muted'}">${flag(item)}${line || 'Agora'}</p>
+    <h2 class="${item.title.length > LONG_TITLE && 'is-long'}">${openTitle(item, item.title)}</h2>
+    ${item.steps?.length > 0 && stepList(item)}<div class="actions">${doButton(item)}${laterButton(item)}</div></section>`;
 }
 
 /** Uma coisa do dia numa linha, com o círculo de marcar. */
@@ -105,6 +108,29 @@ const doneGroup = (done, open, today) =>
       'resolvidas',
     )}${icon('chevron-down')}</button></li>${open && done.map((item) => itemRow(item, today, ''))}`;
 
+/**
+ * O resto do dia numa lista simples, com o que já foi feito guardado no título.
+ * @param {{ items: any[], today: string, doneOpen: boolean }} view
+ */
+export function dayList({ items, today, doneOpen }) {
+  const pending = items.filter((item) => !item.done);
+  const done = items.filter((item) => item.done);
+  const others = pending.slice(1);
+  if (!others.length && !done.length) return '';
+  const late = lateToPostpone(pending);
+  const lastLate = late[late.length - 1];
+  return h`<section class="block"><h2>${others.length ? 'Depois' : 'Hoje'}${
+    done.length > 0 &&
+    h`<button class="list-more" type="button" data-action="done-group" aria-expanded="${String(doneOpen)}">${plural(
+      done.length,
+      'resolvida',
+      'resolvidas',
+    )}${icon('chevron-down')}</button>`
+  }</h2><ol class="path is-list">${others.map(
+    (item) => h`${itemRow(item, today, '')}${item.key === lastLate?.key && lateGroup(late.length)}`,
+  )}${doneOpen && done.map((item) => itemRow(item, today, ''))}</ol></section>`;
+}
+
 /** Com muita coisa atrasada, um toque passa tudo para amanhã. */
 const lateGroup = (count) =>
   h`<li class="path-item path-group" data-item="atrasadas"><time></time><span class="path-dot"></span>
@@ -132,20 +158,14 @@ export function dayHead(items, { date = '', holiday = '', help = '', fresh = fal
     }`;
 }
 
-/**
- * @param {{ items: any[], today: string, doneOpen: boolean, after?: any }} view `after` são linhas depois do dia
- */
-export function dayPath({ items, today, doneOpen, after, compact = false }) {
+/** @param {{ items: any[], today: string, doneOpen: boolean }} view */
+export function dayPath({ items, today, doneOpen }) {
   const pending = items.filter((item) => !item.done);
-  const [current, others] = compact ? [null, pending] : [pending[0], pending.slice(1)];
   const late = lateToPostpone(pending);
   const lastLate = late[late.length - 1];
-  const rest = others.map(
-    (item) => h`${itemRow(item, today, '')}${item.key === lastLate?.key && lateGroup(late.length)}`,
-  );
   return h`<ol class="path">${doneGroup(
     items.filter((item) => item.done),
     doneOpen,
     today,
-  )}${current && currentItem(current, today)}${rest}${after}</ol>`;
+  )}${pending.map((item) => h`${itemRow(item, today, '')}${item.key === lastLate?.key && lateGroup(late.length)}`)}</ol>`;
 }

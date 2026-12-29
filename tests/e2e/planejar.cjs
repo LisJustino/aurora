@@ -15,7 +15,8 @@ const open = async (page, path) => {
   await page.locator('#page h1, #whole h1').first().waitFor();
 };
 const sheet = (page) => page.locator('.sheet.show:not(.hiding)');
-const row = (page, name) => page.locator('.path-item', { hasText: name });
+/** Uma coisa do dia: na lista ou aberta, quando é a primeira. */
+const row = (page, name) => page.locator('.path-item, .path-now', { hasText: name });
 const toast = (page, text) => page.locator('#toast.show', { hasText: text }).waitFor();
 const undo = (page) => page.locator('#toast-button').click();
 const closed = (page) => page.locator('.sheet').waitFor({ state: 'detached' });

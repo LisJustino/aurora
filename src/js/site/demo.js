@@ -1,6 +1,6 @@
 // @ts-check
 // O dia de exemplo da página inicial. As linhas e o sol são os mesmos de Hoje.
-import { dayHead, dayPath } from '../app/path.js';
+import { dayHead, dayList, nowCard } from '../app/path.js';
 import { h } from '../utils/dom.js';
 
 const DAY = '2026-12-22';
@@ -31,7 +31,10 @@ export const demoDay = () => [
 
 /** @param {any[]} items @param {{ doneOpen?: boolean, fresh?: boolean }} [options] */
 export const demoView = (items, { doneOpen = false, fresh = false } = {}) =>
-  h`${dayHead(items, { fresh, tag: 'h2' })}${dayPath({ items, today: DAY, doneOpen })}${
+  h`${dayHead(items, { fresh, tag: 'h2' })}${items
+    .filter(({ done }) => !done)
+    .slice(0, 1)
+    .map((next) => nowCard(next, DAY))}${dayList({ items, today: DAY, doneOpen })}${
     items.every(({ done }) => done) &&
     h`<div class="actions"><button class="btn btn-light" type="button" data-action="restart">Começar de novo</button></div>`
   }`;

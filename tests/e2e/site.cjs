@@ -83,8 +83,10 @@ const cases = {
     await demo.getByRole('heading', { name: 'Faltam 4 coisas' }).waitFor();
     await demo.getByRole('button', { name: 'Amanhã' }).click();
     await demo.getByRole('heading', { name: 'Faltam 3 coisas' }).waitFor();
-    for (const name of ['Consulta', 'Conta de luz', 'Ler 10 minutos'])
-      await demo.getByRole('checkbox', { name }).click();
+    // A primeira se resolve no botão, e as outras, no círculo.
+    for (const name of ['Conta de luz', 'Ler 10 minutos']) await demo.getByRole('checkbox', { name }).click();
+    await demo.getByRole('heading', { name: 'Falta 1 coisa' }).waitFor();
+    await demo.locator('.path-now .btn-primary').click();
     await demo.getByRole('heading', { name: 'Dia resolvido' }).waitFor();
     await demo.getByRole('button', { name: 'Começar de novo' }).click();
     await demo.getByRole('heading', { name: 'Faltam 4 coisas' }).waitFor();

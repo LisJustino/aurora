@@ -120,7 +120,8 @@ const cases = {
     await waitUntil(() => settingsOf(user).preferences.slowNotices === true);
     await page.goto(`${base}/inicio`);
     await waitTitle(page, 'Faltam 6 coisas');
-    assert.equal(await page.locator('.path-item').count(), 1);
+    assert.equal(await page.locator('.path-now').count(), 1);
+    assert.equal(await page.locator('.path-item').count(), 0);
     await page.locator('.path-now .btn-primary').click();
     await waitTitle(page, 'Faltam 5 coisas');
     await page.waitForTimeout(5600);

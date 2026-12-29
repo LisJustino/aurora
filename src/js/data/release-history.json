@@ -3179,7 +3179,7 @@
         "tone": "improvement",
         "icon": "layout-text-window",
         "title": "Tela do computador bem usada",
-        "description": "Todas as telas alinhadas com o topo, e Hoje em três colunas que começam na mesma linha."
+        "description": "Todas as telas alinhadas com o topo, com a resposta de um lado e a lista do outro."
       },
       {
         "badge": "Melhoria",
@@ -3187,6 +3187,13 @@
         "icon": "list-check",
         "title": "Páginas no título",
         "description": "Em Planejar, Finanças e Cuidados, as páginas de cada área ficam em letra grande no alto. A que está aberta tem um traço amarelo."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "sun",
+        "title": "Hoje mais simples",
+        "description": "A primeira coisa a fazer fica aberta, e o resto do dia vem numa lista. No computador, você escreve no alto da lista. As próximas contas ficam em Finanças."
       },
       {
         "badge": "Melhoria",
