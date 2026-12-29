@@ -20,7 +20,7 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
       <a class="top-link top-news" href="${hrefOf('novidades')}" data-link aria-label="Novidades">${lineIcon('party-popper')}<span>Novidades</span><i class="new-dot" hidden></i></a>
       <div class="dropdown">
         <button class="account-open" type="button" data-bs-toggle="dropdown" data-bs-offset="0,10" aria-expanded="false"
-          aria-label="Sua conta"><span class="avatar"></span><span class="account-name" aria-hidden="true"></span></button>
+          aria-label="Sua conta"><span class="avatar" aria-hidden="true"></span><span class="account-name" aria-hidden="true"></span></button>
         <div class="dropdown-menu dropdown-menu-end account-menu"></div>
       </div>
     </header>
