@@ -1,5 +1,5 @@
 import { passwordHint } from '../../features/account/access.js';
-import { MINIMUM_ACCOUNT_AGE } from '../../services/account-consent.js';
+import { LEGAL_CHANGE, MINIMUM_ACCOUNT_AGE } from '../../services/account-consent.js';
 import { backLink, choice, iconButton, segmented, socialButtons } from '../../ui/controls.js';
 import { codeField, emailField, field, passwordField, textInput } from '../../ui/fields.js';
 import { googleMark, icon } from '../../ui/icons.js';
@@ -99,8 +99,8 @@ export const signUpScreen = ({ email, providers, testing }) =>
 
 /** @param {{ isUpdate: boolean, needsProfile: boolean, name: string }} pending o que falta aceitar ou contar */
 export const consentScreen = ({ isUpdate, needsProfile, name }) =>
-  page(h`<span class="word">${logo()}</span><h1 tabindex="-1">${isUpdate ? 'Os termos mudaram.' : 'Falta pouco.'}</h1>
-    <p class="lead">${isUpdate ? 'Leia e aceite para continuar.' : 'Confira estes dados para abrir a sua conta.'}</p>
+  page(h`<span class="word">${logo()}</span><h1 tabindex="-1">${isUpdate ? 'A Privacidade mudou.' : 'Falta pouco.'}</h1>
+    <p class="lead">${isUpdate ? `${LEGAL_CHANGE} Leia e aceite para continuar.` : 'Confira estes dados para abrir a sua conta.'}</p>
     ${
       needsProfile &&
       h`${field('name', 'Nome ou apelido', textInput('name', { name: 'name', value: name, maxlength: 50, autocomplete: 'given-name', ...described }))}

@@ -186,7 +186,8 @@ const cases = {
     await page.locator('#email').fill(email);
     await page.locator('#password').fill(password);
     await press(page, 'Entrar');
-    await waitTitle(page, 'Os termos mudaram.');
+    await waitTitle(page, 'A Privacidade mudou.');
+    await page.getByText('guardados nos Estados Unidos').waitFor();
     await page.getByRole('link', { name: 'Política de Privacidade' }).click();
     const sheet = page.locator('.sheet.show');
     await sheet.getByText('Quem cuida dos seus dados').first().waitFor();

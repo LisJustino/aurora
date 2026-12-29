@@ -2,7 +2,11 @@ import { isValidBirthdayReference } from '../features/profile/birthday.js';
 
 export const TERMS_DOCUMENT_VERSION = '2.1';
 
-export const PRIVACY_POLICY_VERSION = '3.1';
+export const PRIVACY_POLICY_VERSION = '3.2';
+
+/** O que mudou na última versão, para a tela do novo aceite. Troca junto com o número. */
+export const LEGAL_CHANGE =
+  'A Política de Privacidade agora conta que os seus dados ficam guardados nos Estados Unidos, também os do Ciclo. O lugar é o mesmo de antes. O que mudou foi o texto, que não dizia o país.';
 
 export { MINIMUM_AGE as MINIMUM_ACCOUNT_AGE } from '../features/account/access.js';
 
