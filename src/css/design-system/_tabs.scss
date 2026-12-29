@@ -46,9 +46,15 @@
   }
 
   a[aria-current] {
-    color: var(--ink);
+    color: var(--area, var(--ink));
     font-weight: 700;
   }
+
+  // Cada área com a sua cor no item atual.
+  a[href^="/planejar"] { --area: var(--area-plan); }
+  a[href^="/financas"] { --area: var(--area-finances); }
+  a[href^="/habitos"] { --area: var(--area-habits); }
+  a[href^="/ciclo"] { --area: var(--area-cycle); }
 
   .tab-add {
     padding: 0;

@@ -1,0 +1,153 @@
+diff -ruN a/docs/design-system.md b/docs/design-system.md
+--- a/docs/design-system.md	1970-01-01 00:00:00.000000000 +0000
++++ b/docs/design-system.md	2026-12-29 03:38:49.617644357 +0000
+@@ -0,0 +1,21 @@
++# Sistema de design do Aurora
++
++Antes de mexer no visual, leia este arquivo. Os tokens ficam em `src/css/design-system/_tokens.scss`, e a página de referência (com exemplos) em `src/js/design-system/`.
++
++## Cores
++
++- **Marrom e sol**: a base do app. Os tons `--sun-0` a `--sun-5` e `--sun-off` formam a escala de sol, usada em faixas, barras e ícones. Tema claro e escuro têm valores próprios.
++- **Ícones de categoria**: `--c-blue`, `--c-purple`, `--c-pink`, `--c-red`, `--c-orange`, `--c-yellow`, `--c-green`, `--c-teal`. Uma cor por categoria, não por tela. Os nomes são montados em tempo de execução (`--c-${nome}`), então não apague nenhum sem conferir o código.
++- **Cor de área**: `--area-plan` (Planejar), `--area-finances` (Finanças), `--area-habits` (Hábitos), `--area-cycle` (Ciclo). Entram só na navegação (item atual da barra) e no título da área. Fundo, cartões e textos seguem neutros.
++- **Cartão do banco**: `--card`, `--card-ink`, `--card-muted` e `--card-sun-0` a `--card-sun-5`. Não mudam com o tema.
++
++## Regras
++
++- Não use cor de área como fundo de tela nem de cartão.
++- Cuidados junta Hábitos e Ciclo, então o título fica neutro.
++- Cada token novo entra em `_tokens.scss` (claro e escuro) e na lista de `src/js/design-system/foundations.js`.
++- Antes de apagar um token, procure também nomes montados (`--x-${...}`).
++
++## Pendências
++
++- Hoje: título e faixa lateral dos blocos na cor da área ainda não estão feitos.
+diff -ruN a/src/css/design-system/_layouts.scss b/src/css/design-system/_layouts.scss
+--- a/src/css/design-system/_layouts.scss	2026-12-29 01:12:29.000000000 +0000
++++ b/src/css/design-system/_layouts.scss	2026-12-29 03:38:49.609644357 +0000
+@@ -70,6 +70,16 @@
+   }
+ }
+ 
++// Título da área na cor da área (Planejar e Finanças; Cuidados tem duas áreas, então fica neutro).
++.area-title {
++  &.area-plan {
++    color: var(--area-plan);
++  }
++  &.area-finances {
++    color: var(--area-finances);
++  }
++}
++
+ .page-title {
+   display: flex;
+   flex-wrap: wrap;
+diff -ruN a/src/css/design-system/_tabs.scss b/src/css/design-system/_tabs.scss
+--- a/src/css/design-system/_tabs.scss	2026-12-29 01:12:29.000000000 +0000
++++ b/src/css/design-system/_tabs.scss	2026-12-29 03:38:49.609644357 +0000
+@@ -46,10 +46,16 @@
+   }
+ 
+   a[aria-current] {
+-    color: var(--ink);
++    color: var(--area, var(--ink));
+     font-weight: 700;
+   }
+ 
++  // Cada área com a sua cor no item atual.
++  a[href^="/planejar"] { --area: var(--area-plan); }
++  a[href^="/financas"] { --area: var(--area-finances); }
++  a[href^="/habitos"] { --area: var(--area-habits); }
++  a[href^="/ciclo"] { --area: var(--area-cycle); }
++
+   .tab-add {
+     padding: 0;
+     border: 0;
+diff -ruN a/src/css/design-system/_tokens.scss b/src/css/design-system/_tokens.scss
+--- a/src/css/design-system/_tokens.scss	2026-12-29 01:12:29.000000000 +0000
++++ b/src/css/design-system/_tokens.scss	2026-12-29 03:38:49.608644357 +0000
+@@ -19,6 +19,11 @@
+   --tint: #f7f2ed;
+   --tint-strong: #f1e8df;
+   --brand: #5d3c27;
++  // Cor de cada área: tela, menu e barra de baixo.
++  --area-plan: #c9735d;
++  --area-finances: #b9832a;
++  --area-habits: #627d4a;
++  --area-cycle: #d0687a;
+   --brand-strong: #452b1b;
+   --on-brand: #fff;
+   --ring: #ad8e77;
+@@ -62,6 +67,10 @@
+   --tint: #221813;
+   --tint-strong: #33261e;
+   --brand: #ecd6c4;
++  --area-plan: #e08c78;
++  --area-finances: #dfa646;
++  --area-habits: #87aa6a;
++  --area-cycle: #d96b81;
+   --brand-strong: #fff;
+   --on-brand: #2a1910;
+   --ring: #8d7262;
+@@ -183,7 +192,6 @@
+ );
+ 
+ :root {
+-  --paint-coffee: #5d3c27;
+ 
+   @each $name, $tones in $paints {
+     --paint-#{$name}: #{nth($tones, 1)};
+diff -ruN a/src/js/app/screens/area-title.js b/src/js/app/screens/area-title.js
+--- a/src/js/app/screens/area-title.js	2026-12-29 01:12:29.000000000 +0000
++++ b/src/js/app/screens/area-title.js	2026-12-29 03:38:49.616644357 +0000
+@@ -1,4 +1,4 @@
+ import { h } from '../../utils/dom.js';
+ 
+-/** O título é a área, com as abas dela embaixo. @param {string} area */
+-export const areaTitle = (area) => h`<h1 tabindex="-1">${area}</h1>`;
++/** O título é a área, com as abas dela embaixo. A cor vem da área (`tone`), se houver. @param {string} area @param {string} [tone] */
++export const areaTitle = (area, tone = '') => h`<h1 tabindex="-1" class="area-title${tone ? ` area-${tone}` : ''}">${area}</h1>`;
+diff -ruN a/src/js/app/screens/finance-header.js b/src/js/app/screens/finance-header.js
+--- a/src/js/app/screens/finance-header.js	2026-12-29 01:12:29.000000000 +0000
++++ b/src/js/app/screens/finance-header.js	2026-12-29 03:38:49.617644357 +0000
+@@ -7,7 +7,7 @@
+ 
+ /** Título e abas de Finanças. @param {string} current @param {{ finance: any, detail?: any }} options `detail` fica abaixo das abas, para elas não mudarem de lugar */
+ export const financeHeader = (current, { finance, detail, prefs }) =>
+-  h`<div class="page-title"><div class="title-help">${areaTitle('Finanças')}${areaHelpButton(current)}</div></div>${segmented(
++  h`<div class="page-title"><div class="title-help">${areaTitle('Finanças', 'finances')}${areaHelpButton(current)}</div></div>${segmented(
+     'Finanças',
+     inMenuOrder(
+       prefs,
+diff -ruN a/src/js/app/screens/plan-header.js b/src/js/app/screens/plan-header.js
+--- a/src/js/app/screens/plan-header.js	2026-12-29 01:12:29.000000000 +0000
++++ b/src/js/app/screens/plan-header.js	2026-12-29 03:38:49.617644357 +0000
+@@ -6,7 +6,7 @@
+ 
+ /** Título e abas de Planejar. @param {string} current @param {any} [detail] à direita do título */
+ export const planHeader = (current, detail, prefs) =>
+-  h`<div class="page-title"><div class="title-help">${areaTitle('Planejar')}${areaHelpButton(current)}</div>${detail}</div>${segmented(
++  h`<div class="page-title"><div class="title-help">${areaTitle('Planejar', 'plan')}${areaHelpButton(current)}</div>${detail}</div>${segmented(
+     'Planejar',
+     inMenuOrder(prefs, ['calendario', 'listas', 'ano'], (id) => id).map((id) => ({
+       title: screenOf(id).title,
+diff -ruN a/src/js/design-system/foundations.js b/src/js/design-system/foundations.js
+--- a/src/js/design-system/foundations.js	2026-12-29 01:12:29.000000000 +0000
++++ b/src/js/design-system/foundations.js	2026-12-29 03:38:49.617644357 +0000
+@@ -46,6 +46,15 @@
+     ],
+   },
+   {
++    title: 'Áreas',
++    tokens: [
++      { name: 'area-plan', use: 'Planejar: menu, título da área e barra de baixo.' },
++      { name: 'area-finances', use: 'Finanças: menu, título da área e barra de baixo.' },
++      { name: 'area-habits', use: 'Hábitos: item do menu quando a área está aberta.' },
++      { name: 'area-cycle', use: 'Ciclo: item do menu quando a área está aberta.' },
++    ],
++  },
++  {
+     title: 'Sol',
+     tokens: [
+       { name: 'sun-0', use: 'Miolo do sol. Primeira categoria e período no Ciclo.' },
