@@ -51,7 +51,18 @@ const write = async (page, text) => {
 };
 const next = (page) => page.locator('.steps-foot [type=submit]').click();
 const names = (page) => page.locator('.open-list .list-row b').allInnerTexts();
-const listLink = (page, name) => page.locator('[aria-label="Suas listas"] .list-row', { hasText: name });
+// No celular, uma linha. Na tela larga, o alto do quadro da lista.
+const listLink = (page, name) =>
+  page.locator('[aria-label="Suas listas"] .list-row, .list-card > .list-row', { hasText: name });
+/** Criada na tela larga, a lista aparece com as outras, já no campo de escrever. */
+const openCreated = async (page, name) => {
+  if (page.viewportSize().width >= 1100) {
+    await listLink(page, name).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), `Adicionar em ${name}`);
+    await listLink(page, name).click();
+  }
+  await page.locator('.open-list-title', { hasText: name }).waitFor();
+};
 const openList = async (page, name) => {
   await listLink(page, name).click();
   await page.locator('.open-list-title', { hasText: name }).waitFor();
@@ -364,36 +375,51 @@ const cases = {
     await close(page);
     await page.locator('.list-row', { hasText: 'Leite' }).getByText('Amanhã').waitFor();
   },
-  async 'lista: na tela larga, as outras ficam ao lado da aberta'(page, { width }) {
+  async 'lista: na tela larga, todas ficam abertas e aceitam escrever e marcar'(page, { width }) {
     await open(page, '/planejar?tela=listas');
-    const title = page.locator('.open-list-title');
-    const current = page.locator('.list-row[aria-current=page]');
-    if (width < 1100) {
-      assert.equal(await title.count(), 0);
-      await openList(page, 'Mercado');
-      return assert.equal(await page.getByRole('list', { name: 'Suas listas' }).count(), 0);
-    }
-    assert.equal(await title.innerText(), 'Mercado', 'a primeira já vem aberta');
-    assert.match(await current.innerText(), /Mercado/);
-    await write(page, 'leite');
+    const cards = page.locator('.list-card');
+    if (width < 1100) return assert.equal(await cards.count(), 0);
+    assert.equal(await cards.count(), 3);
+    const market = cards.filter({ hasText: 'Mercado' });
+    const inMarket = () => market.locator('li b').allInnerTexts();
+    assert.deepEqual(await inMarket(), ['Arroz', 'Detergente', 'Banana', 'Café', 'Ovos'], 'o que falta vem primeiro');
+    const field = page.getByRole('textbox', { name: 'Adicionar em Mercado' });
+    await field.fill('leite');
+    await field.press('Enter');
     await listLink(page, 'Mercado').getByText('2 de 6').waitFor();
+    assert.equal(await field.inputValue(), '');
+    assert.equal(await page.evaluate(() => document.activeElement.name), 'new-item', 'dá para escrever o próximo');
+    // O que ficou pela metade não se perde quando outra lista muda, nem a de outra pessoa.
+    await field.fill('sal');
+    await page.getByRole('checkbox', { name: 'Velas' }).click();
+    await listLink(page, 'Festa da Bia').getByText('2 de 3').waitFor();
+    assert.equal(await field.inputValue(), 'sal');
+    await field.focus();
+    await field.evaluate((input) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text', '\naçúcar\nfeijão\nalho\ncebola');
+      input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    });
+    await listLink(page, 'Mercado').getByText('2 de 11').waitFor();
+    // A comprida em que se escreve fica inteira, e dá para encolher.
+    assert.equal((await inMarket()).length, 11);
+    await market.getByRole('button', { name: 'Ver menos' }).click();
+    assert.equal((await inMarket()).length, 8);
+    await market.getByRole('button', { name: 'Ver mais 3' }).click();
+    assert.equal((await inMarket()).length, 11);
+    await market.getByRole('button', { name: 'Editar Leite' }).click();
+    await sheet(page).waitFor();
+    await close(page);
     await openList(page, 'Livros para ler');
-    assert.match(await current.innerText(), /Livros para ler/);
-    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Livros para ler');
     assert.equal(await page.locator('#capture-text').getAttribute('placeholder'), 'Adicionar em Livros para ler');
-    // A barra de escrever fica embaixo da lista aberta.
-    const [bar, list] = await Promise.all(
-      ['.capture-box', '.open-list'].map((name) => page.locator(name).boundingBox()),
-    );
-    assert.ok(Math.abs(bar.x - list.x) < 2, `a barra começa em ${bar.x} e a lista, em ${list.x}`);
     await page.goBack();
-    await page.locator('.open-list-title', { hasText: 'Mercado' }).waitFor();
-    // Uma lista que não existe não vira outra. Janela estreita volta a mostrar só as listas.
+    await cards.first().waitFor();
+    // Uma lista que não existe não vira outra. Janela estreita volta a mostrar só os nomes.
     await open(page, '/planejar?tela=listas&lista=nenhuma');
-    assert.equal(await title.count(), 0);
-    await open(page, '/planejar?tela=listas');
+    assert.equal(await page.locator('.open-list-title').count(), 0);
     await page.setViewportSize({ width: 1000, height: 800 });
-    await title.waitFor({ state: 'detached' });
+    await cards.first().waitFor({ state: 'detached' });
+    await listLink(page, 'Mercado').waitFor();
   },
   async 'lista: nome, ordem, tirar item e apagar'(page) {
     await open(page, '/planejar?tela=listas');
@@ -445,6 +471,7 @@ const cases = {
     await sheet(page).locator('[name=name]').fill('Feira');
     await sheet(page).getByRole('button', { name: 'Cesta' }).click();
     await sheet(page).getByRole('button', { name: 'Criar lista' }).click();
+    await openCreated(page, 'Feira');
     await page.locator('.open-list-title use[href="#icon-basket"]').first().waitFor({ state: 'attached' });
     await page.getByRole('button', { name: 'Editar a lista' }).click();
     await sheet(page).getByRole('button', { name: 'Presente', exact: true }).click();
@@ -452,7 +479,7 @@ const cases = {
     await sheet(page).getByRole('button', { name: 'Presente', exact: true }).click();
     await page.locator('.open-list-title .duo').waitFor({ state: 'detached' });
   },
-  async 'nova lista, repetida avisa, e a tela vazia sugere'(page, { width }) {
+  async 'nova lista, repetida avisa, e a tela vazia sugere'(page) {
     await open(page, '/planejar?tela=listas');
     await page.locator('[data-action=new-list]').click();
     const name = sheet(page).locator('[name=name]');
@@ -465,19 +492,17 @@ const cases = {
     assert.equal(await name.inputValue(), 'mercado', 'o que foi escrito continua no campo');
     await name.fill('Farmácia');
     await name.press('Enter');
-    await page.locator('.open-list-title', { hasText: 'Farmácia' }).waitFor();
+    await openCreated(page, 'Farmácia');
     await write(page, 'protetor');
     await page.getByRole('checkbox', { name: 'Protetor' }).waitFor();
     await page.goBack();
     await page.locator('[data-action=new-list]').click();
     await sheet(page).getByRole('button', { name: 'Viagem' }).click();
     await create.click();
-    await page.locator('.open-list-title', { hasText: 'Viagem' }).waitFor();
+    await openCreated(page, 'Viagem');
     assert.ok((await names(page)).length > 1, 'a pronta já vem com itens');
     const back = page.getByRole('link', { name: 'Listas', exact: true }).and(page.locator('.open-list a'));
-    // Na tela larga, as listas já estão ao lado.
-    if (width < 1100) await back.click();
-    else assert.equal(await back.count(), 0);
+    await back.click();
     for (const title of ['Farmácia', 'Viagem', 'Mercado', 'Livros para ler', 'Festa da Bia']) {
       await openList(page, title);
       if (title === 'Festa da Bia') {
@@ -492,7 +517,7 @@ const cases = {
     }
     await page.getByText('Nenhuma lista ainda').waitFor();
     await page.getByRole('button', { name: 'Mercado', exact: true }).click();
-    await page.locator('.open-list-title', { hasText: 'Mercado' }).waitFor();
+    await openCreated(page, 'Mercado');
     assert.equal((await names(page))[0], 'Arroz');
   },
   async 'lista dividida: quem está nela, tirar alguém e a de outra pessoa'(page) {

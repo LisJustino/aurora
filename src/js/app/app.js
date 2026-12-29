@@ -176,7 +176,7 @@ const SCREENS = {
  * @property {Record<string, (data: DOMStringMap, target: HTMLElement) => void>} [actions] toques, por `data-action`
  * @property {Record<string, (input: HTMLInputElement) => void>} [inputs] campos enquanto a pessoa escreve, pelo `name`
  * @property {Record<string, (input: HTMLInputElement) => void>} [changes] campos que mudaram, pelo `name`
- * @property {() => void} [submit]
+ * @property {(form: HTMLFormElement) => void} [submit]
  * @property {() => import('./capture.js').Capture | null} [capture] o que a barra de baixo faz nesta tela
  * @property {() => { accountId?: string }} [dock] a barra de lançar aparece, e o lançamento começa com o que ela devolve
  * @property {boolean} [isWhole] ocupa a página inteira, sem menu
@@ -514,7 +514,7 @@ export function openApp(root, source) {
     'submit',
     (event) => {
       event.preventDefault();
-      if (event.target.closest('#whole')) screens[view.screen]?.submit?.();
+      if (event.target.closest('#whole, #page')) screens[view.screen]?.submit?.(event.target);
     },
     { signal },
   );

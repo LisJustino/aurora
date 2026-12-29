@@ -12,7 +12,11 @@ import {
 import { chip, iconPicker } from '../../ui/controls.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
+import { wide } from '../wide.js';
 import { sheetFoot, sheetLabel, textField } from './form.js';
+
+/** O quadro de uma lista, na tela larga. @param {string} listId */
+export const cardId = (listId) => `lista-${listId}`;
 
 /** @param {import('../app.js').App} app @param {string} name @param {boolean} withItems */
 export function createList(app, name, withItems, icon = STARTER_ICONS[name] || '') {
@@ -22,6 +26,11 @@ export function createList(app, name, withItems, icon = STARTER_ICONS[name] || '
     setListIcon(draft, id, icon);
     if (withItems) addListItems(draft, id, (LIST_STARTERS[name] || []).join('\n'), app.context().now);
   });
+  // Na tela larga, ela aparece com as outras, já no campo de escrever.
+  if (wide.matches) {
+    app.openScreen('listas');
+    return document.getElementById(cardId(id))?.querySelector('input')?.focus();
+  }
   app.openScreen('listas', id);
   app.focusCapture();
 }

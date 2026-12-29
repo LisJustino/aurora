@@ -43,7 +43,8 @@ const saved = (page) =>
     timeout: 8000,
   });
 const opened = (page, name) => page.locator('.open-list-title', { hasText: name }).waitFor();
-const listLink = (page, name) => page.locator('[aria-label="Suas listas"] .list-row', { hasText: name });
+const listLink = (page, name) =>
+  page.locator('[aria-label="Suas listas"] .list-row, .list-card > .list-row', { hasText: name });
 const openList = async (page, name) => {
   await listLink(page, name).click();
   await opened(page, name);
@@ -166,6 +167,8 @@ const cases = {
     await page.locator('[data-action=new-list]').click();
     await sheet(page).locator('[name=name]').fill('Presentes');
     await press(page, 'Criar lista');
+    // Na tela larga, a nova aparece com as outras.
+    if (page.viewportSize().width >= 1100) await listLink(page, 'Presentes').click();
     await opened(page, 'Presentes');
     await page.locator('[data-action=share-list]').click();
     await press(page, 'Enviar convite');

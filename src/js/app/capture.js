@@ -16,6 +16,18 @@ import { hideToast } from './toast.js';
 
 const MAX_LENGTH = 200;
 
+/**
+ * Um campo de uma linha junta tudo o que é colado. A lista de compras precisa das linhas.
+ * @param {ClipboardEvent} event
+ * @returns {string} as linhas, que não vão mais para o campo. Vazio quando é uma só, que cola como sempre
+ */
+export function pastedLines(event) {
+  const text = event.clipboardData?.getData('text') || '';
+  if (!/\n\s*\S/.test(text.trim())) return '';
+  event.preventDefault();
+  return text;
+}
+
 /** @param {AbortSignal} signal */
 export function createCapture(signal) {
   const form = $('#capture');
@@ -104,14 +116,11 @@ export function createCapture(signal) {
     { signal },
   );
   opener.addEventListener('click', open, { signal });
-  // Um campo de uma linha junta tudo o que é colado. A lista de compras precisa das linhas.
   input.addEventListener(
     'paste',
     (event) => {
-      const text = event.clipboardData?.getData('text') || '';
-      if (!current?.takesLines || !/\n\s*\S/.test(text.trim())) return;
-      event.preventDefault();
-      add(`${input.value}${text}`);
+      const lines = current?.takesLines && pastedLines(event);
+      if (lines) add(`${input.value}${lines}`);
     },
     { signal },
   );
