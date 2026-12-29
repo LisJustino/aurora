@@ -217,8 +217,7 @@ button.avatar::after {
 
   // No celular, o mês com o atalho não cabe ao lado do título: vai para uma linha própria.
   @media (max-width: 599px) {
-    .page-title &:has(> .btn),
-    .area-period &:has(> .btn) {
+    .page-title &:has(> .btn) {
       flex: 1 0 100%;
       margin: 12px 0 0 -14px;
 

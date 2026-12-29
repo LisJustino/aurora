@@ -3184,6 +3184,13 @@
       {
         "badge": "Melhoria",
         "tone": "improvement",
+        "icon": "list-check",
+        "title": "Páginas no título",
+        "description": "Em Planejar, Finanças e Cuidados, as páginas de cada área ficam em letra grande no alto. A que está aberta tem um traço amarelo."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
         "icon": "pie-chart",
         "title": "Finanças mais arrumada",
         "description": "Mês mostra quanto sobra e o que falta resolver. Para onde o dinheiro vai ficou na página nova, Gastos. E o cartão mostra a fatura de qualquer mês."

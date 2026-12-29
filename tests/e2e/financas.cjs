@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const runCases = require('./run-cases.cjs');
 
-const open = (page, tab) => page.locator('.segmented a:visible, #tabs a:visible', { hasText: tab }).first().click();
+const open = (page, tab) => page.locator('.page-titles a:visible, #tabs a:visible', { hasText: tab }).first().click();
 const sheet = (page) => page.locator('.sheet.show');
 const save = async (page) => {
   await sheet(page).locator('[data-action=save]').click();

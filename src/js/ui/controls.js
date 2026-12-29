@@ -21,6 +21,17 @@ export const segmented = (label, options) =>
       )}</div>`;
 
 /**
+ * As páginas de uma área, no lugar do título. A que está aberta é o título da tela.
+ * @param {string} label o nome da área @param {{ title: string, href: string, selected?: boolean }[]} pages
+ */
+export const pageTitles = (label, pages) =>
+  h`<nav class="page-titles" aria-label="${label}">${pages.map(({ title, href, selected }) =>
+    selected
+      ? h`<h1 tabindex="-1"><a href="${href}" aria-current="page" data-link>${title}</a></h1>`
+      : h`<a href="${href}" data-link>${title}</a>`,
+  )}</nav>`;
+
+/**
  * Opção curta. Escolhida, ganha fundo e o sinal de marcada.
  * @param {{ title: string, selected?: boolean, tone?: number, data?: Data }} option `tone` troca o sinal por um tom do sol
  */

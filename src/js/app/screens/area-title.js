@@ -1,14 +1,18 @@
+import { pageTitles } from '../../ui/controls.js';
 import { h } from '../../utils/dom.js';
-
-/** O título é a área, com as abas dela embaixo. @param {string} area */
-export const areaTitle = (area) => h`<h1 tabindex="-1">${area}</h1>`;
+import { areaHelpButton } from '../area-help.js';
+import { hrefOf, inMenuOrder, screenOf } from '../navigation.js';
 
 /**
- * O alto de uma área: título, páginas e, se houver, o período. No computador fica tudo numa linha, com as páginas no meio.
- * @param {{ area: string, help: any, tabs: any, detail?: any, isBeside?: boolean }} options
- *   `isBeside` deixa o período ao lado do título no celular. Sem ele, vai abaixo das páginas
+ * O alto de uma área: as páginas dela, o período, se houver, e a ajuda.
+ * @param {{ area: string, current: string, pages: string[], prefs: any, detail?: any }} options `pages` são os `id` das telas
  */
-export const areaHeader = ({ area, help, tabs, detail, isBeside }) =>
-  h`<div class="area-head ${isBeside && 'is-beside'}"><div class="title-help">${areaTitle(area)}${help}</div>${tabs}${
-    detail && h`<div class="area-period">${detail}</div>`
-  }</div>`;
+export const areaHeader = ({ area, current, pages, prefs, detail }) =>
+  h`<div class="area-head">${pageTitles(
+    area,
+    inMenuOrder(prefs, pages, (id) => id).map((id) => ({
+      title: screenOf(id).title,
+      href: hrefOf(id),
+      selected: id === current,
+    })),
+  )}${detail && h`<div class="area-period">${detail}</div>`}${areaHelpButton(current)}</div>`;

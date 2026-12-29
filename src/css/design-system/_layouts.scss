@@ -114,64 +114,125 @@
   }
 }
 
-// O alto de uma área. No celular: título, páginas e período, um embaixo do outro.
+// O alto de uma área. No celular, o período vai embaixo das páginas.
 .area-head {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 20px 16px;
+  gap: 16px 0;
   margin-bottom: 24px;
-
-  > .segmented {
-    flex: 1 0 100%;
-
-    // Cinco páginas no celular mais estreito.
-    &:has(a:nth-child(5)) a {
-      @media (max-width: 359px) {
-        font-size: 0.875rem;
-      }
-    }
-  }
 
   .month-nav {
     margin-left: -14px;
   }
 
-  &.is-beside {
-    > .segmented {
-      order: 1;
-    }
-
-    .month-nav {
-      margin: 0 -14px 0 0;
-    }
+  > .icon-button {
+    margin-right: -12px;
   }
 
-  // No computador, uma linha só: as páginas no meio, na mesma linha das áreas do topo.
-  @media (min-width: 992px) {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    min-height: 48px;
-    margin-bottom: 32px;
-
-    > .segmented {
-      grid-area: 1 / 2;
-      max-width: none;
-
-      a {
-        padding: 0 18px;
-      }
+  @media (max-width: 991px) {
+    &:has(.area-period) > .page-titles {
+      flex: 1 0 100%;
     }
 
     > .area-period {
-      grid-area: 1 / 3;
-      justify-self: end;
+      flex: 1 1 60%;
+      min-width: 0;
     }
 
-    .month-nav,
-    &.is-beside .month-nav {
-      margin: 0 -14px 0 0;
+    .month-nav {
+      flex-wrap: wrap;
+    }
+
+    // O atalho para agora vai depois das setas, que assim não saem do lugar.
+    .month-nav .btn {
+      order: 1;
+      margin: 0 0 0 4px;
+    }
+
+    // Quatro páginas enchem a linha. Sem período, a ajuda desce para o lado do primeiro título da tela.
+    &:not(:has(.area-period)):has(.page-titles > :nth-child(4)) > .icon-button {
+      position: absolute;
+      top: calc(100% + 12px);
+      right: 0;
+      z-index: 1;
+    }
+  }
+
+  @media (min-width: 992px) {
+    gap: 12px;
+    min-height: 48px;
+    margin-bottom: 36px;
+
+    > .page-titles {
+      margin-right: auto;
+    }
+
+    .month-nav {
+      margin: 0;
+    }
+  }
+}
+
+// As páginas de uma área são o título: a aberta escura, com o traço amarelo, e as outras mais claras.
+.page-titles {
+  --size: min(1.625rem, 6.3vw);
+
+  display: flex;
+  // Só quebra com a letra e o espaço maiores ligados juntos.
+  flex-wrap: wrap;
+  gap: 0 0.72em;
+  font-size: var(--size);
+  white-space: nowrap;
+
+  // Com MEI são cinco.
+  &:has(> :nth-child(5)) {
+    --size: min(1.625rem, 5.3vw);
+
+    column-gap: 0.6em;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: inherit;
+  }
+
+  a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted);
+    text-decoration: none;
+
+    @include display(1em, 1.2, -0.035em, 650);
+
+    @include hover {
+      color: var(--ink);
+    }
+  }
+
+  a[aria-current] {
+    color: var(--ink);
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+    }
+  }
+
+  @media (min-width: 600px) {
+    &,
+    &:has(> :nth-child(5)) {
+      --size: clamp(2rem, 1.2rem + 1.6vw, 2.5rem);
     }
   }
 }

@@ -11,6 +11,7 @@ import {
   iconPicker,
   option,
   optionLink,
+  pageTitles,
   periodNav,
   pickerChip,
   segmented,
@@ -882,10 +883,11 @@ const GROUPS = [
       {
         id: 'PageHead',
         title: 'Começo da tela',
-        use: 'Em Hoje, o título responde quanto falta. Nas outras, é o nome da área, com as páginas dela no meio e o período à direita; no celular, um embaixo do outro. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
+        use: 'Em Hoje, o título responde quanto falta. Nas outras, as páginas da área são o título, com o período e a ajuda à direita; no celular, o período vai embaixo. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
         html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Faltam <br>7 coisas</h1></div>${sky('manha', 9, 2)}</header><p class="hello">Bom dia, Marina. Dá para resolver uma coisa antes das 14h.</p>
-          <div class="area-head"><div class="title-help"><h1>Finanças</h1></div>${segmented('Finanças', [
+          <div class="area-head">${pageTitles('Finanças', [
             { title: 'Mês', href: '#mes', selected: true },
+            { title: 'Gastos', href: '#gastos' },
             { title: 'Contas', href: '#contas' },
             { title: 'Planos', href: '#planos' },
           ])}<div class="area-period">${periodNav({ title: 'Dezembro', previous: { action: 'month' }, next: null })}</div></div>

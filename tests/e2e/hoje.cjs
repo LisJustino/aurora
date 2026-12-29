@@ -148,7 +148,7 @@ const cases = {
   },
   async 'menu abre a tela e o voltar retorna'(page) {
     await page.locator('#tabs a', { hasText: 'Planejar' }).click();
-    await page.locator('.segmented a:visible', { hasText: 'Listas' }).click();
+    await page.locator('.page-titles a:visible', { hasText: 'Listas' }).click();
     await waitTitle(page, areaTitle(page, 'Planejar', 'Listas'));
     assert.equal(new URL(page.url()).pathname, '/planejar');
     // Foram dois toques: a área e a aba.

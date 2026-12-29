@@ -335,7 +335,7 @@ const cases = {
     assert.equal(await page.locator('.cycle-arc').count(), 0);
     await press(page, 'Mostrar o Ciclo');
     await page.locator('.cycle-arc').waitFor();
-    await page.locator('.segmented a:visible, #tabs a:visible', { hasText: 'Hábitos' }).first().click();
+    await page.locator('.page-titles a:visible, #tabs a:visible', { hasText: 'Hábitos' }).first().click();
     assert.ok((await over()) <= 0, `Hábitos passa da largura em ${width}`);
   },
 };

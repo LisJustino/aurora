@@ -4,7 +4,7 @@ Uma parte por vez, na ordem. Cada parte atravessa tudo: dado, regra, tela e test
 
 ## No site desde 23/12/2026: Entrar, Hoje, Planejar e Buscar
 
-- [ ] Um molde só para as áreas: a Lis achou as telas bagunçadas em 29/12/2026 (cada uma de um jeito, coisa demais junta, coisas no lugar errado, buracos). Finanças está pronta no molde novo; os menus internos ainda parecem bagunçados para a Lis: três desenhos mostrados em 29/12/2026 (menu do lado, páginas no lugar do título, uma tela que abre as outras), falta escolher. Depois, levar o molde para Planejar e Cuidados.
+- [ ] Um molde só para as áreas: a Lis achou as telas bagunçadas em 29/12/2026 (cada uma de um jeito, coisa demais junta, coisas no lugar errado, buracos). Finanças está pronta no molde novo, e os menus internos viraram o título em todas as áreas. Falta levar o molde para Planejar e Cuidados.
 - [x] Contar os registros do banco de produção antes e depois, só leitura. Igual nas duas vezes.
 - [x] Levar para a `main` e conferir o site no ar, sem entrar em nenhuma conta.
 - [ ] Testar no iPhone: entrar com senha, receber o código por e-mail, voltar do Google, resolver algo em Hoje, ir para Finanças e voltar. Apagar os dados só com conta de teste: não dá para recuperar.
