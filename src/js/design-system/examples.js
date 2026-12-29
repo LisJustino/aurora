@@ -159,7 +159,7 @@ const GROUPS = [
           'credit-card',
           'bank',
           'briefcase',
-          'megaphone',
+          'gift',
           'gear',
           'universal-access',
         ].map(duo)}</div>`,
@@ -851,7 +851,7 @@ const GROUPS = [
         use: 'Buscar e Novidades à esquerda no celular, marca no meio e a conta. O ponto avisa de novidade.',
         frame: 'wide',
         html: h`<header class="topbar demo-topbar"><div class="top-tools"><a href="#buscar" aria-label="Buscar">${lineIcon('search')}</a>
-          <a href="#novidades" aria-label="Novidades, tem novidade">${lineIcon('megaphone')}<i class="new-dot"></i></a></div>
+          <a href="#novidades" aria-label="Novidades, tem novidade">${lineIcon('party-popper')}<i class="new-dot"></i></a></div>
           <a class="word" href="#hoje">${logo()}</a><button class="avatar" type="button" aria-label="Sua conta">M</button></header>`,
       },
       {

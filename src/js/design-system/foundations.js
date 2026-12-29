@@ -22,7 +22,7 @@ export const colors = [
     tokens: [
       {
         name: 'accent',
-        use: 'Botão principal, o “+” e o botão de enviar. Só preenchendo, nunca em letra nem contorno.',
+        use: 'Botão principal, o “+”, o botão de enviar e a bolinha de novidade. Só preenchendo, nunca em letra nem contorno.',
       },
       { name: 'accent-strong', use: 'Botão principal pressionado.' },
       { name: 'on-accent', use: 'Texto e sinal em cima de accent.' },

@@ -15,7 +15,7 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
     <header class="topbar"${idle && raw(' inert')}>
       <div class="top-tools">
         <a href="${hrefOf('buscar')}" data-link aria-label="Buscar">${lineIcon('search')}</a>
-        <a href="${hrefOf('novidades')}" data-link class="top-news" aria-label="Novidades">${lineIcon('megaphone')}<i class="new-dot" hidden></i></a>
+        <a href="${hrefOf('novidades')}" data-link class="top-news" aria-label="Novidades">${lineIcon('party-popper')}<i class="new-dot" hidden></i></a>
       </div>
       <a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a>
       <div class="dropdown">

@@ -73,7 +73,8 @@ kbd {
   height: 9px;
   margin-left: auto;
   border-radius: 50%;
-  background: var(--brand);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 .avatar {

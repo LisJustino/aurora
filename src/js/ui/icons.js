@@ -3,10 +3,11 @@
 import { h, raw } from '../utils/dom.js';
 
 const lines = import.meta.glob(
-  '/node_modules/lucide-static/icons/{alarm-clock,archive,arrow-down-left,arrow-down-up,arrow-left,arrow-left-right,arrow-up-right,bandage,banknote,bell,bike,book-open,briefcase,brush,calendar,calendar-check,calendar-days,calendar-heart,car-front,chart-column,chart-pie,check,chevron-down,chevron-left,chevron-right,chevrons-up-down,circle-alert,circle-arrow-down,circle-check,circle-question-mark,clipboard-check,clipboard-list,clipboard-plus,clock,cloud-download,coffee,contrast,copy,credit-card,door-open,download,droplet,droplets,ellipsis,ellipsis-vertical,eye,eye-off,file-down,file-text,flag,flame,flower,folder,footprints,gift,grip-vertical,heart,heart-pulse,hourglass,house,info,landmark,lightbulb,link,list-checks,lock,mail,megaphone,message-circle-more,message-square-text,minus,monitor,moon-star,music,notebook-text,palette,party-popper,pencil,person-standing,piggy-bank,pill,pipette,plane,plus,receipt,repeat,rotate-ccw,search,settings,share,share-2,shield-check,shopping-bag,shopping-basket,sliders-horizontal,smartphone,smile,square-plus,star,sticky-note,sun,sunrise,tag,target,text-align-start,thermometer,trash-2,trees,type,upload,user,user-plus,users,vibrate,wallet,wifi-off,wind,x,zap}.svg',
+  '/node_modules/lucide-static/icons/{alarm-clock,archive,arrow-down-left,arrow-down-up,arrow-left,arrow-left-right,arrow-up-right,bandage,banknote,bell,bike,book-open,briefcase,brush,calendar,calendar-check,calendar-days,calendar-heart,car-front,chart-column,chart-pie,check,chevron-down,chevron-left,chevron-right,chevrons-up-down,circle-alert,circle-arrow-down,circle-check,circle-question-mark,clipboard-check,clipboard-list,clipboard-plus,clock,cloud-download,coffee,contrast,copy,credit-card,door-open,download,droplet,droplets,ellipsis,ellipsis-vertical,eye,eye-off,file-down,file-text,flag,flame,flower,folder,footprints,gift,grip-vertical,heart,heart-pulse,hourglass,house,info,landmark,lightbulb,link,list-checks,lock,mail,message-circle-more,message-square-text,minus,monitor,moon-star,music,notebook-text,palette,party-popper,pencil,person-standing,piggy-bank,pill,pipette,plane,plus,receipt,repeat,rotate-ccw,search,settings,share,share-2,shield-check,shopping-bag,shopping-basket,sliders-horizontal,smartphone,smile,square-plus,star,sticky-note,sun,sunrise,tag,target,text-align-start,thermometer,trash-2,trees,type,upload,user,user-plus,users,vibrate,wallet,wifi-off,wind,x,zap}.svg',
   { eager: true, query: '?raw', import: 'default' },
 );
-const brands = import.meta.glob('/node_modules/bootstrap-icons/icons/{apple,google,flag-fill}.svg', {
+// As duas marcas não existem no Lucide.
+const brands = import.meta.glob('/node_modules/bootstrap-icons/icons/{apple,google}.svg', {
   eager: true,
   query: '?raw',
   import: 'default',
@@ -14,6 +15,7 @@ const brands = import.meta.glob('/node_modules/bootstrap-icons/icons/{apple,goog
 
 /** Onde o nome de cá é outro no Lucide. */
 const DRAWN_AS = {
+  'flag-fill': 'flag',
   'check-lg': 'check',
   'plus-lg': 'plus',
   'dash-lg': 'minus',
@@ -115,9 +117,9 @@ const ALSO_SAME = [
   'piggy-bank',
   'heart',
   'droplet',
-  'megaphone',
   'door-open',
   'gift',
+  'party-popper',
   'lightbulb',
   'heart-pulse',
   'sun',
@@ -149,7 +151,7 @@ const symbols = new Map([
     ([name, file]) =>
       /** @type {[string, string]} */ ([
         name,
-        `<symbol id="icon-${name}" viewBox="0 0 24 24"><g ${LINE}${file === 'megaphone' ? ' transform="matrix(-1 0 0 1 24 0)"' : ''}>${shapes.get(file)}</g></symbol>`,
+        `<symbol id="icon-${name}" viewBox="0 0 24 24"><g ${name === 'flag-fill' ? LINE.replace('none', 'currentColor') : LINE}>${shapes.get(file)}</g></symbol>`,
       ]),
   ),
   ...Object.entries(brands).map(([path, svg]) => {
@@ -248,6 +250,7 @@ const BY_NEWS_NAME = {
   copy: 'copy',
   download: 'download',
   flame: 'fire',
+  gift: 'gift',
   help: 'question-circle',
   lock: 'lock',
   menuListCheck: 'list-check',

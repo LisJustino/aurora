@@ -139,7 +139,7 @@ export function settingsScreen(app) {
           list([
             settingRow({
               id: 'novidades',
-              icon: 'megaphone',
+              icon: 'party-popper',
               title: 'Novidades',
               note: hasNews(settings) && 'Tem coisa nova',
             }),

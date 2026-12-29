@@ -97,7 +97,7 @@ const SCREENS = [
     id: 'novidades',
     path: '/ajustes?tela=novidades',
     title: 'Novidades',
-    icon: 'megaphone',
+    icon: 'party-popper',
   },
   { id: 'ajustes', path: '/ajustes', title: 'Ajustes', icon: 'gear' },
   { id: 'perfil', path: '/ajustes/perfil', title: 'Perfil', icon: 'person' },

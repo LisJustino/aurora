@@ -3170,9 +3170,9 @@
       {
         "badge": "Correção",
         "tone": "fix",
-        "icon": "bell",
-        "title": "Megafone virado",
-        "description": "A bolinha de novidade não tapa mais o desenho das Novidades."
+        "icon": "gift",
+        "title": "Novidades com outro desenho",
+        "description": "O megafone deu lugar a um confete, com uma bolinha amarela quando há algo novo."
       }
     ]
   }

@@ -222,8 +222,9 @@
 
   .new-dot {
     position: absolute;
-    top: 8px;
-    right: 6px;
+    // O confete ocupa o canto de cima; embaixo o desenho é vazio.
+    right: 9px;
+    bottom: 9px;
   }
 }
 
