@@ -51,8 +51,7 @@ export function accountsScreen(app) {
     const month = months.get(card.id) || due;
     const show = (other) => ({ action: 'invoice-month', card: card.id, month: other });
     const href = withQuery(withQuery(hrefOf('fatura'), 'cartao', card.id), 'mes', month);
-    return h`<div class="card-months"><a class="card-link" href="${href}" data-link
-        aria-label="Abrir a fatura de ${card.name}, ${monthTitle(month, app.today)}">${cardFace(finance, card, app.today, month)}</a>
+    return h`<div class="card-months"><a class="card-link" href="${href}" data-link>${cardFace(finance, card, app.today, month)}<span class="visually-hidden">Abrir a fatura</span></a>
       <div role="group" aria-label="Mês da fatura de ${card.name}">${periodNav({
         title: monthTitle(month, app.today),
         previous: show(shiftMonth(month, -1)),

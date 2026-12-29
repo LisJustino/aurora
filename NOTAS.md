@@ -32,6 +32,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - O celular da página inicial usa as peças de Hoje (`dayHead` e `dayPath`, em `app/path.js`) com um dia de exemplo (`site/demo.js`).
 - `site/guard.js` vai dentro da página inicial e leva para o app quem já entrou ou volta do Google.
 - Termos, privacidade, guias e exclusão de conta são HTML escrito à mão, com `css/document.scss`. Mudar o texto dos dois primeiros pede versão nova e novo aceite (`services/account-consent.js`). Correção que não muda direito nem dever, como o crédito das letras, troca só a data. O texto da licença delas é `public/fonts/OFL.txt`: letra nova entra lá e nos Termos.
+- Normas seguidas: LGPD e regras da ANPD na Privacidade; LBI, ABNT NBR 17225 e WCAG 2.2 AA na acessibilidade. O banco de produção fica nos Estados Unidos (us-east-1), e a Privacidade diz isso. Se o fornecedor ou a região mudar, a seção 6 muda junto.
 - `offline.html` não depende de nenhum outro arquivo. Sem internet, um endereço do app abre `app.html` guardado; o resto cai nela.
 - Mudou um script que vai dentro da página (`guard.js`, `reopen.js`, `loading-appearance.js`): atualizar o hash em `_headers`. `npm test` acusa se faltar.
 - **Para voltar atrás:** no Cloudflare Pages, abrir o deploy de antes da última entrega e usar "Rollback". O de `0f7acfa` volta o app anterior inteiro. Os dados servem para os dois, nada precisa ser desfeito no banco.

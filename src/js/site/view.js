@@ -105,10 +105,11 @@ const landing = () => h`<a class="skip-link" href="#conteudo">Pular para o conte
 
 function footer() {
   return h`<footer class="site-width site-footer"><a class="word" href="/" aria-label="aurora, página inicial">${logo()}</a>
-    <nav aria-label="Rodapé"><a href="/terms">Termos de Uso</a><a href="/privacy">Privacidade</a><a href="/guia-rotina">Guia de rotina</a>
+    <nav aria-label="Rodapé"><a href="/terms">Termos de Uso</a><a href="/privacy">Privacidade</a><a href="/terms#terms-accessibility">Acessibilidade</a><a href="/guia-rotina">Guia de rotina</a>
       <a href="/guia-mei">Guia do MEI</a><!--email_off--><a href="mailto:${EMAIL}">Contato</a><!--/email_off--></nav>
     <p>Sem cookies de propaganda e sem rastreio. Guardamos só o que mantém a sua entrada e as suas escolhas.
-      <a href="/privacy#privacy-cookies">Saiba mais</a></p></footer>`;
+      <a href="/privacy#privacy-cookies">Saiba mais</a></p>
+    <p>Mantido por Elisa Justino, em São Paulo - SP.</p></footer>`;
 }
 
 /** Onde o endereço não leva a nada: o sol apagado. */

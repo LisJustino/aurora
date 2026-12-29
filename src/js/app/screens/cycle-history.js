@@ -23,7 +23,7 @@ export function cycleHistoryScreen(app) {
       const total = Math.max(length || day, periodLength);
       const text = length ? days(length) : `dia ${day}`;
       return h`<button class="bar-row is-cycle ${!length && 'is-open'}" type="button" data-action="period" data-value="${start}"
-        data-days="${periodLength}" aria-label="Ciclo de ${dateLabel(start)}, ${text}, período de ${days(periodLength)}"><small>${MESES[Number(start.slice(5, 7)) - 1]}</small>
+        data-days="${periodLength}" aria-label="${MESES[Number(start.slice(5, 7)) - 1]} ${text}, ciclo de ${dateLabel(start)}, período de ${days(periodLength)}"><small>${MESES[Number(start.slice(5, 7)) - 1]}</small>
         <i style="--share:${Math.max(6, Math.round((total / longest) * 100))}%;--period:${Math.round((periodLength / total) * 100)}%"></i><b>${text}</b></button>`;
     };
     return block(

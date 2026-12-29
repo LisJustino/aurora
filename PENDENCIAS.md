@@ -69,7 +69,10 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 - [ ] Supabase: ver se o servidor exige maiúscula, minúscula, número e símbolo na senha. A tela nova pede só 12 caracteres e avisa quando ele recusa.
 - [ ] Supabase de desenvolvimento: liberar a volta do Google para o endereço de teste e conferir se o e-mail de entrada leva o código.
 - [ ] Banco: aplicar `20261227223000_purge_deleted_records.sql`, que tira o que foi apagado de vez. Só depois de esta versão estar no ar: primeiro no de desenvolvimento e, com a cópia do dia feita, no de produção. Aí contar nas Novidades.
-- [ ] Revisão de Privacidade e Termos por advogado.
+- [ ] Revisão de Privacidade e Termos por advogado. Levar estas três dúvidas:
+  - ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): basta a pessoa marcar que tem 16 anos? O Ciclo tem registros de intimidade.
+  - Dados nos Estados Unidos: os contratos do Supabase, da Cloudflare e do Resend trazem as cláusulas-padrão da ANPD (Resolução 19/2024)?
+  - Marco Civil, art. 15: a guarda de acessos por 6 meses fala de empresa. Confirmar que não vale para pessoa física sem fins econômicos.
 - [x] Apagar no GitHub as branches do Dependabot.
 - [ ] Lojas: montar os apps com `codemagic.yaml` (os projetos estão em `android` e `ios`), contas de desenvolvedor, conta de teste para os revisores. Capa, ícone e seis telas já estão com o visual novo.
 - [x] Cópia diária do banco: ligada em 27/12/2026, com a primeira cópia guardada.
