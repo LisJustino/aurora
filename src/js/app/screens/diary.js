@@ -21,6 +21,7 @@ import { careHeader } from './care-header.js';
 
 const MEMORY_LENGTH = 280;
 const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const QUESTION = 'Como foi o seu dia?';
 const QUIET = 'Escreva aqui, do seu jeito e sem pressa.';
 
 /** @param {import('../app.js').App} app */
@@ -49,8 +50,8 @@ export function diaryScreen(app) {
       .map(({ date, text, mood }) => ({ date, text: String(text || '').trim(), mood: diaryMood(mood) }));
   }
 
-  /** @param {any} action o botão de escrever, que fica logo abaixo do mês */
-  function monthBlock(action) {
+  /** O mês pelo humor e, separado, o dia tocado. */
+  function monthParts() {
     const { diary, settings } = app.account;
     const month = chosenMonth || thisMonth();
     const history = diaryHistory(diary, app.today);
@@ -72,13 +73,14 @@ export function diaryScreen(app) {
       previous: oldest < month && { action: 'month', value: shiftMonth(month, -1) },
       next: month < thisMonth() && { action: 'month', value: shiftMonth(month, 1) },
     });
-    return h`<section class="block"><h2>${monthName(month)}<span>${nav}</span></h2>${moodMonth({
+    const calendar = h`<section class="block"><h2>${monthName(month)}<span>${nav}</span></h2>${moodMonth({
       label: monthName(month),
       letters: LETTERS.map((_, index) => LETTERS[(index + firstDay) % 7]),
       blanks: (pk(`${month}-01`).getDay() + 7 - firstDay) % 7,
       days,
       selected: shown?.date,
-    })}</section>${action}${
+    })}</section>`;
+    const card =
       shown &&
       dayCard({
         title: [
@@ -90,8 +92,8 @@ export function diaryScreen(app) {
         mood: shown.mood?.[0] ?? null,
         text: shown.date === app.today ? shown.text : diaryPreview(shown.text, MEMORY_LENGTH),
         data: shown.date === app.today ? { action: 'write' } : { action: 'page', day: shown.date },
-      })
-    }`;
+      });
+    return { calendar, card };
   }
 
   function memory() {
@@ -114,10 +116,10 @@ export function diaryScreen(app) {
     openDiarySheet(app, day);
   }
 
-  const writing = () => h`<h2 class="diary-title">Como foi o seu dia?</h2>
+  const writing = () => h`<h2 class="diary-title">${QUESTION}</h2>
         ${page.draw(asked ? diaryPromptFor(app.today, asked - 1) : QUIET)}
         <button class="btn btn-primary journal-save" type="button" data-action="save">Salvar no diário</button>
-        <button class="btn chip" type="button" data-action="ask">${asked ? 'Outra pergunta' : 'Me faça uma pergunta'}</button>`;
+        <button class="btn chip journal-ask" type="button" data-action="ask">${asked ? 'Outra pergunta' : 'Me faça uma pergunta'}</button>`;
 
   return {
     onShow() {
@@ -130,18 +132,16 @@ export function diaryScreen(app) {
       const { diary, settings } = app.account;
       const hasPages = diaryHistory(diary, app.today).length > 0 || Boolean(diaryEntryFor(diary, app.today));
       const written = diaryEntryFor(diary, app.today);
-      const write =
-        !isWriting &&
-        h`<button class="btn btn-primary journal-save" type="button" data-action="write">${written ? 'Continuar escrevendo' : 'Escrever sobre hoje'}</button>`;
-      return h`${careHeader('diario', settings)}<div class="two-columns"><div>${
-        hasPages
-          ? monthBlock(write)
-          : h`${emptyState({
-              drawing: DRAWINGS.diary,
-              title: 'Uma frase já basta',
-              text: 'O que você escrever em cada dia fica guardado aqui.',
-            })}${write}`
-      }</div><div>${isWriting && writing()}<div class="journal-more">${pickerChip({ type: 'date', name: 'other-day', title: 'Escrever em outro dia' })}</div>${memory()}</div></div>`;
+      const { calendar, card } = hasPages ? monthParts() : {};
+      const write = isWriting
+        ? writing()
+        : h`<h2 class="diary-title is-aside">${written ? 'Sua página de hoje' : QUESTION}</h2><button class="btn btn-primary journal-save" type="button" data-action="write">${written ? 'Continuar escrevendo' : 'Escrever sobre hoje'}</button>`;
+      const start = emptyState({
+        drawing: DRAWINGS.diary,
+        title: 'Uma frase já basta',
+        text: 'O que você escrever em cada dia fica guardado aqui.',
+      });
+      return h`${careHeader('diario', settings)}<div class="answer-columns diary"><div>${calendar || start}</div><div>${write}${card}<div class="journal-more">${pickerChip({ type: 'date', name: 'other-day', title: 'Escrever em outro dia' })}</div>${memory()}</div></div>`;
     },
     actions: {
       ...page.actions,

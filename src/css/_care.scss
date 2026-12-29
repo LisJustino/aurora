@@ -38,47 +38,72 @@
   }
 }
 
-// Com largura, os cartões dos hábitos ficam lado a lado.
+// Na tela larga, o sol do dia de um lado e os hábitos do outro, cada um numa linha.
 @media (min-width: 1100px) {
   .habits {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 24px;
-    align-items: start;
-
-    > .habit-table,
-    > .block {
-      grid-column: 1 / -1;
-    }
-
-    > .block-actions {
-      grid-area: 1 / 2;
-      align-self: center;
-      margin: 0;
-    }
-
-    // O sol vai para o lado do título, para não ficar solto no meio da linha.
     .care-head {
-      justify-content: flex-start;
-      gap: 20px;
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 24px;
 
       > :last-child {
-        order: -1;
+        width: min(100%, 300px);
+        margin: 0;
       }
     }
 
-    > .block {
-      max-width: 680px;
+    .habit-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 290px) auto;
+      gap: 20px;
+      align-items: center;
+      padding: 12px 18px;
+    }
+
+    .habit-top {
+      display: contents;
+    }
+
+    .habit-check {
+      order: 1;
+    }
+
+    .habit-dots {
+      margin: 0;
+    }
+
+    .habit:first-child {
+      padding-top: 0;
     }
   }
 
-  .habit-table {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 4px var(--column-gap);
+  // O que se escreve fica ao lado do mês, com os títulos na mesma altura.
+  .diary {
+    // As setas do mês fazem a linha dele mais alta que a do título ao lado.
+    .block > h2 {
+      margin-top: -10px;
+    }
 
-    > .habit-hint {
-      grid-column: 1 / -1;
+    .journal-more {
+      margin-top: 16px;
+    }
+
+    .diary-title {
+      margin: 0 0 16px;
+      font-size: 1.3125rem;
+    }
+
+    .journal-save {
+      width: auto;
+      margin: 14px 8px 24px 0;
+    }
+
+    .journal-ask {
+      margin: 14px 0 24px;
+    }
+
+    .is-aside + .journal-save {
+      margin-top: 0;
     }
   }
 }
@@ -101,6 +126,17 @@
 .journal-save {
   width: 100%;
   margin-top: 14px;
+}
+
+.journal-ask {
+  margin-block: 12px 24px;
+}
+
+// No celular, o botão logo abaixo do mês já diz o que é.
+.diary-title.is-aside {
+  @media (max-width: 1099px) {
+    display: none;
+  }
 }
 
 .diary-title:focus {
@@ -172,6 +208,13 @@
   .actions {
     justify-content: center;
     margin-top: 20px;
+  }
+}
+
+// Na coluna mais estreita do computador, o número não encosta nos riscos.
+.cycle-arc b {
+  @media (min-width: 1100px) and (max-width: 1279px) {
+    font-size: 3rem;
   }
 }
 

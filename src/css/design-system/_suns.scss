@@ -118,6 +118,8 @@
   color: var(--hue);
   font-size: 1.25rem;
 
+  // O que se conta em números não é caixa de marcar, então não tem `aria-checked`.
+  &.is-on,
   &[aria-checked="true"] {
     background: var(--hue);
     color: var(--bg);

@@ -248,7 +248,11 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
             h`<div class="actions"><button class="btn btn-link" type="button" data-action="bulk">Lançar vários</button></div>`
       }${sheetFoot(problem, saved ? 'Salvar' : { out: 'Lançar gasto', in: 'Lançar entrada', tr: 'Transferir' }[draft.type])}`;
     },
-    onOpen: (area) => !saved && !resume && setTimeout(() => area.querySelector('[name=amount]')?.focus(), 350),
+    // Quem já foi para outro campo continua nele: puxar o foco de volta punha o nome dentro do valor.
+    onOpen: (area) =>
+      !saved &&
+      !resume &&
+      setTimeout(() => area.querySelector(':focus') || area.querySelector('[name=amount]')?.focus(), 350),
     actions: {
       type({ type: next }) {
         draft.type = next;

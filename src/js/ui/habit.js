@@ -27,7 +27,7 @@ const dot = (/** @type {number | null} */ share, initial) =>
 function todayMark({ share: given, label, data, counts }) {
   const share = given ?? 0;
   const role = !counts && raw(` role="checkbox" aria-checked="${stateOf(share)}"`);
-  return h`<button class="habit-check" type="button"${role} aria-label="${label}"${dataset(data)}>${icon(share >= 1 ? 'check-lg' : 'plus-lg')}</button>`;
+  return h`<button class="habit-check ${share >= 1 && 'is-on'}" type="button"${role} aria-label="${label}"${dataset(data)}>${icon(share >= 1 ? 'check-lg' : 'plus-lg')}</button>`;
 }
 
 /**

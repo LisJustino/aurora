@@ -3205,6 +3205,13 @@
       {
         "badge": "Melhoria",
         "tone": "improvement",
+        "icon": "heart",
+        "title": "Cuidados mais arrumado",
+        "description": "No computador, Hábitos, Diário e Ciclo usam a tela toda. No Ciclo, dá para anotar como você está sem descer a página, e cada sintoma tem um ícone."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
         "icon": "briefcase",
         "title": "MEI fácil de achar",
         "description": "Em Contas, toque em Sou MEI para acompanhar o teto, o DAS e a declaração."

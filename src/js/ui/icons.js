@@ -3,7 +3,7 @@
 import { h, raw } from '../utils/dom.js';
 
 const lines = import.meta.glob(
-  '/node_modules/lucide-static/icons/{alarm-clock,archive,arrow-down-left,arrow-down-up,arrow-left,arrow-left-right,arrow-up-right,bandage,banknote,bell,bike,book-open,briefcase,brush,calendar,calendar-check,calendar-days,calendar-heart,car-front,chart-column,chart-pie,check,chevron-down,chevron-left,chevron-right,chevrons-up-down,circle-alert,circle-arrow-down,circle-check,circle-question-mark,clipboard-check,clipboard-list,clipboard-plus,clock,cloud-download,coffee,contrast,copy,credit-card,door-open,download,droplet,droplets,ellipsis,ellipsis-vertical,eye,eye-off,file-down,file-text,flag,flame,flower,folder,footprints,gift,grip-vertical,heart,heart-pulse,hourglass,house,info,landmark,lightbulb,link,list-checks,lock,mail,message-circle-more,message-square-text,minus,monitor,moon-star,music,notebook-text,palette,party-popper,pencil,person-standing,piggy-bank,pill,pipette,plane,plus,receipt,repeat,rotate-ccw,search,settings,share,share-2,shield-check,shopping-bag,shopping-basket,sliders-horizontal,smartphone,smile,square-plus,star,sticky-note,sun,sunrise,tag,target,text-align-start,thermometer,trash-2,trees,type,upload,user,user-plus,users,vibrate,wallet,wifi-off,wind,x,zap}.svg',
+  '/node_modules/lucide-static/icons/{activity,alarm-clock,angry,annoyed,archive,arrow-down-left,arrow-down-up,arrow-left,arrow-left-right,arrow-up-right,balloon,bandage,banknote,battery,battery-full,battery-low,battery-medium,bed,bell,biceps-flexed,bike,bone,book-open,brain,briefcase,brush,calendar,calendar-check,calendar-days,calendar-heart,candy,car-front,chart-column,chart-pie,check,chevron-down,chevron-left,chevron-right,chevrons-up-down,circle-alert,circle-arrow-down,circle-check,circle-question-mark,clipboard-check,clipboard-list,clipboard-plus,clock,cloud-download,cloud-fog,cloud-lightning,cloud-moon,coffee,contrast,copy,credit-card,door-open,download,droplet,droplet-off,droplets,egg,ellipsis,ellipsis-vertical,eye,eye-off,feather,file-down,file-text,flag,flame,flower,folder,footprints,frown,gauge,gift,glass-water,grip-vertical,heart,heart-crack,heart-pulse,hourglass,house,info,landmark,leaf,lightbulb,link,list-checks,lock,mail,meh,message-circle-more,message-square-text,minus,monitor,moon-star,music,notebook-text,orbit,palette,party-popper,pencil,person-standing,piggy-bank,pill,pipette,pizza,plane,plus,rainbow,receipt,repeat,rotate-ccw,scale,scan-face,search,settings,share,share-2,shield-check,shopping-bag,shopping-basket,sliders-horizontal,smartphone,smile,snowflake,square-plus,star,sticky-note,sun,sunrise,tag,target,text-align-start,thermometer,thermometer-sun,toilet,trash-2,trees,trending-up-down,type,upload,user,user-plus,users,utensils,utensils-crossed,vibrate,wallet,waves,wifi-off,wind,x,zap}.svg',
   { eager: true, query: '?raw', import: 'default' },
 );
 // As duas marcas não existem no Lucide.
@@ -139,7 +139,61 @@ const ALSO_SAME = [
   'eye',
   'shield-check',
   'tag',
+  'activity',
+  'angry',
+  'annoyed',
+  'balloon',
+  'battery',
+  'battery-full',
+  'battery-low',
+  'battery-medium',
+  'bed',
+  'biceps-flexed',
+  'bone',
+  'brain',
+  'candy',
+  'cloud-fog',
+  'cloud-lightning',
+  'cloud-moon',
+  'droplet-off',
+  'egg',
+  'feather',
+  'frown',
+  'gauge',
+  'glass-water',
+  'heart-crack',
+  'leaf',
+  'meh',
+  'orbit',
+  'pizza',
+  'rainbow',
+  'scale',
+  'scan-face',
+  'snowflake',
+  'thermometer-sun',
+  'toilet',
+  'trending-up-down',
+  'utensils',
+  'utensils-crossed',
+  'waves',
 ];
+
+const DROP =
+  '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" />';
+const fill = (d) => `<path fill="currentColor" stroke="none" d="${d}" />`;
+/** O que o Lucide não tem, feito aqui no mesmo traço e no mesmo quadro de 24. */
+const OURS = {
+  uterus:
+    '<path d="M8 7h8c0 5-2 6-2 10v4h-4v-4c0-4-2-5-2-10Z" /><path d="M8 7C6.5 4 3 4.5 3 8" /><path d="M16 7c1.5-3 5-2.5 5 1" /><circle cx="3.5" cy="10.5" r="1.5" /><circle cx="20.5" cy="10.5" r="1.5" />',
+  breasts:
+    '<path d="M3 6c-1 6 1 12 5 12 2.5 0 4-2 4-4 0 2 1.5 4 4 4 4 0 6-6 5-12" /><path d="M7.5 13.5h.01" /><path d="M16.5 13.5h.01" />',
+  spine:
+    '<rect x="8.5" y="2.5" width="7" height="4" rx="1.5" /><rect x="8.5" y="10" width="7" height="4" rx="1.5" /><rect x="8.5" y="17.5" width="7" height="4" rx="1.5" /><path d="M12 6.5V10" /><path d="M12 14v3.5" /><path d="M5 4.5h3.5" /><path d="M15.5 4.5H19" /><path d="M5 12h3.5" /><path d="M15.5 12H19" /><path d="M5 19.5h3.5" /><path d="M15.5 19.5H19" />',
+  'drop-spot': `${DROP}<circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none" />`,
+  'drop-light': `${DROP}${fill('M5.7 17.5h12.6A7 7 0 0 1 12 22a7 7 0 0 1-6.3-4.5')}`,
+  'drop-medium': `${DROP}${fill('M5.3 13h13.4c.2.6.3 1.3.3 2a7 7 0 0 1-14 0c0-.7.1-1.4.3-2')}`,
+  'drop-heavy': `${DROP}${fill('M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7')}`,
+};
 
 const nameOfFile = (path) => path.split('/').at(-1).replace('.svg', '');
 const inside = (svg) => svg.slice(svg.indexOf('>', svg.indexOf('<svg')) + 1, svg.lastIndexOf('</svg>'));
@@ -152,6 +206,13 @@ const symbols = new Map([
       /** @type {[string, string]} */ ([
         name,
         `<symbol id="icon-${name}" viewBox="0 0 24 24"><g ${name === 'flag-fill' ? LINE.replace('none', 'currentColor') : LINE}>${shapes.get(file)}</g></symbol>`,
+      ]),
+  ),
+  ...Object.entries(OURS).map(
+    ([name, shape]) =>
+      /** @type {[string, string]} */ ([
+        name,
+        `<symbol id="icon-${name}" viewBox="0 0 24 24"><g ${LINE}>${shape}</g></symbol>`,
       ]),
   ),
   ...Object.entries(brands).map(([path, svg]) => {

@@ -46,6 +46,12 @@ const cases = {
     await rows.first().waitFor();
     assert.equal(await rows.count(), 1);
   },
+  async 'quem toca no nome enquanto a folha abre continua nele'(page) {
+    await launch(page, 'Gastei');
+    await sheet(page).locator('[name=title]').focus();
+    await page.waitForTimeout(700);
+    assert.equal(await page.evaluate(() => document.activeElement.name), 'title');
+  },
   async 'as parcelas ficam atrás de Parcelar'(page) {
     await launch(page, 'Gastei');
     await sheet(page).locator('[name=amount]').fill('30000');

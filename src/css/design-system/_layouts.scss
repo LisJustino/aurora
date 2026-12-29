@@ -109,8 +109,16 @@
     }
   }
 
+  // No celular o título não tem folga própria, e as colunas começam no primeiro bloco.
+  &:has(+ .answer-columns) {
+    margin-bottom: 24px;
+  }
+
   @media (min-width: 992px) {
-    margin-bottom: 36px;
+    &,
+    &:has(+ .answer-columns) {
+      margin-bottom: 36px;
+    }
   }
 }
 
@@ -265,16 +273,6 @@
   }
 }
 
-.two-columns {
-  @media (min-width: 1100px) {
-    @include columns;
-
-    > * {
-      grid-column: span 6;
-    }
-  }
-}
-
 // O mês fica com a sobra, e o dia escolhido, com a largura de uma lista.
 .month-columns {
   @media (min-width: 1100px) {
@@ -309,6 +307,21 @@
 
       .icon-button {
         margin-block: -12px;
+      }
+    }
+
+    // O resto fica embaixo da resposta. No celular, vem depois da lista.
+    &.has-rest {
+      grid-template-rows: auto 1fr;
+
+      > :nth-child(2) {
+        grid-row: span 2;
+        padding-right: 0;
+      }
+
+      > :nth-child(3) {
+        grid-column: 1 / span 5;
+        padding-right: 48px;
       }
     }
   }

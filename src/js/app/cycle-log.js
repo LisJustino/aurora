@@ -1,5 +1,6 @@
 // As opções do que se anota num dia do Ciclo. Vale na tela e na folha do dia.
 import { chosenIn, TOPICS, topicSummary } from '../features/cycle/day-log.js';
+import { optionIcon } from '../features/cycle/option-icons.js';
 import { chip, option } from '../ui/controls.js';
 import { duo, icon } from '../ui/icons.js';
 import { h } from '../utils/dom.js';
@@ -11,7 +12,12 @@ const plain = (text) =>
     .toLowerCase();
 
 const optionChip = (log, day, key, [value, title]) =>
-  chip({ title, selected: chosenIn(log, key).includes(value), data: { action: 'log', day, key, value } });
+  chip({
+    title,
+    icon: optionIcon(key, value),
+    selected: chosenIn(log, key).includes(value),
+    data: { action: 'log', day, key, value },
+  });
 
 export const optionGroup = (log, day, { key, title, options }, label = title) =>
   h`${title && h`<h3 class="sheet-label">${title}</h3>`}<div class="chips" role="group" aria-label="${label}">${options.map(

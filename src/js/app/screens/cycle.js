@@ -288,14 +288,14 @@ export function cycleScreen(app) {
     const { kind } = goal;
     const isPregnant = kind === 'pregnant';
     const hero = isPregnant ? pregnancy(goal) : kind === 'perimenopause' ? hotFlashes(goal) : arc(view);
-    return h`<div class="two-columns"><div><section class="cycle-hero">${hero}</section>${positiveTest(goal)}
+    return h`<div class="answer-columns has-rest"><div>${top()}<section class="cycle-hero">${hero}</section>${positiveTest(goal)}
       ${
         view.alerts.length > 0 &&
         block(
           view.alerts.length === 1 ? 'Um aviso' : 'Avisos',
           h`${list(view.alerts.map(({ title, text, doctor }) => infoRow(title, `${text} ${doctor}`.trim())))}<p class="form-text">${SOURCE}</p>`,
         )
-      }${pill(goal)}${kind === 'conceive' && tests()}${todayLog(kind)}</div>
+      }${pill(goal)}${kind === 'conceive' && tests()}</div><div>${todayLog(kind)}</div>
       <div>${appointments(goal)}${block(
         'Mais',
         list(
@@ -343,7 +343,7 @@ export function cycleScreen(app) {
         title: 'Ciclo escondido',
         text: 'Toque no olho para mostrar. Em Hoje, a pílula aparece só como remédio.',
       })}`;
-    return h`${top()}${content()}`;
+    return content();
   }
 
   function addFlash(time) {

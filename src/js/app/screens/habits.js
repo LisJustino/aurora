@@ -113,9 +113,9 @@ export function habitsScreen(app) {
       const stopped = habits.filter(({ status = 'active' }) => status !== 'active');
       const ideas = h`<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="ideas">Ver ideias</button></div>`;
       const paused = stopped.length > 0 && block('Pausados', list(stopped.map(stoppedRow)));
-      return h`${careHeader('habitos', settings)}<div class="${active.length ? 'habits' : 'narrow'}">${
+      return h`${careHeader('habitos', settings)}<div class="${active.length ? 'answer-columns has-rest habits' : 'narrow'}">${
         active.length
-          ? h`<div>${welcome(active, fresh)}</div><div class="habit-table">${active.map(habitRow)}<p class="form-text habit-hint">Esqueceu de marcar? Toque no dia.</p></div>${ideas}`
+          ? h`<div>${welcome(active, fresh)}</div><div class="habit-table">${active.map(habitRow)}<p class="form-text habit-hint">Esqueceu de marcar? Toque no dia.</p></div><div>${ideas}${paused}</div>`
           : emptyState({
               drawing: DRAWINGS.habits,
               title: 'Comece com um só',
@@ -125,7 +125,7 @@ export function habitsScreen(app) {
                   h`<button class="btn btn-light btn-sm" type="button" data-action="add-habit" data-value="${idea}">${idea}</button>`,
               )}<button class="btn btn-light btn-sm" type="button" data-action="ideas">Ver mais</button>`,
             })
-      }${paused}</div>`;
+      }${!active.length && paused}</div>`;
     },
     capture: () => ({
       button: 'Novo hábito',

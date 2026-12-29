@@ -88,6 +88,7 @@ export function cycleOverview(account, today) {
     repeats: recurringSignals({ cycleLog: account.cycleLog, stats, asOfDate: today, getLabel: cycLabel }).map(
       (signal) => ({
         category: signal.category,
+        value: signal.value,
         title: signalName(signal),
         when: signalWhen(signal),
         count: `em ${signal.cycles} dos últimos ${signal.observed} ciclos`,

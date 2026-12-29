@@ -1,5 +1,6 @@
 // Os ciclos que passaram, os próximos períodos previstos e o que costuma se repetir.
 import { TOPICS } from '../../features/cycle/day-log.js';
+import { optionIcon } from '../../features/cycle/option-icons.js';
 import { cycleOverview, goalOf } from '../../features/cycle/overview.js';
 import { capitalize, dateLabel, plural } from '../../features/day/labels.js';
 import { backLink } from '../../ui/controls.js';
@@ -54,8 +55,12 @@ export function cycleHistoryScreen(app) {
     block(
       'O que se repete',
       list(
-        view.repeats.map(({ category, title, when, count }) =>
-          infoRow(title, capitalize(`${when}, ${count}`), TOPICS.find(({ id }) => id === category)?.icon),
+        view.repeats.map(({ category, value, title, when, count }) =>
+          infoRow(
+            title,
+            capitalize(`${when}, ${count}`),
+            optionIcon(category, value) || TOPICS.find(({ id }) => id === category)?.icon,
+          ),
         ),
       ),
     );
@@ -71,7 +76,7 @@ export function cycleHistoryScreen(app) {
         title: 'Nada para mostrar agora',
         text: isClosed ? 'O Ciclo está desligado ou escondido.' : 'Anote um período para ver os ciclos e as previsões.',
       });
-    return h`<div class="two-columns"><div>${past(view)}</div><div>${ahead(view)}${repeats(view)}</div></div>`;
+    return h`<div class="answer-columns"><div>${past(view)}</div><div>${ahead(view)}${repeats(view)}</div></div>`;
   }
 
   return {

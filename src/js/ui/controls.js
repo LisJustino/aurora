@@ -33,12 +33,15 @@ export const pageTitles = (label, pages) =>
 
 /**
  * Opção curta. Escolhida, ganha fundo e o sinal de marcada.
- * @param {{ title: string, selected?: boolean, tone?: number, data?: Data }} option `tone` troca o sinal por um tom do sol
+ * @param {{ title: string, selected?: boolean, tone?: number, icon?: string, data?: Data }} option `tone` troca o sinal
+ *   por um tom do sol, e `icon`, por um desenho que aparece sempre
  */
-export const chip = ({ title, selected = false, tone, data }) =>
+export const chip = ({ title, selected = false, tone, icon: drawing, data }) =>
   h`<button class="btn chip" type="button" aria-pressed="${String(selected)}"${dataset(data)}>${
     tone === undefined
-      ? icon('check-lg', 'is-mark')
+      ? drawing
+        ? duo(drawing)
+        : icon('check-lg', 'is-mark')
       : h`<span class="swatch" style="--tone:${typeof tone === 'number' ? `var(--sun-${tone})` : tone}"></span>`
   }${title}</button>`;
 

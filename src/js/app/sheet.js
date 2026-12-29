@@ -231,6 +231,12 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
   sheet.addEventListener('hide.bs.offcanvas', () => {
     if (sheet.contains(document.activeElement)) document.activeElement.blur();
   });
+  // Ao acabar de abrir, o Bootstrap leva o foco para a folha. Quem já tocou num campo continua nele.
+  const keepField = ({ relatedTarget }) => {
+    if (body.contains(relatedTarget)) relatedTarget.focus({ preventScroll: true });
+  };
+  sheet.addEventListener('focus', keepField);
+  sheet.addEventListener('shown.bs.offcanvas', () => sheet.removeEventListener('focus', keepField));
   followKeyboard(sheet, signal);
   onOpen?.(body, signal);
 
