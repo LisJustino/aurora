@@ -44,7 +44,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 
 ## Visual
 
-- Branco e tons de marrom, claro e escuro. Café é a cor de sempre; em Ajustes dá para trocar por rosa, lilás, verde ou azul (`look.color`), o que muda só botões e o que está marcado. Cor com função: cada hábito, assunto do ciclo, meta do ano e categoria tem a sua (`--c-*`).
+- Branco e tons de marrom, claro e escuro. O botão principal, o “+” e o de enviar são amarelos (`--accent`, `#FFC233`), sempre com texto marrom; o amarelo nunca vai em letra nem contorno. Com outra cor escolhida ou com mais contraste, seguem a cor de `--brand`. Aprovado em 29/12/2026. Recusado: uma cor para cada área no menu e no título. Café é a cor de sempre; em Ajustes dá para trocar por rosa, lilás, verde ou azul (`look.color`), o que muda só botões e o que está marcado. Cor com função: cada hábito, assunto do ciclo, meta do ano e categoria tem a sua (`--c-*`).
 - Fundo único. Sem contorno em volta de bloco, sem cartão dentro de cartão, sem fundo colorido.
 - Bootstrap 5.3 pelo Sass, só as partes usadas (`src/css/app.scss`). As cores de botão dele não são geradas, e só existe a medida `lg`: botão de outra cor entra em `_buttons.scss`, com a cor de desligado junto. Fontes Funnel Display (títulos) e Funnel Sans (texto).
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.

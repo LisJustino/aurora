@@ -70,16 +70,6 @@
   }
 }
 
-// Título da área na cor da área (Planejar e Finanças; Cuidados tem duas áreas, então fica neutro).
-.area-title {
-  &.area-plan {
-    color: var(--area-plan);
-  }
-  &.area-finances {
-    color: var(--area-finances);
-  }
-}
-
 .page-title {
   display: flex;
   flex-wrap: wrap;

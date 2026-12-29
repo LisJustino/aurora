@@ -23,14 +23,14 @@
 }
 
 .btn-primary {
-  --bs-btn-bg: var(--brand);
-  --bs-btn-color: var(--on-brand);
-  --bs-btn-hover-bg: var(--brand-strong);
-  --bs-btn-hover-color: var(--on-brand);
-  --bs-btn-active-bg: var(--brand-strong);
-  --bs-btn-active-color: var(--on-brand);
-  --bs-btn-disabled-bg: var(--brand);
-  --bs-btn-disabled-color: var(--on-brand);
+  --bs-btn-bg: var(--accent);
+  --bs-btn-color: var(--on-accent);
+  --bs-btn-hover-bg: var(--accent-strong);
+  --bs-btn-hover-color: var(--on-accent);
+  --bs-btn-active-bg: var(--accent-strong);
+  --bs-btn-active-color: var(--on-accent);
+  --bs-btn-disabled-bg: var(--accent);
+  --bs-btn-disabled-color: var(--on-accent);
 }
 
 .btn-light {

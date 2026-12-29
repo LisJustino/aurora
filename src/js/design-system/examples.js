@@ -174,7 +174,7 @@ const GROUPS = [
       {
         id: 'Button',
         title: 'Botões',
-        use: 'Um botão principal por tela. O claro acompanha o principal ou fica numa linha de lista. Vermelho só para apagar.',
+        use: 'Um botão principal por tela, em amarelo. O claro acompanha o principal ou fica numa linha de lista. Vermelho só para apagar.',
         html: h`<div class="actions">${button('Feito')}${button('Amanhã', 'light')}${button('Ver todas', 'link')}</div>
           <div class="actions">${small('Guardar')}${small(h`${icon('person-plus')}Compartilhar`)}</div>
           ${button('Continuar', 'primary', 'btn-lg btn-block')}

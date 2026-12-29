@@ -54,6 +54,7 @@ const TEXT = [
   ['ink', ['bg', 'tint', 'tint-strong', 'thumb']],
   ['muted', ['bg', 'tint', 'tint-strong', 'track']],
   ['on-brand', ['brand', 'brand-strong']],
+  ['on-accent', ['accent', 'accent-strong']],
   ['bad', ['bg', 'tint-strong']],
   ['holiday', ['bg', 'holiday-tint']],
   ['on-bad', ['bad-fill']],

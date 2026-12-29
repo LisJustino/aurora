@@ -20,8 +20,11 @@ export const colors = [
   {
     title: 'Ação',
     tokens: [
-      { name: 'brand', use: 'Botão principal, marcado, foco e o que já foi feito.' },
-      { name: 'brand-strong', use: 'Botão principal pressionado.' },
+      { name: 'accent', use: 'Botão principal, o “+” e o botão de enviar. Só preenchendo, nunca em letra nem contorno.' },
+      { name: 'accent-strong', use: 'Botão principal pressionado.' },
+      { name: 'on-accent', use: 'Texto e sinal em cima de accent.' },
+      { name: 'brand', use: 'Marcado, foco e o que já foi feito.' },
+      { name: 'brand-strong', use: 'A cor de brand mais forte.' },
       { name: 'on-brand', use: 'Texto e sinal em cima de brand.' },
       { name: 'ring', use: 'Contorno de campo, de círculo e de chave desligada.' },
       { name: 'bad', use: 'Atraso, limite estourado, saldo negativo e erro. Sempre com texto junto.' },
@@ -43,15 +46,6 @@ export const colors = [
       { name: 'c-yellow', use: 'Sol, ideia e etiqueta.' },
       { name: 'c-green', use: 'Dinheiro e concluído.' },
       { name: 'c-teal', use: 'Casa, pessoas e banco.' },
-    ],
-  },
-  {
-    title: 'Áreas',
-    tokens: [
-      { name: 'area-plan', use: 'Planejar: menu, título da área e barra de baixo.' },
-      { name: 'area-finances', use: 'Finanças: menu, título da área e barra de baixo.' },
-      { name: 'area-habits', use: 'Hábitos: item do menu quando a área está aberta.' },
-      { name: 'area-cycle', use: 'Ciclo: item do menu quando a área está aberta.' },
     ],
   },
   {

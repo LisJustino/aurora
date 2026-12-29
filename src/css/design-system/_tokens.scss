@@ -19,11 +19,6 @@
   --tint: #f7f2ed;
   --tint-strong: #f1e8df;
   --brand: #5d3c27;
-  // Cor de cada área: tela, menu e barra de baixo.
-  --area-plan: #c9735d;
-  --area-finances: #b9832a;
-  --area-habits: #627d4a;
-  --area-cycle: #d0687a;
   --brand-strong: #452b1b;
   --on-brand: #fff;
   --ring: #ad8e77;
@@ -67,10 +62,6 @@
   --tint: #221813;
   --tint-strong: #33261e;
   --brand: #ecd6c4;
-  --area-plan: #e08c78;
-  --area-finances: #dfa646;
-  --area-habits: #87aa6a;
-  --area-cycle: #d96b81;
   --brand-strong: #fff;
   --on-brand: #2a1910;
   --ring: #8d7262;
@@ -94,6 +85,9 @@
 }
 
 @mixin light-contrast {
+  --accent: var(--brand);
+  --accent-strong: var(--brand-strong);
+  --on-accent: var(--on-brand);
   --good: #0f5a28;
   --muted: #4f4037;
   --line: #b9a493;
@@ -105,6 +99,9 @@
 }
 
 @mixin dark-contrast {
+  --accent: var(--brand);
+  --accent-strong: var(--brand-strong);
+  --on-accent: var(--on-brand);
   --good: #9be4b0;
   --muted: #e0d0c5;
   --line: #6b5546;
@@ -119,6 +116,11 @@
   @include light;
 
   --on-bad: #fff;
+
+  // O amarelo do sol: só no botão principal e no “+”. É claro demais para letra ou contorno em fundo branco.
+  --accent: #ffc233;
+  --accent-strong: #f0ae14;
+  --on-accent: #2a1910;
 
   // O cartão do banco é o mesmo no claro e no escuro.
   --card: #452b1b;
@@ -204,6 +206,9 @@ $paints: (
     --brand: #{nth($tones, 1)};
     --brand-strong: #{nth($tones, 2)};
     --ring: #{nth($tones, 3)};
+    --accent: var(--brand);
+    --accent-strong: var(--brand-strong);
+    --on-accent: var(--on-brand);
   }
 
   [data-bs-theme="dark"][data-color="#{$name}"] {

@@ -46,22 +46,8 @@
   }
 
   a[aria-current] {
-    color: var(--area, var(--ink));
+    color: var(--ink);
     font-weight: 700;
-  }
-
-  // Cada área com a sua cor no item atual.
-  a[href^="/planejar"] {
-    --area: var(--area-plan);
-  }
-  a[href^="/financas"] {
-    --area: var(--area-finances);
-  }
-  a[href^="/habitos"] {
-    --area: var(--area-habits);
-  }
-  a[href^="/ciclo"] {
-    --area: var(--area-cycle);
   }
 
   .tab-add {
@@ -74,8 +60,8 @@
       height: 52px;
       padding: 12px;
       border-radius: 50%;
-      background: var(--brand);
-      color: var(--on-brand);
+      background: var(--accent);
+      color: var(--on-accent);
     }
   }
 }

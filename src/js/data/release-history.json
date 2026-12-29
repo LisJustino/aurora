@@ -3146,5 +3146,20 @@
         "description": "Num dia resolvido, sem nenhum hábito, Hoje sugere um para começar. Dá para dispensar, e a sugestão não volta."
       }
     ]
+  },
+  {
+    "id": "20261229-amarelo",
+    "at": "2026-12-29T00:55:00-03:00",
+    "headline": "Um toque de amarelo",
+    "intro": "O botão principal ganhou a cor do sol. O resto continua em café.",
+    "items": [
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "sun",
+        "title": "Botão principal amarelo",
+        "description": "O botão principal e o “+” ficam amarelos, para você achar mais rápido o que fazer. Quem escolheu outra cor em Ajustes continua com ela."
+      }
+    ]
   }
 ]

@@ -22,7 +22,7 @@
         letter-spacing: -0.03em; outline: 0; text-wrap: balance; }
       .reopen p { max-width: 24rem; margin: 0; color: inherit; color: light-dark(#766357, #b7a396); text-wrap: balance; }
       .reopen button { min-height: 48px; margin-top: 24px; padding: 0 24px; border: 0; border-radius: 99px;
-        background: CanvasText; background: light-dark(#5d3c27, #ecd6c4); color: Canvas; color: light-dark(#fff, #2a1910);
+        background: #ffc233; color: #2a1910;
         font: inherit; font-weight: 600; cursor: pointer; }
       .reopen button:focus-visible { outline: 3px solid #ad8e77; outline-offset: 3px; }
     </style>
