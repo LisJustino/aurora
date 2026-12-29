@@ -46,6 +46,15 @@ export const colors = [
     ],
   },
   {
+    title: 'Áreas',
+    tokens: [
+      { name: 'area-plan', use: 'Planejar: menu, título da área e barra de baixo.' },
+      { name: 'area-finances', use: 'Finanças: menu, título da área e barra de baixo.' },
+      { name: 'area-habits', use: 'Hábitos: item do menu quando a área está aberta.' },
+      { name: 'area-cycle', use: 'Ciclo: item do menu quando a área está aberta.' },
+    ],
+  },
+  {
     title: 'Sol',
     tokens: [
       { name: 'sun-0', use: 'Miolo do sol. Primeira categoria e período no Ciclo.' },
