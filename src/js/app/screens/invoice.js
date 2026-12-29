@@ -22,6 +22,12 @@ export function invoiceScreen(app) {
     return cardsOf(finance).find((card) => card.id === id) || cardsOf(finance)[0];
   };
 
+  /** O mês que as setas escolheram. Sem ele, o do endereço, e depois a fatura que vence primeiro. */
+  const shownMonth = (card) => {
+    const asked = new URLSearchParams(window.location.search).get('mes') || '';
+    return month || (/^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : dueMonth(app.account.finance, card, app.today));
+  };
+
   function limit(finance, card, later) {
     if (!card.limitCents) return '';
     const { used, avail, currentDueCents } = cardStatus(finance, card, app.today);
@@ -76,7 +82,7 @@ export function invoiceScreen(app) {
           actions: h`<button class="btn btn-primary" type="button" data-action="new-card">Novo cartão</button>`,
         })}`;
       const { ym } = cardStatus(finance, card, app.today);
-      const shown = month || dueMonth(finance, card, app.today);
+      const shown = shownMonth(card);
       const invoice = invoiceOf(finance, card, shown);
       const later = laterInvoices(finance, card, app.today);
       const owed = owedCents(finance, card, app.today);
@@ -85,7 +91,7 @@ export function invoiceScreen(app) {
         previous: { action: 'month', month: shiftMonth(shown, -1) },
         next: { action: 'month', month: shiftMonth(shown, 1) },
         back: { title: 'Atual', data: { action: 'month', month: ym }, isHere: shown === ym },
-      })}</div><div class="two-columns invoice"><div>${cardFace(finance, card, app.today, shown)}
+      })}</div><div class="answer-columns invoice"><div>${cardFace(finance, card, app.today, shown)}
         <div class="actions">${
           owed > 0 &&
           h`<button class="btn btn-primary btn-lg" type="button" data-action="pay">Pagar fatura</button>
@@ -112,7 +118,7 @@ export function invoiceScreen(app) {
       pay() {
         const card = cardOf(app.account);
         const { finance } = app.account;
-        const invoice = invoiceOf(finance, card, month || dueMonth(finance, card, app.today));
+        const invoice = invoiceOf(finance, card, shownMonth(card));
         // Continua na fatura paga: sem isso a tela pularia para a próxima.
         month = invoice.month;
         app.money.pay(card.id, invoice.remainingCents);

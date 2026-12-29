@@ -13,7 +13,7 @@ export const financeHeader = (current, { finance, detail, prefs }) =>
       'Finanças',
       inMenuOrder(
         prefs,
-        ['mes', 'contas', 'planos', ...(meiAccounts(finance).length || current === 'mei' ? ['mei'] : [])],
+        ['mes', 'gastos', 'contas', 'planos', ...(meiAccounts(finance).length || current === 'mei' ? ['mei'] : [])],
         (id) => id,
       ).map((id) => ({
         title: screenOf(id).title,

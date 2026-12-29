@@ -9,6 +9,7 @@ import { isAreaOn } from '../features/cycle/access.js';
  * @property {string} title
  * @property {string} [icon]
  * @property {string} [group]
+ * @property {string} [parent] a tela de onde esta abre, para o menu continuar mostrando a área
  * @property {string} [area] área que precisa estar ligada na conta
  */
 
@@ -45,10 +46,18 @@ const SCREENS = [
   { id: 'calendario', path: '/planejar', title: 'Calendário', icon: 'calendar3', group: 'Planejar' },
   { id: 'listas', path: '/planejar?tela=listas', title: 'Listas', icon: 'clipboard2-check', group: 'Planejar' },
   { id: 'ano', path: '/planejar?tela=ano', title: 'Ano', icon: 'flag', group: 'Planejar' },
-  { id: 'semana', path: '/planejar?tela=fechar-semana', title: 'Fechar a semana', icon: 'sun' },
-  { id: 'virada', path: '/planejar?tela=fechar-ano', title: 'Fechar o ano', icon: 'flag' },
+  { id: 'semana', path: '/planejar?tela=fechar-semana', title: 'Fechar a semana', icon: 'sun', parent: 'calendario' },
+  { id: 'virada', path: '/planejar?tela=fechar-ano', title: 'Fechar o ano', icon: 'flag', parent: 'ano' },
   { id: 'buscar', path: '/buscar', title: 'Buscar', icon: 'search' },
   { id: 'mes', path: '/financas', title: 'Mês', icon: 'pie-chart', group: 'Finanças', area: 'finances' },
+  {
+    id: 'gastos',
+    path: '/financas?tela=gastos',
+    title: 'Gastos',
+    icon: 'bar-chart',
+    group: 'Finanças',
+    area: 'finances',
+  },
   {
     id: 'contas',
     path: '/financas?tela=contas',
@@ -65,10 +74,24 @@ const SCREENS = [
     group: 'Finanças',
     area: 'finances',
   },
-  { id: 'mei', path: '/financas?tela=mei', title: 'MEI', icon: 'briefcase', group: 'Finanças', area: 'finances' },
-  { id: 'lancamentos', path: '/financas?tela=lancamentos', title: 'Lançamentos', icon: 'cash-coin' },
-  { id: 'fatura', path: '/financas?tela=fatura', title: 'Fatura', icon: 'credit-card' },
-  { id: 'extrato', path: '/financas?tela=trazer-extrato', title: 'Trazer extrato', icon: 'file-earmark-arrow-down' },
+  {
+    id: 'mei',
+    path: '/financas?tela=mei',
+    title: 'MEI',
+    icon: 'briefcase',
+    group: 'Finanças',
+    area: 'finances',
+    parent: 'contas',
+  },
+  { id: 'lancamentos', path: '/financas?tela=lancamentos', title: 'Lançamentos', icon: 'cash-coin', parent: 'mes' },
+  { id: 'fatura', path: '/financas?tela=fatura', title: 'Fatura', icon: 'credit-card', parent: 'contas' },
+  {
+    id: 'extrato',
+    path: '/financas?tela=trazer-extrato',
+    title: 'Trazer extrato',
+    icon: 'file-earmark-arrow-down',
+    parent: 'contas',
+  },
   { id: 'habitos', path: '/habitos', title: 'Hábitos', icon: 'heart', group: 'Cuidados', area: 'habits' },
   {
     id: 'diario',
@@ -90,6 +113,7 @@ const SCREENS = [
     id: 'ciclo-historico',
     path: '/ciclo?tela=historico',
     title: 'Histórico e previsões',
+    parent: 'ciclo',
     icon: 'calendar-heart',
     area: 'cycle',
   },
@@ -119,10 +143,9 @@ const RENAMED = new Map([
   ['modelos', 'listas'],
   ['preparar', 'fechar-semana'],
   ['extrato', 'lancamentos'],
-  ['gastos', 'lancamentos'],
   ['cartoes', 'fatura'],
   ['orcamento', 'planos'],
-  ['limites', 'mes'],
+  ['limites', 'gastos'],
   ['fixos', 'planos'],
   ['objetivos', 'planos'],
 ]);

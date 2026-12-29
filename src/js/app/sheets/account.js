@@ -66,14 +66,15 @@ async function askToRemove(app, { id, name }) {
 
 /**
  * @param {import('../app.js').App} app
- * @param {{ id?: string, type?: string, entry?: import('../../features/day/write.js').DayEntry,
- *   onSaved?: (entryId: string, undo: () => void) => void }} [options] sem `id`, cria. `entry` é o dinheiro escrito
+ * @param {{ id?: string, type?: string, isMei?: boolean, entry?: import('../../features/day/write.js').DayEntry,
+ *   onSaved?: (entryId: string, undo: () => void) => void }} [options] sem `id`, cria. `isMei` já liga a empresa e o MEI. `entry` é o dinheiro escrito
  *   antes de existir uma conta: a folha pede só o essencial, guarda os dois juntos e avisa por `onSaved`
  */
-export function openAccountSheet(app, { id = '', type = 'checking', entry, onSaved } = {}) {
+export function openAccountSheet(app, { id = '', type = 'checking', isMei = false, entry, onSaved } = {}) {
   const { finance } = app.account;
   const saved = finance.accounts.find((account) => account.id === id);
   const draft = draftOf(saved, type, saved ? accountBalance(saved, finance.tx) : 0);
+  if (isMei) Object.assign(draft, { business: true, mei: true });
   // Mudar só o nome não mexe no saldo.
   let hasNewBalance = !saved;
   let problem = '';

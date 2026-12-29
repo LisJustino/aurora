@@ -81,7 +81,7 @@ const cases = {
     await save(page);
     await page.locator('.bank-card', { hasText: 'Fatura paga' }).waitFor();
   },
-  async 'fatura parcelada: a parcela fica em Falta pagar até ser paga'(page) {
+  async 'fatura parcelada: a parcela fica em Falta resolver até ser paga'(page) {
     await open(page, 'Contas');
     await page.locator('.card-link').click();
     await page.getByRole('button', { name: 'Pagar fatura' }).click();
@@ -90,7 +90,7 @@ const cases = {
     await save(page);
     await page.locator('#page').getByRole('link', { name: 'Contas' }).click();
     await open(page, 'Mês');
-    const waiting = page.locator('.block', { has: page.getByRole('heading', { name: 'Falta pagar' }) });
+    const waiting = page.locator('.block', { has: page.getByRole('heading', { name: 'Falta resolver' }) });
     const bill = waiting.locator('.path-item', { hasText: 'Fatura parcelada (1/2)' });
     await bill.getByText('70,00').waitFor();
     await bill.getByRole('button', { name: 'Fatura parcelada (1/2)' }).last().click();
@@ -112,6 +112,37 @@ const cases = {
     await save(page);
     await page.locator('.bank-card', { hasText: 'Roxinho' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Pagar fatura' }).count(), 0);
+  },
+  async 'cartão em Contas mostra a fatura de outro mês, e abre nele'(page) {
+    await open(page, 'Contas');
+    const card = page.locator('.card-months');
+    const before = await card.locator('.bank-card').innerText();
+    await card.getByRole('button', { name: 'Próximo' }).click();
+    assert.notEqual(await card.locator('.bank-card').innerText(), before);
+    const month = (await card.locator('.month-nav').innerText()).replace('Atual', '').trim();
+    await card.locator('.card-link').click();
+    await page.getByRole('heading', { name: 'Fatura' }).waitFor();
+    assert.ok((await page.locator('.page-title .month-nav').innerText()).includes(month));
+    await page.locator('#page').getByRole('link', { name: 'Contas' }).click();
+    await card.getByRole('button', { name: 'Voltar para atual' }).waitFor({ state: 'hidden' });
+    assert.equal(await card.locator('.bank-card').innerText(), before);
+  },
+  async 'quem é MEI entra por Contas, e a página vira aba'(page) {
+    await open(page, 'Contas');
+    await page.locator('#page').getByRole('link', { name: 'Sou MEI' }).click();
+    await page.getByRole('button', { name: 'Criar a conta' }).click();
+    await sheet(page).locator('[name=name]').fill('Empresa');
+    await save(page);
+    await page.getByRole('heading', { name: 'DAS' }).waitFor();
+    await open(page, 'Contas');
+    assert.equal(await page.locator('#page').getByRole('link', { name: 'Sou MEI' }).count(), 0);
+    await open(page, 'MEI');
+  },
+  async 'na fatura, o menu continua mostrando Finanças'(page) {
+    await open(page, 'Contas');
+    await page.locator('.card-link').click();
+    await page.getByRole('heading', { name: 'Fatura' }).waitFor();
+    assert.equal(await page.locator('.tab-bar [aria-current]').innerText(), 'Finanças');
   },
   async 'cartão novo aparece em Contas'(page) {
     await open(page, 'Contas');
@@ -203,6 +234,7 @@ const cases = {
       await page.getByRole('heading', { name: 'Lançamentos', level: 1 }).waitFor();
     };
     await page.getByRole('button', { name: 'Empresa', exact: true }).click();
+    await open(page, 'Gastos');
     await page.locator('[data-action=category]', { hasText: 'Alimentação' }).click();
     await sheet(page).getByText('40,00').first().waitFor();
     await sheet(page).getByRole('button', { name: 'Ver os lançamentos' }).click();
@@ -219,6 +251,7 @@ const cases = {
 
     await page.getByRole('link', { name: 'Mês' }).first().click();
     await page.getByRole('button', { name: 'Tudo', exact: true }).click();
+    await open(page, 'Gastos');
     await page.locator('[data-action=category]', { hasText: 'Alimentação' }).click();
     await sheet(page).getByRole('button', { name: 'Ver os lançamentos' }).click();
     await filter.getByText('Alimentação', { exact: true }).waitFor();
@@ -270,7 +303,7 @@ const cases = {
     assert.deepEqual(hidden, []);
   },
   async 'nada passa da largura'(page, { width }) {
-    for (const tab of ['', 'contas', 'planos', 'mei', 'lancamentos', 'fatura', 'trazer-extrato']) {
+    for (const tab of ['', 'gastos', 'contas', 'planos', 'mei', 'lancamentos', 'fatura', 'trazer-extrato']) {
       await page.goto(`${new URL(page.url()).origin}/financas?preview${tab && `&tela=${tab}`}`);
       await page.locator('#page h1').waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, tab);

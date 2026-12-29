@@ -61,13 +61,13 @@ export function meiScreen(app) {
         return h`${financeHeader('mei', { finance, prefs: app.account.settings.prefs })}${emptyState({
           icon: 'briefcase',
           title: 'Qual é a conta da empresa?',
-          text: 'Ligue “Sou MEI” na conta que recebe pelos seus serviços.',
-          actions: h`<button class="btn btn-primary" type="button" data-action="new-business">Escolher a conta</button>`,
+          text: 'É a que recebe pelos seus serviços. O aurora acompanha o teto, o DAS e a declaração.',
+          actions: h`<button class="btn btn-primary" type="button" data-action="new-business">${finance.accounts.some(({ pj }) => pj === true) ? 'Usar a da empresa' : 'Criar a conta'}</button>`,
         })}`;
       const { shows } = view;
-      return h`${financeHeader('mei', { finance, detail: nav, prefs: app.account.settings.prefs })}<div class="month-summary">
+      return h`${financeHeader('mei', { finance, detail: nav, prefs: app.account.settings.prefs })}<div class="answer-columns"><div><div class="month-summary">
           <p class="amount-label">Faturado no ano</p>${amount(view.revenueCents)}${shows('revenue') && cap(view)}</div>
-        <div class="two-columns"><div>${shows('das') && das(view)}</div>
+        ${shows('das') && das(view)}</div>
         <div>${block(
           'Empresa',
           list([
@@ -110,7 +110,7 @@ export function meiScreen(app) {
       control: ({ key }) => app.money.meiControl(key),
       'new-business'() {
         const business = app.account.finance.accounts.find(({ pj }) => pj === true);
-        app.money.account(business ? { id: business.id } : {});
+        app.money.account({ id: business?.id, isMei: true });
       },
     },
   };

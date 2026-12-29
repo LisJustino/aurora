@@ -55,7 +55,7 @@ export function plansScreen(app) {
     draw() {
       const { finance } = app.account;
       const { income, expenses } = monthlyItems(finance, app.today);
-      return h`${financeHeader('planos', { finance, prefs: app.account.settings.prefs })}<div class="two-columns"><div>${
+      return h`${financeHeader('planos', { finance, prefs: app.account.settings.prefs })}<div class="answer-columns"><div>${
         finance.goals.length
           ? block('Objetivos', goals(finance))
           : emptyState({

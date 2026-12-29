@@ -1,4 +1,6 @@
+// Mês diz quanto sobra e o que falta resolver. Gastos diz para onde o dinheiro foi. As duas mostram o mesmo mês.
 import { categoryColor } from '../../features/finance/colors.js';
+import { plural } from '../../features/day/labels.js';
 import { hasBusiness, monthLimits, monthOverview, monthTitle, SCOPE_NAMES } from '../../features/finance/month.js';
 import { chip, iconButton, periodNav } from '../../ui/controls.js';
 import { amount, categoryRow, columnChart, shareBar } from '../../ui/figures.js';
@@ -25,15 +27,24 @@ const scopeChips = (scope) =>
     ([id, title]) => chip({ title, selected: scope === id, data: { action: 'scope', scope: id } }),
   )}</div>`;
 
-/** @param {import('../app.js').App} app */
-export function monthScreen(app) {
-  let month = monthLimits(app.account.finance, app.account.settings.prefs, app.today).current;
-  let followed = month;
-  let scope = 'all';
+/** O mês e o dinheiro escolhidos, que valem nas duas páginas. @type {WeakMap<object, any>} */
+const choices = new WeakMap();
+
+function choiceOf(app) {
+  if (!choices.has(app)) {
+    const { current } = monthLimits(app.account.finance, app.account.settings.prefs, app.today);
+    choices.set(app, { month: current, followed: current, scope: 'all' });
+  }
+  return choices.get(app);
+}
+
+/** @param {import('../app.js').App} app @param {'mes' | 'gastos'} page */
+function financePage(app, page) {
+  const chosen = choiceOf(app);
 
   function followToday({ current }) {
-    if (month === followed) month = current;
-    followed = current;
+    if (chosen.month === chosen.followed) chosen.month = current;
+    chosen.followed = current;
   }
 
   function summary({ isCurrent, isAhead, inCents, outCents, leftCents, balance, range }) {
@@ -67,21 +78,35 @@ export function monthScreen(app) {
       }</div>`;
   }
 
-  const waiting = (title, items, cents) =>
-    items.length > 0 &&
+  function waiting({ toPay, toReceive }) {
+    const items = [...toPay, ...toReceive].sort((a, b) => (a.day < b.day ? -1 : Number(a.day > b.day)));
+    return block(
+      'Falta resolver',
+      items.length
+        ? h`<ol class="path">${items.map((item) =>
+            item.day > app.today ? comingRow(item, item.day, shortDate(item.day)) : itemRow(item, app.today),
+          )}</ol>`
+        : h`<p class="block-empty">Nada para pagar nem receber.</p>`,
+      items.length > 0 && plural(items.length, 'coisa', 'coisas'),
+    );
+  }
+
+  const latest = (view) =>
+    view.latest.length > 0 &&
     block(
-      title,
-      h`<ol class="path">${items.map((item) =>
-        item.day > app.today ? comingRow(item, item.day, shortDate(item.day)) : itemRow(item, app.today),
-      )}</ol>`,
-      num(cents),
+      'Últimos lançamentos',
+      list([
+        ...view.latest.slice(0, LATEST).map((entry) => entryRow(app.account.finance, entry, app.today)),
+        listRow({ title: 'Ver todos', data: { action: 'all-entries' } }),
+      ]),
     );
 
   function categories({ categories: list_, outCents, isCurrent, isAhead }) {
-    if (!list_.length) return '';
+    const title = isCurrent || isAhead ? 'Para onde vai' : 'Para onde foi';
+    if (!list_.length) return block(title, h`<p class="block-empty">Nenhum gasto neste mês.</p>`);
     const label = list_.map(({ name, cents }) => `${name} ${percent(cents, outCents)}%`).join(', ');
     return block(
-      isCurrent || isAhead ? 'Para onde vai' : 'Para onde foi',
+      title,
       h`${shareBar(
         label,
         list_.map(({ name, cents }) => ({ value: cents, tone: categoryColor(app.account, name) })),
@@ -106,7 +131,7 @@ export function monthScreen(app) {
           name,
           label: `${name}, saiu ${brl(cents)}`,
           value: cents,
-          selected: other === month,
+          selected: other === chosen.month,
           data: { action: 'month', month: other },
         })),
       )}<p class="form-text">Em média, saem ${num(averageCents)} por mês.</p>`,
@@ -117,9 +142,18 @@ export function monthScreen(app) {
     draw() {
       const { account, today } = app;
       const { finance, settings } = account;
-      const limits = monthLimits(finance, settings.prefs, today);
+      const { prefs } = settings;
+      if (!finance.accounts.length)
+        return h`${financeHeader(page, { finance, prefs })}${emptyState({
+          icon: 'pie-chart',
+          title: 'Comece pela sua conta',
+          text: 'Diga onde fica o seu dinheiro e quanto tem. Depois é só lançar.',
+          actions: h`<button class="btn btn-primary" type="button" data-action="new-account">Nova conta</button>`,
+        })}`;
+      const limits = monthLimits(finance, prefs, today);
       followToday(limits);
-      if (!hasBusiness(finance)) scope = 'all';
+      if (!hasBusiness(finance)) chosen.scope = 'all';
+      const { month, scope } = chosen;
       const view = monthOverview(account, month, { today, scope });
       const nav = periodNav({
         title: monthTitle(month, today),
@@ -128,14 +162,11 @@ export function monthScreen(app) {
         back: { title: 'Este mês', data: { action: 'month', month: limits.current }, isHere: month === limits.current },
       });
       const isEmpty = !view.inCents && !view.outCents && !view.toPay.length && !view.toReceive.length;
-      if (!finance.accounts.length)
-        return h`${financeHeader('mes', { finance, prefs: app.account.settings.prefs })}${emptyState({
-          icon: 'pie-chart',
-          title: 'Comece pela sua conta',
-          text: 'Diga onde fica o seu dinheiro e quanto tem. Depois é só lançar.',
-          actions: h`<button class="btn btn-primary" type="button" data-action="new-account">Nova conta</button>`,
-        })}`;
-      return h`${financeHeader('mes', { finance, detail: nav, prefs: app.account.settings.prefs })}${hasBusiness(finance) && scopeChips(scope)}${
+      const content = () =>
+        page === 'mes'
+          ? h`${summary(view)}<div>${waiting(view)}${latest(view)}</div>`
+          : h`<div>${categories(view)}</div><div>${lastMonths(view)}</div>`;
+      return h`${financeHeader(page, { finance, detail: nav, prefs })}${hasBusiness(finance) && scopeChips(scope)}${
         isEmpty
           ? emptyState({
               icon: 'pie-chart',
@@ -143,34 +174,21 @@ export function monthScreen(app) {
               text: 'Use os botões aqui embaixo ou traga o extrato do banco.',
               actions: h`<a class="btn btn-light" href="${hrefOf('extrato')}" data-link>Trazer extrato</a>`,
             })
-          : h`<div class="three-columns">${summary(view)}<div>
-              ${waiting('Falta pagar', view.toPay, view.toPayCents)}
-              ${waiting('Falta receber', view.toReceive, view.toReceiveCents)}
-              ${
-                view.latest.length > 0 &&
-                block(
-                  'Últimos lançamentos',
-                  list([
-                    ...view.latest.slice(0, LATEST).map((entry) => entryRow(finance, entry, today)),
-                    listRow({ title: 'Ver todos', data: { action: 'all-entries' } }),
-                  ]),
-                )
-              }</div>
-            <div>${categories(view)}${lastMonths(view)}</div></div>`
+          : h`<div class="answer-columns">${content()}</div>`
       }`;
     },
     actions: {
       'new-account': () => app.money.account({}),
       month({ month: next }) {
-        month = next;
+        chosen.month = next;
         app.draw();
       },
       scope({ scope: next }) {
-        scope = next;
+        chosen.scope = next;
         app.draw();
       },
-      category: ({ name }) => openCategorySheet(app, name, month, scope),
-      'all-entries': () => app.openScreen('lancamentos', { scope }),
+      category: ({ name }) => openCategorySheet(app, name, chosen.month, chosen.scope),
+      'all-entries': () => app.openScreen('lancamentos', { scope: chosen.scope }),
       'hide-values'() {
         app.change(({ settings: { prefs } }) => {
           prefs.financeValuesHidden = prefs.financeValuesHidden !== true;
@@ -180,3 +198,8 @@ export function monthScreen(app) {
     },
   };
 }
+
+/** @param {import('../app.js').App} app */
+export const monthScreen = (app) => financePage(app, 'mes');
+/** @param {import('../app.js').App} app */
+export const spendingScreen = (app) => financePage(app, 'gastos');

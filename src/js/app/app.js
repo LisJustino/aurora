@@ -31,7 +31,7 @@ import { invoiceScreen } from './screens/invoice.js';
 import { meiScreen } from './screens/mei.js';
 import { plansScreen } from './screens/plans.js';
 import { statementScreen } from './screens/statement.js';
-import { monthScreen } from './screens/month.js';
+import { monthScreen, spendingScreen } from './screens/month.js';
 import { cycleScreen } from './screens/cycle.js';
 import { cycleHistoryScreen } from './screens/cycle-history.js';
 import { habitsScreen } from './screens/habits.js';
@@ -81,6 +81,7 @@ const SCREENS = {
   listas: listsScreen,
   ano: yearScreen,
   mes: monthScreen,
+  gastos: spendingScreen,
   contas: accountsScreen,
   planos: plansScreen,
   mei: meiScreen,

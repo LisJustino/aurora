@@ -125,6 +125,13 @@
 
   > .segmented {
     flex: 1 0 100%;
+
+    // Cinco páginas no celular mais estreito.
+    &:has(a:nth-child(5)) a {
+      @media (max-width: 359px) {
+        font-size: 0.875rem;
+      }
+    }
   }
 
   .month-nav {
@@ -150,22 +157,10 @@
 
     > .segmented {
       grid-area: 1 / 2;
-      gap: 4px;
       max-width: none;
-      padding: 0;
-      background: none;
 
       a {
-        padding: 0 20px;
-
-        &[aria-current="page"] {
-          background: var(--tint-strong);
-          box-shadow: none;
-        }
-
-        @include hover {
-          color: var(--ink);
-        }
+        padding: 0 18px;
       }
     }
 
@@ -230,26 +225,32 @@
   }
 }
 
-// Entre o tablet deitado e a tela larga, a primeira coluna vai por cima das outras duas.
-.three-columns {
+// O molde das áreas: à esquerda, a resposta da tela; à direita, a lista do que fazer ou ver.
+.answer-columns {
   @media (min-width: 1100px) {
-    @include columns(12);
+    @include columns(5, 7);
 
-    > :not(:first-child) {
-      grid-column: span 6;
+    > :first-child {
+      padding-right: 48px;
+    }
+
+    .bank-card,
+    a:has(> .bank-card) {
+      max-width: none;
+    }
+
+    // A frase de cima do número fica na altura do título da outra coluna.
+    .amount-label {
+      min-height: 0;
+      margin-bottom: 8px;
+      font-size: 1.1875rem;
+      line-height: 1.2;
+
+      .icon-button {
+        margin-block: -12px;
+      }
     }
   }
-
-  @media (min-width: 1280px) {
-    > :nth-child(n) {
-      grid-column: span 4;
-    }
-  }
-}
-
-// Bloco logo depois do título, sem abas no meio.
-.page-title + .two-columns {
-  margin-top: 24px;
 }
 
 // Hoje: o dia, o que vem depois e a semana.

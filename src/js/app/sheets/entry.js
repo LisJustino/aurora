@@ -104,7 +104,7 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
       draft.date > app.today &&
       draft.type !== 'tr' &&
       !isCard(finance, draft.accountId) &&
-      h`<p class="form-text">Fica em ${draft.type === 'in' ? 'Falta receber' : 'Falta pagar'} até o dia chegar.</p>`
+      h`<p class="form-text">Fica em Falta resolver até o dia chegar.</p>`
     }`;
   }
 

@@ -61,10 +61,17 @@ const AREAS = {
     intro: 'O que entrou, o que saiu e quanto sobra no mês.',
     items: [
       ['arrow-left-right', 'Lançar', 'Toque no “+”. No computador, também na barra de baixo.'],
-      ['clock', 'Não esquecer contas', 'Veja o que falta pagar e receber.'],
-      ['tag', 'Cuidar das categorias', 'Toque numa para ver os meses e pôr um limite.'],
+      ['clock', 'Não esquecer contas', 'Veja em Falta resolver o que tem para pagar e receber.'],
       ['file-earmark-arrow-down', 'Trazer o extrato', 'Importe o arquivo do banco.'],
       ['eye', 'Esconder os valores', 'Toque no olho.'],
+    ],
+  },
+  gastos: {
+    drawing: 'bar-chart',
+    intro: 'Para onde o seu dinheiro vai.',
+    items: [
+      ['tag', 'Cuidar das categorias', 'Toque numa para ver os meses e pôr um limite.'],
+      ['calendar3', 'Comparar os meses', 'Toque na barra de um mês para abrir ele.'],
     ],
   },
   contas: {
@@ -73,7 +80,7 @@ const AREAS = {
     items: [
       ['wallet', 'Criar conta ou cartão', 'Escolha o banco e a cor vem junto.'],
       ['cash-coin', 'Ver os lançamentos', 'Toque na conta.'],
-      ['credit-card', 'Abrir a fatura', 'Toque no cartão.'],
+      ['credit-card', 'Ver as faturas', 'Troque o mês embaixo do cartão. Toque nele para abrir.'],
       ['file-earmark-arrow-down', 'Trazer o extrato', 'Importe o arquivo do banco.'],
     ],
   },

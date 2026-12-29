@@ -906,9 +906,9 @@ const GROUPS = [
       {
         id: 'Columns',
         title: 'Colunas',
-        use: 'No computador, a página tem 1280 px no meio da tela e 12 colunas com 24 px entre elas: três partes (4+4+4, ou 5+4+3 em Hoje), duas (6+6) ou uma principal e uma ao lado (8+4). O que se resolve fica à esquerda. Uma coisa só fica no meio. No celular, uma embaixo da outra.',
-        html: h`<div class="two-columns">${block('Falta pagar', list([listRow({ date: '5 jan', title: 'Aluguel', trail: money(145000) })]), money(145000))}
-          ${block('Falta receber', list([listRow({ date: '5 jan', title: 'Salário', trail: money(420000) })]), money(420000))}</div>`,
+        use: 'No computador, a página tem 1280 px no meio da tela e 12 colunas com 24 px entre elas. O molde das áreas é a resposta à esquerda (5) e a lista do que fazer ou ver à direita (7). Uma coisa só fica no meio. No celular, uma embaixo da outra.',
+        html: h`<div class="answer-columns"><div class="month-summary"><p class="amount-label">Sobra este mês</p>${amount(250270)}</div>
+          <div>${block('Falta resolver', list([listRow({ date: '5 jan', title: 'Aluguel', trail: money(145000) }), listRow({ date: '5 jan', title: 'Salário', trail: money(420000) })]), '2 coisas')}</div></div>`,
       },
       {
         id: 'Profile',
