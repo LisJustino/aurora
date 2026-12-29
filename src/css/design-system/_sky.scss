@@ -26,21 +26,21 @@
 }
 
 .house-window.is-lit {
-  fill: var(--sun-1);
+  fill: var(--glow-0);
 }
 
 .moon {
-  fill: var(--sun-4);
+  fill: var(--glow-0);
 }
 
 .star {
-  fill: var(--sun-3);
+  fill: var(--glow-2);
 }
 
 // Um brilho rápido a cada coisa resolvida. No fim do dia, os raios ficam.
 .rays path {
   opacity: 0;
-  stroke: var(--sun-4);
+  stroke: var(--glow-0);
   stroke-width: 2.4;
   stroke-linecap: round;
   animation: ray-flash 0.7s calc(var(--ray) * 25ms) var(--ease);

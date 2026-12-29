@@ -7,7 +7,7 @@ function bandColor(index, bands) {
   const position = bands < 2 ? 0 : (index / (bands - 1)) * 5;
   const tone = Math.floor(position);
   const mix = Math.round((position - tone) * 100);
-  return mix ? `color-mix(in oklab, var(--sun-${tone + 1}) ${mix}%, var(--sun-${tone}))` : `var(--sun-${tone})`;
+  return mix ? `color-mix(in oklab, var(--glow-${tone + 1}) ${mix}%, var(--glow-${tone}))` : `var(--glow-${tone})`;
 }
 
 /** Meia faixa do sol, apoiada na base de um quadro de 120 por 60. */
@@ -52,10 +52,12 @@ export function sunBands(total, done, { fresh = false, colors } = {}) {
 export const sun = (total, done, options) =>
   raw(`<svg class="sun" viewBox="0 0 120 60" aria-hidden="true">${sunBands(total, done, options)}</svg>`);
 
-/** Sol pequeno de um dia: vazio, pela metade ou cheio. `share` vai de 0 a 1. */
+const MARK_COLORS = [0, 1, 3, 5].map((tone) => `var(--sun-${tone})`);
+
+/** Sol pequeno de um dia, café porque marca o que foi feito: vazio, pela metade ou cheio. `share` vai de 0 a 1. */
 export const markSun = (share) =>
   share > 0 && share < 1
-    ? sun(4, Math.max(1, Math.round(share * 4)))
+    ? sun(4, Math.max(1, Math.round(share * 4)), { colors: MARK_COLORS })
     : sun(1, share ? 1 : 0, { colors: ['var(--sun-1)'] });
 
 const LOGO_COLORS = ['var(--logo-0)', 'var(--logo-1)', 'var(--logo-2)'];

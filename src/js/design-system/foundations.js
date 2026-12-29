@@ -60,15 +60,26 @@ export const colors = [
     ],
   },
   {
-    title: 'Sol',
+    title: 'Tons de café',
     tokens: [
-      { name: 'sun-0', use: 'Miolo do sol. Primeira categoria e período no Ciclo.' },
-      { name: 'sun-1', use: 'Segunda faixa.' },
-      { name: 'sun-2', use: 'Terceira faixa e contorno dos ícones.' },
-      { name: 'sun-3', use: 'Quarta faixa e janela fértil no Ciclo.' },
-      { name: 'sun-4', use: 'Quinta faixa e barras de comparação.' },
-      { name: 'sun-5', use: 'Faixa de fora, fundo dos ícones e colunas dos meses.' },
+      { name: 'sun-0', use: 'Sol pequeno que marca um dia feito. Primeira categoria e período no Ciclo.' },
+      { name: 'sun-1', use: 'Telhado e contorno forte dos desenhos.' },
+      { name: 'sun-2', use: 'Contorno dos ícones.' },
+      { name: 'sun-3', use: 'Traço dos desenhos e janela fértil no Ciclo.' },
+      { name: 'sun-4', use: 'Barras de comparação.' },
+      { name: 'sun-5', use: 'Fundo dos ícones e colunas dos meses.' },
       { name: 'sun-off', use: 'Faixa ainda apagada e a parte que sobra numa barra.' },
+    ],
+  },
+  {
+    title: 'Sol dos desenhos',
+    tokens: [
+      { name: 'glow-0', use: 'Miolo aceso, raios, lua e janela da casa.' },
+      { name: 'glow-1', use: 'Segunda faixa.' },
+      { name: 'glow-2', use: 'Terceira faixa e estrelas.' },
+      { name: 'glow-3', use: 'Quarta faixa.' },
+      { name: 'glow-4', use: 'Quinta faixa.' },
+      { name: 'glow-5', use: 'Faixa de fora.' },
     ],
   },
   {

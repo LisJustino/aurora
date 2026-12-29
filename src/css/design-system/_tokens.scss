@@ -39,6 +39,14 @@
   --logo-1: #5d3c27;
   --logo-2: #cfb49d;
 
+  // O sol dos desenhos: aceso no meio, café na borda.
+  --glow-0: #ffc233;
+  --glow-1: #f0ae14;
+  --glow-2: #d08a1c;
+  --glow-3: #a86a2c;
+  --glow-4: #7f5233;
+  --glow-5: #5d3c27;
+
   --scrim: #2a1910;
   --shadow: 0 1px 2px rgb(42 25 16 / 0.08), 0 10px 34px rgb(42 25 16 / 0.14);
   --shadow-small: 0 1px 3px rgb(42 25 16 / 0.14);
@@ -84,6 +92,13 @@
   --logo-1: #cda78d;
   --logo-2: #825e48;
 
+  --glow-0: #ffc233;
+  --glow-1: #f0ae14;
+  --glow-2: #cf8f2a;
+  --glow-3: #a87238;
+  --glow-4: #86593a;
+  --glow-5: #694636;
+
   --scrim: #000;
   --shadow: 0 0 0 1px var(--line), 0 14px 40px rgb(0 0 0 / 0.5);
 }
@@ -100,6 +115,12 @@
   --bad-fill: #98160f;
   --holiday: #8a2f14;
   --sun-off: #c9b29f;
+  --glow-0: var(--sun-0);
+  --glow-1: var(--sun-1);
+  --glow-2: var(--sun-2);
+  --glow-3: var(--sun-3);
+  --glow-4: var(--sun-4);
+  --glow-5: var(--sun-5);
 }
 
 @mixin dark-contrast {
@@ -114,6 +135,12 @@
   --bad-fill: #8c1d17;
   --holiday: #ffc3ad;
   --sun-off: #6b5546;
+  --glow-0: var(--sun-0);
+  --glow-1: var(--sun-1);
+  --glow-2: var(--sun-2);
+  --glow-3: var(--sun-3);
+  --glow-4: var(--sun-4);
+  --glow-5: var(--sun-5);
 }
 
 :root {
@@ -121,7 +148,7 @@
 
   --on-bad: #fff;
 
-  // O amarelo do sol: só no botão principal e no “+”. É claro demais para letra ou contorno em fundo branco.
+  // O amarelo do sol: no botão principal, no “+” e nos desenhos (`--glow-*`). É claro demais para letra ou contorno em fundo branco.
   --accent: #ffc233;
   --accent-strong: #f0ae14;
   --on-accent: #2a1910;

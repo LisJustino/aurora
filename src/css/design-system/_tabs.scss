@@ -183,16 +183,21 @@
     --tabs-bottom: max(18px, env(safe-area-inset-bottom));
     --tabs: calc(66px + var(--tabs-bottom));
 
-    // A página some aos poucos atrás do menu.
+    --fade: calc(var(--tabs) + 40px);
+
+    // A página some aos poucos atrás do menu. Desce além da tela, porque o Safari mostra a página atrás da barra dele.
     &::after {
       content: "";
       position: fixed;
       right: 0;
-      bottom: 0;
+      bottom: -140px;
       left: 0;
       z-index: 4;
-      height: calc(var(--tabs) + 40px);
-      background: linear-gradient(transparent, var(--bg) 78%);
+      height: calc(var(--fade) + 140px);
+      background: linear-gradient(
+        transparent,
+        var(--bg) calc(var(--fade) * 0.78)
+      );
       pointer-events: none;
     }
   }
