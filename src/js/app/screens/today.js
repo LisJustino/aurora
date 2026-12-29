@@ -1,6 +1,7 @@
 import { areaHelpButton } from '../area-help.js';
 import { dayShare, pastDayShare, plannedItems, upcomingBills } from '../../features/day/items.js';
 import { firstMoves } from '../../features/day/first-moves.js';
+import { nextStepDue } from '../../features/day/next-steps.js';
 import { fullDay } from '../../features/day/labels.js';
 import { dayPart, farewell, greeting } from '../../features/day/mood-of-day.js';
 import { duo } from '../../ui/icons.js';
@@ -119,8 +120,14 @@ export function todayScreen(app) {
       const after =
         planned.length > 0 &&
         h`<li class="path-item path-label" data-item="amanha"><h2>Amanhã</h2></li>${planned.map((item) => comingRow(item, tomorrow))}`;
+      const nextStep =
+        nextStepDue(account, items) &&
+        block(
+          'Para amanhã, se quiser',
+          h`<p class="lead">Um hábito pequeno, só um para começar.</p><div class="actions"><a class="btn btn-primary" href="${hrefOf('habitos')}">Escolher um hábito</a><button class="btn btn-light" type="button" data-action="dismiss-next-step">Agora não</button></div>`,
+        );
       return h`${head}
-        <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}${moves.length > 0 && block('Por onde começar', list(moves.map((move) => listRow(FIRST_MOVES[move]))))}${!moves.length && howItWas()}</div>
+        <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}${moves.length > 0 && block('Por onde começar', list(moves.map((move) => listRow(FIRST_MOVES[move]))))}${nextStep}${!moves.length && howItWas()}</div>
         <aside>${week(account, items, today)}${nextBills(account, today)}</aside></div>`;
     },
     capture: () => dayCapture(app, app.today),
@@ -129,6 +136,12 @@ export function todayScreen(app) {
     },
     actions: {
       ...page.actions,
+      'dismiss-next-step'() {
+        app.change((draft) => {
+          draft.settings.prefs.nextStepDismissed = true;
+        });
+        app.draw();
+      },
       diary: () => openDiarySheet(app, app.today),
       symptoms: () => openCycleDaySheet(app),
       // No celular Hoje não tem a caixa de escrever: abre o formulário de tarefa.

@@ -3,8 +3,10 @@ import { daySummary } from '../features/day/items.js';
 import { doneMessage, plural } from '../features/day/labels.js';
 import { addAmount, lateToPostpone, postponeItem, toggleItem, toggleStep } from '../features/day/resolve.js';
 import { $$ } from '../utils/dom.js';
+import { offerSummaryOnce } from './sheets/summary-offer.js';
 
 const CHECK_TIME = 230;
+const ANNOUNCE_TIME = 4500;
 const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
 
 /** @param {import('./app.js').App} app */
@@ -30,6 +32,10 @@ export function dayActions(app) {
     }
     app.drawSmoothly({ fresh: true });
     app.announce(doneMessage(item, daySummary(app.items).left), undo);
+    // A pergunta do resumo vem depois da confirmação, para uma não tirar a outra da tela.
+    setTimeout(() => {
+      if (!app.signal.aborted) offerSummaryOnce(app);
+    }, ANNOUNCE_TIME);
   }
 
   return {
