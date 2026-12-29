@@ -88,6 +88,13 @@
     background: var(--accent);
     color: var(--on-accent);
     font-size: 1.25rem;
+    transition: background-color 0.16s;
+  }
+
+  // Só fica amarelo quando há o que guardar.
+  input:placeholder-shown ~ button {
+    background: var(--tint-strong);
+    color: var(--ink);
   }
 
   @media (max-width: 359px) {

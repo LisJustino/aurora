@@ -81,7 +81,8 @@ export function todayScreen(app) {
     const logsCycle = hasCycle && prefs.cycleDiscreet !== true;
     if (!hasDiary && !logsCycle) return '';
     const entry = diaryEntryFor(account.diary, today);
-    return h`<section class="block"><h2>Como foi o seu dia?</h2>${hasDiary && moodPicker(MOODS, entry?.mood ?? null)}<div class="actions">${
+    const isOver = !['manha', 'tarde'].includes(dayPart(app.context().now));
+    return h`<section class="block"><h2>${isOver ? 'Como foi o seu dia?' : 'Como está o seu dia?'}</h2>${hasDiary && moodPicker(MOODS, entry?.mood ?? null)}<div class="actions">${
       hasDiary &&
       h`<button class="btn btn-light btn-sm" type="button" data-action="diary">${
         entry?.text.trim() ? 'Ler o que escrevi' : 'Escrever no diário'

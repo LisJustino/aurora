@@ -3179,7 +3179,7 @@
         "tone": "improvement",
         "icon": "layout-text-window",
         "title": "Tela do computador bem usada",
-        "description": "Todas as telas alinhadas com o topo, e Hoje em três colunas."
+        "description": "Todas as telas alinhadas com o topo, e Hoje em três colunas que começam na mesma linha."
       },
       {
         "badge": "Melhoria",
