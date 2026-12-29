@@ -473,6 +473,12 @@
       font-size: 0.9375rem;
     }
 
+    // O vermelho não se lê no quadrado escuro. O nome do feriado, embaixo, continua nele.
+    .is-holiday b {
+      background: none;
+      color: inherit;
+    }
+
     [aria-current="date"] b {
       background: var(--accent);
       color: var(--on-accent);
