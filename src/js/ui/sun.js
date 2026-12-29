@@ -58,12 +58,13 @@ export const markSun = (share) =>
     ? sun(4, Math.max(1, Math.round(share * 4)))
     : sun(1, share ? 1 : 0, { colors: ['var(--sun-1)'] });
 
-const LOGO_COLORS = ['var(--sun-0)', 'var(--sun-3)', 'var(--sun-5)'];
+const LOGO_COLORS = ['var(--logo-0)', 'var(--logo-1)', 'var(--logo-2)'];
 
 export const logo = () => h`${sun(3, 3, { colors: LOGO_COLORS })}<span translate="no">aurora</span>`;
 
 export const RISING_COLORS = [
-  ...[0, 1, 2, 3, 4, 5].map((tone) => `var(--sun-${tone})`),
+  'var(--logo-0)',
+  ...[1, 2, 3, 4, 5].map((tone) => `var(--sun-${tone})`),
   'color-mix(in oklab, var(--sun-5) 48%, var(--bg))',
   'color-mix(in oklab, var(--sun-5) 20%, var(--bg))',
 ];

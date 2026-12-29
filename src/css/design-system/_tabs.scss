@@ -1,4 +1,4 @@
-// A barra de baixo do celular e a grade de escolha do "+".
+// As áreas, o "+" e a grade de escolha dele.
 .line-icon {
   width: 24px;
   height: 24px;
@@ -8,40 +8,18 @@
   position: fixed;
   z-index: 7;
   display: flex;
-
-  @media (min-width: 992px) {
-    top: 10px;
-    left: 50%;
-    gap: 4px;
-    align-items: center;
-    transform: translateX(-50%);
-  }
-
-  @media (max-width: 991px) {
-    right: 0;
-    bottom: 0;
-    left: 0;
-    align-items: flex-end;
-    padding: 8px 4px max(10px, env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line);
-    background: var(--bg);
-  }
+  border-radius: var(--radius-pill);
 
   &:empty,
   &[inert] {
     display: none;
   }
 
-  a,
-  .tab-add {
-    display: grid;
-    flex: 1;
-    justify-items: center;
-    gap: 3px;
-    min-height: 48px;
-    align-content: center;
+  a {
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius-pill);
     color: var(--muted);
-    font-size: 0.75rem;
     text-decoration: none;
   }
 
@@ -50,71 +28,136 @@
     font-weight: 700;
   }
 
-  .tab-add {
-    padding: 0;
-    border: 0;
-    background: none;
-
-    .line-icon {
-      width: 52px;
-      height: 52px;
-      padding: 12px;
-      border-radius: 50%;
-      background: var(--accent);
-      color: var(--on-accent);
-    }
-  }
-}
-
-// No computador, ícone e nome lado a lado, e o "+" do tamanho da linha.
-@media (min-width: 992px) {
-  .tab-bar {
-    a,
-    .tab-add {
-      display: flex;
-      flex: none;
-      align-items: center;
-      gap: 8px;
-      min-height: 44px;
-      font-size: 0.9375rem;
-    }
+  // No computador, uma cápsula no meio do topo.
+  @media (min-width: 992px) {
+    top: 12px;
+    left: 50%;
+    gap: 2px;
+    padding: 4px;
+    background: var(--track);
+    transform: translateX(-50%);
 
     a {
-      padding: 0 14px;
-      border-radius: var(--radius-pill);
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 18px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+
+      @include hover {
+        color: var(--ink);
+      }
     }
 
     a[aria-current] {
-      background: var(--tint-strong);
+      background: var(--thumb);
+      box-shadow: var(--shadow-small);
     }
 
     .line-icon {
       width: 20px;
       height: 20px;
     }
+  }
 
-    .tab-add .line-icon {
-      width: 40px;
-      height: 40px;
-      padding: 9px;
+  // Entre o tablet deitado e a tela larga, só os nomes cabem.
+  @media (min-width: 992px) and (max-width: 1199px) {
+    .line-icon {
+      display: none;
+    }
+  }
+
+  // No celular, flutua embaixo, com o "+" ao lado.
+  @media (max-width: 991px) {
+    right: 88px;
+    bottom: var(--tabs-bottom);
+    left: 16px;
+    height: 60px;
+    padding: 5px;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+
+    a {
+      flex: 1 1 0;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      font-size: 0.75rem;
+    }
+
+    a[aria-current] {
+      background: var(--tint-strong);
+    }
+  }
+
+  @media (max-width: 359px) {
+    right: 80px;
+    left: 10px;
+
+    a {
+      font-size: 0.6875rem;
+    }
+  }
+
+  // O nome não cresce mais que a parte dele.
+  @media (max-width: 991px) {
+    @include large-text {
+      a {
+        font-size: min(0.75rem, 3.4vw);
+      }
     }
   }
 }
 
-// Entre o tablet deitado e a tela larga, só os nomes cabem.
-@media (min-width: 992px) and (max-width: 1199px) {
-  .tab-bar a {
-    padding: 0 10px;
+.tab-add {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
 
-    .line-icon {
-      display: none;
-    }
+  @include hover {
+    background: var(--accent-strong);
+  }
+
+  @media (max-width: 991px) {
+    position: fixed;
+    right: 16px;
+    bottom: var(--tabs-bottom);
+    width: 60px;
+    height: 60px;
+    box-shadow: var(--shadow);
+  }
+
+  @media (max-width: 359px) {
+    right: 10px;
   }
 }
 
 @media (max-width: 991px) {
   .app {
-    --tabs: calc(64px + max(10px, env(safe-area-inset-bottom)));
+    --tabs-bottom: max(18px, env(safe-area-inset-bottom));
+    --tabs: calc(66px + var(--tabs-bottom));
+
+    // A página some aos poucos atrás do menu.
+    &::after {
+      content: "";
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 4;
+      height: calc(var(--tabs) + 40px);
+      background: linear-gradient(transparent, var(--bg) 78%);
+      pointer-events: none;
+    }
   }
 
   // O "+" faz o que a barra de lançar fazia, e o que a barra de escrever fazia em Hoje.
@@ -128,7 +171,7 @@
   }
 
   .app .bottom-fade {
-    bottom: var(--tabs);
+    display: none;
   }
 
   .app .page {
@@ -157,7 +200,9 @@
   ) {
     --tabs: 0px;
 
-    .tab-bar {
+    &::after,
+    .tab-bar,
+    .tab-add {
       display: none;
     }
   }
@@ -252,10 +297,6 @@
 
     .page {
       padding-bottom: 0;
-    }
-
-    .bottom-fade {
-      height: calc(var(--tabs) + 16px);
     }
   }
 }

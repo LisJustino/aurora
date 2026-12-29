@@ -27,9 +27,9 @@
       .reopen button:focus-visible { outline: 3px solid #ad8e77; outline-offset: 3px; }
     </style>
     <main class="reopen"><svg viewBox="0 0 60 30" aria-hidden="true">
-      <path fill="#cfb49d" style="fill:light-dark(#cfb49d,#5c4233)" d="M0 30A30 30 0 0 1 60 30Z"/>
-      <path fill="#94694c" style="fill:light-dark(#94694c,#aa8267)" d="M7.5 30A22.5 22.5 0 0 1 52.5 30Z"/>
-      <path fill="currentColor" style="fill:light-dark(#452b1b,#fbeadd)" d="M15 30A15 15 0 0 1 45 30Z"/></svg>
+      <path fill="#cfb49d" style="fill:light-dark(#cfb49d,#825e48)" d="M0 30A30 30 0 0 1 60 30Z"/>
+      <path fill="#5d3c27" style="fill:light-dark(#5d3c27,#cda78d)" d="M7.5 30A22.5 22.5 0 0 1 52.5 30Z"/>
+      <path fill="#ffc233" d="M15 30A15 15 0 0 1 45 30Z"/></svg>
       <h1 tabindex="-1">${title}</h1><p>${text}</p>${button && `<button type="button">${button}</button>`}</main>`;
     body.querySelector('h1').focus({ preventScroll: true });
     return body.querySelector('button');

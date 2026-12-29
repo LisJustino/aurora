@@ -52,6 +52,14 @@ export const colors = [
     ],
   },
   {
+    title: 'Logo',
+    tokens: [
+      { name: 'logo-0', use: 'Miolo da logo e do sol grande das telas de entrada.' },
+      { name: 'logo-1', use: 'Arco do meio da logo.' },
+      { name: 'logo-2', use: 'Arco de fora da logo.' },
+    ],
+  },
+  {
     title: 'Sol',
     tokens: [
       { name: 'sun-0', use: 'Miolo do sol. Primeira categoria e período no Ciclo.' },

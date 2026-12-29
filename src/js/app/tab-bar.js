@@ -1,4 +1,4 @@
-// A barra de baixo do celular: as áreas e o "+". As páginas de cada área ficam nas abas do topo dela.
+// As áreas: flutuam embaixo no celular e ficam no meio do topo no computador. As páginas de cada área ficam nas abas do topo dela.
 import { lineIcon } from '../ui/line-icons.js';
 import { $, h, raw } from '../utils/dom.js';
 import { hrefOf, menuGroups } from './navigation.js';
@@ -21,11 +21,6 @@ export function drawTabs({ settings, isMei, current }) {
   const links = tabs.map(
     ({ title, icon, id, isHere }) =>
       h`<a href="${hrefOf(id)}" data-link${isHere && raw(' aria-current="page"')}>${lineIcon(icon)}<span>${title}</span></a>`,
-  );
-  links.splice(
-    Math.ceil(links.length / 2),
-    0,
-    h`<button type="button" class="tab-add" data-action="open-add" aria-label="Adicionar">${lineIcon('plus')}</button>`,
   );
   $('#tabs').innerHTML = h`${links}`.s;
 }

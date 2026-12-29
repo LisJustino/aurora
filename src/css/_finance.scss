@@ -42,10 +42,6 @@
 .scope {
   justify-content: center;
   margin: -8px 0 24px;
-
-  @media (min-width: 992px) {
-    justify-content: flex-start;
-  }
 }
 
 .entries-search {

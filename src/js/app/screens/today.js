@@ -119,7 +119,7 @@ export function todayScreen(app) {
         }</div>`;
       const after =
         planned.length > 0 &&
-        h`<li class="path-item path-label" data-item="amanha"><h2>Amanhã</h2></li>${planned.map((item) => comingRow(item, tomorrow))}`;
+        h`<ol class="path path-tomorrow"><li class="path-item path-label" data-item="amanha"><h2>Amanhã</h2></li>${planned.map((item) => comingRow(item, tomorrow))}</ol>`;
       const nextStep =
         nextStepDue(account, items) &&
         block(
@@ -127,7 +127,7 @@ export function todayScreen(app) {
           h`<p class="lead">Um hábito pequeno, só um para começar.</p><div class="actions"><a class="btn btn-primary" href="${hrefOf('habitos')}">Escolher um hábito</a><button class="btn btn-light" type="button" data-action="dismiss-next-step">Agora não</button></div>`,
         );
       return h`${head}
-        <div class="with-aside"><div>${items.length + planned.length > 0 && dayPath({ items, today, doneOpen, after })}${moves.length > 0 && block('Por onde começar', list(moves.map((move) => listRow(FIRST_MOVES[move]))))}${nextStep}${!moves.length && howItWas()}</div>
+        <div class="day-columns"><div>${items.length > 0 && dayPath({ items, today, doneOpen })}${moves.length > 0 && block('Por onde começar', list(moves.map((move) => listRow(FIRST_MOVES[move]))))}${nextStep}</div>${!moves.length && h`<div>${after}${howItWas()}</div>`}
         <aside>${week(account, items, today)}${nextBills(account, today)}</aside></div>`;
     },
     capture: () => dayCapture(app, app.today),

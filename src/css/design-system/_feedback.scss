@@ -8,8 +8,6 @@
 
   @media (min-width: 992px) {
     bottom: 108px;
-    left: calc(var(--side) + var(--gutter));
-    justify-items: start;
   }
 
   // Nas telas de entrada não há barra de escrever embaixo.

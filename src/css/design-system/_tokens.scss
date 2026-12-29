@@ -36,6 +36,8 @@
   --sun-4: #b38c6f;
   --sun-5: #cfb49d;
   --sun-off: #e2d2c3;
+  --logo-1: #5d3c27;
+  --logo-2: #cfb49d;
 
   --scrim: #2a1910;
   --shadow: 0 1px 2px rgb(42 25 16 / 0.08), 0 10px 34px rgb(42 25 16 / 0.14);
@@ -79,6 +81,8 @@
   --sun-4: #825e48;
   --sun-5: #5c4233;
   --sun-off: #463527;
+  --logo-1: #cda78d;
+  --logo-2: #825e48;
 
   --scrim: #000;
   --shadow: 0 0 0 1px var(--line), 0 14px 40px rgb(0 0 0 / 0.5);
@@ -122,6 +126,9 @@
   --accent-strong: #f0ae14;
   --on-accent: #2a1910;
 
+  // O miolo da logo, igual nos dois temas.
+  --logo-0: #ffc233;
+
   // O cartão do banco é o mesmo no claro e no escuro.
   --card: #452b1b;
   --card-ink: #fff;
@@ -146,9 +153,14 @@
   --radius-mark: 4px;
 
   --gutter: clamp(20px, 5vw, 72px);
-  --column-gap: clamp(40px, 7vw, 104px);
-  // Sobra à esquerda da página centralizada: as barras de baixo se alinham por ela.
-  --side: max(0px, calc(50vw - 590px));
+
+  // No computador, 1280 px no meio da tela, em 12 colunas com 24 px entre elas. A conta em % segue a largura sem a barra
+  // de rolagem: serve à página, ao topo e às barras fixas, que assim ficam na mesma linha.
+  --column-gap: 24px;
+
+  @media (min-width: 992px) {
+    --gutter: max(40px, calc(50% - 640px));
+  }
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

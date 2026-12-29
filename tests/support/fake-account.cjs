@@ -111,7 +111,7 @@ async function waitUntil(check) {
 const path = (page) => new URL(page.url()).pathname + new URL(page.url()).search;
 /** O que o “+” oferece agora. */
 async function addNames(page) {
-  await page.locator('#tabs .tab-add').click();
+  await page.locator('.app .tab-add').click();
   await page.locator('.sheet.show:not(.hiding)', { hasText: 'O que você quer adicionar?' }).waitFor();
   const names = await page.locator('.add-grid button').allInnerTexts();
   await page.keyboard.press('Escape');

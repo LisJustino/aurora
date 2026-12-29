@@ -157,7 +157,7 @@ const cases = {
     await waitTitle(page, 'Faltam 7 coisas');
   },
   async 'os nomes do “+” cabem em uma linha, também nos celulares estreitos'(page, { width }) {
-    await page.locator('#tabs .tab-add').click();
+    await page.locator('.app .tab-add').click();
     await page.locator('.sheet.show .add-grid').first().waitFor();
     for (const size of width < 992 ? [width, 375, 360] : [width]) {
       await page.setViewportSize({ width: size, height: 780 });

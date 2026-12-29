@@ -11,7 +11,7 @@ const save = async (page) => {
 const launch = async (page, name) => {
   // No celular os lançamentos saem do "+".
   if (page.viewportSize().width >= 992) return page.locator('#dock').getByRole('button', { name }).click();
-  await page.locator('#tabs .tab-add').click();
+  await page.locator('.app .tab-add').click();
   const type = { Gastei: 'Gasto', Recebi: 'Entrada', Transferi: 'Transferência' }[name];
   await page.locator('.sheet.show .add-grid').getByRole('button', { name: type }).click();
   await sheet(page).waitFor();

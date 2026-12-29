@@ -64,7 +64,7 @@ const cases = {
       await page.locator('#capture-text').fill('dentista às 17h');
       await page.keyboard.press('Enter');
     } else {
-      await page.locator('#tabs .tab-add').click();
+      await page.locator('.app .tab-add').click();
       const sheet = page.locator('.sheet.show:not(.hiding)');
       await sheet.getByRole('button', { name: 'Compromisso' }).click();
       await sheet.locator('[name=title]').fill('Dentista');

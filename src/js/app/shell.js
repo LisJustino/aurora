@@ -13,11 +13,12 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
 <div class="app">
   <div>
     <header class="topbar"${idle && raw(' inert')}>
+      <a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a>
       <div class="top-tools">
         <a href="${hrefOf('buscar')}" data-link aria-label="Buscar">${lineIcon('search')}</a>
         <a href="${hrefOf('novidades')}" data-link class="top-news" aria-label="Novidades">${lineIcon('party-popper')}<i class="new-dot" hidden></i></a>
       </div>
-      <a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a>
+      <button type="button" class="tab-add" data-action="open-add" aria-label="Adicionar">${lineIcon('plus')}</button>
       <div class="dropdown">
         <button class="avatar" type="button" data-bs-toggle="dropdown" data-bs-offset="0,10" aria-expanded="false"
           aria-label="Sua conta"></button>

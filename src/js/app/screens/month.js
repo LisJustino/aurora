@@ -143,7 +143,7 @@ export function monthScreen(app) {
               text: 'Use os botões aqui embaixo ou traga o extrato do banco.',
               actions: h`<a class="btn btn-light" href="${hrefOf('extrato')}" data-link>Trazer extrato</a>`,
             })
-          : h`${summary(view)}<div class="two-columns"><div>
+          : h`<div class="three-columns">${summary(view)}<div>
               ${waiting('Falta pagar', view.toPay, view.toPayCents)}
               ${waiting('Falta receber', view.toReceive, view.toReceiveCents)}
               ${

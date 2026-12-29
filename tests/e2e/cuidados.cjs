@@ -253,7 +253,7 @@ const cases = {
   async 'pelo “+”, o Ciclo pede a autorização antes de anotar'(page, { base, user }) {
     await open(page, base, '/habitos');
     const add = async () => {
-      await page.locator('#tabs .tab-add').click();
+      await page.locator('.app .tab-add').click();
       await sheet(page).getByRole('button', { name: 'Ciclo' }).click();
     };
     await add();
@@ -306,7 +306,7 @@ const cases = {
     assert.equal(user.database.rows('user_settings')[0].preferences.cycleGoal, undefined);
     assert.equal(user.database.rows('cycle_periods').filter((period) => !period.deleted_at).length, 0);
     await page.goto(`${base}/inicio`);
-    await page.locator('.path').waitFor();
+    await page.locator('.path').first().waitFor();
     assert.equal(await page.locator('.path-item', { hasText: 'pílula' }).count(), 0);
   },
   async 'gravidez conta as semanas, e a menopausa conta as ondas de calor'(page, { base }) {

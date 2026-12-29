@@ -55,9 +55,9 @@ async function draw(year, story) {
   const nameAt = WIDTH - EDGE - context.measureText('aurora').width;
   write('aurora', nameAt, 188, context.font, 'ink');
   [
-    [40, 'sun-5'],
-    [30, 'sun-3'],
-    [20, 'sun-0'],
+    [40, 'logo-2'],
+    [30, 'logo-1'],
+    [20, 'logo-0'],
   ].forEach(([radius, tone]) => halfSun(context, nameAt - 58, 188, Number(radius), color(String(tone))));
 
   const step = (WIDTH - EDGE * 2 - GRID.label) / 31;

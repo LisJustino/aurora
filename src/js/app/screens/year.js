@@ -68,9 +68,12 @@ export function yearScreen(app) {
     }));
     const found = goals.filter((goal) => goal.month === selected);
     const loose = goals.filter((goal) => !goal.month);
-    return h`${yearGrid(months, selected)}<section class="year-month"><h2>${MONTH_NAMES[selected - 1]}</h2>${
+    return h`<div class="two-columns"><div>${yearGrid(months, selected)}</div><div class="year-goals"><section><h2>${MONTH_NAMES[selected - 1]}</h2>${
       found.length ? found.map(item) : h`<p class="muted">Nada marcado para este mês.</p>`
-    }</section>${loose.length > 0 && h`<section><h2>O ano todo</h2>${loose.map(item)}</section>`}`;
+    }</section>${loose.length > 0 && h`<section><h2>O ano todo</h2>${loose.map(item)}</section>`}${
+      year >= thisYear() &&
+      h`<div class="actions year-ideas"><button class="btn btn-light" type="button" data-action="ideas">Ver ideias</button></div>`
+    }</div></div>`;
   }
 
   function empty(year) {
@@ -87,10 +90,7 @@ export function yearScreen(app) {
   function content(year, goals) {
     const isEnding = year === thisYear() && app.today.slice(5, 7) === DECEMBER;
     if (!goals.length && (year < thisYear() || isEnding)) return empty(year);
-    return h`<div>${!goals.length && h`<p class="lead">Escreva aqui embaixo ou veja as ideias para começar ${year}.</p>`}${overview(year, goals)}${
-      year >= thisYear() &&
-      h`<div class="actions year-ideas"><button class="btn btn-light" type="button" data-action="ideas">Ver ideias</button></div>`
-    }</div>`;
+    return h`<div>${!goals.length && h`<p class="lead">Escreva aqui embaixo ou veja as ideias para começar ${year}.</p>`}${overview(year, goals)}</div>`;
   }
 
   function add(text) {

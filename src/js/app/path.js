@@ -125,7 +125,7 @@ export function dayHead(items, { date = '', holiday = '', help = '', fresh = fal
     return h`<header class="solved">${around ? sky(around.part, bands, bands) : sun(bands, bands)}${title('Dia resolvido')}${feast}
       <p>${around?.goodbye || 'Nada mais precisa de você hoje.'}</p></header>`;
   }
-  const text = total ? h`${left === 1 ? 'Falta' : 'Faltam'}<br>${plural(left, 'coisa', 'coisas')}` : h`Dia<br>livre`;
+  const text = total ? h`${left === 1 ? 'Falta' : 'Faltam'} <br>${plural(left, 'coisa', 'coisas')}` : h`Dia <br>livre`;
   return h`<header class="page-head"><div>${date && h`<div class="day-date"><p>${date}</p>${help}</div>`}${feast}${title(text)}</div>
     ${around ? sky(around.part, total || 5, done, { fresh }) : sun(total || 5, done, { fresh })}</header>${
       around && h`<p class="hello">${around.hello}</p>`

@@ -848,27 +848,25 @@ const GROUPS = [
       {
         id: 'Topbar',
         title: 'Topo',
-        use: 'Buscar e Novidades à esquerda no celular, marca no meio e a conta. O ponto avisa de novidade.',
+        use: 'Marca à esquerda; buscar, Novidades, o "+" e a conta à direita. O ponto avisa de novidade. No celular o "+" desce para o lado do menu.',
         frame: 'wide',
-        html: h`<header class="topbar demo-topbar"><div class="top-tools"><a href="#buscar" aria-label="Buscar">${lineIcon('search')}</a>
+        html: h`<header class="topbar demo-topbar"><a class="word" href="#hoje">${logo()}</a><div class="top-tools"><a href="#buscar" aria-label="Buscar">${lineIcon('search')}</a>
           <a href="#novidades" aria-label="Novidades, tem novidade">${lineIcon('party-popper')}<i class="new-dot"></i></a></div>
-          <a class="word" href="#hoje">${logo()}</a><button class="avatar" type="button" aria-label="Sua conta">M</button></header>`,
+          <button class="tab-add" type="button" aria-label="Adicionar">${lineIcon('plus')}</button><button class="avatar" type="button" aria-label="Sua conta">M</button></header>`,
       },
       {
         id: 'Menu',
         title: 'Menu',
-        use: 'As áreas e o "+". No celular fica embaixo; no computador, no topo. Só aparecem as áreas ligadas.',
+        use: 'As áreas. No computador, uma cápsula no meio do topo; no celular, flutua embaixo. Só aparecem as áreas ligadas.',
         frame: 'wide',
         html: h`<nav class="tab-bar demo-tabs" aria-label="Exemplo de menu">${[
           ['sun', 'Hoje'],
           ['calendar', 'Planejar'],
-          ['plus'],
           ['wallet', 'Finanças'],
           ['heart', 'Cuidados'],
-        ].map(([drawing, title]) =>
-          title
-            ? h`<a href="#${drawing}"${drawing === 'sun' && raw(' aria-current="page"')}>${lineIcon(drawing)}<span>${title}</span></a>`
-            : h`<button class="tab-add" type="button" aria-label="Adicionar">${lineIcon('plus')}</button>`,
+        ].map(
+          ([drawing, title]) =>
+            h`<a href="#${drawing}"${drawing === 'sun' && raw(' aria-current="page"')}>${lineIcon(drawing)}<span>${title}</span></a>`,
         )}</nav>`,
       },
       {
@@ -884,9 +882,13 @@ const GROUPS = [
       {
         id: 'PageHead',
         title: 'Começo da tela',
-        use: 'Em Hoje, o título responde quanto falta. Nas outras, é o nome da área, com o período ao lado. No computador, sem as abas, é o nome da tela. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
-        html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Faltam<br>7 coisas</h1></div>${sky('manha', 9, 2)}</header><p class="hello">Bom dia, Marina. Dá para resolver uma coisa antes das 14h.</p>
-          <div><div class="page-title"><h1>Finanças</h1>${periodNav({ title: 'Dezembro', previous: { action: 'month' }, next: null })}</div></div>
+        use: 'Em Hoje, o título responde quanto falta. Nas outras, é o nome da área, com as páginas dela no meio e o período à direita; no celular, um embaixo do outro. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
+        html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Faltam <br>7 coisas</h1></div>${sky('manha', 9, 2)}</header><p class="hello">Bom dia, Marina. Dá para resolver uma coisa antes das 14h.</p>
+          <div class="area-head"><div class="title-help"><h1>Finanças</h1></div>${segmented('Finanças', [
+            { title: 'Mês', href: '#mes', selected: true },
+            { title: 'Contas', href: '#contas' },
+            { title: 'Planos', href: '#planos' },
+          ])}<div class="area-period">${periodNav({ title: 'Dezembro', previous: { action: 'month' }, next: null })}</div></div>
           <div class="block-head"><h2>Fevereiro de 2027</h2>${periodNav({
             title: '',
             previous: { action: 'month' },
@@ -903,8 +905,8 @@ const GROUPS = [
       },
       {
         id: 'Columns',
-        title: 'Duas colunas',
-        use: 'No computador, o que se resolve fica à esquerda e o que se consulta à direita. No celular, uma embaixo da outra.',
+        title: 'Colunas',
+        use: 'No computador, a página tem 1280 px no meio da tela e 12 colunas com 24 px entre elas: três partes (4+4+4, ou 5+4+3 em Hoje), duas (6+6) ou uma principal e uma ao lado (8+4). O que se resolve fica à esquerda. Uma coisa só fica no meio. No celular, uma embaixo da outra.',
         html: h`<div class="two-columns">${block('Falta pagar', list([listRow({ date: '5 jan', title: 'Aluguel', trail: money(145000) })]), money(145000))}
           ${block('Falta receber', list([listRow({ date: '5 jan', title: 'Salário', trail: money(420000) })]), money(420000))}</div>`,
       },

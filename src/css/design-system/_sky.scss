@@ -108,6 +108,10 @@
     width: clamp(196px, 25vw, 330px);
     min-width: 0;
     margin-bottom: -4px;
+
+    @media (min-width: 992px) {
+      width: 240px;
+    }
   }
 
   // A data passa por cima do céu, que é vazio ali, em vez de quebrar ou de empurrar a paisagem.

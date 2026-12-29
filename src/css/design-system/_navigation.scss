@@ -1,47 +1,38 @@
+// A marca à esquerda; buscar, novidades, o "+" e a conta à direita. No computador, as áreas ficam por cima, no meio.
 .topbar {
   position: sticky;
   top: 0;
   z-index: 5;
-  display: grid;
-  grid-template-columns: 88px 1fr 88px;
-
-  > .dropdown {
-    justify-self: end;
-  }
+  display: flex;
   align-items: center;
   height: 64px;
-  padding: 0 12px;
+  padding: 0 var(--gutter);
   background: var(--bg);
 
   .word {
-    justify-self: center;
-    padding: 10px 12px;
+    margin-right: auto;
+    padding: 10px 0;
     font-size: 1.5rem;
 
-    // Em 320 px a marca precisa caber entre os dois lados.
     @media (max-width: 359px) {
-      padding-inline: 2px;
       font-size: 1.25rem;
     }
   }
 
   .dropdown {
-    justify-self: end;
+    margin-left: 4px;
   }
 
   &:has(.show) {
     z-index: 8;
   }
 
-  // No computador: a marca à esquerda, as áreas no meio (a barra fica por cima) e o resto à direita.
   @media (min-width: 992px) {
-    grid-template-columns: 1fr auto auto;
-    gap: 8px;
-    padding: 0 max(20px, 2vw);
+    height: 72px;
+    border-bottom: 1px solid var(--line);
 
-    .word {
-      order: -1;
-      justify-self: start;
+    .dropdown {
+      margin-left: 12px;
     }
   }
 }
@@ -227,7 +218,7 @@ button.avatar::after {
   // No celular, o mês com o atalho não cabe ao lado do título: vai para uma linha própria.
   @media (max-width: 599px) {
     .page-title &:has(> .btn),
-    .period-row &:has(> .btn) {
+    .area-period &:has(> .btn) {
       flex: 1 0 100%;
       margin: 12px 0 0 -14px;
 

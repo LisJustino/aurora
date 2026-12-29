@@ -2,9 +2,10 @@
 @mixin bottom-bar {
   position: fixed;
   bottom: 20px;
-  left: calc(var(--side) + var(--gutter));
+  // Seis das doze colunas, no meio.
+  left: calc(50% - 314px);
   z-index: 6;
-  width: min(620px, 100vw - var(--side) - 2 * var(--gutter));
+  width: 628px;
 
   @media (max-width: 991px) {
     right: 16px;
