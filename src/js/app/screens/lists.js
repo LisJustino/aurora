@@ -16,8 +16,8 @@ import { duo, icon } from '../../ui/icons.js';
 import { DRAWINGS } from '../../ui/drawings.js';
 import { block, emptyState, list, listItemRow, listRow } from '../../ui/lists.js';
 import { sun } from '../../ui/sun.js';
-import { $, dataset, h } from '../../utils/dom.js';
-import { pastedLines } from '../capture.js';
+import { $, dataset, h, raw } from '../../utils/dom.js';
+import { captureSlot, pastedLines } from '../capture.js';
 import { hrefOf } from '../navigation.js';
 import { reorder } from '../reorder.js';
 import { wide } from '../wide.js';
@@ -82,13 +82,13 @@ function openedList(list, me, today) {
           data: { action: 'share-list' },
         })}${iconButton({ title: 'Editar a lista', icon: 'pencil', data: { action: 'edit-list' } })}</span>`
   }</div>
-    <h1 class="open-list-title" tabindex="-1">${list.icon && duo(list.icon)}${list.name}</h1><p class="open-list-note">${countOf(list)}${avatars(list, me)}</p>${
+    <h1 class="open-list-title" tabindex="-1">${list.icon && duo(list.icon)}${list.name}</h1><p class="open-list-note">${countOf(list)}${avatars(list, me)}</p>${list.canEdit && raw(captureSlot)}${
       list.items.length
         ? h`${waiting.length > 0 && h`<ul class="list">${waiting.map(itemRow(list, today, true))}</ul>`}${
             done.length > 0 &&
             h`<h2 class="group-label">Já marcados</h2><ul class="list">${done.map(itemRow(list, today))}</ul>`
           }`
-        : h`<p class="lead">${list.canEdit ? 'Escreva o primeiro item aqui embaixo. Dá para colar vários de uma vez.' : 'Nada aqui ainda.'}</p>`
+        : h`<p class="lead">${list.canEdit ? 'Escreva o primeiro item. Dá para colar vários de uma vez.' : 'Nada aqui ainda.'}</p>`
     }</div>`;
 }
 

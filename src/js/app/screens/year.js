@@ -99,7 +99,7 @@ export function yearScreen(app) {
   function content(year, goals) {
     const isEnding = year === thisYear() && app.today.slice(5, 7) === DECEMBER;
     if (!goals.length && (year < thisYear() || isEnding)) return empty(year);
-    return h`<div>${!goals.length && h`<p class="lead">Escreva aqui embaixo ou veja as ideias para começar ${year}.</p>`}${overview(year, goals)}</div>`;
+    return h`<div>${!goals.length && h`<p class="lead">Escreva a primeira ou veja as ideias para começar ${year}.</p>`}${overview(year, goals)}</div>`;
   }
 
   function add(text) {

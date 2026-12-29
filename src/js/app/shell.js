@@ -30,14 +30,6 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
     <main class="page" id="page"${idle && raw(' aria-busy="true"')}>${content}</main>
     <button class="btn btn-light capture-open" id="capture-open" type="button" hidden>${icon('plus-lg')}<span></span></button>
   </div>
-  <div class="action-dock" id="dock" role="region" aria-label="Lançar" hidden>${[
-    ['out', 'arrow-up-right', 'Gastei'],
-    ['in', 'arrow-down-left', 'Recebi'],
-    ['tr', 'arrow-left-right', 'Transferi'],
-  ].map(
-    ([type, drawing, title]) =>
-      h`<button type="button" data-action="launch" data-type="${type}">${icon(drawing)}${title}</button>`,
-  )}</div>
   <div class="bottom-fade" id="bottom-fade" hidden></div>
   <nav class="tab-bar" id="tabs" aria-label="Áreas"${idle && raw(' inert')}></nav>
   <form class="capture" id="capture" aria-label="Adicionar" hidden>

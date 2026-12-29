@@ -366,17 +366,6 @@ const GROUPS = [
           <div class="capture-box"><input autocomplete="off" placeholder="Escreva o que precisa fazer"
             aria-label="Escreva o que precisa fazer" value="dentista sexta às 17h30"><button type="button" aria-label="Adicionar">${icon('plus-lg')}</button></div></form>`,
       },
-      {
-        id: 'ActionDock',
-        title: 'Barra de lançar',
-        use: 'Fica embaixo em Finanças, no lugar da barra de escrever.',
-        frame: 'bar',
-        html: h`<div class="action-dock" role="region" aria-label="Lançar">${[
-          ['arrow-up-right', 'Gastei'],
-          ['arrow-down-left', 'Recebi'],
-          ['arrow-left-right', 'Transferi'],
-        ].map(([drawing, title]) => h`<button type="button">${icon(drawing)}${title}</button>`)}</div>`,
-      },
     ],
   },
   {
@@ -890,7 +879,7 @@ const GROUPS = [
       {
         id: 'PageHead',
         title: 'Começo da tela',
-        use: 'Em Hoje, o título responde quanto falta. Nas outras, as páginas da área são o título, com o período e a ajuda à direita; no celular, o período vai embaixo. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
+        use: 'Em Hoje, o título responde quanto falta. Nas outras, as páginas da área ficam num menu pequeno, com o período e a ajuda à direita; no celular, o período vai embaixo. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
         html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Faltam <br>7 coisas</h1></div>${sky('manha', 9, 2)}</header><p class="hello">Bom dia, Marina. Dá para resolver uma coisa antes das 14h.</p>
           <div class="area-head">${pageTitles('Finanças', [
             { title: 'Mês', href: '#mes', selected: true },

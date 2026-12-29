@@ -372,8 +372,3 @@ a:has(> .bank-card) {
     color: inherit;
   }
 }
-
-// Com as ações no alto, a barra de lançar do computador repetiria tudo.
-.app:has(.account-card) #dock {
-  display: none;
-}

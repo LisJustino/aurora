@@ -9,8 +9,6 @@ const save = async (page) => {
   await page.waitForFunction(() => !document.querySelector('.offcanvas.show, .offcanvas-backdrop'));
 };
 const launch = async (page, name) => {
-  // No celular os lançamentos saem do "+".
-  if (page.viewportSize().width >= 992) return page.locator('#dock').getByRole('button', { name }).click();
   await page.locator('.app .tab-add').click();
   const type = { Gastei: 'Gasto', Recebi: 'Entrada', Transferi: 'Transferência' }[name];
   await page.locator('.sheet.show .add-grid').getByRole('button', { name: type }).click();
@@ -312,7 +310,11 @@ const cases = {
     for (const tab of ['', 'gastos', 'contas', 'planos', 'mei', 'lancamentos', 'fatura', 'trazer-extrato']) {
       await page.goto(`${new URL(page.url()).origin}/financas?preview${tab && `&tela=${tab}`}`);
       await page.locator('#page h1').waitFor();
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, tab);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        0,
+        tab,
+      );
     }
   },
 };

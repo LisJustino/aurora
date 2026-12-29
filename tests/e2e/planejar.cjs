@@ -4,8 +4,12 @@ const assert = require('node:assert/strict');
 const runCases = require('./run-cases.cjs');
 /** No celular o campo de escrever abre pelo botão no fim da tela. */
 const openCapture = async (page) => {
-  const button = page.locator('#capture-open');
-  if (await button.isVisible()) await button.click();
+  const text = page.locator('#capture-text');
+  if (await text.isVisible()) return;
+  // No computador, o campo fica dentro do "+".
+  const isWide = page.viewportSize().width >= 992;
+  await page.locator(isWide ? '.app .tab-add' : '#capture-open').click();
+  await text.waitFor();
 };
 
 const NOW = '2026-12-22T09:41:00';
@@ -224,16 +228,16 @@ const cases = {
   },
   async 'a primeira tarefa com hora oferece o aviso, uma vez só'(page, { width }) {
     if (width < 992) return; // no celular Hoje não tem a caixa de escrever
-    const button = () => page.locator('#toast-button').innerText();
+    const canUndo = () => page.locator('#toast.show #toast-button', { hasText: 'Desfazer' }).waitFor();
     await open(page, '/inicio');
     await write(page, 'reunião às 9h45');
     await toast(page, 'Entrou em hoje');
-    assert.equal(await button(), 'Desfazer', 'dez minutos antes já passou');
+    await canUndo(); // dez minutos antes já passou
     await write(page, 'dentista às 15h');
     await toast(page, 'Entrou em hoje. Avisar 10 min antes?');
     await write(page, 'mercado às 18h');
     await toast(page, 'Entrou em hoje');
-    assert.equal(await button(), 'Desfazer', 'quem não quis não ouve a pergunta de novo');
+    await canUndo(); // quem não quis não ouve a pergunta de novo
     await open(page, '/inicio');
     await write(page, 'dentista às 15h');
     await page.locator('#toast-button', { hasText: 'Avisar' }).click();
@@ -678,7 +682,11 @@ const cases = {
     for (const path of paths) {
       await open(page, path);
       if (path === '/buscar') await page.locator('[name=search]').fill('a c');
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        0,
+        path,
+      );
     }
     await open(page, '/inicio');
     await openItem(page, 'Arrumar a casa');

@@ -3,8 +3,12 @@ const assert = require('node:assert/strict');
 const runCases = require('./run-cases.cjs');
 /** No celular o campo de escrever abre pelo botão no fim da tela. */
 const openCapture = async (page) => {
-  const button = page.locator('#capture-open');
-  if (await button.isVisible()) await button.click();
+  const text = page.locator('#capture-text');
+  if (await text.isVisible()) return;
+  // No computador, o campo fica dentro do "+".
+  const isWide = page.viewportSize().width >= 992;
+  await page.locator(isWide ? '.app .tab-add' : '#capture-open').click();
+  await text.waitFor();
 };
 const { areaTitle } = require('../support/fake-account.cjs');
 
@@ -35,19 +39,40 @@ const cases = {
     await page.keyboard.press('Enter');
     await page.locator('#toast.show', { hasText: 'Lançado em 3x' }).waitFor();
   },
-  async 'no computador, o campo de escrever fica na lista e volta para a barra nas outras telas'(page, { width }) {
-    const place = () => page.evaluate(() => Boolean(document.querySelector('#capture-slot > #capture')));
-    assert.equal(await place(), width >= 992);
+  async 'no computador, o campo de escrever fica só no "+", e guarda o que ficou pela metade'(page, { width }) {
+    const text = page.locator('#capture-text');
     if (width < 992) return;
-    await page.locator('#capture-text').fill('Meio escrito');
-    await page.locator('.path-now .btn-primary').click();
-    await waitTitle(page, 'Faltam 6 coisas');
-    assert.equal(await page.locator('#capture-text').inputValue(), 'Meio escrito');
-    await page.locator('#tabs a', { hasText: 'Planejar' }).click();
-    await page.locator('.app > #capture').waitFor();
-    await page.locator('#tabs a', { hasText: 'Hoje' }).click();
-    await page.locator('#capture-slot > #capture').waitFor();
-    assert.equal(await page.locator('#capture-text').inputValue(), 'Meio escrito');
+    assert.equal(await text.isVisible(), false);
+    await openCapture(page);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'capture-text');
+    await text.fill('Meio escrito');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.equal(await text.isVisible(), false);
+    await openCapture(page);
+    assert.equal(await text.inputValue(), 'Meio escrito');
+    await page.keyboard.press('Enter');
+    await waitTitle(page, 'Faltam 8 coisas');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await openCapture(page);
+    assert.equal(await text.inputValue(), '');
+  },
+  async 'no computador, abrir a conta ou uma folha não mexe no menu'(page, { width }) {
+    if (width < 992) return;
+    const menu = page.locator('#tabs');
+    const before = await menu.boundingBox();
+    await page.locator('.topbar button.avatar').click();
+    await page.locator('.account-menu.show').waitFor();
+    const { x, y, width: w, height } = before;
+    const isOnTop = await page.evaluate(
+      ([left, top]) => Boolean(document.elementFromPoint(left, top).closest('#tabs')),
+      [x + w / 2, y + height / 2],
+    );
+    assert.ok(isOnTop, 'o topo não pode cobrir o menu');
+    await page.keyboard.press('Escape');
+    await page.locator('.app .tab-add').click();
+    await page.locator('.sheet.show').waitFor();
+    assert.deepEqual(await menu.boundingBox(), before);
   },
   async 'marcar e desfazer'(page) {
     assert.equal(await title(page), 'Faltam 7 coisas');
@@ -196,7 +221,10 @@ const cases = {
       await page.keyboard.press('Enter');
     }
     await page.locator('[data-action=done-group]').click();
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      0,
+    );
   },
 };
 

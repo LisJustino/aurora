@@ -24,7 +24,7 @@ const AREAS = {
     intro: 'Os seus dias no mês.',
     items: [
       ['calendar-check', 'Ver um dia', 'Toque no número.'],
-      ['pencil', 'Marcar algo nele', 'Escolha o dia e escreva embaixo.'],
+      ['pencil', 'Marcar algo nele', 'Escolha o dia e adicione.'],
       [
         'arrow-left-right',
         'Mudar uma tarefa de dia',
@@ -49,7 +49,7 @@ const AREAS = {
     drawing: 'flag',
     intro: 'O que você quer viver neste ano, mês a mês.',
     items: [
-      ['pencil', 'Prometer algo', 'Escreva embaixo, como “viajar em julho”.'],
+      ['pencil', 'Prometer algo', 'Escreva uma meta, como “viajar em julho”.'],
       ['lightbulb', 'Usar uma ideia', 'Toque em Ver ideias.'],
       ['plus-lg', 'Andar um passo', 'Metas com número têm o botão de somar.'],
       ['heart', 'Andar sozinha', 'Toque na meta e ligue a um hábito ou objetivo.'],

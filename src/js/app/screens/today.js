@@ -11,8 +11,7 @@ import { diaryEntryFor } from '../../features/home/diary.js';
 import { holidayText } from '../../features/planning/holidays.js';
 import { moodPicker } from '../../ui/mood.js';
 import { addDays } from '../../utils/dates.js';
-import { h, raw } from '../../utils/dom.js';
-import { captureSlot } from '../capture.js';
+import { h } from '../../utils/dom.js';
 import { diaryPage, MOODS } from '../diary-page.js';
 import { dayCapture } from '../day-entry.js';
 import { hrefOf } from '../navigation.js';
@@ -90,10 +89,10 @@ export function todayScreen(app) {
       });
       const current = next && nowCard(next, today);
       if (account.settings.prefs.oneAtATime && next && !showsAll)
-        return h`<div class="today narrow">${head}${current}${
+        return h`<div class="today">${head}${current}${
           others.length > 0 &&
           h`<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="show-all">Ver o dia todo</button></div>`
-        }${raw(captureSlot)}</div>`;
+        }</div>`;
       const after =
         planned.length > 0 &&
         h`<section class="block"><h2>Amanhã</h2><ol class="path is-list">${planned.map((item) => comingRow(item, tomorrow, ''))}</ol></section>`;
@@ -103,8 +102,8 @@ export function todayScreen(app) {
           'Para amanhã, se quiser',
           h`<p class="lead">Um hábito pequeno, só um para começar.</p><div class="actions"><a class="btn btn-primary" href="${hrefOf('habitos')}">Escolher um hábito</a><button class="btn btn-light" type="button" data-action="dismiss-next-step">Agora não</button></div>`,
         );
-      return h`<div class="answer-columns has-rest today"><div>${head}${current}</div>
-        <div>${raw(captureSlot)}${dayList({ items, today, doneOpen })}${
+      return h`<div class="today"><div>${head}${current}</div>
+        <div>${dayList({ items, today, doneOpen })}${
           starts && block('Por onde começar', list(moves.map((move) => listRow(FIRST_MOVES[move]))))
         }${after}</div><div>${nextStep}${!starts && howItWas()}</div></div>`;
     },
@@ -123,7 +122,7 @@ export function todayScreen(app) {
       diary: () => openDiarySheet(app, app.today),
       symptoms: () => openCycleDaySheet(app),
       // No celular Hoje não tem a caixa de escrever: abre o formulário de tarefa.
-      write: () => (window.matchMedia('(min-width: 992px)').matches ? app.focusCapture() : openNewTaskSheet(app)),
+      write: () => (window.matchMedia('(min-width: 992px)').matches ? app.act('open-add', {}) : openNewTaskSheet(app)),
       'new-account': () => app.money.account({}),
       'show-all'() {
         showsAll = true;

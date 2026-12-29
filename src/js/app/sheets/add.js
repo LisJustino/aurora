@@ -1,6 +1,7 @@
 // O "+": primeiro a pessoa escolhe o que quer adicionar, depois preenche só o que aquilo pede.
 import { lineIcon } from '../../ui/line-icons.js';
-import { h } from '../../utils/dom.js';
+import { h, raw } from '../../utils/dom.js';
+import { captureSlot } from '../capture.js';
 import { menuGroups } from '../navigation.js';
 import { sheetHead, withBack } from '../sheet.js';
 import { openCycleDaySheet } from './cycle-day.js';
@@ -12,9 +13,10 @@ import { openNewListSheet } from './new-list.js';
 
 /**
  * @param {import('../app.js').App} app
- * @param {{ accountId?: string }} [dock] a conta da tela, para o dinheiro já começar nela
+ * @param {{ accountId?: string }} [dock] numa tela de dinheiro, a conta dela, para o lançamento já começar nela
+ * @param {{ hasField?: boolean, onClose?: () => void }} [options] `hasField` guarda o lugar do campo de escrever
  */
-export function openAddSheet(app, dock = {}) {
+export function openAddSheet(app, dock, { hasField = false, onClose } = {}) {
   const { settings } = app.account;
   const on = new Set(menuGroups(settings, { isMei: false }).flatMap(([, screens]) => screens.map(({ id }) => id)));
   const money = (type) => () => openEntrySheet(app, { type, ...dock });
@@ -47,11 +49,13 @@ export function openAddSheet(app, dock = {}) {
       ].filter(Boolean),
     ],
   ].filter(([, items]) => items && items.length);
+  // Em Finanças, o dinheiro vem primeiro.
+  if (dock) groups.sort(([one], [other]) => Number(other === 'No dinheiro') - Number(one === 'No dinheiro'));
   const open = new Map(groups.flatMap(([, items]) => items.map(([title, , run]) => [title, run])));
 
   const sheet = app.openSheet({
     draw: () =>
-      h`${sheetHead('Adicionar', 'muted')}<h2 id="sheet-title">O que você quer adicionar?</h2>${groups.map(
+      h`${sheetHead('Adicionar', 'muted')}<h2 id="sheet-title">O que você quer adicionar?</h2>${hasField && raw(captureSlot)}${groups.map(
         ([group, items]) =>
           h`<h3 class="sheet-label">${group}</h3><div class="add-grid">${items.map(
             ([title, icon]) =>
@@ -61,8 +65,10 @@ export function openAddSheet(app, dock = {}) {
     actions: {
       async pick({ name }) {
         await sheet.close();
-        withBack(() => openAddSheet(app, dock), open.get(name));
+        withBack(() => app.act('open-add', {}), open.get(name));
       },
     },
+    onClose,
   });
+  return sheet;
 }

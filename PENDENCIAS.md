@@ -4,7 +4,7 @@ Uma parte por vez, na ordem. Cada parte atravessa tudo: dado, regra, tela e test
 
 ## No site desde 23/12/2026: Entrar, Hoje, Planejar e Buscar
 
-- [x] Um molde só para as áreas: Hoje, Planejar, Finanças e Cuidados, no computador e no celular. Aprovado em 29/12/2026.
+- [ ] Telas no notebook: a Lis não gosta da divisão em duas partes. Hoje já é uma coluna; falta a Lis olhar e dizer se Calendário, Ano, Finanças e Cuidados também mudam.
 - [x] Contar os registros do banco de produção antes e depois, só leitura. Igual nas duas vezes.
 - [x] Levar para a `main` e conferir o site no ar, sem entrar em nenhuma conta.
 - [ ] Testar no iPhone: entrar com senha, receber o código por e-mail, voltar do Google, resolver algo em Hoje, ir para Finanças e voltar. Apagar os dados só com conta de teste: não dá para recuperar.

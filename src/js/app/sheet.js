@@ -155,7 +155,10 @@ function listenToFields(sheet, { actions, changes, inputs }) {
     if (pick) actions[pick]?.({ ...input.dataset, [key]: input.value }, input);
     else changes[input.name]?.(input);
   };
-  sheet.addEventListener('change', (event) => whenPicked(event.target, () => commit(event.target)));
+  sheet.addEventListener(
+    'change',
+    (event) => !event.target.closest('[data-slot]') && whenPicked(event.target, () => commit(event.target)),
+  );
   sheet.addEventListener('input', (event) => {
     inputs[event.target.name]?.(event.target);
     fitTitle(sheet);
@@ -163,6 +166,8 @@ function listenToFields(sheet, { actions, changes, inputs }) {
   sheet.addEventListener('keydown', (event) => {
     // Num texto comprido, Enter pula a linha. No nome, que é de uma linha só, ele confirma.
     if (event.key !== 'Enter' || event.isComposing || !event.target.matches('input, .title-field')) return;
+    // O campo de escrever tem o próprio formulário.
+    if (event.target.closest('[data-slot]')) return;
     event.preventDefault();
     if (event.target.matches('.title-field')) event.target.blur();
     else commit(event.target);
@@ -193,7 +198,8 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
   const sheet = holder.firstElementChild;
   const body = sheet.firstElementChild;
   document.body.append(sheet);
-  const offcanvas = new Offcanvas(sheet);
+  // Quem trava a página é o CSS. O Bootstrap tiraria a barra de rolagem e empurraria a página para o lado.
+  const offcanvas = new Offcanvas(sheet, { scroll: true });
   const closed = new Promise((resolve) => {
     sheet.addEventListener('hidden.bs.offcanvas', () => {
       controller.abort();

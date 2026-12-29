@@ -9,8 +9,12 @@ process.env.VITE_SUPABASE_LOCAL_ANON_KEY = DATABASE_KEY;
 const runCases = require('./run-cases.cjs');
 /** No celular o campo de escrever abre pelo botão no fim da tela. */
 const openCapture = async (page) => {
-  const button = page.locator('#capture-open');
-  if (await button.isVisible()) await button.click();
+  const text = page.locator('#capture-text');
+  if (await text.isVisible()) return;
+  // No computador, o campo fica dentro do "+".
+  const isWide = page.viewportSize().width >= 992;
+  await page.locator(isWide ? '.app .tab-add' : '#capture-open').click();
+  await text.waitFor();
 };
 
 /** Joana tem a lista Festa. Marina, que usa o navegador, tem a conta de exemplo. */
@@ -70,7 +74,7 @@ const cases = {
     await saved(page);
     await page.reload();
     const row = page.locator('.path-item', { hasText: 'Arrumar a sala' });
-    assert.match(await row.innerText(), /noite[\s\S]*1 de 4 passos/);
+    assert.match(await row.innerText(), /Noite, 1 de 4 passos/);
     const { id, planned_time: time } = user.database.rows('tasks').find(({ title }) => title === 'Arrumar a sala');
     assert.equal(time, null);
     assert.deepEqual(Object.values(user.database.rows('user_settings')[0].preferences.taskPlan), [{ moment: 'noite' }]);

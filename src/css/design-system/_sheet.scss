@@ -13,11 +13,13 @@
     margin-inline: auto;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     overscroll-behavior: contain;
+    // A barra de rolagem não corta os cantos redondos.
+    overflow: hidden;
 
     @media (min-width: 992px) {
-      bottom: 28px;
+      bottom: 16px;
       padding-bottom: 0;
-      max-height: min(88svh, 820px);
+      max-height: min(100svh - 32px, 820px);
       border-radius: var(--radius-sheet);
     }
   }
@@ -27,6 +29,7 @@
   padding: 12px 20px max(20px, env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
 
   &::before {
     content: "";
@@ -45,7 +48,9 @@
   }
 
   @media (min-width: 992px) {
-    padding-top: 20px;
+    // A barra de rolagem começa e acaba depois da curva.
+    margin-block: 16px;
+    padding-block: 4px;
 
     &::before {
       display: none;

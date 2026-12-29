@@ -23,8 +23,12 @@ process.env.VITE_SUPABASE_LOCAL_ANON_KEY = DATABASE_KEY;
 const runCases = require('./run-cases.cjs');
 /** No celular o campo de escrever abre pelo botão no fim da tela. */
 const openCapture = async (page) => {
-  const button = page.locator('#capture-open');
-  if (await button.isVisible()) await button.click();
+  const text = page.locator('#capture-text');
+  if (await text.isVisible()) return;
+  // No computador, o campo fica dentro do "+".
+  const isWide = page.viewportSize().width >= 992;
+  await page.locator(isWide ? '.app .tab-add' : '#capture-open').click();
+  await text.waitFor();
 };
 
 const error = (page) => page.locator('#form-error').innerText();

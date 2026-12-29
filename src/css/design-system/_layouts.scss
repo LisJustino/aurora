@@ -7,7 +7,7 @@
 
 .page {
   width: 100%;
-  padding: 28px var(--gutter) 160px;
+  padding: 20px var(--gutter) 160px;
 
   @media (max-width: 991px) {
     padding-top: 14px;
@@ -15,7 +15,14 @@
 
   // Uma coisa só na tela larga: fica no meio, na linha das áreas do topo e da barra de baixo.
   @media (min-width: 992px) {
-    > :is(.settings:not(.settings-home), .search, .narrow, .news, .open-list) {
+    > :is(
+      .settings:not(.settings-home),
+      .search,
+      .narrow,
+      .today,
+      .news,
+      .open-list
+    ) {
       width: min(628px, 100%);
       max-width: none;
       margin-inline: auto;
@@ -171,8 +178,7 @@
 
   @media (min-width: 992px) {
     gap: 12px;
-    min-height: 48px;
-    margin-bottom: 36px;
+    margin-bottom: 20px;
 
     > .page-titles {
       margin-right: auto;
@@ -184,38 +190,40 @@
   }
 }
 
-// As páginas de uma área são o título: a aberta escura, com o traço amarelo, e as outras mais claras.
+// As páginas de uma área: a aberta escura, com o traço amarelo, e as outras mais claras. Discretas, do tamanho de um menu.
 .page-titles {
-  --size: min(1.625rem, 6.3vw);
+  --size: min(1.0625rem, 5vw);
 
   display: flex;
   // Só quebra com a letra e o espaço maiores ligados juntos.
   flex-wrap: wrap;
-  gap: 0 0.72em;
+  gap: 0 1.5em;
   font-size: var(--size);
   white-space: nowrap;
 
   // Com MEI são cinco.
   &:has(> :nth-child(5)) {
-    --size: min(1.625rem, 5.3vw);
+    --size: min(1.0625rem, 4.4vw);
 
-    column-gap: 0.6em;
+    column-gap: 1.1em;
   }
 
   h1 {
     margin: 0;
     font-size: inherit;
+    letter-spacing: 0;
   }
 
   a {
     position: relative;
     display: flex;
     align-items: center;
+    min-width: 44px;
     min-height: 44px;
     color: var(--muted);
     text-decoration: none;
 
-    @include display(1em, 1.2, -0.035em, 650);
+    font: 600 1em/1.2 var(--font-text);
 
     @include hover {
       color: var(--ink);
@@ -231,16 +239,9 @@
       right: 0;
       bottom: 0;
       left: 0;
-      height: 4px;
+      height: 3px;
       border-radius: var(--radius-pill);
       background: var(--accent);
-    }
-  }
-
-  @media (min-width: 600px) {
-    &,
-    &:has(> :nth-child(5)) {
-      --size: clamp(2rem, 1.2rem + 1.6vw, 2.5rem);
     }
   }
 }
@@ -277,6 +278,10 @@
 .month-columns {
   @media (min-width: 1100px) {
     @include columns(8, 4);
+
+    > :first-child {
+      padding-right: 48px;
+    }
 
     > .block {
       margin-top: 0;
@@ -327,7 +332,7 @@
   }
 }
 
-// Hoje usa o molde das áreas: o que fazer agora de um lado, o resto do dia do outro.
+// Hoje é uma coisa embaixo da outra, no meio da tela: quanto falta, o que fazer agora, o resto do dia e como foi.
 .today {
   .page-head {
     align-items: center;
@@ -342,10 +347,6 @@
     margin-bottom: 0;
   }
 
-  &.narrow .capture-slot {
-    margin-top: 48px;
-  }
-
   // A data não cabe do lado do sol.
   @media (max-width: 359px) {
     .page-head {
@@ -358,10 +359,8 @@
     }
   }
 
-  @media (max-width: 1099px) {
-    > * + * {
-      margin-top: 36px;
-    }
+  > * + * {
+    margin-top: 32px;
   }
 
   @media (min-width: 992px) {
@@ -370,17 +369,13 @@
     }
   }
 
-  @media (min-width: 1100px) {
+  @media (min-width: 992px) {
     .page-head {
-      margin-bottom: 36px;
+      margin-bottom: 24px;
     }
 
     .page-head .sun {
       width: 124px;
-    }
-
-    > :nth-child(3) {
-      margin-top: 44px;
     }
   }
 }

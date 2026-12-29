@@ -119,7 +119,7 @@ export function habitsScreen(app) {
           : emptyState({
               drawing: DRAWINGS.habits,
               title: 'Comece com um só',
-              text: 'É mais fácil manter um do que cinco. Escolha um ou escreva o seu aqui embaixo.',
+              text: 'É mais fácil manter um do que cinco. Escolha um ou escreva o seu.',
               actions: h`${FIRST_IDEAS.map(
                 (idea) =>
                   h`<button class="btn btn-light btn-sm" type="button" data-action="add-habit" data-value="${idea}">${idea}</button>`,

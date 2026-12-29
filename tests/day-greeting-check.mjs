@@ -47,7 +47,7 @@ test('à noite, só diz que pode esperar quando pode', () => {
 });
 
 test('dia sem nada convida a escrever', () => {
-  assert.equal(greeting([], at(9), 'Marina'), 'Bom dia, Marina. Escreva aqui embaixo o que precisa fazer.');
+  assert.equal(greeting([], at(9), 'Marina'), 'Bom dia, Marina. Adicione o que precisa fazer.');
 });
 
 test('o dia resolvido se despede conforme a hora', () => {

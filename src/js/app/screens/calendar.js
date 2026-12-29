@@ -97,22 +97,22 @@ export function calendarScreen(app) {
     return h`${
       share !== null &&
       h`<div class="day-sun">${sun(4, Math.round(share * 4))}<p>${capitalize(dayState(share))}.</p></div>`
-    }<ol class="path">${items.map((item) => pastRow(item, day))}</ol>`;
+    }<ol class="path is-list">${items.map((item) => pastRow(item, day))}</ol>`;
   }
 
   function dayContent(account, share) {
     if (day < today) return pastDay(account, share);
     if (day === today) {
       const { items } = app;
-      if (!items.length) return quiet('Dia livre', 'Escreva aqui embaixo o que precisa fazer.');
+      if (!items.length) return quiet('Dia livre', 'Adicione o que precisa fazer.');
       return h`${dayPath({ items, today, doneOpen })}${
         items.every(({ done }) => done) && quiet('Dia resolvido', 'Nada mais precisa de você hoje.')
       }`;
     }
     const items = markedItems(account, day, { today, events: app.events, hasCycle: app.hasCycle });
     return items.length
-      ? h`<ol class="path">${items.map((item) => comingRow(item, day, EMPTY_TIME[item.kind]))}</ol>`
-      : quiet('Nada marcado', 'Escreva aqui embaixo o que entra neste dia.');
+      ? h`<ol class="path is-list">${items.map((item) => comingRow(item, day, EMPTY_TIME[item.kind]))}</ol>`
+      : quiet('Nada marcado', 'Adicione o que entra neste dia.');
   }
 
   const undatedRow = (item) =>

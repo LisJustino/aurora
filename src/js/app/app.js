@@ -13,6 +13,7 @@ import { patch } from '../utils/patch.js';
 import { createAccountState } from './account-state.js';
 import { createAgenda } from './agenda.js';
 import { createCapture } from './capture.js';
+import { dayCapture } from './day-entry.js';
 import { dayActions } from './day-actions.js';
 import { offerInvite } from './invite.js';
 import { createListSharing } from './list-sharing.js';
@@ -177,8 +178,8 @@ const SCREENS = {
  * @property {Record<string, (input: HTMLInputElement) => void>} [inputs] campos enquanto a pessoa escreve, pelo `name`
  * @property {Record<string, (input: HTMLInputElement) => void>} [changes] campos que mudaram, pelo `name`
  * @property {(form: HTMLFormElement) => void} [submit]
- * @property {() => import('./capture.js').Capture | null} [capture] o que a barra de baixo faz nesta tela
- * @property {() => { accountId?: string }} [dock] a barra de lançar aparece, e o lançamento começa com o que ela devolve
+ * @property {() => import('./capture.js').Capture | null} [capture] o que o campo de escrever faz nesta tela
+ * @property {() => { accountId?: string }} [dock] a tela é de dinheiro: ele vem primeiro no "+", e o lançamento começa com o que ela devolve
  * @property {boolean} [isWhole] ocupa a página inteira, sem menu
  * @property {() => void} [onOpen] a pessoa pediu esta tela, sem ser pelo voltar
  * @property {() => void} [onShow] a tela apareceu
@@ -325,8 +326,6 @@ export function openApp(root, source) {
     drawPage(screen.draw({ fresh }), Boolean(screen.isWhole), id !== view.screen);
     view.screen = id;
     capture.use(id, screen?.capture?.());
-    $('#dock').hidden = !screen?.dock;
-    if (screen?.dock) $('#bottom-fade').hidden = false;
     document.title = `${title} | aurora`;
     sheet?.redraw();
   }
@@ -368,12 +367,26 @@ export function openApp(root, source) {
     onSaved?.(reported);
   }
 
+  /** O "+". No computador, a folha traz o campo de escrever da tela, ou o do dia. */
+  function openAdd() {
+    const { screen: id } = view;
+    const screen = screens[id];
+    const own = $('#page .capture-slot') ? null : screen?.capture?.();
+    const adding = openAddSheet(app, screen?.dock?.(), {
+      hasField: capture.isWide(),
+      onClose: () => capture.takeBack(),
+    });
+    const slot = $('.sheet .capture-slot');
+    if (slot)
+      capture.lend({ id: own ? id : 'add', capture: own || dayCapture(app, app.today), slot, close: adding.close });
+  }
+
   const actions = {
     ...dayActions(app),
     retry: () => state.retry(),
     skip: () => $('h1', pageArea())?.focus(),
     'sign-out': leave,
-    'open-add': () => openAddSheet(app, screens[view.screen]?.dock?.()),
+    'open-add': openAdd,
     launch: ({ type }) => app.money.launch({ type, ...screens[view.screen]?.dock?.() }),
     entry: ({ id }) => app.money.openEntry(id),
     about: ({ area }) => openAreaHelp(app, area),

@@ -32,6 +32,7 @@
   @media (min-width: 992px) {
     top: 12px;
     left: 50%;
+    z-index: 9;
     gap: 2px;
     padding: 4px;
     background: var(--track);
@@ -157,8 +158,7 @@
     }
   }
 
-  // O "+" faz o que a barra de lançar fazia, e o que a barra de escrever fazia em Hoje.
-  .app .action-dock,
+  // O "+" faz o que a barra de escrever fazia em Hoje.
   .app .capture[data-screen="hoje"] {
     display: none;
   }
@@ -231,6 +231,19 @@
     border: 1px solid var(--line);
     border-radius: 50%;
     color: var(--brand);
+  }
+
+  // No computador, tudo cabe sem rolar, também na tela baixa.
+  @media (min-width: 992px) {
+    button {
+      gap: 6px;
+    }
+
+    .line-icon {
+      width: 40px;
+      height: 40px;
+      padding: 10px;
+    }
   }
 
   // No celular mais estreito, "Transferência" passa da coluna e quebraria no meio.

@@ -1,18 +1,10 @@
-// As barras fixas embaixo: escrever o que falta e lançar dinheiro.
+// O campo de escrever do celular, fixo embaixo.
 @mixin bottom-bar {
   position: fixed;
   bottom: 20px;
-  // Seis das doze colunas, no meio.
-  left: calc(50% - 314px);
+  right: 16px;
+  left: 16px;
   z-index: 6;
-  width: 628px;
-
-  @media (max-width: 991px) {
-    right: 16px;
-    bottom: max(18px, env(safe-area-inset-bottom));
-    left: 16px;
-    width: auto;
-  }
 }
 
 // Esconde aos poucos o fim da página atrás da barra.
@@ -28,18 +20,6 @@
 
   &.is-tall {
     height: 220px;
-  }
-
-  // No computador a barra tem uma faixa só dela: o conteúdo acaba antes, sem passar por trás.
-  @media (min-width: 992px) {
-    right: 15px;
-    left: 0;
-    height: 108px;
-    background: linear-gradient(transparent, var(--bg) 20px);
-
-    &.is-tall {
-      height: 156px;
-    }
   }
 }
 
@@ -106,19 +86,24 @@
   }
 }
 
-// No lugar que a tela guardou, o campo faz parte da página. O que foi entendido abre por cima da lista, sem empurrar.
+// No computador, o campo faz parte da folha do "+" ou da lista aberta. O que foi entendido aparece logo abaixo.
 .capture-slot {
-  margin-bottom: 32px;
+  margin-bottom: 16px;
 
   &:empty {
     display: none;
   }
 
   .capture {
-    position: relative;
-    inset: auto;
-    z-index: 3;
+    position: static;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 12px;
     width: auto;
+
+    &[hidden] {
+      display: none;
+    }
   }
 
   .capture-box {
@@ -128,18 +113,7 @@
   }
 
   .capture-preview {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    left: 0;
     margin: 0;
-
-    &:not(:empty) {
-      padding: 12px;
-      border-radius: var(--radius-card);
-      background: var(--bg);
-      box-shadow: var(--shadow);
-    }
   }
 }
 
@@ -161,80 +135,5 @@
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.2;
-  }
-}
-
-.action-dock {
-  @include bottom-bar;
-
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  height: 60px;
-  padding: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--bg);
-  box-shadow: var(--shadow);
-
-  button {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--ink);
-    font-size: 1.0313rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-
-    &:active {
-      background: var(--tint-strong);
-    }
-
-    @include hover {
-      background: var(--tint-strong);
-    }
-  }
-
-  button + button::before {
-    content: "";
-    position: absolute;
-    top: 14px;
-    bottom: 14px;
-    left: 0;
-    width: 1px;
-    background: var(--line);
-  }
-
-  .icon {
-    color: var(--sun-2);
-    font-size: 1.0625rem;
-    stroke: currentcolor;
-    stroke-width: 0.5;
-  }
-
-  @media (max-width: 359px) {
-    button {
-      gap: 5px;
-      font-size: 0.9375rem;
-    }
-
-    .icon {
-      font-size: 0.9375rem;
-    }
-  }
-
-  @include large-text {
-    height: auto;
-
-    button {
-      flex-direction: column;
-      gap: 2px;
-      padding: 9px 0;
-      font-size: min(1.0313rem, 5.2vw);
-    }
   }
 }

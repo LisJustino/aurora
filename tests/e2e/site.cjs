@@ -16,8 +16,12 @@ const {
 const runCases = require('./run-cases.cjs');
 /** No celular o campo de escrever abre pelo botão no fim da tela. */
 const openCapture = async (page) => {
-  const button = page.locator('#capture-open');
-  if (await button.isVisible()) await button.click();
+  const text = page.locator('#capture-text');
+  if (await text.isVisible()) return;
+  // No computador, o campo fica dentro do "+".
+  const isWide = page.viewportSize().width >= 992;
+  await page.locator(isWide ? '.app .tab-add' : '#capture-open').click();
+  await text.waitFor();
 };
 
 const ROOT = resolve(__dirname, '..', '..');
@@ -252,6 +256,8 @@ const cases = {
       assert.ok(await isSamePage(), 'o texto começado não pode sumir');
       await openCapture(page);
       await page.locator('#capture-text').fill('');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('.sheet'));
     }
     await comeBack(page, 10);
     await page.waitForFunction(() => !window.isSamePage);

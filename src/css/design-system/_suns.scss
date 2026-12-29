@@ -404,8 +404,8 @@
       position: relative;
       align-content: start;
       min-width: 0;
-      // As semanas dividem a altura que sobra entre o título e a barra de escrever.
-      min-height: max(92px, (100svh - 350px) / var(--weeks));
+      // O mês inteiro cabe na altura da tela, também no notebook.
+      min-height: max(64px, (100svh - 270px) / var(--weeks));
       padding: 4px 4px 8px 0;
       border-top: 1px solid var(--line);
       border-radius: 0;
@@ -444,6 +444,25 @@
     // O nome já diz que há algo.
     i {
       display: none;
+    }
+  }
+
+  // Tela baixa, de notebook: o número e o nome mais juntos.
+  @media (max-height: 760px) {
+    .calendar.has-names button {
+      height: 28px;
+    }
+
+    .calendar.has-names b {
+      width: 28px;
+    }
+
+    .calendar.has-names .day {
+      padding: 3px 4px 4px 0;
+    }
+
+    .day .day-names li {
+      -webkit-line-clamp: 1;
     }
   }
 

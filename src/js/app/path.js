@@ -1,6 +1,15 @@
-// O caminho do dia: quando, ponto, o quê. Vale no Calendário. Em Hoje, a primeira coisa fica aberta e o resto é uma lista. O nome de cada coisa abre a folha dela.
+// As coisas do dia numa lista: marcar, o quê e, embaixo do nome, quando. Em Hoje, a primeira fica aberta. O nome de cada coisa abre a folha dela.
 import { daySummary, itemProgress } from '../features/day/items.js';
-import { doLabel, lateLabel, laterLabel, noteOf, plural, priorityLabel, whenLabel } from '../features/day/labels.js';
+import {
+  capitalize,
+  doLabel,
+  lateLabel,
+  laterLabel,
+  noteOf,
+  plural,
+  priorityLabel,
+  whenLabel,
+} from '../features/day/labels.js';
 import { canPostpone, lateToPostpone } from '../features/day/resolve.js';
 import { check } from '../ui/controls.js';
 import { icon, itemIcon } from '../ui/icons.js';
@@ -51,18 +60,21 @@ const openTitle = (item, content, className = '') =>
 const titleWithNote = (item, note) =>
   openTitle(item, h`<b>${item.title}</b>${note && h`<small>${flag(item)}${note}</small>`}`, 'path-text');
 
+/** "18h, prioridade alta, até as 19h": só a primeira parte começa com maiúscula. "R$" continua como é. */
+const joined = (parts) =>
+  parts
+    .filter(Boolean)
+    .map((text, index) =>
+      index ? text.replace(/^[A-ZÀ-Ú](?=[a-zà-ú])/, (first) => first.toLocaleLowerCase('pt-BR')) : capitalize(text),
+    )
+    .join(', ');
+
 /** A primeira coisa que falta, sozinha e aberta, com os botões à vista. */
 export function nowCard(item, today) {
   const when = whenLabel(item, today, '');
   const lateSince =
     item.kind === 'income' ? `${lateLabel(item)}, era para ${when}` : `${lateLabel(item)} desde ${when}`;
-  // "Prioridade alta, até as 14h30": só a primeira parte começa com maiúscula. "R$" continua como é.
-  const line = [priorityLabel(item), ...(item.late ? [lateSince] : [when, noteOf(item)])]
-    .filter(Boolean)
-    .map((text, index) =>
-      index ? text.replace(/^[A-ZÀ-Ú](?=[a-zà-ú])/, (first) => first.toLocaleLowerCase('pt-BR')) : text,
-    )
-    .join(', ');
+  const line = joined([priorityLabel(item), ...(item.late ? [lateSince] : [when, noteOf(item)])]);
   return h`<section class="path-now" data-item="agora-${item.key}">
     <p class="${item.late ? 'bad' : 'muted'}">${flag(item)}${line || 'Agora'}</p>
     <h2 class="${item.title.length > LONG_TITLE && 'is-long'}">${openTitle(item, item.title)}</h2>
@@ -71,11 +83,11 @@ export function nowCard(item, today) {
 
 /** Uma coisa do dia numa linha, com o círculo de marcar. */
 export function itemRow(item, today, empty) {
-  const note = [priorityLabel(item), noteOf(item)].filter(Boolean).join(', ');
+  const note = joined([whenLabel(item, today, empty), priorityLabel(item), noteOf(item)]);
   const mark = item.ended ? h`<span class="check is-on">${icon('check-lg')}</span>` : checkOf(item);
   const classes = ['path-item', item.done && 'is-done', !item.done && item.priority && 'is-important'];
   return h`<li class="${classes.filter(Boolean).join(' ')}" data-item="${item.key}">
-    <time>${whenLabel(item, today, empty)}</time>${mark}${titleWithNote(item, note)}${itemIcon(item)}</li>`;
+    ${mark}${titleWithNote(item, note)}${itemIcon(item)}</li>`;
 }
 
 /**
@@ -84,24 +96,21 @@ export function itemRow(item, today, empty) {
  * @param {string} day
  * @param {string} [empty] o que dizer de quem não tem hora
  */
-export const comingRow = (item, day, empty = 'dia') =>
+export const comingRow = (item, day, empty = '') =>
   h`<li class="path-item path-next" data-item="${item.key}">
-    <time>${whenLabel(item, day, empty)}</time><span class="path-dot"></span>${titleWithNote(
-      item,
-      [priorityLabel(item), noteOf(item)].filter(Boolean).join(', '),
-    )}${itemIcon(item)}</li>`;
+    ${titleWithNote(item, joined([whenLabel(item, day, empty), priorityLabel(item), noteOf(item)]))}${itemIcon(item)}</li>`;
 
 /** O que havia num dia que passou. Só mostra: quem quiser corrigir abre pelo nome. */
 export const pastRow = (item, day) =>
   h`<li class="path-item ${item.done && 'is-done'}" data-item="${item.key}">
-    <time>${whenLabel({ ...item, late: false }, day, 'dia')}</time><span class="check ${item.done && 'is-on'}">${icon('check-lg')}</span>${titleWithNote(
+    <span class="check ${item.done && 'is-on'}">${icon('check-lg')}</span>${titleWithNote(
       { ...item, isFixed: item.kind === 'habit' },
-      noteOf(item),
+      joined([whenLabel({ ...item, late: false }, day, ''), noteOf(item)]),
     )}${itemIcon(item)}</li>`;
 
 const doneGroup = (done, open, today) =>
   done.length > 0 &&
-  h`<li class="path-item path-group is-done" data-item="resolvidas"><time></time><span class="check is-on">${icon('check-lg')}</span>
+  h`<li class="path-item path-group is-done" data-item="resolvidas">
     <button type="button" data-action="done-group" aria-expanded="${String(open)}">${plural(
       done.length,
       'resolvida',
@@ -133,7 +142,7 @@ export function dayList({ items, today, doneOpen }) {
 
 /** Com muita coisa atrasada, um toque passa tudo para amanhã. */
 const lateGroup = (count) =>
-  h`<li class="path-item path-group" data-item="atrasadas"><time></time><span class="path-dot"></span>
+  h`<li class="path-item path-group" data-item="atrasadas">
     <button type="button" data-action="all-later">Passar as ${count} atrasadas para amanhã</button></li>`;
 
 /**
@@ -163,9 +172,9 @@ export function dayPath({ items, today, doneOpen }) {
   const pending = items.filter((item) => !item.done);
   const late = lateToPostpone(pending);
   const lastLate = late[late.length - 1];
-  return h`<ol class="path">${doneGroup(
+  return h`<ol class="path is-list">${pending.map((item) => h`${itemRow(item, today, '')}${item.key === lastLate?.key && lateGroup(late.length)}`)}${doneGroup(
     items.filter((item) => item.done),
     doneOpen,
     today,
-  )}${pending.map((item) => h`${itemRow(item, today, '')}${item.key === lastLate?.key && lateGroup(late.length)}`)}</ol>`;
+  )}</ol>`;
 }

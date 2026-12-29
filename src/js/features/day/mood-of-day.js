@@ -43,7 +43,7 @@ export function greeting(items, now, name = '', { isStarting = false } = {}) {
   const pending = items.filter((item) => !item.done);
   const hello = withName(hail(now), name);
   if (!pending.length && isStarting) return `${hello} O seu dia começa por aqui.`;
-  if (!pending.length) return `${hello} Escreva aqui embaixo o que precisa fazer.`;
+  if (!pending.length) return `${hello} Adicione o que precisa fazer.`;
   if (isDawn(now)) return `${hello} O dia ainda nem começou.`;
 
   const hour = hourOf(now);

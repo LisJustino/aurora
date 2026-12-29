@@ -1,11 +1,24 @@
 html {
   font-size: calc(100% * var(--text-scale, 1));
   scroll-padding: 72px 0 128px;
+  scrollbar-color: var(--ring) transparent;
+
+  // No computador, a barra de rolagem fica sempre no lugar dela: a página não anda para o lado quando uma folha abre.
+  @media (min-width: 992px) {
+    overflow-y: scroll;
+  }
 }
 
 body {
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+
+  // No celular, com uma folha aberta, só ela rola.
+  @media (max-width: 991px) {
+    &:has(> .offcanvas:not(.hiding)) {
+      overflow: hidden;
+    }
+  }
 }
 
 a,

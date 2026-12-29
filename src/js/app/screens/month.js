@@ -83,7 +83,7 @@ function financePage(app, page) {
     return block(
       'Falta resolver',
       items.length
-        ? h`<ol class="path">${items.map((item) =>
+        ? h`<ol class="path is-list">${items.map((item) =>
             item.day > app.today ? comingRow(item, item.day, shortDate(item.day)) : itemRow(item, app.today),
           )}</ol>`
         : h`<p class="block-empty">Nada para pagar nem receber.</p>`,
@@ -171,7 +171,7 @@ function financePage(app, page) {
           ? emptyState({
               icon: 'pie-chart',
               title: `Nada lançado em ${monthTitle(month, today).toLocaleLowerCase('pt-BR')}`,
-              text: 'Use os botões aqui embaixo ou traga o extrato do banco.',
+              text: 'Lance o que entrou e o que saiu, ou traga o extrato do banco.',
               actions: h`<a class="btn btn-light" href="${hrefOf('extrato')}" data-link>Trazer extrato</a>`,
             })
           : h`<div class="answer-columns">${content()}</div>`

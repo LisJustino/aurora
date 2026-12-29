@@ -23,6 +23,7 @@
     margin-left: 4px;
   }
 
+  // O menu da conta abre por cima de tudo. No computador, a cápsula das áreas continua à frente do topo.
   &:has(.show) {
     z-index: 8;
   }
@@ -240,10 +241,4 @@ button.avatar::after {
   background: var(--brand);
   color: var(--on-brand);
   font-weight: 600;
-}
-
-.action-dock {
-  [data-type="in"] .icon {
-    color: var(--good);
-  }
 }

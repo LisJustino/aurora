@@ -1,4 +1,4 @@
-// A barra de baixo. Cada tela diz o que ela guarda; sem isso, a barra não aparece.
+// O campo de escrever. Cada tela diz o que ele guarda. No celular, abre embaixo; no computador, dentro do "+" do topo.
 import { $ } from '../utils/dom.js';
 import { hideToast } from './toast.js';
 
@@ -15,8 +15,8 @@ import { hideToast } from './toast.js';
  */
 
 const MAX_LENGTH = 200;
-/** No computador, a tela pode guardar um lugar para o campo. Sem ele, o campo fica na barra de baixo. */
-export const captureSlot = '<div class="capture-slot" id="capture-slot" data-slot></div>';
+/** O lugar do campo no computador: na folha do "+" ou no alto de uma lista aberta. Sem lugar, ele não aparece. */
+export const captureSlot = '<div class="capture-slot" data-slot></div>';
 
 /**
  * Um campo de uma linha junta tudo o que é colado. A lista de compras precisa das linhas.
@@ -50,6 +50,10 @@ export function createCapture(signal) {
   let screen = '';
   /** @type {Capture | null} */
   let current = null;
+  /** @type {{ id: string, capture: Capture | null }} */
+  let page = { id: '', capture: null };
+  /** A folha do "+", enquanto está com o campo. @type {{ id: string, capture: Capture, slot: Element, close: () => Promise<void> } | null} */
+  let loan = null;
 
   function drawExamples() {
     const examples = !input.value && form.contains(document.activeElement) ? current?.examples || [] : [];
@@ -85,8 +89,9 @@ export function createCapture(signal) {
     fade.classList.toggle('is-tall', chips.length > 0);
   }
 
-  function add(text) {
+  async function add(text) {
     if (!text.trim()) return input.focus();
+    await loan?.close();
     if (current?.add(text) === false) return;
     input.value = '';
     drawPreview();
@@ -133,33 +138,54 @@ export function createCapture(signal) {
   );
 
   function place() {
-    const slot = isWide.matches ? $('#capture-slot') : null;
+    const slot = isWide.matches ? loan?.slot || $('#page .capture-slot') : null;
     if (form.parentElement !== (slot || home)) (slot || home).append(form);
-    fade.hidden = !current || Boolean(slot);
+    form.hidden = !current || (isWide.matches && !slot);
+    fade.hidden = isWide.matches || !current;
   }
   isWide.addEventListener('change', place, { signal });
+
+  function show() {
+    const { id, capture } = loan || page;
+    if (id !== screen) {
+      drafts.set(screen, input.value);
+      input.value = drafts.get(id) || '';
+      screen = id;
+      form.classList.toggle('is-open', Boolean(input.value));
+    }
+    current = capture;
+    place();
+    opener.hidden = !capture;
+    if (!capture) return;
+    openerName.textContent = capture.button || capture.placeholder;
+    input.placeholder = capture.placeholder;
+    input.ariaLabel = capture.placeholder;
+    input.maxLength = capture.maxLength || MAX_LENGTH;
+    drawPreview();
+  }
 
   return {
     /** @param {string} id @param {Capture | null} [capture] */
     use(id, capture = null) {
-      if (id !== screen) {
-        drafts.set(screen, input.value);
-        input.value = drafts.get(id) || '';
-        screen = id;
-        form.classList.toggle('is-open', Boolean(input.value));
-      }
-      current = capture;
-      form.hidden = !capture;
-      place();
-      opener.hidden = !capture;
-      if (!capture) return;
-      openerName.textContent = capture.button || capture.placeholder;
-      input.placeholder = capture.placeholder;
-      input.ariaLabel = capture.placeholder;
-      input.maxLength = capture.maxLength || MAX_LENGTH;
-      drawPreview();
+      page = { id, capture };
+      show();
+    },
+    /**
+     * Leva o campo para a folha do "+". Quem escreve nela fecha a folha ao guardar.
+     * @param {{ id: string, capture: Capture, slot: Element, close: () => Promise<void> }} next
+     */
+    lend(next) {
+      loan = next;
+      show();
+      input.focus();
+    },
+    takeBack() {
+      if (!loan) return;
+      loan = null;
+      show();
     },
     focus: open,
+    isWide: () => isWide.matches,
     clear() {
       input.value = '';
       drawPreview();
