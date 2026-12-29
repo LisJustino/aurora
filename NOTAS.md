@@ -44,7 +44,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 
 ## Visual
 
-- Branco e tons de marrom, claro e escuro. O botão principal, o “+” e o de enviar são amarelos (`--accent`, `#FFC233`), sempre com texto marrom; o amarelo nunca vai em letra nem contorno. Com outra cor escolhida ou com mais contraste, seguem a cor de `--brand`. Aprovado em 29/12/2026. Recusado: uma cor para cada área no menu e no título. Café é a cor de sempre; em Ajustes dá para trocar por rosa, lilás, verde ou azul (`look.color`), o que muda só botões e o que está marcado. Cor com função: cada hábito, assunto do ciclo, meta do ano e categoria tem a sua (`--c-*`).
+- Branco e tons de marrom, claro e escuro. O botão principal, o “+” e o de enviar são amarelos (`--accent`, `#FFC233`), sempre com texto marrom; o amarelo nunca vai em letra nem contorno. Com mais contraste, seguem `--brand`. Aprovado em 29/12/2026. Recusado: uma cor para cada área no menu e no título. A escolha da cor do app saiu em 29/12/2026: é café e amarelo para todo mundo. `look.color`, de quem já tinha escolhido, continua guardado e não é lido. Cor com função: cada hábito, assunto do ciclo, meta do ano e categoria tem a sua (`--c-*`).
 - Fundo único. Sem contorno em volta de bloco, sem cartão dentro de cartão, sem fundo colorido.
 - Bootstrap 5.3 pelo Sass, só as partes usadas (`src/css/app.scss`). As cores de botão dele não são geradas, e só existe a medida `lg`: botão de outra cor entra em `_buttons.scss`, com a cor de desligado junto. Fontes Funnel Display (títulos) e Funnel Sans (texto).
 - O sol em faixas é a marca e o progresso: uma faixa por coisa do dia, acesa do miolo para fora. A logo é o sol de três faixas com “aurora” em Funnel Display. Página solta, sem fonte, usa `public/icons/logo.svg`.
@@ -61,7 +61,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
   - Ano: os doze meses numa tela, com um ponto por coisa marcada; tocar no mês mostra o que há nele, e “O ano todo” tem barra de quanto já foi.
   - Conta: cartão com saldo, o que entrou e saiu no mês e quatro ações; os lançamentos com o ícone da categoria.
   - Diário: o mês em cima e o dia tocado embaixo; o campo de hoje só abre quando se pede. Sem a lista solta de páginas.
-  - Cor do app só nos detalhes, e o campo Aviso em Nova tarefa e Novo compromisso.
+  - O campo Aviso em Nova tarefa e Novo compromisso.
 - No celular a caixa de escrever não fica por cima da tela: um botão no fim dela abre o campo (`capture-open`). No computador ela continua. Aprovado em 28/12/2026, junto com: o sol de cada mês dentro da grade do Ano (sem o bloco “Como foi o ano”), o Diário mais baixo com o botão de escrever logo abaixo do mês, e o sol ao lado do título em Hábitos no computador.
 - Movimento curto, desligado com "menos movimento".
 - Em Hoje, o sol fica numa paisagem que muda com a hora (`ui/sky.js`): manhã, tarde, fim do dia e noite. As faixas continuam contando o dia. Aprovado em 27/12/2026. A página inicial do site fica com o sol sozinho.

@@ -78,5 +78,5 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 
 ## Retorno da Elisa em 28/12
 
-- [ ] Conferir no iPhone: Hábitos, Ciclo, Ano, página da conta, Diário, cor do app e o campo Aviso.
+- [ ] Conferir no iPhone: Hábitos, Ciclo, Ano, página da conta, Diário, botão amarelo e o campo Aviso.
 - [ ] Conferir no iPhone: a folha do diário só abre depois de confirmar a data.

@@ -149,7 +149,7 @@ const symbols = new Map([
     ([name, file]) =>
       /** @type {[string, string]} */ ([
         name,
-        `<symbol id="icon-${name}" viewBox="0 0 24 24"><g ${LINE}>${shapes.get(file)}</g></symbol>`,
+        `<symbol id="icon-${name}" viewBox="0 0 24 24"><g ${LINE}${file === 'megaphone' ? ' transform="matrix(-1 0 0 1 24 0)"' : ''}>${shapes.get(file)}</g></symbol>`,
       ]),
   ),
   ...Object.entries(brands).map(([path, svg]) => {

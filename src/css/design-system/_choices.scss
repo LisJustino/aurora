@@ -679,46 +679,6 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
   }
 }
 
-.paint-picker {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-bottom: 8px;
-
-  button {
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-    min-height: 68px;
-    padding: 4px 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font-size: 0.875rem;
-  }
-
-  i {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--tone);
-  }
-
-  [aria-pressed="true"] {
-    font-weight: 700;
-
-    i {
-      outline: 2px solid var(--tone);
-      outline-offset: 3px;
-    }
-  }
-}
-
-// Com outra cor escolhida, o que está marcado também leva ela.
-:where(:root[data-color]) .chip:is([aria-pressed="true"], .is-on) {
-  border: 1px solid var(--brand);
-  color: var(--brand);
-}
-
 // No Diário, o botão fica entre o mês e o cartão do dia, com folga dos dois.
 .mood-month ~ .journal-save,
 .journal-save + .day-card {

@@ -3158,7 +3158,21 @@
         "tone": "improvement",
         "icon": "sun",
         "title": "Botão principal amarelo",
-        "description": "O botão principal e o “+” ficam amarelos, para você achar mais rápido o que fazer. Quem escolheu outra cor em Ajustes continua com ela."
+        "description": "O botão principal e o “+” ficam amarelos, para você achar mais rápido o que fazer."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "palette",
+        "title": "Uma cor só",
+        "description": "A escolha de cor saiu de Ajustes: o aurora é café e amarelo para todo mundo. O tema claro ou escuro continua lá."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "bell",
+        "title": "Megafone virado",
+        "description": "A bolinha de novidade não tapa mais o desenho das Novidades."
       }
     ]
   }

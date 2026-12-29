@@ -17,7 +17,6 @@ import {
   selectRow,
   socialButtons,
   switchRow,
-  paintPicker,
 } from '../ui/controls.js';
 import { monthGrid, yearDots } from '../ui/calendar.js';
 import { cycleArc } from '../ui/cycle-arc.js';
@@ -38,7 +37,6 @@ import { DRAWINGS } from '../ui/drawings.js';
 import { openSun, sky } from '../ui/sky.js';
 import { logo, markSun, risingSun, sun } from '../ui/sun.js';
 import { LIST_ICONS } from '../features/planning/lists.js';
-import { COLORS } from '../features/account/look.js';
 import { brl } from '../utils/currency.js';
 import { h, raw } from '../utils/dom.js';
 
@@ -492,12 +490,6 @@ const GROUPS = [
           ([title, done]) =>
             h`<li class="list-row is-compact ${done && 'is-done'}">${check({ title: String(title), done: Boolean(done) })}<b>${title}</b></li>`,
         )}</ul>`,
-      },
-      {
-        id: 'PaintPicker',
-        title: 'A cor do aurora',
-        use: 'Em Ajustes. Muda só botões e o que está marcado.',
-        html: paintPicker(COLORS, 'pink'),
       },
       {
         id: 'AccountCard',

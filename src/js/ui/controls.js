@@ -182,13 +182,3 @@ export const periodNav = ({ title, previous, next, back }) =>
 /** @param {{ title: string, href: string }} link */
 export const backLink = ({ title, href }) =>
   h`<a class="back-link" href="${href}" data-link>${icon('arrow-left')}${title}</a>`;
-
-/**
- * A cor do app: um círculo com o nome para cada uma.
- * @param {{ value: string, title: string, paint: string }[]} colors @param {string} selected
- */
-export const paintPicker = (colors, selected) =>
-  h`<div class="paint-picker" role="group" aria-label="Cor do aurora">${colors.map(
-    ({ value, title, paint }) =>
-      h`<button type="button" style="--tone:var(--paint-${paint})" aria-pressed="${String(value === selected)}" data-action="paint" data-value="${value}"><i aria-hidden="true"></i>${title}</button>`,
-  )}</div>`;

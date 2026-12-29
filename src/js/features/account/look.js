@@ -7,14 +7,6 @@ export const TEXT_SIZES = [
   { title: 'Maior', scale: 1.4 },
   { title: 'Máximo', scale: 1.65 },
 ];
-/** O valor vazio é o café, a cor de sempre. */
-export const COLORS = [
-  { value: '', title: 'Café', paint: 'coffee' },
-  { value: 'pink', title: 'Rosa', paint: 'pink' },
-  { value: 'purple', title: 'Lilás', paint: 'purple' },
-  { value: 'green', title: 'Verde', paint: 'green' },
-  { value: 'blue', title: 'Azul', paint: 'blue' },
-];
 export const THEMES = [
   { value: 'auto', title: 'Automático' },
   { value: 'light', title: 'Claro' },

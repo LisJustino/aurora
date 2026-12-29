@@ -157,67 +157,6 @@
   @include dark;
 }
 
-// A cor escolhida em Ajustes muda só botões e o que está marcado. Café é a de sempre.
-$paints: (
-  "pink": (
-    #b8336a,
-    #972653,
-    #d27a9f,
-    #f2a9c6,
-    #ffd3e4,
-    #a45b78,
-  ),
-  "purple": (
-    #6b4fa8,
-    #553c8a,
-    #9d87cf,
-    #c9b6f2,
-    #e5dbfb,
-    #80699f,
-  ),
-  "green": (
-    #2f6f52,
-    #22573f,
-    #6fa58b,
-    #9fd6bd,
-    #cfeee0,
-    #5d8a75,
-  ),
-  "blue": (
-    #245f94,
-    #1a4a76,
-    #6b9ac6,
-    #a9cdf0,
-    #d6e8fa,
-    #5a7f9f,
-  ),
-);
-
-:root {
-  --paint-coffee: #5d3c27;
-
-  @each $name, $tones in $paints {
-    --paint-#{$name}: #{nth($tones, 1)};
-  }
-}
-
-@each $name, $tones in $paints {
-  :root[data-color="#{$name}"] {
-    --brand: #{nth($tones, 1)};
-    --brand-strong: #{nth($tones, 2)};
-    --ring: #{nth($tones, 3)};
-    --accent: var(--brand);
-    --accent-strong: var(--brand-strong);
-    --on-accent: var(--on-brand);
-  }
-
-  [data-bs-theme="dark"][data-color="#{$name}"] {
-    --brand: #{nth($tones, 4)};
-    --brand-strong: #{nth($tones, 5)};
-    --ring: #{nth($tones, 6)};
-  }
-}
-
 :root[data-contrast="high"] {
   @include light-contrast;
 }
