@@ -3124,5 +3124,27 @@
         "description": "As opções de “Como você está hoje?” ficavam grudadas."
       }
     ]
+  },
+  {
+    "id": "20261228-resumo-proximo-passo",
+    "at": "2026-12-28T22:12:00-03:00",
+    "headline": "Resumo da manhã e um próximo passo",
+    "intro": "Depois do dia resolvido, o app pergunta uma vez se você quer o resumo da manhã, e sugere um hábito para amanhã.",
+    "items": [
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "sunrise",
+        "title": "Resumo da manhã depois do dia resolvido",
+        "description": "Quando a última coisa do dia fica marcada, o app pergunta uma vez se você quer o resumo da manhã. Se disser sim, ele liga com o horário que já estiver em Lembretes."
+      },
+      {
+        "badge": "Novidade",
+        "tone": "new",
+        "icon": "heart",
+        "title": "Um hábito pequeno para amanhã",
+        "description": "Num dia resolvido, sem nenhum hábito, Hoje sugere um para começar. Dá para dispensar, e a sugestão não volta."
+      }
+    ]
   }
 ]
