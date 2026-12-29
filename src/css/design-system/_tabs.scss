@@ -4,6 +4,31 @@
   height: 24px;
 }
 
+// Uma linha do menu lateral.
+@mixin side-link {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-tap);
+  color: var(--ink);
+  font-weight: 550;
+  text-decoration: none;
+
+  .line-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--sun-3);
+  }
+
+  @include hover {
+    background: var(--tint-strong);
+  }
+}
+
 .tab-bar {
   position: fixed;
   z-index: 7;
@@ -28,40 +53,26 @@
     font-weight: 700;
   }
 
-  // No computador, uma cápsula no meio do topo.
+  // No computador, uma embaixo da outra na lateral. Só esta parte rola, se a letra for grande e a tela, baixa.
   @media (min-width: 992px) {
-    top: 12px;
-    left: 50%;
-    z-index: 9;
+    position: static;
+    grid-area: tabs;
+    flex-direction: column;
     gap: 2px;
-    padding: 4px;
-    background: var(--track);
-    transform: translateX(-50%);
+    min-height: 0;
+    margin: -2px;
+    padding: 2px;
+    border-radius: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
 
-    a {
-      gap: 8px;
-      min-height: 40px;
-      padding: 0 18px;
-      color: var(--ink);
-      font-size: 0.9375rem;
-      font-weight: 600;
+    > a {
+      @include side-link;
     }
 
-    a[aria-current] {
-      background: var(--thumb);
+    > a[aria-current="page"] {
+      background: var(--bg);
       box-shadow: var(--shadow-small);
-    }
-
-    .line-icon {
-      width: 20px;
-      height: 20px;
-    }
-  }
-
-  // Entre o tablet deitado e a tela larga, só os nomes cabem.
-  @media (min-width: 992px) and (max-width: 1199px) {
-    .line-icon {
-      display: none;
     }
   }
 
@@ -108,13 +119,41 @@
   }
 }
 
+// As páginas da área aberta, só na lateral. A que está à vista tem o traço amarelo.
+.tab-pages {
+  display: none;
+
+  @media (min-width: 992px) {
+    display: grid;
+    flex: none;
+    margin: 0 0 6px 21px;
+
+    a {
+      min-height: 40px;
+      padding: 0 12px 0 21px;
+      border-left: 2px solid var(--line);
+      border-radius: 0 var(--radius-tap) var(--radius-tap) 0;
+      font-weight: 500;
+
+      @include hover {
+        color: var(--ink);
+      }
+    }
+
+    a[aria-current] {
+      border-left: 3px solid var(--accent);
+      padding-left: 20px;
+      font-weight: 700;
+    }
+  }
+}
+
 .tab-add {
   display: grid;
   flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-left: 6px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -258,28 +297,51 @@
   }
 }
 
-.top-tools {
-  display: flex;
+// Buscar e Novidades: só o desenho no celular, com o nome na lateral do computador.
+.top-link {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
 
-  a[aria-current] {
+  &[aria-current] {
     border-radius: 50%;
     background: var(--tint-strong);
   }
 
-  a {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    color: var(--ink);
+  @media (max-width: 991px) {
+    > span {
+      display: none;
+    }
+
+    .new-dot {
+      position: absolute;
+      // O confete ocupa o canto de cima; embaixo o desenho é vazio.
+      right: 9px;
+      bottom: 9px;
+    }
   }
 
-  .new-dot {
-    position: absolute;
-    // O confete ocupa o canto de cima; embaixo o desenho é vazio.
-    right: 9px;
-    bottom: 9px;
+  @media (min-width: 992px) {
+    @include side-link;
+
+    grid-area: search;
+    width: auto;
+    height: auto;
+
+    &.top-news {
+      grid-area: news;
+    }
+
+    &[aria-current] {
+      border-radius: var(--radius-tap);
+      background: var(--bg);
+      box-shadow: var(--shadow-small);
+      font-weight: 700;
+    }
   }
 }
 

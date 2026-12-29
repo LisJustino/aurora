@@ -14,14 +14,13 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
   <div>
     <header class="topbar"${idle && raw(' inert')}>
       <a class="word" href="${hrefOf('hoje')}" data-link>${logo()}</a>
-      <div class="top-tools">
-        <a href="${hrefOf('buscar')}" data-link aria-label="Buscar">${lineIcon('search')}</a>
-        <a href="${hrefOf('novidades')}" data-link class="top-news" aria-label="Novidades">${lineIcon('party-popper')}<i class="new-dot" hidden></i></a>
-      </div>
       <button type="button" class="tab-add" data-action="open-add" aria-label="Adicionar">${lineIcon('plus')}</button>
+      <a class="top-link" href="${hrefOf('buscar')}" data-link aria-label="Buscar">${lineIcon('search')}<span>Buscar</span></a>
+      <nav class="tab-bar" id="tabs" aria-label="Áreas"${idle && raw(' inert')}></nav>
+      <a class="top-link top-news" href="${hrefOf('novidades')}" data-link aria-label="Novidades">${lineIcon('party-popper')}<span>Novidades</span><i class="new-dot" hidden></i></a>
       <div class="dropdown">
-        <button class="avatar" type="button" data-bs-toggle="dropdown" data-bs-offset="0,10" aria-expanded="false"
-          aria-label="Sua conta"></button>
+        <button class="account-open" type="button" data-bs-toggle="dropdown" data-bs-offset="0,10" aria-expanded="false"
+          aria-label="Sua conta"><span class="avatar"></span><span class="account-name" aria-hidden="true"></span></button>
         <div class="dropdown-menu dropdown-menu-end account-menu"></div>
       </div>
     </header>
@@ -31,7 +30,6 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
     <button class="btn btn-light capture-open" id="capture-open" type="button" hidden>${icon('plus-lg')}<span></span></button>
   </div>
   <div class="bottom-fade" id="bottom-fade" hidden></div>
-  <nav class="tab-bar" id="tabs" aria-label="Áreas"${idle && raw(' inert')}></nav>
   <form class="capture" id="capture" aria-label="Adicionar" hidden>
     <div class="capture-preview" id="capture-preview" aria-live="polite"></div>
     <div class="capture-box">
@@ -47,7 +45,7 @@ export function drawMenu({ settings, current, isMei = false }) {
   const isNew = hasNews(settings);
   $('.top-news').ariaLabel = isNew ? 'Novidades, tem novidade' : 'Novidades';
   $('.top-news .new-dot').hidden = !isNew;
-  for (const link of $$('.top-tools a')) {
+  for (const link of $$('.top-link')) {
     if (link.getAttribute('href') === hrefOf(current)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -66,6 +64,7 @@ export function drawAccount({ name, detail, photo }) {
       <hr class="dropdown-divider">
       <button class="dropdown-item" type="button" data-action="sign-out">${duo('door-open')}Sair da conta</button>`.s;
   });
+  $('.account-name').textContent = name;
   $$('.app .avatar').forEach((avatar) => {
     avatar.innerHTML = h`${avatarFace({ name, photo })}`.s;
   });

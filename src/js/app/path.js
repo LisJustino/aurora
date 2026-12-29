@@ -12,13 +12,17 @@ import {
 } from '../features/day/labels.js';
 import { canPostpone, lateToPostpone } from '../features/day/resolve.js';
 import { check } from '../ui/controls.js';
-import { icon, itemIcon } from '../ui/icons.js';
+import { hueOf, icon, itemIcon } from '../ui/icons.js';
 import { sky } from '../ui/sky.js';
 import { sun } from '../ui/sun.js';
 import { h, raw } from '../utils/dom.js';
 import { hrefOf } from './navigation.js';
 
 const LONG_TITLE = 44;
+
+/** O desenho da coisa, na cor dela. Só o computador mostra. */
+const itemMark = (item, hue = hueOf(item)) =>
+  h`<i class="item-mark" style="--hue:var(--c-${hue})">${itemIcon(item)}</i>`;
 
 const flag = (item) => priorityLabel(item) && icon('flag-fill', 'priority-flag');
 
@@ -75,7 +79,7 @@ export function nowCard(item, today) {
   const lateSince =
     item.kind === 'income' ? `${lateLabel(item)}, era para ${when}` : `${lateLabel(item)} desde ${when}`;
   const line = joined([priorityLabel(item), ...(item.late ? [lateSince] : [when, noteOf(item)])]);
-  return h`<section class="path-now" data-item="agora-${item.key}">
+  return h`<section class="path-now" data-item="agora-${item.key}">${itemMark(item, item.late ? 'red' : undefined)}
     <p class="${item.late ? 'bad' : 'muted'}">${flag(item)}${line || 'Agora'}</p>
     <h2 class="${item.title.length > LONG_TITLE && 'is-long'}">${openTitle(item, item.title)}</h2>
     ${item.steps?.length > 0 && stepList(item)}<div class="actions">${doButton(item)}${laterButton(item)}</div></section>`;
@@ -87,7 +91,7 @@ export function itemRow(item, today, empty) {
   const mark = item.ended ? h`<span class="check is-on">${icon('check-lg')}</span>` : checkOf(item);
   const classes = ['path-item', item.done && 'is-done', !item.done && item.priority && 'is-important'];
   return h`<li class="${classes.filter(Boolean).join(' ')}" data-item="${item.key}">
-    ${mark}${titleWithNote(item, note)}${itemIcon(item)}</li>`;
+    ${mark}${itemMark(item)}${titleWithNote(item, note)}</li>`;
 }
 
 /**
@@ -98,15 +102,15 @@ export function itemRow(item, today, empty) {
  */
 export const comingRow = (item, day, empty = '') =>
   h`<li class="path-item path-next" data-item="${item.key}">
-    ${titleWithNote(item, joined([whenLabel(item, day, empty), priorityLabel(item), noteOf(item)]))}${itemIcon(item)}</li>`;
+    ${itemMark(item)}${titleWithNote(item, joined([whenLabel(item, day, empty), priorityLabel(item), noteOf(item)]))}</li>`;
 
 /** O que havia num dia que passou. Só mostra: quem quiser corrigir abre pelo nome. */
 export const pastRow = (item, day) =>
   h`<li class="path-item ${item.done && 'is-done'}" data-item="${item.key}">
-    <span class="check ${item.done && 'is-on'}">${icon('check-lg')}</span>${titleWithNote(
+    <span class="check ${item.done && 'is-on'}">${icon('check-lg')}</span>${itemMark(item)}${titleWithNote(
       { ...item, isFixed: item.kind === 'habit' },
       joined([whenLabel({ ...item, late: false }, day, ''), noteOf(item)]),
-    )}${itemIcon(item)}</li>`;
+    )}</li>`;
 
 const doneGroup = (done, open, today) =>
   done.length > 0 &&
@@ -148,7 +152,7 @@ const lateGroup = (count) =>
 /**
  * Quanto falta, com o sol do dia ao lado.
  * @param {any[]} items
- * @param {{ date?: string, holiday?: string, help?: any, fresh?: boolean, tag?: 'h1' | 'h2', around?: { part: import('../ui/sky.js').DayPart, hello: string, goodbye: string } }} [options]
+ * @param {{ date?: string, holiday?: string, help?: any, fresh?: boolean, tag?: 'h1' | 'h2', around?: { part: import('../ui/sky.js').DayPart, hello?: string, goodbye?: string } }} [options]
  *   `around` põe o sol na paisagem da hora e traz as frases. O dia de exemplo do site fica sem ele
  */
 export function dayHead(items, { date = '', holiday = '', help = '', fresh = false, tag = 'h1', around } = {}) {
@@ -163,7 +167,7 @@ export function dayHead(items, { date = '', holiday = '', help = '', fresh = fal
   const text = total ? h`${left === 1 ? 'Falta' : 'Faltam'} <br>${plural(left, 'coisa', 'coisas')}` : h`Dia <br>livre`;
   return h`<header class="page-head"><div>${date && h`<div class="day-date"><p>${date}</p>${help}</div>`}${feast}${title(text)}</div>
     ${around ? sky(around.part, total || 5, done, { fresh }) : sun(total || 5, done, { fresh })}</header>${
-      around && h`<p class="hello">${around.hello}</p>`
+      around?.hello && h`<p class="hello">${around.hello}</p>`
     }`;
 }
 

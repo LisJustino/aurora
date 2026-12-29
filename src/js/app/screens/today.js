@@ -19,6 +19,7 @@ import { comingRow, dayHead, dayList, nowCard } from '../path.js';
 import { openCycleDaySheet } from '../sheets/cycle-day.js';
 import { openDiarySheet } from '../sheets/diary.js';
 import { openNewTaskSheet } from '../sheets/new-item.js';
+import { desktop } from '../wide.js';
 
 const FIRST_MOVES = {
   write: {
@@ -78,9 +79,9 @@ export function todayScreen(app) {
         holiday: holidayText(today),
         help: areaHelpButton('hoje'),
         fresh,
-        // A paisagem e a frase são do dia sem nada por fazer. Com o que fazer, o sol basta.
+        // A frase é do dia sem nada por fazer. Com o que fazer, o celular fica só com o sol.
         around: next
-          ? undefined
+          ? desktop.matches && { part: dayPart(now) }
           : {
               part: dayPart(now),
               hello: greeting(items, now, name, { isStarting: starts }),
@@ -122,7 +123,7 @@ export function todayScreen(app) {
       diary: () => openDiarySheet(app, app.today),
       symptoms: () => openCycleDaySheet(app),
       // No celular Hoje não tem a caixa de escrever: abre o formulário de tarefa.
-      write: () => (window.matchMedia('(min-width: 992px)').matches ? app.act('open-add', {}) : openNewTaskSheet(app)),
+      write: () => (desktop.matches ? app.act('open-add', {}) : openNewTaskSheet(app)),
       'new-account': () => app.money.account({}),
       'show-all'() {
         showsAll = true;

@@ -63,7 +63,7 @@ import { appShell, drawAccount, drawMenu } from './shell.js';
 import { slide } from './slide.js';
 import { hideToast, keepToasts, showToast } from './toast.js';
 import { hasNewVersion } from './version.js';
-import { wide } from './wide.js';
+import { desktop, wide } from './wide.js';
 import { onReminderTap } from './worker.js';
 
 // Depois desse tempo fora da tela, a conta pode ter mudado em outro aparelho, e o app pode ter versão nova.
@@ -549,7 +549,7 @@ export function openApp(root, source) {
   // Voltar de um documento pode trazer esta página como ela estava antes.
   window.addEventListener('pageshow', (event) => event.persisted && readAgain(), { signal });
   // As telas que mudam de forma com a largura são desenhadas de novo.
-  wide.addEventListener('change', () => draw(), { signal });
+  for (const size of [desktop, wide]) size.addEventListener('change', () => draw(), { signal });
   onReminderTap(openPath, signal);
   window.addEventListener('offline', drawStatus, { signal });
   window.addEventListener(

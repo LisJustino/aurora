@@ -22,6 +22,8 @@ import { $, h } from '../../utils/dom.js';
 import { dayCapture } from '../day-entry.js';
 import { dragToDay } from '../drag-to-day.js';
 import { comingRow, dayPath, pastRow } from '../path.js';
+import { openDaySheet } from '../sheets/day.js';
+import { wide } from '../wide.js';
 import { planHeader } from './plan-header.js';
 
 const EMPTY_TIME = { bill: 'vence', invoice: 'vence', income: 'entra' };
@@ -115,6 +117,11 @@ export function calendarScreen(app) {
       : quiet('Nada marcado', 'Adicione o que entra neste dia.');
   }
 
+  function dayView(account) {
+    const { share } = monthDays(account, monthOf(day), { today, events: app.events, hasCycle: app.hasCycle }).get(day);
+    return h`${holidayText(day) && h`<p class="holiday">${holidayText(day)}</p>`}${dayContent(account, share)}`;
+  }
+
   const undatedRow = (item) =>
     listRow({
       lead: itemIcon(item),
@@ -123,6 +130,13 @@ export function calendarScreen(app) {
         aria-label="Hoje, ${item.title}">Hoje</button>`,
     });
 
+  const ownActions = {
+    'done-group'() {
+      doneOpen = !doneOpen;
+      app.drawSmoothly();
+    },
+  };
+
   return {
     onShow: loadMonth,
     draw() {
@@ -130,9 +144,6 @@ export function calendarScreen(app) {
       const { account, events } = app;
       const limits = calendarLimits(account, today);
       const days = monthDays(account, month, { today, events, hasCycle: app.hasCycle });
-      const { share } = (
-        monthOf(day) === month ? days : monthDays(account, monthOf(day), { today, events, hasCycle: app.hasCycle })
-      ).get(day);
       const undated = undatedTasks(account, today);
       const nav = periodNav({
         title: monthTitle(month, today),
@@ -164,10 +175,7 @@ export function calendarScreen(app) {
         <div class="month-columns"><section class="block">
           ${grid}
           <p class="form-text">Quanto mais forte a cor do dia, mais você resolveu.</p>${phases.length > 0 && moonStrip(phases)}</section>
-        <div>${block(
-          dayTitle(day, today),
-          h`${holidayText(day) && h`<p class="holiday">${holidayText(day)}</p>`}${dayContent(account, share)}`,
-        )}
+        <div>${!wide.matches && block(dayTitle(day, today), dayView(account))}
         ${undated.length > 0 && block('Sem data', list(undated.map(undatedRow)))}</div></div>`;
     },
     capture: () => dayCapture(app, day > today ? day : today),
@@ -181,12 +189,16 @@ export function calendarScreen(app) {
       day({ day: next }) {
         day = next;
         app.draw();
+        // Com o mês na tela toda, o dia abre por cima.
+        if (wide.matches)
+          openDaySheet(app, {
+            title: () => dayTitle(day, today),
+            draw: () => dayView(app.account),
+            actions: ownActions,
+          });
       },
       today: ({ key }) => moveTask(key, app.today),
-      'done-group'() {
-        doneOpen = !doneOpen;
-        app.drawSmoothly();
-      },
+      ...ownActions,
     },
   };
 }

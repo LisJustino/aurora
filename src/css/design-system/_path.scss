@@ -295,10 +295,6 @@
   .path-text b {
     font-weight: 500;
   }
-
-  .duo {
-    opacity: 0.7;
-  }
 }
 
 // Lista simples: marcar, o quê e quando.
@@ -321,10 +317,6 @@
     }
 
     &:last-child::before {
-      display: none;
-    }
-
-    > .duo {
       display: none;
     }
   }
@@ -642,4 +634,159 @@
 .year-grid .sun {
   justify-self: center;
   width: 34px;
+}
+
+// O desenho de uma coisa num quadradinho da cor dela. Só no computador: no celular a linha é curta.
+.item-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-bar);
+  background: color-mix(in srgb, var(--hue, var(--sun-3)) 13%, var(--bg));
+  color: var(--hue, var(--muted));
+
+  .duo {
+    color: inherit;
+    font-size: 1.125rem;
+  }
+
+  // Na folha e no exemplo do site, a lista fica como no celular.
+  &:not(.entry-mark) {
+    display: none;
+  }
+
+  @media (min-width: 992px) {
+    .page & {
+      display: grid;
+    }
+  }
+}
+
+// Com a letra grande, a linha guarda o espaço para o nome.
+:root[data-text="large"] .page .path-item > .item-mark {
+  display: none;
+}
+
+// No computador, uma linha por coisa: o círculo, o desenho, o nome e, na ponta, quando.
+@media (min-width: 992px) {
+  .page .path-now {
+    display: grid;
+    grid-template:
+      "mark note actions"
+      "mark title actions"
+      "steps steps steps" / auto minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-small);
+
+    > .item-mark {
+      grid-area: mark;
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-tap);
+
+      .duo {
+        font-size: 1.5rem;
+      }
+    }
+
+    > p {
+      grid-area: note;
+      align-self: end;
+    }
+
+    h2 {
+      grid-area: title;
+      align-self: start;
+      margin: 0;
+      font-size: 1.375rem;
+      line-height: 1.2;
+    }
+
+    > .actions {
+      grid-area: actions;
+      flex-wrap: nowrap;
+      margin: 0;
+    }
+
+    > .path-steps {
+      grid-area: steps;
+      margin: 12px 0 0 -10px;
+    }
+  }
+
+  :root:not([data-text="large"]) .page .path.is-list {
+    .path-item {
+      grid-template-columns: 44px 32px minmax(0, 1fr);
+      column-gap: 0;
+      min-height: 48px;
+      margin-left: -11px;
+
+      &::before {
+        left: 11px;
+      }
+    }
+
+    .path-next {
+      grid-template-columns: 32px minmax(0, 1fr);
+      margin-left: 0;
+
+      &::before {
+        left: 0;
+      }
+    }
+
+    .path-group {
+      grid-template-columns: minmax(0, 1fr);
+      margin-left: 0;
+
+      &::before {
+        left: 0;
+      }
+    }
+
+    .path-text {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+      padding-left: 12px;
+      padding-right: 0;
+
+      b {
+        flex: 1 1 60%;
+        font-size: 1.03125rem;
+      }
+
+      small {
+        flex: 0 1 auto;
+        margin: 0;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .check::before {
+      width: 22px;
+      height: 22px;
+    }
+
+    .check .icon {
+      font-size: 0.875rem;
+    }
+
+    .check.has-progress::before {
+      background:
+        radial-gradient(circle, var(--bg) 8.2px, transparent 8.8px),
+        conic-gradient(
+          var(--brand) calc(var(--progress) * 1turn),
+          var(--line) 0
+        );
+    }
+  }
 }

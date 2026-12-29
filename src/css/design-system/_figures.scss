@@ -365,10 +365,9 @@ a:has(> .bank-card) {
 }
 
 .entry-mark {
-  color: var(--hue, var(--muted));
-  font-style: normal;
-
-  .duo {
-    color: inherit;
+  @media (max-width: 991px) {
+    width: auto;
+    height: auto;
+    background: none;
   }
 }

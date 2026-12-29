@@ -11,7 +11,8 @@ import { h } from '../../utils/dom.js';
 import { comingRow, itemRow } from '../path.js';
 import { limitNote, openCategorySheet } from '../sheets/category.js';
 import { hrefOf } from '../navigation.js';
-import { entryRow } from './entries.js';
+import { desktop } from '../wide.js';
+import { entryRow, markedRow } from './entries.js';
 import { financeHeader } from './finance-header.js';
 
 const LATEST = 4;
@@ -47,7 +48,7 @@ function financePage(app, page) {
     chosen.followed = current;
   }
 
-  function summary({ isCurrent, isAhead, inCents, outCents, leftCents, balance, range }) {
+  function summary({ isCurrent, isAhead, inCents, outCents, leftCents, balance, range, categories: spent }) {
     const isHidden = app.account.settings.prefs.financeValuesHidden === true;
     const used = Math.min(100, percent(outCents, inCents) || (outCents ? 100 : 0));
     const label = isCurrent ? 'Sobra este mês' : isAhead ? 'Deve sobrar' : 'Sobrou';
@@ -63,10 +64,16 @@ function financePage(app, page) {
       inCents
         ? `${isOpen ? 'Sai' : 'Saiu'} ${percent(outCents, inCents)}% do que ${isOpen ? 'entra' : 'entrou'}`
         : 'Nenhuma entrada',
-      [
-        { value: used, tone: 1 },
-        { value: 100 - used, tone: null },
-      ],
+      // No computador, a parte que sai se divide nas categorias. O claro é o que sobra.
+      desktop.matches && spent.length
+        ? [
+            ...spent.map(({ name, cents }) => ({ value: cents, tone: categoryColor(app.account, name) })),
+            ...(leftCents > 0 ? [{ value: leftCents, tone: null }] : []),
+          ]
+        : [
+            { value: used, tone: 1 },
+            { value: 100 - used, tone: null },
+          ],
     )}<div class="figure-pair"><div><small>${out}</small><b>− ${num(outCents)}</b></div>
       <div><small>${income}</small><b class="good">+ ${num(inCents)}</b></div></div>${
         balance &&
@@ -93,13 +100,19 @@ function financePage(app, page) {
 
   const latest = (view) =>
     view.latest.length > 0 &&
-    block(
+    h`<div class="latest">${block(
       'Últimos lançamentos',
       list([
-        ...view.latest.slice(0, LATEST).map((entry) => entryRow(app.account.finance, entry, app.today)),
+        ...view.latest
+          .slice(0, LATEST)
+          .map((entry) =>
+            desktop.matches
+              ? markedRow(app.account, entry, app.today)
+              : entryRow(app.account.finance, entry, app.today),
+          ),
         listRow({ title: 'Ver todos', data: { action: 'all-entries' } }),
       ]),
-    );
+    )}</div>`;
 
   function categories({ categories: list_, outCents, isCurrent, isAhead }) {
     const title = isCurrent || isAhead ? 'Para onde vai' : 'Para onde foi';

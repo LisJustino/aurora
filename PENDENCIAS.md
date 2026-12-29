@@ -4,7 +4,7 @@ Uma parte por vez, na ordem. Cada parte atravessa tudo: dado, regra, tela e test
 
 ## No site desde 23/12/2026: Entrar, Hoje, Planejar e Buscar
 
-- [ ] Telas no notebook: a Lis não gosta da divisão em duas partes. Hoje já é uma coluna; falta a Lis olhar e dizer se Calendário, Ano, Finanças e Cuidados também mudam.
+- [ ] Visual novo do computador (lateral, uma coluna, ícones coloridos): está em todas as telas no endereço de teste. Falta a Lis olhar e aprovar antes de ir para a `develop`.
 - [x] Contar os registros do banco de produção antes e depois, só leitura. Igual nas duas vezes.
 - [x] Levar para a `main` e conferir o site no ar, sem entrar em nenhuma conta.
 - [ ] Testar no iPhone: entrar com senha, receber o código por e-mail, voltar do Google, resolver algo em Hoje, ir para Finanças e voltar. Apagar os dados só com conta de teste: não dá para recuperar.

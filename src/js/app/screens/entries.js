@@ -60,8 +60,8 @@ export function entryRow({ accounts }, entry, today) {
   });
 }
 
-/** Na tela de uma conta, o desenho da categoria na cor dela vem antes, e o dia desce para a segunda linha. */
-function markedRow(account, entry, today) {
+/** Na tela de uma conta e no Mês do computador, o desenho da categoria na cor dela vem antes, e o dia desce para a segunda linha. */
+export function markedRow(account, entry, today) {
   const isTransfer = entry.type === 'tr' || entry.isCrossing;
   const color = !isTransfer && entry.category && categoryColor(account, entry.category);
   const note =
@@ -69,7 +69,7 @@ function markedRow(account, entry, today) {
       ? noteOf(account.finance.accounts, entry, today)
       : entry.category;
   return listRow({
-    lead: h`<i class="entry-mark"${color && h` style="--hue:${color}"`}>${duo(isTransfer ? 'arrow-left-right' : categoryIcon(account, entry.category || ''))}</i>`,
+    lead: h`<i class="item-mark entry-mark"${color && h` style="--hue:${color}"`}>${duo(isTransfer ? 'arrow-left-right' : categoryIcon(account, entry.category || ''))}</i>`,
     title: titleOf(entry),
     note: h`${relativeDay(entry.date, today)}${note && h` · ${note}`}`,
     trail: num(entry.cents, entry.type),

@@ -23,7 +23,7 @@ const AREAS = {
     drawing: 'calendar3',
     intro: 'Os seus dias no mês.',
     items: [
-      ['calendar-check', 'Ver um dia', 'Toque no número.'],
+      ['calendar-check', 'Ver um dia', 'Toque no número. Quanto mais forte a cor, mais você resolveu.'],
       ['pencil', 'Marcar algo nele', 'Escolha o dia e adicione.'],
       [
         'arrow-left-right',

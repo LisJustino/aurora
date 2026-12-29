@@ -1,4 +1,7 @@
 // @ts-check
-// A tela larga, do computador: cabe uma lista ao lado da outra e uma tabela. O estilo usa a mesma medida.
+// As medidas do computador. O estilo usa as mesmas.
 
-export const wide = window.matchMedia('(min-width: 1100px)');
+/** O menu fica na lateral, e cada coisa do dia ganha o desenho dela. */
+export const desktop = window.matchMedia('(min-width: 992px)');
+/** Ao lado do menu cabem uma lista ao lado da outra, uma tabela e os nomes no mês. */
+export const wide = window.matchMedia('(min-width: 1200px)');

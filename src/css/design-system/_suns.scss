@@ -391,40 +391,69 @@
 }
 
 // Na tela larga, o mês mostra o que há em cada dia e aceita uma tarefa arrastada.
-@media (min-width: 1280px) {
+@media (min-width: 1200px) {
   .calendar.has-names {
-    row-gap: 0;
+    gap: 6px;
 
     small {
-      padding-left: 6px;
+      padding: 0 8px;
       text-align: left;
     }
 
+    // Cada dia é um quadrado, mais escuro quanto mais foi resolvido.
     .day {
       position: relative;
       align-content: start;
       min-width: 0;
       // O mês inteiro cabe na altura da tela, também no notebook.
-      min-height: max(64px, (100svh - 270px) / var(--weeks));
-      padding: 4px 4px 8px 0;
-      border-top: 1px solid var(--line);
-      border-radius: 0;
+      min-height: max(64px, (100svh - 158px) / var(--weeks) - 6px);
+      padding: 5px 6px 6px;
+      border-radius: var(--radius-tap);
+      background: color-mix(
+        in srgb,
+        var(--sun-5) calc(var(--share, 0) * 60%),
+        var(--tint)
+      );
+    }
+
+    @include large-text {
+      gap: 3px;
+
+      .day {
+        padding-inline: 0;
+      }
+
+      li {
+        padding-inline: 3px;
+      }
+    }
+
+    .day:has([aria-current="date"]) {
+      background: var(--bg);
+      box-shadow:
+        inset 0 0 0 1px var(--line),
+        var(--shadow-small);
+    }
+
+    .day:has([aria-pressed="true"]):not(:has([aria-current="date"])) {
+      box-shadow: inset 0 0 0 2px var(--brand);
     }
 
     .day.is-target {
-      background: var(--tint-strong);
+      box-shadow: inset 0 0 0 2px var(--accent);
     }
 
     button {
       position: static;
       justify-items: start;
-      height: 36px;
+      height: 26px;
 
       // O dia inteiro escolhe o dia, e não só o número.
       &::after {
         position: absolute;
         inset: 0;
         content: "";
+        border-radius: var(--radius-tap);
       }
 
       &:focus-visible {
@@ -438,7 +467,23 @@
     }
 
     b {
-      width: 32px;
+      width: 26px;
+      background: none;
+      box-shadow: none;
+      font-size: 0.9375rem;
+    }
+
+    [aria-current="date"] b {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+
+    .moon {
+      top: 8px;
+      right: 8px;
+      left: auto;
+      background: none;
+      box-shadow: none;
     }
 
     // O nome já diz que há algo.
@@ -447,20 +492,8 @@
     }
   }
 
-  // Tela baixa, de notebook: o número e o nome mais juntos.
+  // Tela baixa, de notebook: cada nome numa linha.
   @media (max-height: 760px) {
-    .calendar.has-names button {
-      height: 28px;
-    }
-
-    .calendar.has-names b {
-      width: 28px;
-    }
-
-    .calendar.has-names .day {
-      padding: 3px 4px 4px 0;
-    }
-
     .day .day-names li {
       -webkit-line-clamp: 1;
     }
@@ -483,12 +516,13 @@
     list-style: none;
     pointer-events: none;
 
-    // Duas linhas bastam para reconhecer. O nome inteiro está na lista ao lado e ao parar o mouse.
+    // Duas linhas bastam para reconhecer. O nome inteiro está na folha do dia e ao parar o mouse.
     li {
       display: -webkit-box;
       overflow: hidden;
       padding-inline: 6px;
-      border-radius: var(--radius-tap);
+      border-radius: var(--radius-bar);
+      background: var(--bg);
       overflow-wrap: anywhere;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;

@@ -299,6 +299,21 @@ const BY_SAVED_NAME = {
 
 export const itemIcon = (item) => duo(BY_SAVED_NAME[item.icon] || BY_KIND[item.kind]);
 
+const HUE_BY_KIND = {
+  task: 'orange',
+  event: 'blue',
+  bill: 'purple',
+  invoice: 'purple',
+  income: 'green',
+  habit: 'teal',
+  pill: 'pink',
+  appointment: 'pink',
+};
+const HUE_BY_NAME = { water: 'blue', droplet: 'blue', moon: 'purple', bed: 'purple' };
+
+/** A cor de uma coisa do dia, pelo tipo dela. */
+export const hueOf = (item) => (item.kind === 'habit' && HUE_BY_NAME[item.icon]) || HUE_BY_KIND[item.kind] || 'orange';
+
 // Nomes usados em release-history.json que os itens guardados não têm.
 const BY_NEWS_NAME = {
   alert: 'exclamation-circle',

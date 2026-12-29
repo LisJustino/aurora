@@ -61,14 +61,9 @@ const cases = {
     if (width < 992) return;
     const menu = page.locator('#tabs');
     const before = await menu.boundingBox();
-    await page.locator('.topbar button.avatar').click();
+    await page.locator('.topbar .account-open').click();
     await page.locator('.account-menu.show').waitFor();
-    const { x, y, width: w, height } = before;
-    const isOnTop = await page.evaluate(
-      ([left, top]) => Boolean(document.elementFromPoint(left, top).closest('#tabs')),
-      [x + w / 2, y + height / 2],
-    );
-    assert.ok(isOnTop, 'o topo não pode cobrir o menu');
+    assert.deepEqual(await menu.boundingBox(), before);
     await page.keyboard.press('Escape');
     await page.locator('.app .tab-add').click();
     await page.locator('.sheet.show').waitFor();
@@ -187,7 +182,7 @@ const cases = {
   },
   async 'menu abre a tela e o voltar retorna'(page) {
     await page.locator('#tabs a', { hasText: 'Planejar' }).click();
-    await page.locator('.page-titles a:visible', { hasText: 'Listas' }).click();
+    await page.locator('.page-titles a:visible, .tab-pages a:visible', { hasText: 'Listas' }).click();
     await waitTitle(page, areaTitle(page, 'Planejar', 'Listas'));
     assert.equal(new URL(page.url()).pathname, '/planejar');
     // Foram dois toques: a área e a aba.

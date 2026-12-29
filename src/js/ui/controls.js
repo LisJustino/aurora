@@ -191,7 +191,7 @@ export const periodNav = ({ title, previous, next, back }) =>
     icon: 'chevron-left',
     disabled: !previous,
     data: previous || {},
-  })}${title}${iconButton({ title: 'Próximo', icon: 'chevron-right', disabled: !next, data: next || {} })}</span>`;
+  })}<span>${title}</span>${iconButton({ title: 'Próximo', icon: 'chevron-right', disabled: !next, data: next || {} })}</span>`;
 
 /** @param {{ title: string, href: string }} link */
 export const backLink = ({ title, href }) =>

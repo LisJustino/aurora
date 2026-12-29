@@ -89,6 +89,24 @@ const dayState = (share) =>
 const swatchLabel = (tone, text, extra = '') =>
   h`<span><i class="swatch ${extra}" style="--tone:${tone}"></i>${text}</span>`;
 
+const MENU = [
+  ['sun', 'Hoje'],
+  ['calendar', 'Planejar'],
+  ['wallet', 'Finanças', ['Mês', 'Gastos', 'Contas', 'Planos']],
+  ['heart', 'Cuidados'],
+];
+const menuExample = (label, open) =>
+  h`<nav class="tab-bar demo-tabs" aria-label="${label}">${MENU.map(
+    ([drawing, title, pages]) =>
+      h`<a href="#${drawing}"${title === open && raw(` aria-current="${pages ? 'true' : 'page'}"`)}>${lineIcon(drawing)}<span>${title}</span></a>${
+        pages &&
+        title === open &&
+        h`<div class="tab-pages" role="group" aria-label="${title}">${pages.map(
+          (page, index) => h`<a href="#${page}"${!index && raw(' aria-current="page"')}>${page}</a>`,
+        )}</div>`
+      }`,
+  )}</nav>`;
+
 const GROUPS = [
   {
     title: 'Marca',
@@ -624,7 +642,7 @@ const GROUPS = [
       },
       {
         id: 'ColumnChart',
-        title: 'Colunas',
+        title: 'Coluna',
         use: 'Compara os últimos meses. Tocar numa coluna mostra aquele mês.',
         html: columnChart(
           [
@@ -844,27 +862,22 @@ const GROUPS = [
     pieces: [
       {
         id: 'Topbar',
-        title: 'Topo',
-        use: 'Marca à esquerda; buscar, Novidades, o "+" e a conta à direita. O ponto avisa de novidade. No celular o "+" desce para o lado do menu.',
+        title: 'Topo e lateral',
+        use: 'No computador, a lateral: marca e "+" no alto, buscar, as áreas com as páginas da que está aberta e, embaixo, Novidades e a conta. No celular, o topo: marca, buscar, Novidades e a letra da conta. O ponto avisa de novidade.',
         frame: 'wide',
-        html: h`<header class="topbar demo-topbar"><a class="word" href="#hoje">${logo()}</a><div class="top-tools"><a href="#buscar" aria-label="Buscar">${lineIcon('search')}</a>
-          <a href="#novidades" aria-label="Novidades, tem novidade">${lineIcon('party-popper')}<i class="new-dot"></i></a></div>
-          <button class="tab-add" type="button" aria-label="Adicionar">${lineIcon('plus')}</button><button class="avatar" type="button" aria-label="Sua conta">M</button></header>`,
+        html: h`<header class="topbar demo-topbar"><a class="word" href="#hoje">${logo()}</a>
+          <button class="tab-add" type="button" aria-label="Adicionar">${lineIcon('plus')}</button>
+          <a class="top-link" href="#buscar" aria-label="Buscar">${lineIcon('search')}<span>Buscar</span></a>
+          ${menuExample('Exemplo da lateral', 'Finanças')}
+          <a class="top-link top-news" href="#novidades" aria-label="Novidades, tem novidade">${lineIcon('party-popper')}<span>Novidades</span><i class="new-dot"></i></a>
+          <div class="dropdown"><button class="account-open" type="button" aria-label="Sua conta"><span class="avatar">M</span><span class="account-name" aria-hidden="true">Marina</span></button></div></header>`,
       },
       {
         id: 'Menu',
         title: 'Menu',
-        use: 'As áreas. No computador, uma cápsula no meio do topo; no celular, flutua embaixo. Só aparecem as áreas ligadas.',
+        use: 'As áreas. No celular, flutua embaixo; no computador, fica na lateral. Só aparecem as áreas ligadas.',
         frame: 'wide',
-        html: h`<nav class="tab-bar demo-tabs" aria-label="Exemplo de menu">${[
-          ['sun', 'Hoje'],
-          ['calendar', 'Planejar'],
-          ['wallet', 'Finanças'],
-          ['heart', 'Cuidados'],
-        ].map(
-          ([drawing, title]) =>
-            h`<a href="#${drawing}"${drawing === 'sun' && raw(' aria-current="page"')}>${lineIcon(drawing)}<span>${title}</span></a>`,
-        )}</nav>`,
+        html: menuExample('Exemplo de menu', 'Hoje'),
       },
       {
         id: 'AccountMenu',
@@ -879,7 +892,7 @@ const GROUPS = [
       {
         id: 'PageHead',
         title: 'Começo da tela',
-        use: 'Em Hoje, o título responde quanto falta. Nas outras, as páginas da área ficam num menu pequeno, com o período e a ajuda à direita; no celular, o período vai embaixo. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
+        use: 'Em Hoje, o título responde quanto falta. Nas outras, o nome da página é o título, com o período e a ajuda à direita. No celular, as páginas da área ficam num menu pequeno, e o período vai embaixo. Fora do período de agora, um botão antes das setas volta para ele. Tela de dentro começa pela volta.',
         html: h`<header class="page-head"><div><p>Terça, 22 de dezembro</p><h1>Faltam <br>7 coisas</h1></div>${sky('manha', 9, 2)}</header><p class="hello">Bom dia, Marina. Dá para resolver uma coisa antes das 14h.</p>
           <div class="area-head">${pageTitles('Finanças', [
             { title: 'Mês', href: '#mes', selected: true },
@@ -903,8 +916,8 @@ const GROUPS = [
       },
       {
         id: 'Columns',
-        title: 'Colunas',
-        use: 'No computador, a página tem 1280 px no meio da tela e 12 colunas com 24 px entre elas. O molde das áreas é a resposta à esquerda (5) e a lista do que fazer ou ver à direita (7). Uma coisa só fica no meio. No celular, uma embaixo da outra.',
+        title: 'Coluna',
+        use: 'Uma coluna só, no meio do que sobra ao lado do menu: primeiro a resposta da tela, depois a lista do que fazer ou ver. O mês, as listas abertas e a tabela de lançamentos usam a largura toda.',
         html: h`<div class="answer-columns"><div class="month-summary"><p class="amount-label">Sobra este mês</p>${amount(250270)}</div>
           <div>${block('Falta resolver', list([listRow({ date: '5 jan', title: 'Aluguel', trail: money(145000) }), listRow({ date: '5 jan', title: 'Salário', trail: money(420000) })]), '2 coisas')}</div></div>`,
       },

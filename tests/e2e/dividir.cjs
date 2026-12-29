@@ -108,7 +108,7 @@ const cases = {
     supabase.as(joana, 'shared_list_set_item', { p_task_id: rice.id, p_done: true });
     supabase.as(joana, 'shared_list_add_item', { p_list_id: market().id, p_title: 'Sal' });
     await page.locator('#tabs a', { hasText: 'Planejar' }).click();
-    await page.locator('.page-titles a:visible', { hasText: 'Listas' }).click();
+    await page.locator('.page-titles a:visible, .tab-pages a:visible', { hasText: 'Listas' }).click();
     // Quem divide é lido junto. Com alguém na lista, a conta é lida de novo.
     await listLink(page, '3 de 6').waitFor();
     await openList(page, 'Mercado');

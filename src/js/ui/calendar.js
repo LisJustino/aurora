@@ -48,7 +48,7 @@ export const yearDots = (months, best = []) =>
 
 /**
  * O que há em cada dia, para a tela larga. O leitor de tela não passa por aqui: o botão do dia já conta quantas
- * coisas há, e a lista ao lado do mês abre cada uma.
+ * coisas há, e tocar nele abre a lista.
  */
 function dayNames(names, holiday) {
   const shown = names.length > MAX_NAMES ? names.slice(0, MAX_NAMES - 1) : names;
@@ -92,13 +92,14 @@ export function monthGrid({ month, today, selected, firstDay = 1, dayOf }) {
       note,
       moonPhase !== undefined && `Lua ${PHASE_NAMES[moonPhase].toLowerCase()}`,
     ];
+    const done = `--share:${day < today ? share || 0 : 0}`;
     const button = h`<button class="${day > today && 'is-ahead'} ${holiday && 'is-holiday'}" type="button" data-action="day"
       data-day="${day}" aria-pressed="${String(day === selected)}"${day === today && raw(' aria-current="date"')}
-      aria-label="${label.filter(Boolean).join(', ')}"><b style="--share:${day < today ? share || 0 : 0}">${number}</b>${
+      aria-label="${label.filter(Boolean).join(', ')}"><b style="${done}">${number}</b>${
         day > today && share !== null && h`<i></i>`
       }${moonPhase !== undefined && moon(moonPhase)}</button>`;
     return names
-      ? h`<div class="day" data-drop="${day}">${button}${(names.length > 0 || holiday) && dayNames(names, holiday)}</div>`
+      ? h`<div class="day" style="${done}" data-drop="${day}">${button}${(names.length > 0 || holiday) && dayNames(names, holiday)}</div>`
       : button;
   })}</div>${
     holidays.length > 0 &&

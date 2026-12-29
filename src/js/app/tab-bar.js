@@ -1,4 +1,4 @@
-// As áreas: flutuam embaixo no celular e ficam no meio do topo no computador. As páginas de cada área ficam nas abas do topo dela.
+// As áreas: flutuam embaixo no celular e ficam na lateral no computador, que mostra também as páginas da área aberta.
 import { lineIcon } from '../ui/line-icons.js';
 import { $, h, raw } from '../utils/dom.js';
 import { hrefOf, menuGroups, screenOf } from './navigation.js';
@@ -16,12 +16,20 @@ export function drawTabs({ settings, isMei, current }) {
     const last = screens.find(({ id }) => id === lastPage.get(group));
     // Na própria área, tocar de novo volta para a primeira página.
     const target = isHere || !last ? screens[0] : last;
-    return { title: group, icon: ICONS[group], id: target.id, isHere };
+    return { title: group, icon: ICONS[group], id: target.id, isHere, pages: isHere ? screens : [] };
   });
-  tabs.unshift({ title: 'Hoje', icon: 'sun', id: 'hoje', isHere: current === 'hoje' });
+  tabs.unshift({ title: 'Hoje', icon: 'sun', id: 'hoje', isHere: current === 'hoje', pages: [] });
+  const here = (isPage) => raw(` aria-current="${isPage ? 'page' : 'true'}"`);
+  const open = screenOf(current)?.parent;
   const links = tabs.map(
-    ({ title, icon, id, isHere }) =>
-      h`<a href="${hrefOf(id)}" data-link${isHere && raw(' aria-current="page"')}>${lineIcon(icon)}<span>${title}</span></a>`,
+    ({ title, icon, id, isHere, pages }) =>
+      h`<a href="${hrefOf(id)}" data-link${isHere && here(!pages.length)}>${lineIcon(icon)}<span>${title}</span></a>${
+        pages.length > 0 &&
+        h`<div class="tab-pages" role="group" aria-label="${title}">${pages.map(
+          (page) =>
+            h`<a href="${hrefOf(page.id)}" data-link${[current, open].includes(page.id) && here(page.id === current)}>${page.title}</a>`,
+        )}</div>`
+      }`,
   );
   $('#tabs').innerHTML = h`${links}`.s;
 }

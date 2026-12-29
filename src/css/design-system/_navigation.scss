@@ -1,4 +1,4 @@
-// A marca à esquerda; buscar, novidades, o "+" e a conta à direita. No computador, as áreas ficam por cima, no meio.
+// No celular, o topo: a marca, buscar, novidades e a conta. No computador, a lateral, com o "+" e as áreas também.
 .topbar {
   position: sticky;
   top: 0;
@@ -23,17 +23,98 @@
     margin-left: 4px;
   }
 
-  // O menu da conta abre por cima de tudo. No computador, a cápsula das áreas continua à frente do topo.
+  // O menu da conta abre por cima de tudo.
   &:has(.show) {
     z-index: 8;
   }
 
   @media (min-width: 992px) {
-    height: 72px;
-    border-bottom: 1px solid var(--line);
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 7;
+    display: grid;
+    grid-template:
+      "word add" auto
+      "search search" auto
+      "tabs tabs" minmax(0, auto)
+      ". ." 1fr
+      "news news" auto
+      "account account" auto / minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    align-items: center;
+    width: var(--side);
+    height: auto;
+    padding: 16px 14px 12px;
+    background: var(--tint);
+
+    .word {
+      margin-bottom: 8px;
+      padding-left: 10px;
+    }
+
+    .tab-add {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 8px;
+    }
 
     .dropdown {
-      margin-left: 12px;
+      grid-area: account;
+      margin: 0;
+    }
+
+    .new-dot {
+      box-shadow: none;
+    }
+  }
+}
+
+// Abre a conta: a letra no celular, com o nome ao lado na lateral.
+.account-open {
+  @include plain-button;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: auto;
+  padding: 0;
+  border-radius: var(--radius-pill);
+
+  @media (max-width: 991px) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+    }
+
+    .account-name {
+      display: none;
+    }
+  }
+
+  @media (min-width: 992px) {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px 0 8px;
+    border-radius: var(--radius-tap);
+    font-weight: 550;
+
+    .avatar {
+      width: 28px;
+      height: 28px;
+      font-size: 0.875rem;
+    }
+
+    .account-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @include hover {
+      background: var(--tint-strong);
     }
   }
 }
@@ -100,12 +181,6 @@ kbd {
 
     @include display(2.25rem, 1);
   }
-}
-
-button.avatar::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
 }
 
 .avatar-group {

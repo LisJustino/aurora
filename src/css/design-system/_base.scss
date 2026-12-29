@@ -6,6 +6,14 @@ html {
   // No computador, a barra de rolagem fica sempre no lugar dela: a página não anda para o lado quando uma folha abre.
   @media (min-width: 992px) {
     overflow-y: scroll;
+    scroll-padding-top: 24px;
+  }
+}
+
+// Com o mouse, tudo um pouco menor. No toque, o campo precisa de 16 px para o iPad não aproximar a tela.
+html:has(.app) {
+  @media (min-width: 992px) and (hover: hover) {
+    font-size: calc(93.75% * var(--text-scale, 1));
   }
 }
 

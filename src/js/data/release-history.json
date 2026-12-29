@@ -3172,14 +3172,14 @@
         "tone": "improvement",
         "icon": "grid",
         "title": "Menu novo",
-        "description": "No celular o menu flutua embaixo, com o “+” ao lado. No computador ele fica no meio do topo."
+        "description": "No celular o menu flutua embaixo, com o “+” ao lado. No computador ele fica na lateral, com as páginas da área aberta."
       },
       {
         "badge": "Melhoria",
         "tone": "improvement",
         "icon": "layout-text-window",
         "title": "Tela do computador bem usada",
-        "description": "O mês inteiro cabe na tela do notebook, e o “+” do topo é o lugar de adicionar qualquer coisa."
+        "description": "Cada tela é uma coluna só, com letras menores e um desenho colorido em cada coisa do dia. O mês inteiro cabe no notebook, e tocar num dia abre o que há nele."
       },
       {
         "badge": "Melhoria",
@@ -3214,7 +3214,7 @@
         "tone": "improvement",
         "icon": "heart",
         "title": "Cuidados mais arrumado",
-        "description": "No computador, Hábitos, Diário e Ciclo usam a tela toda. No Ciclo, dá para anotar como você está sem descer a página, e cada sintoma tem um ícone."
+        "description": "No Ciclo, dá para anotar como você está sem descer a página, e cada sintoma tem um ícone."
       },
       {
         "badge": "Melhoria",

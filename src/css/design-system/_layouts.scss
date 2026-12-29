@@ -3,6 +3,10 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   min-height: 100svh;
+
+  @media (min-width: 992px) {
+    padding-left: var(--side);
+  }
 }
 
 .page {
@@ -13,16 +17,24 @@
     padding-top: 14px;
   }
 
-  // Uma coisa só na tela larga: fica no meio, na linha das áreas do topo e da barra de baixo.
+  // Uma coluna só, no meio. O mês, as listas abertas e a tabela usam a largura toda.
   @media (min-width: 992px) {
-    > :is(.settings, .search, .narrow, .today, .news, .open-list) {
-      width: min(628px, 100%);
+    padding-top: 28px;
+
+    > * {
+      width: min(var(--column), 100%);
       max-width: none;
       margin-inline: auto;
     }
 
     h1 {
-      font-size: 2.5rem;
+      font-size: 2.25rem;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    &:has(> :is(.month-columns, .list-board, .entries-wide)) > * {
+      width: min(80rem, 100%);
     }
   }
 
@@ -122,6 +134,17 @@
   }
 }
 
+// Some da tela e continua no leitor. Quem chega pelo teclado vê onde está.
+@mixin out-of-sight {
+  &:not(:has(a:focus-visible)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 // O alto de uma área. No celular, o período vai embaixo das páginas.
 .area-head {
   position: relative;
@@ -171,6 +194,7 @@
 
   @media (min-width: 992px) {
     gap: 12px;
+    min-height: 44px;
     margin-bottom: 20px;
 
     > .page-titles {
@@ -179,6 +203,42 @@
 
     .month-nav {
       margin: 0;
+    }
+
+    // O nome do mês é o título do Calendário, e o quanto sobra, o do Mês. O nome da página já está na lateral.
+    &:has(+ .month-columns, + .answer-columns > .month-summary) > .page-titles {
+      @include out-of-sight;
+    }
+
+    &:has(+ .month-columns) {
+      margin-bottom: 8px;
+
+      .area-period {
+        flex: 1;
+      }
+
+      .month-nav > span {
+        order: -1;
+        margin-right: auto;
+
+        @include display(2.25rem, 1.1, -0.045em, 700);
+      }
+    }
+
+    // O mês fica na linha do "Sobra este mês", que vem logo depois.
+    &:has(+ .answer-columns > .month-summary) {
+      position: relative;
+      z-index: 1;
+      margin-bottom: -44px;
+      pointer-events: none;
+
+      > * {
+        pointer-events: auto;
+      }
+
+      > .area-period {
+        margin-left: auto;
+      }
     }
   }
 }
@@ -237,6 +297,28 @@
       background: var(--accent);
     }
   }
+
+  // As outras páginas estão na lateral: aqui fica só o título.
+  @media (min-width: 992px) {
+    --size: 2.25rem;
+
+    > a {
+      display: none;
+    }
+
+    h1 a {
+      font: inherit;
+      letter-spacing: -0.045em;
+
+      &[aria-current]::after {
+        content: none;
+      }
+    }
+
+    h1 {
+      font-weight: 700;
+    }
+  }
 }
 
 .title-help {
@@ -245,82 +327,15 @@
   gap: 4px;
 }
 
-// As colunas da página, sempre sobre as mesmas 12. A sobra à direita separa uma lista da outra sem sair da grade.
-@mixin columns($spans...) {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--column-gap);
-  align-items: start;
-
-  @each $span in $spans {
-    > :nth-child(#{index($spans, $span)}) {
-      grid-column: span $span;
-    }
-  }
-
-  > :not(:last-child) {
-    padding-right: 24px;
-  }
-
-  > * > .block:first-child {
-    margin-top: 0;
-  }
-}
-
-// O mês fica com a sobra, e o dia escolhido, com a largura de uma lista.
+// O mês na tela toda. O que está sem data vem embaixo.
 .month-columns {
-  @media (min-width: 1100px) {
-    @include columns(8, 4);
-
-    > :first-child {
-      padding-right: 48px;
+  @media (min-width: 1200px) {
+    > .block > .form-text {
+      display: none;
     }
 
-    > .block {
-      margin-top: 0;
-    }
-  }
-}
-
-// O molde das áreas: à esquerda, a resposta da tela; à direita, a lista do que fazer ou ver.
-.answer-columns {
-  @media (min-width: 1100px) {
-    @include columns(5, 7);
-
-    > :first-child {
-      padding-right: 48px;
-    }
-
-    .bank-card,
-    a:has(> .bank-card) {
-      max-width: none;
-    }
-
-    // A frase de cima do número fica na altura do título da outra coluna.
-    .amount-label {
-      min-height: 0;
-      margin-bottom: 8px;
-      font-size: 1.1875rem;
-      line-height: 1.2;
-
-      .icon-button {
-        margin-block: -12px;
-      }
-    }
-
-    // O resto fica embaixo da resposta. No celular, vem depois da lista.
-    &.has-rest {
-      grid-template-rows: auto 1fr;
-
-      > :nth-child(2) {
-        grid-row: span 2;
-        padding-right: 0;
-      }
-
-      > :nth-child(3) {
-        grid-column: 1 / span 5;
-        padding-right: 48px;
-      }
+    > :not(.block) {
+      max-width: var(--column);
     }
   }
 }
@@ -364,11 +379,17 @@
 
   @media (min-width: 992px) {
     .page-head {
-      margin-bottom: 24px;
+      align-items: flex-end;
+      margin-bottom: 16px;
     }
 
-    .page-head .sun {
-      width: 124px;
+    .page-head .sky {
+      width: 208px;
+      margin-block: -16px 0;
+    }
+
+    > * + * {
+      margin-top: 24px;
     }
   }
 }

@@ -154,12 +154,14 @@
 
   --gutter: clamp(20px, 5vw, 72px);
 
-  // No computador, 1280 px no meio da tela, em 12 colunas com 24 px entre elas. A conta em % segue a largura sem a barra
-  // de rolagem: serve à página, ao topo e às barras fixas, que assim ficam na mesma linha.
+  // No computador, o menu fica na lateral e a página, no que sobra: uma coluna de leitura no meio, ou a largura toda
+  // no que precisa dela (`_layouts.scss`).
+  --side: 15.5rem;
+  --column: 45rem;
   --column-gap: 24px;
 
   @media (min-width: 992px) {
-    --gutter: max(40px, calc(50% - 640px));
+    --gutter: 48px;
   }
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

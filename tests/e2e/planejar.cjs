@@ -101,6 +101,7 @@ const cases = {
     assert.match(await page.locator('[data-day="2026-12-26"]').getAttribute('aria-label'), /1 coisa marcada/);
   },
   async 'anotação, etiqueta, duração e repetição montada'(page) {
+    await open(page, '/inicio');
     await openItem(page, 'Arrumar a casa');
     await choose(page, 'Duração', '45 min');
     await option(page, 'Etiquetas').click();
@@ -247,26 +248,36 @@ const cases = {
     await openItem(page, 'Dentista');
     assert.match(await option(page, 'Aviso').innerText(), /10 min antes/);
   },
-  async 'calendário: mês, dia escolhido, escrever nele e o que está sem data'(page) {
+  async 'calendário: mês, dia escolhido, escrever nele e o que está sem data'(page, { width }) {
     await open(page, '/planejar');
     await page.locator('[data-day="2026-12-30"]').click();
     await page.getByText('Nada marcado').waitFor();
-    await write(page, 'dentista às 15h');
+    // Na tela larga, o dia abre por cima do mês, com o botão de adicionar nele.
+    const isWide = width >= 1200;
+    if (isWide) {
+      await sheet(page).getByRole('button', { name: 'Adicionar neste dia' }).click();
+      await page.locator('#capture-text:visible').fill('dentista às 15h');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('.sheet'));
+      await page.locator('[data-day="2026-12-30"]').click();
+    } else await write(page, 'dentista às 15h');
     await row(page, 'Dentista').waitFor();
     assert.match(await row(page, 'Dentista').innerText(), /15h/);
+    if (isWide) await close(page);
     await page.getByRole('button', { name: 'Próximo' }).click();
     await page.locator('.area-head .month-nav', { hasText: 'Janeiro de 2027' }).waitFor();
     assert.equal(await page.locator('.calendar button').count(), 31);
     await page.getByRole('button', { name: 'Anterior' }).click();
     await page.locator('[data-day="2026-12-21"]').click();
     await page.getByText(/resolvid[ao]\./).waitFor();
+    if (isWide) await close(page);
     await page.getByRole('button', { name: 'Hoje, Trocar a lâmpada' }).click();
     await toast(page, 'Entrou em hoje');
     await page.getByRole('heading', { name: 'Sem data' }).waitFor({ state: 'detached' });
     await undo(page);
     await page.getByRole('button', { name: 'Hoje, Trocar a lâmpada' }).waitFor();
   },
-  async 'calendário: Hoje volta de outro dia e de outro mês, sem mexer nas setas'(page) {
+  async 'calendário: Hoje volta de outro dia e de outro mês, sem mexer nas setas'(page, { width }) {
     await open(page, '/planejar');
     const back = page.getByRole('button', { name: 'Voltar para hoje' });
     const arrow = page.getByRole('button', { name: 'Próximo' });
@@ -279,6 +290,7 @@ const cases = {
     assert.equal(await back.count(), 0, 'em hoje, não há para onde voltar');
     const before = await place();
     await page.locator('[data-day="2026-12-30"]').click();
+    if (width >= 1200) await close(page);
     assert.equal(await back.innerText(), 'Hoje');
     assert.deepEqual(await place(), before);
     await back.click();
@@ -290,7 +302,7 @@ const cases = {
     await back.click();
     await page.locator('.area-head .month-nav', { hasText: /Dezembro$/ }).waitFor();
     await isToday();
-    await row(page, 'Internet').waitFor();
+    if (width < 1200) await row(page, 'Internet').waitFor();
   },
   async 'calendário: pelo teclado, o foco continua na mesma seta quando Hoje aparece e some'(page) {
     await open(page, '/planejar');
@@ -310,12 +322,13 @@ const cases = {
   async 'calendário: o feriado aparece no mês e no dia, e some no mês que não tem'(page, { width }) {
     await open(page, '/planejar');
     // Na tela larga, o nome fica dentro do dia. Nas outras, embaixo do mês.
-    const isWide = width >= 1280;
+    const isWide = width >= 1200;
     const holidays = page.locator(isWide ? '.day-names .is-holiday' : '.holidays');
     assert.equal(await holidays.innerText(), isWide ? 'Natal' : '25 Natal');
     await page.getByRole('button', { name: '25 de dezembro, feriado, Natal, 1 coisa marcada' }).click();
     await page.getByText('Natal, feriado nacional').waitFor();
     await row(page, 'Conta de luz').waitFor();
+    if (isWide) await close(page);
     await page.getByRole('button', { name: 'Próximo' }).click();
     await page.locator('.area-head .month-nav', { hasText: 'Janeiro de 2027' }).waitFor();
     assert.equal(await holidays.innerText(), isWide ? 'Ano-Novo' : '1 Ano-Novo');
@@ -330,7 +343,7 @@ const cases = {
     await open(page, '/planejar');
     const inDay = (day) => page.locator(`[data-drop="${day}"]`);
     const name = (day, text) => inDay(day).locator('.day-names li', { hasText: text });
-    if (width < 1280) return assert.equal(await page.locator('.day-names:visible').count(), 0);
+    if (width < 1200) return assert.equal(await page.locator('.day-names:visible').count(), 0);
     await name('2026-12-23', 'Comprar o presente').click();
     assert.equal(await sheet(page).locator('[name=title]').inputValue(), 'Comprar o presente');
     await close(page);
@@ -340,8 +353,8 @@ const cases = {
     assert.equal(await name('2026-12-23', 'Comprar o presente').count(), 0);
     await undo(page);
     await name('2026-12-23', 'Comprar o presente').waitFor();
-    // Da lista ao lado: o que atrasou e o que está sem data.
-    await drag(page, row(page, 'Enviar o relatório'), inDay('2026-12-24'));
+    // O que atrasou e, embaixo do mês, o que está sem data.
+    await drag(page, name('2026-12-21', 'Enviar o relatório'), inDay('2026-12-24'));
     await name('2026-12-24', 'Enviar o relatório').waitFor();
     await drag(page, page.locator('.list-row', { hasText: 'Trocar a lâmpada' }), inDay('2026-12-24'));
     await name('2026-12-24', 'Trocar a lâmpada').waitFor();
@@ -353,8 +366,9 @@ const cases = {
     await drag(page, name('2026-12-24', 'Trocar a lâmpada'), inDay('2026-12-10'));
     assert.equal(await page.locator('.calendar').innerText(), before);
     // O dia inteiro escolhe o dia.
-    await inDay('2026-12-31').click({ position: { x: 60, y: 90 } });
+    await inDay('2026-12-31').click({ position: { x: 60, y: 70 } });
     await page.locator('[data-day="2026-12-31"][aria-pressed=true]').waitFor();
+    await sheet(page).getByRole('heading', { name: /31/ }).waitFor();
   },
   async 'lista: escrever, colar várias linhas, marcar e desmarcar'(page) {
     await open(page, '/planejar?tela=listas');

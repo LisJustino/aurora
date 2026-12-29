@@ -146,7 +146,7 @@ const cases = {
     await open(page, 'Contas');
     await page.locator('.card-link').click();
     await page.getByRole('heading', { name: 'Fatura' }).waitFor();
-    assert.equal(await page.locator('.tab-bar [aria-current]').innerText(), 'Finanças');
+    assert.equal(await page.locator('.tab-bar > [aria-current]').innerText(), 'Finanças');
   },
   async 'cartão novo aparece em Contas'(page) {
     await open(page, 'Contas');
