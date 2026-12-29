@@ -172,7 +172,7 @@ export function listsScreen(app) {
       const all = lists();
       return h`${planHeader('listas', undefined, app.account.settings.prefs)}${
         all.length
-          ? h`<div class="list-columns"><div class="narrow"><ul class="list" aria-label="Suas listas">${all.map((list) => listLink(list, me, isBeside, current?.id))}</ul>
+          ? h`<div class="answer-columns list-columns"><div>${block('Suas listas', h`<ul class="list" aria-label="Suas listas">${all.map((list) => listLink(list, me, isBeside, current?.id))}</ul>`)}
               <div class="actions block-actions"><button class="btn btn-primary" type="button" data-action="new-list">${icon('plus-lg')}Nova lista</button></div>${examples(app.account)}</div>${right}</div>`
           : emptyState({
               drawing: DRAWINGS.lists,

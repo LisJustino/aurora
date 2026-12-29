@@ -3198,6 +3198,13 @@
       {
         "badge": "Melhoria",
         "tone": "improvement",
+        "icon": "calendar3",
+        "title": "Planejar mais arrumado",
+        "description": "No Ano, as metas vêm primeiro e o mês escolhido fica junto dos outros. No Calendário, o mês fica no alto, como em Finanças."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
         "icon": "briefcase",
         "title": "MEI fácil de achar",
         "description": "Em Contas, toque em Sou MEI para acompanhar o teto, o DAS e a declaração."

@@ -541,11 +541,6 @@
   }
 }
 
-// O ano em linha: o ponto do mês é cheio quando há algo prometido.
-.year-ideas {
-  margin-block: 20px 24px;
-}
-
 // O ano numa tela: os doze meses, com um ponto para cada coisa marcada.
 .year-grid {
   display: grid;
@@ -599,16 +594,8 @@
   }
 }
 
-.year-goals {
-  > section {
-    margin-top: 24px;
-  }
-
-  @media (min-width: 1100px) {
-    > section:first-child {
-      margin-top: 0;
-    }
-  }
+.year-grid + .block {
+  margin-top: 32px;
 }
 
 .goal.has-bar {

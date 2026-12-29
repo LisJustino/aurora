@@ -49,14 +49,11 @@
 // Na tela larga, as listas ficam à esquerda e a aberta, à direita, com a barra de escrever embaixo dela.
 @media (min-width: 1100px) {
   .list-columns {
-    @include columns(4, 8);
-
-    .narrow .list-row {
-      padding-inline: 12px;
-    }
-
     // Sem linha entre elas: com o canto arredondado da aberta, ela entortaria.
     a.list-row {
+      width: calc(100% + 24px);
+      margin-inline: -12px;
+      padding-inline: 12px;
       border-top: 0;
       border-radius: var(--radius-tap);
 
@@ -69,22 +66,27 @@
       margin-right: 0;
     }
 
+    .open-list {
+      max-width: none;
+    }
+
+    // O nome da aberta fica na altura de “Suas listas”.
     .open-list-title {
-      font-size: 1.75rem;
+      font-size: 1.3125rem;
+      line-height: 1.2;
     }
 
     .open-list-bar {
-      min-height: 44px;
-      margin-top: 0;
+      margin: -10px 0 0;
     }
   }
 
   body:has(.list-columns .open-list) .capture {
-    // Um terço da página, mais a coluna entre as duas partes.
-    --third: calc((100% - 2 * var(--gutter) + var(--column-gap)) / 3);
+    // As sete colunas da direita.
+    --column: calc((100% - 2 * var(--gutter) + var(--column-gap)) / 12);
 
-    left: calc(var(--gutter) + var(--third));
-    width: min(640px, calc(2 * var(--third) - var(--column-gap)));
+    left: calc(var(--gutter) + 5 * var(--column));
+    width: calc(7 * var(--column) - var(--column-gap));
   }
 }
 

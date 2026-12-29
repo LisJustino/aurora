@@ -135,7 +135,7 @@ export function calendarScreen(app) {
       ).get(day);
       const undated = undatedTasks(account, today);
       const nav = periodNav({
-        title: '',
+        title: monthTitle(month, today),
         previous: month > limits.first && { action: 'month', month: shiftMonth(month, -1) },
         next: month < limits.last && { action: 'month', month: shiftMonth(month, 1) },
         back: {
@@ -160,9 +160,9 @@ export function calendarScreen(app) {
           };
         },
       });
-      return h`${planHeader('calendario', undefined, app.account.settings.prefs)}
+      return h`${planHeader('calendario', nav, app.account.settings.prefs)}
         <div class="month-columns"><section class="block">
-          <div class="block-head"><h2>${monthTitle(month, today)}</h2>${nav}</div>${grid}
+          ${grid}
           <p class="form-text">Quanto mais forte a cor do dia, mais você resolveu.</p>${phases.length > 0 && moonStrip(phases)}</section>
         <div>${block(
           dayTitle(day, today),

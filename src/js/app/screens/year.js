@@ -3,7 +3,7 @@ import { addGoal, GOAL_LIMITS, MONTH_NAMES, goalsOf, stepGoal } from '../../feat
 import { canCloseYear, yearLimits, yearMonths } from '../../features/planning/year.js';
 import { iconButton, periodNav } from '../../ui/controls.js';
 import { goalRow } from '../../ui/goal.js';
-import { emptyState } from '../../ui/lists.js';
+import { block, emptyState } from '../../ui/lists.js';
 import { yearGrid } from '../../ui/year-grid.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
@@ -68,13 +68,22 @@ export function yearScreen(app) {
     }));
     const found = goals.filter((goal) => goal.month === selected);
     const loose = goals.filter((goal) => !goal.month);
-    return h`<div class="two-columns"><div>${yearGrid(months, selected)}</div><div class="year-goals"><section><h2>${MONTH_NAMES[selected - 1]}</h2>${
-      found.length ? found.map(item) : h`<p class="muted">Nada marcado para este mês.</p>`
-    }</section>${loose.length > 0 && h`<section><h2>O ano todo</h2>${loose.map(item)}</section>`}${
-      year >= thisYear() &&
-      h`<div class="actions year-ideas"><button class="btn btn-light" type="button" data-action="ideas">Ver ideias</button></div>`
-    }</div></div>`;
+    const isOpen = year >= thisYear();
+    return h`<div class="answer-columns"><div>${yearGrid(months, selected)}${block(
+      MONTH_NAMES[selected - 1],
+      found.length ? found.map(item) : h`<p class="block-empty">Nada marcado para este mês.</p>`,
+    )}</div><div>${block(
+      'O ano todo',
+      loose.length ? loose.map(item) : h`<p class="block-empty">Nenhuma meta para o ano todo.</p>`,
+      loose.length > 0 && `${loose.filter(({ done }) => done).length} de ${loose.length}`,
+    )}<div class="actions block-actions">${
+      isOpen && h`<button class="btn btn-light" type="button" data-action="ideas">Ver ideias</button>`
+    }${closing(year)}</div></div></div>`;
   }
+
+  const closing = (year) =>
+    canCloseYear(app.account, year, app.today) &&
+    h`<a class="btn btn-light" href="${hrefOf('virada')}" data-link>Fechar ${year}</a>`;
 
   function empty(year) {
     if (year < thisYear())
@@ -83,7 +92,7 @@ export function yearScreen(app) {
       icon: 'flag',
       title: `Nada prometido em ${year}`,
       text: 'O ano já está no fim. Diga o que você quer para o próximo.',
-      actions: button(`Planejar ${yearAfter(year, 1)}`, 'year', yearAfter(year, 1)),
+      actions: h`${button(`Planejar ${yearAfter(year, 1)}`, 'year', yearAfter(year, 1))}${closing(year)}`,
     });
   }
 
@@ -114,10 +123,7 @@ export function yearScreen(app) {
         previous: year > first && { action: 'year', value: yearAfter(year, -1) },
         next: year < last && { action: 'year', value: yearAfter(year, 1) },
       });
-      return h`${planHeader('ano', nav, account.settings.prefs)}<div class="year-page">${content(year, goals)}${
-        canCloseYear(account, year, today) &&
-        h`<div class="actions block-actions"><a class="btn btn-light" href="${hrefOf('virada')}" data-link>Fechar ${year}</a></div>`
-      }</div>`;
+      return h`${planHeader('ano', nav, account.settings.prefs)}${content(year, goals)}`;
     },
     capture: () =>
       yearShown() < thisYear()

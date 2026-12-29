@@ -239,7 +239,7 @@ const cases = {
     await row(page, 'Dentista').waitFor();
     assert.match(await row(page, 'Dentista').innerText(), /15h/);
     await page.getByRole('button', { name: 'Próximo' }).click();
-    await page.locator('h2', { hasText: 'Janeiro de 2027' }).waitFor();
+    await page.locator('.area-head .month-nav', { hasText: 'Janeiro de 2027' }).waitFor();
     assert.equal(await page.locator('.calendar button').count(), 31);
     await page.getByRole('button', { name: 'Anterior' }).click();
     await page.locator('[data-day="2026-12-21"]').click();
@@ -254,7 +254,7 @@ const cases = {
     await open(page, '/planejar');
     const back = page.getByRole('button', { name: 'Voltar para hoje' });
     const arrow = page.getByRole('button', { name: 'Próximo' });
-    const place = () => arrow.evaluate((button) => [button.offsetLeft, button.closest('.block-head').offsetHeight]);
+    const place = () => arrow.evaluate((button) => [button.offsetLeft, button.closest('.area-head').offsetHeight]);
     const isToday = async () => {
       await page.locator('[data-day="2026-12-22"][aria-pressed=true]').waitFor();
       assert.equal(await page.evaluate(() => document.activeElement.dataset.day), '2026-12-22');
@@ -268,11 +268,11 @@ const cases = {
     await back.click();
     await isToday();
     await arrow.click();
-    await page.locator('h2', { hasText: 'Janeiro de 2027' }).waitFor();
+    await page.locator('.area-head .month-nav', { hasText: 'Janeiro de 2027' }).waitFor();
     await arrow.click();
-    await page.locator('h2', { hasText: 'Fevereiro de 2027' }).waitFor();
+    await page.locator('.area-head .month-nav', { hasText: 'Fevereiro de 2027' }).waitFor();
     await back.click();
-    await page.locator('h2', { hasText: /^Dezembro$/ }).waitFor();
+    await page.locator('.area-head .month-nav', { hasText: /Dezembro$/ }).waitFor();
     await isToday();
     await row(page, 'Internet').waitFor();
   },
@@ -281,7 +281,7 @@ const cases = {
     const focused = () => page.evaluate(() => document.activeElement.ariaLabel);
     const turn = async (key, title) => {
       await page.keyboard.press('Enter');
-      await page.locator('h2', { hasText: title }).waitFor();
+      await page.locator('.area-head .month-nav', { hasText: title }).waitFor();
       assert.equal(await focused(), key);
     };
     await page.getByRole('button', { name: 'Próximo' }).focus();
@@ -289,7 +289,7 @@ const cases = {
     await turn('Próximo', 'Fevereiro de 2027');
     await page.getByRole('button', { name: 'Anterior' }).focus();
     await turn('Anterior', 'Janeiro de 2027');
-    await turn('Anterior', /^Dezembro$/);
+    await turn('Anterior', /Dezembro$/);
   },
   async 'calendário: o feriado aparece no mês e no dia, e some no mês que não tem'(page, { width }) {
     await open(page, '/planejar');
@@ -301,11 +301,11 @@ const cases = {
     await page.getByText('Natal, feriado nacional').waitFor();
     await row(page, 'Conta de luz').waitFor();
     await page.getByRole('button', { name: 'Próximo' }).click();
-    await page.locator('h2', { hasText: 'Janeiro de 2027' }).waitFor();
+    await page.locator('.area-head .month-nav', { hasText: 'Janeiro de 2027' }).waitFor();
     assert.equal(await holidays.innerText(), isWide ? 'Ano-Novo' : '1 Ano-Novo');
     for (const month of ['Fevereiro', 'Março', 'Abril', 'Maio', 'Junho']) {
       await page.getByRole('button', { name: 'Próximo' }).click();
-      await page.locator('h2', { hasText: `${month} de 2027` }).waitFor();
+      await page.locator('.area-head .month-nav', { hasText: `${month} de 2027` }).waitFor();
       if (month === 'Fevereiro') assert.match(await holidays.first().innerText(), /Carnaval/);
     }
     assert.equal(await holidays.count(), 0);
