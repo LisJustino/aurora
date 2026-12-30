@@ -1,5 +1,5 @@
 // Mês diz quanto sobra e o que falta resolver. Gastos diz para onde o dinheiro foi. As duas mostram o mesmo mês.
-import { categoryColor } from '../../features/finance/colors.js';
+import { categoryColor, categoryIcon } from '../../features/finance/colors.js';
 import { plural } from '../../features/day/labels.js';
 import { hasBusiness, monthLimits, monthOverview, monthTitle, SCOPE_NAMES } from '../../features/finance/month.js';
 import { chip, iconButton, periodNav } from '../../ui/controls.js';
@@ -117,22 +117,20 @@ function financePage(app, page) {
   function categories({ categories: list_, outCents, isCurrent, isAhead }) {
     const title = isCurrent || isAhead ? 'Para onde vai' : 'Para onde foi';
     if (!list_.length) return block(title, h`<p class="block-empty">Nenhum gasto neste mês.</p>`);
-    const label = list_.map(({ name, cents }) => `${name} ${percent(cents, outCents)}%`).join(', ');
-    return block(
+    return h`<div class="month-summary"><p class="amount-label">${isCurrent || isAhead ? 'Sai no mês' : 'Saiu'}</p>${amount(outCents)}</div>${block(
       title,
-      h`${shareBar(
-        label,
-        list_.map(({ name, cents }) => ({ value: cents, tone: categoryColor(app.account, name) })),
-      )}<div>${list_.map(({ name, cents, limitCents }) =>
+      list_.map(({ name, cents, limitCents }) =>
         categoryRow({
           title: name.replace(' > ', ', '),
+          icon: categoryIcon(app.account, name),
           note: limitNote(cents, limitCents),
           cents,
+          percent: percent(cents, outCents),
           tone: categoryColor(app.account, name),
           data: { action: 'category', name },
         }),
-      )}</div>`,
-    );
+      ),
+    )}`;
   }
 
   const lastMonths = ({ history, averageCents }) =>

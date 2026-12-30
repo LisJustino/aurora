@@ -628,18 +628,26 @@ const GROUPS = [
       {
         id: 'Categories',
         title: 'Para onde foi',
-        use: 'Cada categoria tem um tom do sol. O nome e o valor vêm sempre juntos: o tom sozinho não informa nada.',
-        html: h`<div class="demo-figure">${shareBar('Moradia 50%, Alimentação 27%, Outros 17%, Transporte 7%', [
-          { value: 145000, tone: 0 },
-          { value: 78040, tone: 2 },
-          { value: 47950, tone: 5 },
-          { value: 21000, tone: 4 },
-        ])}<div>${[
-          { title: 'Moradia', cents: 145000, tone: 0 },
-          { title: 'Alimentação', cents: 78040, tone: 2, note: h`cabem ${money(11960)}` },
-          { title: 'Outros', cents: 47950, tone: 5 },
-          { title: 'Transporte', cents: 21000, tone: 4, note: h`<span class="bad">passou ${money(1000)}</span>` },
-        ].map((row) => categoryRow({ ...row, data: { action: 'demo' } }))}</div></div>`,
+        use: 'O desenho e a barra na cor da categoria. O nome, o valor e a porcentagem vêm sempre juntos: a cor sozinha não informa nada.',
+        html: h`<div class="demo-figure">${[
+          { title: 'Moradia', icon: 'house-door', cents: 145000, percent: 50, tone: 'var(--c-purple)' },
+          {
+            title: 'Alimentação',
+            icon: 'basket',
+            cents: 78040,
+            percent: 27,
+            tone: 'var(--c-pink)',
+            note: h`cabem ${money(11960)}`,
+          },
+          {
+            title: 'Transporte',
+            icon: 'car-front',
+            cents: 21000,
+            percent: 7,
+            tone: 'var(--c-red)',
+            note: h`<span class="bad">passou ${money(1000)}</span>`,
+          },
+        ].map((row) => categoryRow({ ...row, data: { action: 'demo' } }))}</div>`,
       },
       {
         id: 'ColumnChart',

@@ -114,42 +114,53 @@
   @include plain-button;
 
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 14px;
+  align-items: baseline;
   width: 100%;
-  min-height: 60px;
-  padding: 6px 0;
+  padding: 10px 0;
 
-  .swatch {
-    width: 14px;
-    height: 14px;
+  .item-mark {
+    grid-row: 1 / 4;
+    align-self: center;
+    min-width: 28px;
+
+    .duo {
+      font-size: 1.375rem;
+
+      @media (min-width: 992px) {
+        font-size: 1.125rem;
+      }
+    }
   }
 
   b {
-    display: block;
     font-size: 1.0625rem;
     font-weight: 600;
     line-height: 1.25;
+    overflow-wrap: anywhere;
   }
 
   > .num {
     font-weight: 600;
   }
 
-  @include large-text {
-    align-items: start;
-    padding-block: 12px;
+  .goal-bar,
+  small {
+    grid-column: 2 / -1;
+  }
 
-    .swatch {
-      margin-top: 0.4rem;
+  // O valor desce para o nome caber.
+  @include large-text {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    .item-mark {
+      grid-row: 1 / 5;
+      align-self: start;
     }
 
     > .num {
-      @media (max-width: 480px) {
-        grid-column: 2 / -1;
-        margin-top: -12px;
-      }
+      grid-column: 2;
     }
   }
 }

@@ -3257,6 +3257,13 @@
         "icon": "flag",
         "title": "Metas primeiro no Ano",
         "description": "O Ano abre com as suas metas, cada uma com o seu ícone: o Aurora sugere um, e você troca se quiser. Os doze meses vêm logo abaixo, menores, com o sol de cada um."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "pie-chart",
+        "title": "Gastos com total e ícones",
+        "description": "Gastos mostra quanto sai no mês e quanto cada categoria pesa, com o ícone e a barra dela."
       }
     ]
   }

@@ -262,6 +262,34 @@ const cases = {
     await seeAll();
     assert.equal(await filter.count(), 0, 'ver todos não fica com o filtro de antes');
   },
+  async 'Gastos diz quanto sai e quanto cada categoria pesa'(page) {
+    await open(page, 'Gastos');
+    const cents = (text) => Number(text.replace(/\D/g, ''));
+    const total = cents(await page.locator('.amount .visually-hidden').innerText());
+    const rows = await page.locator('.category-row').evaluateAll((all) =>
+      all.map((row) => ({
+        value: row.querySelector('.num').textContent,
+        note: row.querySelector('small').textContent,
+        hasIcon: Boolean(row.querySelector('.item-mark svg')),
+      })),
+    );
+    assert.ok(rows.length > 2 && rows.every(({ hasIcon }) => hasIcon));
+    assert.equal(
+      rows.reduce((sum, { value }) => sum + cents(value), 0),
+      total,
+      'as categorias somam o total',
+    );
+    for (const { value, note } of rows)
+      assert.equal(Number.parseInt(note, 10), Math.round((cents(value) / total) * 100), note);
+    // Com a letra grande, a aba aberta não fica maior que as outras.
+    const sizes = await page.evaluate(() => {
+      document.documentElement.dataset.text = 'large';
+      return [...document.querySelectorAll('.page-titles a')]
+        .filter((link) => link.offsetWidth)
+        .map((link) => getComputedStyle(link).fontSize);
+    });
+    assert.equal(new Set(sizes).size, 1);
+  },
   async 'a busca por extrato abre a tela de trazer, e não a lista'(page) {
     await page.goto(`${new URL(page.url()).origin}/buscar?preview`);
     await page.locator('[name=search]').fill('ofx');

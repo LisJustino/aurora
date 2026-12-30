@@ -265,6 +265,11 @@
     margin: 0;
     font-size: inherit;
     letter-spacing: 0;
+
+    // A aba aberta tem o tamanho das outras também com a letra grande.
+    @include large-text {
+      font-size: inherit;
+    }
   }
 
   a {

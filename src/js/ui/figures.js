@@ -1,5 +1,5 @@
 // @ts-check
-import { icon } from './icons.js';
+import { duo, icon } from './icons.js';
 import { brl } from '../utils/currency.js';
 import { dataset, h } from '../utils/dom.js';
 import { sun } from './sun.js';
@@ -42,12 +42,14 @@ export function columnChart(columns) {
 }
 
 /**
- * Categoria com o tom dela e o total.
- * @param {{ title: string, note?: any, cents: number, tone: number | string, data: Record<string, string | number> }} category
+ * Uma categoria: o desenho e a barra na cor dela, o total e quanto ela pesa no mês.
+ * @param {{ title: string, icon: string, note?: any, cents: number, percent: number, tone: number | string, data: Record<string, string | number> }} category
+ *   `percent` de 0 a 100
  */
-export const categoryRow = ({ title, note, cents, tone: color, data }) =>
-  h`<button class="category-row" type="button"${dataset(data)}><span class="swatch" style="--tone:${toneColor(color)}"></span>
-    <span><b>${title}</b>${note && h`<small>${note}</small>`}</span><span class="num">${brl(cents)}</span></button>`;
+export const categoryRow = ({ title, icon: drawing, note, cents, percent, tone: color, data }) =>
+  h`<button class="category-row" type="button" style="--hue:${toneColor(color)}"${dataset(data)}><i class="item-mark entry-mark">${duo(drawing)}</i>
+    <b>${title}</b><span class="num">${brl(cents)}</span><i class="goal-bar" style="--share:${percent}%"></i>
+    <small>${percent < 1 ? 'menos de 1' : percent}% do total${note && h` · ${note}`}</small></button>`;
 
 const CARD_SUN = [0, 1, 2, 3, 4, 5].map((band) => `var(--card-sun-${band})`);
 
