@@ -186,6 +186,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - Ajustes é uma coluna só no computador, como no celular. Recusado em 29/12/2026: três colunas.
 - Ajustes é uma lista curta: a foto e seis assuntos (Aparência, Áreas e menu, Categorias, Avisos e agenda, Dados e segurança, Ajuda), sem texto embaixo; o que está valendo fica à direita. Decidido em 30/12/2026. Recusado: blocos com títulos e um ícone de cada cor.
 - Nos Ajustes o ícone é de uma cor só. Só tem cor (`hue`) o que já tem cor nas telas, como Hábitos e Ciclo. Preferências e Agenda Google não são mais telas; os endereços antigos abrem a que ficou com o assunto (`JOINED`, em `app/navigation.js`).
+- Ao restaurar, “Juntar” ou “Trocar” fica no alto da folha: é a escolha que pode tirar coisas da conta. Folha que só conta algo termina em “Entendi” (`understood`, em `sheets/form.js`).
 - Ajustes abre pela foto, não pelo menu das áreas. Cada linha é uma tela própria. O endereço de cada uma está em `app/navigation.js`; os do app anterior que não têm tela caem em Ajustes.
 - Leitura e atenção são uma lista só (`features/account/look.js`). O que é aparência vai em `settings.look`; `slowNotices`, `oneAtATime` e `vibrationEnabled` vão em `preferences`. Na tela de entrada a escolha fica no aparelho (`app/device-look.js`) e passa para a conta nova.
 - Ligar o Ciclo à mão grava `areas.cycleChosen`, que vale mais que o gênero do perfil. O Diário aparece até alguém desligar.

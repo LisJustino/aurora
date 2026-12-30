@@ -17,6 +17,9 @@ export const amountInput = (name, label, cents, isSmall = true) =>
 
 export const sheetLabel = (text) => h`<h3 class="sheet-label">${text}</h3>`;
 
+/** Uma folha que só conta algo termina com um botão, e não no meio da tela. */
+export const understood = h`<div class="actions"><button class="btn btn-primary btn-lg btn-block" type="button" data-action="close-sheet">Entendi</button></div>`;
+
 export const labeledAmount = (name, label, cents) => h`${sheetLabel(label)}${amountInput(name, label, cents)}`;
 
 export const textField = (name, label, value, options = {}) =>

@@ -113,7 +113,7 @@ export const dataScreen = (app) => ({
     protected: () => openBackupPasswordSheet(app),
     async clear() {
       const answer = await askInSheet({
-        label: 'Seus dados',
+        label: 'Dados e segurança',
         title: 'Apagar todos os registros?',
         text: 'Tarefas, listas, hábitos, finanças, Diário e Ciclo saem de todos os aparelhos e não voltam. Se quiser guardar algo, baixe uma cópia antes.',
         options: [

@@ -3,6 +3,7 @@ import { hasInstallPrompt, install, isApplePhone } from '../../services/pwa-inst
 import { duo } from '../../ui/icons.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
+import { understood } from './form.js';
 
 const APPLE = [
   ['box-arrow-up', 'Toque em Compartilhar', 'O quadrado com a seta, na barra do navegador.'],
@@ -25,7 +26,7 @@ export function openInstallSheet(app) {
           ? h`<p class="lead">O aurora abre como um aplicativo, sem passar pela loja.</p>
               <div class="actions"><button class="btn btn-primary btn-lg btn-block" type="button" data-action="install">Instalar</button></div>`
           : h`<ul class="area-help">${(isApplePhone() ? APPLE : OTHERS).map(step)}</ul>
-              <div class="actions"><button class="btn btn-primary btn-lg btn-block" type="button" data-action="close-sheet">Entendi</button></div>`
+              ${understood}`
       }`,
     actions: {
       async install() {

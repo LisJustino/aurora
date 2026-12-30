@@ -3312,7 +3312,7 @@
         "tone": "improvement",
         "icon": "palette",
         "title": "Janelas com mais cor e espaço",
-        "description": "O “+” mostra cada opção na sua cor, o lançamento mostra o ícone da categoria e o hábito mostra as quatro semanas na cor dele."
+        "description": "O “+” mostra cada opção na sua cor, o lançamento mostra o ícone da categoria e o hábito mostra as quatro semanas na cor dele. Ao restaurar um backup, dá para ver logo no alto se ele junta ou troca."
       },
       {
         "badge": "Melhoria",

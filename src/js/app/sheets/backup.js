@@ -7,21 +7,32 @@ import {
   isEncryptedBackup,
 } from '../../features/backup/encrypted-backup.js';
 import { plural } from '../../features/day/labels.js';
-import { choice, switchRow } from '../../ui/controls.js';
+import { segmented, switchRow } from '../../ui/controls.js';
 import { downloadFile } from '../../utils/download.js';
 import { h } from '../../utils/dom.js';
 import { noteBackup } from '../export-files.js';
 import { sheetHead } from '../sheet.js';
-import { sheetFoot, sheetLabel, textField } from './form.js';
+import { hueColor } from '../screens/settings-page.js';
+import { sheetFoot, textField, understood } from './form.js';
 
-const ICONS = {
-  tasks: 'clipboard-check',
-  habits: 'heart',
-  finance: 'pie-chart',
-  cycle: 'droplet',
-  diary: 'chat-square-text',
-  body: 'heart-pulse',
-  settings: 'gear',
+const LOOKS = {
+  tasks: { icon: 'clipboard-check', hue: 'orange' },
+  habits: { icon: 'heart', hue: 'teal' },
+  finance: { icon: 'pie-chart', hue: 'purple' },
+  cycle: { icon: 'droplet', hue: 'red' },
+  diary: { icon: 'chat-square-text', hue: 'yellow' },
+  body: { icon: 'heart-pulse', hue: 'green' },
+  settings: { icon: 'gear', hue: '' },
+};
+
+// Fica no alto da folha: é a escolha que pode tirar coisas da conta.
+const MODES = {
+  merge: { title: 'Juntar', note: 'Entra só o que falta. Nada do que você tem muda.', button: 'Restaurar' },
+  replace: {
+    title: 'Trocar',
+    note: 'Nas partes ligadas, o que está na conta sai e fica só o que está no arquivo.',
+    button: 'Trocar pelo backup',
+  },
 };
 
 /** @param {import('../app.js').App} app */
@@ -30,7 +41,7 @@ export function openBackupPasswordSheet(app) {
   let problem = '';
 
   const sheet = app.openSheet({
-    draw: () => h`${sheetHead('Seus dados', 'muted')}<h2 id="sheet-title">Backup com senha</h2>
+    draw: () => h`${sheetHead('Dados e segurança', 'muted')}<h2 id="sheet-title">Backup com senha</h2>
       <p class="muted">Sem a senha, ninguém abre o arquivo. Nem você. Anote num lugar seguro.</p>
       ${textField('password', 'Senha do arquivo', password, { type: 'password', autocomplete: 'new-password' })}
       ${sheetFoot(problem, 'Baixar o backup')}`,
@@ -95,20 +106,23 @@ export function openRestoreSheet(app, text) {
     })}${sheetFoot(problem, 'Abrir')}`;
 
   const contentStep = () =>
-    h`<h2 id="sheet-title">O que trazer?</h2>${contents().map(({ id, title, count }) =>
+    h`<h2 id="sheet-title">O que trazer?</h2>${segmented(
+      'Como',
+      Object.entries(MODES).map(([value, { title }]) => ({
+        title,
+        selected: mode === value,
+        data: { action: 'mode', value },
+      })),
+    )}<p class="form-text">${MODES[mode].note}</p>${contents().map(({ id, title, count }) =>
       switchRow({
         title,
         note: count > 0 && plural(count, 'registro', 'registros'),
-        icon: ICONS[id],
+        icon: LOOKS[id].icon,
+        color: hueColor(LOOKS[id].hue),
         checked: chosen.has(id),
         data: { action: 'part', id },
       }),
-    )}${sheetLabel('Como')}<div role="radiogroup" aria-label="Como">${[
-      ['merge', 'Juntar', 'Entra só o que falta. Nada do que você tem muda.'],
-      ['replace', 'Trocar', 'O que está na conta sai e fica o que está no arquivo.'],
-    ].map(([value, title, note]) =>
-      choice({ type: 'radio', name: 'mode', value, title, note, checked: mode === value }),
-    )}</div>${sheetFoot(problem, 'Restaurar')}`;
+    )}${sheetFoot(problem, MODES[mode].button)}`;
 
   async function restore() {
     if (!chosen.size) {
@@ -128,19 +142,18 @@ export function openRestoreSheet(app, text) {
           ? contentStep()
           : isLocked
             ? passwordStep()
-            : h`<h2 id="sheet-title">Não deu para abrir</h2><p class="lead">${problem}</p>`
+            : h`<h2 id="sheet-title">Não deu para abrir</h2><p class="lead">${problem}</p>${understood}`
       }`,
     inputs: {
       password({ value }) {
         password = value;
       },
     },
-    changes: {
+    actions: {
       mode({ value }) {
         mode = /** @type {'merge' | 'replace'} */ (value);
+        sheet.redraw();
       },
-    },
-    actions: {
       part({ id }, input) {
         if (/** @type {HTMLInputElement} */ (input).checked) chosen.add(id);
         else chosen.delete(id);

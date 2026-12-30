@@ -3,7 +3,25 @@ import { duo } from '../../ui/icons.js';
 import { list, listRow } from '../../ui/lists.js';
 import { downloadFile } from '../../utils/download.js';
 import { h } from '../../utils/dom.js';
+import { hueColor } from '../screens/settings-page.js';
 import { sheetHead } from '../sheet.js';
+
+// O começo do nome do arquivo diz de que área ele é.
+const LOOKS = [
+  ['tarefas', 'clipboard-check', 'orange'],
+  ['habitos', 'heart', 'teal'],
+  ['financas', 'pie-chart', 'purple'],
+  ['ciclo', 'droplet', 'red'],
+  ['diario', 'chat-square-text', 'yellow'],
+  ['check-ins', 'chat-square-text', 'yellow'],
+  ['agua', 'droplet', 'blue'],
+  ['peso', 'heart-pulse', 'green'],
+];
+
+function tableMark(file) {
+  const [, icon, hue] = LOOKS.find(([start]) => file.startsWith(start)) || ['', 'file-earmark-text', ''];
+  return h`<span${hue && h` style="--duo:${hueColor(hue)}"`}>${duo(icon)}</span>`;
+}
 
 /** @param {import('../app.js').App} app */
 export async function openTablesSheet(app) {
@@ -12,14 +30,14 @@ export async function openTablesSheet(app) {
     const tables = exportTablesWithData(app.account);
     app.openSheet({
       draw: () =>
-        h`${sheetHead('Seus dados', 'muted')}<h2 id="sheet-title">Qual planilha?</h2>${
+        h`${sheetHead('Dados e segurança', 'muted')}<h2 id="sheet-title">Qual planilha?</h2>${
           tables.length
             ? list(
                 tables.map(({ file, label, title = label, rows }) =>
                   listRow({
                     title: title || file,
                     note: plural(rows.length, 'linha', 'linhas'),
-                    lead: duo('file-earmark-text'),
+                    lead: tableMark(file),
                     data: { action: 'download', file },
                   }),
                 ),

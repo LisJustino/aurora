@@ -2,7 +2,7 @@ import { checkEmail } from '../../features/account/access.js';
 import { isConnectionError, OFFLINE_MESSAGE } from '../../services/account-errors.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
-import { sheetFoot, textField } from './form.js';
+import { sheetFoot, textField, understood } from './form.js';
 
 const TAKEN = ['email_exists', 'user_already_exists'];
 
@@ -24,7 +24,7 @@ export function openEmailSheet(app) {
     draw: () =>
       isSent
         ? h`${sheetHead('Conta', 'muted')}<h2 id="sheet-title">Olhe o seu e-mail</h2>
-          <p class="lead">Mandamos um link para <b>${email}</b>. A troca só vale depois que você tocar nele. O e-mail de agora também recebe um aviso.</p>`
+          <p class="lead">Mandamos um link para <b>${email}</b>. A troca só vale depois que você tocar nele. O e-mail de agora também recebe um aviso.</p>${understood}`
         : h`${sheetHead('Conta', 'muted')}<h2 id="sheet-title">Trocar o e-mail</h2>
           <p class="muted">Hoje é ${app.service.email}.</p>${textField('email', 'E-mail novo', email, {
             type: 'email',

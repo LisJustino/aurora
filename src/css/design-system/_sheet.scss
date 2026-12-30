@@ -132,6 +132,7 @@
   .actions + .form-text,
   .actions + div > .muted:first-child,
   .muted + .form-control,
+  .muted + .field,
   .field + .switch-row {
     margin-top: 14px;
   }
@@ -149,6 +150,10 @@
 
   .segmented {
     max-width: none;
+
+    + .form-text {
+      margin: 12px 0 14px;
+    }
   }
 }
 

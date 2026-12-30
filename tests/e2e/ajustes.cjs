@@ -178,6 +178,9 @@ const cases = {
     await page.locator('#sheet-password').fill('uma senha boa');
     await sheet(page).getByRole('button', { name: 'Abrir' }).click();
     await sheet(page).getByText('O que trazer?').waitFor();
+    await press(page, 'Trocar');
+    await sheet(page).getByRole('button', { name: 'Trocar pelo backup' }).waitFor();
+    await press(page, 'Juntar');
     await press(page, 'Restaurar');
     await toast(page, 'Backup restaurado');
     await waitUntil(() => isBack(user, 'Arrumar a casa'));
@@ -190,6 +193,8 @@ const cases = {
       .locator('[name=backup]')
       .setInputFiles({ name: 'foto.json', mimeType: 'application/json', buffer: Buffer.from('oi') });
     await sheet(page).getByText('Esse arquivo não é um backup do aurora.').waitFor();
+    await press(page, 'Entendi');
+    await sheet(page).waitFor({ state: 'detached' });
   },
   async 'a lixeira devolve o que foi apagado'(page, { base, user }) {
     await open(page, base, '/inicio');
