@@ -3273,7 +3273,7 @@
         "description": "As suas contas aparecem logo abaixo do total, e o cartão ficou menor, com o mês da fatura ao lado do nome."
       },
       {
-        "badge": "Novo",
+        "badge": "Novidade",
         "tone": "new",
         "icon": "bank",
         "title": "Logo do seu banco",
@@ -3285,6 +3285,13 @@
         "icon": "piggy-bank",
         "title": "Planos com barra e ícones",
         "description": "Cada objetivo mostra numa barra quanto já tem e quanto falta. O que se repete todo mês ganhou o ícone da categoria."
+      },
+      {
+        "badge": "Correção",
+        "tone": "fix",
+        "icon": "phone",
+        "title": "Escrever sem a tela pular",
+        "description": "No celular, ao abrir o teclado para escrever numa lista, a tela fica no lugar e o último item continua à vista."
       }
     ]
   }

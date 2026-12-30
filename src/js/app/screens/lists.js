@@ -175,7 +175,7 @@ export function listsScreen(app) {
     }
     // Numa lista comprida, o que acabou de entrar fica escondido atrás da barra.
     $('.open-list .list > :last-child')?.scrollIntoView({
-      block: 'center',
+      block: 'nearest',
       behavior: app.isCalm() ? 'auto' : 'smooth',
     });
   }

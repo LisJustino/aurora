@@ -393,6 +393,58 @@ const cases = {
     await close(page);
     await page.locator('.list-row', { hasText: 'Leite' }).getByText('Amanhã').waitFor();
   },
+  async 'lista: com o teclado do celular, a tela fica no lugar e o último item aparece'(page, { width, height }) {
+    if (width >= 992) return;
+    // O navegador do teste não tem teclado: este finge um, que cobre metade da tela enquanto há um campo ativo.
+    await page.addInitScript((covered) => {
+      const viewport = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, scale: 1 });
+      Object.defineProperty(window, 'visualViewport', { value: viewport });
+      const cover = (pixels) =>
+        setTimeout(() => {
+          viewport.height = innerHeight - pixels;
+          viewport.dispatchEvent(new Event('resize'));
+        }, 150);
+      // Onde o campo está na hora do foco é o que decide se o iPhone empurra a página.
+      addEventListener('focusin', ({ target }) => {
+        if (target.id !== 'capture-text') return;
+        window.fieldAtFocus = target.getBoundingClientRect().bottom;
+        cover(covered);
+      });
+      addEventListener('focusout', () => cover(0));
+    }, height / 2);
+    await open(page, '/planejar?tela=listas');
+    await page.locator('.list-card', { hasText: 'Mercado' }).getByRole('link').first().click();
+    const top = () => page.locator('.open-list-title').evaluate((title) => title.getBoundingClientRect().top);
+    const gap = () =>
+      page.evaluate(() => {
+        const last = document.querySelector('.open-list .list > :last-child').getBoundingClientRect().bottom;
+        return document.querySelector('#capture').getBoundingClientRect().top - last;
+      });
+    const field = page.locator('#capture');
+    const before = await top();
+    await page.locator('#capture-open').click();
+    await page.waitForFunction(
+      (free) => document.querySelector('#capture').getBoundingClientRect().bottom === free,
+      height / 2 - 8,
+    );
+    assert.ok((await page.evaluate(() => window.fieldAtFocus)) < height / 2, 'o campo já abre acima do teclado');
+    assert.ok((await gap()) >= 0, 'o último item não fica atrás do campo');
+    if (height > 800) {
+      assert.ok(before - (await top()) < 60, 'sobe só o necessário');
+      assert.ok((await top()) > 60, 'o nome da lista continua à vista');
+    }
+    for (const name of ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis']) {
+      await page.locator('#capture-text').fill(name);
+      await page.keyboard.press('Enter');
+    }
+    await page.locator('.open-list .list > :last-child', { hasText: 'Seis' }).waitFor();
+    await page.waitForFunction(() => {
+      const last = document.querySelector('.open-list .list > :last-child').getBoundingClientRect().bottom;
+      return last <= document.querySelector('#capture').getBoundingClientRect().top;
+    });
+    await page.locator('#capture-text').blur();
+    await field.waitFor({ state: 'hidden' });
+  },
   async 'lista: todas ficam abertas e aceitam escrever e marcar'(page, { width }) {
     await open(page, '/planejar?tela=listas');
     const cards = page.locator('.list-card');

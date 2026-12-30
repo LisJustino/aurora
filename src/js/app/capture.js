@@ -1,6 +1,7 @@
 // O campo de escrever. Cada tela diz o que ele guarda. No celular, abre embaixo; no computador, dentro do "+" do topo.
 import { iconPicker } from '../ui/controls.js';
 import { $ } from '../utils/dom.js';
+import { watchKeyboard } from './keyboard.js';
 import { hideToast } from './toast.js';
 
 /**
@@ -18,6 +19,13 @@ import { hideToast } from './toast.js';
  */
 
 const MAX_LENGTH = 200;
+/** Quanto o teclado costuma cobrir, em partes da altura, até a primeira vez que ele aparece. */
+const USUAL_KEYBOARD = 0.53;
+/** Se em 1 segundo o teclado não vier, há um teclado de verdade, e o campo desce. */
+const KEYBOARD_WAIT = 1000;
+/** Um toque inteiro cabe neste tempo. */
+const TAP = 250;
+const END = '.open-list .list > :last-child, #page:not(:has(.open-list .list)) > :last-child';
 /** O lugar do campo no computador: na folha do "+" ou no alto de uma lista aberta. Sem lugar, ele não aparece. */
 export const captureSlot = '<div class="capture-slot" data-slot></div>';
 
@@ -43,11 +51,62 @@ export function createCapture(signal) {
   const openerName = $('#capture-open span');
   const home = form.parentElement;
   const isWide = window.matchMedia('(min-width: 992px)');
-  /** No celular o campo fica fechado. Abre no toque, e o foco precisa vir junto para o teclado aparecer. */
-  const open = () => {
+  const isTouch = window.matchMedia('(pointer: coarse)');
+  const root = document.documentElement;
+  let keyboard = 0;
+  let isOpening = false;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let waiting;
+
+  /** @param {number} covered */
+  function rise(covered) {
+    root.style.setProperty('--capture-keyboard', `${covered}px`);
+    // O espaço no fim da página fica até o campo fechar: se encolhesse antes, a tela andaria no meio de um toque.
+    if (covered) root.style.setProperty('--capture-room', `${covered}px`);
+    form.classList.toggle('is-raised', covered > 0);
+  }
+
+  /**
+   * No celular o campo fica fechado. Abre no toque, e o foco precisa vir junto para o teclado aparecer.
+   * Ele sobe antes do teclado: se ficasse embaixo, o iPhone empurraria a página inteira para mostrá-lo.
+   */
+  function open() {
     form.classList.add('is-open');
-    input.focus();
-  };
+    if (isTouch.matches && !isWide.matches && document.activeElement !== input) {
+      isOpening = true;
+      rise(keyboard || Math.round(window.innerHeight * USUAL_KEYBOARD));
+      clearTimeout(waiting);
+      waiting = setTimeout(() => {
+        isOpening = false;
+        rise(0);
+      }, KEYBOARD_WAIT);
+    }
+    input.focus({ preventScroll: true });
+  }
+
+  watchKeyboard((covered) => {
+    if (isWide.matches || (covered && document.activeElement !== input)) return;
+    // Um aviso de antes de o teclado subir não faz o campo descer.
+    if (!covered && isOpening) return;
+    clearTimeout(waiting);
+    if (covered) keyboard = covered;
+    rise(covered);
+    // O fim da tela, onde entra o que se escreve, não fica atrás do campo.
+    if (covered && isOpening) $(END)?.scrollIntoView({ block: 'nearest' });
+    isOpening = false;
+  }, signal);
+
+  // Com um texto pela metade, o campo continua aberto embaixo. Tocar nele faz o mesmo que o botão.
+  input.addEventListener(
+    'touchend',
+    (event) => {
+      if (isWide.matches || document.activeElement === input) return;
+      event.preventDefault();
+      open();
+    },
+    { signal },
+  );
+
   /** O que ficou pela metade em cada tela. */
   const drafts = new Map();
   let screen = '';
@@ -157,7 +216,13 @@ export function createCapture(signal) {
     (event) => {
       if (input.value || form.contains(/** @type {Node | null} */ (event.relatedTarget))) return;
       preview.replaceChildren();
-      form.classList.remove('is-open');
+      // Só fecha depois do toque que tirou o foco, que pode ter sido num item da lista.
+      setTimeout(() => {
+        if (input.value || form.contains(document.activeElement)) return;
+        form.classList.remove('is-open');
+        root.style.removeProperty('--capture-room');
+        rise(0);
+      }, TAP);
     },
     { signal },
   );

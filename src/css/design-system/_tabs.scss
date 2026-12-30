@@ -223,6 +223,19 @@
     bottom: calc(var(--tabs) + 10px);
   }
 
+  // Com o teclado aberto, o campo encosta nele e a página pode rolar até o último item aparecer.
+  .app .capture.is-raised {
+    bottom: calc(var(--capture-keyboard) + 8px);
+  }
+
+  html:has(.capture.is-open) {
+    scroll-padding-bottom: calc(var(--capture-room, 96px) + 88px);
+
+    .app .page {
+      padding-bottom: calc(var(--capture-room, 96px) + 100px);
+    }
+  }
+
   .app .bottom-fade {
     display: none;
   }
