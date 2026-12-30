@@ -16,18 +16,20 @@ import { hrefOf } from '../navigation.js';
 import { financeHeader } from './finance-header.js';
 
 const ICONS = { checking: 'bank2', savings: 'piggy-bank', investment: 'piggy-bank' };
+const HUES = { everyday: 'blue', saved: 'green', business: 'purple' };
+const GROUPS = { everyday: 'Disponível', saved: 'Guardado', business: 'Empresa' };
 const num = (cents) => h`<span class="num ${cents < 0 && 'bad'}">${brl(cents)}</span>`;
 export const withQuery = (href, name, value) => `${href}${href.includes('?') ? '&' : '?'}${name}=${value}`;
 
-/** @param {any} finance @param {any} card @param {string} today @param {string} [month] */
-export function cardFace(finance, card, today, month) {
+/** @param {any} finance @param {any} card @param {string} today @param {string} [month] @param {boolean} [isShort] sem o nome */
+export function cardFace(finance, card, today, month, isShort = false) {
   const { ym } = cardStatus(finance, card, today);
   const invoice = invoiceOf(finance, card, month || dueMonth(finance, card, today));
   const isPaid = invoice.total > 0 && !invoice.remainingCents;
   const isClosed = invoice.closingDate && invoice.closingDate < today;
   return bankCard({
     bank: BANKS[cardBankOf(finance, card)],
-    title: card.name,
+    title: isShort ? '' : card.name,
     label: isPaid
       ? 'Fatura paga'
       : isClosed
@@ -51,47 +53,50 @@ export function accountsScreen(app) {
     const month = months.get(card.id) || due;
     const show = (other) => ({ action: 'invoice-month', card: card.id, month: other });
     const href = withQuery(withQuery(hrefOf('fatura'), 'cartao', card.id), 'mes', month);
-    return h`<div class="card-months"><a class="card-link" href="${href}" data-link>${cardFace(finance, card, app.today, month)}<span class="visually-hidden">Abrir a fatura</span></a>
-      <div role="group" aria-label="Mês da fatura de ${card.name}">${periodNav({
-        title: monthTitle(month, app.today),
-        previous: show(shiftMonth(month, -1)),
-        next: show(shiftMonth(month, 1)),
-        back: { title: 'Atual', data: show(due), isHere: month === due },
-      })}</div></div>`;
+    const nav = periodNav({
+      title: monthTitle(month, app.today),
+      previous: show(shiftMonth(month, -1)),
+      next: show(shiftMonth(month, 1)),
+      back: { title: 'Atual', data: show(due), isHere: month === due },
+    });
+    return h`<section class="block card-months"><h2>${card.name}<span role="group" aria-label="Mês da fatura de ${card.name}">${nav}</span></h2>
+      <a class="card-link" href="${href}" data-link>${cardFace(finance, card, app.today, month, true)}<span class="visually-hidden">Abrir a fatura</span></a></section>`;
   }
 
-  const accountIcon = (account) => {
+  const accountIcon = (account, kind) => {
     const drawing = duo(account.pj ? 'briefcase' : ICONS[account.type] || 'bank2');
     const bank = BANKS[bankOf(account)];
-    return bank
-      ? h`<span class="bank-mark" style="--bank:${bank.color};--bank-ink:${bank.ink}">${drawing}</span>`
-      : drawing;
+    const colors = bank ? `--bank:${bank.color};--bank-ink:${bank.ink}` : `--hue:var(--c-${HUES[kind]})`;
+    return h`<span class="bank-mark" style="${colors}">${drawing}</span>`;
   };
 
-  const accountRow = ({ account, cents }) =>
-    listRow({
-      lead: accountIcon(account),
-      title: account.name,
-      trail: num(cents),
-      href: withQuery(hrefOf('lancamentos'), 'conta', account.id),
-    });
+  const accountRow =
+    (kind) =>
+    ({ account, cents }) =>
+      listRow({
+        lead: accountIcon(account, kind),
+        title: account.name,
+        note: kind !== 'everyday' && GROUPS[kind],
+        trail: num(cents),
+        href: withQuery(hrefOf('lancamentos'), 'conta', account.id),
+      });
 
-  const total = ({ everyday, saved, business }) => {
-    const parts = [
-      ['Disponível', everyday],
-      ['Guardado', saved],
-      ['Empresa', business],
-    ].filter(([, { items }]) => items.length);
+  /** O total e, quando alguma parte junta mais de uma conta, quanto há em cada parte. */
+  function total(groups) {
+    const parts = Object.keys(GROUPS).filter((kind) => groups[kind].items.length);
+    const hasSums = parts.length > 1 && parts.some((kind) => groups[kind].items.length > 1);
     return h`<div class="month-summary"><p class="amount-label">Nas contas hoje</p>${amount(
-      everyday.cents + saved.cents + business.cents,
+      parts.reduce((sum, kind) => sum + groups[kind].cents, 0),
     )}${
-      parts.length > 1 &&
-      h`<dl class="balances">${parts.map(([title, { cents }]) => h`<div><dt>${title}</dt><dd>${num(cents)}</dd></div>`)}</dl>`
+      hasSums &&
+      h`<dl class="balances">${parts.map((kind) => h`<div><dt>${GROUPS[kind]}</dt><dd>${num(groups[kind].cents)}</dd></div>`)}</dl>`
     }</div>`;
-  };
+  }
 
-  const group = (title, { items, cents }) =>
-    items.length > 0 && block(title, list(items.map(accountRow)), items.length > 1 && num(cents));
+  const wallet = (groups) => {
+    const rows = Object.keys(GROUPS).flatMap((kind) => groups[kind].items.map(accountRow(kind)));
+    return rows.length > 0 && block('Contas', list(rows));
+  };
 
   return {
     onOpen: () => months.clear(),
@@ -108,11 +113,10 @@ export function accountsScreen(app) {
             <button class="btn btn-light" type="button" data-action="new-card">Novo cartão</button>`,
         })}`;
       const groups = accountGroups(finance);
-      const { everyday, saved, business } = groups;
       const cards = cardsOf(finance);
-      return h`${header}<div class="answer-columns"><div>${total(groups)}${
-        cards.length > 0 && block(cards.length > 1 ? 'Cartões' : 'Cartão', cards.map(cardWithMonths))
-      }</div><div>${group('Disponível', everyday)}${group('Guardado', saved)}${group('Empresa', business)}${list([
+      return h`${header}<div class="answer-columns"><div>${total(groups)}${wallet(groups)}</div><div>${
+        cards.length > 0 && h`<div class="card-grid">${cards.map(cardWithMonths)}</div>`
+      }${list([
         listRow({ lead: duo('credit-card'), title: 'Nova conta ou cartão', data: { action: 'new-account' } }),
         listRow({ lead: duo('file-earmark-arrow-down'), title: 'Trazer extrato do banco', href: hrefOf('extrato') }),
         !meiAccounts(finance).length &&

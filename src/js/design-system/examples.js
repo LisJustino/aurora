@@ -705,7 +705,11 @@ const GROUPS = [
           label: 'Fatura até agora',
           cents: 64000,
           note: 'vence em 28 de dezembro',
-        })}</a><div class="legend">${swatchLabel('var(--sun-0)', h`Esta fatura ${money(64000)}`)}${swatchLabel('var(--sun-3)', h`Parcelas ${money(118700)}`)}${swatchLabel('var(--sun-off)', h`Livre ${money(117300)}`)}</div>`,
+        })}</a><h3>Baixo, com o nome no título de cima</h3>${bankCard({
+          label: 'Fatura até agora',
+          cents: 64000,
+          note: 'vence em 28 de dezembro',
+        })}<div class="legend">${swatchLabel('var(--sun-0)', h`Esta fatura ${money(64000)}`)}${swatchLabel('var(--sun-3)', h`Parcelas ${money(118700)}`)}${swatchLabel('var(--sun-off)', h`Livre ${money(117300)}`)}</div>`,
       },
     ],
   },

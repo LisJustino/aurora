@@ -272,14 +272,12 @@
   text-decoration: none;
 }
 
-.card-months {
-  max-width: 380px;
-  margin-bottom: 24px;
-
-  > div {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 8px;
+// Um cartão usa a largura toda. No computador, dois ou mais ficam lado a lado.
+.card-grid {
+  @media (min-width: 992px) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    column-gap: 24px;
   }
 }
 

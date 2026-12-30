@@ -56,13 +56,17 @@ const CARD_SUN = [0, 1, 2, 3, 4, 5].map((band) => `var(--card-sun-${band})`);
 const BANK_SUN = [72, 58, 46, 34, 24, 16].map((share) => `color-mix(in srgb, currentColor ${share}%, transparent)`);
 
 /**
- * @param {{ title: string, label: string, cents: number, note: string, bank?: { color: string, ink: string } }} card
- *   sem `bank`, o cartão fica no marrom do app
+ * @param {{ title?: string, label: string, cents: number, note: string, bank?: { color: string, ink: string } }} card
+ *   sem `bank`, o cartão fica no marrom do app. Sem `title`, ele é baixo: o nome já está logo acima
  */
 export const bankCard = ({ title, label, cents, note, bank }) =>
-  h`<div class="bank-card" style="${bank ? `--card:${bank.color};--card-ink:${bank.ink}` : ''}">${sun(6, 6, {
-    colors: bank ? BANK_SUN : CARD_SUN,
-  })}<span>${title}</span>
+  h`<div class="bank-card${!title && ' is-short'}" style="${bank ? `--card:${bank.color};--card-ink:${bank.ink}` : ''}">${sun(
+    6,
+    6,
+    {
+      colors: bank ? BANK_SUN : CARD_SUN,
+    },
+  )}${title && h`<span>${title}</span>`}
     <div><small>${label}</small><b>${brl(cents)}</b><small>${note}</small></div></div>`;
 
 /**

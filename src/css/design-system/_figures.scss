@@ -301,6 +301,24 @@ button.bar-row {
     min-height: 230px;
     aspect-ratio: auto;
   }
+
+  // Só a fatura, com o nome do cartão no título de cima.
+  &.is-short {
+    max-width: none;
+    min-height: 116px;
+    padding: 18px 20px;
+    aspect-ratio: auto;
+
+    .sun {
+      right: -170px;
+      bottom: -6%;
+      width: 270px;
+    }
+
+    b {
+      margin-block: 4px;
+    }
+  }
 }
 
 a:has(> .bank-card) {
@@ -308,6 +326,10 @@ a:has(> .bank-card) {
   max-width: 380px;
   border-radius: var(--radius-card);
   text-decoration: none;
+
+  &:has(> .is-short) {
+    max-width: none;
+  }
 }
 
 // A conta no alto: borda de leve, o saldo grande e quatro ações redondas.

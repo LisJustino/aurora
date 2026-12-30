@@ -71,11 +71,15 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
-  background: var(--bank);
+  border-radius: var(--radius-bar);
+  // Sem banco, a cor do tipo da conta, clara.
+  background: var(
+    --bank,
+    color-mix(in srgb, var(--hue, var(--sun-3)) 13%, var(--bg))
+  );
 
   .duo {
-    color: var(--bank-ink);
+    color: var(--bank-ink, var(--hue, var(--sun-3)));
     font-size: 1.125rem;
   }
 }

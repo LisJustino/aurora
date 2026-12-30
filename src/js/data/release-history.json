@@ -3264,6 +3264,13 @@
         "icon": "pie-chart",
         "title": "Gastos com total e ícones",
         "description": "Gastos mostra quanto sai no mês e quanto cada categoria pesa, com o ícone e a barra dela."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "credit-card",
+        "title": "Contas na primeira tela",
+        "description": "As suas contas aparecem logo abaixo do total, e o cartão ficou menor, com o mês da fatura ao lado do nome."
       }
     ]
   }

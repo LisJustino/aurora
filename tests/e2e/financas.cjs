@@ -155,7 +155,7 @@ const cases = {
     await sheet(page).locator('[name=name]').fill('Roxinho');
     await sheet(page).locator('[name=closingDay]').fill('10');
     await save(page);
-    await page.locator('.bank-card', { hasText: 'Roxinho' }).waitFor();
+    await page.locator('.card-months', { hasText: 'Roxinho' }).locator('.bank-card').waitFor();
   },
   async 'conta fixa muda o valor'(page) {
     await open(page, 'Planos');
