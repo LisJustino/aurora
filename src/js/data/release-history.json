@@ -3236,6 +3236,13 @@
         "icon": "gift",
         "title": "Novidades com outro desenho",
         "description": "O megafone deu lugar a um confete, com uma bolinha amarela quando há algo novo."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "file-earmark-text",
+        "title": "Termos ao lado",
+        "description": "No computador, os Termos e a Privacidade abrem ao lado do formulário, sem sair da tela."
       }
     ]
   }

@@ -17,6 +17,7 @@ const frame = `<div class="offcanvas offcanvas-bottom sheet" tabindex="-1" aria-
  * @property {(body: HTMLElement, signal: AbortSignal) => void} [onOpen] para o que não é toque nem campo
  * @property {(href: string) => void} [onLink]
  * @property {() => void} [onClose]
+ * @property {boolean} [isAside] abre ao lado, sem cobrir nem travar a tela
  *
  * @typedef {object} Sheet
  * @property {() => void} redraw
@@ -187,7 +188,7 @@ function giveFocusBack(opener) {
  * @param {SheetContent} content
  * @returns {Sheet}
  */
-export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpen, onLink, onClose }) {
+export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpen, onLink, onClose, isAside }) {
   const controller = new AbortController();
   const { signal } = controller;
   const back = nextBack;
@@ -197,9 +198,10 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
   holder.innerHTML = frame;
   const sheet = holder.firstElementChild;
   const body = sheet.firstElementChild;
+  sheet.classList.toggle('is-aside', Boolean(isAside));
   document.body.append(sheet);
   // Quem trava a página é o CSS. O Bootstrap tiraria a barra de rolagem e empurraria a página para o lado.
-  const offcanvas = new Offcanvas(sheet, { scroll: true });
+  const offcanvas = new Offcanvas(sheet, { scroll: true, backdrop: !isAside });
   const closed = new Promise((resolve) => {
     sheet.addEventListener('hidden.bs.offcanvas', () => {
       controller.abort();
@@ -248,6 +250,8 @@ export function openSheet({ draw, actions = {}, changes = {}, inputs = {}, onOpe
 
   redraw();
   offcanvas.show();
+  // Ao lado, o resto da tela continua valendo para o leitor de tela.
+  if (isAside) sheet.removeAttribute('aria-modal');
   closeOnBack(offcanvas, signal);
   closeOnPull(sheet, offcanvas, signal);
   return {

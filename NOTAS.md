@@ -91,7 +91,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 
 - `app/session.js` leva da sessão guardada à conta aberta: confere quem é, pede o aceite dos termos, lê e abre. `app/sign-in.js` cuida das telas de entrada, e o endereço diz qual é a tela.
 - Entrar, confirmar o e-mail e trocar a senha usam o mesmo código de 6 números. Não há link de recuperação.
-- Termos e Privacidade abrem numa folha por cima da entrada (`app/sheets/legal.js`), que lê a própria página publicada.
+- Termos e Privacidade abrem numa folha por cima da entrada (`app/sheets/legal.js`), que lê a própria página publicada. No computador (992 px ou mais), abrem no lado do sol (`isAside`, em `app/sheet.js`), sem cobrir o formulário: dá para ler e aceitar na mesma tela. Pedido da Lis em 30/12/2026.
 - `data/cloud-account.js` grava só a diferença. Se outro aparelho gravou antes, lê de novo e junta as duas versões (`data/merge-accounts.js`): item a item, e no mesmo campo vale o daqui. Nunca pergunta qual versão manter.
 - Sem internet ou com erro, a mudança espera na memória e a barra do topo avisa. Com “Manter conectado”, o que falta salvar fica no aparelho até chegar à nuvem (`data/pending-changes.js`), por até 7 dias e sem nada do Ciclo, como diz a Política de Privacidade.
 - Puxar a tela do topo, no celular, salva o que falta, lê tudo de novo e abre a versão nova se houver (`app/pull-refresh.js`). Não vale com folha ou menu aberto nem nas telas inteiras.

@@ -25,6 +25,38 @@
   }
 }
 
+// Ao lado do formulário, no lado onde fica o sol, sem escurecer o resto.
+.sheet.is-aside.offcanvas {
+  @media (min-width: 992px) {
+    top: 0;
+    bottom: 0;
+    left: var(--split);
+    max-width: none;
+    max-height: none;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+
+    &:not(.show, .showing),
+    &.hiding {
+      transform: translateX(100%);
+    }
+
+    .sheet-body {
+      margin-block: 0;
+      padding: 16px 48px 48px;
+    }
+
+    .legal-document {
+      max-width: 40rem;
+    }
+
+    // O título já está no alto do texto.
+    .sheet-head p {
+      visibility: hidden;
+    }
+  }
+}
+
 .sheet-body {
   padding: 12px 20px max(20px, env(safe-area-inset-bottom));
   overflow-y: auto;
@@ -74,6 +106,10 @@
     }
   }
 
+  .legal-document h1 {
+    font-size: 2.25rem;
+  }
+
   .title-field {
     margin: -6px 0 10px;
   }
@@ -101,6 +137,15 @@
 
   .segmented {
     flex: 1;
+  }
+
+  // O texto é comprido: o nome e o fechar ficam à mão.
+  &:has(~ .legal-document) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
+    box-shadow: 0 -16px 0 var(--bg);
   }
 
   .icon-button {

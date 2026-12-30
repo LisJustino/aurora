@@ -185,7 +185,7 @@ const cases = {
     const profile = () => supabase.google.database.rows('profiles')[0];
     await waitUntil(() => profile().preferred_name === 'Jo');
   },
-  async 'termos novos pedem aceite uma vez só'(page, { user }) {
+  async 'termos novos pedem aceite uma vez só'(page, { user, width }) {
     user.metadata.privacy_policy_version = '1.0';
     await page.locator('#email').fill(email);
     await page.locator('#password').fill(password);
@@ -196,11 +196,22 @@ const cases = {
     const sheet = page.locator('.sheet.show');
     await sheet.getByText('Quem cuida dos seus dados').first().waitFor();
     assert.equal(page.context().pages().length, 1);
-    await sheet.getByRole('button', { name: 'Fechar' }).click();
-    await sheet.waitFor({ state: 'detached' });
+    if (width >= 992) {
+      // Ao lado: o formulário continua à vista e responde com o texto aberto. Um documento toma o lugar do outro.
+      const { x } = await sheet.boundingBox();
+      const form = await page.locator('main form').boundingBox();
+      assert.ok(x >= form.x + form.width, 'o texto não cobre o formulário');
+      await page.getByRole('link', { name: 'Termos de Uso' }).first().click();
+      await sheet.getByText('Uso adequado').first().waitFor();
+      await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1);
+    } else {
+      await sheet.getByRole('button', { name: 'Fechar' }).click();
+      await sheet.waitFor({ state: 'detached' });
+    }
     await page.locator('[name=terms]').check();
     await press(page, 'Continuar');
     await waitTitle(page, 'Faltam 6 coisas');
+    await sheet.waitFor({ state: 'detached' });
     await page.reload();
     await waitTitle(page, 'Faltam 6 coisas');
   },

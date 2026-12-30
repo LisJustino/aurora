@@ -1,6 +1,7 @@
 // Termos e privacidade por cima da entrada, sem tirar a pessoa do que estava fazendo.
 import { h, raw } from '../../utils/dom.js';
 import { openSheet, sheetHead } from '../sheet.js';
+import { desktop } from '../wide.js';
 
 async function readDocument(path) {
   const response = await fetch(path);
@@ -27,8 +28,11 @@ function followLinks(body, signal) {
   );
 }
 
-/** @param {{ title: string, path: string }} legal */
-export function openLegalSheet({ title, path }) {
+/**
+ * No computador abre ao lado do formulário: dá para ler e aceitar na mesma tela.
+ * @param {{ title: string, path: string, onClose: () => void }} legal
+ */
+function openLegalSheet({ title, path, onClose }) {
   let text = '';
   let failed = false;
   const sheet = openSheet({
@@ -41,6 +45,8 @@ export function openLegalSheet({ title, path }) {
             : h`<p class="lead" role="status">Abrindo…</p>`
       }`,
     onOpen: followLinks,
+    onClose,
+    isAside: desktop.matches,
   });
   readDocument(path)
     .then((html) => (text = html))
@@ -49,17 +55,31 @@ export function openLegalSheet({ title, path }) {
       failed = true;
     })
     .finally(sheet.redraw);
+  return sheet;
 }
 
 /** Os links de termos das telas de entrada. O endereço continua valendo para abrir em outra aba. */
 export function openLegalLinks(root, signal) {
+  let opened = null;
+  const close = () => opened?.sheet.close();
+  signal.addEventListener('abort', close);
+  window.addEventListener('popstate', close, { signal });
   root.addEventListener(
     'click',
     (event) => {
+      if (event.target.closest('a[data-link]')) close();
       const link = event.target.closest('a[data-legal]');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      openLegalSheet({ title: link.textContent, path: link.getAttribute('href') });
+      const path = link.getAttribute('href');
+      if (opened?.path === path) return;
+      close();
+      const current = { path, sheet: null };
+      const onClose = () => {
+        if (opened === current) opened = null;
+      };
+      current.sheet = openLegalSheet({ title: link.textContent, path, onClose });
+      opened = current;
     },
     { signal },
   );

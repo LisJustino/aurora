@@ -414,7 +414,7 @@
 .split {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: var(--split) minmax(0, 1fr);
   min-height: 100svh;
   overflow: clip;
 

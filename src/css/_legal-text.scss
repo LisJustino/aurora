@@ -70,6 +70,10 @@
 .legal-eyebrow {
   margin: 36px 0 -20px;
   color: var(--muted);
+
+  .is-aside & {
+    margin-top: 0;
+  }
 }
 
 .legal-lead {
