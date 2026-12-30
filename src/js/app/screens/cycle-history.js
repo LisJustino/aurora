@@ -3,6 +3,7 @@ import { TOPICS } from '../../features/cycle/day-log.js';
 import { optionIcon } from '../../features/cycle/option-icons.js';
 import { cycleOverview, goalOf } from '../../features/cycle/overview.js';
 import { capitalize, dateLabel, plural } from '../../features/day/labels.js';
+import { topicColor } from '../cycle-log.js';
 import { backLink } from '../../ui/controls.js';
 import { duo } from '../../ui/icons.js';
 import { block, emptyState, list, listRow } from '../../ui/lists.js';
@@ -12,7 +13,8 @@ import { hrefOf } from '../navigation.js';
 import { openPeriodSheet } from '../sheets/period.js';
 
 const days = (count) => plural(count, 'dia', 'dias');
-const infoRow = (title, note, drawing = 'info-circle') => listRow({ lead: duo(drawing), title, note });
+const infoRow = (title, note, drawing = 'info-circle', color = '') =>
+  listRow({ lead: h`<span style="${color && `--duo:${color}`}">${duo(drawing)}</span>`, title, note });
 
 /** @param {import('../app.js').App} app */
 export function cycleHistoryScreen(app) {
@@ -22,7 +24,7 @@ export function cycleHistoryScreen(app) {
     const row = ({ start, length, periodLength }) => {
       const total = Math.max(length || day, periodLength);
       const text = length ? days(length) : `dia ${day}`;
-      return h`<button class="bar-row is-cycle ${!length && 'is-open'}" type="button" data-action="period" data-value="${start}"
+      return h`<button class="bar-row is-cycle" type="button" data-action="period" data-value="${start}"
         data-days="${periodLength}" aria-label="${MESES[Number(start.slice(5, 7)) - 1]} ${text}, ciclo de ${dateLabel(start)}, período de ${days(periodLength)}"><small>${MESES[Number(start.slice(5, 7)) - 1]}</small>
         <i style="--share:${Math.max(6, Math.round((total / longest) * 100))}%;--period:${Math.round((periodLength / total) * 100)}%"></i><b>${text}</b></button>`;
     };
@@ -45,6 +47,7 @@ export function cycleHistoryScreen(app) {
             `${shortDate(start)} a ${shortDate(end)}`,
             fertileStart && `Janela fértil de ${shortDate(fertileStart)} a ${shortDate(fertileEnd)}`,
             'calendar-heart',
+            'var(--c-red)',
           ),
         ),
       ),
@@ -60,6 +63,7 @@ export function cycleHistoryScreen(app) {
             title,
             capitalize(`${when}, ${count}`),
             optionIcon(category, value) || TOPICS.find(({ id }) => id === category)?.icon,
+            topicColor(category),
           ),
         ),
       ),

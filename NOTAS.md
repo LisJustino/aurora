@@ -175,7 +175,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 - O Ciclo só é lido do banco com a autorização (`services/cycle-consent.js`). Dar ou retirar abre a conta de novo. Em Hoje, no Calendário e no “+”, nada dele entra sem `app.hasCycle`.
 - Previsões, avisos e padrões são os de `features/cycle/calculations.js` e `ahead.js`, iguais aos do app anterior. Com um período só, a próxima data é estimada com 28 dias, a tela diz isso, e a janela fértil não aparece.
 - Cada sintoma, humor, energia, sono e fluxo tem o seu desenho, na cor do assunto (`features/cycle/option-icons.js`). Todos são do Lucide, menos útero, seios, coluna e as gotas do fluxo, feitos no mesmo traço em `ui/icons.js` (`OURS`). Pedido em 29/12/2026.
-- Os ciclos que passaram, as previsões e o que se repete ficam em `/ciclo?tela=historico` (`screens/cycle-history.js`): na tela do Ciclo, empurravam o registro do dia.
+- Os ciclos que passaram, as previsões e o que se repete ficam em `/ciclo?tela=historico` (`screens/cycle-history.js`): na tela do Ciclo, empurravam o registro do dia. As cores são as do Ciclo: período em vermelho e cada sintoma na cor do assunto (`topicColor`, em `app/cycle-log.js`).
 - Objetivo, cartela, consultas, perguntas e ondas de calor ficam em `preferences.cycleGoal`.
 - Saíram da tela, sem apagar nada: conquistas, foto como prova, meta de vezes por semana, hábito depois de outro, escolher ícone e cor, criar vários de uma vez, calendário do Ciclo e quantidade de orgasmos.
 

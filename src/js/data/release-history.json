@@ -3299,6 +3299,13 @@
         "icon": "calendar3",
         "title": "Mês com cores e ícones no celular",
         "description": "A barra do Mês mostra para onde o dinheiro vai, na cor de cada categoria, e cada lançamento tem o seu ícone."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar-heart",
+        "title": "Histórico do Ciclo com as mesmas cores",
+        "description": "O período aparece em vermelho nas barras, como no arco do Ciclo, e cada sintoma que se repete tem o ícone na cor do assunto."
       }
     ]
   }

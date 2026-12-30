@@ -108,7 +108,9 @@
 }
 
 .habit-check {
+  display: grid;
   flex: none;
+  place-items: center;
   width: 48px;
   height: 48px;
   padding: 0;

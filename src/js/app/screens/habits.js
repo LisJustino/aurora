@@ -111,11 +111,10 @@ export function habitsScreen(app) {
       const { habits, settings } = app.account;
       const active = habits.filter(({ status = 'active' }) => status === 'active');
       const stopped = habits.filter(({ status = 'active' }) => status !== 'active');
-      const ideas = h`<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="ideas">Ver ideias</button></div>`;
       const paused = stopped.length > 0 && block('Pausados', list(stopped.map(stoppedRow)));
       return h`${careHeader('habitos', settings)}<div class="${active.length ? 'answer-columns has-rest habits' : 'narrow'}">${
         active.length
-          ? h`<div>${welcome(active, fresh)}</div><div class="habit-table">${active.map(habitRow)}<p class="form-text habit-hint">Esqueceu de marcar? Toque no dia.</p></div><div>${ideas}${paused}</div>`
+          ? h`<div>${welcome(active, fresh)}</div><div class="habit-table">${active.map(habitRow)}<div class="habit-hint"><p class="form-text">Esqueceu de marcar? Toque no dia.</p><button class="btn btn-light btn-sm" type="button" data-action="ideas">Ver ideias</button></div></div>${paused && h`<div>${paused}</div>`}`
           : emptyState({
               drawing: DRAWINGS.habits,
               title: 'Comece com um só',

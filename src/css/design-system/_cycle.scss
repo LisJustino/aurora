@@ -78,14 +78,11 @@
   margin: 4px 0 8px;
 }
 
+// O período em vermelho, como no arco. O ciclo que ainda corre é a barra mais curta.
 .bar-row.is-cycle i {
   background: linear-gradient(
     90deg,
-    var(--sun-0) var(--period),
-    var(--sun-4) 0
+    var(--c-red) var(--period),
+    var(--sun-off) 0
   );
-}
-
-.bar-row.is-open i {
-  opacity: 0.55;
 }

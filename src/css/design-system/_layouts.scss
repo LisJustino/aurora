@@ -27,6 +27,12 @@
       margin-inline: auto;
     }
 
+    // O "voltar" começa na linha do título, e só as palavras dele abrem o link.
+    > .back-link {
+      width: auto;
+      margin-left: calc((100% - min(var(--column), 100%)) / 2 - 4px);
+    }
+
     h1 {
       font-size: 2.25rem;
     }
@@ -35,6 +41,11 @@
   @media (min-width: 1200px) {
     &:has(> :is(.month-columns, .list-board, .entries-wide)) > * {
       width: min(80rem, 100%);
+
+      &.back-link {
+        width: auto;
+        margin-left: calc((100% - min(80rem, 100%)) / 2 - 4px);
+      }
     }
   }
 

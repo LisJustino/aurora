@@ -49,7 +49,13 @@ const LOOKS = {
   mood: { hue: 'yellow', quick: ['calm', 'happy', 'sensitive', 'irritated', 'anxious', 'sad'] },
   energy: { hue: 'green' },
   sleep: { hue: 'purple' },
+  digestion: { hue: 'teal' },
+  skin: { hue: 'pink' },
+  discharge: { hue: 'blue' },
 };
+
+/** A cor de um assunto. Sem cor própria, o desenho fica no tom do texto. @param {string} id */
+export const topicColor = (id) => LOOKS[id] && `var(--c-${LOOKS[id].hue})`;
 
 /**
  * Um assunto de hoje, já com as opções. O nome abre o que sobrou, quando há mais.

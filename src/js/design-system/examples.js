@@ -691,16 +691,10 @@ const GROUPS = [
             h`<div class="bar-row"><small>${name}</small><i style="--share:${share}%"></i>${money(Number(cents))}</div>`,
         )}</div>
           <div>${[
-            ['dez', 69, 25, 'dia 20', true],
-            ['nov', 97, 18, '28 dias', false],
+            ['dez', 69, 25, 'dia 20'],
+            ['nov', 97, 18, '28 dias'],
           ].map(
-            ([
-              name,
-              share,
-              period,
-              text,
-              open,
-            ]) => h`<button class="bar-row is-cycle ${open && 'is-open'}" type="button"><small>${name}</small>
+            ([name, share, period, text]) => h`<button class="bar-row is-cycle" type="button"><small>${name}</small>
               <i style="--share:${share}%;--period:${period}%"></i><b>${text}</b></button>`,
           )}</div>`,
       },

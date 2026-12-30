@@ -13,6 +13,7 @@
   justify-content: space-between;
   gap: 16px;
   min-height: 72px;
+  margin-bottom: 12px;
 
   .sun {
     flex: none;
@@ -38,13 +39,27 @@
   }
 }
 
+// A dica e as ideias dividem a linha, embaixo dos cartões.
+.habit-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+
+  p {
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .btn {
+    flex: none;
+  }
+}
+
 // No computador, cada hábito numa linha: o nome, os sete dias e o botão de hoje.
 @media (min-width: 992px) {
   .habits {
-    .care-head {
-      margin-bottom: 12px;
-    }
-
     .habit-card {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 290px) auto;

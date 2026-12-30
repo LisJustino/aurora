@@ -277,6 +277,26 @@ const cases = {
     await close(page);
     await saved(user, ({ rows }) => rows('cycle_days').some(({ note }) => note === 'Dormi mal'));
   },
+  async 'o Histórico usa as cores do Ciclo, e o voltar fica na linha do título'(page, { base }) {
+    await open(page, base, '/ciclo');
+    await startCycle(page, day(-10));
+    await page.locator('.list-row', { hasText: 'Histórico e previsões' }).click();
+    await page.locator('.bar-row.is-cycle i').first().waitFor();
+    const look = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.color = 'var(--c-red)';
+      const red = getComputedStyle(probe).color;
+      probe.remove();
+      const left = (query) => document.querySelector(query).getBoundingClientRect().left;
+      return {
+        red,
+        bar: getComputedStyle(document.querySelector('.bar-row.is-cycle i')).backgroundImage,
+        gap: Math.abs(left('.back-link .icon') - left('#page h1')),
+      };
+    });
+    assert.ok(look.bar.includes(look.red), 'o período na barra é vermelho');
+    assert.ok(look.gap < 4, `voltar longe do título: ${look.gap}`);
+  },
   async 'começar, terminar e apagar um período'(page, { base }) {
     await open(page, base, '/ciclo');
     await allowCycle(page);
