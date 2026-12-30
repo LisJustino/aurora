@@ -126,15 +126,13 @@ const SCREENS = [
   { id: 'ajustes', path: '/ajustes', title: 'Ajustes', icon: 'gear' },
   { id: 'perfil', path: '/ajustes/perfil', title: 'Perfil', icon: 'person' },
   { id: 'apagar', path: '/ajustes/perfil?tela=apagar', title: 'Apagar conta', icon: 'trash3' },
-  { id: 'partes', path: '/ajustes/areas', title: 'O que aparece', icon: 'eye' },
-  { id: 'acessibilidade', path: '/ajustes/aparencia', title: 'Acessibilidade', icon: 'universal-access' },
-  { id: 'preferencias', path: '/ajustes/rotina', title: 'Preferências', icon: 'sliders' },
-  { id: 'agenda', path: '/ajustes/agendas', title: 'Agenda Google', icon: 'calendar3' },
-  { id: 'lembretes', path: '/ajustes?tela=lembretes', title: 'Lembretes', icon: 'bell' },
+  { id: 'partes', path: '/ajustes/areas', title: 'Áreas e menu', icon: 'eye' },
+  { id: 'acessibilidade', path: '/ajustes/aparencia', title: 'Aparência', icon: 'palette' },
+  { id: 'lembretes', path: '/ajustes?tela=lembretes', title: 'Avisos e agenda', icon: 'bell' },
   { id: 'categorias', path: '/ajustes?tela=categorias', title: 'Categorias', icon: 'tag', area: 'finances' },
-  { id: 'dados', path: '/ajustes/dados', title: 'Seus dados', icon: 'cloud-arrow-down' },
+  { id: 'dados', path: '/ajustes/dados', title: 'Dados e segurança', icon: 'cloud-arrow-down' },
   { id: 'lixeira', path: '/ajustes/dados?tela=lixeira', title: 'Lixeira', icon: 'trash3' },
-  { id: 'ajuda', path: '/ajustes/ajuda', title: 'Ajuda e sugestões', icon: 'chat-dots' },
+  { id: 'ajuda', path: '/ajustes/ajuda', title: 'Ajuda', icon: 'chat-dots' },
 ];
 
 // Páginas do app anterior que mudaram de nome. As que saíram abrem a primeira tela da área.
@@ -150,6 +148,12 @@ const RENAMED = new Map([
   ['objetivos', 'planos'],
 ]);
 
+// Telas que viraram parte de outra. O endereço antigo abre a que ficou com o assunto.
+const JOINED = new Map([
+  ['/ajustes/rotina', '/ajustes/aparencia'],
+  ['/ajustes/agendas', '/ajustes?tela=lembretes'],
+]);
+
 const byId = new Map(SCREENS.map((screen) => [screen.id, screen]));
 export const screenOf = (id) => byId.get(id);
 
@@ -162,7 +166,7 @@ export function screenFromLocation({ pathname, search }) {
   const root = `/${path.split('/')[1] || ''}`;
   return (
     exact ||
-    SCREENS.find((screen) => screen.path === path) ||
+    SCREENS.find((screen) => screen.path === (JOINED.get(path) || path)) ||
     SCREENS.find((screen) => screen.path === root) ||
     SCREENS[0]
   );

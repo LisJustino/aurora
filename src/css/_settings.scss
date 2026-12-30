@@ -51,29 +51,36 @@
   }
 }
 
-// A lixeira vazia não é um alerta: o desenho sai do vermelho.
-.settings .empty-state .duo {
-  --duo: var(--sun-2);
+// Nos Ajustes o desenho é de uma cor só. Só fica colorido o que já tem cor nas telas, como Hábitos e Ciclo.
+.settings {
+  --duo: var(--brand);
 }
 
-.settings-home {
-  > .list {
-    margin-bottom: 36px;
+// A lixeira vazia não é um alerta: o desenho sai do vermelho.
+.settings .empty-state .duo {
+  --duo: var(--brand);
+}
 
-    .avatar {
-      width: 52px;
-      height: 52px;
-      font-size: 1.25rem;
-    }
+.settings-home .avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 1.1875rem;
+}
 
-    b {
-      font-size: 1.1875rem;
-    }
-  }
+// O que está valendo, ao lado da seta.
+.row-value {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
 }
 
 .settings-group {
   margin-top: 44px;
+}
+
+.settings .agenda-note {
+  margin-block: 20px 12px;
 }
 
 .settings-note {

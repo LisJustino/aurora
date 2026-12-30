@@ -184,7 +184,8 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 
 - O bloqueio do app (`app/lock.js`, `services/device-lock.js`) é só deste aparelho: pede a chave do aparelho ao abrir e depois de um minuto fora. É trava de tela, não criptografia. Não aparece nos apps das lojas.
 - Ajustes é uma coluna só no computador, como no celular. Recusado em 29/12/2026: três colunas.
-- Ajustes tem quatro blocos: Aparência, Organização, Aparelho e dados, Ajuda. Cada linha tem uma cor (`hue`, em `screens/settings-page.js`); o que já tem cor nas telas, como Hábitos e Ciclo, usa a mesma.
+- Ajustes é uma lista curta: a foto e seis assuntos (Aparência, Áreas e menu, Categorias, Avisos e agenda, Dados e segurança, Ajuda), sem texto embaixo; o que está valendo fica à direita. Decidido em 30/12/2026. Recusado: blocos com títulos e um ícone de cada cor.
+- Nos Ajustes o ícone é de uma cor só. Só tem cor (`hue`) o que já tem cor nas telas, como Hábitos e Ciclo. Preferências e Agenda Google não são mais telas; os endereços antigos abrem a que ficou com o assunto (`JOINED`, em `app/navigation.js`).
 - Ajustes abre pela foto, não pelo menu das áreas. Cada linha é uma tela própria. O endereço de cada uma está em `app/navigation.js`; os do app anterior que não têm tela caem em Ajustes.
 - Leitura e atenção são uma lista só (`features/account/look.js`). O que é aparência vai em `settings.look`; `slowNotices`, `oneAtATime` e `vibrationEnabled` vão em `preferences`. Na tela de entrada a escolha fica no aparelho (`app/device-look.js`) e passa para a conta nova.
 - Ligar o Ciclo à mão grava `areas.cycleChosen`, que vale mais que o gênero do perfil. O Diário aparece até alguém desligar.

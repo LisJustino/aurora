@@ -1,4 +1,4 @@
-// Lembretes: ligar neste aparelho e escolher o que avisar.
+// Avisos e agenda: os lembretes deste aparelho e a Agenda Google.
 import { isAreaOn } from '../../features/cycle/access.js';
 import {
   BILLS_TIMES,
@@ -12,7 +12,8 @@ import { selectRow, switchRow } from '../../ui/controls.js';
 import { block } from '../../ui/lists.js';
 import { h } from '../../utils/dom.js';
 import { NOTICE_PROBLEMS, noticeHint } from '../sheets/notice.js';
-import { hueColor, settingsPage, toggleRow } from './settings-page.js';
+import { googleAgenda } from './google-agenda.js';
+import { settingsPage, toggleRow } from './settings-page.js';
 
 const beforeLabel = (minutes) => (minutes === 0 ? 'Na hora' : minutes === 60 ? '1 hora antes' : `${minutes} min antes`);
 
@@ -21,6 +22,7 @@ const HUES = { summary: 'yellow', bills: 'purple', tasks: 'orange', habits: 'tea
 
 /** @param {import('../app.js').App} app */
 export function remindersScreen(app) {
+  const agenda = googleAgenda(app);
   const chosen = () => normalizeReminders(app.account.settings.prefs.reminders);
   const isReady = () => !app.reminders || app.reminders.state() === 'on';
 
@@ -96,30 +98,31 @@ export function remindersScreen(app) {
   }
 
   return {
+    onShow: agenda.onShow,
     draw() {
       const reminders = chosen();
       const isOn = reminders.on && isReady();
       return settingsPage(
-        'Lembretes',
+        'Avisos e agenda',
         h`${switchRow({
           title: 'Lembretes neste aparelho',
           note: isOn ? 'Ligados' : 'Desligados',
           icon: 'bell',
-          color: hueColor('yellow'),
           checked: isOn,
           data: { action: 'turn' },
         })}${
           isOn
             ? h`<div class="settings-group">${block('O que avisar', kinds(reminders, app.account.settings))}${block(
                 'Silêncio',
-                h`${toggleRow({ title: 'Não avisar à noite', note: 'Das 22h às 7h', icon: 'moon-stars', hue: 'purple', key: 'quiet', checked: reminders.quiet })}
-                  ${toggleRow({ title: 'Esconder detalhes', note: 'Sem nomes nem valores na tela bloqueada', icon: 'eye-slash', hue: 'blue', key: 'hide', checked: reminders.hide })}`,
+                h`${toggleRow({ title: 'Não avisar à noite', note: 'Das 22h às 7h', icon: 'moon-stars', key: 'quiet', checked: reminders.quiet })}
+                  ${toggleRow({ title: 'Esconder detalhes', note: 'Sem nomes nem valores na tela bloqueada', icon: 'eye-slash', key: 'hide', checked: reminders.hide })}`,
               )}</div>`
             : h`<p class="muted settings-note">${noticeHint(app)}</p>`
-        }`,
+        }<div class="settings-group">${block('Agenda Google', agenda.content())}</div>`,
       );
     },
     actions: {
+      ...agenda.actions,
       turn: (_data, input) => void turn(/** @type {HTMLInputElement} */ (input).checked),
       toggle: ({ value }) => save({ [value]: !chosen()[value] }),
       pick: ({ setting, value }) => save({ [setting]: setting === 'tasksBefore' ? Number(value) : value }),

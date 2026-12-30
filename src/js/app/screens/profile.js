@@ -9,7 +9,7 @@ import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
 import { openEmailSheet } from '../sheets/email.js';
 import { askInSheet } from '../sheet.js';
-import { hueColor, settingRow, settingsPage } from './settings-page.js';
+import { settingRow, settingsPage } from './settings-page.js';
 
 const NAME_LENGTH = 50;
 const ENTRY = { google: 'Entra com o Google', apple: 'Entra com a Apple', email: 'Entra com senha ou código' };
@@ -24,7 +24,6 @@ export function profileScreen(app) {
       title: 'Gênero',
       value: GENDERS.find(({ value }) => value === sex)?.title || '',
       icon: 'person',
-      color: hueColor('purple'),
       open: opened === 'sex',
       data: { action: 'open-row', id: 'sex' },
       content: h`<div class="chips" role="group" aria-label="Gênero">${GENDERS.map(({ value, title }) =>
@@ -37,7 +36,6 @@ export function profileScreen(app) {
       title: 'Peso',
       value: weightKg ? `${String(weightKg).replace('.', ',')} kg` : '',
       icon: 'heart-pulse',
-      color: hueColor('teal'),
       open: opened === 'weight',
       data: { action: 'open-row', id: 'weight' },
       content: h`<label class="unit-field">${textInput('weight', {
@@ -72,15 +70,13 @@ export function profileScreen(app) {
                 title: app.service.email,
                 note: ENTRY[app.service.provider] || ENTRY.email,
                 icon: 'envelope',
-                hue: 'blue',
                 data: { action: 'email' },
               }),
-              settingRow({ title: 'Sair da conta', icon: 'door-open', hue: 'orange', data: { action: 'leave' } }),
+              settingRow({ title: 'Sair da conta', icon: 'door-open', data: { action: 'leave' } }),
               settingRow({
                 title: 'Sair de todos os aparelhos',
                 note: 'Se perdeu o celular ou usou um que não é seu',
                 icon: 'phone',
-                hue: 'purple',
                 data: { action: 'leave-everywhere' },
               }),
               settingRow({

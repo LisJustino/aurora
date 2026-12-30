@@ -144,10 +144,10 @@ const cases = {
     await page.locator('.account-menu.show').getByRole('link', { name: 'Ajustes' }).click();
     await waitTitle(page, 'Ajustes');
     for (const [address, expected] of [
-      ['/ajustes/areas', 'O que aparece'],
+      ['/ajustes/areas', 'Áreas e menu'],
       ['/ajustes/conta', 'Ajustes'],
-      ['/ajustes/aparencia', 'Acessibilidade'],
-      ['/ajustes?section=lembretes', 'Lembretes'],
+      ['/ajustes/aparencia', 'Aparência'],
+      ['/ajustes?section=lembretes', 'Avisos e agenda'],
       ['/perfil', 'Perfil'],
       ['/config', 'Ajustes'],
     ]) {

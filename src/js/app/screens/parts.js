@@ -40,7 +40,7 @@ export function partsScreen(app) {
   return {
     draw: () =>
       settingsPage(
-        'O que aparece',
+        'Áreas e menu',
         h`<p class="muted">Desligar só esconde. O que você já registrou continua guardado.</p>${areasOf(
           app.account.settings,
         ).map(({ id, isOn, ...area }) => toggleRow({ ...area, checked: isOn, action: 'area', key: id }))}${toggleRow({

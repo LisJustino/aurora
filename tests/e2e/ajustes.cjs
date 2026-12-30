@@ -55,7 +55,7 @@ const cases = {
   async 'o bloqueio cobre o app ao abrir e só sai quando o aparelho reconhece'(page, { base }) {
     const setRecognized = await addFaceId(page);
     const local = base.replace('127.0.0.1', 'localhost');
-    await open(page, local, '/ajustes', 'Ajustes');
+    await open(page, local, '/ajustes/dados', 'Dados e segurança');
     await toggle(page, 'Bloquear o app');
     await toast(page, 'O app vai pedir para desbloquear');
     await page.reload();
@@ -72,8 +72,8 @@ const cases = {
   },
   async 'desligar uma parte tira do menu, e o que foi registrado continua'(page, { base, user }) {
     await open(page, base, '/ajustes', 'Ajustes');
-    await row(page, 'O que aparece').click();
-    await waitTitle(page, 'O que aparece');
+    await row(page, 'Áreas e menu').click();
+    await waitTitle(page, 'Áreas e menu');
     assert.deepEqual(await menuNames(page), ['Hoje', 'Planejar', 'Finanças', 'Cuidados']);
     assert.deepEqual((await addNames(page)).slice(3), [...MONEY, 'Hábito', 'Diário', 'Ciclo']);
     await toggle(page, 'Finanças');
@@ -84,15 +84,15 @@ const cases = {
     await toggle(page, 'Diário');
     await waitUntil(() => settingsOf(user).enabled_areas.diary === false);
     await page.reload();
-    await waitTitle(page, 'O que aparece');
+    await waitTitle(page, 'Áreas e menu');
     assert.deepEqual((await addNames(page)).slice(3), ['Hábito', 'Ciclo']);
   },
   async 'tema, letra e contraste valem na hora e ao abrir de novo'(page, { base, user }) {
     await open(page, base, '/ajustes', 'Ajustes');
+    await row(page, 'Aparência').click();
+    await waitTitle(page, 'Aparência');
     await press(page, 'Escuro');
     assert.equal(await root(page, 'bsTheme'), 'dark');
-    await row(page, 'Texto, contraste e movimento').click();
-    await waitTitle(page, 'Acessibilidade');
     await press(page, 'Máximo');
     for (const name of [
       'Letra mais legível',
@@ -110,11 +110,11 @@ const cases = {
     assert.ok((await over()) <= 0, 'a letra máxima passa da largura');
     await waitUntil(() => profileOf(user).appearance?.reduceMotion === true);
     await page.reload();
-    await waitTitle(page, 'Acessibilidade');
+    await waitTitle(page, 'Aparência');
     assert.deepEqual(await all(), expected);
   },
   async 'uma coisa de cada vez mostra só o próximo passo, e o aviso espera'(page, { base, user }) {
-    await open(page, base, '/ajustes/aparencia', 'Acessibilidade');
+    await open(page, base, '/ajustes/aparencia', 'Aparência');
     await toggle(page, 'Uma coisa de cada vez');
     await toggle(page, 'Avisos sem pressa');
     await waitUntil(() => settingsOf(user).preferences.slowNotices === true);
@@ -132,8 +132,10 @@ const cases = {
     assert.ok((await page.locator('.path-item').count()) > 3);
   },
   async 'esconder valores e a semana no domingo'(page, { base, user }) {
-    await open(page, base, '/ajustes/rotina', 'Preferências');
+    await open(page, base, '/ajustes/rotina', 'Aparência');
     await press(page, 'Domingo');
+    await page.goto(`${base}/ajustes/dados`);
+    await waitTitle(page, 'Dados e segurança');
     await toggle(page, 'Esconder valores');
     await waitUntil(() => settingsOf(user).preferences.financeValuesHidden === true);
     assert.ok(await page.evaluate(() => document.documentElement.hasAttribute('data-hide-money')));
@@ -142,7 +144,7 @@ const cases = {
     assert.match(await page.locator('.calendar').innerText(), /^D/);
   },
   async 'baixar tudo, uma planilha e o backup com senha que volta'(page, { base, user }) {
-    await open(page, base, '/ajustes/dados', 'Seus dados');
+    await open(page, base, '/ajustes/dados', 'Dados e segurança');
     const zip = await download(page, () => row(page, 'Tudo em um arquivo').getByRole('button').click());
     assert.match(zip.name, /^aurora-meus-dados-.*\.zip$/);
     assert.equal(zip.content.subarray(0, 2).toString(), 'PK');
@@ -167,7 +169,7 @@ const cases = {
     await waitTitle(page, 'Faltam 5 coisas');
     await waitUntil(() => isInTrash(user, 'Arrumar a casa'));
     await page.goto(`${base}/ajustes/dados`);
-    await waitTitle(page, 'Seus dados');
+    await waitTitle(page, 'Dados e segurança');
     const file = { name: locked.name, mimeType: 'application/json', buffer: locked.content };
     await page.locator('[name=backup]').setInputFiles(file);
     await page.locator('#sheet-password').fill('errada demais');
@@ -183,7 +185,7 @@ const cases = {
     await page.getByText('Nada apagado nos últimos 30 dias.').waitFor();
   },
   async 'arquivo estranho não muda nada'(page, { base }) {
-    await open(page, base, '/ajustes/dados', 'Seus dados');
+    await open(page, base, '/ajustes/dados', 'Dados e segurança');
     await page
       .locator('[name=backup]')
       .setInputFiles({ name: 'foto.json', mimeType: 'application/json', buffer: Buffer.from('oi') });
@@ -247,7 +249,7 @@ const cases = {
     assert.equal(user.newEmail, 'nova@exemplo.com');
   },
   async 'sugestão chega, e novidades apagam o ponto'(page, { base, supabase }) {
-    await open(page, base, '/ajustes/ajuda', 'Ajuda e sugestões');
+    await open(page, base, '/ajustes/ajuda', 'Ajuda');
     assert.equal(await page.locator('.pix-code').count(), 0);
     if (await row(page, 'Apoiar com Pix').count()) {
       await row(page, 'Apoiar com Pix').click();
@@ -273,7 +275,7 @@ const cases = {
     assert.equal(user.leftFrom, 'global');
   },
   async 'apagar os registros recomeça pelo primeiro passo, com a mesma conta'(page, { base, user }) {
-    await open(page, base, '/ajustes/dados', 'Seus dados');
+    await open(page, base, '/ajustes/dados', 'Dados e segurança');
     await row(page, 'Apagar os registros').click();
     await press(page, 'Apagar tudo');
     await waitTitle(page, 'Como te chamamos?');
@@ -300,20 +302,22 @@ const cases = {
     await waitTitle(page, 'Entre no seu dia.');
     assert.ok(supabase.requests.includes('POST functions/v1/delete-account'));
   },
-  async 'Ajustes tem quatro blocos, e cada linha tem o ícone na sua cor'(page, { base }) {
+  async 'Ajustes é uma linha por assunto, com o que está valendo, e cabe sem rolar'(page, { base }) {
     await open(page, base, '/ajustes', 'Ajustes');
-    assert.deepEqual(await page.locator('.settings-home h2').allInnerTexts(), [
+    assert.deepEqual(await page.locator('.settings-home .list-row b').allInnerTexts(), [
+      'Marina',
       'Aparência',
-      'Organização',
-      'Aparelho e dados',
+      'Áreas e menu',
+      'Categorias',
+      'Avisos e agenda',
+      'Dados e segurança',
       'Ajuda',
     ]);
-    const plain = await page.evaluate(() =>
-      [...document.querySelectorAll('.settings-home .block :is(.list-row, .switch-row)')]
-        .filter((row) => !getComputedStyle(row.querySelector('.duo')).getPropertyValue('--duo'))
-        .map((row) => row.textContent.trim()),
-    );
-    assert.deepEqual(plain, [], 'linha sem cor');
+    assert.equal(await row(page, 'Aparência').locator('.row-value').innerText(), 'Claro');
+    assert.equal(await page.locator('.settings-home h2').count(), 0);
+    await page.goto(`${base}/ajustes/agendas`);
+    await waitTitle(page, 'Avisos e agenda');
+    await page.getByRole('heading', { name: 'Agenda Google' }).waitFor();
   },
   async 'todas as telas de Ajustes cabem na largura'(page, { base }) {
     await open(page, base, '/ajustes', 'Ajustes');

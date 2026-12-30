@@ -1,14 +1,13 @@
-// Agenda Google: conectar uma conta e escolher os calendários que entram no dia.
-import { toggleRow, settingsPage } from './settings-page.js';
+// Agenda Google: conectar uma conta e escolher os calendários que entram no dia. É um pedaço de Avisos e agenda.
+import { toggleRow } from './settings-page.js';
 import { googleMark } from '../../ui/icons.js';
-import { block, emptyState } from '../../ui/lists.js';
 import { h, raw } from '../../utils/dom.js';
 import { askInSheet } from '../sheet.js';
 
 const FAILED = 'As agendas não abriram. Confira a internet e tente de novo.';
 
 /** @param {import('../app.js').App} app */
-export function googleAgendaScreen(app) {
+export function googleAgenda(app) {
   const { calendars } = app.service;
   /** @type {any[] | null} */
   let accounts = null;
@@ -47,33 +46,25 @@ export function googleAgendaScreen(app) {
     h`<button class="btn btn-${kind}" type="button" data-action="connect"${(isBusy || !calendars.isReady()) && raw(' disabled')}>${googleMark}${title}</button>`;
 
   const accountBlock = ({ id, email, calendars: own, hasFailed }) =>
-    block(
-      email || 'Conta do Google',
-      h`${hasFailed && h`<p class="field-error" role="alert">O Google não deixou ler esta conta. Desconecte e conecte de novo.</p>`}
+    h`<h3 class="sheet-label">${email || 'Conta do Google'}</h3>${hasFailed && h`<p class="field-error" role="alert">O Google não deixou ler esta conta. Desconecte e conecte de novo.</p>`}
         ${own.map(({ id: calendar, name, isOn }) =>
           toggleRow({
             title: name,
             icon: 'calendar3',
-            hue: 'blue',
             checked: isOn,
             action: 'calendar',
             key: `${id} ${calendar}`,
           }),
-        )}<div class="actions block-actions"><button class="btn btn-light btn-sm" type="button" data-action="disconnect" data-id="${id}">Desconectar</button></div>`,
-    );
+        )}<div class="actions block-actions"><button class="btn btn-light btn-sm" type="button" data-action="disconnect" data-id="${id}">Desconectar</button></div>`;
 
   function content() {
     if (problem)
-      return h`<p class="lead" role="alert">${problem}</p><div class="actions"><button class="btn btn-light" type="button" data-action="again">Tentar de novo</button></div>`;
+      return h`<p class="field-error" role="alert">${problem}</p><div class="actions"><button class="btn btn-light" type="button" data-action="again">Tentar de novo</button></div>`;
     if (!accounts) return h`<p class="muted" role="status">Buscando as suas agendas…</p>`;
     if (!accounts.length)
-      return emptyState({
-        icon: 'calendar3',
-        title: 'Seus compromissos no mesmo dia',
-        text: 'O aurora lê a sua agenda e nunca muda nada nela.',
-        actions: connectButton('Conectar'),
-      });
-    return h`${accounts.map(accountBlock)}<p class="muted">O aurora só lê. Marcar aqui não muda a sua agenda.</p>
+      return h`<p class="muted">Seus compromissos aparecem no mesmo dia. O aurora só lê e nunca muda nada na sua agenda.</p>
+        <div class="actions block-actions">${connectButton('Conectar', 'light')}</div>`;
+    return h`${accounts.map(accountBlock)}<p class="muted agenda-note">O aurora só lê. Marcar aqui não muda a sua agenda.</p>
       <div class="actions block-actions">${connectButton('Conectar outra conta', 'light')}</div>`;
   }
 
@@ -85,7 +76,7 @@ export function googleAgendaScreen(app) {
         .then(() => app.draw())
         .catch((error) => console.warn('aurora: a janela do Google não foi preparada.', error));
     },
-    draw: () => settingsPage('Agenda Google', content()),
+    content,
     actions: {
       again: load,
       connect: () => run(() => calendars.connect(), 'Agenda conectada'),

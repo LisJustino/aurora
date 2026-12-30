@@ -43,12 +43,10 @@ import { yearScreen } from './screens/year.js';
 import { categoriesScreen } from './screens/categories.js';
 import { dataScreen } from './screens/data.js';
 import { firstStepsScreen } from './screens/first-steps.js';
-import { googleAgendaScreen } from './screens/google-agenda.js';
 import { helpScreen } from './screens/help.js';
 import { leaveScreen } from './screens/leave.js';
 import { newsScreen } from './screens/news.js';
 import { partsScreen } from './screens/parts.js';
-import { preferencesScreen } from './screens/preferences.js';
 import { profileScreen } from './screens/profile.js';
 import { readingScreen } from './screens/reading.js';
 import { remindersScreen } from './screens/reminders.js';
@@ -102,9 +100,7 @@ const SCREENS = {
   apagar: leaveScreen,
   acessibilidade: readingScreen,
   partes: partsScreen,
-  preferencias: preferencesScreen,
   lembretes: remindersScreen,
-  agenda: googleAgendaScreen,
   categorias: categoriesScreen,
   dados: dataScreen,
   lixeira: trashScreen,

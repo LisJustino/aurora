@@ -1,5 +1,6 @@
-// Seus dados: levar uma cópia, trazer de volta ou apagar os registros.
+// Dados e segurança: trancar o app, levar uma cópia, trazer de volta ou apagar os registros.
 import { lastBackupLabel } from '../../features/backup/reminder.js';
+import { switchRow } from '../../ui/controls.js';
 import { block, list } from '../../ui/lists.js';
 import { h } from '../../utils/dom.js';
 import { downloadEverything } from '../export-files.js';
@@ -8,33 +9,60 @@ import { openBackupPasswordSheet, openRestoreSheet } from '../sheets/backup.js';
 import { openTablesSheet } from '../sheets/tables.js';
 import { settingRow, settingsPage, smallButton } from './settings-page.js';
 
+/** @param {import('../app.js').App} app @param {boolean} isOn */
+async function setLock(app, isOn) {
+  try {
+    await (isOn ? app.lock.turnOn() : app.lock.turnOff());
+    app.say(isOn ? 'O app vai pedir para desbloquear' : 'Bloqueio desligado');
+  } catch (error) {
+    console.warn('aurora: o bloqueio não mudou.', error);
+    app.say('Não deu para confirmar neste aparelho.');
+  }
+  app.draw();
+}
+
 /** @param {import('../app.js').App} app */
 export const dataScreen = (app) => ({
   draw: () =>
     settingsPage(
-      'Seus dados',
+      'Dados e segurança',
       h`${block(
+        'Privacidade',
+        h`${
+          app.lock &&
+          switchRow({
+            title: 'Bloquear o app',
+            note: 'Pede Face ID, digital ou a senha da tela',
+            icon: 'lock',
+            checked: app.lock.isOn(),
+            data: { action: 'lock' },
+          })
+        }${switchRow({
+          title: 'Esconder valores',
+          note: 'Os números de Finanças ficam borrados',
+          icon: 'eye-slash',
+          checked: app.account.settings.prefs.financeValuesHidden === true,
+          data: { action: 'values' },
+        })}`,
+      )}${block(
         'Levar uma cópia',
         list([
           settingRow({
             title: 'Tudo em um arquivo',
             note: 'Planilhas e um backup, num .zip',
             icon: 'cloud-arrow-down',
-            hue: 'blue',
             trail: smallButton('Baixar', { action: 'all', value: '' }),
           }),
           settingRow({
             title: 'Uma planilha',
             note: 'Tarefas, hábitos ou finanças, em .csv',
             icon: 'file-earmark-text',
-            hue: 'green',
             trail: smallButton('Escolher', { action: 'table', value: '' }),
           }),
           settingRow({
             title: 'Backup com senha',
             note: 'Só abre com a senha que você criar',
             icon: 'shield-check',
-            hue: 'purple',
             trail: smallButton('Criar', { action: 'protected', value: '' }),
           }),
         ]),
@@ -45,7 +73,6 @@ export const dataScreen = (app) => ({
             title: 'Restaurar um backup',
             note: 'Você vê o que tem nele antes de mudar algo',
             icon: 'archive',
-            hue: 'orange',
             trail: h`<label class="btn btn-light btn-sm">Abrir<input class="visually-hidden" type="file" name="backup" accept=".json,application/json"></label>`,
           }),
           settingRow({ title: 'Lixeira', note: 'O que saiu nos últimos 30 dias', icon: 'trash3', id: 'lixeira' }),
@@ -73,6 +100,14 @@ export const dataScreen = (app) => ({
     },
   },
   actions: {
+    lock: (_data, input) => void setLock(app, /** @type {HTMLInputElement} */ (input).checked),
+    values(_data, input) {
+      const isHidden = /** @type {HTMLInputElement} */ (input).checked;
+      app.change(({ settings }) => {
+        settings.prefs.financeValuesHidden = isHidden;
+      });
+      app.draw();
+    },
     all: () => void downloadEverything(app),
     table: () => openTablesSheet(app),
     protected: () => openBackupPasswordSheet(app),
