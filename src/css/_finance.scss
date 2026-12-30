@@ -23,6 +23,10 @@
       display: flex;
       justify-content: space-between;
       gap: 12px;
+
+      + div {
+        margin-top: 6px;
+      }
     }
 
     dt {
@@ -73,6 +77,10 @@
       div {
         justify-content: flex-start;
         align-items: baseline;
+
+        + div {
+          margin-top: 0;
+        }
       }
 
       dd {

@@ -622,9 +622,9 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
     display: grid;
     align-content: end;
     justify-items: center;
-    gap: 2px;
-    min-height: 44px;
-    padding: 3px;
+    gap: 4px;
+    min-height: 54px;
+    padding: 4px 3px 7px;
     border: 0;
     border-radius: var(--radius-tap);
     background: none;

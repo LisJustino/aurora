@@ -579,12 +579,12 @@
   }
 
   .is-now {
-    border-color: var(--c-pink);
+    border-color: var(--accent);
   }
 
   .is-now b {
     color: var(--ink);
-    text-decoration: underline 2px var(--c-pink);
+    text-decoration: underline 2px var(--accent);
     text-underline-offset: 3px;
   }
 

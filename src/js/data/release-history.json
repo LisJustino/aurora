@@ -3243,6 +3243,13 @@
         "icon": "file-earmark-text",
         "title": "Termos ao lado",
         "description": "No computador, os Termos e a Privacidade abrem ao lado do formulário, sem sair da tela."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "journal-text",
+        "title": "Diário com mais respiro",
+        "description": "No mês do Diário, cada sol fica junto do próprio dia, sem encostar nos outros."
       }
     ]
   }

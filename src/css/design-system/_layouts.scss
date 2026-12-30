@@ -271,10 +271,16 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-width: 44px;
     min-height: 44px;
     color: var(--muted);
     text-decoration: none;
+
+    // O toque passa um pouco dos lados, sem alargar o traço da página aberta.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 -8px;
+    }
 
     font: 600 1em/1.2 var(--font-text);
 
