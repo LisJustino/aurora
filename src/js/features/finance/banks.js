@@ -26,6 +26,11 @@ export function bankOf({ bank, name }) {
   return Object.keys(BANKS).find((key) => key !== 'bb' && written.includes(plain(BANKS[key].name))) || '';
 }
 
+/** O nome do banco, quando o nome da conta não diz qual é. */
+export function unsaidBank({ name }, bank) {
+  return BANKS[bank] && bankOf({ bank: '', name }) !== bank ? BANKS[bank].name : '';
+}
+
 /** O cartão sem banco fica com o da conta que paga a fatura. */
 export function cardBankOf({ accounts }, card) {
   const payer = accounts.find(({ id }) => id === card.linkedAccountId);

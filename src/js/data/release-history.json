@@ -3271,6 +3271,13 @@
         "icon": "credit-card",
         "title": "Contas na primeira tela",
         "description": "As suas contas aparecem logo abaixo do total, e o cartão ficou menor, com o mês da fatura ao lado do nome."
+      },
+      {
+        "badge": "Novo",
+        "tone": "new",
+        "icon": "bank",
+        "title": "Logo do seu banco",
+        "description": "Conta e cartão mostram o logo do banco. Escolha o banco ao editar, ou escreva o nome dele na conta."
       }
     ]
   }

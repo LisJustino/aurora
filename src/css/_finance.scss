@@ -272,6 +272,18 @@
   text-decoration: none;
 }
 
+.card-months > h2 {
+  align-items: center;
+}
+
+.card-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
 // Um cartão usa a largura toda. No computador, dois ou mais ficam lado a lado.
 .card-grid {
   @media (min-width: 992px) {

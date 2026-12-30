@@ -56,25 +56,25 @@ const CARD_SUN = [0, 1, 2, 3, 4, 5].map((band) => `var(--card-sun-${band})`);
 const BANK_SUN = [72, 58, 46, 34, 24, 16].map((share) => `color-mix(in srgb, currentColor ${share}%, transparent)`);
 
 /**
- * @param {{ title?: string, label: string, cents: number, note: string, bank?: { color: string, ink: string } }} card
+ * @param {{ title?: string, label: string, cents: number, note: string, bank?: { color: string, ink: string }, logo?: any }} card
  *   sem `bank`, o cartão fica no marrom do app. Sem `title`, ele é baixo: o nome já está logo acima
  */
-export const bankCard = ({ title, label, cents, note, bank }) =>
+export const bankCard = ({ title, label, cents, note, bank, logo }) =>
   h`<div class="bank-card${!title && ' is-short'}" style="${bank ? `--card:${bank.color};--card-ink:${bank.ink}` : ''}">${sun(
     6,
     6,
     {
       colors: bank ? BANK_SUN : CARD_SUN,
     },
-  )}${title && h`<span>${title}</span>`}
+  )}${title && h`<span>${logo}${title}</span>`}
     <div><small>${label}</small><b>${brl(cents)}</b><small>${note}</small></div></div>`;
 
 /**
  * Uma conta no alto da tela dela: o saldo, o mês e o que dá para fazer.
- * @param {{ name: string, balance: number, month: string, inCents: number, outCents: number }} view
+ * @param {{ name: string, logo?: any, balance: number, month: string, inCents: number, outCents: number }} view
  */
-export const accountCard = ({ name, balance, month, inCents, outCents }) =>
-  h`<section class="account-card"><h1 tabindex="-1">${name}</h1><p class="visually-hidden">Saldo</p>${amount(balance)}
+export const accountCard = ({ name, logo, balance, month, inCents, outCents }) =>
+  h`<section class="account-card"><h1 tabindex="-1">${logo}${name}</h1><p class="visually-hidden">Saldo</p>${amount(balance)}
     <p><span class="num good">Entrou em ${month}: ${brl(inCents)}</span><span class="num">Saiu em ${month}: ${brl(outCents)}</span></p>
     <div>${[
       ['out', 'arrow-up-right', 'Gasto'],

@@ -1,6 +1,7 @@
 // O que as folhas de Finanças que têm botão de salvar dividem: campos, contas para escolher e o rascunho.
 import { dateLabel } from '../../features/day/labels.js';
-import { BANKS, bankOf, cardBankOf } from '../../features/finance/banks.js';
+import { bankOf, cardBankOf, unsaidBank } from '../../features/finance/banks.js';
+import { bankLogo } from '../../ui/bank-logo.js';
 import { chipRow, selectRow } from '../../ui/controls.js';
 import { field, textInput } from '../../ui/fields.js';
 import { formatMoneyInput, parseMoney } from '../../utils/currency.js';
@@ -32,19 +33,22 @@ export const OTHER_DAY = 'outro';
 
 const ACCOUNT_ICONS = { credit: 'credit-card', savings: 'piggy-bank', investment: 'piggy-bank' };
 
-/** As contas à vista, cada uma com a cor do banco. */
+/** As contas à vista, cada uma com o logo do banco. */
 export const accountChips = (label, finance, accounts, selected, name) =>
   chipRow({
     label,
     selected,
     pick: 'set',
     data: { name },
-    options: accounts.map((account) => ({
-      value: account.id,
-      title: account.name,
-      icon: account.pj ? 'briefcase' : ACCOUNT_ICONS[account.type] || 'bank2',
-      color: BANKS[account.type === 'credit' ? cardBankOf(finance, account) : bankOf(account)]?.color,
-    })),
+    options: accounts.map((account) => {
+      const bank = account.type === 'credit' ? cardBankOf(finance, account) : bankOf(account);
+      return {
+        value: account.id,
+        title: account.name,
+        icon: account.pj ? 'briefcase' : ACCOUNT_ICONS[account.type] || 'bank2',
+        logo: bankLogo(bank, unsaidBank(account, bank)),
+      };
+    }),
   });
 
 /**

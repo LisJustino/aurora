@@ -6,7 +6,9 @@ import { BANKS, bankOf } from '../../features/finance/banks.js';
 import { accountBalance } from '../../features/finance/calculations.js';
 import { everydayAccounts } from '../../features/finance/entry.js';
 import { accountInUse, entriesOf, NAME_LENGTH, removeAccount, saveAccount } from '../../features/finance/wallet.js';
+import { bankLogo } from '../../ui/bank-logo.js';
 import { option, segmented, selectRow, switchRow } from '../../ui/controls.js';
+import { duo } from '../../ui/icons.js';
 import { brl } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
@@ -117,7 +119,7 @@ export function openAccountSheet(app, { id = '', type = 'checking', isMei = fals
         options: [['', 'Outro'], ...Object.entries(BANKS).map(([value, { name }]) => [value, name])],
         pick: 'set',
         data: { name: 'bank' },
-        lead: h`<span class="swatch" style="--tone:${BANKS[bankOf(draft)]?.color || 'var(--sun-2)'}"></span>`,
+        lead: bankLogo(bankOf(draft)) || duo('bank2'),
       })}
       ${labeledAmount('cents', isCard ? 'Quanto já deve nele' : 'Quanto tem agora', draft.cents)}${
         isCard

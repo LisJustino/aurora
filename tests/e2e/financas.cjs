@@ -157,6 +157,21 @@ const cases = {
     await save(page);
     await page.locator('.card-months', { hasText: 'Roxinho' }).locator('.bank-card').waitFor();
   },
+  async 'a conta e o cartão mostram o logo do banco'(page) {
+    await open(page, 'Contas');
+    await page.locator('.list-row', { hasText: 'Conta do dia a dia' }).click();
+    await page.locator('[data-action=edit-account]').click();
+    await sheet(page).getByRole('combobox', { name: 'Banco' }).selectOption('Inter');
+    await sheet(page).locator('.select-row .bank-logo').waitFor();
+    await save(page);
+    await page.locator('.account-card').getByRole('img', { name: 'Inter' }).waitFor();
+    await page.locator('#page').getByRole('link', { name: 'Contas' }).click();
+    const logos = page.locator('#page').getByRole('img', { name: 'Inter' });
+    await logos.nth(1).waitFor();
+    // Na conta e no cartão que ela paga, e o desenho carregou.
+    assert.equal(await logos.count(), 2);
+    assert.ok(await logos.evaluateAll((all) => all.every((img) => img.naturalWidth > 0)));
+  },
   async 'conta fixa muda o valor'(page) {
     await open(page, 'Planos');
     await page.locator('.list-row', { hasText: 'Academia' }).click();

@@ -1,7 +1,9 @@
 // Todos os lançamentos, de tudo ou de uma conta só, um mês de cada vez.
 import { relativeDay } from '../../features/day/labels.js';
 import { accountBalance, accountMonth, monthStats } from '../../features/finance/calculations.js';
+import { bankOf, unsaidBank } from '../../features/finance/banks.js';
 import { categoryColor, categoryIcon } from '../../features/finance/colors.js';
+import { bankLogo } from '../../ui/bank-logo.js';
 import { categoryChoices, listEntries, setEntryCategory } from '../../features/finance/entry.js';
 import { hasBusiness, monthStart, monthTitle, SCOPE_NAMES, scopedFinance } from '../../features/finance/month.js';
 import { MONTH_NAMES } from '../../features/planning/goals.js';
@@ -142,6 +144,7 @@ const heading = ({ tx }, account, month, start) =>
   account
     ? h`${backLink({ title: 'Contas', href: hrefOf('contas') })}${accountCard({
         name: account.name || 'Lançamentos',
+        logo: bankLogo(bankOf(account), unsaidBank(account, bankOf(account))),
         balance: accountBalance(account, tx),
         month: MONTH_NAMES[Number(month.slice(5)) - 1].slice(0, 3).toLowerCase(),
         ...accountMonth(tx, account.id, month, start),

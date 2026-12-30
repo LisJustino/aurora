@@ -1,7 +1,8 @@
 // Cor das categorias e banco das contas.
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bankOf, cardBankOf } from '../src/js/features/finance/banks.js';
+import { BANKS, bankOf, cardBankOf, unsaidBank } from '../src/js/features/finance/banks.js';
 import { renameCategory } from '../src/js/features/finance/categories.js';
 import { CATEGORY_COLORS, categoryColor, setCategoryColor } from '../src/js/features/finance/colors.js';
 
@@ -36,4 +37,15 @@ test('o cartão sem banco segue a conta que paga a fatura', () => {
   assert.equal(cardBankOf(finance, { name: 'Roxinho', linkedAccountId: 'conta' }), 'nubank');
   assert.equal(cardBankOf(finance, { name: 'Itaú', linkedAccountId: 'conta' }), 'itau');
   assert.equal(cardBankOf(finance, { name: 'Roxinho' }), '');
+});
+
+test('todo banco tem o logo, e o nome só é dito quando falta', async () => {
+  for (const bank of Object.keys(BANKS)) {
+    const logo = await readFile(new URL(`../src/images/banks/${bank}.svg`, import.meta.url), 'utf8');
+    assert.match(logo, /^<svg/, bank);
+    assert.doesNotMatch(logo, /<script|<image|href="http/, bank);
+  }
+  assert.equal(unsaidBank({ name: 'Nubank PJ' }, 'nubank'), '');
+  assert.equal(unsaidBank({ name: 'Conta do dia a dia' }, 'inter'), 'Inter');
+  assert.equal(unsaidBank({ name: 'Conta do dia a dia' }, ''), '');
 });

@@ -65,21 +65,39 @@
   }
 }
 
-// Conta de um banco escolhido: o desenho dentro da cor dele.
+// O logo do banco. A linha de leve separa do fundo os que são quase brancos ou pretos.
+.bank-logo {
+  flex: none;
+  width: var(--logo, 36px);
+  height: var(--logo, 36px);
+  border-radius: 22%;
+  outline: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  outline-offset: -1px;
+
+  :is(h1, .card-name) > &,
+  .bank-card span > & {
+    --logo: 28px;
+
+    margin-right: 10px;
+    vertical-align: -0.3em;
+  }
+
+  .chip & {
+    --logo: 22px;
+  }
+}
+
+// Conta sem banco escolhido: o desenho na cor do tipo dela, clara.
 .bank-mark {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
   border-radius: var(--radius-bar);
-  // Sem banco, a cor do tipo da conta, clara.
-  background: var(
-    --bank,
-    color-mix(in srgb, var(--hue, var(--sun-3)) 13%, var(--bg))
-  );
+  background: color-mix(in srgb, var(--hue) 13%, var(--bg));
 
   .duo {
-    color: var(--bank-ink, var(--hue, var(--sun-3)));
+    color: var(--hue);
     font-size: 1.125rem;
   }
 }

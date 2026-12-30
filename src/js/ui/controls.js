@@ -49,19 +49,19 @@ export const chip = ({ title, selected = false, tone, icon: drawing, data }) =>
  * Uma escolha com todas as opções à vista, cada uma com o desenho e a cor dela. `pick` recebe o valor em `data-value`.
  * @param {object} row
  * @param {string} row.label
- * @param {{ value: string, title: string, icon?: string, color?: string }[]} row.options
+ * @param {{ value: string, title: string, icon?: string, color?: string, logo?: any }[]} row.options
  * @param {string} row.selected
  * @param {string} row.pick
  * @param {Data} [row.data]
  */
 export const chipRow = ({ label, options, selected, pick, data }) =>
   h`<h3 class="sheet-label">${label}</h3><div class="chips" role="group" aria-label="${label}">${options.map(
-    ({ value, title, icon: drawing, color }) =>
+    ({ value, title, icon: drawing, color, logo }) =>
       h`<button class="btn chip" type="button" aria-pressed="${String(value === selected)}"${dataset({
         action: pick,
         value,
         ...data,
-      })}>${drawing && h`<span style="${color && `--duo:${color}`}">${duo(drawing)}</span>`}${title}</button>`,
+      })}>${logo || (drawing && h`<span style="${color && `--duo:${color}`}">${duo(drawing)}</span>`)}${title}</button>`,
   )}</div>`;
 
 /**

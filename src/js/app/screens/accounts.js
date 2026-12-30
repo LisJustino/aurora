@@ -1,10 +1,11 @@
 // Onde está o dinheiro: contas, o que está guardado, a empresa e os cartões.
 import { dateLabel } from '../../features/day/labels.js';
-import { BANKS, bankOf, cardBankOf } from '../../features/finance/banks.js';
+import { BANKS, bankOf, cardBankOf, unsaidBank } from '../../features/finance/banks.js';
 import { cardsOf, cardStatus, dueMonth, invoiceOf } from '../../features/finance/card.js';
 import { monthTitle } from '../../features/finance/month.js';
 import { meiAccounts } from '../../features/finance/mei.js';
 import { accountGroups } from '../../features/finance/wallet.js';
+import { bankLogo } from '../../ui/bank-logo.js';
 import { periodNav } from '../../ui/controls.js';
 import { amount, bankCard } from '../../ui/figures.js';
 import { duo } from '../../ui/icons.js';
@@ -27,8 +28,10 @@ export function cardFace(finance, card, today, month, isShort = false) {
   const invoice = invoiceOf(finance, card, month || dueMonth(finance, card, today));
   const isPaid = invoice.total > 0 && !invoice.remainingCents;
   const isClosed = invoice.closingDate && invoice.closingDate < today;
+  const bank = cardBankOf(finance, card);
   return bankCard({
-    bank: BANKS[cardBankOf(finance, card)],
+    bank: BANKS[bank],
+    logo: bankLogo(bank, unsaidBank(card, bank)),
     title: isShort ? '' : card.name,
     label: isPaid
       ? 'Fatura paga'
@@ -53,21 +56,25 @@ export function accountsScreen(app) {
     const month = months.get(card.id) || due;
     const show = (other) => ({ action: 'invoice-month', card: card.id, month: other });
     const href = withQuery(withQuery(hrefOf('fatura'), 'cartao', card.id), 'mes', month);
+    const bank = cardBankOf(finance, card);
+    const thisMonth = app.today.slice(0, 7);
+    // Perto de hoje o ano sobra: o cartão já diz quando a fatura vence.
+    const isNear = month > shiftMonth(thisMonth, -6) && month < shiftMonth(thisMonth, 6);
     const nav = periodNav({
-      title: monthTitle(month, app.today),
+      title: monthTitle(month, isNear ? month : app.today),
       previous: show(shiftMonth(month, -1)),
       next: show(shiftMonth(month, 1)),
       back: { title: 'Atual', data: show(due), isHere: month === due },
     });
-    return h`<section class="block card-months"><h2>${card.name}<span role="group" aria-label="Mês da fatura de ${card.name}">${nav}</span></h2>
+    return h`<section class="block card-months"><h2><b class="card-name">${bankLogo(bank, unsaidBank(card, bank))}${card.name}</b><span role="group" aria-label="Mês da fatura de ${card.name}">${nav}</span></h2>
       <a class="card-link" href="${href}" data-link>${cardFace(finance, card, app.today, month, true)}<span class="visually-hidden">Abrir a fatura</span></a></section>`;
   }
 
   const accountIcon = (account, kind) => {
-    const drawing = duo(account.pj ? 'briefcase' : ICONS[account.type] || 'bank2');
-    const bank = BANKS[bankOf(account)];
-    const colors = bank ? `--bank:${bank.color};--bank-ink:${bank.ink}` : `--hue:var(--c-${HUES[kind]})`;
-    return h`<span class="bank-mark" style="${colors}">${drawing}</span>`;
+    const bank = bankOf(account);
+    return bank
+      ? bankLogo(bank, unsaidBank(account, bank))
+      : h`<span class="bank-mark" style="--hue:var(--c-${HUES[kind]})">${duo(account.pj ? 'briefcase' : ICONS[account.type] || 'bank2')}</span>`;
   };
 
   const accountRow =

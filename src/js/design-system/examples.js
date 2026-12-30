@@ -19,6 +19,7 @@ import {
   socialButtons,
   switchRow,
 } from '../ui/controls.js';
+import { bankLogo } from '../ui/bank-logo.js';
 import { monthGrid, yearDots } from '../ui/calendar.js';
 import { cycleArc } from '../ui/cycle-arc.js';
 import { codeField, emailField, field, passwordField, textInput } from '../ui/fields.js';
@@ -554,11 +555,18 @@ const GROUPS = [
         html: colorPicker({ colors: CATEGORY_COLORS, selected: CATEGORY_COLORS[0][0] }),
       },
       {
+        id: 'BankLogo',
+        title: 'Logo do banco',
+        use: 'Só para dizer de qual banco é a conta, ao lado do nome. A marca é do banco: não muda de cor nem de forma.',
+        html: h`<div class="chips">${Object.entries(BANKS).map(([bank, { name }]) => bankLogo(bank, name))}</div>`,
+      },
+      {
         id: 'BankCard',
         title: 'Cartão de um banco',
-        use: 'Com o banco escolhido, ou escrito no nome, o cartão e a conta ganham a cor dele.',
+        use: 'Com o banco escolhido, ou escrito no nome, o cartão ganha a cor e o logo dele.',
         html: bankCard({
           bank: BANKS.nubank,
+          logo: bankLogo('nubank'),
           title: 'Nubank',
           label: 'Fatura até agora',
           cents: 13480,
