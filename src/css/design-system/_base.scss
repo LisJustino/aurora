@@ -3,9 +3,9 @@ html {
   scroll-padding: 72px 0 128px;
   scrollbar-color: var(--ring) transparent;
 
-  // No computador, a barra de rolagem fica sempre no lugar dela: a página não anda para o lado quando uma folha abre.
+  // A barra de rolagem só aparece quando há o que rolar. Quem rola é o `html`, então abrir uma folha não mexe nela.
   @media (min-width: 992px) {
-    overflow-y: scroll;
+    overflow-y: auto;
     scroll-padding-top: 24px;
   }
 }
