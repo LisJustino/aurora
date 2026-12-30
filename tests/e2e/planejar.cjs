@@ -56,9 +56,8 @@ const write = async (page, text) => {
 };
 const next = (page) => page.locator('.steps-foot [type=submit]').click();
 const names = (page) => page.locator('.open-list .list-row b').allInnerTexts();
-// No celular, uma linha. Na tela larga, o alto do quadro da lista.
-const listLink = (page, name) =>
-  page.locator('[aria-label="Suas listas"] .list-row, .list-card > .list-row', { hasText: name });
+// O alto do quadro da lista.
+const listLink = (page, name) => page.locator('.list-card > .list-row', { hasText: name });
 /** Criada na tela larga, a lista aparece com as outras, já no campo de escrever. */
 const openCreated = async (page, name) => {
   if (page.viewportSize().width >= 1100) {
@@ -394,10 +393,10 @@ const cases = {
     await close(page);
     await page.locator('.list-row', { hasText: 'Leite' }).getByText('Amanhã').waitFor();
   },
-  async 'lista: na tela larga, todas ficam abertas e aceitam escrever e marcar'(page, { width }) {
+  async 'lista: todas ficam abertas e aceitam escrever e marcar'(page, { width }) {
     await open(page, '/planejar?tela=listas');
     const cards = page.locator('.list-card');
-    if (width < 1100) return assert.equal(await cards.count(), 0);
+    const most = width < 1100 ? 5 : 8;
     assert.equal(await cards.count(), 3);
     const market = cards.filter({ hasText: 'Mercado' });
     const inMarket = () => market.locator('li b').allInnerTexts();
@@ -423,8 +422,8 @@ const cases = {
     // A comprida em que se escreve fica inteira, e dá para encolher.
     assert.equal((await inMarket()).length, 11);
     await market.getByRole('button', { name: 'Ver menos' }).click();
-    assert.equal((await inMarket()).length, 8);
-    await market.getByRole('button', { name: 'Ver mais 3' }).click();
+    assert.equal((await inMarket()).length, most);
+    await market.getByRole('button', { name: `Ver mais ${11 - most}` }).click();
     assert.equal((await inMarket()).length, 11);
     await market.getByRole('button', { name: 'Editar Leite' }).click();
     await sheet(page).waitFor();
@@ -433,12 +432,12 @@ const cases = {
     assert.equal(await page.locator('#capture-text').getAttribute('placeholder'), 'Adicionar em Livros para ler');
     await page.goBack();
     await cards.first().waitFor();
-    // Uma lista que não existe não vira outra. Janela estreita volta a mostrar só os nomes.
+    // Uma lista que não existe não vira outra. Janela estreita põe todas numa coluna.
     await open(page, '/planejar?tela=listas&lista=nenhuma');
     assert.equal(await page.locator('.open-list-title').count(), 0);
     await page.setViewportSize({ width: 1000, height: 800 });
-    await cards.first().waitFor({ state: 'detached' });
-    await listLink(page, 'Mercado').waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('.list-board > div').length === 1);
+    assert.equal(await cards.count(), 3);
   },
   async 'lista: nome, ordem, tirar item e apagar'(page) {
     await open(page, '/planejar?tela=listas');

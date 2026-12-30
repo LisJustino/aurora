@@ -46,15 +46,19 @@
   }
 }
 
-// Na tela larga, todas as listas abertas em três colunas. Cada uma cresce com o que tem.
+// Todas as listas abertas, uma embaixo da outra ou em três colunas na tela larga. Cada uma cresce com o que tem.
 .list-board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--column-gap);
+  gap: 16px;
+
+  @media (min-width: 1200px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--column-gap);
+  }
 
   > div {
     display: grid;
-    gap: var(--column-gap);
+    gap: inherit;
     align-content: start;
   }
 }
@@ -130,8 +134,16 @@
   margin-top: 36px;
 
   b {
-    margin-inline: 12px 4px;
     font-weight: 600;
+
+    @media (max-width: 1199px) {
+      flex-basis: 100%;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 1200px) {
+      margin-inline: 12px 4px;
+    }
   }
 }
 

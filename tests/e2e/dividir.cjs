@@ -47,8 +47,7 @@ const saved = (page) =>
     timeout: 8000,
   });
 const opened = (page, name) => page.locator('.open-list-title', { hasText: name }).waitFor();
-const listLink = (page, name) =>
-  page.locator('[aria-label="Suas listas"] .list-row, .list-card > .list-row', { hasText: name });
+const listLink = (page, name) => page.locator('.list-card > .list-row', { hasText: name });
 const openList = async (page, name) => {
   await listLink(page, name).click();
   await opened(page, name);

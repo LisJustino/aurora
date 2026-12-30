@@ -7,14 +7,13 @@ import {
   listsOf,
   moveListItem,
   readItems,
-  STARTER_ICONS,
   toggleListItem,
 } from '../../features/planning/lists.js';
 import { shownLists } from '../../features/planning/shared-lists.js';
 import { backLink, check, iconButton } from '../../ui/controls.js';
 import { duo, icon } from '../../ui/icons.js';
 import { DRAWINGS } from '../../ui/drawings.js';
-import { block, emptyState, list, listItemRow, listRow } from '../../ui/lists.js';
+import { emptyState, listItemRow } from '../../ui/lists.js';
 import { sun } from '../../ui/sun.js';
 import { $, dataset, h, raw } from '../../utils/dom.js';
 import { captureSlot, pastedLines } from '../capture.js';
@@ -29,6 +28,7 @@ import { planHeader } from './plan-header.js';
 
 const BOARD_COLUMNS = 3;
 const CARD_ITEMS = 8;
+const CARD_ITEMS_NARROW = 5;
 // O nome, o campo de escrever e a folga, contados em linhas.
 const CARD_FRAME = 3;
 
@@ -97,17 +97,8 @@ const listMark = (list) =>
     list.icon ? duo(list.icon) : sun(4, list.items.length ? Math.round((list.done / list.items.length) * 4) : 0)
   }</span>`;
 
-const listLink = (list, me) =>
-  listRow({
-    lead: listMark(list),
-    title: list.name,
-    note: countOf(list),
-    trail: h`<span class="list-trail">${avatars(list, me)}${icon('chevron-right')}</span>`,
-    href: listHref(list.id),
-  });
-
 /**
- * Uma lista no quadro do computador: marca, abre o item e escreve ali mesmo. O nome abre a lista sozinha.
+ * Uma lista no quadro: marca, abre o item e escreve ali mesmo. O nome abre a lista sozinha.
  * @param {any} list
  * @param {{ me: string, today: string, isWhole: boolean, draft: string }} options `isWhole` mostra também o que passa
  *   do limite, `draft` é o que ficou pela metade no campo
@@ -127,12 +118,14 @@ function listCard(list, { me, today, isWhole, draft }) {
     }</section>`;
 }
 
+const cardItems = () => (wide.matches ? CARD_ITEMS : CARD_ITEMS_NARROW);
+
 /** Quantas linhas o quadro mostra. Esconder um item só não vale o botão. */
-const shownCount = ({ items }, isWhole) => (isWhole || items.length <= CARD_ITEMS + 1 ? items.length : CARD_ITEMS);
+const shownCount = ({ items }, isWhole) => (isWhole || items.length <= cardItems() + 1 ? items.length : cardItems());
 
 /** Cada lista vai para a coluna mais curta, para uma comprida não abrir buraco ao lado. */
 function inColumns(cards) {
-  const columns = Array.from({ length: BOARD_COLUMNS }, () => ({ rows: 0, cards: [] }));
+  const columns = Array.from({ length: wide.matches ? BOARD_COLUMNS : 1 }, () => ({ rows: 0, cards: [] }));
   for (const { card, rows } of cards) {
     const shortest = columns.reduce((best, column) => (column.rows < best.rows ? column : best));
     shortest.cards.push(card);
@@ -140,15 +133,6 @@ function inColumns(cards) {
   }
   return columns.map((column) => h`<div>${column.cards}</div>`);
 }
-
-const exampleRow = (name) =>
-  listRow({
-    lead: duo(STARTER_ICONS[name]),
-    title: name,
-    note: LIST_STARTERS[name].length ? joinWords(LIST_STARTERS[name]) : 'Começa vazia',
-    trail: icon('plus-lg'),
-    data: { action: 'start-list', name },
-  });
 
 const exampleButton = (name) =>
   h`<button class="btn btn-light" type="button" data-action="start-list" data-name="${name}">${icon('plus-lg')}${name}</button>`;
@@ -226,14 +210,6 @@ export function listsScreen(app) {
     }</div>`;
   }
 
-  function rows(all, me) {
-    const examples = examplesFor(app.account);
-    return h`${block('Suas listas', h`<ul class="list" aria-label="Suas listas">${all.map((one) => listLink(one, me))}</ul>`)}
-      <div class="actions block-actions">${newListButton}</div>${
-        examples.length > 0 && block('Exemplos', list(examples.map(exampleRow)))
-      }`;
-  }
-
   return {
     async onShow() {
       await app.sharing.load();
@@ -248,7 +224,7 @@ export function listsScreen(app) {
       const all = lists();
       return h`${planHeader('listas', undefined, app.account.settings.prefs)}${
         all.length
-          ? (wide.matches ? board : rows)(all, me)
+          ? board(all, me)
           : emptyState({
               drawing: DRAWINGS.lists,
               title: 'Nenhuma lista ainda',
