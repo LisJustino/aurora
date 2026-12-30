@@ -1,4 +1,5 @@
 // O campo de escrever. Cada tela diz o que ele guarda. No celular, abre embaixo; no computador, dentro do "+" do topo.
+import { iconPicker } from '../ui/controls.js';
 import { $ } from '../utils/dom.js';
 import { hideToast } from './toast.js';
 
@@ -9,7 +10,9 @@ import { hideToast } from './toast.js';
  * @property {string[]} [examples] frases que aparecem ao tocar no campo vazio; tocar numa preenche o campo
  * @property {number} [maxLength]
  * @property {(text: string) => string[]} [preview] o que foi entendido, em pedaços curtos
- * @property {(text: string) => boolean | void} add falso quando não deu para guardar: o texto fica no campo
+ * @property {{ label: string, all: ReadonlyArray<[string, string]>, suggest: (text: string) => string }} [icons]
+ *   desenhos para escolher enquanto se escreve. Sem escolha, vale o que o nome sugere
+ * @property {(text: string, icon?: string) => boolean | void} add falso quando não deu para guardar: o texto fica no campo
  * @property {boolean} [isSeries] quem escreve um costuma escrever outro, então o campo continua ativo
  * @property {boolean} [takesLines] várias linhas coladas entram de uma vez
  */
@@ -54,6 +57,8 @@ export function createCapture(signal) {
   let page = { id: '', capture: null };
   /** A folha do "+", enquanto está com o campo. @type {{ id: string, capture: Capture, slot: Element, close: () => Promise<void> } | null} */
   let loan = null;
+  /** O desenho tocado. Vazio quando ninguém escolheu. */
+  let chosenIcon = '';
 
   function drawExamples() {
     const examples = !input.value && form.contains(document.activeElement) ? current?.examples || [] : [];
@@ -76,8 +81,24 @@ export function createCapture(signal) {
     fade.classList.toggle('is-tall', examples.length > 0);
   }
 
+  /** O sugerido vem primeiro. Escolher outro não muda a ordem, para o dedo não perder o lugar. */
+  function drawIcons({ label, all, suggest }) {
+    const suggested = suggest(input.value);
+    const strip = /** @type {HTMLElement | null} */ (preview.querySelector('.icon-picker'));
+    if (strip && (chosenIcon || strip.dataset.first === suggested)) {
+      for (const button of strip.querySelectorAll('button'))
+        button.ariaPressed = String(button.dataset.icon === (chosenIcon || suggested));
+      return;
+    }
+    const icons = [...all].sort(([a], [b]) => Number(b === suggested) - Number(a === suggested));
+    preview.innerHTML = iconPicker({ label, icons, selected: chosenIcon || suggested }).s;
+    /** @type {HTMLElement} */ (preview.firstElementChild).dataset.first = suggested;
+  }
+
   function drawPreview() {
+    if (!input.value.trim()) chosenIcon = '';
     if (!input.value) return drawExamples();
+    if (current?.icons) return drawIcons(current.icons);
     const chips = (input.value.trim() && current?.preview?.(input.value)) || [];
     preview.replaceChildren(
       ...chips.map((text) => {
@@ -92,7 +113,7 @@ export function createCapture(signal) {
   async function add(text) {
     if (!text.trim()) return input.focus();
     await loan?.close();
-    if (current?.add(text) === false) return;
+    if (current?.add(text, chosenIcon) === false) return;
     input.value = '';
     drawPreview();
     // Quem acabou de escrever já sabe como é: os exemplos voltam só no próximo toque no campo.
@@ -114,6 +135,19 @@ export function createCapture(signal) {
     () => {
       hideToast();
       drawPreview();
+    },
+    { signal },
+  );
+  // O toque num desenho não tira o foco do campo, e o teclado continua aberto.
+  preview.addEventListener('pointerdown', (event) => current?.icons && event.preventDefault(), { signal });
+  preview.addEventListener(
+    'click',
+    (event) => {
+      const button = /** @type {HTMLElement} */ (event.target).closest('button');
+      if (!current?.icons || !button) return;
+      event.stopPropagation();
+      chosenIcon = button.dataset.icon || '';
+      drawIcons(current.icons);
     },
     { signal },
   );

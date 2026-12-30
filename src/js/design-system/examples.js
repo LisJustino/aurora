@@ -515,12 +515,13 @@ const GROUPS = [
       {
         id: 'YearGrid',
         title: 'O ano numa tela',
-        use: 'No Ano. Um ponto por coisa marcada no mês, cheio quando cumprida. Tocar no mês mostra o que há nele.',
+        use: 'No Ano, embaixo das metas. O sol diz como foi o mês. Um ponto por coisa marcada, cheio quando cumprida. Tocar no mês mostra o que há nele.',
         html: h`${yearGrid(
           MONTHS.map((name, index) => ({
             name,
             value: index + 1,
             isNow: index === 11,
+            share: index < 8 ? null : (index - 7) / 4,
             dots:
               index % 3 === 0
                 ? [
@@ -530,7 +531,7 @@ const GROUPS = [
                 : [],
           })),
           12,
-        )}${goalRow({ title: 'Ler 12 livros', note: '9 de 12 livros', share: 0.75, color: 'var(--c-green)' })}`,
+        )}${goalRow({ title: 'Ler 12 livros', note: '9 de 12 livros', share: 0.75, color: 'var(--c-green)', icon: 'book' })}`,
       },
       {
         id: 'SelectRow',

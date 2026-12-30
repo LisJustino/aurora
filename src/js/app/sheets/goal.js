@@ -11,11 +11,13 @@ import {
   recordsOf,
   removeGoal,
   renameGoal,
+  setGoalIcon,
   setGoalMonth,
   setGoalShare,
   stepGoal,
 } from '../../features/planning/goals.js';
-import { iconButton, option, selectRow } from '../../ui/controls.js';
+import { GOAL_ICONS, goalIcon } from '../../features/planning/goal-icons.js';
+import { iconButton, iconPicker, option, selectRow } from '../../ui/controls.js';
 import { goalSun } from '../../ui/goal.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
@@ -79,11 +81,16 @@ export function openGoalSheet(app, year, id) {
           pick: 'goal-month',
           data: { key: 'month' },
         })}
+        <h3 class="sheet-label">Ícone</h3>${iconPicker({ label: 'Ícone da meta', icons: GOAL_ICONS, selected: goalIcon(goal) })}
         <div>${option({ title: 'Apagar', icon: 'trash3', danger: true, data: { action: 'remove' } })}</div>`;
     },
     actions: {
       'goal-month'({ month }) {
         edit((draft) => setGoalMonth(draft, year, id, Number(month)));
+        sheet.redraw();
+      },
+      icon({ icon }) {
+        edit((draft) => setGoalIcon(draft, year, id, icon));
         sheet.redraw();
       },
       link({ value }) {

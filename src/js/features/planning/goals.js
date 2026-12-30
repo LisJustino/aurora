@@ -1,6 +1,6 @@
 // @ts-check
 // O que se quer para o ano. Guardado nas preferências da conta:
-//   annualPlans: { '2027': { intention, goals: [{ id, title, action, quarter, done, track? }] } }
+//   annualPlans: { '2027': { intention, goals: [{ id, title, action, quarter, done, track?, icon? }] } }
 // `track` diz como a meta anda: { kind: 'count' } soma de um em um; { kind: 'habit' } e { kind: 'finance-goal' }
 // andam sozinhas. Sem ele, é cumprir ou não. As funções que mudam alteram a conta recebida.
 import { isPlainObject } from '../../core/data-integrity.js';
@@ -8,6 +8,7 @@ import { brl } from '../../utils/currency.js';
 import { newId } from '../../utils/ids.js';
 import { linkedGoalProgressCents } from '../finance/calculations.js';
 import { habitExpectedDays } from '../habits/insights.js';
+import { isGoalIcon } from './goal-icons.js';
 
 export const GOAL_LIMITS = Object.freeze({ title: 120, goals: 100 });
 const MAX_ACTION = 280;
@@ -28,6 +29,8 @@ const QUARTERS = ['', 'q1', 'q2', 'q3', 'q4'];
  * @property {number} [current]
  * @property {number} [target]
  * @property {string} [unit]
+ * @property {string} [icon] o desenho escolhido. Sem ele, vale o do nome
+ * @property {string} [link] o que faz a meta andar sozinha
  */
 
 const isText = (value, max) => typeof value === 'string' && value.length <= max;
@@ -153,10 +156,11 @@ function plainGoal({ id, title, action, done }) {
  */
 export const goalsOf = (account, year, today) =>
   recordsOf(account, year).map((goal) => {
-    const month = monthOf(goal.month);
-    if (goal.track?.kind === 'count') return { ...countGoal(goal), month };
-    if (goal.track?.kind === 'habit') return { ...habitGoal(goal, account, year, today), month };
-    return { ...(goal.track ? moneyGoal(goal, account) : plainGoal(goal)), month };
+    const common = { month: monthOf(goal.month), icon: goal.icon };
+    if (goal.track?.kind === 'count') return { ...countGoal(goal), ...common };
+    if (goal.track?.kind === 'habit') return { ...habitGoal(goal, account, year, today), ...common, link: 'habit' };
+    if (goal.track) return { ...moneyGoal(goal, account), ...common, link: 'finance-goal' };
+    return { ...plainGoal(goal), ...common };
   });
 
 /** Acrescenta ao ano registros já prontos, até o limite. */
@@ -219,14 +223,24 @@ export const goalsByMonth = (goals) =>
     .filter((group) => group.goals.length);
 
 /** @returns {boolean} falso quando não havia o que guardar */
-export function addGoal(account, year, text, month = 0) {
+export function addGoal(account, year, text, month = 0, icon = '') {
   if (!tidy(text) || recordsOf(account, year).length >= GOAL_LIMITS.goals) return false;
-  appendGoals(account, year, [{ ...newGoal(text), ...(monthOf(month) && { month: monthOf(month) }) }]);
+  appendGoals(account, year, [
+    { ...newGoal(text), ...(monthOf(month) && { month: monthOf(month) }), ...(isGoalIcon(icon) && { icon }) },
+  ]);
   return true;
 }
 
 const findGoal = (account, year, id) =>
   account.settings.prefs.annualPlans?.[year]?.goals.find((goal) => goal.id === id);
+
+/** Tocar no desenho já escolhido desfaz a escolha, e o nome volta a decidir. */
+export function setGoalIcon(account, year, id, icon) {
+  const goal = findGoal(account, year, id);
+  if (!goal || !isGoalIcon(icon)) return;
+  if (goal.icon === icon) delete goal.icon;
+  else goal.icon = icon;
+}
 
 /** @param {any} account @param {string} year @param {string} id @param {number} delta */
 export function stepGoal(account, year, id, delta) {

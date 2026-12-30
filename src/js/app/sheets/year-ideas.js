@@ -1,4 +1,5 @@
 // Ideias para o ano, por assunto. Cada uma entra no seu mês e sai da lista.
+import { goalIcon } from '../../features/planning/goal-icons.js';
 import { addGoal, GOAL_LIMITS, goalsOf, MONTH_NAMES } from '../../features/planning/goals.js';
 import { chip } from '../../ui/controls.js';
 import { duo, icon } from '../../ui/icons.js';
@@ -10,28 +11,28 @@ const SUBJECTS = [
   {
     title: 'Dinheiro',
     ideas: [
-      ['Começar uma reserva', 1, 'piggy-bank'],
-      ['Fazer o imposto de renda', 4, 'file-earmark-text'],
-      ['Rever os gastos', 6, 'pie-chart'],
+      ['Começar uma reserva', 1],
+      ['Fazer o imposto de renda', 4],
+      ['Rever os gastos', 6],
     ],
   },
   {
     title: 'Saúde',
     ideas: [
-      ['Marcar os exames', 2, 'clipboard2-pulse'],
-      ['Fazer um check-up', 10, 'heart-pulse'],
+      ['Marcar os exames', 2],
+      ['Fazer um check-up', 10],
     ],
   },
   {
     title: 'Vida',
     ideas: [
-      ['Ler um livro', 3, 'book'],
-      ['Escolher o presente das mães', 5, 'gift'],
-      ['Viajar', 7, 'airplane'],
-      ['Fazer um curso', 8, 'pencil'],
-      ['Cuidar da casa', 9, 'house-door'],
-      ['Planejar as festas', 11, 'balloon-heart'],
-      ['Fechar o ano', 12, 'flag'],
+      ['Ler um livro', 3],
+      ['Escolher o presente das mães', 5],
+      ['Viajar', 7],
+      ['Fazer um curso', 8],
+      ['Cuidar da casa', 9],
+      ['Planejar as festas', 11],
+      ['Fechar o ano', 12],
     ],
   },
 ];
@@ -53,11 +54,11 @@ export function openYearIdeas(app, year, firstMonth, onAdd) {
     })).filter(({ ideas }) => ideas.length);
   }
 
-  const ideaRow = ([name, month, drawing]) =>
+  const ideaRow = ([name, month]) =>
     listRow({
       title: name,
       note: MONTH_NAMES[month - 1],
-      lead: duo(drawing),
+      lead: duo(goalIcon({ title: name })),
       trail: icon('plus-lg'),
       data: { action: 'add', value: name, month },
     });

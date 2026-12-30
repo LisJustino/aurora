@@ -114,6 +114,14 @@
 
   .capture-preview {
     margin: 0;
+
+    // Na folha há largura para todos.
+    .icon-picker {
+      flex-wrap: wrap;
+      padding: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
   }
 }
 
@@ -125,6 +133,24 @@
 
   &:empty {
     display: none;
+  }
+
+  // Os desenhos numa linha só, que corre para o lado.
+  .icon-picker {
+    display: flex;
+    gap: 2px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    button {
+      flex: none;
+      width: 44px;
+    }
   }
 
   > span {

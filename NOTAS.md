@@ -64,7 +64,7 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
 - Aprovado em 28/12/2026, depois de desenhos com duas ou três opções cada:
   - Hábitos: um cartão por hábito, na cor dele, com o botão de hoje e os últimos sete dias. Recusadas as outras opções do desenho.
   - Ciclo: o arco continua, período em vermelho e janela fértil em verde; os assuntos de hoje ficam com as opções à mostra, cada um com cor e ícone.
-  - Ano: os doze meses numa tela, com um ponto por coisa marcada; tocar no mês mostra o que há nele, e “O ano todo” tem barra de quanto já foi.
+  - Ano: primeiro “O ano todo”, com barra de quanto já foi e o desenho da meta, sugerido pelo nome (`planning/goal-icons.js`) ou escolhido ao escrever e na folha da meta (`icon` na meta; sem escolha, nada fica guardado). Embaixo, “Mês a mês”: os doze meses sem caixa, com o sol e um ponto por coisa marcada; tocar no mês mostra o que há nele.
   - Conta: cartão com saldo, o que entrou e saiu no mês e quatro ações; os lançamentos com o ícone da categoria.
   - Diário: hoje em cima (os cinco sóis e o botão de escrever), depois os últimos 7 dias e o dia tocado. O mês abre em "Ver o mês". O campo de hoje só abre quando se pede. Sem a lista solta de páginas.
   - O campo Aviso em Nova tarefa e Novo compromisso.

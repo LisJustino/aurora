@@ -3,7 +3,7 @@
 import { h, raw } from '../utils/dom.js';
 
 const lines = import.meta.glob(
-  '/node_modules/lucide-static/icons/{activity,alarm-clock,angry,annoyed,archive,arrow-down-left,arrow-down-up,arrow-left,arrow-left-right,arrow-up-right,balloon,bandage,banknote,battery,battery-full,battery-low,battery-medium,bed,bell,biceps-flexed,bike,bone,book-open,brain,briefcase,brush,calendar,calendar-check,calendar-days,calendar-heart,candy,car-front,chart-column,chart-pie,check,chevron-down,chevron-left,chevron-right,chevrons-up-down,circle-alert,circle-arrow-down,circle-check,circle-question-mark,clipboard-check,clipboard-list,clipboard-plus,clock,cloud-download,cloud-fog,cloud-lightning,cloud-moon,coffee,contrast,copy,credit-card,door-open,download,droplet,droplet-off,droplets,egg,ellipsis,ellipsis-vertical,eye,eye-off,feather,file-down,file-text,flag,flame,flower,folder,footprints,frown,gauge,gift,glass-water,grip-vertical,heart,heart-crack,heart-pulse,hourglass,house,info,landmark,leaf,lightbulb,link,list-checks,lock,mail,meh,message-circle-more,message-square-text,minus,monitor,moon-star,music,notebook-text,orbit,palette,party-popper,pencil,person-standing,piggy-bank,pill,pipette,pizza,plane,plus,rainbow,receipt,repeat,rotate-ccw,scale,scan-face,search,settings,share,share-2,shield-check,shopping-bag,shopping-basket,sliders-horizontal,smartphone,smile,snowflake,square-plus,star,sticky-note,sun,sunrise,tag,target,text-align-start,thermometer,thermometer-sun,toilet,trash-2,trees,trending-up-down,type,upload,user,user-plus,users,utensils,utensils-crossed,vibrate,wallet,waves,wifi-off,wind,x,zap}.svg',
+  '/node_modules/lucide-static/icons/{activity,alarm-clock,angry,annoyed,archive,arrow-down-left,arrow-down-up,arrow-left,arrow-left-right,arrow-up-right,balloon,bandage,banknote,battery,battery-full,battery-low,battery-medium,bed,bell,biceps-flexed,bike,bone,book-open,brain,briefcase,brush,calendar,calendar-check,calendar-days,calendar-heart,candy,car-front,chart-column,chart-pie,check,chevron-down,chevron-left,chevron-right,chevrons-up-down,circle-alert,circle-arrow-down,circle-check,circle-question-mark,clipboard-check,clipboard-list,clipboard-plus,clock,cloud-download,cloud-fog,cloud-lightning,cloud-moon,coffee,contrast,copy,credit-card,door-open,download,droplet,droplet-off,droplets,dumbbell,egg,ellipsis,ellipsis-vertical,eye,eye-off,feather,file-down,file-text,flag,flame,flower,folder,footprints,frown,gauge,gift,glass-water,graduation-cap,grip-vertical,heart,heart-crack,heart-pulse,hourglass,house,info,landmark,languages,leaf,lightbulb,link,list-checks,lock,mail,meh,message-circle-more,message-square-text,minus,monitor,moon-star,music,notebook-text,orbit,palette,party-popper,pencil,person-standing,piggy-bank,pill,pipette,pizza,plane,plus,rainbow,receipt,repeat,rotate-ccw,scale,scan-face,search,settings,share,share-2,shield-check,shopping-bag,shopping-basket,sliders-horizontal,smartphone,smile,snowflake,square-plus,star,sticky-note,sun,sunrise,tag,target,text-align-start,thermometer,thermometer-sun,toilet,trash-2,trees,trending-up-down,type,upload,user,user-plus,users,utensils,utensils-crossed,vibrate,wallet,waves,wifi-off,wind,x,zap}.svg',
   { eager: true, query: '?raw', import: 'default' },
 );
 // As duas marcas não existem no Lucide.
@@ -156,11 +156,14 @@ const ALSO_SAME = [
   'cloud-lightning',
   'cloud-moon',
   'droplet-off',
+  'dumbbell',
   'egg',
   'feather',
   'frown',
   'gauge',
   'glass-water',
+  'graduation-cap',
+  'languages',
   'heart-crack',
   'leaf',
   'meh',

@@ -3250,6 +3250,13 @@
         "icon": "journal-text",
         "title": "Diário mais direto",
         "description": "Diga como foi o dia com um toque e veja a sua semana logo abaixo. Para o resto, toque em Ver o mês."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "flag",
+        "title": "Metas primeiro no Ano",
+        "description": "O Ano abre com as suas metas, cada uma com o seu ícone: o Aurora sugere um, e você troca se quiser. Os doze meses vêm logo abaixo, menores, com o sol de cada um."
       }
     ]
   }

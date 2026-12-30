@@ -559,49 +559,68 @@
   }
 }
 
-// O ano numa tela: os doze meses, com um ponto para cada coisa marcada.
+// Os doze meses: o sol do mês em cima do nome e, embaixo, um ponto para cada coisa marcada.
 .year-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px 2px;
+
+  @media (min-width: 992px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
 
   button {
     display: grid;
     align-content: start;
-    gap: 8px;
-    min-height: 64px;
-    padding: 9px 10px;
-    border: 1.5px solid var(--line);
+    justify-items: center;
+    gap: 6px;
+    min-height: 60px;
+    padding: 10px 2px 8px;
+    border: 0;
     border-radius: var(--radius-tap);
     background: none;
-    color: inherit;
-    text-align: left;
+    color: var(--muted);
+
+    @include hover {
+      background: var(--tint-strong);
+    }
   }
 
-  .is-now {
-    border-color: var(--accent);
+  b {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.2;
+
+    @include large-text {
+      font-size: min(0.9375rem, 4.2vw);
+    }
+  }
+
+  .is-now b,
+  [aria-pressed="true"] b {
+    color: var(--ink);
+    font-weight: 700;
   }
 
   .is-now b {
-    color: var(--ink);
     text-decoration: underline 2px var(--accent);
     text-underline-offset: 3px;
   }
 
   [aria-pressed="true"] {
-    border-color: var(--brand);
-    background: var(--tint);
+    background: var(--tint-strong);
   }
 
   span {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    justify-content: center;
+    gap: 3px;
   }
 
   i {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border: 2px solid var(--hue);
     border-radius: 50%;
     background: var(--hue);
@@ -610,15 +629,45 @@
       background: none;
     }
   }
+
+  .sun {
+    width: min(100%, 38px);
+  }
 }
 
-.year-grid + .block {
-  margin-top: 32px;
+.year-month {
+  margin-top: 16px;
+
+  h3 {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+  }
 }
 
 .goal.has-bar {
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 72px;
+
+  &.has-mark .goal-text {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
+  }
+
+  .entry-mark .duo {
+    font-size: 1.375rem;
+
+    @media (min-width: 992px) {
+      font-size: 1.125rem;
+    }
+  }
 }
 
 .goal-bar {
@@ -629,11 +678,6 @@
   background:
     linear-gradient(var(--hue), var(--hue)) 0 / var(--share) 100% no-repeat,
     color-mix(in srgb, var(--hue) 18%, transparent);
-}
-
-.year-grid .sun {
-  justify-self: center;
-  width: 34px;
 }
 
 // O desenho de uma coisa num quadradinho da cor dela. Só no computador: no celular a linha é curta.

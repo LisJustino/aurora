@@ -582,6 +582,27 @@ const cases = {
       .click();
     await page.keyboard.press('Escape');
     await page.locator('.goal b', { hasText: 'Ler um livro' }).waitFor();
+    // Tocar num mês mostra só o que é dele.
+    await page.getByRole('button', { name: /^Dezembro/ }).click();
+    await page.getByText('Nada marcado para dezembro.').waitFor();
+  },
+  async 'ano: o ícone da meta é sugerido, e dá para trocar'(page) {
+    await open(page, '/planejar?tela=ano');
+    await openCapture(page);
+    await page.locator('#capture-text').fill('fazer 3 viagens');
+    const pressed = (root) => root.locator('.icon-picker [aria-pressed="true"]').getAttribute('aria-label');
+    assert.equal(await pressed(page.locator('#capture')), 'Viagem');
+    await page.locator('#capture').getByRole('button', { name: 'Estrela' }).click();
+    await page.locator('#capture-text').press('End');
+    await page.keyboard.type(' longas');
+    assert.equal(await pressed(page.locator('#capture')), 'Estrela', 'escrever mais não desfaz a escolha');
+    await page.keyboard.press('Enter');
+    await page.locator('.goal', { hasText: 'Fazer 3 viagens longas' }).locator('.goal-text').click();
+    assert.equal(await pressed(sheet(page)), 'Estrela');
+    await sheet(page).getByRole('button', { name: 'Carro' }).click();
+    assert.equal(await pressed(sheet(page)), 'Carro');
+    await sheet(page).getByRole('button', { name: 'Carro' }).click();
+    assert.equal(await pressed(sheet(page)), 'Viagem', 'desfazer a escolha volta ao sugerido');
   },
   async 'buscar acha, abre e guarda o que não existe'(page, { width }) {
     await open(page, '/inicio');

@@ -1,4 +1,5 @@
 import { dayState } from '../../features/planning/calendar.js';
+import { GOAL_ICONS, goalIcon } from '../../features/planning/goal-icons.js';
 import { addGoal, GOAL_LIMITS, MONTH_NAMES, goalsOf, stepGoal } from '../../features/planning/goals.js';
 import { canCloseYear, yearLimits, yearMonths } from '../../features/planning/year.js';
 import { iconButton, periodNav } from '../../ui/controls.js';
@@ -38,6 +39,7 @@ export function yearScreen(app) {
     goalRow({
       ...goal,
       color: HUES[goals.indexOf(goal) % HUES.length],
+      icon: goalIcon(goal),
       data: { action: 'goal', id: goal.id },
       action:
         goal.canStep &&
@@ -48,7 +50,7 @@ export function yearScreen(app) {
 
   const firstOpenMonth = (year) => (year > thisYear() ? 1 : year < thisYear() ? 13 : Number(app.today.slice(5, 7)));
 
-  /** Os doze meses, o que há no mês aberto e o que é do ano todo. */
+  /** O que é do ano todo e, embaixo, os doze meses com o que há no mês aberto. */
   function overview(year, goals) {
     const item = goalItem(year, goals);
     const selected = month || Math.min(12, firstOpenMonth(year));
@@ -69,13 +71,19 @@ export function yearScreen(app) {
     const found = goals.filter((goal) => goal.month === selected);
     const loose = goals.filter((goal) => !goal.month);
     const isOpen = year >= thisYear();
-    return h`<div class="answer-columns"><div>${yearGrid(months, selected)}${block(
-      MONTH_NAMES[selected - 1],
-      found.length ? found.map(item) : h`<p class="block-empty">Nada marcado para este mês.</p>`,
-    )}</div><div>${block(
+    const reached = loose.filter(({ done }) => done).length;
+    const name = MONTH_NAMES[selected - 1];
+    return h`<div class="answer-columns"><div>${block(
       'O ano todo',
       loose.length ? loose.map(item) : h`<p class="block-empty">Nenhuma meta para o ano todo.</p>`,
-      loose.length > 0 && `${loose.filter(({ done }) => done).length} de ${loose.length}`,
+      reached > 0 && `${reached} de ${loose.length} cumpridas`,
+    )}</div><div>${block(
+      'Mês a mês',
+      h`${yearGrid(months, selected)}<div class="year-month" aria-live="polite">${
+        found.length
+          ? h`<h3>${name}</h3>${found.map(item)}`
+          : h`<p class="muted">Nada marcado para ${name.toLowerCase()}.</p>`
+      }</div>`,
     )}<div class="actions block-actions">${
       isOpen && h`<button class="btn btn-light" type="button" data-action="ideas">Ver ideias</button>`
     }${closing(year)}</div></div></div>`;
@@ -102,10 +110,10 @@ export function yearScreen(app) {
     return h`<div>${!goals.length && h`<p class="lead">Escreva a primeira ou veja as ideias para começar ${year}.</p>`}${overview(year, goals)}</div>`;
   }
 
-  function add(text) {
+  function add(text, icon) {
     let isAdded = false;
     app.change((draft) => {
-      isAdded = addGoal(draft, yearShown(), text);
+      isAdded = addGoal(draft, yearShown(), text, 0, icon);
     });
     if (!isAdded) app.say(`São até ${GOAL_LIMITS.goals} por ano`);
     app.drawSmoothly();
@@ -128,7 +136,13 @@ export function yearScreen(app) {
     capture: () =>
       yearShown() < thisYear()
         ? null
-        : { button: 'Nova meta', placeholder: 'Ex.: viajar em julho', maxLength: GOAL_LIMITS.title, add },
+        : {
+            button: 'Nova meta',
+            placeholder: 'Ex.: viajar em julho',
+            maxLength: GOAL_LIMITS.title,
+            add,
+            icons: { label: 'Ícone da meta', all: GOAL_ICONS, suggest: (title) => goalIcon({ title }) },
+          },
     actions: {
       year({ value }) {
         chosen = value;

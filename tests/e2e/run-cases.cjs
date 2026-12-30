@@ -40,7 +40,10 @@ module.exports = async function runCases({ url, ready, cases, now, prepare = asy
   const { base } = server;
   const browser = await chromium.launch({ args: OFFLINE_ARGS, executablePath: process.env.CHROME_PATH || undefined });
   let failed = 0;
-  for (const [size, viewport] of Object.entries(SIZES)) {
+  // `TELA=celular` roda um tamanho só, para dividir uma tela demorada em partes.
+  const only = process.env.TELA;
+  assert.ok(!only || SIZES[only], `Tamanho desconhecido: ${only}`);
+  for (const [size, viewport] of Object.entries(SIZES).filter(([name]) => !only || name === only)) {
     for (const [name, run] of Object.entries(cases)) {
       const phone = viewport.width < 992;
       const context = await browser.newContext({ viewport, hasTouch: phone, isMobile: phone, locale: 'pt-BR' });
