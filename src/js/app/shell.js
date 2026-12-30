@@ -29,6 +29,7 @@ export const appShell = ({ content = '', idle = false } = {}) => h`
     <main class="page" id="page"${idle && raw(' aria-busy="true"')}>${content}</main>
     <button class="btn btn-light capture-open" id="capture-open" type="button" hidden>${icon('plus-lg')}<span></span></button>
   </div>
+  <div class="tabs-floor" aria-hidden="true"></div>
   <div class="bottom-fade" id="bottom-fade" hidden></div>
   <form class="capture" id="capture" aria-label="Adicionar" hidden>
     <div class="capture-preview" id="capture-preview" aria-live="polite"></div>

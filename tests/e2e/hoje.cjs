@@ -22,6 +22,27 @@ const waitTitle = (page, text) =>
 const row = (page, name) => page.locator('.path-item', { hasText: name });
 
 const cases = {
+  async 'no celular, o Safari acha com que cor cobrir a página atrás da barra dele'(page, { width }) {
+    // A mesma regra do WebKit (LocalFrameView::fixedContainerEdges), olhando o ponto do meio, embaixo.
+    const color = () =>
+      page.evaluate(() => {
+        const all = document.createElement('style');
+        all.textContent = '* { pointer-events: auto !important; }';
+        document.head.append(all);
+        const hit = document.elementFromPoint(innerWidth / 2, innerHeight - 4);
+        all.remove();
+        const fixed = hit?.closest('.tabs-floor') || hit;
+        const { position, backgroundColor } = getComputedStyle(fixed);
+        const { width: wide, height, bottom } = fixed.getBoundingClientRect();
+        const isFloor = position === 'fixed' && wide >= innerWidth * 0.9 && height > 10 && bottom === innerHeight;
+        return isFloor ? backgroundColor : null;
+      });
+    if (width >= 992) return assert.equal(await page.locator('.tabs-floor').isVisible(), false);
+    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    assert.equal(await color(), background);
+    await page.mouse.wheel(0, 400);
+    assert.equal(await color(), background);
+  },
   async 'gasto de ontem entra pago, no dia certo'(page, { width }) {
     if (width < 992) return; // no celular, quem adiciona é o "+"
     await openCapture(page);

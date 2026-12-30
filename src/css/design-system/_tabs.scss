@@ -178,27 +178,39 @@
   }
 }
 
+.tabs-floor {
+  @media (min-width: 992px) {
+    display: none;
+  }
+}
+
 @media (max-width: 991px) {
   .app {
     --tabs-bottom: max(18px, env(safe-area-inset-bottom));
     --tabs: calc(66px + var(--tabs-bottom));
+  }
 
-    --fade: calc(var(--tabs) + 40px);
+  // O Safari do iPhone mostra a página atrás da barra dele, e só cobre com a cor de um elemento fixo encostado embaixo,
+  // na largura toda, com mais de 10 px e cor lisa. Degradê e `::after` sozinhos não contam.
+  .tabs-floor {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    height: 16px;
+    background-color: var(--bg);
+    pointer-events: none;
 
-    // A página some aos poucos atrás do menu. Desce além da tela, porque o Safari mostra a página atrás da barra dele.
+    // A página some aos poucos atrás do menu.
     &::after {
       content: "";
-      position: fixed;
+      position: absolute;
       right: 0;
-      bottom: -140px;
+      bottom: 0;
       left: 0;
-      z-index: 4;
-      height: calc(var(--fade) + 140px);
-      background: linear-gradient(
-        transparent,
-        var(--bg) calc(var(--fade) * 0.78)
-      );
-      pointer-events: none;
+      height: calc(var(--tabs) + 40px);
+      background: linear-gradient(transparent, var(--bg) 78%);
     }
   }
 
@@ -241,7 +253,7 @@
   ) {
     --tabs: 0px;
 
-    &::after,
+    .tabs-floor,
     .tab-bar,
     .tab-add {
       display: none;
