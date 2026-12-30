@@ -103,7 +103,7 @@ A cópia só abre com a chave privada e a senha dela. Ficam de fora: arquivos do
 
 Para ligar num computador, com o Git para Windows instalado:
 
-1. Crie a pasta `AuroraBackup` na pasta do usuário e copie para ela os dois arquivos de `scripts/local-backup`, mais `scripts/backup-database.sh` e `scripts/restore-database.sh`.
+1. Crie a pasta `AuroraBackup` na pasta do usuário e copie para ela os quatro arquivos de `scripts/local-backup`, mais `scripts/backup-database.sh` e `scripts/restore-database.sh`.
 2. Coloque em `AuroraBackup/pgsql/bin` os programas do PostgreSQL 17 ([versão portátil](https://www.enterprisedb.com/download-postgresql-binaries)).
 3. No PowerShell, rode e siga os quatro passos:
 
@@ -114,6 +114,14 @@ Para ligar num computador, com o Git para Windows instalado:
 4. Guarde `chave-privada.pem` e a senha em dois lugares fora do computador e apague a chave da pasta. **Sem elas, nenhuma cópia abre.**
 5. De tempos em tempos, leve a pasta `copias` para um disco externo e apague de lá as de mais de 30 dias.
 
+Para testar a cópia mais nova, uma vez a cada três meses, rode no PowerShell:
+
+```
+powershell -ExecutionPolicy Bypass -File "$HOME\AuroraBackup\testar.ps1"
+```
+
+Ele pede a chave e a senha dela, restaura a cópia num Postgres temporário no próprio computador, compara tabela por tabela e apaga tudo no fim. Não usa a internet nem o banco de verdade. O resultado fica em `registro.txt`. O que ele não prova: arquivos, funções de borda, tarefas agendadas e segredos, que nunca entram na cópia.
+
 Também existe uma versão manual no GitHub, desligada, em `.github/workflows/backup.yml`. Ela guarda a cópia num bucket privado do Cloudflare R2 e precisa do ambiente `backup-prod` com as variáveis e segredos citados no arquivo.
 
 Para restaurar, crie um projeto Supabase novo e vazio, ligue as extensões `pg_cron` e `pg_net`, e, no Git Bash, com os programas do Postgres 17 no `PATH` e as variáveis `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` e `PGDATABASE` do projeto novo, rode:
@@ -122,7 +130,7 @@ Para restaurar, crie um projeto Supabase novo e vazio, ligue as extensões `pg_c
 scripts/restore-database.sh copia.dump.cms chave-privada.pem
 ```
 
-O script recusa um banco que já tenha tabelas. Depois, recrie as tarefas agendadas e os segredos, publique as funções de borda e **apague de novo as contas excluídas depois da data da cópia**. Repita a restauração num projeto de teste a cada três meses.
+O script recusa um banco que já tenha tabelas. Depois, recrie as tarefas agendadas e os segredos, publique as funções de borda e **apague de novo as contas excluídas depois da data da cópia**.
 
 Para achar essas contas, restaure sempre a cópia mais nova, que perde no máximo um dia, e siga o caso:
 

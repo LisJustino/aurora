@@ -77,7 +77,7 @@ Existe no app anterior e não está no protótipo. Nada disso foi apagado da con
 - [ ] Lojas: montar os apps com `codemagic.yaml` (os projetos estão em `android` e `ios`), contas de desenvolvedor, conta de teste para os revisores. Capa, ícone e seis telas já estão com o visual novo.
 - [x] Cópia diária do banco: ligada em 27/12/2026, com a primeira cópia guardada.
 - [x] Cópia diária do banco: como apagar de novo, depois de restaurar, as contas excluídas nesse meio-tempo (README, "Cópia diária").
-- [ ] Cópia diária do banco: fazer a primeira restauração de teste. Precisa da chave privada, da senha dela e de um projeto vazio.
+- [ ] Cópia diária do banco: fazer a primeira restauração de teste, no computador da Lis, com `scripts/local-backup/testar.ps1`. O programa foi ensaiado em 30/12/2026 com a estrutura real e dados inventados; falta a cópia de verdade, com a chave e a senha dela.
 - [x] Política de Privacidade 3.2, que diz que o banco fica nos Estados Unidos, com novo aceite de todas as contas.
 - [x] Política de Privacidade 3.1, com as cópias de segurança e novo aceite de todas as contas.
 

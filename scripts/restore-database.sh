@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Abre uma cópia cifrada e a coloca num projeto Supabase novo e vazio. Recusa um banco que já tenha tabelas.
 # Uso: scripts/restore-database.sh copia.dump.cms chave-privada.pem
+# Sem a chave, o arquivo já é a cópia aberta: só o teste (local-backup/testar-copia.sh) usa assim.
 # A conexão vem das variáveis PGHOST, PGPORT, PGUSER, PGPASSWORD e PGDATABASE.
 set -euo pipefail
 umask 077
 
 backup=${1:?Informe a cópia cifrada}
-key=${2:?Informe a chave privada}
+key=${2:-}
 
 work=$(mktemp -d "${BACKUP_TMPDIR:-${TMPDIR:-/tmp}}/aurora-restore.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -17,7 +18,11 @@ if [ "$tables" != 0 ]; then
   exit 1
 fi
 
-openssl cms -decrypt -binary -inform DER -in "$backup" -out "$work/banco.dump" -inkey "$key"
+if [ -n "$key" ]; then
+  openssl cms -decrypt -binary -inform DER -in "$backup" -out "$work/banco.dump" -inkey "$key"
+else
+  cp "$backup" "$work/banco.dump"
+fi
 
 # Um projeto novo libera sozinho tabelas e funções para quem usa o app. Sem isto, o que era fechado voltaria aberto.
 cat > "$work/1-antes.sql" <<'SQL'
