@@ -51,21 +51,21 @@ O `hooks:install` ativa o hook de `pre-push`, que roda `npm run build` antes de 
 
 ## Comandos
 
-| Comando | O que faz |
-| --- | --- |
-| `npm run dev` | servidor de desenvolvimento |
-| `npm run build` | monta o site em `dist/` |
-| `npm run preview` | serve o `dist/` |
-| `npm run lint` | ESLint em `src/js` |
-| `npm run types` | confere os tipos escritos em JSDoc |
-| `npm run format` | formata o código com o Prettier |
-| `npm run format:check` | confere a formatação |
-| `npm test` | testes em Node (lógica, textos, service worker, Supabase) |
-| `npm run test:seo` | confere metadados e arquivos públicos no `dist/` |
-| `npm run test:tela` | as telas e as peças do design system no navegador, com Playwright |
-| `npm run test:site` | monta o site e passa de um app para o outro no navegador |
-| `npm run brand:generate` | refaz a logo, os ícones, a imagem de compartilhar e as fotos do app instalado |
-| `npm run test:supabase:concurrency` | escritas simultâneas no banco local |
+| Comando                             | O que faz                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`                       | servidor de desenvolvimento                                                   |
+| `npm run build`                     | monta o site em `dist/`                                                       |
+| `npm run preview`                   | serve o `dist/`                                                               |
+| `npm run lint`                      | ESLint em `src/js`                                                            |
+| `npm run types`                     | confere os tipos escritos em JSDoc                                            |
+| `npm run format`                    | formata o código com o Prettier                                               |
+| `npm run format:check`              | confere a formatação                                                          |
+| `npm test`                          | testes em Node (lógica, textos, service worker, Supabase)                     |
+| `npm run test:seo`                  | confere metadados e arquivos públicos no `dist/`                              |
+| `npm run test:tela`                 | as telas e as peças do design system no navegador, com Playwright             |
+| `npm run test:site`                 | monta o site e passa de um app para o outro no navegador                      |
+| `npm run brand:generate`            | refaz a logo, os ícones, a imagem de compartilhar e as fotos do app instalado |
+| `npm run test:supabase:concurrency` | escritas simultâneas no banco local                                           |
 
 Os testes `test:seo` e `test:supabase:concurrency` precisam, respectivamente, do build feito e de um Postgres local na porta 54322. O fluxo completo está em `.github/workflows/tests.yml`.
 
