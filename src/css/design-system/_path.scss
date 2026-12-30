@@ -654,6 +654,16 @@
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 72px;
 
+  // Sem o sol, o nome e o botão continuam lado a lado também com a letra grande.
+  @include large-text {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  // O que falta desce inteiro para a linha de baixo quando não cabe.
+  small > span:not(.num) {
+    display: inline-block;
+  }
+
   &.has-mark .goal-text {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

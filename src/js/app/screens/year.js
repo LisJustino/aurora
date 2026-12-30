@@ -3,7 +3,7 @@ import { GOAL_ICONS, goalIcon } from '../../features/planning/goal-icons.js';
 import { addGoal, GOAL_LIMITS, MONTH_NAMES, goalsOf, stepGoal } from '../../features/planning/goals.js';
 import { canCloseYear, yearLimits, yearMonths } from '../../features/planning/year.js';
 import { iconButton, periodNav } from '../../ui/controls.js';
-import { goalRow } from '../../ui/goal.js';
+import { goalHue, goalRow } from '../../ui/goal.js';
 import { block, emptyState } from '../../ui/lists.js';
 import { yearGrid } from '../../ui/year-grid.js';
 import { h } from '../../utils/dom.js';
@@ -14,7 +14,6 @@ import { openYearIdeas } from '../sheets/year-ideas.js';
 import { planHeader } from './plan-header.js';
 
 const DECEMBER = '12';
-const HUES = ['green', 'orange', 'purple', 'blue', 'pink', 'teal', 'red', 'yellow'].map((name) => `var(--c-${name})`);
 
 const yearAfter = (year, delta) => String(Number(year) + delta);
 const button = (title, action, value) =>
@@ -38,7 +37,7 @@ export function yearScreen(app) {
   const goalItem = (year, goals) => (goal) =>
     goalRow({
       ...goal,
-      color: HUES[goals.indexOf(goal) % HUES.length],
+      color: goalHue(goals.indexOf(goal)),
       icon: goalIcon(goal),
       data: { action: 'goal', id: goal.id },
       action:
@@ -66,7 +65,7 @@ export function yearScreen(app) {
       isNow: year === thisYear() && index + 1 === firstOpenMonth(year),
       dots: goals
         .filter((goal) => goal.month === index + 1)
-        .map((goal) => ({ color: HUES[goals.indexOf(goal) % HUES.length], done: Boolean(goal.done) })),
+        .map((goal) => ({ color: goalHue(goals.indexOf(goal)), done: Boolean(goal.done) })),
     }));
     const found = goals.filter((goal) => goal.month === selected);
     const loose = goals.filter((goal) => !goal.month);

@@ -179,6 +179,28 @@ const cases = {
     await save(page);
     await page.locator('.list-row', { hasText: 'Academia' }).getByText('120,00').waitFor();
   },
+  async 'Planos mostra quanto falta no objetivo e o ícone do que se repete'(page) {
+    await open(page, 'Planos');
+    const goal = page.locator('.goal', { hasText: 'Viagem' });
+    await goal.getByText(/faltam R\$\s600,00/).waitFor();
+    assert.equal(await goal.locator('.goal-bar').evaluate((bar) => bar.style.getPropertyValue('--share')), '60%');
+    assert.equal(await goal.locator('.goal-text .item-mark svg').count(), 1);
+    await goal.getByRole('button', { name: 'Guardar em Viagem' }).click();
+    await sheet(page).locator('[name=cents]').fill('10000');
+    await save(page);
+    await goal.getByText(/faltam R\$\s500,00/).waitFor();
+    // Com a letra grande, a barra continua usando a largura da tela.
+    const barShare = await goal.evaluate((row) => {
+      document.documentElement.dataset.text = 'large';
+      const share = row.querySelector('.goal-bar').offsetWidth / row.offsetWidth;
+      delete document.documentElement.dataset.text;
+      return share;
+    });
+    assert.ok(barShare > 0.5, `a barra ocupa ${barShare} da linha`);
+    const monthly = page.locator('.block', { has: page.getByRole('heading', { name: 'Sai todo mês' }) });
+    await monthly.locator('.list-row', { hasText: 'Academia' }).getByText('Dia 10').waitFor();
+    assert.equal(await monthly.locator('.list-row .item-mark svg').count(), await monthly.locator('.list-row').count());
+  },
   async 'outro mês e o botão de voltar'(page) {
     await page.getByRole('button', { name: 'Anterior' }).click();
     await page.getByText('Sobrou').waitFor();

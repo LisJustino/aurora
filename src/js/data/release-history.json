@@ -3278,6 +3278,13 @@
         "icon": "bank",
         "title": "Logo do seu banco",
         "description": "Conta e cartão mostram o logo do banco. Escolha o banco ao editar, ou escreva o nome dele na conta."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "piggy-bank",
+        "title": "Planos com barra e ícones",
+        "description": "Cada objetivo mostra numa barra quanto já tem e quanto falta. O que se repete todo mês ganhou o ícone da categoria."
       }
     ]
   }
