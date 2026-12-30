@@ -3292,6 +3292,13 @@
         "icon": "phone",
         "title": "Escrever sem a tela pular",
         "description": "No celular, ao abrir o teclado para escrever numa lista, a tela fica no lugar e o último item continua à vista."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "calendar3",
+        "title": "Mês com cores e ícones no celular",
+        "description": "A barra do Mês mostra para onde o dinheiro vai, na cor de cada categoria, e cada lançamento tem o seu ícone."
       }
     ]
   }

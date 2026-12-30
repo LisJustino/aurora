@@ -62,7 +62,7 @@ export function entryRow({ accounts }, entry, today) {
   });
 }
 
-/** Na tela de uma conta e no Mês do computador, o desenho da categoria na cor dela vem antes, e o dia desce para a segunda linha. */
+/** Na tela de uma conta e no Mês, o desenho da categoria na cor dela vem antes, e o dia desce para a segunda linha. */
 export function markedRow(account, entry, today) {
   const isTransfer = entry.type === 'tr' || entry.isCrossing;
   const color = !isTransfer && entry.category && categoryColor(account, entry.category);

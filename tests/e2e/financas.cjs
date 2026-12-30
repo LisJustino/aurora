@@ -299,6 +299,14 @@ const cases = {
     await seeAll();
     assert.equal(await filter.count(), 0, 'ver todos não fica com o filtro de antes');
   },
+  async 'Mês mostra as categorias na barra e o ícone de cada linha'(page) {
+    assert.ok((await page.locator('.month-summary .share-bar > *').count()) > 2, 'uma parte por categoria');
+    for (const row of ['.latest .list-row:has(.num)', '.path.has-marks .path-item']) {
+      const marks = page.locator(`${row} .item-mark:visible`);
+      assert.ok((await page.locator(row).count()) > 0);
+      assert.equal(await marks.count(), await page.locator(row).count(), row);
+    }
+  },
   async 'Gastos diz quanto sai e quanto cada categoria pesa'(page) {
     await open(page, 'Gastos');
     const cents = (text) => Number(text.replace(/\D/g, ''));

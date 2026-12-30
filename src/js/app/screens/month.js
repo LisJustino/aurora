@@ -11,8 +11,7 @@ import { h } from '../../utils/dom.js';
 import { comingRow, itemRow } from '../path.js';
 import { limitNote, openCategorySheet } from '../sheets/category.js';
 import { hrefOf } from '../navigation.js';
-import { desktop } from '../wide.js';
-import { entryRow, markedRow } from './entries.js';
+import { markedRow } from './entries.js';
 import { financeHeader } from './finance-header.js';
 
 const LATEST = 4;
@@ -64,8 +63,8 @@ function financePage(app, page) {
       inCents
         ? `${isOpen ? 'Sai' : 'Saiu'} ${percent(outCents, inCents)}% do que ${isOpen ? 'entra' : 'entrou'}`
         : 'Nenhuma entrada',
-      // No computador, a parte que sai se divide nas categorias. O claro é o que sobra.
-      desktop.matches && spent.length
+      // A parte que sai se divide nas categorias. O claro é o que sobra.
+      spent.length
         ? [
             ...spent.map(({ name, cents }) => ({ value: cents, tone: categoryColor(app.account, name) })),
             ...(leftCents > 0 ? [{ value: leftCents, tone: null }] : []),
@@ -90,7 +89,7 @@ function financePage(app, page) {
     return block(
       'Falta resolver',
       items.length
-        ? h`<ol class="path is-list">${items.map((item) =>
+        ? h`<ol class="path is-list has-marks">${items.map((item) =>
             item.day > app.today ? comingRow(item, item.day, shortDate(item.day)) : itemRow(item, app.today),
           )}</ol>`
         : h`<p class="block-empty">Nada para pagar nem receber.</p>`,
@@ -103,13 +102,7 @@ function financePage(app, page) {
     h`<div class="latest">${block(
       'Últimos lançamentos',
       list([
-        ...view.latest
-          .slice(0, LATEST)
-          .map((entry) =>
-            desktop.matches
-              ? markedRow(app.account, entry, app.today)
-              : entryRow(app.account.finance, entry, app.today),
-          ),
+        ...view.latest.slice(0, LATEST).map((entry) => markedRow(app.account, entry, app.today)),
         listRow({ title: 'Ver todos', data: { action: 'all-entries' } }),
       ]),
     )}</div>`;

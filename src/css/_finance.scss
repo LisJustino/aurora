@@ -95,6 +95,23 @@
   }
 }
 
+// No Mês do celular, "Falta resolver" também mostra o desenho de cada coisa, solto como nas outras listas.
+@media (max-width: 991px) {
+  :root:not([data-text="large"]) .page .path.has-marks .path-item {
+    grid-template-columns: var(--dot) 28px minmax(0, 1fr) auto;
+
+    > .item-mark {
+      display: grid;
+      width: 28px;
+      background: none;
+
+      .duo {
+        font-size: 1.375rem;
+      }
+    }
+  }
+}
+
 // No Mês do computador, os lançamentos seguem a linha do dia: o desenho, o nome e, na ponta, quando.
 .latest .list-row {
   @media (min-width: 992px) {

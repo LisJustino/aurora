@@ -20,7 +20,7 @@ import { hrefOf } from './navigation.js';
 
 const LONG_TITLE = 44;
 
-/** O desenho da coisa, na cor dela. Só o computador mostra. */
+/** O desenho da coisa, na cor dela. No celular, só o Mês mostra. */
 const itemMark = (item, hue = hueOf(item)) =>
   h`<i class="item-mark" style="--hue:var(--c-${hue})">${itemIcon(item)}</i>`;
 
