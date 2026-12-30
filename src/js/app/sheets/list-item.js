@@ -17,7 +17,7 @@ import {
 import { iconButton, iconPicker, option, selectRow } from '../../ui/controls.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
-import { daySelect, OTHER_DAY } from './form.js';
+import { daySelect, OTHER_DAY, sheetLabel } from './form.js';
 
 /** @param {import('../app.js').App} app @param {string} id */
 export function openListItemSheet(app, id) {
@@ -77,7 +77,7 @@ export function openListItemSheet(app, id) {
       return h`${sheetHead(when, 'muted')}<textarea class="title-field" id="sheet-title" name="title" rows="1"
           maxlength="${LIST_LIMITS.item}" enterkeyhint="done" aria-label="Nome">${item.title}</textarea>
         ${countRow(itemCount(item.title))}${listRow()}${dayRow(item.date)}
-        ${iconPicker({ label: 'Ícone do item', icons: LIST_ICONS, selected: item.icon })}
+        ${sheetLabel('Ícone, se quiser')}${iconPicker({ label: 'Ícone do item', icons: LIST_ICONS, selected: item.icon })}
         <div>${option({ title: 'Apagar', icon: 'trash3', danger: true, data: { action: 'remove' } })}</div>`;
     },
     actions: {

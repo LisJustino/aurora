@@ -1,8 +1,10 @@
 // O que as folhas de Finanças que têm botão de salvar dividem: campos, contas para escolher e o rascunho.
 import { dateLabel } from '../../features/day/labels.js';
 import { bankOf, cardBankOf, unsaidBank } from '../../features/finance/banks.js';
+import { categoryColor, categoryIcon } from '../../features/finance/colors.js';
 import { bankLogo } from '../../ui/bank-logo.js';
 import { chipRow, selectRow } from '../../ui/controls.js';
+import { duo } from '../../ui/icons.js';
 import { field, textInput } from '../../ui/fields.js';
 import { formatMoneyInput, parseMoney } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
@@ -28,6 +30,10 @@ export const accountSelect = (label, accounts, selected, name) =>
     pick: 'set',
     data: { name },
   });
+
+/** O desenho da categoria, na cor dela, ao lado da lista de escolher. */
+export const categoryMark = (account, name) =>
+  h`<span class="select-mark" style="--duo:${categoryColor(account, name)}">${duo(categoryIcon(account, name))}</span>`;
 
 export const OTHER_DAY = 'outro';
 

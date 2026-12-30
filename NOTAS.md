@@ -102,6 +102,7 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 ## Editar e planejar
 
 - Cada tela é um objeto do registro `SCREENS` (`app/app.js`): o que desenha, os toques por `data-action` e o que a barra de baixo guarda. O tipo `Screen` diz o que cabe nele. Tela inteira, sem menu, é `isWhole`.
+- Nas folhas, cada coisa tem a cor que já tem na tela: as opções do “+”, a categoria ao lado da lista de escolher (`categoryMark`), as colunas da categoria e as quatro semanas do hábito.
 - Folha é `openSheet` (`app/sheet.js`). O que muda nela já vale e fechar não pergunta nada. Enquanto ela fecha, os toques não valem: o segundo toque em Salvar gravava em dobro. O que uma coisa do dia deixa mudar fica em `sheets/task-editor.js` e `sheets/money-editor.js`.
 - Redesenhar troca só o que mudou (`utils/patch.js`), para o foco e o que está sendo escrito não se perderem.
 - Sem coluna no banco, em `preferences`: `taskPlan` (momento e aviso de cada tarefa), `weekPlan` e `closedYears` (o que já foi fechado), `noticeOffered` (a pergunta sobre avisos aparece uma vez só).

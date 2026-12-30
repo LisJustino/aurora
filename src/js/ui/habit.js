@@ -1,7 +1,6 @@
 // @ts-check
 import { dataset, h, raw } from '../utils/dom.js';
 import { icon } from './icons.js';
-import { markSun } from './sun.js';
 
 /**
  * @typedef {object} HabitDay
@@ -12,13 +11,6 @@ import { markSun } from './sun.js';
  */
 
 const stateOf = (share) => (share >= 1 ? 'true' : share > 0 ? 'mixed' : 'false');
-
-/** O sol de um dia, que marca e desmarca. @param {HabitDay} day @param {boolean} [isPending] ainda dá tempo de fazer */
-export function dayMark({ share, label, data, counts }, isPending = false) {
-  if (share === null) return h`<span role="img" aria-label="${label}, ainda não existia">${markSun(0)}</span>`;
-  const role = !counts && raw(` role="checkbox" aria-checked="${stateOf(share)}"`);
-  return h`<button class="${isPending && 'is-pending'}" type="button"${role} aria-label="${label}"${dataset(data)}>${markSun(share)}</button>`;
-}
 
 const dot = (/** @type {number | null} */ share, initial) =>
   h`<i class="habit-dot" data-state="${share === null ? 'none' : stateOf(share)}"></i><small aria-hidden="true">${initial}</small>`;
@@ -45,8 +37,19 @@ export function habitCard({ color, head, days }) {
     })}</div></div>`;
 }
 
-/** Quatro semanas, com hoje no fim. @param {string} label @param {{ initial: string }[]} weekdays @param {HabitDay[]} days */
-export const habitMonth = (label, weekdays, days) =>
-  h`<div class="day-suns" role="group" aria-label="${label}">${weekdays.map(
+/** @param {HabitDay} day */
+function monthDay({ share, label, data, counts }) {
+  const mark = h`<i class="habit-dot" data-state="${share === null ? 'none' : stateOf(share)}"></i>`;
+  if (share === null) return h`<span role="img" aria-label="${label}, ainda não existia">${mark}</span>`;
+  const role = !counts && raw(` role="checkbox" aria-checked="${stateOf(share)}"`);
+  return h`<button type="button"${role} aria-label="${label}"${dataset(data)}>${mark}</button>`;
+}
+
+/**
+ * Quatro semanas na cor do hábito, com hoje no fim.
+ * @param {string} label @param {{ initial: string }[]} weekdays @param {HabitDay[]} days @param {string} color
+ */
+export const habitMonth = (label, weekdays, days, color) =>
+  h`<div class="habit-month" role="group" aria-label="${label}" style="--hue:${color}">${weekdays.map(
     ({ initial }) => h`<small aria-hidden="true">${initial}</small>`,
-  )}${days.map((day, index) => dayMark(day, index === days.length - 1 && !day.share))}</div>`;
+  )}${days.map(monthDay)}</div>`;

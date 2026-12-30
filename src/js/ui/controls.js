@@ -146,11 +146,11 @@ export function check({ title, done = false, progress = null, counts = false, da
 
 /**
  * Linha que mostra o valor atual e abre a edição embaixo.
- * @param {{ title: string, value?: string, icon: string, open?: boolean, content?: any, danger?: boolean, data?: Data }} option
- *   sem `content`, a linha é só um botão
+ * @param {{ title: string, value?: string, icon: string, open?: boolean, content?: any, danger?: boolean, data?: Data, color?: string }} option
+ *   sem `content`, a linha é só um botão. `color` pinta o desenho e os das opções
  */
-export const option = ({ title, value = '', icon: drawing, open = false, content, danger, data }) =>
-  h`<div class="option"><button class="option-button ${danger && 'is-danger'}" type="button"${
+export const option = ({ title, value = '', icon: drawing, open = false, content, danger, data, color = '' }) =>
+  h`<div class="option"${color && h` style="--duo:${color}"`}><button class="option-button ${danger && 'is-danger'}" type="button"${
     content !== undefined && raw(` aria-expanded="${open}"`)
   }${dataset(data)}>${duo(drawing)}<span>${title}</span>${
     content !== undefined && h`<em>${value}</em>${icon('chevron-down')}`

@@ -31,10 +31,11 @@ const TALLEST = 112;
 /**
  * Colunas de vários meses. Tocar em uma mostra aquele mês.
  * @param {{ name: string, label: string, value: number, selected?: boolean, data: Record<string, string | number> }[]} columns
+ * @param {string} [hue] a cor do assunto. Sem ela, as colunas ficam nos tons da marca
  */
-export function columnChart(columns) {
+export function columnChart(columns, hue = '') {
   const highest = Math.max(...columns.map((column) => column.value), 1);
-  return h`<div class="column-chart">${columns.map(
+  return h`<div class="column-chart ${hue && 'has-hue'}"${hue && h` style="--hue:${hue}"`}>${columns.map(
     ({ name, label, value, selected = false, data }) =>
       h`<button type="button" aria-pressed="${String(selected)}" aria-label="${label}"${dataset(data)}><i
         style="--height:${Math.round((value / highest) * TALLEST)}px"></i>${name}</button>`,

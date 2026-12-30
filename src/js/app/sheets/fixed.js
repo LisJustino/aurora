@@ -4,7 +4,7 @@ import { NAME_LENGTH, removeFixed, saveFixed } from '../../features/finance/wall
 import { option, selectRow, switchRow } from '../../ui/controls.js';
 import { h } from '../../utils/dom.js';
 import { sheetHead } from '../sheet.js';
-import { accountSelect, amountInput, draftInputs, sheetFoot, textField } from './form.js';
+import { accountSelect, amountInput, categoryMark, draftInputs, sheetFoot, textField } from './form.js';
 
 /** @param {import('../app.js').App} app @param {string} id */
 export function openFixedSheet(app, id) {
@@ -40,6 +40,7 @@ export function openFixedSheet(app, id) {
         ]),
         pick: 'set',
         data: { name: 'category' },
+        lead: categoryMark(app.account, draft.category),
       })}${
         isExpense &&
         h`${textField('payCode', 'Código Pix ou do boleto, se quiser', draft.payCode, { maxlength: 600, placeholder: 'Cole aqui para copiar na hora de pagar' })}${

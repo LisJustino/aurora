@@ -50,13 +50,6 @@
   }
 }
 
-// Dia que ainda espera a marca: só o contorno.
-[role="checkbox"].is-pending .sun path {
-  fill: var(--bg);
-  stroke: var(--ring);
-  stroke-width: 5;
-}
-
 .habit {
   padding-block: 6px;
 }
@@ -191,8 +184,8 @@
   }
 }
 
-// As últimas quatro semanas de um hábito.
-.day-suns {
+// As últimas quatro semanas de um hábito, com as mesmas marcas do cartão.
+.habit-month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   max-width: 360px;
@@ -686,4 +679,9 @@ body:has(.is-dragging-day) :is(.capture, .bottom-fade) {
 
 .story .year-dots li {
   animation: story-in 0.3s calc(var(--row) * 40ms) var(--ease) backwards;
+}
+
+.habit-month .habit-dot {
+  width: 24px;
+  height: 24px;
 }

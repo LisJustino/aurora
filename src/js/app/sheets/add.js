@@ -11,6 +11,20 @@ import { openMoneyGoalSheet } from './goal-money.js';
 import { openNewHabitSheet, openNewTaskSheet } from './new-item.js';
 import { openNewListSheet } from './new-list.js';
 
+// Cada coisa na cor que ela já tem nas telas.
+const HUES = {
+  Tarefa: 'orange',
+  Compromisso: 'blue',
+  Lista: 'yellow',
+  Gasto: 'purple',
+  Entrada: 'green',
+  Transferência: 'blue',
+  Objetivo: 'orange',
+  Hábito: 'teal',
+  Diário: 'yellow',
+  Ciclo: 'red',
+};
+
 /**
  * @param {import('../app.js').App} app
  * @param {{ accountId?: string }} [dock] numa tela de dinheiro, a conta dela, para o lançamento já começar nela
@@ -59,7 +73,7 @@ export function openAddSheet(app, dock, { hasField = false, onClose } = {}) {
         ([group, items]) =>
           h`<h3 class="sheet-label">${group}</h3><div class="add-grid">${items.map(
             ([title, icon]) =>
-              h`<button type="button" data-action="pick" data-name="${title}">${lineIcon(icon)}<span>${title}</span></button>`,
+              h`<button type="button" style="--hue:var(--c-${HUES[title]})" data-action="pick" data-name="${title}">${lineIcon(icon)}<span>${title}</span></button>`,
           )}</div>`,
       )}`,
     actions: {

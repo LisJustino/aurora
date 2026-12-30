@@ -124,6 +124,29 @@
     min-height: 60px;
   }
 
+  // O campo que vem depois de uma lista de escolher, de um botão ou de um aviso não cola neles.
+  .select-row + .field {
+    margin-top: 20px;
+  }
+
+  .actions + .form-text,
+  .actions + div > .muted:first-child,
+  .muted + .form-control,
+  .field + .switch-row {
+    margin-top: 14px;
+  }
+
+  // O desenho e o nome, na cor da coisa.
+  .marked-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .duo {
+      flex: none;
+    }
+  }
+
   .segmented {
     max-width: none;
   }
@@ -155,7 +178,7 @@
 
     // A seta de voltar vem antes do nome e fica na ponta.
     &:first-child {
-      margin: 0 0 0 -10px;
+      margin: 0 -12px 0 -10px;
     }
   }
 

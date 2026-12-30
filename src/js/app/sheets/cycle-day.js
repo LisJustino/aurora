@@ -39,7 +39,10 @@ export function openCycleDaySheet(app, firstDay = app.today) {
   function found() {
     const topics = foundOptions(log(), day, query);
     return topics.length
-      ? topics.map(({ title: name, chips }) => h`<h3 class="sheet-label">${name}</h3><div class="chips">${chips}</div>`)
+      ? topics.map(
+          ({ title: name, color, chips }) =>
+            h`<h3 class="sheet-label">${name}</h3><div class="chips" style="--duo:${color}">${chips}</div>`,
+        )
       : h`<p class="muted">Nada com esse nome. Escreva na anotação.</p>`;
   }
 

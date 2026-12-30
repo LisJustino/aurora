@@ -23,7 +23,7 @@ import { sheetHead } from '../sheet.js';
 import { openAccountSheet } from './account.js';
 import { openBulkSheet } from './bulk.js';
 import { openNewCategorySheet } from './category-new.js';
-import { accountChips, amountInput, draftInputs, OTHER_DAY, sheetFoot } from './form.js';
+import { accountChips, amountInput, categoryMark, draftInputs, OTHER_DAY, sheetFoot } from './form.js';
 
 const TYPES = [
   ['out', 'Gastei'],
@@ -117,6 +117,7 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
       label: 'Categoria',
       selected: parent,
       pick: 'category',
+      lead: categoryMark(app.account, draft.category),
       options: [...roots.map((name) => [name, name]), [NEW, 'Nova categoria…']],
     })}</div><div>${selectRow({
       label: 'Subcategoria',

@@ -62,7 +62,7 @@ export function openNewTaskSheet(app, isAppointment = false) {
       const near = [app.today, addDays(app.today, 1)];
       const isOther = !near.includes(draft.day);
       return h`${sheetHead('Adicionar', 'muted')}<h2 id="sheet-title">${isAppointment ? 'Novo compromisso' : 'Nova tarefa'}</h2>
-        ${textField('title', 'Nome', draft.title, { maxlength: NAME_LENGTH, enterkeyhint: 'done' })}
+        ${textField('title', 'Nome', draft.title, { maxlength: NAME_LENGTH, enterkeyhint: 'done', placeholder: isAppointment ? 'Ex.: dentista' : 'Ex.: comprar pão' })}
         <h3 class="sheet-label">Quando</h3><div class="chips" role="group" aria-label="Quando">${near.map(
           (day, index) =>
             chip({

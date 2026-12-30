@@ -777,6 +777,7 @@ const GROUPS = [
             'Últimas quatro semanas',
             WEEKDAYS.map((day) => ({ initial: day[0].toUpperCase() })),
             LAST_WEEKS.map((share, index) => ({ share, label: `Há ${27 - index} dias` })),
+            CATEGORY_COLORS[7][0],
           )}`,
       },
       {

@@ -1,7 +1,8 @@
 // A folha de uma categoria: quanto foi no mês, o limite e os últimos meses.
-import { CATEGORY_COLORS, categoryColor, setCategoryColor } from '../../features/finance/colors.js';
+import { CATEGORY_COLORS, categoryColor, categoryIcon, setCategoryColor } from '../../features/finance/colors.js';
 import { categoryHistory, categoryLimit, monthTitle, setCategoryLimit } from '../../features/finance/month.js';
 import { colorPicker } from '../../ui/controls.js';
+import { duo } from '../../ui/icons.js';
 import { amount, columnChart } from '../../ui/figures.js';
 import { brl, formatMoneyInput, parseMoney } from '../../utils/currency.js';
 import { h } from '../../utils/dom.js';
@@ -28,9 +29,10 @@ export function openCategorySheet(app, category, month, scope) {
       const history = categoryHistory(app.account, category, month, scope);
       const { cents } = history[history.length - 1];
       const limitCents = categoryLimit(app.account.finance, category, scope);
-      return h`${sheetHead(monthTitle(month, app.today), 'muted')}<h2 id="sheet-title">${category.replace(' > ', ', ')}</h2>
+      const color = categoryColor(app.account, category);
+      return h`${sheetHead(monthTitle(month, app.today), 'muted')}<h2 class="marked-title" id="sheet-title" style="--duo:${color}">${duo(categoryIcon(app.account, category))}<span>${category.replace(' > ', ', ')}</span></h2>
         ${amount(cents)}${scope !== 'pj' && h`<p class="muted">${limitNote(cents, limitCents) || 'Sem limite'}</p>`}
-        <h3 class="sheet-label">Cor</h3>${colorPicker({ colors: CATEGORY_COLORS, selected: categoryColor(app.account, category) })}
+        <h3 class="sheet-label">Cor</h3>${colorPicker({ colors: CATEGORY_COLORS, selected: color })}
         ${
           scope !== 'pj' &&
           h`<h3 class="sheet-label">Limite do mês</h3>
@@ -45,6 +47,7 @@ export function openCategorySheet(app, category, month, scope) {
             selected: column.month === month,
             data: {},
           })),
+          color,
         )}<div class="actions"><button class="btn btn-light" type="button" data-action="entries">Ver os lançamentos</button></div>`;
     },
     actions: {

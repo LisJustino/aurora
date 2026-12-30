@@ -31,7 +31,7 @@ import { chip, iconButton, option, pickerChip, selectRow } from '../../ui/contro
 import { habitMonth } from '../../ui/habit.js';
 import { DIAS } from '../../utils/dates.js';
 import { h } from '../../utils/dom.js';
-import { dayMarks, initialOf, lastDays, markDay } from '../screens/habits.js';
+import { dayMarks, habitColor, initialOf, lastDays, markDay } from '../screens/habits.js';
 import { chooseNotice, noticeHint } from './notice.js';
 
 const FOUR_WEEKS = 28;
@@ -147,10 +147,11 @@ export const habitEditor = {
   lead(app, habit) {
     const days = dayMarks(app, habit, FOUR_WEEKS);
     const count = days.filter(({ share }) => share >= 1).length;
-    return h`<h3 class="form-label">Últimas quatro semanas</h3>${habitMonth(
+    return h`<h3 class="sheet-label">Últimas quatro semanas</h3>${habitMonth(
       `Cumprido em ${count} dos últimos ${FOUR_WEEKS} dias`,
       lastDays(app.today, 7).map((day) => ({ initial: initialOf(day) })),
       days,
+      habitColor(app.account, habit),
     )}<p class="form-text">${
       isAvoid(habit)
         ? 'Teve uma recaída? Toque no dia. A contagem recomeça, e o que passou continua aqui.'

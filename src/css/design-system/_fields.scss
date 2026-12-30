@@ -277,10 +277,14 @@
   align-items: center;
   gap: 12px;
 
-  > .duo {
+  .duo {
     width: 2rem;
     height: 2rem;
     font-size: 1.75rem;
+  }
+
+  > .select-mark {
+    display: contents;
   }
 
   > .swatch {

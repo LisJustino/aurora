@@ -297,9 +297,9 @@
     width: 58px;
     height: 58px;
     padding: 16px;
-    border: 1px solid var(--line);
+    border: 1.5px solid color-mix(in srgb, var(--hue) 36%, transparent);
     border-radius: 50%;
-    color: var(--brand);
+    color: var(--hue);
   }
 
   // No computador, tudo cabe sem rolar, também na tela baixa.

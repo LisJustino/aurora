@@ -26,6 +26,9 @@ const iconOf = (habit) => itemIcon({ kind: 'habit', icon: habit.icon });
 const small = (title, action, id) =>
   h`<button class="btn btn-light btn-sm" type="button" data-action="${action}" data-id="${id}">${title}</button>`;
 
+/** A cor segue o lugar do hábito na conta, que não muda quando ele é pausado. */
+export const habitColor = (account, habit) => HUES[account.habits.indexOf(habit) % HUES.length];
+
 /**
  * O que um toque num dia faz. Hoje, com número, soma um ou, com `picks`, abre a escolha do total.
  * @param {import('../app.js').App} app @param {any} habit @param {number} count @param {{ picks?: boolean }} [options]
@@ -85,14 +88,11 @@ export function habitsScreen(app) {
     return h`<header class="care-head"><div><h2 class="care-title">${title}</h2><p class="care-note">${note}</p></div>${drawing}</header>`;
   }
 
-  // A cor segue o lugar do hábito na conta, que não muda quando ele é pausado.
-  const colorOf = (habit) => HUES[app.account.habits.indexOf(habit) % HUES.length];
-
   const habitRow = (habit) => {
     const days = dayMarks(app, habit, WEEK, { picks: true });
     const initials = lastDays(app.today, WEEK).map((day) => (day === app.today ? 'hoje' : initialOf(day)));
     return h`<section class="habit" data-item="${habit.id}">${habitCard({
-      color: colorOf(habit),
+      color: habitColor(app.account, habit),
       head: h`<button class="habit-head" type="button" data-action="open" data-key="habit:${habit.id}">${iconOf(habit)}<span><b>${habit.name}</b><small>${habitNote(habit, app.account, app.today)}</small></span></button>`,
       days: days.map((day, index) => ({ ...day, initial: initials[index] })),
     })}</section>`;

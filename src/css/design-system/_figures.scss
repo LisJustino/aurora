@@ -198,13 +198,17 @@
     background: var(--sun-5);
   }
 
+  &.has-hue i {
+    background: color-mix(in srgb, var(--hue) 32%, var(--bg));
+  }
+
   .is-current,
   [aria-pressed="true"] {
     color: var(--ink);
     font-weight: 650;
 
     i {
-      background: var(--brand);
+      background: var(--hue, var(--brand));
     }
   }
 

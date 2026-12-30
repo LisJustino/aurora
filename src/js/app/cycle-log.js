@@ -30,6 +30,7 @@ export function topicRow(topic, { log, day, open, only, title = topic.title }) {
   return option({
     title,
     icon: topic.icon,
+    color: topicColor(topic.id),
     value: topicSummary(log, { groups }),
     open: open === topic.id,
     content:
@@ -52,6 +53,10 @@ const LOOKS = {
   digestion: { hue: 'teal' },
   skin: { hue: 'pink' },
   discharge: { hue: 'blue' },
+  social: { hue: 'orange' },
+  intimacy: { hue: 'red' },
+  tests: { hue: 'purple' },
+  medication: { hue: 'green' },
 };
 
 /** A cor de um assunto. Sem cor própria, o desenho fica no tom do texto. @param {string} id */
@@ -88,6 +93,7 @@ export function foundOptions(log, day, query) {
   const words = plain(query.trim());
   return TOPICS.map((topic) => ({
     title: topic.title,
+    color: topicColor(topic.id),
     chips: topic.groups.flatMap(({ key, title, options }) =>
       options
         .filter(([, label]) => plain(`${label} ${title} ${topic.title}`).includes(words))

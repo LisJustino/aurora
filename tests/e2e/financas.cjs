@@ -307,6 +307,30 @@ const cases = {
       assert.equal(await marks.count(), await page.locator(row).count(), row);
     }
   },
+  async 'a categoria tem a mesma cor na janela dela e no lançamento'(page) {
+    const colorOf = (query) =>
+      page
+        .locator(query)
+        .first()
+        .evaluate((node) => getComputedStyle(node).color);
+    await open(page, 'Gastos');
+    const color = await colorOf('.category-row .duo');
+    const name = await page.locator('.category-row b').first().innerText();
+    await page.locator('.category-row').first().click();
+    await page.locator('.sheet .marked-title').waitFor();
+    assert.equal(await colorOf('.sheet .marked-title .duo'), color);
+    const bar = page.locator('.sheet .column-chart [aria-pressed=true] i');
+    assert.equal(await bar.evaluate((node) => getComputedStyle(node).backgroundColor), color);
+    await page.locator('.sheet [data-action=close-sheet]').click();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+    await page.locator('[data-action=open-add]:visible').first().click();
+    await page.locator('.add-grid [data-name=Gasto]').click();
+    await page.locator('.sheet .select-row:has(.select-mark) select').selectOption(name);
+    await page.waitForFunction(
+      (wanted) => getComputedStyle(document.querySelector('.sheet .select-mark .duo')).color === wanted,
+      color,
+    );
+  },
   async 'Gastos diz quanto sai e quanto cada categoria pesa'(page) {
     await open(page, 'Gastos');
     const cents = (text) => Number(text.replace(/\D/g, ''));

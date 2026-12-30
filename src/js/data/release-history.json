@@ -3306,6 +3306,13 @@
         "icon": "calendar-heart",
         "title": "Histórico do Ciclo com as mesmas cores",
         "description": "O período aparece em vermelho nas barras, como no arco do Ciclo, e cada sintoma que se repete tem o ícone na cor do assunto."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "palette",
+        "title": "Janelas com mais cor e espaço",
+        "description": "O “+” mostra cada opção na sua cor, o lançamento mostra o ícone da categoria e o hábito mostra as quatro semanas na cor dele."
       }
     ]
   }
