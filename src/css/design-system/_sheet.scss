@@ -36,7 +36,8 @@
     border-left: 1px solid var(--line);
     border-radius: 0;
 
-    &:not(.show, .showing),
+    // `show` e, enquanto abre, `showing`.
+    &:not([class*="show"]),
     &.hiding {
       transform: translateX(100%);
     }
