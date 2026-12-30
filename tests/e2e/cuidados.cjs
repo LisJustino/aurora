@@ -194,8 +194,11 @@ const cases = {
   },
   async 'o Diário guarda o texto e o humor na conta'(page, { base, user }) {
     await open(page, base, '/ciclo?tela=diario');
-    await press(page, 'Escrever sobre hoje');
+    // O humor de hoje sai com um toque, sem abrir o campo.
     await page.getByRole('button', { name: 'Bom', exact: true }).click();
+    await saved(user, ({ rows }) => rows('diary_entries').some(({ mood }) => mood));
+    await press(page, 'Escrever sobre hoje');
+    assert.equal(await page.getByRole('button', { name: 'Bom', exact: true }).getAttribute('aria-pressed'), 'true');
     await page.locator('.journal-field').fill('Dia comprido.\nMas bom.');
     await saved(user, ({ rows }) => rows('diary_entries').some(({ body }) => body?.includes('Mas bom.')));
     // Salvar troca o campo pelo cartão do dia, e ele continua assim na próxima visita.
@@ -231,6 +234,11 @@ const cases = {
     await page.locator('.option-confirm .btn-danger').click();
     await toast(page, 'Página apagada');
     assert.equal(await page.locator('.day-card', { hasText: 'Primeira linha' }).count(), 0);
+    // A semana volta com sete dias, e o mês abre com um toque.
+    await page.locator('.diary [data-action="span"]').click();
+    assert.equal(await page.locator('.mood-month [data-day]').count(), 7);
+    await press(page, 'Ver o mês');
+    assert.equal(await page.locator('.mood-month.is-week').count(), 0);
   },
   async 'o Ciclo só abre depois da autorização, e guarda o que foi anotado'(page, { base, user }) {
     await open(page, base, '/ciclo');

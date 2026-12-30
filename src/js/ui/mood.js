@@ -26,14 +26,15 @@ export const moodPicker = (moods, chosen, action = 'mood') =>
  * O mês pelo humor de cada dia. Dia sem página fica só com o número.
  * @param {{ label: string, letters: string[], blanks: number,
  *   days: { day: string, number: number, hasPage: boolean, mood: number | null, label: string, isToday: boolean, opens: boolean }[],
- *   selected?: string }} month
- *   `opens` nos dias que se pode tocar: mostra o que foi escrito ou começa uma página
+ *   selected?: string, isWeek?: boolean }} month
+ *   `opens` nos dias que se pode tocar: mostra o que foi escrito ou começa uma página.
+ *   `isWeek` são só sete dias: o sol é maior e aparece também, apagado, no dia sem página
  */
-export const moodMonth = ({ label, letters, blanks, days, selected }) =>
-  h`<div class="mood-month" role="group" aria-label="${label}">${letters.map((letter) => h`<small aria-hidden="true">${letter}</small>`)}${
+export const moodMonth = ({ label, letters, blanks, days, selected, isWeek = false }) =>
+  h`<div class="mood-month${isWeek && ' is-week'}" role="group" aria-label="${label}">${letters.map((letter) => h`<small aria-hidden="true">${letter}</small>`)}${
     blanks > 0 && h`<i style="grid-column:span ${blanks}"></i>`
   }${days.map(({ day, number, hasPage, mood, label: name, isToday, opens }) => {
-    const content = h`${hasPage && moodSun(mood)}<b>${number}</b>`;
+    const content = h`${(hasPage || isWeek) && moodSun(mood)}<b>${number}</b>`;
     return opens
       ? h`<button type="button" data-action="pick" data-day="${day}" aria-pressed="${String(day === selected)}" class="${isToday && 'is-today'}" aria-label="${name}">${content}</button>`
       : h`<span class="${isToday && 'is-today'}">${content}</span>`;

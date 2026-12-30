@@ -824,6 +824,27 @@ const GROUPS = [
         }),
       },
       {
+        id: 'MoodWeek',
+        title: 'A semana do Diário',
+        use: 'Os últimos sete dias, com hoje na ponta. O sol é maior e fica apagado no dia sem página.',
+        html: moodMonth({
+          label: 'Exemplo de semana',
+          letters: ['Q', 'S', 'S', 'D', 'S', 'T', 'hoje'],
+          blanks: 0,
+          isWeek: true,
+          selected: '29',
+          days: [2, 0, 0, 3, 0, 5, 0].map((mood, index) => ({
+            day: String(index + 24),
+            number: index + 24,
+            hasPage: mood > 0,
+            mood: mood || null,
+            label: `Dia ${index + 24}`,
+            isToday: index === 6,
+            opens: true,
+          })),
+        }),
+      },
+      {
         id: 'Memory',
         title: 'Lembrança do Diário',
         use: 'A página deste mesmo dia, há um ano ou há um mês. Dia difícil, puxado ou sem humor nunca volta, e dá para esconder.',

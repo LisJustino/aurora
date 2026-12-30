@@ -661,6 +661,22 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
   .sun {
     width: min(100%, 26px);
   }
+
+  // Só sete dias: cabe um sol maior.
+  &.is-week {
+    b {
+      font-size: 0.9375rem;
+    }
+
+    .sun {
+      width: min(100%, 40px);
+    }
+
+    button {
+      gap: 6px;
+      min-height: 62px;
+    }
+  }
 }
 
 .memory {
@@ -679,9 +695,7 @@ $check-mark: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' vie
   }
 }
 
-// No Diário, o botão fica entre o mês e o cartão do dia, com folga dos dois.
-.mood-month ~ .journal-save,
-.journal-save + .day-card {
-  margin-top: 8px;
-  margin-bottom: 8px;
+// O cartão é do dia tocado logo acima.
+.block:has(> .mood-month) + .day-card {
+  margin-top: -16px;
 }

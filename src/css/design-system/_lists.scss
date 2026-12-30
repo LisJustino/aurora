@@ -9,8 +9,12 @@
     margin-bottom: 8px;
     overflow-wrap: anywhere;
 
-    &:has(.list-more) {
+    &:has(.list-more, .month-nav) {
       flex-wrap: wrap;
+    }
+
+    &:has(> .btn) {
+      align-items: center;
     }
 
     span {

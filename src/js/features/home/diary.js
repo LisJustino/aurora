@@ -1,7 +1,7 @@
 // Diário de hoje (rodada 33): página em branco no fim do Início, humor opcional em 5 sóis
 // e uma pergunta só quando a pessoa pede. Funções puras.
 
-import { addDays, addMonths } from '../../utils/dates.js';
+import { addDays, addMonths, shiftMonth } from '../../utils/dates.js';
 
 // Humor de 1 (Difícil) a 5 (Ótimo). O símbolo de texto serve onde não há desenho (lista de dias, exportação);
 // na tela, cada humor usa o ícone do mesmo traço (DIARY_MOOD_ICONS), sem emoji.
@@ -109,10 +109,13 @@ export const hideMemory = (hidden, day) =>
   [...(Array.isArray(hidden) ? hidden : []).filter((other) => other !== day), day].slice(-HIDDEN_MAX);
 
 // Os dias de um mês, com a página de cada um, se houver.
-export function diaryMonth(diary, month) {
+export const diaryMonth = (diary, month) => diaryDays(diary, `${month}-01`, addDays(`${shiftMonth(month, 1)}-01`, -1));
+
+// Os dias de um período, o primeiro e o último incluídos.
+export function diaryDays(diary, from, to) {
   const pages = new Map((Array.isArray(diary) ? diary : []).map((entry) => [entry?.date, entry]));
   const days = [];
-  for (let day = `${month}-01`; day.startsWith(month); day = addDays(day, 1)) {
+  for (let day = from; day <= to; day = addDays(day, 1)) {
     const entry = pages.get(day);
     days.push({
       day,

@@ -75,16 +75,17 @@
     .journal-ask {
       margin: 14px 0 24px;
     }
-
-    .is-aside + .journal-save {
-      margin-top: 0;
-    }
   }
 }
 
 .diary-title {
-  margin: 28px 0 20px;
+  margin: 0 0 8px;
   font-size: 1.75rem;
+}
+
+// Primeiro o dia de hoje. Os que passaram vêm depois, com folga.
+.diary .journal-save:last-child {
+  margin-bottom: 36px;
 }
 
 .journal-label {
@@ -104,13 +105,6 @@
 
 .journal-ask {
   margin-block: 12px 24px;
-}
-
-// No celular, o botão logo abaixo do mês já diz o que é.
-.diary-title.is-aside {
-  @media (max-width: 991px) {
-    display: none;
-  }
 }
 
 .diary-title:focus {

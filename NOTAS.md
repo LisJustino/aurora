@@ -66,9 +66,9 @@ O app está sendo refeito a partir do protótipo aprovado em 22/12/2026, uma par
   - Ciclo: o arco continua, período em vermelho e janela fértil em verde; os assuntos de hoje ficam com as opções à mostra, cada um com cor e ícone.
   - Ano: os doze meses numa tela, com um ponto por coisa marcada; tocar no mês mostra o que há nele, e “O ano todo” tem barra de quanto já foi.
   - Conta: cartão com saldo, o que entrou e saiu no mês e quatro ações; os lançamentos com o ícone da categoria.
-  - Diário: o mês em cima e o dia tocado embaixo; o campo de hoje só abre quando se pede. Sem a lista solta de páginas.
+  - Diário: hoje em cima (os cinco sóis e o botão de escrever), depois os últimos 7 dias e o dia tocado. O mês abre em "Ver o mês". O campo de hoje só abre quando se pede. Sem a lista solta de páginas.
   - O campo Aviso em Nova tarefa e Novo compromisso.
-- No celular a caixa de escrever não fica por cima da tela: um botão no fim dela abre o campo (`capture-open`). No computador ela continua. Aprovado em 28/12/2026, junto com: o sol de cada mês dentro da grade do Ano (sem o bloco “Como foi o ano”), o Diário mais baixo com o botão de escrever logo abaixo do mês, e o sol ao lado do título em Hábitos no computador.
+- No celular a caixa de escrever não fica por cima da tela: um botão no fim dela abre o campo (`capture-open`). No computador ela continua. Aprovado em 28/12/2026, junto com: o sol de cada mês dentro da grade do Ano (sem o bloco “Como foi o ano”), o Diário mais baixo, e o sol ao lado do título em Hábitos no computador.
 - Movimento curto, desligado com "menos movimento".
 - Em Hoje, o sol fica numa paisagem que muda com a hora (`ui/sky.js`): manhã, tarde, fim do dia e noite. As faixas continuam contando o dia. Aprovado em 27/12/2026. A página inicial do site fica com o sol sozinho. Desde 29/12/2026, a paisagem e a frase só aparecem com o dia livre ou resolvido; com coisa por fazer, o celular fica só com o sol, e o computador, com a paisagem sem a frase.
 - A comemoração é curta: um brilho em volta do sol a cada coisa resolvida e os raios abertos no dia resolvido.
@@ -162,14 +162,14 @@ Tudo o que o protótipo tem de cor, letra, medida e componente está em código.
 ## Cuidados
 
 - Hábitos, Diário e Ciclo são as abas. `/ciclo` é o Ciclo, e o Diário fica em `/ciclo?tela=diario`.
-- No computador, Cuidados segue o molde das áreas. Hábitos: o sol do dia, e ao lado cada hábito numa linha, com o nome, os sete dias e o botão de hoje. Diário: o mês, e ao lado o que se escreve, a página tocada e a lembrança. Ciclo: o arco e, embaixo dele, consulta e histórico; ao lado, “Como você está hoje?” com tudo à mostra. O que fica embaixo da resposta e, no celular, vem depois da lista usa `has-rest`.
+- No computador, Cuidados segue o molde das áreas. Hábitos: o sol do dia, e ao lado cada hábito numa linha, com o nome, os sete dias e o botão de hoje. Diário: a mesma ordem do celular. Ciclo: o arco e, embaixo dele, consulta e histórico; ao lado, “Como você está hoje?” com tudo à mostra. O que fica embaixo da resposta e, no celular, vem depois da lista usa `has-rest`.
 - Tocar num dia que passou marca ou desmarca (`features/habits/days.js`). No hábito de evitar, o dia já vale e o toque anota a recaída.
 - Hábito com número: em Hábitos, o sol de hoje abre a escolha do total (`sheets/habit-amount.js`), porque somar de um em um pedia toques demais. Água é em ml, como já era guardada: a folha soma medidas prontas, aceita o total escrito e completa a meta. Em Hoje, o botão soma um, ou 250 ml.
 - Os avisos de cada hábito saem na hora deles, até seis, e ficam em `reminders`, gravados em `preferences.habitExtras`. O que a pessoa pediu na tarefa ou no hábito não conta no limite de três avisos por dia.
 - Desafio é só a contagem de dias, sem medalha nem ponto.
 - O texto do Diário é guardado quando a pessoa para de escrever, sai do campo ou sai do app. O campo é visível e há "Salvar no diário", porque sem eles parecia que não dava para escrever.
 - Depois de salvar, a página de hoje aparece pronta para ler (`journalPage`, em `ui/mood.js`), com "Continuar escrevendo". Com o campo ainda aberto, parecia que não tinha salvado. Quem volta ao Diário no mesmo dia também a vê assim.
-- O Diário mostra o mês pelo humor, com as páginas daquele mês embaixo. Tocar num dia que passou abre a página ou começa uma.
+- O Diário mostra a semana ou o mês pelo humor. Abrir uma página de fora da semana mostra o mês dela. Tocar num dia que passou abre a página ou começa uma.
 - A lembrança do Diário é a página do mesmo dia, há um ano ou há um mês, só com humor normal, bom ou ótimo. As escondidas ficam em `preferences.hiddenMemories`.
 - O Ciclo só é lido do banco com a autorização (`services/cycle-consent.js`). Dar ou retirar abre a conta de novo. Em Hoje, no Calendário e no “+”, nada dele entra sem `app.hasCycle`.
 - Previsões, avisos e padrões são os de `features/cycle/calculations.js` e `ahead.js`, iguais aos do app anterior. Com um período só, a próxima data é estimada com 28 dias, a tela diz isso, e a janela fértil não aparece.
