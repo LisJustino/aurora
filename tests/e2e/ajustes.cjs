@@ -300,6 +300,21 @@ const cases = {
     await waitTitle(page, 'Entre no seu dia.');
     assert.ok(supabase.requests.includes('POST functions/v1/delete-account'));
   },
+  async 'Ajustes tem quatro blocos, e cada linha tem o ícone na sua cor'(page, { base }) {
+    await open(page, base, '/ajustes', 'Ajustes');
+    assert.deepEqual(await page.locator('.settings-home h2').allInnerTexts(), [
+      'Aparência',
+      'Organização',
+      'Aparelho e dados',
+      'Ajuda',
+    ]);
+    const plain = await page.evaluate(() =>
+      [...document.querySelectorAll('.settings-home .block :is(.list-row, .switch-row)')]
+        .filter((row) => !getComputedStyle(row.querySelector('.duo')).getPropertyValue('--duo'))
+        .map((row) => row.textContent.trim()),
+    );
+    assert.deepEqual(plain, [], 'linha sem cor');
+  },
   async 'todas as telas de Ajustes cabem na largura'(page, { base }) {
     await open(page, base, '/ajustes', 'Ajustes');
     for (const address of [

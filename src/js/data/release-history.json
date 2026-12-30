@@ -3313,6 +3313,13 @@
         "icon": "palette",
         "title": "Janelas com mais cor e espaço",
         "description": "O “+” mostra cada opção na sua cor, o lançamento mostra o ícone da categoria e o hábito mostra as quatro semanas na cor dele."
+      },
+      {
+        "badge": "Melhoria",
+        "tone": "improvement",
+        "icon": "gear",
+        "title": "Ajustes mais curto e com cor",
+        "description": "Menos blocos para rolar, e cada opção com o ícone na sua cor, nas páginas de dentro também."
       }
     ]
   }

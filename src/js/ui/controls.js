@@ -115,9 +115,9 @@ export const pickerChip = ({ type, title, name = '', value = '', selected = fals
   h`<span class="btn chip native-picker ${selected && 'is-on'}">${icon(type === 'date' ? 'calendar3' : 'clock')}${title}<input
     type="${type}" name="${name}" value="${value}" aria-label="${title}"${dataset(data)}></span>`;
 
-/** @param {{ title: string, note?: string, icon: string, checked?: boolean, nested?: boolean, data?: Data }} option */
-export const switchRow = ({ title, note, icon: drawing, checked, nested, data }) =>
-  h`<label class="switch-row ${nested && 'is-nested'}">${duo(drawing)}
+/** @param {{ title: string, note?: string, icon: string, checked?: boolean, nested?: boolean, data?: Data, color?: string }} option */
+export const switchRow = ({ title, note, icon: drawing, checked, nested, data, color = '' }) =>
+  h`<label class="switch-row ${nested && 'is-nested'}"${color && h` style="--duo:${color}"`}>${duo(drawing)}
     <span><b>${title}</b>${note && h`<small>${note}</small>`}</span>
     <span class="form-switch"><input class="form-check-input" type="checkbox" role="switch"${checked && raw(' checked')}${dataset(data)}></span></label>`;
 

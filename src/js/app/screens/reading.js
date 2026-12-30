@@ -22,7 +22,7 @@ export const readingChoices = (settings, fits = () => true) =>
       block(
         title,
         h`${title === 'Texto' && sizes(textSizeOf(settings.look))}${shown.map((choice) =>
-          toggleRow({ ...choice, checked: isChosen(settings, choice) }),
+          toggleRow({ ...choice, hue: 'purple', checked: isChosen(settings, choice) }),
         )}`,
       )
     );
@@ -37,6 +37,7 @@ export const readingScreen = (app) => ({
         <p class="muted">O aurora também segue o seu aparelho: tema escuro, contraste e menos movimento.</p>${list([
           settingRow({
             icon: 'chat-square-text',
+            hue: 'green',
             title: 'Algo ficou difícil de usar?',
             note: 'Conte para a gente arrumar',
             id: 'ajuda',

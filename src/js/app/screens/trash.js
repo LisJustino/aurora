@@ -1,7 +1,7 @@
 // Lixeira: o que saiu nos últimos 30 dias.
 import { plural } from '../../features/day/labels.js';
 import { deleteForever, emptyTrash, restoreFromTrash, restorePlan, trashItems } from '../../features/trash/restore.js';
-import { list } from '../../ui/lists.js';
+import { emptyState, list } from '../../ui/lists.js';
 import { h } from '../../utils/dom.js';
 import { askInSheet } from '../sheet.js';
 import { settingRow, settingsPage, smallButton } from './settings-page.js';
@@ -15,6 +15,7 @@ const ICONS = {
   diary: 'chat-square-text',
 };
 const iconFor = (collection) => ICONS[collection] || 'cash-coin';
+const HUES = { tasks: 'orange', habits: 'teal', water: 'blue', cycle: 'red', cycleLog: 'red', diary: 'yellow' };
 
 /** @param {import('../app.js').App} app */
 export function trashScreen(app) {
@@ -32,11 +33,12 @@ export function trashScreen(app) {
                   title,
                   note: `${kind}, some em ${plural(daysLeft, 'dia', 'dias')}`,
                   icon: iconFor(collection),
+                  hue: HUES[collection] || 'purple',
                   trail: smallButton('Restaurar', { action: 'restore', value: id }),
                 }),
               ),
             )}<div class="actions block-actions"><button class="btn btn-light" type="button" data-action="empty">Esvaziar a lixeira</button></div>`
-          : h`<p class="muted">Nada apagado nos últimos 30 dias.</p>`,
+          : emptyState({ icon: 'trash3', title: 'Lixeira vazia', text: 'Nada apagado nos últimos 30 dias.' }),
       );
     },
     actions: {

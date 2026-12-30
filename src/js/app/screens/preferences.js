@@ -17,13 +17,17 @@ export const preferencesScreen = (app) => ({
           { title: 'Domingo', selected: startsOnSunday, data: { action: 'week-start', value: 0 } },
           { title: 'Segunda', selected: !startsOnSunday, data: { action: 'week-start', value: 1 } },
         ]),
-      )}${toggleRow({
-        title: 'Esconder valores',
-        note: 'Os números de Finanças ficam borrados',
-        icon: 'eye-slash',
-        checked: prefs.financeValuesHidden === true,
-        key: 'values',
-      })}`,
+      )}${block(
+        'Privacidade',
+        toggleRow({
+          title: 'Esconder valores',
+          note: 'Os números de Finanças ficam borrados',
+          icon: 'eye-slash',
+          hue: 'blue',
+          checked: prefs.financeValuesHidden === true,
+          key: 'values',
+        }),
+      )}`,
     );
   },
   actions: {

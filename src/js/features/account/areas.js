@@ -3,10 +3,10 @@
 import { isAreaOn } from '../cycle/access.js';
 
 export const AREAS = [
-  { id: 'finances', title: 'Finanças', note: 'Contas, cartão e saldo', icon: 'pie-chart' },
-  { id: 'habits', title: 'Hábitos', note: 'O que você faz todo dia', icon: 'heart' },
-  { id: 'diary', title: 'Diário', note: 'Como foi o seu dia', icon: 'chat-square-text' },
-  { id: 'cycle', title: 'Ciclo', note: 'Período, sintomas e previsão', icon: 'droplet' },
+  { id: 'finances', title: 'Finanças', note: 'Contas, cartão e saldo', icon: 'pie-chart', hue: 'purple' },
+  { id: 'habits', title: 'Hábitos', note: 'O que você faz todo dia', icon: 'heart', hue: 'teal' },
+  { id: 'diary', title: 'Diário', note: 'Como foi o seu dia', icon: 'chat-square-text', hue: 'yellow' },
+  { id: 'cycle', title: 'Ciclo', note: 'Período, sintomas e previsão', icon: 'droplet', hue: 'red' },
 ];
 
 /** @param {{ areas: any, profile: any }} settings */

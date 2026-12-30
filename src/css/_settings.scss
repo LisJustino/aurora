@@ -5,6 +5,15 @@
 
   > h1 {
     margin-bottom: 20px;
+
+    &:has(+ :is(.block, .profile-photo)) {
+      margin-bottom: 28px;
+    }
+  }
+
+  // O fio separa linhas. Depois das opções de tamanho, só sobra o espaço.
+  .segmented + .switch-row {
+    border-top: 0;
   }
 
   > .page-title {
@@ -42,9 +51,24 @@
   }
 }
 
+// A lixeira vazia não é um alerta: o desenho sai do vermelho.
+.settings .empty-state .duo {
+  --duo: var(--sun-2);
+}
+
 .settings-home {
   > .list {
     margin-bottom: 36px;
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      font-size: 1.25rem;
+    }
+
+    b {
+      font-size: 1.1875rem;
+    }
   }
 }
 

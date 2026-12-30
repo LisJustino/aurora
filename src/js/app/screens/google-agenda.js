@@ -51,7 +51,14 @@ export function googleAgendaScreen(app) {
       email || 'Conta do Google',
       h`${hasFailed && h`<p class="field-error" role="alert">O Google não deixou ler esta conta. Desconecte e conecte de novo.</p>`}
         ${own.map(({ id: calendar, name, isOn }) =>
-          toggleRow({ title: name, icon: 'calendar3', checked: isOn, action: 'calendar', key: `${id} ${calendar}` }),
+          toggleRow({
+            title: name,
+            icon: 'calendar3',
+            hue: 'blue',
+            checked: isOn,
+            action: 'calendar',
+            key: `${id} ${calendar}`,
+          }),
         )}<div class="actions block-actions"><button class="btn btn-light btn-sm" type="button" data-action="disconnect" data-id="${id}">Desconectar</button></div>`,
     );
 

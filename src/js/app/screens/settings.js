@@ -10,12 +10,11 @@ import { canInstall } from '../../services/pwa-install.js';
 import { avatar } from '../../ui/avatar.js';
 import { segmented, switchRow } from '../../ui/controls.js';
 import { block, list, listRow } from '../../ui/lists.js';
-import { duo } from '../../ui/icons.js';
 import { h } from '../../utils/dom.js';
 import { hrefOf } from '../navigation.js';
 import { areaHelpButton } from '../area-help.js';
 import { openInstallSheet } from '../sheets/install.js';
-import { settingRow } from './settings-page.js';
+import { hueColor, settingRow } from './settings-page.js';
 
 const OPENING = { on: 'Ligados', off: 'Desligados' };
 
@@ -40,34 +39,6 @@ export function settingsScreen(app) {
       app.say('Não deu para confirmar neste aparelho.');
     }
     app.draw();
-  }
-
-  function deviceBlock() {
-    const install = canInstall();
-    if (!install && !app.lock) return false;
-    return block(
-      'Neste aparelho',
-      h`${
-        install &&
-        list([
-          listRow({
-            lead: duo('phone'),
-            title: 'Colocar na tela de início',
-            note: 'Abre como um aplicativo',
-            data: { action: 'install' },
-          }),
-        ])
-      }${
-        app.lock &&
-        switchRow({
-          title: 'Bloquear o app',
-          note: 'Pede Face ID, digital ou a senha da tela',
-          icon: 'lock',
-          checked: app.lock.isOn(),
-          data: { action: 'lock' },
-        })
-      }`,
-    );
   }
 
   return {
@@ -100,6 +71,7 @@ export function settingsScreen(app) {
             settingRow({
               id: 'acessibilidade',
               icon: 'universal-access',
+              hue: 'purple',
               title: 'Texto, contraste e movimento',
               note: choices > 0 && plural(choices, 'ajuste ligado', 'ajustes ligados'),
             }),
@@ -108,31 +80,67 @@ export function settingsScreen(app) {
         ${block(
           'Organização',
           list([
-            settingRow({ id: 'partes', icon: 'eye', title: 'O que aparece', note: partsNote(settings) }),
-            settingRow({ id: 'preferencias', icon: 'sliders', title: 'Preferências', note: 'Semana e valores' }),
+            settingRow({ id: 'partes', icon: 'eye', hue: 'orange', title: 'O que aparece', note: partsNote(settings) }),
+            settingRow({
+              id: 'preferencias',
+              icon: 'sliders',
+              hue: 'teal',
+              title: 'Preferências',
+              note: 'Semana e valores',
+            }),
             settings.areas.finances &&
-              settingRow({ id: 'categorias', icon: 'tag', title: 'Categorias', note: 'Nomes, cores e limites' }),
+              settingRow({
+                id: 'categorias',
+                icon: 'tag',
+                hue: 'pink',
+                title: 'Categorias',
+                note: 'Nomes, cores e limites',
+              }),
+            settingRow({ id: 'lembretes', icon: 'bell', hue: 'yellow', title: 'Lembretes', note: reminderNote(prefs) }),
+            settingRow({
+              id: 'agenda',
+              icon: 'calendar3',
+              hue: 'blue',
+              title: 'Agenda Google',
+              note: 'Seus compromissos no mesmo dia',
+            }),
           ]),
         )}
         ${block(
-          'Avisos e agenda',
-          list([
-            settingRow({ id: 'lembretes', icon: 'bell', title: 'Lembretes', note: reminderNote(prefs) }),
-            settingRow({ id: 'agenda', icon: 'calendar3', title: 'Agenda Google' }),
-          ]),
-        )}
-        ${deviceBlock()}
-        ${block(
-          'Seus dados',
-          list([
-            settingRow({ id: 'dados', icon: 'cloud-arrow-down', title: 'Baixar ou restaurar' }),
+          'Aparelho e dados',
+          h`${list([
+            canInstall() &&
+              settingRow({
+                icon: 'phone',
+                hue: 'green',
+                title: 'Colocar na tela de início',
+                note: 'Abre como um aplicativo',
+                data: { action: 'install' },
+              }),
+            settingRow({
+              id: 'dados',
+              icon: 'cloud-arrow-down',
+              hue: 'blue',
+              title: 'Baixar ou restaurar',
+              note: 'Uma cópia dos seus dados',
+            }),
             settingRow({
               id: 'lixeira',
               icon: 'trash3',
               title: 'Lixeira',
               note: kept ? plural(kept, 'item', 'itens') : 'Vazia',
             }),
-          ]),
+          ])}${
+            app.lock &&
+            switchRow({
+              title: 'Bloquear o app',
+              note: 'Pede Face ID, digital ou a senha da tela',
+              icon: 'lock',
+              color: hueColor('purple'),
+              checked: app.lock.isOn(),
+              data: { action: 'lock' },
+            })
+          }`,
         )}
         ${block(
           'Ajuda',
@@ -140,10 +148,17 @@ export function settingsScreen(app) {
             settingRow({
               id: 'novidades',
               icon: 'party-popper',
+              hue: 'orange',
               title: 'Novidades',
               note: hasNews(settings) && 'Tem coisa nova',
             }),
-            settingRow({ id: 'ajuda', icon: 'chat-dots', title: 'Ajuda e sugestões', note: 'Contato, termos e apoio' }),
+            settingRow({
+              id: 'ajuda',
+              icon: 'chat-dots',
+              hue: 'green',
+              title: 'Ajuda e sugestões',
+              note: 'Contato, termos e apoio',
+            }),
           ]),
         )}</div></div>`;
     },

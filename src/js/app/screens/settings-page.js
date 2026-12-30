@@ -11,12 +11,16 @@ export const settingsPage = (title, content, { back = 'Ajustes', href = hrefOf('
 export const smallButton = (title, data) =>
   h`<button class="btn btn-light btn-sm" type="button" data-action="${data.action}" data-value="${data.value}">${title}</button>`;
 
-/** @param {{ title: string, note?: any, icon: string, id?: string, href?: string, data?: any, trail?: any, danger?: boolean }} row */
-export const settingRow = ({ icon, color, id, href, ...row }) =>
+/** A cor de um assunto dos Ajustes, pelo nome: `blue`, `teal`. Sem nome, o desenho fica no tom do texto. */
+export const hueColor = (hue) => hue && `var(--c-${hue})`;
+
+/** @param {{ title: string, note?: any, icon: string, hue?: string, id?: string, href?: string, data?: any, trail?: any, danger?: boolean }} row */
+export const settingRow = ({ icon, hue = '', color = hueColor(hue), id, href, ...row }) =>
   listRow({
     lead: color ? h`<span style="--duo:${color}">${duo(icon)}</span>` : duo(icon),
     href: id ? hrefOf(id) : href,
     ...row,
   });
 
-export const toggleRow = ({ action = 'toggle', key, ...row }) => switchRow({ ...row, data: { action, value: key } });
+export const toggleRow = ({ action = 'toggle', key, hue = '', ...row }) =>
+  switchRow({ color: hueColor(hue), ...row, data: { action, value: key } });

@@ -12,9 +12,12 @@ import { selectRow, switchRow } from '../../ui/controls.js';
 import { block } from '../../ui/lists.js';
 import { h } from '../../utils/dom.js';
 import { NOTICE_PROBLEMS, noticeHint } from '../sheets/notice.js';
-import { settingsPage, toggleRow } from './settings-page.js';
+import { hueColor, settingsPage, toggleRow } from './settings-page.js';
 
 const beforeLabel = (minutes) => (minutes === 0 ? 'Na hora' : minutes === 60 ? '1 hora antes' : `${minutes} min antes`);
+
+// Cada aviso na cor que a coisa já tem nas telas.
+const HUES = { summary: 'yellow', bills: 'purple', tasks: 'orange', habits: 'teal', cycle: 'red' };
 
 /** @param {import('../app.js').App} app */
 export function remindersScreen(app) {
@@ -58,7 +61,7 @@ export function remindersScreen(app) {
 
   function kinds(reminders, { areas, profile }) {
     const row = (key, title, note, icon, options) =>
-      h`${toggleRow({ title, note, icon, key, checked: reminders[key] })}${reminders[key] && options}`;
+      h`${toggleRow({ title, note, icon, hue: HUES[key], key, checked: reminders[key] })}${reminders[key] && options}`;
     return h`${row(
       'summary',
       'Resumo da manhã',
@@ -102,14 +105,15 @@ export function remindersScreen(app) {
           title: 'Lembretes neste aparelho',
           note: isOn ? 'Ligados' : 'Desligados',
           icon: 'bell',
+          color: hueColor('yellow'),
           checked: isOn,
           data: { action: 'turn' },
         })}${
           isOn
             ? h`<div class="settings-group">${block('O que avisar', kinds(reminders, app.account.settings))}${block(
                 'Silêncio',
-                h`${toggleRow({ title: 'Não avisar à noite', note: 'Das 22h às 7h', icon: 'moon-stars', key: 'quiet', checked: reminders.quiet })}
-                  ${toggleRow({ title: 'Esconder detalhes', note: 'Sem nomes nem valores na tela bloqueada', icon: 'eye-slash', key: 'hide', checked: reminders.hide })}`,
+                h`${toggleRow({ title: 'Não avisar à noite', note: 'Das 22h às 7h', icon: 'moon-stars', hue: 'purple', key: 'quiet', checked: reminders.quiet })}
+                  ${toggleRow({ title: 'Esconder detalhes', note: 'Sem nomes nem valores na tela bloqueada', icon: 'eye-slash', hue: 'blue', key: 'hide', checked: reminders.hide })}`,
               )}</div>`
             : h`<p class="muted settings-note">${noticeHint(app)}</p>`
         }`,
