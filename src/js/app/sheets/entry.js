@@ -168,7 +168,7 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
       ${accountChips(draft.type === 'out' ? 'Pagou com' : 'Caiu em', finance, accounts, draft.accountId, 'accountId')}
       ${draft.type === 'out' && !saved && timesRow()}${total > 0 && h`<p class="form-text">O que mudar aqui vale só para esta parcela.</p>`}
       ${categoryRow()}${whenRow()}${
-        !saved &&
+        (!saved || (!saved.groupId && !saved.recId && saved.type !== 'tr')) &&
         draft.times === 1 &&
         switchRow({
           title: 'Todo mês',

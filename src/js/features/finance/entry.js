@@ -134,9 +134,15 @@ export function addEntry({ finance }, draft, { today, now }) {
 }
 
 /** @param {any} account @param {string} id @param {EntryDraft} draft @param {{ today: string }} context */
-export function updateEntry({ finance }, id, draft, { today }) {
+export function updateEntry({ finance }, id, draft, { today, now = new Date() }) {
   const tx = finance.tx.find((entry) => entry.id === id);
   if (!tx) return;
+  // Lançamento avulso que passa a repetir todo mês vira a série, a partir da data dele.
+  if (draft.monthly && draft.type !== 'tr' && !tx.groupId && !tx.recId) {
+    finance.tx.splice(finance.tx.indexOf(tx), 1);
+    addEntry({ finance }, { ...draft, times: 1, monthly: true, isPending: tx.paid === false }, { today, now });
+    return;
+  }
   const onCard = isCreditAccount(accountOf(finance, draft.accountId));
   Object.assign(tx, {
     cents: draft.cents,
