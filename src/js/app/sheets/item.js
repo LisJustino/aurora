@@ -115,7 +115,11 @@ export function openItemSheet(app, key) {
         : h`<h2 id="sheet-title">${item.title}</h2>`
     }${actions && h`<div class="actions">${actions}</div>`}${note && h`<p class="form-text">${note}</p>`}${editor?.lead?.(app, record)}<div>${
       editor
-        ? h`${!editor.hasNoDate && dayRow(item)}${editor.rows(app, item, record, row)}${option({
+        ? h`${!editor.hasNoDate && dayRow(item)}${editor.rows(app, item, record, row)}${
+            record &&
+            record.type !== 'tr' &&
+            option({ title: 'Parcelas e repetição', icon: 'arrow-repeat', data: { action: 'full' } })
+          }${option({
             title: 'Apagar',
             icon: 'trash3',
             danger: true,
@@ -167,6 +171,11 @@ export function openItemSheet(app, key) {
       },
       toggle: outside('toggle'),
       later: outside('later'),
+      // Parcelas e repetição só se mudam na folha completa do lançamento.
+      async full() {
+        await sheet.close();
+        app.money.launch({ id });
+      },
       add(data) {
         app.act('add', data);
         if (app.itemOf(key)?.done) sheet.close();
