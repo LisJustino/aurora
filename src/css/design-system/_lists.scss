@@ -126,7 +126,7 @@
     }
 
     @include large-text {
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       row-gap: 2px;
 
       > time {
@@ -135,6 +135,11 @@
         &:empty {
           display: none;
         }
+      }
+
+      // Sem ícone, o nome começa na primeira coluna e ocupa a largura que sobra.
+      &:not(:has(> .duo)) > span {
+        grid-column: 1 / 3;
       }
     }
   }
