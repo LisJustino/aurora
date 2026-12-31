@@ -455,3 +455,21 @@
     justify-content: space-between;
   }
 }
+
+// Falta resolver: o desenho, o nome e o lápis ficam cada um na sua coluna, com ou sem fonte grande.
+.path.is-list.has-marks .path-item {
+  grid-template-columns: var(--dot) auto minmax(0, 1fr) auto;
+
+  > .item-mark {
+    grid-column: 2;
+    width: auto;
+  }
+
+  > .path-text {
+    grid-column: 3;
+  }
+
+  > .path-edit {
+    grid-column: 4;
+  }
+}

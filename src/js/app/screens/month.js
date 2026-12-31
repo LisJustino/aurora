@@ -90,8 +90,10 @@ function financePage(app, page) {
       'Falta resolver',
       items.length
         ? h`<ol class="path is-list has-marks">${items.map((item) =>
-            item.day > app.today ? comingRow(item, item.day, shortDate(item.day)) : itemRow(item, app.today),
-          )}</ol>`
+            item.day > app.today
+              ? comingRow(item, item.day, shortDate(item.day), { edit: true })
+              : itemRow(item, app.today, '', { edit: true }),
+          )}</ol><button class="btn btn-light btn-block" type="button" data-action="month-entries">Ver mais</button>`
         : h`<p class="block-empty">Nada para pagar nem receber.</p>`,
       items.length > 0 && plural(items.length, 'coisa', 'coisas'),
     );
@@ -193,6 +195,8 @@ function financePage(app, page) {
       },
       category: ({ name }) => openCategorySheet(app, name, chosen.month, chosen.scope),
       'all-entries': () => app.openScreen('lancamentos', { scope: chosen.scope }),
+      'month-entries': () => app.openScreen('lancamentos', { scope: chosen.scope, month: chosen.month }),
+      'edit-entry': ({ key }) => app.money.launch({ id: key.slice(key.indexOf(':') + 1) }),
       'hide-values'() {
         app.change(({ settings: { prefs } }) => {
           prefs.financeValuesHidden = prefs.financeValuesHidden !== true;

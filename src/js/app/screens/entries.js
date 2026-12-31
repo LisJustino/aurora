@@ -169,6 +169,8 @@ export function entriesScreen(app) {
   let category = '';
   let scope = 'all';
   let shown = PAGE;
+  /** Mês escolhido em "Ver mais", no formato da tela Mês. Sem ele, todos os meses. */
+  let monthOnly = '';
   let query = '';
   function changeCategory(id, name) {
     const undo = app.change((draft) => setEntryCategory(draft, id, name));
@@ -184,6 +186,7 @@ export function entriesScreen(app) {
     },
     onOpen() {
       ({ category = '', scope = 'all' } = asked);
+      monthOnly = asked.month || '';
       asked = {};
       type = category ? 'out' : '';
       shown = PAGE;
@@ -196,8 +199,10 @@ export function entriesScreen(app) {
       const own = scopedFinance(finance, scope);
       const account = finance.accounts.find(({ id }) => id === accountId());
       const words = plain(query).split(/\s+/).filter(Boolean);
-      const entries = listEntries(own, { type, category, accountId: account?.id, today: app.today }).filter((entry) =>
-        words.every((word) => searchable(finance, entry).includes(word)),
+      const entries = listEntries(own, { type, category, accountId: account?.id, today: app.today }).filter(
+        (entry) =>
+          words.every((word) => searchable(finance, entry).includes(word)) &&
+          (!monthOnly || financeMonthOf(entry.date, monthStart(app.account.settings.prefs)) === monthOnly),
       );
       const start = monthStart(app.account.settings.prefs);
       const hasTotals = !account && !category && !words.length && type !== 'tr';

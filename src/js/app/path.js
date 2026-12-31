@@ -86,13 +86,17 @@ export function nowCard(item, today) {
 }
 
 /** Uma coisa do dia numa linha, com o círculo de marcar. */
-export function itemRow(item, today, empty) {
+export function itemRow(item, today, empty, options = {}) {
   const note = joined([whenLabel(item, today, empty), priorityLabel(item), noteOf(item)]);
   const mark = item.ended ? h`<span class="check is-on">${icon('check-lg')}</span>` : checkOf(item);
   const classes = ['path-item', item.done && 'is-done', !item.done && item.priority && 'is-important'];
   return h`<li class="${classes.filter(Boolean).join(' ')}" data-item="${item.key}">
-    ${mark}${itemMark(item)}${titleWithNote(item, note)}</li>`;
+    ${mark}${itemMark(item)}${titleWithNote(item, note)}${options.edit && editButton(item)}</li>`;
 }
+
+/** O lápis de um lançamento: abre a folha completa, com parcela e repetição. */
+const editButton = (item) =>
+  h`<button class="icon-button is-quiet path-edit" type="button" data-action="edit-entry" data-key="${item.key}" aria-label="Editar ${item.title}">${icon('pencil')}</button>`;
 
 /**
  * O que ainda vem, sem círculo para marcar.
@@ -100,9 +104,11 @@ export function itemRow(item, today, empty) {
  * @param {string} day
  * @param {string} [empty] o que dizer de quem não tem hora
  */
-export const comingRow = (item, day, empty = '') =>
+export const comingRow = (item, day, empty = '', options = {}) =>
   h`<li class="path-item path-next" data-item="${item.key}">
-    ${itemMark(item)}${titleWithNote(item, joined([whenLabel(item, day, empty), priorityLabel(item), noteOf(item)]))}</li>`;
+    ${itemMark(item)}${titleWithNote(item, joined([whenLabel(item, day, empty), priorityLabel(item), noteOf(item)]))}${
+      options.edit && editButton(item)
+    }</li>`;
 
 /** O que havia num dia que passou. Só mostra: quem quiser corrigir abre pelo nome. */
 export const pastRow = (item, day) =>
