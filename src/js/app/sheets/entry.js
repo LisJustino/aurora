@@ -13,8 +13,10 @@ import {
   usualAccount,
 } from '../../features/finance/entry.js';
 import { monthTitle } from '../../features/finance/month.js';
+import { categoryColor, categoryIcon } from '../../features/finance/colors.js';
 import { isSaved } from '../../features/finance/wallet.js';
-import { chipRow, option, periodNav, segmented, selectRow, switchRow } from '../../ui/controls.js';
+import { chipRow, option, periodNav, segmented, switchRow } from '../../ui/controls.js';
+import { duo, icon } from '../../ui/icons.js';
 import { monthGrid } from '../../ui/calendar.js';
 import { brl } from '../../utils/currency.js';
 import { addDays, shiftMonth } from '../../utils/dates.js';
@@ -23,7 +25,7 @@ import { sheetHead } from '../sheet.js';
 import { openAccountSheet } from './account.js';
 import { openBulkSheet } from './bulk.js';
 import { openNewCategorySheet } from './category-new.js';
-import { accountChips, amountInput, categoryMark, draftInputs, OTHER_DAY, sheetFoot } from './form.js';
+import { accountChips, amountInput, draftInputs, OTHER_DAY, sheetFoot } from './form.js';
 
 const TYPES = [
   ['out', 'Gastei'],
@@ -60,6 +62,8 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
   let problem = '';
   let isOtherDay = false;
   let showsTimes = false;
+  /** Qual menu de categoria está aberto. */
+  let openRow = '';
   let shownMonth = draft.date.slice(0, 7);
 
   /** Ao trocar o tipo, a conta precisa servir para ele: cartão não recebe nem transfere. */
@@ -108,22 +112,53 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
     }`;
   }
 
+  /** Categoria e subcategoria num menu do app, com o desenho de cada uma. */
   function categoryRow() {
     const names = categoryChoices(settings, draft.type, draft.category);
     const [parent, child] = draft.category.split(' > ');
     const roots = [...new Set(names.map((name) => name.split(' > ')[0]))];
     const children = names.filter((name) => name.startsWith(`${parent} > `));
-    return h`<div>${selectRow({
-      label: 'Categoria',
-      selected: parent,
-      pick: 'category',
-      lead: categoryMark(app.account, draft.category),
-      options: [...roots.map((name) => [name, name]), [NEW, 'Nova categoria…']],
-    })}</div><div>${selectRow({
-      label: 'Subcategoria',
-      selected: child ? draft.category : '',
-      pick: 'subcategory',
-      options: [['', 'Nenhuma'], ...children.map((name) => [name, name.split(' > ')[1]]), [NEW, 'Nova subcategoria…']],
+    const menuItem = (action, value, title, selected, drawing, color) =>
+      h`<button class="option-button${selected ? ' is-on' : ''}" type="button" data-action="${action}" data-value="${value}"${
+        color && h` style="--duo:${color}"`
+      }>${duo(drawing)}<span>${title}</span>${selected && icon('check-lg')}</button>`;
+    const rootMenu = h`${roots.map((name) =>
+      menuItem(
+        'category',
+        name,
+        name,
+        name === parent,
+        categoryIcon(app.account, name),
+        categoryColor(app.account, name),
+      ),
+    )}${menuItem('category', NEW, 'Nova categoria…', false, 'plus-lg')}`;
+    const childMenu = h`${menuItem('subcategory', '', 'Nenhuma', !child, 'tag')}${children.map((name) =>
+      menuItem(
+        'subcategory',
+        name,
+        name.split(' > ')[1],
+        name === draft.category,
+        categoryIcon(app.account, name),
+        categoryColor(app.account, name),
+      ),
+    )}${menuItem('subcategory', NEW, 'Nova subcategoria…', false, 'plus-lg')}`;
+    const current = draft.category || parent || '';
+    return h`<div>${option({
+      title: 'Categoria',
+      value: parent || '',
+      icon: categoryIcon(app.account, current),
+      color: categoryColor(app.account, current),
+      open: openRow === 'category',
+      content: openRow === 'category' ? rootMenu : '',
+      data: { action: 'row', row: 'category' },
+    })}</div><div>${option({
+      title: 'Subcategoria',
+      value: child || 'Nenhuma',
+      icon: categoryIcon(app.account, current),
+      color: categoryColor(app.account, current),
+      open: openRow === 'subcategory',
+      content: openRow === 'subcategory' ? childMenu : '',
+      data: { action: 'row', row: 'subcategory' },
     })}</div>`;
   }
 
@@ -280,13 +315,19 @@ export function openEntrySheet(app, { type = 'out', id = '', accountId = '', toA
         sheet.redraw();
         sheet.focus('[data-action=show-times]');
       },
+      row({ row: name }) {
+        openRow = openRow === name ? '' : name;
+        sheet.redraw();
+      },
       category({ value }) {
+        openRow = '';
         if (value === NEW) return void newCategory();
         draft.category = value;
         isCategoryChosen = true;
         sheet.redraw();
       },
       subcategory({ value }) {
+        openRow = '';
         const [parent] = draft.category.split(' > ');
         if (value === NEW) return void newCategory(parent);
         draft.category = value || parent;
