@@ -16,7 +16,7 @@ import { accountSelect, draftInputs, labeledAmount, sheetFoot, textField } from 
 
 const TYPES = [
   ['checking', 'Conta'],
-  ['savings', 'Guardado'],
+  ['savings', 'Reserva'],
   ['credit', 'Cartão'],
 ];
 const EXAMPLES = {

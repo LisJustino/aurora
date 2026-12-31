@@ -4,21 +4,22 @@ import { BANKS, bankOf, cardBankOf, unsaidBank } from '../../features/finance/ba
 import { cardsOf, cardStatus, dueMonth, invoiceOf } from '../../features/finance/card.js';
 import { monthTitle } from '../../features/finance/month.js';
 import { meiAccounts } from '../../features/finance/mei.js';
-import { accountGroups } from '../../features/finance/wallet.js';
+import { accountGroups, moveAccount } from '../../features/finance/wallet.js';
 import { bankLogo } from '../../ui/bank-logo.js';
 import { periodNav } from '../../ui/controls.js';
 import { amount, bankCard } from '../../ui/figures.js';
-import { duo } from '../../ui/icons.js';
-import { block, emptyState, list, listRow } from '../../ui/lists.js';
+import { duo, icon } from '../../ui/icons.js';
+import { emptyState, list, listRow } from '../../ui/lists.js';
 import { brl } from '../../utils/currency.js';
 import { shiftMonth } from '../../utils/dates.js';
-import { h } from '../../utils/dom.js';
+import { $, h } from '../../utils/dom.js';
+import { reorder } from '../reorder.js';
 import { hrefOf } from '../navigation.js';
 import { financeHeader } from './finance-header.js';
 
 const ICONS = { checking: 'bank2', savings: 'piggy-bank', investment: 'piggy-bank' };
 const HUES = { everyday: 'blue', saved: 'green', business: 'purple' };
-const GROUPS = { everyday: 'Disponível', saved: 'Guardado', business: 'Empresa' };
+const GROUPS = { everyday: 'Disponível', saved: 'Reserva', business: 'Empresa' };
 const num = (cents) => h`<span class="num ${cents < 0 && 'bad'}">${brl(cents)}</span>`;
 export const withQuery = (href, name, value) => `${href}${href.includes('?') ? '&' : '?'}${name}=${value}`;
 
@@ -50,6 +51,15 @@ export function accountsScreen(app) {
   /** A fatura que cada cartão mostra. Sem escolha, a que vence primeiro. @type {Map<string, string>} */
   const months = new Map();
 
+  // Cada seção é uma lista própria, então a alça só move a conta dentro do seu tipo.
+  reorder($('#page'), {
+    scrollsPage: true,
+    onMove: (id, to) => {
+      app.change((draft) => moveAccount(draft, id, to));
+      app.draw();
+    },
+  });
+
   function cardWithMonths(card) {
     const { finance } = app.account;
     const due = dueMonth(finance, card, app.today);
@@ -80,13 +90,15 @@ export function accountsScreen(app) {
   const accountRow =
     (kind) =>
     ({ account, cents }) =>
-      listRow({
-        lead: accountIcon(account, kind),
-        title: account.name,
-        note: kind !== 'everyday' && GROUPS[kind],
-        trail: num(cents),
-        href: withQuery(hrefOf('lancamentos'), 'conta', account.id),
-      });
+      h`<li class="list-row is-compact" data-item="${account.id}"><a class="account-open" href="${withQuery(
+        hrefOf('lancamentos'),
+        'conta',
+        account.id,
+      )}" data-link>${accountIcon(account, kind)}<span><b>${account.name}</b></span>${num(
+        cents,
+      )}</a><button class="icon-button is-quiet grip" type="button" data-grip aria-label="Mover ${
+        account.name
+      }. Use as setas para cima e para baixo">${icon('grip-vertical')}</button></li>`;
 
   /** O total e, quando alguma parte junta mais de uma conta, quanto há em cada parte. */
   function total(groups) {
@@ -100,9 +112,15 @@ export function accountsScreen(app) {
     }</div>`;
   }
 
+  /** Uma seção por tipo de conta, cada uma com o próprio título. */
   const wallet = (groups) => {
-    const rows = Object.keys(GROUPS).flatMap((kind) => groups[kind].items.map(accountRow(kind)));
-    return rows.length > 0 && block('Contas', list(rows));
+    const sections = Object.keys(GROUPS).filter((kind) => groups[kind].items.length > 0);
+    return (
+      sections.length > 0 &&
+      h`<section class="block"><h2>Contas</h2>${sections.map(
+        (kind) => h`<h3 class="group-title">${GROUPS[kind]}</h3>${list(groups[kind].items.map(accountRow(kind)))}`,
+      )}</section>`
+    );
   };
 
   return {

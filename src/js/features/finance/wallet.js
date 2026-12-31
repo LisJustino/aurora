@@ -32,6 +32,26 @@ export function accountGroups(finance) {
   };
 }
 
+/** O grupo de uma conta, o mesmo que `accountGroups` usa. */
+export const groupOf = (account) => (account.pj ? 'business' : isSaved(account) ? 'saved' : 'everyday');
+
+/**
+ * Muda a posição de uma conta dentro do seu grupo. `to` é a posição nova entre as contas desse grupo.
+ * @param {{ finance: any }} draft
+ * @param {string} id
+ * @param {number} to
+ */
+export function moveAccount({ finance }, id, to) {
+  const account = byId(finance.accounts, id);
+  if (!account || isCreditAccount(account)) return;
+  const kind = groupOf(account);
+  const isMember = (candidate) => !isCreditAccount(candidate) && groupOf(candidate) === kind;
+  const members = finance.accounts.filter(isMember);
+  members.splice(to, 0, ...members.splice(members.indexOf(account), 1));
+  let next = 0;
+  finance.accounts = finance.accounts.map((candidate) => (isMember(candidate) ? members[next++] : candidate));
+}
+
 /**
  * @typedef {object} AccountDraft
  * @property {string} name
