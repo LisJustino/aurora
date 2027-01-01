@@ -13,7 +13,7 @@ import { accountGroups } from './wallet.js';
 export const SCOPE_NAMES = { all: 'Tudo', pf: 'Pessoal', pj: 'Empresa' };
 
 const MONTHS_SHOWN = 6;
-const MONTHS_AHEAD = 3;
+const MONTHS_AHEAD = 6;
 // Cobre o mês inteiro mesmo quando ele começa no dia do salário.
 const FORECAST_DAYS = 60;
 
